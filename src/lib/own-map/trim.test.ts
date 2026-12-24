@@ -1,7 +1,7 @@
 import { createExpression, featureFilter, latest } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
-import { readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
+import { pointAt, pointOf, readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
 import { GREENS, OWN_LOOKS, ownStyle } from "./style";
 import { isFree, trimHouses, trimTile } from "./trim";
 
@@ -81,7 +81,7 @@ describe("trimming a tile", () => {
 
   it("makes it small: no other languages, nothing that isn't drawn", () => {
     const text = JSON.stringify(readTile(trimTile(raw, 12)));
-    for (const gone of ["wikidata", "population\"", "name:de", "farmland", "restaurant", "earth", "sort_rank", "611"]) expect(text).not.toContain(gone);
+    for (const gone of ["wikidata", "name:de", "farmland", "restaurant", "earth", "sort_rank", "611"]) expect(text).not.toContain(gone);
     expect(readTile(trimTile(raw, 3)).map((l) => l.name).sort()).toEqual(["boundaries", "places", "roads", "water"]);
   });
 
@@ -90,6 +90,19 @@ describe("trimming a tile", () => {
     expect(names({ name: "Chicago", "name:en": "Chicago", "name:es": "Chicago" })).toEqual({ kind: "country", kind_detail: "country", name: "Chicago" });
     expect(names({ name: "México", "name:en": "Mexico", "name:es": "México" })).toMatchObject({ name: "México", "name:en": "Mexico" });
     expect(names({ name: "Ελλάδα", script: "Greek", "name:en": "Greece", "name:es": "Grecia" })).toMatchObject({ script: "Greek", "name:en": "Greece", "name:es": "Grecia" });
+  });
+
+  it("gets a big town back that zoom 7 left out, at its place, and none twice", () => {
+    const town = (name: string, population: number, rank: number, x: number, y: number): Feature => ({ type: 1, props: { kind: "locality", kind_detail: "town", name, population, population_rank: rank, min_zoom: 8 }, shape: pointAt(x, y) });
+    const places = (...features: Feature[]) => writeTile([{ name: "places", extent: 4096, features }]);
+    const below = [
+      { dx: 1, dy: 0, tile: places(town("Highlands Ranch", 103_444, 9, 100, 4000), town("Denver", 715_522, 12, 50, 50), town("Kiowa", 723, 2, 10, 10), town("Next Door", 90_000, 8, -20, 10)) },
+      { dx: 0, dy: 1, tile: places(town("Highlands Ranch", 103_444, 9, 4300, -96)) },
+    ];
+    const got = readTile(trimTile(places(town("Denver", 715_522, 12, 2073, 25)), 7, below))[0]!.features;
+    expect(got.map((f) => [f.props.name, pointOf(f.shape)])).toEqual([["Denver", [2073, 25]], ["Highlands Ranch", [2098, 2000]]]);
+    expect(readTile(trimTile(places(), 7, below))[0]!.features).toHaveLength(2);
+    for (const [x, y] of [[0, 0], [-5, 4100]] as [number, number][]) expect(pointOf(pointAt(x, y))).toEqual([x, y]);
   });
 
   it("keeps shapes and numbers exactly, also negative and big ones", () => {

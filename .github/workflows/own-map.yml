@@ -3,7 +3,7 @@
 # job runs every day and mostly finds nothing to do; from the 18th, when the
 # month's houses are out, it builds, a big square after the other, and the next
 # day goes on where a run stopped. A month is only put in use once it's checked,
-# and the one before is deleted a week later. The run only fails, which sends a
+# and the one before is deleted two days later. The run only fails, which sends a
 # mail, when a month still isn't there after five days of trying.
 #
 # Needs the secrets OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and

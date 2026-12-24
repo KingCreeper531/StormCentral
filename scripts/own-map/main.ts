@@ -1,14 +1,16 @@
 /**
  * Our own background map, once a month (.github/workflows/own-map.yml runs it every day; most days there's nothing to do).
  *
- *   node own-map.mjs                      take up or begin this month's map, delete the old one when its week is over
+ *   node own-map.mjs                      take up or begin this month's map, delete the old one two days after
  *   node own-map.mjs --out DIR            into a folder, to try it out (scripts/own-map/serve.ts serves it)
  *     --states 40,48                      only these states (FIPS codes: 40 is Oklahoma)
  *     --cells 233-403,…                   only these squares of zoom 10
  *     --no-world                          without the world's tiles
  *   --accept                              the size may differ from last month's: somebody has looked
  *
- * It writes to R2 with OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET.
+ *     --near                              the world only around the US: for a trial
+ * It writes to R2 with OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET, everything into the
+ * bucket's folder "map". For a trial OWN_MAP_API_TOKEN does instead of the last two (slow, one state at most).
  * It ends with an error, which is what GitHub sends mail about, only when a month still isn't there after PATIENCE_DAYS.
  */
 import { availableParallelism } from "node:os";
@@ -18,12 +20,14 @@ import { again, ask, Refused } from "./net";
 import { Packers } from "./pack";
 import { Source } from "./source";
 import { usSquares } from "./squares";
-import { folderStore, r2Store, type Store } from "./store";
+import { apiStore, folderStore, inFolder, r2Store, type Store } from "./store";
 import type { Cell } from "../../src/lib/own-map/cells";
 import { isMainThread } from "node:worker_threads";
 
 const MAPS = "https://build.protomaps.com";
 const OVERTURE = "https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com";
+/** Everything of the map is in here, other things may share the bucket. */
+const FOLDER = "map";
 /** Overture's month is out by then. */
 const FIRST_DAY = 18;
 /** So long it goes on trying by itself, day after day. */
@@ -83,11 +87,14 @@ const KNOWN: Known[] = [
 function storeFor(out: string | undefined): Store | null {
   if (out) return folderStore(out);
   const { OWN_MAP_ACCOUNT: account, OWN_MAP_BUCKET: bucket, OWN_MAP_KEY_ID: id, OWN_MAP_KEY_SECRET: secret } = process.env;
-  return account && bucket && id && secret ? r2Store(account, bucket, { id, secret }) : null;
+  if (!account || !bucket) return null;
+  if (id && secret) return inFolder(r2Store(account, bucket, { id, secret }), FOLDER);
+  const token = process.env.OWN_MAP_API_TOKEN;
+  return token ? inFolder(apiStore(account, bucket, token), FOLDER) : null;
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, accept: { type: "boolean" } } });
+  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, near: { type: "boolean" }, accept: { type: "boolean" } } });
   const store = storeFor(values.out);
   const log = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
   if (!store) {
@@ -105,12 +112,12 @@ async function main(): Promise<number> {
   }
   const some = values.cells?.split(",").map((c) => c.split("-").map(Number) as unknown as Cell);
   const cells = some ?? usSquares(values.states?.split(","));
-  const part = !!(some ?? values.states) || !!values["no-world"];
+  const part = !!(some ?? values.states) || !!values["no-world"] || !!values.near;
   const packers = new Packers(availableParallelism(), new URL(import.meta.url));
   let trouble: unknown;
   try {
     const result = await build(
-      { month, cells, sources: await newest(now), world: !values["no-world"], known: part ? [] : KNOWN, until: now + HOURS * 3_600_000, accept: values.accept },
+      { month, cells, sources: await newest(now), world: values["no-world"] ? false : values.near ? "near" : true, known: part ? [] : KNOWN, until: now + HOURS * 3_600_000, accept: values.accept },
       { store, packers, open: (url) => Source.open(url), log, now: Date.now },
     );
     if (result === "in use") return 0;

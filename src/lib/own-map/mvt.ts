@@ -140,6 +140,24 @@ export function readTile(b: Uint8Array, want: (layer: string) => boolean = () =>
   return out;
 }
 
+/** Where a feature of a single point is, or null for any other shape. */
+export function pointOf(shape: Uint8Array): [x: number, y: number] | null {
+  const r = new Reader(shape);
+  if (r.int() !== 9) return null;
+  const zigzag = () => {
+    const n = r.int();
+    return n % 2 ? -(n + 1) / 2 : n / 2;
+  };
+  return [zigzag(), zigzag()];
+}
+
+export function pointAt(x: number, y: number): Uint8Array {
+  const w = new Writer();
+  w.int(9);
+  for (const n of [x, y]) w.int(n < 0 ? -n * 2 - 1 : n * 2);
+  return w.done();
+}
+
 class Writer {
   b = new Uint8Array(1024);
   n = 0;

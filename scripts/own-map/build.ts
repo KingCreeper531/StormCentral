@@ -5,19 +5,20 @@
  *
  * What is done is written down in the month's build.json, so a run that stops, for whatever reason, is taken up again
  * by the next. Only a finished and checked month gets into current.json, which is what the app reads; the month before
- * it is deleted a week later.
+ * it is deleted two days later.
  */
 import { gunzipSync } from "node:zlib";
 import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
+import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
 import type { Packed, Packers } from "./pack";
 import type { Source, SourceTile } from "./source";
 import type { Put, Store } from "./store";
 
 const DAY = 86_400_000;
-/** How long the old month stays: apps left open still read it. */
-export const KEEP_OLD_MS = 7 * DAY;
+/** How long the old month stays. An open app looks for a new one every six hours, and when a file is gone. */
+export const KEEP_OLD_MS = 2 * DAY;
 /** A month this much smaller or bigger than the last isn't put in use by itself. */
 export const SMALLEST = 0.93;
 export const BIGGEST = 1.2;
@@ -73,10 +74,28 @@ export interface Step {
   cells: Cell[];
 }
 
+/** True: all of it. "near": only the tiles the lower 48 states are in, for a trial. */
+export type World = boolean | "near";
+
+function tilesAround(): Set<number> {
+  const ids = new Set<number>();
+  for (let z = 0; z <= WORLD_ZOOM; z++) {
+    const f = 2 ** z / 256;
+    for (let x = Math.floor(38 * f); x <= 81 * f; x++) for (let y = Math.floor(84 * f); y <= 111 * f; y++) ids.add(tileId(z, x, y));
+  }
+  return ids;
+}
+
 /** All the work: the world's tiles, then the US square by square of zoom 6. */
-export function steps(cells: readonly Cell[], world = true): Step[] {
+export function steps(cells: readonly Cell[], world: World = true): Step[] {
   const out: Step[] = [];
-  if (world) {
+  if (world === "near") {
+    out.push({ id: "world-near", cells: [], tiles: [
+      { zooms: [0, 1, 2, 3, 4], under: [0, 0, 0], only: tilesAround() },
+      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 0, 1], only: tilesAround() },
+      { zooms: [5, 6, 7, WORLD_ZOOM], under: [2, 1, 1], only: tilesAround() },
+    ] });
+  } else if (world) {
     out.push({ id: "world", tiles: [{ zooms: [0, 1, 2, 3, 4], under: [0, 0, 0] }], cells: [] });
     for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) out.push({ id: `world-${x}-${y}`, tiles: [{ zooms: [5, 6, 7, WORLD_ZOOM], under: [2, x, y] }], cells: [] });
   }
@@ -118,17 +137,31 @@ async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick
   const add = (p: Packed, files: Put[]) => {
     count = plus(count, { files: files.length, bytes: files.reduce((n, f) => n + f.data.length, 0), tiles: p.tiles, houses: p.houses, numbers: p.numbers, left: p.left });
   };
-  for (const { zooms, under, only } of step.tiles)
+  for (const { zooms, under, only } of step.tiles) {
+    let next: SourceTile[] | null = null;
     for (const z of zooms) {
-      const tiles = (await src.map.under(z, under)).filter((t) => !only || only.has(t.id));
+      const all: SourceTile[] = next ?? (await src.map.under(z, under));
+      next = z === FILLED_ZOOM ? await src.map.under(z + 1, under) : null;
+      const below = new Map(next?.map((t) => [t.id, t]));
+      const tiles = all.filter((t) => !only || only.has(t.id));
       const batches = Array.from({ length: Math.ceil(tiles.length / 64) }, (_, i) => tiles.slice(i * 64, i * 64 + 64));
       await each(batches, 6, async (batch) => {
-        const p = await packers.run({ kind: "tiles", tiles: batch });
+        const p = await packers.run({
+          kind: "tiles",
+          tiles: batch,
+          ...(next && {
+            below: batch.flatMap((t) => {
+              const [from] = idsUnder(z + 1, tileOf(t.id));
+              return [0, 1, 2, 3].flatMap((i) => below.get(from + i) ?? []);
+            }),
+          }),
+        });
         const files = p.files.map((f): Put => ({ path: tilePath(month, ...tileOf(f.id)), data: f.data, type: "tile" }));
         await each(files, 16, (f) => store.put(f));
         add(p, files);
       });
     }
+  }
   // Close in, 16 squares are fetched together: their tiles lie next to each other in the big files.
   const parts = new Map<string, Cell[]>();
   for (const c of step.cells) parts.set(`${c[0] >> 2}-${c[1] >> 2}`, [...(parts.get(`${c[0] >> 2}-${c[1] >> 2}`) ?? []), c]);
@@ -167,7 +200,8 @@ export interface Known {
 export async function storedTile(store: Store, month: string, what: "map" | "houses", z: number, x: number, y: number): Promise<Uint8Array | null> {
   if (what === "map" && z <= CELL_ZOOM) {
     const t = await store.get(tilePath(month, z, x, y));
-    return t && gunzipSync(t);
+    // Over the network a tile by itself comes unpacked already.
+    return t && (t[0] === 0x1f && t[1] === 0x8b ? gunzipSync(t) : t);
   }
   const f = 2 ** (z - CELL_ZOOM);
   const file = await store.get(cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
@@ -204,7 +238,7 @@ export interface Order {
   month: string;
   sources: Sources;
   cells: readonly Cell[];
-  world: boolean;
+  world: World;
   known: readonly Known[];
   /** Stop beginning squares after this moment. */
   until: number;
@@ -283,7 +317,7 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
   return "in use";
 }
 
-/** Deletes months that went out of use a week ago. Never the one in use. */
+/** Deletes months that went out of use KEEP_OLD_MS ago. Never the one in use. */
 export async function clean({ store, log, now }: Pick<Tools, "store" | "log" | "now">): Promise<string[]> {
   const retired = (await readJson<Retired>(store, "retired.json")) ?? {};
   const current = readCurrent(await readJson(store, "current.json"));

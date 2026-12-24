@@ -122,3 +122,49 @@ export function r2Store(account: string, bucket: string, keys: Keys, endpoint = 
     },
   };
 }
+
+/** Cloudflare's normal interface, for keys that aren't S3 ones. It takes 1,200 requests in five minutes, so it's only good for a state or so. */
+export function apiStore(account: string, bucket: string, token: string): Store {
+  const base = `https://api.cloudflare.com/client/v4/accounts/${account}/r2/buckets/${bucket}/objects`;
+  let turn = Promise.resolve();
+  const send = async (method: string, url: string, headers: Record<string, string> = {}, body?: Uint8Array) => {
+    turn = turn.then(() => new Promise((r) => setTimeout(r, 280)));
+    await turn;
+    return again(() => ask(url, { method, headers: { ...headers, authorization: `Bearer ${token}` }, ...(body && { body: body as BodyInit }) }));
+  };
+  const at = (p: string) => `${base}/${p.split("/").map(encodeURIComponent).join("/")}`;
+  return {
+    async put({ path: p, data, type }) {
+      void (await send("PUT", at(p), headersFor(type), data)).body?.cancel();
+    },
+    get: (p) =>
+      send("GET", at(p)).then(
+        async (r) => new Uint8Array(await r.arrayBuffer()),
+        (err: unknown) => (err instanceof Refused && err.status === 404 ? null : Promise.reject(err)),
+      ),
+    async list(prefix) {
+      const out: { path: string; size: number }[] = [];
+      for (let cursor = ""; ; ) {
+        const page = (await (await send("GET", `${base}?${new URLSearchParams({ prefix, per_page: "1000", ...(cursor && { cursor }) })}`)).json()) as { result: { key: string; size: number }[]; result_info?: { cursor?: string; is_truncated?: boolean } };
+        out.push(...page.result.map((o) => ({ path: o.key, size: o.size })));
+        cursor = page.result_info?.is_truncated ? (page.result_info.cursor ?? "") : "";
+        if (!cursor) return out;
+      }
+    },
+    async remove(paths) {
+      for (const p of paths) void (await send("DELETE", at(p))).body?.cancel();
+    },
+  };
+}
+
+/** The same storage seen from one of its folders: nothing outside of it is read, written or deleted. */
+export function inFolder(store: Store, folder: string): Store {
+  if (!/^[\w-]+$/.test(folder)) throw new Error(`Not a folder's name: "${folder}"`);
+  const into = (p: string) => `${folder}/${p}`;
+  return {
+    put: (file) => store.put({ ...file, path: into(file.path) }),
+    get: (p) => store.get(into(p)),
+    list: async (prefix) => (await store.list(into(prefix))).map((f) => ({ ...f, path: f.path.slice(folder.length + 1) })),
+    remove: (paths) => store.remove(paths.map(into)),
+  };
+}

@@ -3,7 +3,7 @@
  * of a tile zoomed out and about half of one close in. Names stay in English, Spanish and as people there write them.
  * CARTO's tiles, which stand in for ours, have all of it, so the same style draws both.
  */
-import { readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
+import { pointAt, pointOf, readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
 import { BIG_GREENS, GREENS, TOWNS } from "./style";
 
 const greens = new Set(GREENS);
@@ -41,7 +41,7 @@ const RULES: Record<string, Rule> = {
   },
   // Our own houses come from Overture, from zoom 14.
   buildings: () => null,
-  places: (_p, z) => ["kind", "kind_detail", "min_zoom", "population_rank", ...(z === 7 ? ["capital"] : []), ...NAMES],
+  places: (p, z) => ["kind", "kind_detail", "min_zoom", "population_rank", ...(p.kind === "locality" && z >= 4 ? ["population", "capital"] : []), ...NAMES],
   pois: (p, z) => {
     if (!p.name) return null;
     if (p.kind === "aerodrome") return z >= 10 && (p.iata || z >= 12) ? ["kind", "iata", ...NAMES] : null;
@@ -63,9 +63,38 @@ function pick(p: Props, keys: readonly string[]): Props {
   return out;
 }
 
-/** An unpacked tile with only what is needed at its zoom. */
-export function trimTile(tile: Uint8Array, z: number): Uint8Array {
-  const layers: Layer[] = readTile(tile, (l) => l in RULES && l !== "buildings").map((l) => {
+/** The zoom that gets its big towns from the one after it. */
+export const FILLED_ZOOM = 7;
+/** 50,000 people. */
+const BIG_TOWN = 8;
+
+const sameTown = (a: Props, b: Props) => a.name === b.name && a.population === b.population;
+
+/**
+ * The world's map keeps only so many towns to a tile, and at zoom 7 it now and then leaves out a big one (Highlands
+ * Ranch, with 100,000 people) for a smaller one. Those come from the four tiles below, given with their place in this one.
+ */
+function addBigTowns(layers: Layer[], below: readonly { dx: number; dy: number; tile: Uint8Array }[]) {
+  let places = layers.find((l) => l.name === "places");
+  for (const { dx, dy, tile } of below)
+    for (const l of readTile(tile, (n) => n === "places"))
+      for (const f of l.features) {
+        if (f.type !== 1 || f.props.kind !== "locality" || !(Number(f.props.population_rank) >= BIG_TOWN)) continue;
+        const at = pointOf(f.shape);
+        // Tiles also have their neighbours' towns along the edge.
+        if (!at || at[0] < 0 || at[1] < 0 || at[0] >= l.extent || at[1] >= l.extent) continue;
+        if (!places) layers.push((places = { name: "places", extent: 4096, features: [] }));
+        if (places.features.some((p) => sameTown(p.props, f.props))) continue;
+        const k = places.extent / l.extent / 2;
+        places.features.push({ ...f, shape: pointAt(Math.round((at[0] + dx * l.extent) * k), Math.round((at[1] + dy * l.extent) * k)) });
+      }
+}
+
+/** An unpacked tile with only what is needed at its zoom. `below`: the four of the next zoom, for FILLED_ZOOM. */
+export function trimTile(tile: Uint8Array, z: number, below: readonly { dx: number; dy: number; tile: Uint8Array }[] = []): Uint8Array {
+  const all = readTile(tile, (l) => l in RULES && l !== "buildings");
+  addBigTowns(all, below);
+  const layers: Layer[] = all.map((l) => {
     const rule = RULES[l.name]!;
     const features: Feature[] = [];
     for (const f of l.features) {

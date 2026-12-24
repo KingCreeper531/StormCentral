@@ -3,14 +3,14 @@ import { createHash } from "node:crypto";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { CELL_ZOOM, HOUSE_ZOOM, STREET_ZOOMS, type Cell } from "../../src/lib/own-map/cells";
-import { tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
+import { tileId, tileOf, writeFile } from "../../src/lib/own-map/pmtiles";
 import { OSM_CREDIT, OVERTURE_CREDIT } from "../../src/lib/own-map/style";
 import { trimHouses, trimTile } from "../../src/lib/own-map/trim";
 import type { SourceTile } from "./source";
 
 export type Job =
-  /** Tiles by themselves. */
-  | { kind: "tiles"; tiles: SourceTile[] }
+  /** Tiles by themselves; `below` has those of the next zoom inside them, where their big towns are needed. */
+  | { kind: "tiles"; tiles: SourceTile[]; below?: SourceTile[] }
   /** One square's streets. */
   | { kind: "streets"; cell: Cell; tiles: SourceTile[] }
   /** One square's houses and numbers. */
@@ -38,7 +38,16 @@ function bounds([x, y]: Cell): [number, number, number, number] {
 export function pack(job: Job): Packed {
   const out: Packed = { files: [], tiles: 0, houses: 0, numbers: 0, left: 0 };
   if (job.kind !== "houses") {
-    const trimmed = job.tiles.map(({ id, data }) => ({ id, data: zip(trimTile(gunzipSync(data), tileOf(id)[0])) }));
+    const under = new Map((job.kind === "tiles" ? job.below : undefined)?.map((t) => [t.id, t.data]));
+    const trimmed = job.tiles.map(({ id, data }) => {
+      const [z, x, y] = tileOf(id);
+      const below = [0, 1, 2, 3].flatMap((i) => {
+        const [dx, dy] = [i & 1, i >> 1];
+        const tile = under.size ? under.get(tileId(z + 1, x * 2 + dx, y * 2 + dy)) : undefined;
+        return tile ? [{ dx, dy, tile: gunzipSync(tile) }] : [];
+      });
+      return { id, data: zip(trimTile(gunzipSync(data), z, below)) };
+    });
     out.tiles = trimmed.length;
     if (job.kind === "tiles") out.files = trimmed;
     else if (trimmed.length) {

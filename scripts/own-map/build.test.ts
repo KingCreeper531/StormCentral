@@ -2,12 +2,12 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
-import { idsUnder, tileOf } from "../../src/lib/own-map/pmtiles";
+import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { build, clean, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
 import { monthFor } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
-import { r2Store, signed, type Store } from "./store";
+import { inFolder, r2Store, signed, type Store } from "./store";
 
 const CELLS: Cell[] = [[233, 403], [234, 403], [300, 380]];
 const DAY = 86_400_000;
@@ -61,6 +61,9 @@ describe("building a month", () => {
     expect(all.filter((s) => s.id.startsWith("world"))).toHaveLength(17);
     expect(all.filter((s) => s.cells.length).map((s) => [s.id, s.cells.length])).toEqual([["14-25", 2], ["18-23", 1]]);
     expect(steps(CELLS, false)).toHaveLength(2);
+    // Oklahoma is in the trial's part of the world, Paris isn't.
+    const near = steps(CELLS, "near")[0]!.tiles.at(-1)!.only!;
+    expect([near.has(tileId(8, 58, 100)), near.has(tileId(8, 129, 88))]).toEqual([true, false]);
   });
 
   it("writes tiles the app can read, and puts the month in use at the end", async () => {
@@ -141,7 +144,7 @@ describe("what isn't put in use", () => {
 });
 
 describe("the old month", () => {
-  it("stays a week and is deleted then, never the one in use", async () => {
+  it("stays two days and is deleted then, never the one in use", async () => {
     const { store, clock, tools, order } = setup();
     await build({ ...order, month: "2026-11" }, tools);
     await build(order, tools);
@@ -197,6 +200,17 @@ describe("Cloudflare's storage", () => {
     const list = signed("GET", new URL("https://examplebucket.s3.amazonaws.com/?max-keys=2&prefix=J"), {}, "", keys, when, "us-east-1");
     expect(list.authorization).toMatch(/Signature=34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7$/);
   });
+  it("stays in its own folder of a bucket others may use", async () => {
+    const all = memory();
+    await all.put({ path: "photos/2026-12/a", type: "file", data: Uint8Array.of(1) });
+    const map = inFolder(all, "map");
+    await map.put({ path: "2026-12/a", type: "file", data: Uint8Array.of(2, 3) });
+    expect([...all.files.keys()]).toEqual(["photos/2026-12/a", "map/2026-12/a"]);
+    expect(await map.list("2026-12/")).toEqual([{ path: "2026-12/a", size: 2 }]);
+    await map.remove(["2026-12/a"]);
+    expect([...all.files.keys()]).toEqual(["photos/2026-12/a"]);
+    for (const bad of ["", "..", "a/b"]) expect(() => inFolder(all, bad)).toThrow();
+  });
   it("reads a list of several pages and writes with the right headers", async () => {
     const { createServer } = await import("node:http");
     const got: string[] = [];
@@ -212,6 +226,15 @@ describe("Cloudflare's storage", () => {
     expect(await store.get("nothing.json")).toBeNull();
     await store.put({ path: "m/t/1.mvt", data: Uint8Array.of(1), type: "tile" });
     expect(got.at(-1)).toBe("PUT /maps/m/t/1.mvt gzip");
+    server.close();
+  });
+  it("gives the check a tile it can read, though the network has unpacked it", async () => {
+    const { createServer } = await import("node:http");
+    const tile = gzipSync(writeTile([layer("places", 1, { name: "Moore" })]));
+    const server = createServer((_, res) => void res.writeHead(200, { "content-encoding": "gzip" }).end(tile));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const store = r2Store("acc", "maps", keys, `http://127.0.0.1:${(server.address() as { port: number }).port}`);
+    expect(readTile((await storedTile(store, "2026-12", "map", 5, 7, 12))!)[0]!.features[0]!.props.name).toBe("Moore");
     server.close();
   });
 });

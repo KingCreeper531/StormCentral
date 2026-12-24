@@ -79,11 +79,11 @@ const COLORS: Record<OwnLook, Colors> = {
     house: "#14171d", houseEdge: "#262b35", path: "#20242c", rail: "#1d2027",
     service: ["#15181e", "#1c2028"], minor: ["#2b303b", "#2f3541"], main: ["#363c4a", "#3c4352"], primary: ["#232830", "#4a5061"], highway: ["#262a33", "#555b69"],
     county: "#262c36", state: "#565861", country: "#6a6c6f", countryGlow: "#1b2128",
-    halo: "#05070b", countryName: "#8b9aa4", stateName: "#a9bcc2", city: "#d3dfe8", town_: "#bcc3d6", village: "#9a9ca3", suburb: "#777b85", dot: "#7b8896",
+    halo: "#05070b", countryName: "#8b9aa4", stateName: "#c6d8de", city: "#d3dfe8", town_: "#bcc3d6", village: "#9a9ca3", suburb: "#777b85", dot: "#7b8896",
     roadName: "#a4a8b0", plate: "#1a1e26", plateName: "#9aa2b1", waterName: "#6f8798", waterHalo: "#05070b", place: "#7d8490", number: "#6d7684",
   },
   light: {
-    land: "#fafaf8", green: "#eff4ee", town: "#f4f4f2", water: "#d4dadc", river: "#cbd6da", runway: "#e6e7e8",
+    land: "#fafaf8", green: "#eaf2e9", town: "#f4f4f2", water: "#d4dadc", river: "#cbd6da", runway: "#e6e7e8",
     house: "#ebebea", houseEdge: "#d9d9d8", path: "#dcdcdc", rail: "#dadada",
     service: ["#e4e4e4", "#ffffff"], minor: ["#e0e0e0", "#ffffff"], main: ["#dadada", "#ffffff"], primary: ["#d6d6d6", "#ffffff"], highway: ["#cdcfd1", "#ffffff"],
     county: "#e3cfd1", state: "#dcc2c5", country: "#cfa9ad", countryGlow: "#f1e9e7",
@@ -164,7 +164,7 @@ function ground(c: Colors): Layer[] {
   return [
     { id: "background", type: "background", paint: { "background-color": c.land } },
     map("landuse_town", "fill", "landuse", { minzoom: 9, maxzoom: 13, filter: is("kind", ...TOWNS), paint: { "fill-color": c.town, "fill-opacity": zoom(9, 0.6, 11, 1, 12, 1, 13, 0) } }),
-    map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green, "fill-opacity": zoom(7, 0.6, 10, 1) } }),
+    map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green, "fill-opacity": zoom(7, 0.85, 10, 1) } }),
     // Under the water: a river shows its own line only where it has no banks, and states don't meet in the middle of a lake.
     map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 11, 0.8, 14, 1.6, 18, 5) } }),
     map("boundary_county", "line", "boundaries", { minzoom: 9, filter: ["==", get("kind_detail"), 6], paint: { "line-color": c.county, "line-width": zoom(9, 0.8, 12, 1.2) } }),
@@ -202,7 +202,8 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
   const water = { "text-font": ITALIC };
   const wet = { "text-halo-color": c.waterHalo, "text-halo-width": 1 };
   const locality = (...detail: string[]) => all(is("kind", "locality"), is("kind_detail", ...detail));
-  const biggest = { "symbol-sort-key": ["-", 0, num("population_rank", 0)] };
+  // Where names compete for room the place with more people wins, and a county seat counts for a quarter more.
+  const biggest = { "symbol-sort-key": ["*", ["coalesce", get("population"), 0], ["case", ["has", "capital"], -1.25, -1]] };
   const dotted = { "icon-image": "dot", "icon-size": 0.7, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5, "text-justify": "auto" };
   const dot = { "icon-color": c.dot, "icon-halo-color": c.halo, "icon-halo-width": 1 };
   return [
@@ -224,9 +225,9 @@ function names(c: Colors, lang: "en" | "es"): Layer[] {
     text("place_town", "places", 8, 15, locality("town"), { "text-font": BOLD, "text-size": zoom(8, 10, 11, 12, 14, 16), ...biggest }, c.town_),
     text("place_city_dot", "places", 4, 8, all(is("kind", "locality"), ["<=", num("min_zoom", 0), ["step", ["zoom"], 3, 5, 5, 6, 7, 6.4, 8]], ["any", [">=", num("population_rank", 0), ["step", ["zoom"], 11, 5, 10, 6, 7, 6.4, 6, 7, 5, 7.4, 3]], all(["has", "capital"], [">=", ["zoom"], 7])]), { ...dotted, ...biggest, "text-font": BOLD, "text-size": zoom(4, 11, 7, 12) }, c.city, dot),
     text("place_city", "places", 8, 15, locality("city"), { "text-font": BOLD, "text-size": ["interpolate", ["linear"], ["zoom"], 8, ["step", num("population_rank", 0), 11.5, 9, 13, 11, 15], 14, ["step", num("population_rank", 0), 18, 9, 20, 11, 22]], ...biggest }, c.city),
-    text("place_state", "places", 4.5, 9, is("kind", "region"), { "text-font": BOLD, "text-size": zoom(4.5, 10, 7, 13.5), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 9 }, c.stateName, { "text-opacity": 0.85 }),
+    text("place_state", "places", 4.5, 9, is("kind", "region"), { "text-font": BOLD, "text-size": zoom(4.5, 10, 7, 13.5), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 9 }, c.stateName),
     text("watername_ocean", "water", 0, undefined, all(isPoint, ["has", "name"], is("kind", "ocean", "sea")), { ...water, "text-size": zoom(0, 12, 4, 15), "text-letter-spacing": 0.1, "text-max-width": 6 }, c.waterName, wet),
-    text("place_country", "places", 2, 8, is("kind", "country"), { "text-font": BOLD, "text-size": zoom(2, 10, 6, 14), "text-transform": "uppercase", "text-letter-spacing": 0.05, "text-max-width": 6, ...biggest }, c.countryName),
+    text("place_country", "places", 2, 8, is("kind", "country"), { "text-font": BOLD, "text-size": zoom(2, 10, 6, 14), "text-transform": "uppercase", "text-letter-spacing": 0.05, "text-max-width": 6, "symbol-sort-key": ["-", 0, num("population_rank", 0)] }, c.countryName),
   ];
 }
 
