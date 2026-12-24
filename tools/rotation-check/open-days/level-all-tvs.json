@@ -1,0 +1,243 @@
+{
+ "source": "tvs",
+ "heights": "all",
+ "level": 11,
+ "open_the_compare_days": false,
+ "before": {
+  "marks": 5777,
+  "right": 288,
+  "found": 313
+ },
+ "table": [
+  {
+   "level": 3,
+   "marks": 5773,
+   "right": 288,
+   "wrong_less": 0.1,
+   "lost": 0,
+   "lost_of_100": 0.0,
+   "minutes_later": 0.0,
+   "later_than_5": 0
+  },
+  {
+   "level": 4,
+   "marks": 5758,
+   "right": 288,
+   "wrong_less": 0.3,
+   "lost": 0,
+   "lost_of_100": 0.0,
+   "minutes_later": 0.0,
+   "later_than_5": 0
+  },
+  {
+   "level": 5,
+   "marks": 5720,
+   "right": 288,
+   "wrong_less": 1.0,
+   "lost": 0,
+   "lost_of_100": 0.0,
+   "minutes_later": 0.0,
+   "later_than_5": 0
+  },
+  {
+   "level": 6,
+   "marks": 5693,
+   "right": 288,
+   "wrong_less": 1.5,
+   "lost": 0,
+   "lost_of_100": 0.0,
+   "minutes_later": 0.0,
+   "later_than_5": 0
+  },
+  {
+   "level": 7,
+   "marks": 5639,
+   "right": 287,
+   "wrong_less": 2.5,
+   "lost": 1,
+   "lost_of_100": 0.3,
+   "minutes_later": 0.0,
+   "later_than_5": 0
+  },
+  {
+   "level": 8,
+   "marks": 5541,
+   "right": 287,
+   "wrong_less": 4.3,
+   "lost": 1,
+   "lost_of_100": 0.3,
+   "minutes_later": 0.0,
+   "later_than_5": 1
+  },
+  {
+   "level": 9,
+   "marks": 5431,
+   "right": 286,
+   "wrong_less": 6.3,
+   "lost": 1,
+   "lost_of_100": 0.3,
+   "minutes_later": 0.1,
+   "later_than_5": 3
+  },
+  {
+   "level": 10,
+   "marks": 5268,
+   "right": 283,
+   "wrong_less": 9.2,
+   "lost": 3,
+   "lost_of_100": 1.0,
+   "minutes_later": 0.1,
+   "later_than_5": 4
+  },
+  {
+   "level": 11,
+   "marks": 5088,
+   "right": 282,
+   "wrong_less": 12.4,
+   "lost": 4,
+   "lost_of_100": 1.3,
+   "minutes_later": 0.1,
+   "later_than_5": 4
+  },
+  {
+   "level": 12,
+   "marks": 4856,
+   "right": 279,
+   "wrong_less": 16.6,
+   "lost": 8,
+   "lost_of_100": 2.6,
+   "minutes_later": 0.1,
+   "later_than_5": 5
+  },
+  {
+   "level": 13,
+   "marks": 4594,
+   "right": 278,
+   "wrong_less": 21.4,
+   "lost": 11,
+   "lost_of_100": 3.5,
+   "minutes_later": 0.2,
+   "later_than_5": 5
+  },
+  {
+   "level": 14,
+   "marks": 4233,
+   "right": 276,
+   "wrong_less": 27.9,
+   "lost": 18,
+   "lost_of_100": 5.8,
+   "minutes_later": 0.4,
+   "later_than_5": 10
+  },
+  {
+   "level": 15,
+   "marks": 3828,
+   "right": 272,
+   "wrong_less": 35.2,
+   "lost": 26,
+   "lost_of_100": 8.3,
+   "minutes_later": 0.6,
+   "later_than_5": 12
+  },
+  {
+   "level": 16,
+   "marks": 3367,
+   "right": 270,
+   "wrong_less": 43.6,
+   "lost": 32,
+   "lost_of_100": 10.2,
+   "minutes_later": 1.0,
+   "later_than_5": 19
+  },
+  {
+   "level": 17,
+   "marks": 2924,
+   "right": 266,
+   "wrong_less": 51.6,
+   "lost": 39,
+   "lost_of_100": 12.5,
+   "minutes_later": 1.2,
+   "later_than_5": 27
+  },
+  {
+   "level": 18,
+   "marks": 2456,
+   "right": 246,
+   "wrong_less": 59.7,
+   "lost": 61,
+   "lost_of_100": 19.5,
+   "minutes_later": 1.5,
+   "later_than_5": 31
+  },
+  {
+   "level": 19,
+   "marks": 2104,
+   "right": 227,
+   "wrong_less": 65.8,
+   "lost": 90,
+   "lost_of_100": 28.8,
+   "minutes_later": 2.6,
+   "later_than_5": 41
+  },
+  {
+   "level": 20,
+   "marks": 1771,
+   "right": 218,
+   "wrong_less": 71.7,
+   "lost": 95,
+   "lost_of_100": 30.4,
+   "minutes_later": 2.9,
+   "later_than_5": 50
+  },
+  {
+   "level": 21,
+   "marks": 1434,
+   "right": 187,
+   "wrong_less": 77.3,
+   "lost": 118,
+   "lost_of_100": 37.7,
+   "minutes_later": 3.2,
+   "later_than_5": 53
+  },
+  {
+   "level": 22,
+   "marks": 1170,
+   "right": 160,
+   "wrong_less": 81.6,
+   "lost": 143,
+   "lost_of_100": 45.7,
+   "minutes_later": 3.2,
+   "later_than_5": 48
+  },
+  {
+   "level": 23,
+   "marks": 949,
+   "right": 140,
+   "wrong_less": 85.3,
+   "lost": 164,
+   "lost_of_100": 52.4,
+   "minutes_later": 3.2,
+   "later_than_5": 41
+  },
+  {
+   "level": 24,
+   "marks": 768,
+   "right": 125,
+   "wrong_less": 88.3,
+   "lost": 181,
+   "lost_of_100": 57.8,
+   "minutes_later": 4.0,
+   "later_than_5": 42
+  },
+  {
+   "level": 25,
+   "marks": 607,
+   "right": 102,
+   "wrong_less": 90.8,
+   "lost": 202,
+   "lost_of_100": 64.5,
+   "minutes_later": 3.8,
+   "later_than_5": 33
+  }
+ ]
+}

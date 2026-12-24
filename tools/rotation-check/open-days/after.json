@@ -1,0 +1,322 @@
+{
+ "low 10": {
+  "wrong_less": 14.4,
+  "wrong_less_range": [
+   12.9,
+   15.9
+  ],
+  "lost": 8,
+  "of": 419,
+  "lost_of_100_range": [
+   0.6,
+   3.0
+  ],
+  "lost_ef2": 3,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 4,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 10.0,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 35.7,
+  "right": [
+   427,
+   412.3
+  ],
+  "right_difference_range": [
+   5.1,
+   25.1
+  ],
+  "found": [
+   419,
+   404.6
+  ],
+  "found_difference_range": [
+   3.4,
+   25.5
+  ]
+ },
+ "low 12": {
+  "wrong_less": 23.5,
+  "wrong_less_range": [
+   21.6,
+   25.4
+  ],
+  "lost": 13,
+  "of": 419,
+  "lost_of_100_range": [
+   1.5,
+   4.8
+  ],
+  "lost_ef2": 3,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 6,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 16.7,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 39.8,
+  "right": [
+   424,
+   396.1
+  ],
+  "right_difference_range": [
+   13.1,
+   42.9
+  ],
+  "found": [
+   416,
+   396.5
+  ],
+  "found_difference_range": [
+   9.5,
+   30.0
+  ]
+ },
+ "low 14": {
+  "wrong_less": 35.3,
+  "wrong_less_range": [
+   33.3,
+   37.3
+  ],
+  "lost": 22,
+  "of": 419,
+  "lost_of_100_range": [
+   3.0,
+   7.6
+  ],
+  "lost_ef2": 5,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 10,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 23.3,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 46.3,
+  "right": [
+   414,
+   353.0
+  ],
+  "right_difference_range": [
+   38.7,
+   83.6
+  ],
+  "found": [
+   415,
+   353.0
+  ],
+  "found_difference_range": [
+   43.4,
+   81.4
+  ]
+ },
+ "low 15": {
+  "wrong_less": 42.5,
+  "wrong_less_range": [
+   40.5,
+   44.5
+  ],
+  "lost": 35,
+  "of": 419,
+  "lost_of_100_range": [
+   5.9,
+   10.7
+  ],
+  "lost_ef2": 9,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 14,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 33.3,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 50.8,
+  "right": [
+   396,
+   329.8
+  ],
+  "right_difference_range": [
+   42.6,
+   89.4
+  ],
+  "found": [
+   404,
+   333.8
+  ],
+  "found_difference_range": [
+   50.2,
+   91.0
+  ]
+ },
+ "all 10": {
+  "wrong_less": 2.1,
+  "wrong_less_range": [
+   1.7,
+   2.6
+  ],
+  "lost": 1,
+  "of": 419,
+  "lost_of_100_range": [
+   0.0,
+   0.7
+  ],
+  "lost_ef2": 1,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 1,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 0.0,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 30.8,
+  "right": [
+   431,
+   427.4
+  ],
+  "right_difference_range": [
+   1.4,
+   6.1
+  ],
+  "found": [
+   418,
+   418.2
+  ],
+  "found_difference_range": [
+   -2.2,
+   1.8
+  ]
+ },
+ "all 12": {
+  "wrong_less": 5.2,
+  "wrong_less_range": [
+   4.4,
+   5.9
+  ],
+  "lost": 2,
+  "of": 419,
+  "lost_of_100_range": [
+   0.0,
+   1.3
+  ],
+  "lost_ef2": 2,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 2,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 6.7,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 32.0,
+  "right": [
+   430,
+   425.1
+  ],
+  "right_difference_range": [
+   -0.1,
+   10.8
+  ],
+  "found": [
+   419,
+   417.0
+  ],
+  "found_difference_range": [
+   -2.1,
+   6.9
+  ]
+ },
+ "all 14": {
+  "wrong_less": 11.0,
+  "wrong_less_range": [
+   9.9,
+   12.1
+  ],
+  "lost": 3,
+  "of": 419,
+  "lost_of_100_range": [
+   0.0,
+   1.7
+  ],
+  "lost_ef2": 2,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 3,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 13.3,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 34.3,
+  "right": [
+   426,
+   413.7
+  ],
+  "right_difference_range": [
+   1.5,
+   24.5
+  ],
+  "found": [
+   420,
+   408.2
+  ],
+  "found_difference_range": [
+   3.3,
+   20.5
+  ]
+ },
+ "all 15": {
+  "wrong_less": 15.8,
+  "wrong_less_range": [
+   14.3,
+   17.2
+  ],
+  "lost": 6,
+  "of": 419,
+  "lost_of_100_range": [
+   0.3,
+   2.6
+  ],
+  "lost_ef2": 2,
+  "of_ef2": 101,
+  "lost_unwarned_at_start": 3,
+  "of_unwarned": 131,
+  "since_2025_08": {
+   "days": 9,
+   "wrong_less": 13.3,
+   "lost": 0,
+   "of": 6
+  },
+  "threshold_same_marks": 36.4,
+  "right": [
+   425,
+   410.7
+  ],
+  "right_difference_range": [
+   0.9,
+   28.4
+  ],
+  "found": [
+   418,
+   403.5
+  ],
+  "found_difference_range": [
+   3.2,
+   26.4
+  ]
+ }
+}
