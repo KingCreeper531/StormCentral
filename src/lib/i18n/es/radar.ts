@@ -575,6 +575,13 @@ export const RADAR: Record<string, string> = {
   Later: "Después",
   "forecast, HRRR model": "pronóstico, modelo HRRR",
   "Show all": "Ver todo",
+  "No rain to follow": "Sin lluvia que seguir",
+  "Too little rain to follow": "Muy poca lluvia para seguirla",
+  "It couldn't be worked out": "No se pudo calcular",
+  "No estimate here": "Sin estimación aquí",
+  "Too little rain": "Muy poca lluvia",
+  "Not worked out": "Sin calcular",
+  "No estimate": "Sin estimación",
   "Now {time}": "Ahora {time}",
   "Triangle: rotation the radar detected at {time} (TVS). Not a warning": "Triángulo: rotación que detectó el radar a {time} (TVS). No es un aviso",
   "Triangles: rotation the radar detected from {from} to {to} (TVS). Not a warning":

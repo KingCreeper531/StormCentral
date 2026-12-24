@@ -16,6 +16,7 @@ import { translator, type Translator } from "@/lib/i18n/core";
 import { isNativeApp } from "@/lib/platform";
 import { frameLabel, type RadarFrame } from "./frames";
 import { makeGif } from "./gif-client";
+import { creditsOnMap } from "../map/credits";
 import { zoneFor } from "@/lib/clock";
 
 // ── Public types ────────────────────────────────────────────────────────────
@@ -85,6 +86,19 @@ export type ExportWidth = (typeof EXPORT_WIDTHS)[number];
 export const MAX_GIF_WIDTH = 720;
 
 export const EXPORT_CREDIT = "Storm Central · NEXRAD via Iowa Environmental Mesonet";
+/** The bar names it already. */
+const IN_THE_BAR = /^NEXRAD via/;
+
+/** The map's credits in lines that fit, broken between words. None is left out: whose map and pictures these are has to be readable. */
+export function creditLines(credits: readonly string[], maxWidth: number, measure: (text: string) => number): string[] {
+  const lines: string[] = [];
+  for (const word of credits.filter((c) => !IN_THE_BAR.test(c)).join(" | ").split(" ").filter(Boolean)) {
+    const longer = lines.length ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length && measure(longer) <= maxWidth) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}
 
 /** MediaRecorder types in order of preference (MP4 plays and shares most widely). */
 export const VIDEO_MIME_TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"] as const;
@@ -380,6 +394,8 @@ interface Caption {
   title: string;
   subtitle?: string;
   note?: string;
+  /** Everyone to be named for what is on the map (lib/map/credits). */
+  credits: readonly string[];
   /** Loop position 0–1, drawn as a hairline along the top of the bar. */
   position: number;
   fontFamily: string;
@@ -394,7 +410,7 @@ function dateLabel(time: number, timeZone: string | undefined, locale: string | 
   }
 }
 
-/** Bottom caption bar: time and date, product title, place, the data credit, and the notes if there are any, a line each. */
+/** Bottom caption bar: time and date, product title, place, the data credit, and the notes if there are any, a line each. The map's own credit stands just above it. */
 export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Caption) {
   const s = Math.min(2, Math.max(0.75, w / 480));
   const px = (n: number) => Math.round(n * s);
@@ -416,6 +432,19 @@ export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number,
   ctx.fillStyle = "rgba(236, 236, 237, 0.85)";
   ctx.fillRect(0, y0, Math.round(w * Math.min(1, Math.max(0, c.position))), line);
   ctx.textBaseline = "alphabetic";
+
+  // Who made the map, in the map's own corner: the bar has no room for it beside the place.
+  ctx.font = font(400, 9);
+  const credits = creditLines(c.credits, w - px(10), measure);
+  if (credits.length) {
+    const boxW = Math.max(...credits.map(measure)) + px(10);
+    const boxH = px(12 * credits.length + 4);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+    ctx.fillRect(w - boxW, y0 - boxH, boxW, boxH);
+    ctx.textAlign = "right";
+    ctx.fillStyle = INK_2;
+    credits.forEach((line, i) => ctx.fillText(line, w - px(5), y0 - boxH + px(12 * (i + 1) - 1)));
+  }
 
   // Row 1: time (bold) and date on the left, product title on the right.
   const row1 = y0 + px(21);
@@ -587,6 +616,7 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
     canvas.height = size.height;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("This browser can't capture the map.");
+    const credits = opts.overlay ? [] : await creditsOnMap(map);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     const fontFamily = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
@@ -614,7 +644,7 @@ export async function exportRadarLoop(opts: ExportLoopOptions): Promise<LoopExpo
         const date = dateLabel(frame.time, opts.timeZone, t.locale);
         // Forecast and future frames say so, as on the timeline.
         const time = frameLabel(frame, opts.timeZone, t);
-        drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, note, position: (k + 1) / todo.length, fontFamily });
+        drawCaption(ctx, size.width, size.height, { time, date, title: opts.title, subtitle: opts.subtitle, note, credits, position: (k + 1) / todo.length, fontFamily });
       }
       captured.push({ image: ctx.getImageData(0, 0, size.width, size.height), frame });
     }

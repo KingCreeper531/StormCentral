@@ -27,6 +27,8 @@ export interface BarCell {
 export interface TimeBar {
   parts: BarPart[];
   cells: BarCell[];
+  /** The hour after the newest scan when no frames of it can be played: drawn, not pressed. */
+  hour: { x0: number; x1: number; from: number; to: number } | null;
 }
 
 /** What the bar needs of a radar frame. */
@@ -36,11 +38,14 @@ export interface BarFrame {
   nowcast?: boolean;
 }
 
+const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 /** Space between two parts. */
 const GAP = 0.026;
 /** An estimated frame covers ten minutes, a scan about five: twice as wide. */
 const ESTIMATE_UNITS = 2;
+/** The next hour, when it's only drawn. */
+const HOUR_UNITS = 12;
 
 function median(v: number[]): number {
   if (!v.length) return 0;
@@ -51,34 +56,42 @@ function median(v: number[]): number {
 /** The usual time between two frames, for the first one's block. */
 const usualStep = (times: number[], fallback: number) => median(times.slice(1).map((t, i) => t - times[i]!).filter((d) => d > 0)) || fallback;
 
-/** Lays the bar out. */
-export function layoutBar(frames: readonly BarFrame[]): TimeBar {
+/**
+ * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because the bar
+ * says there why there's no estimate. The model's frames may begin inside it.
+ */
+export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
   const index = frames.map((f, i) => ({ f, i }));
   const scans = index.filter(({ f }) => of("scans")(f));
   const ahead = index.filter(({ f }) => of("estimate")(f));
   const model = index.filter(({ f }) => of("model")(f));
+  const drawHour = hour && !ahead.length && scans.length > 0;
   const groups = [
     { kind: "scans" as const, list: scans, units: scans.length, step: 5 * MINUTE_MS },
-    { kind: "estimate" as const, list: ahead, units: ahead.length * ESTIMATE_UNITS, step: 10 * MINUTE_MS },
+    { kind: "estimate" as const, list: ahead, units: ahead.length ? ahead.length * ESTIMATE_UNITS : drawHour ? HOUR_UNITS : 0, step: 10 * MINUTE_MS },
     { kind: "model" as const, list: model, units: model.length, step: 30 * MINUTE_MS },
   ].filter((g) => g.units > 0);
   const units = groups.reduce((n, g) => n + g.units, 0);
-  if (!units) return { parts: [], cells: [] };
+  if (!units) return { parts: [], cells: [], hour: null };
   const room = 1 - GAP * (groups.length - 1);
   const newest = scans.at(-1)?.f.time ?? frames[0]!.time;
 
-  const out: TimeBar = { parts: [], cells: [] };
+  const out: TimeBar = { parts: [], cells: [], hour: null };
   let x = 0;
   for (const g of groups) {
     const w = (g.units / units) * room;
     out.parts.push({ kind: g.kind, x0: x, x1: x + w });
-    const times = g.list.map(({ f }) => f.time);
-    const before = times[0]! - usualStep(times, g.step);
-    // The estimate goes on from the newest scan; a scan's and a model frame's block ends at its own time.
-    const start = g.kind === "estimate" ? Math.min(newest, times[0]! - 1) : before;
-    const each = w / g.list.length;
-    g.list.forEach(({ f, i }, k) => out.cells.push({ i, kind: g.kind, x0: x + k * each, x1: x + (k + 1) * each, from: k ? times[k - 1]! : start, to: f.time }));
+    if (g.list.length) {
+      const times = g.list.map(({ f }) => f.time);
+      const before = times[0]! - usualStep(times, g.step);
+      // The estimate goes on from the newest scan; a scan's and a model frame's block ends at its own time.
+      const start = g.kind === "estimate" ? Math.min(newest, times[0]! - 1) : before;
+      const each = w / g.list.length;
+      g.list.forEach(({ f, i }, k) => out.cells.push({ i, kind: g.kind, x0: x + k * each, x1: x + (k + 1) * each, from: k ? times[k - 1]! : start, to: f.time }));
+    } else {
+      out.hour = { x0: x, x1: x + w, from: newest, to: model.length ? Math.min(newest + HOUR_MS, Math.max(newest + 1, model[0]!.f.time - 1)) : newest + HOUR_MS };
+    }
     x += w + GAP;
   }
   return out;
@@ -88,7 +101,7 @@ const inside = (a: { x0: number; x1: number; from: number; to: number }, at: num
 
 /** Where a moment stands on the bar, or null when it's before or after everything drawn. */
 export function xOf(bar: TimeBar, at: number): number | null {
-  const spans = bar.cells;
+  const spans = [...bar.cells.filter((c) => c.kind === "scans"), ...bar.cells.filter((c) => c.kind === "estimate"), ...(bar.hour ? [bar.hour] : []), ...bar.cells.filter((c) => c.kind === "model")];
   const hit = spans.find((s) => at >= s.from && at <= s.to);
   if (hit) return inside(hit, at);
   // Between two parts (the model's first frame can come a little after the estimate ends).

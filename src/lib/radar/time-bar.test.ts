@@ -25,7 +25,20 @@ describe("layoutBar", () => {
     const bar = layoutBar(scans(6));
     expect(bar.parts).toHaveLength(1);
     expect(bar.cells.at(-1)!.x1).toBeCloseTo(1);
-    expect(layoutBar([])).toEqual({ parts: [], cells: [] });
+    expect(layoutBar([])).toEqual({ parts: [], cells: [], hour: null });
+  });
+
+  it("draws the next hour without frames only when asked to", () => {
+    expect(layoutBar(scans(6), { hour: false }).hour).toBeNull();
+    const bar = layoutBar(scans(6), { hour: true });
+    expect(bar.hour).toMatchObject({ from: T0, to: T0 + 60 * MIN });
+    expect(bar.cells).toHaveLength(6);
+    // The model's first frames may lie in that hour: it ends before them, and the clock never runs backwards.
+    const model = layoutBar([...scans(6), { time: T0 + 30 * MIN, forecast: true }, { time: T0 + 60 * MIN, forecast: true }], { hour: true });
+    expect(model.hour!.to).toBeLessThan(T0 + 30 * MIN);
+    expect(xOf(model, T0 + 45 * MIN)!).toBeGreaterThan(model.hour!.x1);
+    // Its frames are there already: no second hour.
+    expect(layoutBar([...scans(6), ...nowcast], { hour: true }).hour).toBeNull();
   });
 });
 

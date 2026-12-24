@@ -6,6 +6,7 @@ import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { RadarFrame } from "@/lib/radar/frames";
+import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { cn } from "@/lib/utils";
@@ -157,6 +158,15 @@ const NAMES: Record<BarPartKind, { when: string; what: string }> = {
 /** The same on a slim bar, under the part itself. */
 const SLIM: Record<BarPartKind, readonly string[]> = { scans: ["Seen by radar", "Radar"], estimate: ["Our estimate", "Estimate"], model: ["Forecast"] };
 
+/** What stands in our estimate's place when there is none: an empty hour would pass for a dry one. */
+const GAPS: Record<NowcastGap, readonly string[]> = {
+  dry: ["No rain to follow"],
+  few: ["Too little rain to follow", "Too little rain"],
+  failed: ["It couldn't be worked out", "Not worked out"],
+  none: ["No estimate here", "No estimate"],
+  blind: ["No radar here"],
+};
+
 /** How wide a text is in a font, in em, at the weight of the bar's bolder words. Undefined where text can't be measured. */
 function measurer(font: string) {
   const g = document.createElement("canvas").getContext("2d");
@@ -207,7 +217,7 @@ const PART: Record<BarPartKind, { box: string; ready: string; waiting: string }>
 const CORNERS = (parts: readonly BarPart[], i: number) => cn(i === 0 && "rounded-l-full", i === parts.length - 1 && "rounded-r-full");
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, none }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; loading: string | null; none?: string | null }) {
+const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
   const t = useT();
   const g = GEOMETRY[size];
   const slim = size === "slim";
@@ -216,12 +226,12 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
   const labels = useMemo(() => {
     const out: AxisLabel[] = [];
     const time = (at: number) => [bareTime(at, timeZone, t), noHalf(bareTime(at, timeZone, t))];
-    // In the estimate's place, at the end where it would be: nothing to work one out from.
-    const instead: AxisLabel[] = none && !bar.parts.some((p) => p.kind === "estimate") ? [{ key: "none", x: 1, texts: [none], align: "end" }] : [];
     if (slim) {
-      out.push(...instead);
+      // Why there's no estimate comes first: an empty hour without it would pass for a dry one.
+      const hour = bar.parts.find((p) => p.kind === "estimate");
+      if (hour && gap) out.push({ key: "gap", x: hour.x1, texts: gap, align: "end" });
       if (nowX != null) out.push({ key: "now", x: nowX, texts: [t("Now")], align: "middle" });
-      bar.parts.forEach((p, i) => out.push({ key: p.kind, x: i ? p.x1 : p.x0, texts: SLIM[p.kind].map((n) => t(n)), align: i ? "end" : "start" }));
+      bar.parts.forEach((p, i) => p !== (gap && hour) && out.push({ key: p.kind, x: i ? p.x1 : p.x0, texts: SLIM[p.kind].map((n) => t(n)), align: i ? "end" : "start" }));
       return placeLabels(out, em, measure);
     }
     // The start and the end of each part, on one clock from left to right.
@@ -231,23 +241,24 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
     if (scan) out.push({ key: "first", x: 0, texts: time(frames[bar.cells[0]!.i]!.time), align: "start" });
     if (model) out.push({ key: "end", x: 1, texts: [roundTime(frames[model.i]!.time, timeZone, t)], align: "end" });
     if (estimate) out.push({ key: "hour", x: estimate.x1, texts: time(frames[estimate.i]!.time), align: "end" });
-    if (!model) out.push(...instead);
-    if (nowX == null && scan && bar.cells.length > 1 && !out.some((l) => l.key === "none")) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
+    if (nowX == null && scan && bar.cells.length > 1) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
     return placeLabels(out, em, measure);
-  }, [bar, frames, em, measure, now, nowX, timeZone, t, slim, none]);
+  }, [bar, frames, em, measure, now, nowX, timeZone, t, slim, gap]);
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {!slim &&
         bar.parts.map((p, i) => {
           const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
-          const { when, what } = NAMES[p.kind];
           const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
-          const words = `${t(when)}, ${t(what)}`;
+          const when = t(NAMES[p.kind].when);
+          const why = p.kind === "estimate" && gap;
+          const what = why ? (why.find((w) => fits(size === "phone" ? w : `${when}: ${w}`)) ?? why.at(-1)!) : size === "phone" && !fits(t(NAMES[p.kind].what)) ? t(SLIM[p.kind].at(-1)!) : t(NAMES[p.kind].what);
+          const words = `${when}${why ? ":" : ","} ${what}`;
           return (
             <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-              <span className="font-semibold text-ink">{size === "row" && !fits(words) ? t(SLIM[p.kind][0]!) : t(when)}</span>
-              {size === "phone" ? <span className="block truncate">{t(what)}</span> : fits(words) && `, ${t(what)}`}
+              <span className="font-semibold text-ink">{size === "row" && !fits(words) ? (why ? what : t(SLIM[p.kind][0]!)) : when}</span>
+              {size === "phone" ? <span className="block truncate" style={why ? { fontSize: `${Math.max(0.7, Math.min(1, (room * em) / ((measure?.(what) ?? what.length * 0.56) + 0.4))).toFixed(2)}em` } : undefined}>{what}</span> : fits(words) && words.slice(when.length)}
               {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
             </span>
           );
@@ -268,13 +279,15 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
  * The bar: drag across it or press a place on it; the arrow keys, Home and End move it frame by frame. Every frame of
  * the loop is on it, and nothing that can't be shown.
  */
-export function TimeScale({ size, now, timeZone, none, className }: { size: Size; now: number; timeZone?: string; /** A few words in the estimate's place, when there's nothing to work one out from. */ none?: string | null; className?: string }) {
+export function TimeScale({ size, now, timeZone, className }: { size: Size; now: number; timeZone?: string; className?: string }) {
   const t = useT();
   const { loop } = useLoop();
   const { frames, index } = loop;
   const n = frames.length;
   const g = GEOMETRY[size];
-  const bar = useMemo(() => layoutBar(frames), [frames]);
+  const gap = useMemo(() => loop.gap && GAPS[loop.gap].map((w) => t(w)), [loop.gap, t]);
+  // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end.
+  const bar = useMemo(() => layoutBar(frames, { hour: !!gap }), [frames, gap]);
   const frame = frames[index];
   const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
   const cell = bar.cells.find((c) => c.i === index);
@@ -295,13 +308,14 @@ export function TimeScale({ size, now, timeZone, none, className }: { size: Size
   return (
     <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
-        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} none={none} />
+        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} gap={gap} />
       ) : (
         <>
-          {size === "slim" && <span className="absolute left-0 font-semibold text-ink">{noTimeLabel(loop, t)}</span>}
+          {(size === "slim" || loop.unavailable === "nowhere") && <span className="absolute left-0 font-semibold text-ink" style={{ top: u(g.name) }}>{loop.unavailable === "nowhere" ? t("No radar here") : noTimeLabel(loop, t)}</span>}
           <span aria-hidden className={cn("absolute inset-x-0 rounded-full bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
         </>
       )}
+      {gap && <span className="sr-only">{`${t("Our estimate")}: ${gap[0]}`}</span>}
       <div
         className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
         style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}
@@ -335,7 +349,7 @@ export function TimeScale({ size, now, timeZone, none, className }: { size: Size
         }}
       >
         {bar.parts.map((p, i) => (
-          <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
+          <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), p.kind === "estimate" && gap ? "border border-dashed border-ink-2/70" : PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
             {bar.cells.filter((c) => c.kind === p.kind).map((c) => (
               <span key={frames[c.i]!.id} className={cn("h-full flex-1", loop.ready[c.i] ? PART[p.kind].ready : PART[p.kind].waiting)} />
             ))}
@@ -424,10 +438,10 @@ export function PhoneTimeBar({
   const frame = loop.frames[loop.index];
   const from = frame && !frame.forecast ? (source ?? loop.sourceLabel) : null;
   const time = (
-    <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
-      <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
-      {/* Beside the scale only the time sets the width, so the bar doesn't shift while the loop plays. */}
-      <span className={cn("block truncate", row && "w-0 min-w-full")}>
+    <p className={cn("min-w-max flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
+      <FrameTime loop={loop} timeZone={timeZone} className="block min-w-[calc(80*var(--u))] text-[calc(18.5*var(--u))] max-[379px]:text-[calc(16.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
+      {/* Only the time sets the width: it's never cut, and the bar doesn't shift while the loop plays. */}
+      <span className="block w-0 min-w-full truncate">
         {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
         {from && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
