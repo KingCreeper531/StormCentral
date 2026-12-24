@@ -585,7 +585,8 @@ CPUQuota=100%
 IOWeight=1
 IOSchedulingClass=idle
 MemoryMax=450M
-OOMScoreAdjust=900
+# The most there is. Linux counts size too, so a build over about 1 GB still goes before it; by then loading has stopped for the build.
+OOMScoreAdjust=1000
 # A load stopped for its memory has failed, but the loader goes on: it notes that, and waits before the next try.
 OOMPolicy=continue
 EOF

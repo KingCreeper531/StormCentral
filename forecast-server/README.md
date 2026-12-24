@@ -6,7 +6,9 @@ It is off: nothing asks it, and `vps/setup.sh` doesn't install it, until one lin
 
 ## Run it
 
-Beside the app, on its server: put `NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in` into `/etc/stormcentral/app.env` and run `vps/setup.sh` again. That starts two services. The app's pages have the line built in, so they ask from the app's next version on, and after it's taken out they stop with the next one; until then they get a quick no and go on to the National Weather Service. Take the line out and run it again, and the services, their user, their program and their data are gone. A new version of this folder reaches the server when setup.sh runs again, not with the app's own updates.
+Beside the app, on its server: put `NEXT_PUBLIC_OWN_FORECAST_FOR=stand-in` into `/etc/stormcentral/app.env` and run `vps/setup.sh` again. That starts two services. The app's pages have the line built in, so they ask from the app's next version on, and after it's taken out they stop with the next one; until then they get a quick no and go on to the National Weather Service. Take the line out and run it again, and the services, their user, their program and their data are gone.
+
+**If you host it yourself:** a new version of the app doesn't bring a new forecast server. Run `vps/setup.sh` again for that.
 
 | Service | What it does | What it may use |
 |---|---|---|
