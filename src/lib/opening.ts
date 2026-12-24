@@ -339,6 +339,8 @@ export interface StormWords {
   note: string;
   /** When it arrives, or is closest. */
   at: number;
+  /** `at` is when it's closest: the radar's track has it go by. */
+  passes?: boolean;
   alert?: WeatherAlert;
   storm?: IncomingStorm | PassingStorm;
 }
@@ -380,7 +382,7 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
   const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
-  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, storm: s };
+  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, passes: true, storm: s };
 }
 
 /**
@@ -397,6 +399,7 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
     detail: tracked?.detail ?? t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
+    passes: tracked?.passes,
     alert: a,
   };
 }
@@ -416,7 +419,7 @@ export interface TrackingRow {
 }
 
 /** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
-export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking): TrackingRow[] {
+export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = []): TrackingRow[] {
   const { t, units, now, timeZone } = say;
   const fmt = formatters(units);
   const row = (storm: IncomingStorm | PassingStorm, from: TrackingRow["from"], at: number, title: string, detail: string[]): TrackingRow => ({
@@ -428,8 +431,10 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
     minutes: minutesTo(at, now),
     time: hourIn(timeZone, at, t),
   });
+  // One that turns, but not so that it may lead, has its line with the rotation instead of the one for its rain.
+  const lines = turning.filter((s): s is IncomingStorm => "arrivesAt" in s);
   return [
-    ...storms.filter(stillComing(now)).map((s) => {
+    ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
@@ -437,7 +442,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       return row(s, "arriving", s.arrivesAt, title, detail);
     }),
-    ...(passing ?? []).filter(stillPassing(now)).map((s) => {
+    ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);
       const where = whereNow(s, place, say);
       const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
@@ -505,6 +510,8 @@ export interface OpeningInput {
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
+  /** Rotating ones that don't lead, and are in the storm tracking. */
+  turning?: readonly (IncomingStorm | PassingStorm)[];
   /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
   lookingBack?: boolean;
 }
@@ -513,7 +520,7 @@ export interface OpeningInput {
  * What leads:
  * - `red`, `orange`: `warning` says it.
  * - `unknown`: warnings can't be checked; `notice` says so.
- * - `storm`: no warning here, but one is coming; `storm` says when.
+ * - `storm`: no warning of any kind here, but a storm is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
  * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
  * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
@@ -648,7 +655,10 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
   const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
-  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : known);
+  // Our estimate never stands above an official warning for the place, whatever it's for (a Flood Warning, high wind):
+  // the storm is in the tracking list then. One that has a warning itself, and is coming, is official too.
+  const under = storm != null && storm.from !== "warning" && alerts.some(isWarning);
+  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm && !under ? "storm" : known);
 
   const rest = level ? alerts.slice(1) : alerts;
   const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
@@ -689,7 +699,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    calm: kind === "quiet" && covered,
+    calm: kind === "quiet" && covered && !storm && !input.turning?.length,
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,

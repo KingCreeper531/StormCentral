@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { announceNew, type Said } from "@/lib/opening-tracks";
+import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
 import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
@@ -22,6 +23,7 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
   const quiet = redOnly && o.warning?.level !== "red";
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
+  /** Takes the words away again. */
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Another place: the last one's warning isn't to be found beside its page, not for a moment.
@@ -35,12 +37,15 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
   );
 
   useEffect(() => {
-    const text = !quiet && announceNew(o.alerts, said, place, say);
-    if (!text) return;
-    clearTimeout(timer.current);
-    // After the empty region is on the page: text that comes with its region isn't read out.
-    timer.current = setTimeout(() => {
-      if (alarm.current) alarm.current.textContent = text;
+    if (quiet) return;
+    // After the empty region is on the page: text that comes with its region isn't read out. Only then does it count as
+    // said: when the place changes in between (the saved one is read a moment after the page starts), it's said there.
+    // And only in front of somebody: a tab opened in the background would say it to nobody.
+    return whenSeen(() => {
+      const text = announceNew(o.alerts, said, place, say);
+      if (!text || !alarm.current) return;
+      clearTimeout(timer.current);
+      alarm.current.textContent = text;
       timer.current = setTimeout(() => {
         if (alarm.current) alarm.current.textContent = "";
       }, CLEAR_MS);

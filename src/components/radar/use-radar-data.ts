@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
+import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
@@ -14,6 +14,7 @@ import { usePlaceUnknown } from "@/hooks/use-place-unknown";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
+import { useWebcams } from "@/hooks/use-webcams";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { warnedByCanada } from "@/lib/canada";
 import { inEffect } from "@/lib/alerts";

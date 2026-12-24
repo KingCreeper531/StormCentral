@@ -24,6 +24,8 @@ export interface AirEstimate {
 
 /** A cell this far outside the warning can still be its storm: the outline is drawn ahead of it. */
 const CELL_KM = 12;
+/** They are the warning's own storm: told as the radar has it. */
+const OWN = { inside: () => true, clear: () => false };
 /** Sooner than this it's there already, and a time says nothing. */
 const MIN_MINUTES = 2;
 
@@ -51,7 +53,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
   const own = cells.filter((c) => c.motion && (geometryContains(area, c) || distanceToGeometryKm(area, c) <= CELL_KM));
   if (own.length) {
     const found = targets.flatMap((p) => {
-      const s = incomingStorms(own, p, now, 1)[0];
+      const s = incomingStorms(own, p, now, OWN, 1)[0];
       return s && ahead(s.arrivesAt) ? [{ p, s }] : [];
     });
     // The place on air, else the town reached first.
