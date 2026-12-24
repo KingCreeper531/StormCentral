@@ -67,6 +67,10 @@ describe("feeds shown past their lifetime", () => {
   });
 });
 
+/** Whether a request with these headers gets a rule's headers, as Next.js decides it: a value has to match in full. */
+const applies = (rule: { has?: readonly { key?: string; value?: string }[]; missing?: readonly { key?: string }[] }, sent: Record<string, string>) =>
+  (rule.has ?? []).every((h) => h.key! in sent && (h.value === undefined || new RegExp(`^${h.value}$`).test(sent[h.key!]!))) && (rule.missing ?? []).every((m) => !(m.key! in sent));
+
 describe("the page", () => {
   const rules = async () => (await nextConfig.headers!()).filter((r) => r.source === "/");
   const valueOf = (rule: Awaited<ReturnType<typeof rules>>[number], key: string) => rule.headers.find((h) => h.key === key)?.value;
@@ -87,10 +91,32 @@ describe("the page", () => {
 
   it("is private when its data is asked for, and nothing else sets its headers", async () => {
     const all = await rules();
-    expect(all).toHaveLength(2);
-    const data = all.find((r) => r.has?.some((m) => m.type === "header" && m.key === "rsc"))!;
-    expect(valueOf(data, "Cache-Control")).toMatch(/^private,/);
-    expect(valueOf(data, EDGE_HEADER)).toBeUndefined();
+    const page = all.find((r) => r.missing)!;
+    // The two prefetch headers get a piece of the data without `rsc` too.
+    const asks = page.missing!.map((m) => m.key);
+    expect(asks).toEqual(expect.arrayContaining(["rsc", "next-router-prefetch", "next-router-segment-prefetch"]));
+    expect(all).toHaveLength(1 + asks.length);
+    for (const key of asks) {
+      const data = all.find((r) => r.has?.length === 1 && r.has[0]!.type === "header" && r.has[0]!.key === key)!;
+      expect(valueOf(data, "Cache-Control")).toMatch(/^private,/);
+      expect(valueOf(data, EDGE_HEADER)).toBeUndefined();
+    }
+  });
+});
+
+describe("a main screen asked for ahead", () => {
+  it("may be kept only when its data is properly asked for, at the front page too", async () => {
+    const all = (await nextConfig.headers!()).filter((r) => r.source === "/" || r.source.startsWith("/:screen("));
+    const kept = (sent: Record<string, string>) => {
+      const got = all.filter((r) => applies(r, sent)).flatMap((r) => r.headers);
+      return [got.some((h) => h.key === EDGE_HEADER), got.findLast((h) => h.key === "Cache-Control")?.value.startsWith("private")];
+    };
+    expect(kept({ rsc: "1", "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree", "next-url": "/" })).toEqual([true, true]);
+    // Sent twice, `rsc` arrives as one value, which Next.js doesn't take for a question about data.
+    for (const rsc of ["1, x", "x, 1", "1, 1", "0"]) expect(kept({ rsc, "next-router-prefetch": "1" }), rsc).toEqual([false, true]);
+    expect(kept({ "next-router-prefetch": "1" })).toEqual([false, true]);
+    expect(kept({ rsc: "1" })).toEqual([false, true]);
+    expect(kept({})).toEqual([true, false]); // the page itself
   });
 });
 
@@ -99,6 +125,8 @@ describe("neverKeepErrors", () => {
     neverKeepErrors();
     const server = createServer((req, res) => {
       const [, how, status] = req.url!.split("/");
+      res.setHeader("Content-Type", how === "piece" ? "text/x-component" : "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=0");
       res.setHeader(EDGE_HEADER, "public, max-age=60");
       res.setHeader("X-Other", "stays");
       if (how === "written") res.writeHead(Number(status), "Said so", { "X-More": "1" });
@@ -107,9 +135,9 @@ describe("neverKeepErrors", () => {
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const { port } = server.address() as AddressInfo;
-    const headersOf = (address: string) =>
+    const headersOf = (address: string, headers: Record<string, string> = {}) =>
       new Promise<IncomingHttpHeaders>((done, fail) => {
-        get({ port, host: "127.0.0.1", path: address, agent: false }, (res) => {
+        get({ port, host: "127.0.0.1", path: address, headers, agent: false }, (res) => {
           res.resume();
           done(res.headers);
         }).on("error", fail);
@@ -123,6 +151,12 @@ describe("neverKeepErrors", () => {
           expect(headers["x-other"]).toBe("stays");
         }
       }
+      // A piece of the data for someone who didn't ask for data would be kept as the page.
+      const stray = await headersOf("/piece/200", { "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree" });
+      expect(stray).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
+      expect(stray["cache-control"]).toBe("private, no-store");
+      expect(await headersOf("/piece/200", { rsc: "1, x" })).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
+      expect(await headersOf("/piece/200", { rsc: "1" })).toHaveProperty([EDGE_HEADER.toLowerCase()], "public, max-age=60");
     } finally {
       server.close();
     }

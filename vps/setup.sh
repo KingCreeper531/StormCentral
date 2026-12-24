@@ -616,8 +616,8 @@ if [ -n "$WATCH_DOMAIN" ]; then
   cfapi -X PATCH "$CF/zones/$ZONE_ID/settings/ssl" --data '{"value":"full"}' | jq -e .success >/dev/null ||
     warn "Couldn't set the zone's SSL mode to Full (token without Zone Settings Edit?). The app server and the backup need it."
   # Cache the app's feeds at Cloudflare as the app's own headers say (private and no-store responses aren't), and its
-  # page. Requests with an rsc header ask for the page's data instead and stay out of it (Cloudflare writes the names in
-  # this map in lowercase, however they were sent). The page's rule is left out:
+  # page. Requests with one of these headers ask for the page's data or a piece of it instead and stay out of it
+  # (Cloudflare writes the names in this map in lowercase, however they were sent). The page's rule is left out:
   #  - until the app server sends the header for it (next.config.ts): without that one, Next.js's own would have
   #    Cloudflare keep the page for a year;
   #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
@@ -641,7 +641,7 @@ if [ -n "$WATCH_DOMAIN" ]; then
       action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
     {rules: ([$r[] | select(.description != $feeds and .description != $page and .description != $ahead)]
       + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
-      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end
+      + if $ready then [rule($page; "http.request.uri.path eq \"/\"" + (["rsc", "next-router-prefetch", "next-router-segment-prefetch"] | map(" and not has_key(http.request.headers, \"" + . + "\")") | add))] else [] end
       + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and any(http.request.headers[\"rsc\"][*] eq \"1\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
     warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
