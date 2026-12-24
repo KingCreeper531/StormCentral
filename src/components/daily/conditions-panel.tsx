@@ -104,7 +104,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             className={cell}
             label={t("Pressure")}
             value={<Unit>{fmt.pressure(c.pressureMsl)}</Unit>}
-            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h).split(/\s/)[0]! })}` : "—"}
+            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h) })}` : "—"}
           />
           <Fact
             className={cell}
