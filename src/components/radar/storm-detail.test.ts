@@ -154,3 +154,19 @@ describe("where a tornado would be, seen from the triangle", () => {
     expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
   });
 });
+
+describe("what the radar found, in plain words", () => {
+  it("says it first, with the radar's own word after it", () => {
+    const text = detail({ ...near, tvs: null, meso: 8, maxDbz: 61, topKft: 41, vil: 45 });
+    expect(text).toContain("Rain Heavy 61 dBZ at its strongest");
+    expect(text).toContain("Rotation Yes Meso, rank 8");
+    expect(text).toContain("Height of the storm 41,000 ft Echo top");
+    expect(text).toMatch(/Water in the storm 1\.77 in If it all fell at once\. VIL 45 kg\/m²/);
+    expect(text).toContain("this storm turning: MESO on the map");
+  });
+  it("calls a weak rotation weak, and none none", () => {
+    expect(detail({ ...near, tvs: null, meso: 3 })).toContain("Rotation Weak Meso, rank 3");
+    expect(detail({ ...near, tvs: null, meso: 3 })).not.toContain("MESO on the map");
+    expect(detail({ ...near, tvs: null, meso: null })).toMatch(/Rotation None (?!Meso)/);
+  });
+});

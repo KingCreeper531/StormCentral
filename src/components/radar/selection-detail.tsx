@@ -14,6 +14,7 @@ import { AlertDetail } from "./alert-detail";
 import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
+import { LoopStands } from "./loop-stands";
 import { PlaceDetail } from "./place-detail";
 import type { SelectionDetailProps } from "./radar-selection";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
@@ -41,7 +42,12 @@ export function SelectionBody({
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
     case "alert":
-      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+      return (
+        <>
+          {!d.archived && <LoopStands />}
+          <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />
+        </>
+      );
     case "post":
       return (
         <>
@@ -61,7 +67,12 @@ export function SelectionBody({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || !(d.alerts.warningsFailed || d.alerts.warningsLoading))} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return (
+        <>
+          <LoopStands />
+          <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || !(d.alerts.warningsFailed || d.alerts.warningsLoading))} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />
+        </>
+      );
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
