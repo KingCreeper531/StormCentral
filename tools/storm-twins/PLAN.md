@@ -120,3 +120,10 @@ The same radar isn't required. A set only compares within itself, so the day's w
 **Days.** Open: every free day from October 2020 on, and a third of the spells before. Closed: two thirds of the spells of 2013 to October 2020 (`closed.json`, `closed-spells.txt`). A spell is storm days in a row, with at least 10 reports of hail or thunderstorm wind each; runs of more than 7 days are cut at their quietest day. Two kinds of closed days are marked, and the result is given with and without them: days of which only the list of tornadoes was known, and days on which another project here had read radar close to a tornado.
 
 **Power** is worked out from the open days before anything closed is opened: how many sets, and which odds ratio can be seen in 80 of 100 cases. If only odds ratios above 2 can be seen, that is said before going on.
+
+## The calculation on made-up data, before any real sign (`clogit.py test`)
+Made-up signs were put on the real sets known by then (98 tornado storms, 50 spells), drawn up to about 215 sets, 100 rounds each. In them rotation drives both the tornado and the sign.
+- **No effect, ideal data:** p below 0.05 in the expected direction in 3 of 100 rounds, below 0.0125 in none. Without the rotation terms a sign that does nothing looks real almost every time.
+- **Known effects** of 1.4, 1.7 and 2.0 come back as 1.42, 1.70 and 2.02.
+- **The trap:** if rotation is measured with an error of half a standard deviation, a sign that does nothing reaches p below 0.0125 in 22 of 100 rounds, and passes an odds ratio of 1.4 as well in 12. Accounting for rotation is only as good as its measurement. So the fake tornadoes and the second rotation measure decide, not p alone, and the error of the rotation is measured from scan to scan before any sign is computed.
+- **What about 215 sets can show** with 80% power in the strictest of four tests: an odds ratio of about 1.5 per SD of the sign, or 1.7 if only 6 of 10 storms are near enough to measure it. This is before the check against fake tornadoes, which needs larger effects.
