@@ -7,7 +7,7 @@ import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { clockIn, fmtIn, issuedIn } from "@/lib/weather/view";
+import { clockIn, dayUnlessToday, fmtIn, issuedIn } from "@/lib/weather/view";
 import { IconButton } from "../ui/button";
 import { IntensitySwatch, intensityName, ktToMs, movementText, positionText } from "./tropical-list";
 
@@ -92,7 +92,7 @@ export function TropicalDetail({
         <Fact label={t("Movement")}>{movementText(s.movement, fmt, t)}</Fact>
         <Fact label={t("Position")}>{positionText(s.lat, s.lon, t)}</Fact>
         <Fact label={t("Last advisory")} sub={s.advisory?.number ? t("Advisory {n}", { n: s.advisory.number }) : undefined}>
-          {issued ? clock(issued) : "—"}
+          {issued ? [dayUnlessToday(timeZone, new Date(issued), now, t.locale), clock(issued)].filter(Boolean).join(" ") : "—"}
         </Fact>
       </dl>
 
