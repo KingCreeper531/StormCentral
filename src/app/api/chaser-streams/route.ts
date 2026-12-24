@@ -1,5 +1,5 @@
 import { chaserStreams } from "@/lib/server/chaser-streams";
-import { cachedJsonResponse, errorResponse } from "@/lib/server/respond";
+import { packedJsonResponse, errorResponse } from "@/lib/server/respond";
 
 /**
  * GET /api/chaser-streams → ChaserStreamsResponse: which storm chasers are
@@ -8,7 +8,7 @@ import { cachedJsonResponse, errorResponse } from "@/lib/server/respond";
  */
 export async function GET(req: Request) {
   try {
-    return cachedJsonResponse(req, await chaserStreams(), 120);
+    return await packedJsonResponse(req, await chaserStreams(), 120);
   } catch (err) {
     return errorResponse(err);
   }

@@ -14,6 +14,7 @@ import type { MosaicAreaId } from "@/lib/radar/areas";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
+import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
@@ -189,7 +190,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
-    if (usingFallback && online) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
+    if (usingFallback && online) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
     return [];
   }, [useIem, noaaOk, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
@@ -238,7 +239,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
     const waits = ready.length > 0;
     const next = waits ? withScanOnScreen(list, place.frames, place.index) : list;
-    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS, stays }) };
+    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - trueTime(touchedAt) > LEFT_MS, stays }) };
     if (at.next && !waits) at = { ...at, index: keysOf(list).live - 1, next: false };
     setPlace(at);
   }

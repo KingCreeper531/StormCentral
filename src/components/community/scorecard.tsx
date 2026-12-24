@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { CATEGORIES, SEVERITY_LABELS } from "@/lib/community";

@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Section } from "../ui/section";
 import { Segmented } from "../ui/segmented";
+import { trueNow } from "@/lib/feeds/true-time";
 
 const SINCE = FIRST_DATE.slice(0, 4);
 /** So many days are listed at first, and with each "Show more". */
@@ -129,7 +130,7 @@ function Days({ days, picked, onPick }: { days: readonly PastDay[]; picked?: str
 /** How many days a year had a warning. One color: the kind is picked above. */
 function Years({ days, kind }: { days: readonly PastDay[]; kind?: PastKind }) {
   const t = useT();
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = new Date(trueNow()).getUTCFullYear();
   const years = daysByYear(days, thisYear, kind);
   const most = years.reduce((a, b) => (b.days > a.days ? b : a));
   const top = Math.max(1, most.days);
