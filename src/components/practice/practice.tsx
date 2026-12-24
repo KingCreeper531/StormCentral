@@ -328,7 +328,6 @@ function Warning({ run, flood, outside, stay, storm, took, picture, onSafe, onFi
               <p className="mt-1 text-[0.9375rem] leading-snug">{stay ? t("Practice the way another day, when the weather is safe.") : t("It took you {time}. Stay there until it has passed.", { time: duration(took, t) })}</p>
             </>
           )}
-          {took == null && <Careful flood={flood} outside={outside} />}
           {/* No countdown in the quiet version. */}
           <p className="mt-2 text-lg leading-snug font-[650] tabular-nums">
             {stage === "passed" ? t("The tornado has passed.") : stage === "here" ? t("The tornado would be here now.") : run.quiet ? t("The tornado is on its way.") : t.plural(left, "The tornado is about {n} minute away", "The tornado is about {n} minutes away")}
@@ -344,6 +343,8 @@ function Warning({ run, flood, outside, stay, storm, took, picture, onSafe, onFi
               {t("Finish the practice")}
             </button>
           )}
+          {/* Under the button: on a small phone it would push that off the first screen while the time runs. The instruction above it goes by the real weather already. */}
+          {took == null && <Careful flood={flood} outside={outside} />}
         </section>
         <div className="mx-3 mb-3 h-[45vh] max-h-80 min-h-44 md:hidden">
           <MapWithNote run={run} picture={picture} />
