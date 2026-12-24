@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A small network on the pictures fields.py keeps around each place (low and mid rotation, rain, VIL; 32 by 32 points of 0.02°).
 
-  python net.py learn <fields> <tables> <out.parquet>            needs torch; env SEED and DAYS as in learn.py, STEPS of learning
+  python net.py learn <fields> <tables> <out.parquet>            needs torch; env SEED and DAYS as in learn.py, STEPS of learning,
+                                                                PAST=1: also both rotations of the same track 8 and 16 minutes earlier
   python net.py blend <tables> <base.parquet> <out.parquet> [<net.parquet>…
 
 learn: folds, thinning and the days' weights are learn.py's. Every batch holds a quarter of right places; the curve in "blend" puts
@@ -20,6 +21,7 @@ import learn as L
 import train as T
 
 SHARE, BATCH = 0.08, 512
+PAST = (8, 16) if os.environ.get("PAST") else ()  # minutes; no picture then: "nothing there"
 META = ["_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row"]
 
 
@@ -30,13 +32,22 @@ def days_in(tables):
 
 def pictures(fields, tables, day, thin):
     """Row numbers, right or not, and the pictures of a day; thin: only the right rows and a few of the others."""
-    t = pq.read_table(f"{tables}/{day}.parquet", columns=["_row", "_y"]).to_pandas()
+    t = pq.read_table(f"{tables}/{day}.parquet", columns=["_row", "_y", "_t", "_track"]).to_pandas()
     p = pq.read_table(f"{fields}/pictures-{day}.parquet", columns=["row", "picture"]).to_pandas()
+    if PAST:
+        old = t[["_row", "_t", "_track"]].merge(p, left_on="_row", right_on="row")
+        old = {(a, b): c for a, b, c in zip(old._track, old._t, old.picture)}
     if thin:
         keep = t._y.to_numpy() | (np.random.default_rng(dt.date.fromisoformat(day).toordinal()).random(len(t)) < SHARE)
         t = t[keep]
     t = t.merge(p, left_on="_row", right_on="row")
     x = np.frombuffer(b"".join(t.picture), np.uint8).reshape(-1, 4, 32, 32)
+    if PAST and len(t):
+        none = b"\x64" * 2048
+        was = [b"".join(old.get((a, b - 60 * m), none)[:2048] for m in PAST) for a, b in zip(t._track, t._t)]
+        x = np.concatenate([x, np.frombuffer(b"".join(was), np.uint8).reshape(-1, 2 * len(PAST), 32, 32)], 1)
+    elif PAST:
+        x = np.zeros((0, 4 + 2 * len(PAST), 32, 32), np.uint8)
     return t._row.to_numpy(), t._y.to_numpy(), x
 
 
@@ -53,12 +64,12 @@ def learn(fields, tables, out):
     who, z = np.repeat(ds, [len(g[1]) for g in got]), np.repeat([w[d] for d in ds], [len(g[1]) for g in got])
     del got
     print(len(ds), "days", x.shape, int(y.sum()), "right", flush=True)
-    mid, wide = torch.tensor([100, 100, 40, 5.0]).view(1, 4, 1, 1), torch.tensor([40, 40, 40, 20.0]).view(1, 4, 1, 1)
+    mid, wide = torch.tensor([100, 100, 40, 5.0] + [100.0] * 2 * len(PAST)).view(1, -1, 1, 1), torch.tensor([40, 40, 40, 20.0] + [40.0] * 2 * len(PAST)).view(1, -1, 1, 1)
     ready = lambda a: (torch.from_numpy(np.array(a)).float() - mid) / wide
 
     def net():
         step = lambda a, b, s: [nn.Conv2d(a, b, 3, s, 1, bias=False), nn.BatchNorm2d(b), nn.ReLU()]
-        return nn.Sequential(*step(4, 16, 1), *step(16, 32, 2), *step(32, 48, 2), *step(48, 64, 2), nn.Flatten(), nn.Dropout(0.4), nn.Linear(64 * 16, 1))
+        return nn.Sequential(*step(4 + 2 * len(PAST), 16, 1), *step(16, 32, 2), *step(32, 48, 2), *step(48, 64, 2), nn.Flatten(), nn.Dropout(0.4), nn.Linear(64 * 16, 1))
 
     parts = []
     for f in range(5):

@@ -49,6 +49,8 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 8 | Fewer trees (120 for 400) | 200 | 19.5 [15 to 24]; +0.2 [-1.7 to 1.1] | 10.7 [8 to 14]; -0.1 [-0.7 to 0.3] | dropped |
 | 9 | Every tornado has the same say in learning, fully | 200 | 19.4 [15 to 25]; 0.0 [-1.0 to 1.4] | 10.7 [8 to 14]; -0.1 [-0.5 to 0.2] | dropped |
 | 9 | The same, half-way | 200 | 19.9 [15 to 25]; +0.6 [-0.9 to 1.4] | 10.7 [8 to 14]; -0.1 [-0.4 to 0.6] | dropped |
+| 10 | Curves with and without a picture, trees only (to compare with) | 200 | 18.5 [14 to 24]; -0.8 [-1.7 to 0.0] | 10.7 [8 to 14]; -0.1 [-0.4 to 0.2] | |
+| 10 | A small network on the pictures, blended with the trees | 200 | 22.1 [17 to 28]; +2.8 [1.0 to 4.6] | 10.9 [8 to 14]; +0.1 [-0.4 to 0.6] | kept |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -98,4 +100,18 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **Round 9** (each the average of four runs, against the kept average of round 6). No difference, also not for weak tornadoes (18 of 100 found at 4 marks a day in both, half-way version) or before a warning (11 of 52 right marks at 3.5 a day, 12 of 54 for the kept one). Against ProbTor on listed storms, half-way: 51 to 24 right marks at 3.5 a day, +0.34 [0.12 to 0.59], without the biggest day +0.24 [0.06 to 0.45]; the same as the kept version.
 - **After rounds 7 to 9:** other numbers, other settings and other weights all give the same marks. What is in these columns seems used up. Only more days have clearly helped since round 1.
 
-Next: a small network on the pictures of rotation, rain and VIL around each place, because the shape isn't in the columns. More days are being read.
+- **Round 10** (one run of the network, `net.py`, against the kept average of round 6). The first clear gain since more days came in: the shape of the storm says something the columns don't. At 2, 4 and 7 marks a day +2.1 [-0.9 to 5.3], +2.8 [1.0 to 4.6] and +1.1 [0.1 to 2.8] of 100; without the three biggest days +3.7 [1.0 to 6.9], +2.6 [1.1 to 4.3] and +0.8 [0.1 to 1.7]. From 13 marks a day on there is no clear difference. The number of steps was fixed beforehand and nothing was tuned on these days.
+- **Trying to break it** (at 4 marks a day): better in all five folds (+2.6, +5.7, +0.6, +2.9, +2.1; each alone unclear), in 2023 to 2025 (+2.7 [0.5 to 5.7]), not clearly in 2020 to 2022 (+0.8 [-0.5 to 2.4]). Marks 10 minutes or more early: 4.7 of 100, before 3.4. Not tried yet: other random draws of the network.
+- **Against ProbTor on listed storms** (80 compare days):
+
+| Marks a day | Right marks, this and ProbTor | Difference a day | Without the biggest day | Right of 100 | Found of 100 | EF2+ of 31 | Before or without a warning |
+|---|---|---|---|---|---|---|---|
+| 1.9 | 40 to 14.5 of 147 | +0.32 [0.06 to 0.67] | +0.17 [0.03 to 0.35] | 26.5 [13.7 to 46.5] | 19.0 | 16 | 7 of 40 |
+| 3.5 | 57 to 25 of 274 | +0.41 [0.17 to 0.70] | +0.31 [0.12 to 0.53] | 20.8 [14.0 to 33.7] | 28.3 | 18 | 9 of 58 |
+| 6.9 | 74 to 38 of 538 | +0.46 [0.20 to 0.77] | +0.38 [0.13 to 0.67] | 13.6 [9.5 to 21.2] | 34.6 | 21 | 21 of 75 |
+| 13.5 | 103 to 61 of 1044 | +0.53 [0.25 to 0.86] | +0.49 [0.21 to 0.81] | 9.8 [6.8 to 15.0] | 47.3 | 26 | 38 of 106 |
+
+  The lead is now also clear in 2020 to 2022 alone (21 to 10 at 3.1 a day, +0.41 [0.06 to 0.82]). On the 40 days already looked at in round 4 it still isn't clear without the biggest day (+0.15 [-0.06 to 0.38]).
+- **Still missing for a candidate:** the low end of the right marks (13.7, needed 18), and marks before a warning: 7 of 40 and 9 of 58, no better than the trees alone.
+
+Next: the network also sees the same place 8 and 16 minutes earlier, and other random draws. More days are being read.
