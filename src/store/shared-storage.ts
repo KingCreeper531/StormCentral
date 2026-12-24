@@ -11,21 +11,22 @@ import { mergeChanges, sameJson } from "@/lib/merge";
  * the store's `set` and take down the page that changed something, with the warnings on it. `tells`: for a store that
  * catches that itself and says so.
  */
-export function deviceStorage<P>(tells = false): PersistStorage<P> | undefined {
-  return createJSONStorage<P>(() => {
-    const here = localStorage;
-    return {
-      getItem: (key) => here.getItem(key),
-      setItem: (key, text) => {
+export function deviceStorage<P>(tells?: boolean): PersistStorage<P> | undefined {
+  const json = createJSONStorage<P>(() => localStorage);
+  return (
+    json && {
+      ...json,
+      // False: not saved.
+      setItem: (name, value) => {
         try {
-          saveHere(key, text);
+          saveHere(name, JSON.stringify(value));
         } catch (err) {
           if (tells) throw err;
+          return false;
         }
       },
-      removeItem: (key) => here.removeItem(key),
-    };
-  });
+    }
+  );
 }
 
 /**
@@ -39,10 +40,9 @@ export function deviceStorage<P>(tells = false): PersistStorage<P> | undefined {
  * two, and the next visit couldn't tell which it has.
  * `tells`: a save that fails is thrown on (`deviceStorage`).
  */
-export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells = false, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P; tells?: boolean }): PersistOptions<S, P> {
+export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P; tells?: boolean }): PersistOptions<S, P> {
   const { partialize, merge } = options;
-  // Here it's always told: what couldn't be saved must not count as saved.
-  const json = deviceStorage<P>(true);
+  const json = deviceStorage<P>(tells);
   if (!json) return { ...options, storage: undefined };
   /**
    * This tab's settings as last loaded or saved: whatever differs from them is its own change. Taken after the store's
@@ -70,14 +70,9 @@ export function sharedSettings<S, P>({ upgrade = (saved) => saved, tells = false
       },
       setItem: (name, value) => {
         const theirs = mine === undefined ? null : stored(name, value.version);
-        try {
-          json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
-        } catch (err) {
-          if (tells) throw err;
-          return;
-        }
-        // Only now: a change that couldn't be saved (no room) goes with the next save.
-        mine = value.state;
+        const saved = json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
+        // A change that couldn't be saved (no room) goes with the next save.
+        if (saved !== false) mine = value.state;
       },
     },
     merge: (saved, current) => {
