@@ -1,0 +1,16 @@
+200 moments in 35 hours; our scan 2.6 min old, NOAA's files say 2.5 and 2.7; storms 11 m/s (all: middle)
+                           same place, 30 dBZ+   likeness
+ours, standing still         45.8%              0.781
+ours, moved to now           52.9%              0.823
+NOAA base                    41.9%              0.700
+NOAA base, moved             46.4%              0.728
+NOAA lowest beam             37.8%              0.706
+NOAA lowest beam, moved      43.6%              0.759
+ours, moved to now - ours, standing still: +7.1 (+4.3 to +10.2) better in 30 of 35 hours | likeness +0.042 (+0.025 to +0.060)
+ours, moved to now - NOAA base: +11.0 (+7.6 to +14.6) better in 30 of 35 hours | likeness +0.123 (+0.101 to +0.145)
+ours, moved to now - NOAA lowest beam: +15.1 (+11.2 to +19.2) better in 33 of 35 hours | likeness +0.117 (+0.081 to +0.154)
+ours, moved to now - NOAA base, moved: +6.5 (+4.3 to +8.8) better in 29 of 35 hours | likeness +0.095 (+0.076 to +0.115)
+ours, moved to now - NOAA lowest beam, moved: +9.3 (+6.4 to +12.5) better in 33 of 35 hours | likeness +0.064 (+0.040 to +0.091)
+ours, standing still - NOAA base: +4.0 (+2.2 to +5.7) better in 24 of 35 hours | likeness +0.081 (+0.061 to +0.100)
+ours, standing still - NOAA lowest beam: +8.0 (+6.4 to +9.9) better in 35 of 35 hours | likeness +0.075 (+0.053 to +0.100)
+moving with scans over 4 min old: +7.6 (34 moments), younger: +7.0
