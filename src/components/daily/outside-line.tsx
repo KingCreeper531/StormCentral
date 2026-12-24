@@ -12,12 +12,35 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { atHour, hourSpan, oneStop } from "@/lib/weather/say-time";
 import { formatters, type UnitPrefs } from "@/lib/weather/units";
-import { dayFmtIn, todayIndex } from "@/lib/weather/view";
+import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import type { OutsideProps } from "./outside-when-needed";
 
-const DAY = 86_400_000;
-/** Until five in the morning it's still tonight: "until about 1 AM", not "tomorrow". */
-const EARLY_S = 5 * 3600;
+/**
+ * The danger often outlasts the forecast's: last winter by two hours or more on 40 % of 47 mornings. So its end is said
+ * loosely, and at least this long after the forecast's (then 9 of the 47): too late is the harmless side.
+ */
+const LONGER_S = 2 * 3600;
+
+/** " this morning", ", until around noon", ", from 6 PM until tomorrow morning", ", until Friday evening". */
+export function coldWhen(f: Forecast, now: number, { from, to }: { from: number; to: number }, t: Translator): string {
+  const end = to / 1000 + LONGER_S;
+  const today = todayIndex(f, now);
+  const days = f.daily.time;
+  let day = today;
+  while (days[day + 1] != null && days[day + 1]! < end) day++;
+  const hour = (end - days[day]!) / 3600;
+  const later = from > now;
+  let until: string;
+  if (day === today) {
+    if (hour <= 11 && !later) return ` ${t("this morning")}`;
+    until = hour <= 12 ? t("until around noon") : hour <= 18 ? t("until this evening") : t("until around midnight");
+  } else if (day === today + 1) until = hour <= 9 ? t("until tomorrow morning") : hour <= 12 ? t("until around noon tomorrow") : hour <= 18 ? t("until tomorrow evening") : t("until tomorrow night");
+  else {
+    const vars = { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(days[day]!)) };
+    until = hour <= 9 ? t("until {day} morning", vars) : hour <= 12 ? t("until around noon on {day}", vars) : hour <= 18 ? t("until {day} evening", vars) : t("until {day} night", vars);
+  }
+  return `, ${later ? t("from {time} {until}", { time: atHour(f.timezone, from, t), until }) : until}`;
+}
 
 export interface OutsideText {
   kind: "cold" | "heat";
@@ -29,29 +52,12 @@ export interface OutsideText {
 
 /** What there is to say about the cold or the heat of the coming hours, or null, also where an official alert says it. */
 export function outsideText(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText | null {
-  const today = todayIndex(f, now);
-  /** "until about 11 AM", "from 9 PM to 8 AM", "until about 7 AM tomorrow", "until about 7 PM on Sunday". */
-  const when = (from: number, to: number) => {
-    const time = atHour(f.timezone, to, t);
-    const [next, later] = [f.daily.time[today + 1], f.daily.time[today + 2]];
-    // A minute less: until midnight is still that day.
-    const end = to / 1000 - 60;
-    const until =
-      later != null && end >= later
-        ? t("until about {time} on {day}", { time, day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(end * 1000) })
-        : next != null && end >= next && (to - now >= DAY || (to - now >= DAY / 2 && end >= next + EARLY_S))
-          ? t("until about {time} tomorrow", { time })
-          : t("until about {time}", { time });
-    if (from <= now) return until;
-    // "from 11 to 1 AM" would be two hours, not fourteen.
-    return to - from >= DAY / 2 ? t("from {time} {until}", { time: atHour(f.timezone, from, t), until }) : hourSpan(f.timezone, from, to, t, { from: true });
-  };
   const cold = frostbiteSpell(f, now);
   if (cold && !officially(alerts, COLD_ALERT, cold)) {
-    const vars = { n: cold.worst, when: when(cold.from, cold.to) };
+    const vars = { n: cold.worst, when: coldWhen(f, now, cold, t) };
     return {
       kind: "cold",
-      title: oneStop(cold.even ? t("Bare skin can freeze in {n} minutes, {when}.", vars) : t("Bare skin can freeze in as little as {n} minutes, {when}.", vars)),
+      title: oneStop(cold.even ? t("Bare skin can freeze in {n} minutes{when}.", vars) : t("Bare skin can freeze in as little as {n} minutes{when}.", vars)),
       detail: t("Sooner for children and older people, and in wet clothes."),
     };
   }
@@ -60,7 +66,7 @@ export function outsideText(f: Forecast, now: number, alerts: readonly WeatherAl
     const { temp } = formatters(units);
     return {
       kind: "heat",
-      title: oneStop(t("Hard work and sport in the sun are dangerous {when}.", { when: when(heat.from, heat.to) })),
+      title: oneStop(t("Hard work and sport in the sun are dangerous {when}.", { when: heat.from <= now ? t("until about {time}", { time: atHour(f.timezone, heat.to, t) }) : hourSpan(f.timezone, heat.from, heat.to, t, { from: true }) })),
       detail: t("Drink, rest in the shade, start early or late."),
       more: t("Military black flag: wet-bulb globe temperature up to {sun} in the sun, {shade} in the shade.", { sun: temp(heat.sun), shade: temp(heat.shade) }),
     };

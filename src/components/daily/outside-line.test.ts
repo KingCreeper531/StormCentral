@@ -35,22 +35,41 @@ beforeAll(() => {
 });
 
 describe("cold", () => {
-  it("how fast bare skin can freeze, and until when", () => {
-    expect(say(forecast(NOW, MORNING.map((v) => Math.min(v, -25)).slice(0, 3).concat(12, 12, 12), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 10 AM.");
-    expect(say(forecast(NOW, MORNING, 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in as little as 10 minutes, until about 11 AM.");
-    expect(say(forecast(NOW, [20, 10, 5, -5, -5, 10, 10, 10], 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 10 AM to noon.");
-    expect(say(forecast(NOW, Array(34).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 5 PM tomorrow.");
-    expect(say(forecast(NOW, Array(60).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 7 PM on Saturday.");
-    // At noon, of the night to come.
-    const NOON = NOW + 5 * HOUR;
-    const night = forecast(NOON, Array(6).fill(20).concat(Array(16).fill(-5), 20, 20), 15);
-    expect(say({ ...night, daily: forecast(NOW, [], 15).daily }, NOON, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 6 PM until about 10 AM tomorrow.");
-    expect(say(forecast(NOW, [20, 10, 5, 5].concat(Array(14).fill(-5), 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 11 AM until about 1 AM.");
-    expect(say(forecast(NOW, [20, 10, -5, 5, 10, 10], 15), NOW, [], en, imperial)).toBeUndefined();
+  /** `cold` hours of -5 °F from now (or `from` hours on), at an hour of a Thursday in Fargo. */
+  const thursday = (hour: number, cold: number, from = 0, coldest = -5) => {
+    const now = NOW + (hour - 7) * HOUR;
+    return [{ ...forecast(now, [...Array(from).fill(20), ...Array(cold).fill(coldest), ...Array(8).fill(20)], 15), daily: forecast(NOW, [], 15).daily }, now] as const;
+  };
+  const ends = (...of: Parameters<typeof thursday>) => {
+    const [f, now] = thursday(...of);
+    return say({ ...f, daily: { ...f.daily, time: [-1, 0, 1, 2, 3, 4].map((d) => NOW / 1000 - 7 * 3600 + d * 86_400) } } as Forecast, now, [], en, imperial)?.replace("Bare skin can freeze in 30 minutes", "");
+  };
+  it("how fast bare skin can freeze", () => {
+    expect(say(forecast(NOW, [-25, 12, 12, 12], 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes this morning.");
+    expect(say(forecast(NOW, MORNING, 15), NOW, [], en, imperial)).toMatch(/^Bare skin can freeze in as little as 10 minutes, until/);
     expect(say(forecast(NOW, [20, 15, 12, 12], 15), NOW, [], en, imperial)).toBeUndefined();
+    expect(say(forecast(NOW, [20, 10, -5, 5, 10, 10], 15), NOW, [], en, imperial)).toBeUndefined();
+  });
+  it("until when: loosely, and at least two hours after the forecast's end", () => {
+    // At 7 AM, for so many hours more.
+    expect(ends(7, 2)).toBe(" this morning.");
+    expect(ends(7, 3)).toBe(", until around noon.");
+    expect(ends(7, 4)).toBe(", until this evening.");
+    expect(ends(7, 9)).toBe(", until this evening.");
+    expect(ends(7, 10)).toBe(", until around midnight.");
+    expect(ends(7, 16)).toBe(", until tomorrow morning.");
+    expect(ends(18, 13)).toBe(", until tomorrow morning.");
+    expect(ends(18, 14)).toBe(", until around noon tomorrow.");
+    expect(ends(18, 22)).toBe(", until tomorrow evening.");
+    expect(ends(7, 38)).toBe(", until tomorrow night.");
+    expect(ends(7, 48)).toBe(", until Saturday morning.");
+    expect(ends(7, 56)).toBe(", until Saturday evening.");
+    // Of what is still to come.
+    expect(ends(12, 13, 6)).toBe(", from 6 PM until tomorrow morning.");
+    expect(ends(7, 2, 1)).toBe(", from 8 AM until around noon.");
   });
   it("in Spanish", () => {
-    expect(say(forecast(NOW, MORNING, 15), NOW, [], es, metric)).toMatch(/^La piel descubierta puede congelarse en tan solo 10 minutos, hasta alrededor de las 11 a\. ?m\.$/);
+    expect(say(forecast(NOW, MORNING, 15), NOW, [], es, metric)).toMatch(/^La piel descubierta puede congelarse en tan solo 10 minutos, hasta esta tarde\.$/);
   });
   it("steps back behind an official alert, and only one about the cold", () => {
     expect(say(forecast(NOW, MORNING, 15), NOW, [alert("Cold Weather Advisory", NOW)], en, imperial)).toBeUndefined();
