@@ -7,6 +7,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMarkKind } from "@/lib/map-marks";
 import type { RadarFrame } from "@/lib/radar/frames";
+import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, layoutBar, placeLabels, warningSpan, xOf, type AxisLabel, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { cn } from "@/lib/utils";
@@ -167,6 +168,15 @@ const NAMES: Record<BarPartKind, readonly [string, string]> = {
   model: ["HRRR forecast model", "Model"],
 };
 
+/** What stands in our estimate's place when there is none: an empty hour would pass for a dry one. */
+const GAPS: Record<NowcastGap, string> = {
+  dry: "No rain to follow",
+  few: "Too little rain to follow",
+  failed: "It couldn't be worked out",
+  none: "No estimate here",
+  blind: "No radar here",
+};
+
 /** How wide a text is in a font, in em, at the weight of the bar's bolder words. Undefined where text can't be measured. */
 function measurer(font: string) {
   const g = document.createElement("canvas").getContext("2d");
@@ -212,7 +222,7 @@ function useLabelRoom() {
 const WARN = { red: "[--w:var(--bar-warn)] [--w-ink:var(--bar-warn-ink)]", orange: "[--w:var(--bar-urgent)] [--w-ink:var(--bar-urgent-ink)]" } as const;
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals, warning, loading }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; arrivals: readonly BarArrival[]; warning: BarWarning | null; loading: string | null }) {
+const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals, warning, loading, gap }: { bar: TimeBar; /** Why there's no estimate, in words. */ gap: string | null; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; arrivals: readonly BarArrival[]; warning: BarWarning | null; loading: string | null }) {
   const t = useT();
   const g = GEOMETRY[size];
   const [ref, { em, measure }] = useLabelRoom();
@@ -263,7 +273,17 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
           </span>
         );
       })}
+      {bar.hour && gap && (
+        <span
+          className="absolute flex items-center justify-end overflow-hidden rounded-[3px] border border-dashed border-ink-2/70 px-[0.4em] whitespace-nowrap text-ink-2"
+          // Smaller where there's little room, down to 70%.
+          style={{ left: pc(bar.hour.x0), width: pc(bar.hour.x1 - bar.hour.x0), top: below(g.top), height: u(g.fh), fontSize: `${Math.max(0.7, Math.min(1, ((bar.hour.x1 - bar.hour.x0) * em) / ((measure?.(gap) ?? gap.length * 0.56) + 1))).toFixed(2)}em` }}
+        >
+          {gap}
+        </span>
+      )}
       {bar.hour &&
+        !gap &&
         Array.from({ length: 6 }, (_, k) => {
           const w = (bar.hour!.x1 - bar.hour!.x0) / 6;
           return <span key={k} className="absolute rounded-[3px] border border-dashed border-ink-2/70 bg-surface-3" style={{ left: `calc(${pc(bar.hour!.x0 + k * w)} + 1.5px)`, width: `calc(${pc(w)} - 3px)`, top: below(g.top), height: u(g.fh) }} />;
@@ -318,7 +338,8 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const g = GEOMETRY[size];
   const newest = loop.liveCount > 0 ? frames[loop.liveCount - 1]?.time : undefined;
   // The next hour is drawn even without frames to play when something happens in it.
-  const hour = newest != null && (arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
+  const gap = loop.gap && t(GAPS[loop.gap]);
+  const hour = newest != null && (!!gap || arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
@@ -338,10 +359,13 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   return (
     <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
-        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} loading={loading} />
+        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} loading={loading} gap={gap} />
       ) : (
-        <span aria-hidden className={cn("absolute inset-x-0 rounded-[2px] bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
+        <span aria-hidden className={cn("absolute inset-x-0 flex items-center rounded-[2px] bg-surface-3 px-[0.5em] text-ink", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }}>
+          {loop.unavailable === "nowhere" && t("No radar here")}
+        </span>
       )}
+      {gap && <span className="sr-only">{`${t("Our estimate")}: ${gap}`}</span>}
       <div
         className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
         style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}

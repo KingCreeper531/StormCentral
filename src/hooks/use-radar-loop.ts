@@ -5,12 +5,14 @@ import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
-import { useNowcast, type NowcastMap } from "./use-nowcast";
+import { useNowcast, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
-import { useNoaaTimes, useRadarScans } from "./queries";
+import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
+import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
+import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
@@ -55,6 +57,10 @@ export interface RadarLoop {
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
+  /** Why there's no estimate of the next hour, where one was asked for; null while there is, or it's being worked out. */
+  gap: NowcastGap | null;
+  /** The radars on the map that the estimate leaves out: NOAA's other areas and other countries. */
+  without: readonly string[];
   playing: boolean;
   ready: boolean[];
   buffered: number;
@@ -64,7 +70,7 @@ export interface RadarLoop {
   usingFallback: boolean;
   /** Where the scans come from: NOAA (MRMS / super-res NEXRAD) or IEM tiles. */
   source: RadarSource;
-  /** "MRMS" or "KTLX SR" while NOAA is the source. */
+  /** "MRMS" or "KTLX SR" while NOAA is the source of the pictures. */
   sourceLabel: string | null;
   /** The Level III code IEM's frames show (the archive's mosaic is N0R before about 2010). */
   product: string;
@@ -89,6 +95,9 @@ const keysOf = (frames: readonly RadarFrame[]): LoopFrames => ({ keys: frames.ma
 
 const NO_FRAMES: RadarFrame[] = [];
 const NOT_READY: boolean[] = [];
+const NO_COUNTRY: readonly IntlRadarId[] = [];
+/** Of other countries' radar, the estimate has Canada's: only its pictures were measured. */
+const ESTIMATED_ABROAD: readonly IntlRadarId[] = ["eccc"];
 
 interface Place extends LoopPlace {
   /** The list of frames it was settled for, and that list with the scan on screen in it (`withScanOnScreen`). */
@@ -108,7 +117,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const areas = useMosaicAreas(isMosaic ? over : undefined);
   const nowhere = isMosaic && !areas.area;
   // IEM's mosaics (the stand-in, the archive) and the HRRR model are of the lower 48 only.
-  const lower48 = !isMosaic || areas.area === "conus";
+  const lower48 = !isMosaic || areas.lower48;
   const noArchive = archived && !lower48 && !nowhere;
   const iemSite = isMosaic ? MOSAIC_SITE : iemSiteId(site);
   const iemProduct = isMosaic ? "N0Q" : product;
@@ -182,7 +191,23 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
-  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived && areas.seen && !scansOnly);
+  const estimating = !!nowcast?.enabled && !archived && !scansOnly;
+  // With the other radars on the map: NOAA's other areas, and Canada's beyond them.
+  const loopMinutes = useMemo(() => intlMinutes(live.map((f) => f.time)), [live]);
+  const canada = estimating && live.length > 0 && areas.abroad.includes("eccc");
+  const [canadaTimes] = useIntlTimes(canada ? ESTIMATED_ABROAD : NO_COUNTRY, loopMinutes);
+  const canadaListed = canadaTimes?.data?.times;
+  const canadaFailed = !!canadaTimes?.isError && !canadaListed;
+  const near = useBeside(areas.others, live, minutes, estimating && isMosaic && !!noaaOk);
+  const withIt = useMemo<NowcastBeside[]>(
+    () => [
+      ...near.beside.map(({ id, frames }) => ({ id, frames })),
+      ...near.missing.map((id) => ({ id, frames: NO_FRAMES })),
+      ...areas.abroad.map((id) => ({ id, frames: id !== "eccc" || canadaFailed ? NO_FRAMES : (canadaListed?.map((iso) => intlFrame(INTL_RADARS.eccc, iso)) ?? null) })),
+    ],
+    [near, areas.abroad, canadaListed, canadaFailed],
+  );
+  const { frames: extrapolated, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, areas.seen);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends.
@@ -289,6 +314,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     foreign: isMosaic && !!areas.area && !areas.seen,
     beside,
     missing,
+    gap: named && live.length && !ahead.length ? gap : null,
+    without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
@@ -297,7 +324,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     error: usingFallback || !useIem ? null : scans.error,
     usingFallback,
     source,
-    sourceLabel: source === "noaa" && noaaLayer ? noaaLayer.label : null,
+    sourceLabel: source === "noaa" && noaaLayer && !(isMosaic && !areas.seen) ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
     setIndex: (i) => {
