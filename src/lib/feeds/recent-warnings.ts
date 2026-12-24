@@ -1,5 +1,4 @@
 import type { WarningKey } from "../what-came-key";
-import { warnsAt } from "./alerts";
 import { cached } from "./cache";
 import { parsePointWarnings } from "./storm-history-parse";
 import { trueNow } from "./true-time";
@@ -48,6 +47,6 @@ export const recentWarningsFeed: Feed<RecentWarnings> = {
       return upstreamJson<unknown>(`https://mesonet.agron.iastate.edu/json/sbw_by_point.py?${at}&sdate=${day(trueNow() - (RECENT_DAYS + 2) * DAY)}&edate=${day(trueNow() + 2 * DAY)}`, { timeoutMs: 20_000, picked: true });
     });
     const warnings = recentWarnings(raw, trueNow());
-    return { warnings, covered: warnings.length > 0 || (await warnsAt(p)) };
+    return { warnings, covered: warnings.length > 0 || (await (await import("./everything")).warnsAt(p)) };
   },
 };

@@ -13,9 +13,12 @@ const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as
 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
-/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. `places`: a new list. */
-function commit(version: string, extra?: "broken" | "sick", places?: string) {
-  for (const f of ["broken", "sick"]) rmSync(path.join(repo, f), { force: true });
+/**
+ * A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up, "mapless" has no radar map
+ * that builds. `places`: a new list.
+ */
+function commit(version: string, extra?: "broken" | "sick" | "mapless", places?: string) {
+  for (const f of ["broken", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   if (places) {
@@ -62,8 +65,10 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const stubs = {
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
       npm: "exit 0",
-      npx: 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
-      systemctl: "exit 0",
+      npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      // Our own radar map is there when a test says so.
+      systemctl:
+        'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -198,5 +203,71 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     commit("cache-four");
     expect(deploy().status).toBe(0);
     expect(built()).toEqual(["cache-four"]);
+  });
+
+  const map = (s = running()) => path.join(app, "releases", s, ".mosaic.mjs");
+  /** What systemd was told to restart since the last look, with the version that was in place. */
+  const restarted = () => {
+    const file = path.join(dir, "restarted");
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    rmSync(file, { force: true });
+    return lines;
+  };
+
+  it("does nothing for our own radar map where it isn't installed", () => {
+    restarted();
+    commit("v27");
+    expect(deploy().status).toBe(0);
+    expect(existsSync(map())).toBe(false);
+    expect(restarted()).toEqual(["stormcentral-app v27"]);
+  });
+
+  /** What the radar map's process is started from. */
+  const program = path.join(app, "mosaic.mjs");
+
+  it("restarts the radar map after the app, and only once the app is up", () => {
+    expect(existsSync(program)).toBe(false);
+    writeFileSync(path.join(dir, "map-installed"), "");
+    commit("v28");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+    expect(restarted()).toEqual(["stormcentral-app v28", "stormcentral-mosaic v28"]);
+    commit("v29", "sick");
+    expect(deploy().status).toBe(1);
+    // The one before goes on: the version that didn't come up never got it.
+    expect(readdirSync(path.join(app, "releases")).filter((r) => existsSync(map(r)))).toHaveLength(1);
+    expect(restarted()).toEqual(["stormcentral-app v29", "stormcentral-app v28"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+  });
+
+  it("goes over to a version whose radar map doesn't build while the old one runs on, and gives one that was built without it its own", () => {
+    commit("v30", "mapless");
+    const { status, stdout } = deploy();
+    expect(status).toBe(0);
+    expect(stdout).toContain("the one that runs stays");
+    expect(existsSync(map())).toBe(false);
+    // Not restarted, and also after the server starts anew it has its program, however many versions come and go.
+    expect(restarted()).toEqual(["stormcentral-app v30"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
+    rmSync(path.join(app, "releases", running(), "mapless"));
+    expect(deploy("--force").status).toBe(0);
+    expect(readFileSync(map(), "utf8")).toBe("v30");
+    expect(readFileSync(program, "utf8")).toBe("v30");
+    expect(restarted()).toEqual(["stormcentral-app v30", "stormcentral-mosaic v30"]);
+  });
+
+  it("stops our own radar map while it builds, and lets it go on however that ends", () => {
+    const paused = path.join(dir, "paused");
+    writeFileSync(path.join(dir, "map-installed"), "");
+    for (const how of [undefined, "broken", "sick"] as const) {
+      rmSync(paused, { force: true });
+      commit(`pause ${how}`, how);
+      expect(deploy().status).toBe(how ? 1 : 0);
+      expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\nstormcentral-mosaic goes on\n");
+    }
+    // Nothing new: it isn't touched.
+    rmSync(paused);
+    expect(deploy().status).toBe(0);
+    expect(existsSync(paused)).toBe(false);
   });
 });

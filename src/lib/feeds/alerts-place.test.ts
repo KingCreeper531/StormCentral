@@ -1,8 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse } from "../api/types";
 import { alertsFeed } from "./alerts";
+import { loadNws } from "./hazards";
 import { setUpstreamTransport } from "./upstream";
+
+vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })) }));
 
 const MIN = 60_000;
 const feature = (id: string, event: string, at?: [lat: number, lon: number]) => ({
@@ -12,16 +15,27 @@ const feature = (id: string, event: string, at?: [lat: number, lon: number]) => 
 /** What the weather service says of a place, and of everybody's list: its alerts, a status that isn't 200, or nothing at all. */
 let place: () => object[] | number | "hangs";
 let all: () => object[] | number;
+/** Everything that is out, and the zones a place is in: not to be had, but for the tests about them. */
+let everything: () => object[] | number = () => 503;
+let zones: () => object | number | "hangs" = () => 503;
 /** A place of its own for each test: the feed keeps answers. */
 let lat = 30;
 const load = (query = `lat=${lat}&lon=-97`) => alertsFeed.load(new URLSearchParams(query)) as Promise<AlertsResponse>;
 const events = (r: AlertsResponse) => r.alerts.map((a) => a.event);
 
+// The clock here runs faster than a file is read.
+beforeAll(async () => void (await import("./everything")));
 beforeEach(() => {
   lat += 1;
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 24) + lat * 60 * MIN });
   setUpstreamTransport(async (url) => {
-    const said = url.includes("point=") ? place() : all();
+    if (url.includes("/points/")) {
+      const properties = zones();
+      if (properties === "hangs") return new Promise(() => {});
+      if (typeof properties === "number") throw new HttpError("no", properties, url);
+      return { properties };
+    }
+    const said = url.includes("point=") ? place() : url.includes("event=") ? all() : everything();
     if (said === "hangs") return new Promise(() => {});
     if (typeof said === "number") throw new HttpError("no", said, url);
     return { features: said };
@@ -35,31 +49,11 @@ describe("a place the weather service gives no answer for", () => {
     all = () => [feature("in", "Tornado Warning", [lat, -97]), feature("out", "Tornado Warning", [lat + 3, -97])];
     for (const status of [403, 503]) {
       place = () => status;
-      const got = await after(1_000, load());
+      const got = await after(5_000, load());
       expect(got).toMatchObject({ partial: true, alerts: [{ id: "in" }] });
     }
     // Kept for a short while only, so that the whole answer is seen soon.
     expect((alertsFeed.maxAge as (p: URLSearchParams, d: unknown) => number)(new URLSearchParams("lat=1&lon=1"), { alerts: [], partial: true })).toBe(15);
-  });
-
-  it("gets them at a border too when the outline of the US doesn't load", async () => {
-    vi.doMock("../us-outline-exact", () => {
-      throw new Error("Failed to load chunk");
-    });
-    vi.resetModules();
-    try {
-      const answer = async (url: string) => {
-        if (url.includes("point=")) throw new HttpError("no", 503, url);
-        return { features: [feature("detroit", "Tornado Warning", [42.332, -83.046]), feature("keywest", "Tornado Warning", [24.556, -81.78])] };
-      };
-      (await import("./upstream")).setUpstreamTransport(answer);
-      const { alertsFeed: feed } = await import("./alerts");
-      for (const [id, place] of [["detroit", "lat=42.332&lon=-83.046"], ["keywest", "lat=24.556&lon=-81.78"]] as const)
-        expect(await after(2_500, feed.load(new URLSearchParams(place)) as Promise<AlertsResponse>)).toMatchObject({ partial: true, alerts: [{ id }] });
-    } finally {
-      vi.doUnmock("../us-outline-exact");
-      vi.resetModules();
-    }
   });
 
   it("gets them within seconds when it doesn't answer at all, and its own list as soon as there is one", async () => {
@@ -80,7 +74,7 @@ describe("a place the weather service gives no answer for", () => {
     place = () => 503;
     all = () => [feature("new", "Flash Flood Warning", [lat, -97])];
     vi.setSystemTime(Date.now() + 2.5 * MIN);
-    const got = await after(1_000, load());
+    const got = await after(5_000, load());
     expect(got.partial).toBe(true);
     expect(got).not.toHaveProperty("old");
     expect(events(got)).toEqual(["Flash Flood Warning", "Tornado Watch"]);
@@ -90,12 +84,126 @@ describe("a place the weather service gives no answer for", () => {
     place = () => 503;
     all = () => 503;
     vi.setSystemTime(Date.now() + 30 * MIN);
-    await expect(after(3_000, load())).rejects.toMatchObject({ status: 503 });
+    await expect(after(6_000, load())).rejects.toMatchObject({ status: 503 });
     all = () => [];
     // Berlin, Toronto, Monterrey: the national list has none for them, and saying so would mean nothing.
-    for (const at of ["lat=52.5&lon=13.4", "lat=43.7&lon=-79.4", "lat=25.7&lon=-100.3"]) await expect(after(3_000, load(at))).rejects.toMatchObject({ status: 503 });
+    for (const at of ["lat=52.5&lon=13.4", "lat=43.7&lon=-79.4", "lat=25.7&lon=-100.3"]) await expect(after(6_000, load(at))).rejects.toMatchObject({ status: 503 });
     place = () => 400;
-    await expect(after(3_000, load())).rejects.toMatchObject({ status: 400 });
+    await expect(after(6_000, load())).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe("and the list of everything that is out", () => {
+    const Z = "https://api.weather.gov/zones";
+    const zoned = (id: string, event: string, ...affectedZones: string[]) => {
+      const f = feature(id, event);
+      return { ...f, properties: { ...f.properties, affectedZones } };
+    };
+    const miami = { type: "land", forecastZone: `${Z}/forecast/FLZ173`, county: `${Z}/county/FLC086`, fireWeatherZone: `${Z}/fire/FLZ174` };
+    const list = () => [
+      zoned("hurricane", "Hurricane Warning", `${Z}/forecast/FLZ172`, `${Z}/forecast/FLZ173`),
+      zoned("next door", "Hurricane Warning", `${Z}/forecast/FLZ174`),
+      zoned("watch", "Tornado Watch", `${Z}/county/FLC086`),
+      zoned("fires next door", "Red Flag Warning", `${Z}/fire/FLZ173`),
+      { ...feature("tornado", "Tornado Warning", [lat, -97]) },
+      // Drawn, and not over the place, though in its county.
+      { ...feature("elsewhere", "Flood Warning", [lat + 3, -97]), properties: { ...feature("elsewhere", "Flood Warning").properties, affectedZones: [`${Z}/county/FLC086`] } },
+    ];
+    const ids = (r: AlertsResponse) => r.alerts.map((a) => a.id).sort();
+    beforeEach(() => {
+      place = () => 503;
+      all = () => [feature("tornado", "Tornado Warning", [lat, -97])];
+      everything = list;
+      // Past what the feed kept from the test before.
+      vi.setSystemTime(Date.now() + 30 * MIN);
+    });
+    afterEach(() => {
+      everything = zones = () => 503;
+      vi.mocked(loadNws).mockResolvedValue({ alerts: [], missing: [] });
+    });
+
+    it("gets its whole own list by the zones it's in, somebody who just opens the page too, and none of a neighbor's", async () => {
+      zones = () => miami;
+      const start = Date.now();
+      const got = await after(5_000, load());
+      expect(ids(got)).toEqual(["hurricane", "tornado", "watch"]);
+      expect(got).not.toHaveProperty("partial");
+      // The zones are known from now on: for a day, and while the service doesn't answer or is slow, for a week.
+      for (const [days, answer] of [[0.01, 503], [3, 503], [3.1, "hangs"], [8, 503]] as const) {
+        zones = () => answer;
+        vi.setSystemTime(start + days * 1440 * MIN);
+        expect((await after(5_000, load())).partial, `${days} days`).toBe(days === 8 ? true : undefined);
+      }
+    });
+
+    it("has a tornado warning that's newer than that list, and not one that's over since", async () => {
+      zones = () => miami;
+      const old = feature("over", "Tornado Warning", [lat, -97]);
+      everything = () => [...list().slice(0, 4), old];
+      all = () => [old];
+      await after(5_000, load());
+      lat += 0.1;
+      vi.setSystemTime(Date.now() + 1.2 * MIN);
+      all = () => [feature("new", "Tornado Warning", [lat, -97])];
+      const got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["hurricane", "new", "watch"], undefined]);
+    });
+
+    it("never takes that list for whole when it's empty, or has one that doesn't say where it is", async () => {
+      zones = () => miami;
+      everything = () => [];
+      let got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["tornado"], true]);
+      vi.setSystemTime(Date.now() + 30 * MIN);
+      everything = () => [...list(), feature("anywhere", "Blizzard Warning")];
+      got = await after(5_000, load());
+      expect(got.partial).toBe(true);
+    });
+
+    it("isn't asked for the zones of the same place more than once a minute while they can't be had", async () => {
+      let asked = 0;
+      zones = () => (asked++, { type: "land" });
+      for (let i = 0; i < 3; i++) await after(5_000, load());
+      expect(asked).toBe(1);
+      vi.setSystemTime(Date.now() + 1.1 * MIN);
+      await after(5_000, load());
+      expect(asked).toBe(2);
+    });
+
+    it("isn't asked for zones again for a minute once such a question was refused", async () => {
+      let asked = 0;
+      zones = () => (asked++, 429);
+      await after(5_000, load());
+      const first = asked;
+      expect(first).toBeGreaterThan(0);
+      lat += 0.1;
+      await after(5_000, load());
+      expect(asked).toBe(first);
+      vi.setSystemTime(Date.now() + 1.1 * MIN);
+      lat += 0.1;
+      await after(5_000, load());
+      expect(asked).toBeGreaterThan(first);
+    });
+
+    it("still hears that something may be missing while its zones aren't known, or not all of them", async () => {
+      const got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["tornado"], true]);
+      lat += 0.1;
+      zones = () => ({ ...miami, fireWeatherZone: "" });
+      expect((await after(5_000, load())).partial).toBe(true);
+      // At sea there's only one.
+      lat += 0.1;
+      zones = () => ({ type: "marine", forecastZone: `${Z}/forecast/FLZ173` });
+      expect(ids(await after(5_000, load()))).toContain("hurricane");
+    });
+
+    it("gets then what our map surely has over it: not near the edge, where the outline is too rough", async () => {
+      const box = (west: number) => ({ type: "Polygon", coordinates: [[[west, lat - 1], [west + 2, lat - 1], [west + 2, lat + 1], [west, lat + 1], [west, lat - 1]]] });
+      const drawn = [{ id: "hurricane", geometry: box(-98) }, { id: "watch", geometry: box(-97.005) }, { id: "next door", geometry: box(-96.9) }, { id: "over", geometry: box(-98) }];
+      vi.mocked(loadNws).mockResolvedValue({ alerts: drawn, missing: [] } as never);
+      const got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["hurricane", "tornado"], true]);
+      expect(got.alerts.find((a) => a.id === "hurricane")!.event).toBe("Hurricane Warning");
+    });
   });
 
   // Last: the weather service still owes the crowd its answers.
@@ -106,7 +214,7 @@ describe("a place the weather service gives no answer for", () => {
     const known = lat;
     place = () => 429;
     lat += 0.1;
-    await after(1_000, load());
+    await after(5_000, load());
     place = () => "hangs";
     const crowd = Array.from({ length: 230 }, (_, i) => load(`lat=${lat}&lon=${-100 - i / 100}`));
     lat = known;

@@ -1,10 +1,12 @@
-import { HttpError, withTimeout } from "./api/http";
+import { getJson, HttpError, withTimeout } from "./api/http";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
+import { dataFrom } from "./own-age";
+import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
 
@@ -71,21 +73,38 @@ const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forec
   { after: AGAIN_MS, run: (s) => fetchForecast(lat, lon, s, model, "no-store"), onlyIfSlow: true },
 ];
 
+const askOwn = async (lat: number, lon: number, signal: AbortSignal, oldest?: number) => readOwn(await getJson(ownUrl(lat, lon), { signal, timeoutMs: 8_000 }), trueNow(), oldest);
+
+/** How long our own forecast has when it stands in, before the National Weather Service is asked as well. */
+const OWN_HEAD_START_MS = 1_000;
+
 /**
- * Open-Meteo's best match, or, where that refuses, fails or takes too long, the National Weather Service's own
- * forecast with a notice, so a US place always has one. When neither can, the error is Open-Meteo's: it says why (used
+ * Open-Meteo's best match, or, where that refuses, fails or takes too long, our own forecast (where a build has it,
+ * lib/own-forecast) or the National Weather Service's, with a notice, so a US place always has one. When neither can, the error is Open-Meteo's: it says why (used
  * up, no connection), and outside the US it's the only source.
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
+  const askOurs = async (s: AbortSignal): Promise<Forecast> => {
+    const f = await askOwn(lat, lon, s, STAND_IN_OLDEST_MS);
+    const time = dataFrom(f, trueNow(), t);
+    const notice = time
+      ? t("Open-Meteo isn't answering right now, so this is Storm Central's own forecast, made from data of {time}.", { time })
+      : t("Open-Meteo isn't answering right now, so this is Storm Central's own forecast.");
+    return { ...f, notice };
+  };
+  const own: Try<Forecast>[] = ownStandsIn(lat, lon) ? [{ after: OTHER_MS, run: askOurs }] : [];
   const nws: Try<Forecast> = {
-    after: OTHER_MS,
+    after: OTHER_MS + (own.length ? OWN_HEAD_START_MS : 0),
     run: async (s) => ({
       ...(await fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
       notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
     }),
   };
-  return firstAnswer([...askOpenMeteo(lat, lon, null), nws], signal);
+  return firstAnswer([...askOpenMeteo(lat, lon, null), ...own, nws], signal);
 }
+
+/** Whether this came because Open-Meteo has nothing. It says so itself, and that matters more than any other notice. */
+const standsIn = (f: Forecast) => f.source === "nws" || f.source === "own";
 
 /** How long the page waits for the National Blend once the best match is there. */
 export const BLEND_WAIT_MS = 1_500;
@@ -141,12 +160,16 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     })
     .catch(() => null);
   const base = await fetchSteady(lat, lon, signal, t);
-  if (base.source === "nws" || !(await knownIn48(lat, lon))) return base;
+  if (standsIn(base) || !(await knownIn48(lat, lon))) return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
   return blend ? mixUs(base, blend) : base;
 }
+
+/** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */
+export const fetchOwn = (lat: number, lon: number, signal: AbortSignal | undefined, other: (signal: AbortSignal) => Promise<Forecast>) =>
+  firstAnswer<Forecast>([{ after: 0, run: (s) => askOwn(lat, lon, s) }, { after: OWN_WAIT_MS, run: other }], signal);
 
 /**
  * The forecast from the chosen source. When that source can't serve this
@@ -168,7 +191,7 @@ export async function loadForecast(
   // The NWS standing in for Open-Meteo says so itself; that matters more than why the chosen source isn't here.
   const fallback = async (notice: string) => {
     const f = await steady();
-    return f.source === "nws" ? f : { ...f, notice };
+    return standsIn(f) ? f : { ...f, notice };
   };
 
   if (src.model) {
@@ -184,7 +207,15 @@ export async function loadForecast(
     }
   }
 
-  const base = id === "auto" ? await fetchMixed(lat, lon, signal, t) : await steady();
+  if (id === "own" || id === "auto") {
+    const mixed = () => fetchMixed(lat, lon, signal, t);
+    if (!ownServes(id, lat, lon)) return id === "own" ? { ...(await mixed()), notice: t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }) } : mixed();
+    return fetchOwn(lat, lon, signal, async (s) => {
+      const f = await fetchMixed(lat, lon, s, t);
+      return id === "auto" || standsIn(f) ? f : { ...f, notice: t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }) };
+    });
+  }
+  const base = await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   // Few people have a key of their own: this code only loads for them.
