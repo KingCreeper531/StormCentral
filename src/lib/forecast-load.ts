@@ -5,8 +5,9 @@ import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
-import { europe, inEurope, mixEurope } from "./eu-mix";
+import { europe, mixEurope } from "./eu-mix";
 import { europeModels, keptEurope, pauseEurope, type KeyValue } from "./eu-models";
+import { inEurope } from "./eu-outline";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48States } from "./us-outline";
 

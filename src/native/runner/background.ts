@@ -10,7 +10,7 @@
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
  * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix, lib/eu-mix,
- * lib/eu-models,
+ * lib/eu-models, lib/eu-outline,
  * lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
@@ -27,8 +27,9 @@ import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
-import { europe, EUROPE_MODELS, inEurope, mixEurope, parseEurope } from "../../lib/eu-mix";
+import { europe, EUROPE_MODELS, mixEurope, parseEurope } from "../../lib/eu-mix";
 import { europeModels, pauseEurope } from "../../lib/eu-models";
+import { inEurope } from "../../lib/eu-outline";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { in48States } from "../../lib/us-outline";
 

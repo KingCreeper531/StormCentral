@@ -30,14 +30,14 @@ A look back at 26 November to 23 December with the version that still had the UK
 - **Warm days.** On the choosing days they were caught as often as by best match or more often: 30 °C or more, tomorrow 0.83 against 0.82, day 3 0.80 against 0.76. So there is no fade.
 - **Heat.** Without a rule, the mix's error for tomorrow was a little larger from 38 °C on (1.41 against 1.34 °C). So a high of 38 °C or more in best match is never shown lower, and the rule comes in gradually from 36 °C. June to 6 October, days of 40 °C or more: error for tomorrow 1.40 against 1.56 °C, day 3 1.70 against 2.00 °C; 27 of 49 were called for tomorrow against 24, with 7 false alarms against 4. The rule was chosen on these same days. About half of the days of 40 °C are still missed.
 - **The live answer has not been tried.** Open-Meteo's daily limit was used up on the day this was written. The app already asks for the three models by these names as sources of their own; all three in one request was not tried.
-- Only runs from 00 UTC were tested. Today's high or low is left to best match once it is at hand.
+- Only runs from 00 UTC were tested in these figures. Today's high or low is left to best match once it is at hand.
 - All places are airports.
 
 ## Where
 
-Portugal, Spain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Malta, Denmark, Norway, Sweden, Finland, Iceland, Estonia, Latvia, Lithuania, Poland, Czechia, Slovakia, Hungary, Slovenia, Croatia, Bosnia, Serbia, Montenegro, Kosovo, Albania, North Macedonia, Greece, Bulgaria, Romania, Moldova, Cyprus and western Turkey. Luxembourg, Malta, Montenegro, Kosovo and North Macedonia had no airport in the test. A rough outline: some tens of kilometres past a border are possible.
+Portugal, Spain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Malta, Denmark, Norway, Sweden, Finland, Iceland, Estonia, Latvia, Lithuania, Poland, Czechia, Slovakia, Hungary, Slovenia, Croatia, Bosnia, Serbia, Montenegro, Kosovo, Albania, North Macedonia, Greece, Bulgaria, Romania, Moldova, Cyprus and western Turkey. Luxembourg, Malta, Montenegro, Kosovo and North Macedonia had no airport in the test. The outline (`src/lib/eu-outline.ts`) follows the land border in the east to about two kilometres and the middle of the Channel.
 
-Not: the UK and Ireland (best match is Met Office data there, CC BY-SA; it takes a strip of France near Calais with it), Ukraine, Belarus, Russia, eastern Turkey, the Canaries, Madeira and the Azores.
+Not: the UK, Ireland and the Channel Islands (best match is Met Office data there, CC BY-SA), the Faroes, Ukraine, Belarus, Russia with Kaliningrad, Moldova east of the Dniester, eastern Turkey, the Canaries, Madeira and the Azores.
 
 ## What it costs the reader's allowance
 

@@ -1,16 +1,42 @@
 # The next real test, fixed before it begins
 
-Written on 24 December 2026. No measurement of a day in it exists yet. The mix goes on for people only after it is passed and somebody else has checked the code.
+Written on 24 December 2026 and made exact the same day after a review. No measurement of a day in it exists yet. The mix goes on for people only after it is passed and somebody else has checked the code.
 
-**What is tested:** the app's own code (`src/lib/eu-mix.ts` as committed together with this file), run on stored model runs. Nothing in it may be changed until the test is over; a change starts the test again.
+## What is tested
 
-**Days:** 28, from 26 December 2026 to 22 January 2027. Runs of 00 and 12 UTC from 25 December on. Evaluated once, on 23 January or later. An earlier look is allowed only to see that files arrive, without errors being worked out. If more than 4 of the days are missing, the test goes on until there are 28.
+**One commit for all of it: `FROZEN`.** The program `next-test/next_test.py`, the places in `next-test/places.json` and the app's mixing code (`src/lib/eu-mix.ts`, `src/lib/us-mix.ts` and what they load, bundled from `next-test/mix.ts`) are taken from that commit, whatever has changed since on any branch:
 
-**Places:** the airports of the first test in the mix's area, without the 14 taken out then. At least 200 have to report.
+```
+git worktree add ../frozen FROZEN && cd ../frozen && npm ci
+npx esbuild research/europe-forecast/next-test/mix.ts --bundle --platform=node --format=esm --outfile=/work/mix.mjs
+pip install numpy==2.* scipy s3fs omfiles
+python research/europe-forecast/next-test/next_test.py /work fetch    2026-12-26 2027-01-22
+python research/europe-forecast/next-test/next_test.py /work reports  2026-12-26 2027-01-22
+python research/europe-forecast/next-test/next_test.py /work previous 2026-12-26 2027-01-22
+MIX_JS=/work/mix.mjs python research/europe-forecast/next-test/next_test.py /work score 2026-12-26 2027-01-22
+```
 
-**Compared with:** best match, rebuilt from the same runs as before. Where the live service's own past forecasts can be had, they are used as a check of that.
+If the mixing code that would go live differs from it by then, the differences must give the same numbers on this test's own forecasts, to 0.01 °C, or the test starts again.
 
-**Ranges:** 95 %, drawn by days in blocks of three. All figures for the runs of 00 and 12 UTC together.
+## What the words mean
+
+- **Day**: the day *forecast*, a local calendar day at the place, from 26 December 2026 to 22 January 2027 (28 days). Each is scored for every lead. A forecast for day 5 of 26 December is therefore from 21 December. Those runs are older than this file, but none of the measurements they are held against is.
+- **Lead**: the day forecast minus the local date at the moment of the forecast. 0 is today, 1 tomorrow.
+- **Forecast**: runs of 00 and 12 UTC. "Now" is eight hours after the run, when it can be had: 08 and 20 UTC.
+- **Hours before the run**: the newest earlier run (12, then 24 hours before) gives them, for best match and for the three models alike. So the past half of today is each side's own last forecast of it, not a measurement. The live service does the same with fresher runs.
+- **Measured**: airport reports. For each full hour the report nearest to it within 35 minutes. High and low are the largest and smallest of a day's hours. A day at a place counts when 90 % of its hours are there.
+- **Error**: the distance between forecast and measured high (or low) in °C, averaged over all places and runs. "Smaller by x %" is 100 × (1 − sum of the mix's errors / sum of best match's), over the same cases.
+- **Hours**: only those after "now".
+- **Range**: 95 %, from 2,000 draws of the days forecast in blocks of three, seed 0.
+- **Best match**: rebuilt from the same stored runs by the rule found in `RESULTS.md`.
+
+## When something is missing
+
+- A run that is missing for best match at a place: that forecast is left out for both. One missing for the mix's models: it stays in, and the mix does what the app would (two models, or best match alone).
+- A day counts when at least 150 places have a high for it. If fewer than 24 of the 28 count, the test goes on, day by day, until 28 count.
+- At least 170 places have to report on 70 % of the counting days. If fewer do, the test isn't valid. It is then done again on the following 28 days. (230 are asked for; in a dry run on 16 to 21 November 2026 191 did.)
+- The stored runs are kept for about 95 days: fetch them by the end of February.
+- It is scored once, on 23 January or later. Before that only whether files arrive may be looked at.
 
 ## Passed, if all of this holds
 
@@ -23,11 +49,30 @@ Written on 24 December 2026. No measurement of a day in it exists yet. The mix g
 
 If only 5 fails, the mix stays off in that region. If anything else fails, it stays off everywhere.
 
+## The second count, against the live service's own past
+
+Open-Meteo's `previous-runs-api` gives, for each hour, what best match said 1 to 5 times 24 hours before. The same places and days, highs and lows, days 1 to 5. It is the harder one for the mix: the live service's figure for a day's later hours comes from runs up to a day newer than the mix's. It has no today.
+
+- **The first count fails:** the second changes nothing.
+- **The first passes, and in the second the mix is better (its error smaller, whatever the range) on days 2 to 5, highs and lows:** they agree. Passed.
+- **The first passes, but in the second the mix isn't better on one or more of days 2 to 5:** they disagree. The mix stays off. First it is found out why (is best match rebuilt wrongly, or is it the fresher runs?), then there is a new test on new days, in which the mix gets runs as fresh.
+- **Only tomorrow isn't better in the second:** the mix goes on from day 2, and tomorrow stays best match's until runs as fresh have been compared.
+- **The rebuilt best match is off from the live one by more than 10 % in its average error on days 2 to 5:** the first count isn't trusted either, and the reason is looked for before anything goes on.
+- **It can't be had for at least 20 of the days:** the first count alone doesn't turn the mix on.
+
 ## Also decided by it
 
 - **500 to 750 m:** if the highs of today to day 2 are worse there with the whole range below zero, the fade begins at 500 m.
-- **UK and Ireland, second step:** highs only, from ICON, ECMWF's AI model and ECMWF alone, without best match or any other Met Office data, plus a fixed amount by day (today to day 7: 0.68, 0.71, 0.77, 0.87, 0.87, 1.01, 1.00, 1.08 °C). In autumn that was 16 % better for tomorrow (10 to 21). It passes if highs are better on each of days 1 to 3 with the whole range above zero. Lows are only reported.
+- **UK and Ireland, second step:** highs only, from ICON, ECMWF's AI model and ECMWF alone, without best match or any other Met Office data, plus a fixed amount by day (today to day 7: 0.68, 0.71, 0.77, 0.87, 0.87, 1.01, 1.00, 1.08 °C). In autumn that was 16 % better for tomorrow (10 to 21). It passes if highs are better on each of days 1 to 3 with the whole range above zero. 20 airports; lows aren't scored.
 
 ## Not covered by it
 
 Heat, spring and summer. The rule for 38 °C was chosen on the days it was measured on (June to 6 October 2026). It is to be counted again, unchanged, on the days of June to August 2027: the error, hits, misses and false alarms for highs of 38 and 40 °C or more, for tomorrow to day 4, against best match.
+
+## To repair after the test, before the mix is ever turned on
+
+- Android's background script doesn't notice a refusal by Open-Meteo: it gets a plain error instead of an `HttpError`.
+- A server that is broken is asked again at every refresh: remember a failure for an hour, and share a request that is under way.
+- Rain at -2 °C or snow at +5 °C: icons and rain stay best match's while the temperature moves.
+- A place without a height gives no number.
+- With 38.4 °C in best match only the hottest hour is lifted.

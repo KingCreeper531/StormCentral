@@ -21,22 +21,33 @@ type Series = (number | null)[];
 const HOUR = 3600;
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
-/** How much ICON, AIFS and IFS count in the blend, by whole days from now. ICON ends after a week. */
-const SHARES: readonly (readonly [number, number, number])[] = [
-  [0.65, 0.2, 0.15],
-  [0.65, 0.2, 0.15],
-  [0.45, 0.35, 0.2],
-  [0.4, 0.45, 0.15],
-  [0.4, 0.45, 0.15],
-  [0.25, 0.5, 0.25],
-  [0.25, 0.5, 0.25],
-  [0, 0.75, 0.25],
+/** How much ICON, AIFS and IFS count in the blend, by hours from now; in between it slides, so the hours don't jump. */
+const SHARES: readonly (readonly [hoursAhead: number, icon: number, aifs: number, ifs: number])[] = [
+  [36, 0.65, 0.2, 0.15],
+  [60, 0.45, 0.35, 0.2],
+  [84, 0.4, 0.45, 0.15],
+  [108, 0.4, 0.45, 0.15],
+  [132, 0.25, 0.5, 0.25],
+  [156, 0.25, 0.5, 0.25],
+  [180, 0, 0.75, 0.25],
 ];
+/** A model that ends fades out over its last hours. ICON does after a week. */
+const FADE_H = 12;
+
+function sharesAt(ahead: number): readonly [number, number, number] {
+  const k = SHARES.findIndex(([h]) => ahead <= h);
+  const [h1, ...to] = SHARES[k < 0 ? SHARES.length - 1 : k]!;
+  if (k <= 0) return to;
+  const [h0, ...from] = SHARES[k - 1]!;
+  const by = (ahead - h0) / (h1 - h0);
+  return [from[0] + by * (to[0] - from[0]), from[1] + by * (to[1] - from[1]), from[2] + by * (to[2] - from[2])];
+}
 
 /** The blended temperature for each hour (°C); null where fewer than two of the models have one. */
 function blended(models: readonly Series[], time: readonly number[], now: number): Series {
+  const ends = models.map((m) => time[m.findLastIndex(isNum)] ?? 0);
   return time.map((t, i) => {
-    const w = SHARES[Math.min(SHARES.length - 1, Math.max(0, Math.floor((t - now) / (24 * HOUR))))]!;
+    const w = sharesAt((t - now) / HOUR);
     let sum = 0;
     let weight = 0;
     let n = 0;
@@ -44,11 +55,25 @@ function blended(models: readonly Series[], time: readonly number[], now: number
       const v = m[i];
       if (!isNum(v)) return;
       n++;
-      sum += w[k]! * v;
-      weight += w[k]!;
+      // Whole for one that goes on to the end of the page.
+      const part = ends[k] === time[time.length - 1] ? w[k]! : w[k]! * Math.min(1, (ends[k]! - t) / (FADE_H * HOUR));
+      sum += part * v;
+      weight += part;
     });
     return n >= 2 && weight > 0 ? sum / weight : null;
   });
+}
+
+/** Only whole days: with some of a day's hours mixed, and its high and low not, they would contradict each other. */
+function wholeDays(temps: Series, base: Forecast): Series {
+  const { time, temp: own } = base.hourly;
+  const out: Series = temps.map(() => null);
+  base.daily.time.forEach((start, k) => {
+    const end = base.daily.time[k + 1] ?? start + 24 * HOUR;
+    const hours = time.flatMap((t, i) => (t >= start && t < end ? [i] : []));
+    if (hours.length >= 23 && hours.every((i) => isNum(temps[i]) && isNum(own[i]))) for (const i of hours) out[i] = temps[i]!;
+  });
+  return out;
 }
 
 const temp = (nbm: number, base: number, add: number): Mix => ({ nbm, base, add });
@@ -115,7 +140,7 @@ export function mixEurope(base: Forecast, models: EuropeModels, now = base.fetch
   const h = base.hourly;
   const at = new Map(models.time.map((t, i) => [t, i]));
   const own = models.temps.map((s) => h.time.map((t) => s[at.get(t) ?? -1] ?? null));
-  const temps = blended(own, h.time, now);
+  const temps = wholeDays(blended(own, h.time, now), base);
   // Everything else goes in as the best match has it, and gaps in it must not keep a day's high and low from being mixed.
   const filled: Forecast = { ...base, hourly: { ...h, wind10: h.wind10.map((v) => v ?? 0), gust10: h.gust10.map((v) => v ?? 0), precipProb: h.precipProb.map((v) => v ?? 0) } };
   const warmer = temps.map((v, i) => (isNum(v) && isNum(h.temp[i]) ? v - h.temp[i]! : 0));
@@ -133,26 +158,4 @@ export function mixEurope(base: Forecast, models: EuropeModels, now = base.fetch
     daily: { ...base.daily, tMax: m.daily.tMax, tMin: m.daily.tMin },
     mixed: "europe",
   };
-}
-
-/** [lon, lat] around the countries that were tested, and the small ones between them. Not Ukraine, Belarus or Russia. */
-const AREA: readonly (readonly [number, number])[] = [
-  [-10.2, 36], [-5.6, 35.97], [-2, 36.2], [5, 38.2], [8.6, 38.2], [11, 37.7], [11.7, 36.6], [14, 35.6], [22, 34.6], [27, 34.3], [31.5, 34.3], [34.9, 34.5], [34.9, 36], [36, 36], [37, 36.8],
-  [37, 41.7], [31, 43.2], [29.8, 45], [28.2, 45.4], [30.1, 46.4], [29.2, 48], [26.6, 48.4], [24.9, 47.8], [22.9, 48], [22.2, 48.4], [22.6, 49.1], [24.1, 50.6], [23.6, 51.6], [23.8, 52.6], [23.9, 53.9],
-  [25.7, 54.1], [26.8, 55.4], [28.2, 56.1], [27.5, 57.6], [28.1, 59.4], [27.8, 60.4], [31.5, 62.9], [30, 64], [29, 66.9], [30, 67.7], [28.5, 68.6], [31, 69.6], [31.5, 71.5],
-  [10, 71.5], [-12, 67.3], [-25, 67], [-25, 63], [-12, 62.7], [-12, 43.5],
-];
-/** The UK and Ireland: the best match is the Met Office's there, whose licence would ask the mix to be shared alike. Takes in a strip of France near Calais. */
-const BRITAIN = { south: 49.8, north: 61.5, east: 2 };
-
-/** Whether the mix is for this place. Away from the Channel to some tens of kilometres: the models know no borders. */
-export function inEurope(lat: number, lon: number): boolean {
-  if (lat > BRITAIN.south && lat < BRITAIN.north && lon < BRITAIN.east) return false;
-  let inside = false;
-  for (let i = 0, j = AREA.length - 1; i < AREA.length; j = i++) {
-    const [x1, y1] = AREA[i]!;
-    const [x2, y2] = AREA[j]!;
-    if (y1 > lat !== y2 > lat && lon < ((x2 - x1) * (lat - y1)) / (y2 - y1) + x1) inside = !inside;
-  }
-  return inside;
 }

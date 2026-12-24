@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
-import { baseShare, europe, EUROPE_MODELS, inEurope, mixEurope, parseEurope } from "./eu-mix";
+import { baseShare, europe, EUROPE_MODELS, mixEurope, parseEurope } from "./eu-mix";
 import { loadForecast } from "./forecast-load";
 
 const HOUR = 3600;
@@ -93,6 +93,31 @@ describe("the mix for Europe", () => {
     expect(mixEurope(b, parseEurope(answer([(h) => (h < 12 ? 9 : null), (h) => (h < 12 ? 9 : null), none]))!)).toBe(b);
   });
 
+  it("leaves a day alone that can't be mixed as a whole", () => {
+    // AIFS and IFS end at 3 PM of the third day; ICON alone goes on.
+    const cut = (h: number) => (h < 63 ? 5 : null);
+    const b = base();
+    const m = mixEurope(b, parseEurope(answer([() => 5, cut, cut]))!);
+    expect(m.daily.tMax[1]).not.toBe(b.daily.tMax[1]);
+    for (let d = 2; d < 10; d++) {
+      expect(m.daily.tMax[d]).toBe(b.daily.tMax[d]);
+      expect(m.hourly.temp.slice(d * 24, d * 24 + 24)).toEqual(b.hourly.temp.slice(d * 24, d * 24 + 24));
+    }
+  });
+
+  it("slides from one weight to the next: no jump between hours", () => {
+    // The models lie five degrees apart all along, and ICON ends after 170 hours.
+    const t = wave(14, 26);
+    const b = base({}, t);
+    const m = mixEurope(b, parseEurope(answer([(h) => (h < 170 ? t(h) - 5 : null), t, (h) => t(h) + 5]))!);
+    const by = m.hourly.temp.map((v, i) => v! - b.hourly.temp[i]!);
+    // Beyond the first three hours, in which the best match gives way, and the three around a high or low.
+    const steps = by.slice(1).map((v, i) => Math.abs(v - by[i]!));
+    expect(Math.max(...steps)).toBeLessThan(0.7);
+    const midnights = [47, 71, 95, 119, 143, 167].map((h) => steps[h]!);
+    expect(Math.max(...midnights)).toBeLessThan(0.1);
+  });
+
   it("the best match counts whole now and less with every hour", () => {
     expect(baseShare(-5)).toBe(1);
     expect(baseShare(0)).toBe(1);
@@ -110,11 +135,6 @@ describe("the mix for Europe", () => {
     expect(m.daily.tMax[1]).toBeCloseTo(15 + 0.447, 6);
     expect(m.daily.tMax[2]).toBeCloseTo(15 + 0.552, 6);
   });
-});
-
-describe("where the mix for Europe is", () => {
-  it.each([["Berlin", 52.52, 13.4], ["Paris", 48.86, 2.35], ["Madrid", 40.42, -3.7], ["Lisbon", 38.72, -9.14], ["Rome", 41.9, 12.5], ["Valletta", 35.9, 14.5], ["Athens", 37.98, 23.73], ["Heraklion", 35.34, 25.13], ["Nicosia", 35.17, 33.36], ["Istanbul", 41.01, 28.98], ["Ankara", 39.93, 32.86], ["Bucharest", 44.43, 26.1], ["Chișinău", 47.01, 28.86], ["Warsaw", 52.23, 21.01], ["Vilnius", 54.69, 25.28], ["Tallinn", 59.44, 24.75], ["Helsinki", 60.17, 24.94], ["Tromsø", 69.65, 18.96], ["Reykjavík", 64.15, -21.94], ["Palma", 39.57, 2.65], ["Amsterdam", 52.37, 4.9], ["Brest", 48.39, -4.49], ["Innsbruck", 47.27, 11.39]])("%s", (_, lat, lon) => expect(inEurope(lat, lon)).toBe(true));
-  it.each([["London", 51.51, -0.13], ["Dublin", 53.35, -6.26], ["Lerwick", 60.15, -1.14], ["Penzance", 50.12, -5.54], ["Kyiv", 50.45, 30.52], ["Minsk", 53.9, 27.57], ["Moscow", 55.76, 37.62], ["St. Petersburg", 59.94, 30.31], ["Tangier", 35.77, -5.8], ["Algiers", 36.75, 3.06], ["Tunis", 36.81, 10.18], ["Beirut", 33.89, 35.5], ["Las Palmas", 28.12, -15.43], ["New York", 40.71, -74.01], ["Nuuk", 64.18, -51.7]])("not %s", (_, lat, lon) => expect(inEurope(lat, lon)).toBe(false));
 });
 
 describe("asking for it", () => {
