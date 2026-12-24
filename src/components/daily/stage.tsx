@@ -6,6 +6,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
+import type { WeatherAlert } from "@/lib/api/types";
 import type { DailyPanelId } from "@/lib/daily-layout";
 import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
 import type { LatLon } from "@/lib/geo";
@@ -49,12 +50,22 @@ export function useStageWidth(): StageWidth {
 /** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
-/** Whether nothing may promise dry weather (`Say.noDry`): a warning or a storm leads, which the forecast may have missed. */
-export const noDry = (m: OpeningModel) => leads(m) && m.opening.kind !== "unknown";
+/** An alert of a storm that may come, whether or not it leads. Special Weather Statements can be about fog or ice. */
+const ofStorm = (a: WeatherAlert) => /tornado|thunderstorm/i.test(a.event) || (/^special (weather|marine)/i.test(a.event) && (a.lean || a.motion != null || /thunderstorm|lightning|shower|hail|funnel/i.test(`${a.headline} ${a.description}`)));
+
+/**
+ * What the page shows that the forecast may have missed, for `Doubt`: a warning that leads, a storm on its way or going
+ * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning ends, or an hour after the storm.
+ */
+export function doubt({ opening: { warning, storm, alerts }, tracks }: OpeningModel): number | null {
+  const end = warning ? Date.parse(warning.alert.ends ?? warning.alert.expires) || 0 : 0;
+  const until = Math.max(end, ...[storm, ...tracks].map((s) => (s ? s.at + 3_600_000 : 0)));
+  return warning || until > 0 || alerts.some(ofStorm) ? until : null;
+}
 
 const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
-/** Whether nothing may be said of how hard it rains or snows: a warning leads, one of all the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.opening.alerts.some((a) => WET.test(a.event));
+/** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some((a) => WET.test(a.event));
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
@@ -151,7 +162,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
-  const rain = f && top.has("nowcast") ? rainAhead(f, now, noDry(m)) : { known: false, wet: false };
+  const rain = f && top.has("nowcast") ? rainAhead(f, now, doubt(m) != null) : { known: false, wet: false };
   const hero = top.has("hero");
   const map = top.has("radar");
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });

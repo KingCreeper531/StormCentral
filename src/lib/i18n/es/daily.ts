@@ -175,6 +175,7 @@ export const DAILY: Record<string, string> = {
   "{amount} so far today": "{amount} en lo que va de hoy",
   "{amount} still to come": "{amount} por venir",
   "Still to come": "Por venir",
+  "{date}: little or none in the forecast": "{date}: poco o nada en el pronóstico",
   "all in inches": "todo en pulgadas",
   "all in mm": "todo en mm",
   "Estimated from weather models": "Estimado con modelos meteorológicos",

@@ -9,7 +9,7 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { DEFAULT_LOCATION } from "@/store/app-store";
 import { ConditionsPanel } from "./conditions-panel";
-import { NoDry } from "./now";
+import { Doubt } from "./doubt";
 import { RainfallPanel } from "./rainfall-panel";
 
 // Drawn as on the server, a page is always in English.
@@ -77,7 +77,7 @@ it("under a warning no panel says that no rain is to come", () => {
   client.setQueryData(qk.recentPrecip(DEFAULT_LOCATION), { timezone: "America/Chicago", fetchedAt: NOW, hourly: { time: past, precip: past.map(() => 0) }, daily: { time: [-1, 0].map((d) => midnight + d * 24 * H), precip: [0, 0], snow: [0, 0] } });
   const page = (warned: boolean, mm: number, chance: number, next = mm, fold = true) => {
     const f = forecast(mm, chance, next);
-    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(NoDry, { value: warned }, createElement(RainfallPanel, { f, now: NOW, fold }), createElement(ConditionsPanel, { f, air: undefined, now: NOW }))));
+    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(Doubt, { value: warned ? 0 : null }, createElement(RainfallPanel, { f, now: NOW, fold }), createElement(ConditionsPanel, { f, air: undefined, now: NOW }))));
     return html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   };
   expect(page(false, 0, 5)).toMatch(/0\.00.{0,4}in still to come.*Rain still to come 0\.00/);
@@ -89,6 +89,10 @@ it("under a warning no panel says that no rain is to come", () => {
   const open = page(true, 0, 5, 0, false);
   expect(open).toMatch(/Today so far 0\.00.{0,3}in/);
   expect(open).not.toMatch(/still to come|next 24 h|next 3 days|precipitation tomorrow/i);
+  // The bars are heard, too.
+  expect(page(false, 0, 5, 0, false)).toMatch(/Fri, Dec 25: 0\.00.{0,3}in \(forecast\)/);
+  expect(open).toContain("Fri, Dec 25: little or none in the forecast");
+  expect(open).not.toContain("(forecast)");
   // Little is left of today, and tomorrow has rain: that stays.
   const later = page(true, 0, 5, 1.27, false);
   expect(later).toMatch(/Next 24 h 0\.60 Next 3 days \d\.\d\d all in inches/);
@@ -99,5 +103,6 @@ it("under a warning no panel says that no rain is to come", () => {
   shown.lang = "es";
   expect(page(false, 0, 5, 0, false)).toMatch(/Por venir 0[.,]00/);
   expect(page(true, 0, 5, 0, false)).not.toMatch(/por venir|próxim|mañana|still|next/i);
+  expect(page(true, 0, 5, 0, false)).toContain(": poco o nada en el pronóstico");
   expect(page(true, 0, 5, 1.27, false)).toMatch(/Próximas 24 h 0[.,]60 Próximos 3 días.*Precipitación mañana 1[.,]20/);
 });
