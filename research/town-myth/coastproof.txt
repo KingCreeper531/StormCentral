@@ -1,0 +1,3 @@
+circles 1724 radars 48
+rot crossings 1129 tracks 879 weeks 257 days 436: -28.8 (-54.6 to -1.3) MAIN: PASSED
+alive crossings 1129 tracks 879 weeks 257 days 436: -27.4 (-56.6 to 6.2) 

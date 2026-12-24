@@ -1,0 +1,10 @@
+    kind               group  crossings  still_rotating_pct  pct    lo    hi
+0   city     storm beside it       4202                20.9 -4.3 -17.5  10.0
+1  water     storm beside it      13021                34.5 -0.8  -6.3   5.0
+2   hill     storm beside it        916                30.5 -3.1 -20.7  22.0
+3   city  no storm beside it       1520                 9.2  3.3 -35.5  61.3
+4  water  no storm beside it       2101                18.3  2.8 -19.5  28.6
+5   hill  no storm beside it        285                13.0 -4.0 -57.3  76.5
+city share with a storm: real 0.74 fake 0.75
+water share with a storm: real 0.86 fake 0.86
+hill share with a storm: real 0.51 fake 0.81

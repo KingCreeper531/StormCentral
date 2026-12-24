@@ -37,13 +37,26 @@ def one(r):
             for n, (a, b) in pts.items(): out[n] = np.max([top(g, a, b) for g in G])
     except Exception as e: out["err"] = repr(e)[:80]
     return out
+def report(p, which):
+    from stormy import stormy
+    p = p.dropna(subset=["now", "later", "elsewhere"]).copy(); p["st"] = stormy(which, p.t, p.LAT, p.LON); p["week"] = p.day//7
+    print("storms on the map", len(p), "| with a strong storm beside them", int(p.st.sum())); p = p[p.st]; g = {w: q for w, q in p.groupby("week")}; ks = list(g); R = np.random.default_rng(1)
+    q5 = lambda q: q[q.now >= 5]
+    F = {"MAIN: turning 5 or more now, still 5 or more after 30 min, %": lambda q: 100*(q5(q).later >= 5).mean(), "the same at a chance place, %": lambda q: 100*(q5(q).elsewhere >= 5).mean(),
+         "difference to chance, points": lambda q: 100*((q5(q).later >= 5).mean()-(q5(q).elsewhere >= 5).mean()), "middle value now": lambda q: q.now.median(), "middle value after 30 min": lambda q: q.later.median(), "middle value at a chance place": lambda q: q.elsewhere.median(),
+         "weaker after 30 min, %": lambda q: 100*(q5(q).later < q5(q).now).mean(), "gone from the radar's list but 5 or more on the map, %": lambda q: 100*(q5(q)[~q5(q).s30.astype(bool)].later >= 5).mean(), "listed again, %": lambda q: 100*q5(q).s30.mean()}
+    bs = {n: [] for n in F}
+    for _ in range(1000):
+        z = pd.concat([g[ks[i]] for i in R.integers(0, len(ks), len(ks))])
+        for n, f in F.items(): bs[n].append(f(z))
+    print("used", len(p), "of them 5 or more now", len(q5(p)), "days", p.day.nunique())
+    for n, f in F.items(): print(f"{n}: {f(p):.1f} ({np.nanpercentile(bs[n], 2.5):.1f} to {np.nanpercentile(bs[n], 97.5):.1f})")
 if __name__ == "__main__":
-    which, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 300; p = pd.read_parquet(f"{PREP}/lasting-{which}.parquet"); _, S = pickle.load(open(f"{PREP}/shapes.pkl", "rb"))
+    which, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 300
+    if n == 0: report(pd.read_parquet(f"{PREP}/lasting-map-{which}.parquet"), which); sys.exit()
+    p = pd.read_parquet(f"{PREP}/lasting-{which}.parquet"); _, S = pickle.load(open(f"{PREP}/shapes.pkl", "rb"))
     p = p[p.t >= "2020-10-15"].sample(frac=1, random_state=7).groupby("day").head(2).head(n).copy(); s = S.loc[p.WSR_ID]; c = KM*np.cos(np.radians(s.la.to_numpy()))
     p["la1"], p["lo1"], p["la2"], p["lo2"] = s.la.to_numpy()+p.ey/KM, s.lo.to_numpy()+p.ex/c, s.la.to_numpy()-p.ey/KM, s.lo.to_numpy()-p.ex/c
     with ThreadPoolExecutor(4) as X: o = pd.DataFrame(list(X.map(one, p.itertuples())))
     if "err" in o: print(o.err.value_counts().head())
-    p = p.reset_index(drop=True).join(o); p.to_parquet(f"{PREP}/lasting-map-{which}.parquet"); p = p.dropna(subset=["now", "later", "elsewhere"])
-    print("storms", len(p), "days", p.day.nunique()); print(p[["now", "later", "elsewhere"]].describe().round(1).to_string())
-    for thr in (3, 4, 5, 6, 8, 10):
-        print(thr, *(f"{c} {100*(p[c] >= thr).mean():.0f}" for c in ("now", "later", "elsewhere")), "| of those now:", round(100*(p[p.now >= thr].later >= thr).mean()), "listed again", round(100*p[p.now >= thr].s30.mean()), "| lost by the list, still on the map", round(100*(p[(p.now >= thr) & ~p.s30.astype(bool)].later >= thr).mean()))
+    p = p.reset_index(drop=True).join(o); p.to_parquet(f"{PREP}/lasting-map-{which}.parquet"); report(p, which)

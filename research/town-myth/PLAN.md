@@ -80,3 +80,45 @@ What to expect: on the closed days alone about 16 points for cities, 6 for water
 Storms that leave the land lose their warm, moist air near the ground, so rotation should really fall there.
 - Circles of 15 km radius, every 15 km, on open water of the Atlantic, the Gulf and the Great Lakes together, 30-110 km from a radar; fakes are the same circles on land. The last look before must be over land, for real and fake. All open years, `crossings.py` and `compare()` unchanged, ranges from drawing weeks and radars again.
 - **Passed if the 95% range is all below 0. If it fails, no "no" is said about any idea.** One run, no second version. (An earlier look at the Great Lakes alone, `lakecheck.py`, had too few storms: -6%, -38 to +36. The reader's own quick version: -45%, -75 to -17.)
+**Run once: passed, narrowly.** 1,129 crossings (879 tracks) in 257 weeks: -28.8% (-54.6 to -1.3). The second measure, the share still rotating, alone wouldn't have passed: -27% (-57 to +6). (`coastproof.txt`)
+
+**Why all days may still be put together:** points A, B, C and G were added after the open result, so they are an exception to "if something changes, only the closed days count". They're allowed because no shape, group or measurement changed (the main table came out identical), and each can only make a sentence harder to say, never easier.
+
+## A. Other storms in the circle
+"Rotation left" is looked for in a circle of 7-15 km for 12 minutes, and catches neighbors too. So a real loss looks smaller than it is. On the fakes' paths of the open days, the same circle moved 35 km to each side (where that's within 130 km of the radar) catches this share of the whole, weighted as in `compare()`: **city 29%, water 21%, hill 23%** (`other-storms.json`, fixed now for all days).
+**For the two "no" sentences the lower end is divided by (1 - share) before it's compared with -10% and -25%.** Both numbers are shown. On the open days: water -6.8 becomes -8.7; city -17.9 becomes -25.0; hill -20.3 becomes -26.5.
+Neighbors nearer than 35 km in the same line of storms come on top; that part isn't taken out. The towns' number counts passes and needs no such step.
+
+## B. The radar's view
+Towers and buildings can hide the beam, and the terrain data doesn't know them. "Weakens there" also needs the same sign among crossings whose later place is not behind the shape as seen from the radar. (Open days: city -3.9%, water -0.9%, hill -8.7%.)
+
+## C. Without the biggest week
+That's one number without a range, and it's the number that has to stay below 0. For the towns it's now worked out too (open days: -12.5%).
+
+## G. Real storms only
+Not every rotation in the list has a storm beside it. With a cell of 45 dBZ or more within 15 km and 5 minutes in any radar's cell list: city 74% (fakes 75%), water 86% (86%), but **hill only 51% (81%)**. The rest is partly wind over mountains and noise, and it waters a real effect down.
+**A "no" sentence must also hold for the crossings with a storm beside them, with the same step from A.** Open days: city -4.3% (-17.5 to +10), water -0.8% (-6 to +5), hill -3.1% (-21 to +22).
+
+## The sentences, for each idea
+| | Possible answers |
+|---|---|
+| Water | weakens there; no protection to speak of (-10%); no strong protection (-25%); undecided |
+| City, hill, towns | weakens there (towns: fewer pass); no strong protection (-25%); undecided. **Not** "no protection to speak of": the range is too wide for it. |
+
+- "No strong protection" is worded: "On average over all these places, the rotation a radar sees in the quarter of an hour after crossing was not lower by a quarter or more. Single places can differ."
+- The towns' number only says whether fewer rotating storms pass, not whether they weaken.
+- An effect that comes later than a quarter of an hour after crossing isn't seen, and that's said.
+- Counts are **tracks at a shape**, not storms: most tracks have another one close by.
+- The closed days alone always stand beside all days. No single town's number is published. "No difference we could find", with the range, never "exactly nothing".
+
+## A question of its own: does the rotation last half an hour?
+An earlier sentence here, "4 of 5 rotations are no longer seen half an hour later", was wrong as a statement about storms: mostly the radars' list loses them. It's withdrawn.
+- **Storms:** each track once, when it has been turning for 10 minutes, 30-100 km from the radar, with a storm beside it. A random 300 since October 2020, at most 2 a day, before leaving out those without a storm.
+- **Measured on NOAA's merged map** of low-level turning, which doesn't use the list: the strongest value within 15 km (0.001 per second).
+- **Main number:** of the storms at 5 or more now, the share still at 5 or more 30 minutes later at the expected place.
+- **"Often still there"** needs, on the closed days alone: the range all above 50%, and the difference to a chance place (same distance, opposite side of the radar) all above 25 points. **"Usually weaker"** needs the share that's weaker, range all above 50%. Partly that's built in: a storm is picked at a moment when it was turning well enough to be listed.
+- Open days (237 of 300 with a storm; 210 at 5 or more): still there 75% (69 to 80), chance 18% (14 to 23), weaker 74% (68 to 80), middle value from 8 to 6.
+- Tried on the way: the list alone (33% listed again within 15 km, 49% within 25 km), a second radar's list, thresholds from 3 to 10 on the map. 5 was picked on the open days.
+
+## What's opened
+Everything at once with `open_closed_days.sh`: the four ideas, points A to G, and the lasting question.
