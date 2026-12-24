@@ -57,7 +57,7 @@ interface Wish {
   countries?: Set<string>;
   around?: LatLon & { km: number };
   kind?: Kind;
-  /** Only a name typed out to the end of a word. */
+  /** Only the whole name: "West Hartford" isn't West Springfield near Hartford, "Los Angeles" not Los Angeles County. */
   whole?: boolean;
 }
 
@@ -183,8 +183,10 @@ export function placeSearch(list: PlaceList) {
     let abroad: Set<string> | undefined;
     // "norman oklahoma usa": the country first, then the state.
     for (let k = Math.min(3, words.length - 2); k >= 1 && !abroad; k--) {
-      const cc = countryWords.get(words.slice(-k).join(" "));
-      if (cc) {
+      const where = words.slice(-k).join(" ");
+      const cc = countryWords.get(where);
+      // Puerto Rico and Guam are in the list of countries, but their towns are in the United States.
+      if (cc && !regionWords.get(where)?.some((i) => head.regions[i]!.cc === "US")) {
         abroad = new Set(cc);
         words = words.slice(0, -k);
         add(words.join(" "), { bonus: IN_REGION, countries: abroad, regions: new Set() });
@@ -195,7 +197,7 @@ export function placeSearch(list: PlaceList) {
       const where = words.slice(-k).join(" ");
       if (comma > 0 && name.length < comma) break;
       const r = regionsFor(where);
-      if (r) add(name, { bonus: r.begun ? IN_REGION_BEGUN : IN_REGION, regions: r.regions, countries: r.countries });
+      if (r) add(name, { bonus: r.begun ? IN_REGION_BEGUN : IN_REGION, regions: r.regions, countries: r.countries, whole: r.begun });
       const around = k <= 3 && where.length > 3 ? city(where) : null;
       if (around) add(name, { bonus: BY_CITY, around, whole: true });
     }
@@ -283,7 +285,7 @@ export function placeSearch(list: PlaceList) {
         const how = wordHow[i]!;
         const full = length === key.length;
         const words = full || bytes[from + key.length] === 32;
-        if (wish.whole && !words) continue;
+        if (wish.whole && !full) continue;
         // Short other names are codes: "OKC" is one, "OK" isn't the beginning of it.
         if (how === WORD.other && !full && length < 5) continue;
         const place = wordPlace[i]!;

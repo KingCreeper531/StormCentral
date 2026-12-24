@@ -44,6 +44,13 @@ describe("our own place search", () => {
     ["Condado de Cleveland", "Cleveland County, Oklahoma"],
     ["Aeropuerto de Miami", "Miami International Airport, Florida"],
     ["Condado de Cleveland OK", "Cleveland County, Oklahoma"],
+    // Not a county, nor "East Los Angeles" for the "East" near Orange.
+    ["La Crosse", "La Crosse, Wisconsin"],
+    ["Los Angeles", "Los Angeles, California"],
+    ["East Orange", "East Orange, New Jersey"],
+    ["Little Ro", "Little Rock, Arkansas"],
+    ["Cabo Rojo Puerto Rico", "Cabo Rojo, Puerto Rico"],
+    ["Las Piedras Puerto Rico", "Las Piedras, Puerto Rico"],
   ])("finds %s", async (typed, name) => {
     expect(await first(typed)).toBe(name);
   });
