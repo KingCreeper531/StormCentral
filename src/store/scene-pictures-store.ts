@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { deviceStorage } from "./shared-storage";
 
 /**
  * A small picture of each scene's map as it was last on screen, for the
@@ -32,7 +33,7 @@ export const useScenePictures = create<ScenePictures>()(
     {
       name: "stormcentral:scene-pictures:v1",
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: deviceStorage(),
       partialize: ({ pictures }) => ({ pictures }),
       merge: (persisted, current) => {
         const p = (persisted as Partial<ScenePictures> | undefined)?.pictures;
