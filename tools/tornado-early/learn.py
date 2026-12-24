@@ -2,7 +2,7 @@
 Boosted trees on the tables of places.py, every day scored by a model that hasn't learned from it or the 3 days around it.
 
   python learn.py <tables> <out.parquet> <idea> [share]     idea: a name in IDEAS, or in RULES (nothing learned)
-                                                            share: learn from this part of the days only, for the learning curve
+                                                            share: learn from this part of the days only, for the learning curve (HALF=<number>: another draw of days)
 
 Folds are whole blocks of 14 days. Rows without a tornado are thinned out, with their weight kept. Days with four or more
 tornadoes were read first, so days get the weight that makes up for it (free-days.txt is what they are drawn from).
@@ -97,7 +97,7 @@ def main(folder, out, work, choose, part=1.0, ahead=None, rounds=400, threads=4,
     names = choose(names)
     more = {k: v(names) if callable(v) else v for k, v in more.items()}
     w = weights(ds, work)
-    some = set(np.random.default_rng(3).permutation(ds)[: round(part * len(ds))])
+    some = set(np.random.default_rng(int(os.environ.get("HALF", 3))).permutation(ds)[: round(part * len(ds))])
     with ThreadPoolExecutor(4) as ex:
         got = list(ex.map(lambda d: read(folder, d, names, SHARE, ahead), ds))
     x, y = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
