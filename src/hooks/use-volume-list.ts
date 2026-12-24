@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { trueNow } from "@/lib/feeds/true-time";
 import { joinVolumes, listLevel2, liveVolumes } from "@/lib/pro/nexrad/aws";
 
 type Asked = { isError: boolean; isPaused: boolean };
@@ -17,7 +18,7 @@ export function useVolumeList(site: string, count: number, until: number | null)
   const spanMin = count * 7 + 30;
   const list = useQuery({
     queryKey: ["pro-l2", site, spanMin, until],
-    queryFn: ({ signal }) => listLevel2(site, (until ?? Date.now()) - spanMin * 60_000, signal, until ?? undefined),
+    queryFn: ({ signal }) => listLevel2(site, (until ?? trueNow()) - spanMin * 60_000, signal, until ?? undefined),
     refetchInterval: until != null ? false : 90_000,
     staleTime: until != null ? Infinity : 45_000,
     retry: 1,

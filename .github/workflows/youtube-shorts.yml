@@ -252,7 +252,7 @@ jobs:
             shorts/out/*.json
             shorts/out/*.jpg
           retention-days: 7
-      # No voice could read it, or YouTube didn't take it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
+      # Its data couldn't be loaded, no voice could read it, or YouTube didn't take it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
       - name: Ask for another try within the hour
         if: always() && steps.make.outputs.retry == 'true'
         run: mkdir -p shorts/.retry && date -u > shorts/.retry/at

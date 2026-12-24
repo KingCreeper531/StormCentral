@@ -11,6 +11,7 @@ import { useChaserStore } from "@/store/chaser-store";
 import { TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section } from "../ui/section";
+import { trueTime } from "@/lib/feeds/true-time";
 import { Segmented } from "../ui/segmented";
 
 /**
@@ -94,7 +95,7 @@ export function ChaserPanel() {
       </div>
       {sharing && until != null && status === "live" && lastSentAt && (
         <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2">
-          {t("Sharing until {time}.", { time: clockIn(undefined, until, t.locale) })} {t("Live: last sent {ago}.", { ago: timeAgo(lastSentAt, now, t) })}
+          {t("Sharing until {time}.", { time: clockIn(undefined, until, t.locale) })} {t("Live: last sent {ago}.", { ago: timeAgo(trueTime(lastSentAt), now, t) })}
         </p>
       )}
       {!showChasers && (

@@ -63,6 +63,9 @@ export const areasInView = (view: View): MosaicAreaId[] => seenBy(SITES, view);
 /** Whether one of the lower 48's own radars reaches into the view. The model, the archive and IEM's stand-in pictures end near the border; Canada further north has only the live mosaic. */
 export const lower48InView = (view: View): boolean => seenBy(US_SITES, view).includes("conus");
 
+/** Whether Canada's radars in that mosaic see some of the view: their owner is credited then. */
+export const canadaInView = (view: View): boolean => seenBy(CANADA, view).length > 0;
+
 function seenBy(sites: readonly Seer[], [w, s, e, n]: View): MosaicAreaId[] {
   const mid = { lat: (s + n) / 2, lon: (w + e) / 2 };
   const nearest = new Map<MosaicAreaId, number>();

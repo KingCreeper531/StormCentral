@@ -7,6 +7,7 @@
  * It has no UV, CAPE, pressure or winds aloft: those stay unknown.
  * Also runs in the Android background runner, so nothing here may need Intl.
  */
+import { trueNow } from "./feeds/true-time";
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
 import type { NwsPoint } from "./nws-point";
@@ -125,7 +126,7 @@ export function wmoOf(items: readonly WeatherItem[] | null | undefined): number 
 }
 
 /** The grid forecast for one place in the app's shape (pure). */
-export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; timezone: string }, fetchedAt = Date.now()): Forecast {
+export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; timezone: string }, fetchedAt = trueNow()): Forecast {
   const g = ((input as { properties?: GridProperties })?.properties ?? {}) as GridProperties;
   const { lat, lon, timezone } = place;
   const now = Math.floor(fetchedAt / 1000);

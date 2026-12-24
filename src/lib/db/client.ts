@@ -26,6 +26,17 @@ interface DbHandle {
  */
 const g = globalThis as typeof globalThis & { __stormcentralDb?: Promise<DbHandle> };
 
+/**
+ * A database that takes requests but never answers would otherwise hold each for five minutes (Node's own limit), and
+ * whoever is signed in would wait that long for what needs no account.
+ */
+const ANSWER_WITHIN_MS = 10_000;
+const impatientFetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const enough = AbortSignal.timeout(ANSWER_WITHIN_MS);
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : null);
+  return fetch(input, { ...init, signal: signal ? AbortSignal.any([signal, enough]) : enough });
+};
+
 async function connect(url: string, authToken?: string): Promise<Client> {
   if (url.startsWith("file:") || url === ":memory:") {
     if (process.env.VERCEL) throw new Error("A file: DATABASE_URL can't work on Vercel: set DATABASE_URL to a Turso (libSQL) database.");
@@ -33,7 +44,7 @@ async function connect(url: string, authToken?: string): Promise<Client> {
     if (file && !file.startsWith(":memory:")) mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     return (await import("@libsql/client")).createClient({ url, authToken });
   }
-  return (await import("@libsql/client/web")).createClient({ url, authToken });
+  return (await import("@libsql/client/web")).createClient({ url, authToken, fetch: impatientFetch });
 }
 
 export async function openDb(url: string, authToken?: string): Promise<DbHandle> {

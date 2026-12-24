@@ -10,6 +10,7 @@
  * it. Everything else here (size math, delays, file names) is pure and
  * unit-tested.
  */
+import type { PlaceZone } from "../clock";
 import type { Map as MlMap } from "maplibre-gl";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { translator, type Translator } from "@/lib/i18n/core";
@@ -57,7 +58,7 @@ export interface ExportLoopOptions {
   /** Lines of their own under the caption, asked for as the export starts: what the picture can't say by itself. */
   note?: () => string | undefined;
   /** IANA zone the caption times read in (the selected location's). */
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Language of the caption: its forecast labels, time and date (`t.locale`). English when omitted. */
   t?: Translator;
   /** Loop speed multiplier (1 = normal); sets the frame delay. */
@@ -208,7 +209,7 @@ function dateParts(at: Date, timeZone: string | undefined) {
  * `timeZone`, like the caption (the device's when omitted, or when the time
  * zone setting asks for it).
  */
-export function exportFilename(time: number | Date, extension: string, timeZone?: string): string {
+export function exportFilename(time: number | Date, extension: string, timeZone?: PlaceZone): string {
   const p = dateParts(time instanceof Date ? time : new Date(time), zoneFor(timeZone));
   return `stormcentral-radar-${p.year}-${p.month}-${p.day}-${p.hour}${p.minute}.${extension}`;
 }
@@ -401,7 +402,7 @@ interface Caption {
   fontFamily: string;
 }
 
-function dateLabel(time: number, timeZone: string | undefined, locale: string | undefined) {
+function dateLabel(time: number, timeZone: PlaceZone, locale: string | undefined) {
   const opts = { month: "short", day: "numeric", year: "numeric" } as const;
   try {
     return new Intl.DateTimeFormat(locale, { ...opts, timeZone: zoneFor(timeZone) }).format(time);

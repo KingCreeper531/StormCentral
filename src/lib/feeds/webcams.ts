@@ -2,6 +2,7 @@ import { WEBCAM_SOURCE_IDS, WEBCAM_SOURCES, type WebcamRow, type WebcamSource, t
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /**
  * Live cameras for the radar map, from free public sources:
@@ -83,7 +84,7 @@ export function alertCaName(id: string): string {
     .trim();
 }
 
-export function parseAlertCa(raw: unknown, nowMs = Date.now()): WebcamRow[] {
+export function parseAlertCa(raw: unknown, nowMs = trueNow()): WebcamRow[] {
   const out: WebcamRow[] = [];
   for (const f of (raw as AlertCaRaw)?.features ?? []) {
     const p = f.properties;
@@ -111,7 +112,7 @@ interface NimsRaw {
   smallDir?: string;
 }
 
-export function parseUsgsRiver(raw: unknown, nowMs = Date.now()): WebcamRow[] {
+export function parseUsgsRiver(raw: unknown, nowMs = trueNow()): WebcamRow[] {
   const out: WebcamRow[] = [];
   for (const c of Array.isArray(raw) ? (raw as NimsRaw[]) : []) {
     const id = c.camId;
@@ -142,7 +143,7 @@ interface AshCamRaw {
   }[];
 }
 
-export function parseUsgsVolcano(raw: unknown, nowMs = Date.now()): WebcamRow[] {
+export function parseUsgsVolcano(raw: unknown, nowMs = trueNow()): WebcamRow[] {
   const out: WebcamRow[] = [];
   for (const w of (raw as AshCamRaw)?.webcams ?? []) {
     const code = w.webcamCode;
@@ -305,6 +306,6 @@ export const webcamsFeed: Feed<WebcamsResponse> = {
     const unavailable: WebcamSource[] = [];
     results.forEach((r, i) => (r.status === "fulfilled" ? cams.push(...r.value) : unavailable.push(ids[i]!)));
     if (!cams.length && unavailable.length) throw (results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason;
-    return { cams, unavailable, updated: new Date().toISOString() };
+    return { cams, unavailable, updated: new Date(trueNow()).toISOString() };
   },
 };

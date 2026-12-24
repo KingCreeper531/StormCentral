@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
 import { appUpdater, appUpdaterAvailable, type UpdaterStatus } from "@/lib/native/app-updater";

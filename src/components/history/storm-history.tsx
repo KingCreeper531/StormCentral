@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
+import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
@@ -20,8 +20,9 @@ import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
-import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
+import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
+import { PastWarnings } from "./past-warnings";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
@@ -60,19 +61,29 @@ export function StormHistoryReport() {
   const sp = useSearchParams();
   const query = useMemo(() => readQuery(new URLSearchParams(sp.toString())), [sp]);
   const history = useStormHistory(query);
-  const t = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  const location = useAppStore((s) => s.location);
+  const [place, setPlace] = useState<Choice>(() => (query ? choiceOf(query) : { key: "here", label: location.name, lat: location.lat, lon: location.lon }));
+  const [date, setDate] = useState(query?.date ?? "");
+  // Back and forward go from report to report: the form says what the page shows.
+  const [last, setLast] = useState(query);
+  if (query !== last) {
+    setLast(query);
+    if (query) {
+      setPlace(choiceOf(query));
+      setDate(query.date);
+    }
+  }
+  const address = (day: string) => `${pathname}?${new URLSearchParams({ lat: place.lat.toFixed(4), lon: place.lon.toFixed(4), name: place.label, date: day })}`;
+  // From the list a new page, so that "back" leads to the list again; and up to where the report begins.
+  const past = <PastWarnings place={place} picked={query?.date} onPick={(day) => router.push(address(day))} />;
 
   return (
     <div>
-      <QueryForm query={query} />
+      <QueryForm place={place} setPlace={setPlace} date={date} setDate={setDate} onSubmit={() => router.replace(address(date), { scroll: false })} />
       {!query ? (
-        <Sections className="print:hidden">
-          <Section>
-            <EmptyState icon={<CalendarDays className="size-6 text-ink-2" aria-hidden />} title={t("Pick a place and a day")}>
-              {t("Search an address, town or city, choose the date of the storm, and make the report.")}
-            </EmptyState>
-          </Section>
-        </Sections>
+        <Sections className="print:hidden">{past}</Sections>
       ) : history.isPending ? (
         <div className="space-y-3" aria-busy="true">
           <Skeleton className="h-24 w-full" />
@@ -84,6 +95,7 @@ export function StormHistoryReport() {
       ) : (
         <Report query={query} h={history.data} />
       )}
+      {query && <Sections className="print:hidden">{past}</Sections>}
     </div>
   );
 }
@@ -97,25 +109,13 @@ interface Choice {
   lon: number;
 }
 
-function QueryForm({ query }: { query: Query | null }) {
+const choiceOf = (q: Query): Choice => ({ key: "q", label: q.name, lat: q.lat, lon: q.lon });
+
+function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice; setPlace: (p: Choice) => void; date: string; setDate: (d: string) => void; onSubmit: () => void }) {
   const t = useT();
-  const router = useRouter();
-  const pathname = usePathname();
-  const location = useAppStore((s) => s.location);
-  const [place, setPlace] = useState<Choice | null>(() =>
-    query
-      ? { key: "q", label: query.name, lat: query.lat, lon: query.lon }
-      : {
-          key: "here",
-          label: location.name,
-          lat: location.lat,
-          lon: location.lon,
-        },
-  );
-  const [editing, setEditing] = useState(!place);
+  const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
-  const [date, setDate] = useState(query?.date ?? "");
   // The page is built ahead of time: today is only known in the browser.
   const max = useSyncExternalStore(noSubscribe, today, () => undefined);
 
@@ -161,14 +161,7 @@ function QueryForm({ query }: { query: Query | null }) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!place || !validDate) return;
-    const next = new URLSearchParams({
-      lat: place.lat.toFixed(4),
-      lon: place.lon.toFixed(4),
-      name: place.label,
-      date,
-    });
-    router.replace(`${pathname}?${next}`, { scroll: false });
+    if (validDate) onSubmit();
   };
 
   return (
@@ -179,7 +172,7 @@ function QueryForm({ query }: { query: Query | null }) {
             <label htmlFor="history-place" className="note mb-1.5 block">
               {t("Address or place")}
             </label>
-            {place && !editing ? (
+            {!editing ? (
               <button
                 type="button"
                 onClick={() => setEditing(true)}
@@ -194,11 +187,11 @@ function QueryForm({ query }: { query: Query | null }) {
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
                 <input
                   id="history-place"
-                  autoFocus={!!place}
+                  autoFocus
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape" && place) {
+                    if (e.key === "Escape") {
                       setText("");
                       setEditing(false);
                     }
@@ -249,7 +242,7 @@ function QueryForm({ query }: { query: Query | null }) {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button type="submit" variant="primary" disabled={!place || !validDate}>
+          <Button type="submit" variant="primary" disabled={!validDate}>
             {t("Make the report")}
           </Button>
           <p className="note">{t("Any day since {year}. A storm day runs from 12:00 to 12:00 UTC, early morning to early morning in the U.S.", { year: FIRST_DATE.slice(0, 4) })}</p>

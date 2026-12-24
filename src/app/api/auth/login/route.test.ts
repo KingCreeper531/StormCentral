@@ -5,10 +5,13 @@ vi.mock("@/lib/server/rate-limit", async (orig) => {
   const real = await orig<typeof import("@/lib/server/rate-limit")>();
   return { ...real, rateLimit: (key: string, ...rest: [number, number]) => (limits.keys.push(key), real.rateLimit(key, ...rest)) };
 });
-vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) }) }));
-vi.mock("@/lib/auth/password", () => ({ verifyAgainstDummy: async () => false, verifyPassword: async () => false }));
+const account = vi.hoisted(() => ({ rows: [] as object[], check: async () => false }));
+vi.mock("@/lib/db/client", () => ({ getDb: async () => ({ select: () => ({ from: () => ({ where: () => ({ limit: async () => account.rows }) }) }) }) }));
+vi.mock("@/lib/auth/password", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/password")>()), verifyAgainstDummy: async () => false, verifyPassword: () => account.check() }));
+vi.mock("@/lib/auth/session", () => ({ createSession: async () => {} }));
 
 const { POST } = await import("./route");
+const { PasswordsBusy } = await import("@/lib/auth/password");
 
 const login = (ip: string, body: BodyInit, headers: Record<string, string> = {}) =>
   POST(
@@ -22,13 +25,15 @@ const login = (ip: string, body: BodyInit, headers: Record<string, string> = {})
 
 beforeEach(() => {
   limits.keys = [];
+  account.rows = [];
+  account.check = async () => false;
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
 describe("/api/auth/login", () => {
   it("refuses a throttled IP before reading the body, without touching the account counters", async () => {
-    for (let i = 0; i < 20; i++) expect((await login("203.0.113.9", JSON.stringify({ identifier: `user${i}`, password: "pw" }))).status).toBe(401);
-    expect(limits.keys.filter((k) => k.startsWith("login-acct:"))).toHaveLength(20);
+    for (let i = 0; i < 40; i++) expect((await login("203.0.113.9", JSON.stringify({ identifier: `user${i}`, password: "pw" }))).status).toBe(401);
+    expect(limits.keys.filter((k) => k.startsWith("login-acct:"))).toHaveLength(40);
 
     limits.keys = [];
     let pulled = 0;
@@ -44,5 +49,20 @@ describe("/api/auth/login", () => {
     expect((await login("203.0.113.10", "{}", { "content-length": String(1024 * 1024) })).status).toBe(413);
     expect((await login("203.0.113.10", JSON.stringify({ identifier: "bob", password: "x".repeat(40_000) }))).status).toBe(413);
     expect((await login("203.0.113.10", "{not json")).status).toBe(400);
+  });
+
+  it("lets a whole school sign in from one address", async () => {
+    account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
+    account.check = async () => true;
+    for (let i = 0; i < 200; i++) expect((await login("203.0.113.11", JSON.stringify({ identifier: `pupil${i}`, password: "pw" }))).status).toBe(200);
+  });
+
+  it("asks to try again shortly when too many passwords are being checked", async () => {
+    account.rows = [{ id: "1", username: "a", displayName: "A", passwordHash: "h" }];
+    account.check = async () => {
+      throw new PasswordsBusy();
+    };
+    const res = await login("203.0.113.12", JSON.stringify({ identifier: "a", password: "pw" }));
+    expect([res.status, res.headers.get("Retry-After")]).toEqual([429, "5"]);
   });
 });

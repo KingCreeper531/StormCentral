@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, CircleUserRound, CloudHail, Ellipsis, LogIn, LogOut, Newspaper, User, UserPlus, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { qk, useSession } from "@/hooks/queries";

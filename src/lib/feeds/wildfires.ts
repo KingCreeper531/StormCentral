@@ -3,6 +3,7 @@ import { bearingDeg, haversineKm, type LatLon } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /** NIFC Wildland Fire Interagency Geospatial Services: current incident locations (US). */
 const WFIGS = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query";
@@ -43,7 +44,7 @@ interface RawFeature {
 /**
  * Uncontained wildfires within `radiusKm`, nearest first.
  */
-export function parseWildfires(raw: unknown, p: LatLon, radiusKm: number, nowMs = Date.now()): Wildfire[] {
+export function parseWildfires(raw: unknown, p: LatLon, radiusKm: number, nowMs = trueNow()): Wildfire[] {
   const features = (raw as { features?: RawFeature[] })?.features;
   if (!Array.isArray(features)) return [];
   const out: Wildfire[] = [];

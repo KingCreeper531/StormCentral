@@ -8,7 +8,7 @@ import { T } from "@/components/ui/t";
 export const metadata: Metadata = {
   title: "Storm history: hail and storms at any address",
   description:
-    "Did it hail at your house? Pick an address and a date: the radar's hail size estimate, storm reports nearby, the warnings that covered it and the radar picture, in a report you can print or save as a PDF.",
+    "Did it hail at your house? Every storm warning an address has had since 2008, and for any day the radar's hail size estimate, storm reports nearby and the radar picture, in a report you can print or save as a PDF.",
   alternates: { canonical: "/history" },
 };
 
@@ -17,7 +17,7 @@ export default function HistoryPage() {
     <SubpageShell width="max-w-3xl">
       <PageHead title={<T>Storm history</T>} className="print:hidden">
         <T>
-          {"Did it hail at your place? Pick an address and a day for the radar's hail estimate, storm reports nearby and the warnings that covered it, in a report you can print or save as a PDF."}
+          {"Did it hail at your place? See every storm warning it has had since 2008, and pick a day for the radar's hail estimate and the storm reports nearby, in a report you can print or save as a PDF."}
         </T>
       </PageHead>
       <Suspense>
