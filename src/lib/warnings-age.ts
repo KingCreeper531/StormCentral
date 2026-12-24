@@ -42,6 +42,9 @@ export function newest<T extends { old?: number; listChanged?: string; alerts?: 
   return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
 }
 
+/** Whether one of the lists on the screen is from the archive. */
+export const fromArchive = (lists: readonly (Asked & { data?: { from?: string } })[], now: number): boolean => lists.some((l) => !!l.data?.from && now - trueTime(l.dataUpdatedAt) < LEFT_MS);
+
 /** The oldest of the lists on the screen, as time of day like `now`. One left from an earlier look at the radar isn't on it. */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
   const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map(oldSince).filter((at) => at !== null).map(trueTime);

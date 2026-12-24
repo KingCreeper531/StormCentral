@@ -194,7 +194,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const held = holding && holds && !!loop;
   const [kept, setKept] = useState<AirInput | null>(null);
   const still = held && !!kept;
-  const { now, clock, archived, warnings, state, local } = useAirWarnings();
+  const { now, clock, archived, warnings, state, standsIn, local } = useAirWarnings();
   const { measure, family: letters } = useAirMeasure();
   const credits = useCredits(map);
   const view = useBounds(map, !!scene);
@@ -247,12 +247,12 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       leadText,
       place: scene?.name ?? place.name,
       scene: !!scene,
-      nearby: { warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered },
+      nearby: { standsIn, warnings: near, other: scene ? null : local.other, all: !scene && local.all, covered },
       turn,
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, standsIn, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
