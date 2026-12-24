@@ -31,7 +31,12 @@ LIST_S = 7.5 * 60  # the storm list gives the scan's start without its seconds; 
 LOWEST = 2  # ProbTor below this (%) isn't kept
 NEAR_KM = 10
 LISTED_S = 20 * 60  # so long after its last listed scan could be read a storm still counts as listed
-VERSION = 2  # 2: ProbTor at listed storms only from when the list could be read
+# 2: ProbTor at listed storms only from when the list could be read. 3: ProbSevere files that came more than 30 minutes late
+# count from then; before, they were taken for later copies and counted 2 minutes after their time.
+VERSION = 3
+COPIED_UNTIL = dt.datetime(2023, 3, 22, tzinfo=UTC).timestamp()  # older files were copied into the archive, their upload time is lost
+# The only free days since then with such late files (UTC dates): elsewhere tables of version 2 are the same.
+LATE = {"2023-05-24", "2024-03-19", "2025-06-27", "2025-10-20"}
 IOWA = "https://mesonet.agron.iastate.edu/cgi-bin/request/gis"
 EVENTS = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
 COLUMNS = ["source", "t", "lat", "lon", "east", "north", "score", "id"]
@@ -75,6 +80,18 @@ def sources(work, days):
                 download(f"{IOWA}/watchwarn.py?accept=shapefile&sts={a}T00:00Z&ets={b}T00:00Z&limitps=yes&phenomena=TO&significance=W&limit1=yes", f"{work}/warn/{y}{half}.zip", b"PK")
     if max(days) >= "2026-08-01" and not os.path.exists(f"{work}/reports.csv"):
         download(f"{IOWA}/lsr.py?wfo=ALL&sts=2026-08-01T00:00Z&ets={dt.datetime.now(UTC):%Y-%m-%d}T00:00Z&type=TORNADO&fmt=csv", f"{work}/reports.csv", b"VALID")
+
+
+def probsevere_files(day):
+    """[(valid time, upload time, key)] of a UTC day."""
+    out = []
+    for k, up, _ in radar.listing(probsevere.BUCKET, f"ProbSevere/{day:%Y%m%d}/"):
+        m = re.search(r"PROBSEVERE_(\d{8}_\d{6})\.json$", k)
+        if m:
+            t = dt.datetime.strptime(m[1], "%Y%m%d_%H%M%S").replace(tzinfo=UTC).timestamp()
+            real = t < up < t + (probsevere.REAL_WITHIN if t < COPIED_UNTIL else 86400)
+            out.append((t, up if real else t + probsevere.USUAL_DELAY, k))
+    return out
 
 
 def tornadoes(work):
@@ -167,7 +184,7 @@ def day(a):
                 if shapely.contains_xy(w["area"], lon, la).any():
                     rows.append(("warnings", w["t0"], *at(s, w["t0"]), 1.0, f"{w['id']} {k}"))
     first = dt.date.fromisoformat(d)
-    fs = [f for x in (first, first + dt.timedelta(days=1)) for f in probsevere.files(x)]
+    fs = [f for x in (first, first + dt.timedelta(days=1)) for f in probsevere_files(x)]
     there = sum(b <= t < b + 86400 for t, _, _ in fs) / 720
     fs = [f for f in fs if lo <= f[0] <= hi]
     broken = 0
@@ -198,7 +215,10 @@ def day(a):
 
 def made(work, d):
     f = f"{work}/said/{d}"
-    return os.path.exists(f + ".parquet") and os.path.exists(f + ".json") and json.load(open(f + ".json")).get("version") == VERSION
+    if not (os.path.exists(f + ".parquet") and os.path.exists(f + ".json")):
+        return False
+    v = json.load(open(f + ".json")).get("version")
+    return v == VERSION or v == 2 and not {d, str(dt.date.fromisoformat(d) + dt.timedelta(days=1))} & LATE
 
 
 def main(work, days, processes=4):

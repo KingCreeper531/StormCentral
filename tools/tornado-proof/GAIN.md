@@ -15,7 +15,9 @@ Not a gain: fewer minutes late, a better score of the learning itself (AUC, log 
 
 ## In the joined version
 - A part goes in only if it has passed the bar by itself **and** adds something on top of what is already in, by the same bar, on open days that aren't compare days.
-- **Same folds for every path.** A part's score for a day must come from a model that learned neither from that day nor from the days beside it, *in the folds of the joined model*. Two paths with different folds can't simply be put together: the second step would see days that the first step knew.
+- **Same folds for every path:** `fold()` and `apart()` in `tornado-look/v2/train.py` (blocks of 14 days, five folds, 3 days apart). Both older paths already use them.
+- **The second step must not learn from scores that know the judged days.** For a day the second step learns from, the first model's score came from a fold that had learned from the days now being judged. With two or three numbers in the second step that hardly matters. With many inputs or trees it does: then learn the first models again for each outer fold, without its days.
+- **Late files count when they came.** An upload more than 30 minutes after the time in the name isn't a later copy by itself. Only what was copied days or months later has lost its time (ProbSevere until March 21, 2023).
 - Shared tables say for every value when it could be read, and for every score which fold it comes from.
 
 ## The compare days
@@ -27,7 +29,7 @@ They are worn. Both older paths have looked at them many times (LEDGER.md), one 
 ## Before a block is opened
 1. The four limits of RULES.md are met on open days outside the compare days, each day scored by a model that hasn't learned from it.
 2. The candidate is frozen: code, model, levels, hashes. I look for leaks.
-3. **One exam** on the 55 closed days of 2023 to 2025 (`closed-days.txt` of the builders), which no path has learned from. The candidate needs more right marks there than ProbTor at listed storms at the same number of marks. 55 days are few: the exam is there to catch a gross mistake before a block is spent, not to prove anything.
+3. **One exam** on the 55 closed days of 2023 to 2025 (`closed-days.txt` of the builders), which no path has learned from. The candidate needs more right marks there than ProbTor at listed storms at the same number of marks. 55 days are few: the exam is there to catch a gross mistake before a block is spent, not to prove anything. Once for each frozen version; one that fails gets no second look there after small changes.
 4. Then one block, once. Only that decides.
 
 ## Inputs that people steer
