@@ -64,10 +64,12 @@ describe("whyFailed", () => {
       new HttpError("Upstream 403 for services.swpc.noaa.gov", 403),
       new HttpError("502 Bad Gateway", 502),
       new HttpError("Daily API request limit exceeded. Please try again tomorrow.", 429),
+      new HttpError("Minutely API request limit exceeded. Please try again in one minute.", 429),
       "nothing",
     ].map(whyFailed);
     expect(said.join(" ")).not.toMatch(/fetch|signal|Upstream|502|API/);
     expect(said[0]).toMatch(/connection/);
+    expect(said[5]).toMatch(/in a minute/);
     for (const s of said) expect(SHELL, s).toHaveProperty([s]);
   });
 

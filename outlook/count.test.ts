@@ -1,0 +1,216 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COLS, middleOf, ROWS } from "../src/lib/auto-outlook/grid";
+import { add, countDay, DAY, endOf, HOUR, noTally, readKept, readReports, recordOf, sharesOf, startOf, type DayCount, type Report, type Tally } from "./count";
+import { due, judge, savedDays } from "./judge";
+import { fileFor, packChances, packSquares, type Kept } from "./record";
+
+const HEADER = "VALID,VALID2,LAT,LON,MAG,WFO,TYPECODE,TYPETEXT,CITY,COUNTY,STATE,SOURCE,REMARK,UGC,UGCNAME,QUALIFIER";
+const line = (time: string, code: string, size: string, lat = 35, lon = -97, state = "OK") => `${time},x,${lat.toFixed(2)},${lon.toFixed(2)},${size},OUN,${code},x,x,x,${state},x,x,x,x,M`;
+const list = (...lines: string[]) => [HEADER, ...lines, ""].join("\n");
+
+/** 8 by 8 squares in Kansas and Oklahoma. */
+const CORNER = 70 * COLS + 150;
+const block = (at = CORNER, n = 8) => Array.from({ length: n * n }, (_, i) => at + (i % n) + Math.floor(i / n) * COLS);
+const land = new Uint8Array(COLS * ROWS).fill(1);
+const kept = (run: string, areas: number[][] = [block()], more: Partial<Kept> = {}): Kept => ({
+  v: 1,
+  run,
+  made: run,
+  formula: "1-a",
+  areas: areas.map((s) => ({ squares: packSquares(s), chances: packChances(s.map(() => 0.5)), chance: { any: 0.5, tornado: 0, hail: 0, wind: 0.5 }, balloon: null })),
+  simple: [],
+  ...more,
+});
+const at = (time: string, square = CORNER + 3 + 3 * COLS, kind: Report["kind"] = "wind"): Report => ({ time: Date.parse(time), kind, lat: middleOf(square)[0], lon: middleOf(square)[1] });
+const FAR = 20 * COLS + 200;
+
+describe("severe reports", () => {
+  it("takes the severe ones of the lower 48 states", () => {
+    const csv = list(
+      line("202405062300", "T", ""),
+      line("202405062301", "H", "1.00", 36),
+      line("202405062302", "H", "0.88", 37),
+      line("202405062303", "G", "58.0", 38),
+      line("202405062304", "G", "57.0", 39),
+      line("202405062305", "D", "None", 40),
+      line("202405062306", "S", "12", 41),
+      line("202405062307", "T", "", 21.3, -157.8, "HI"),
+    );
+    expect(readReports(csv).map((r) => [r.kind, r.lat])).toEqual([["tornado", 35], ["hail", 36], ["wind", 38], ["wind", 40]]);
+  });
+
+  it("counts a repeat within 5 km and 10 minutes once, a gust and damage as one kind", () => {
+    const csv = list(line("202405062300", "D", ""), line("202405062310", "G", "60", 35.03), line("202405062305", "H", "1.5"), line("202405062311", "D", "", 35), line("202405062312", "D", "", 35.1));
+    expect(readReports(csv).map((r) => [r.kind, new Date(r.time).getUTCMinutes()])).toEqual([["wind", 0], ["hail", 5], ["wind", 11], ["wind", 12]]);
+  });
+
+  it("refuses an answer that isn't the list", () => {
+    expect(() => readReports("<html>busy</html>")).toThrow("another form");
+    expect(() => readReports(list())).toThrow("empty");
+    expect(() => readReports(`${list(line("202405062300", "T", ""))}202405062301,x,35`)).toThrow("can't be read");
+  });
+});
+
+describe("a day's count", () => {
+  const run = "2026-12-24T18:00:00.000Z";
+  const count = (reports: Report[], outlooks = [kept(run)]) => countDay("2026-12-24", outlooks, 0, reports, land, false).counts[0]!.ours;
+
+  it("asks for reports from 2 to 7 hours after the run", () => {
+    const o = count([at("2026-12-24T19:59:00Z"), at("2026-12-24T20:00:00Z"), at("2026-12-25T00:59:00Z", undefined, "hail"), at("2026-12-25T01:00:00Z"), at("2026-12-24T22:00:00Z", FAR, "tornado")]).tested;
+    expect(o).toMatchObject({ outlooks: 1, areas: [1, 1], reports: [3, 2], kinds: [[1, 0], [1, 1], [1, 1]] });
+    // 64 squares are 20,736 km².
+    expect(o.sizes).toEqual([[0, 0], [1, 1], [0, 0], [0, 0], [0, 0]]);
+    // Middles within 40 km: two squares to each side, one diagonally, and the knight's moves just outside at 40.2 km.
+    expect(o.ground).toEqual([64, 13]);
+    // A raw 0.5 is a corrected 0.42.
+    expect(o.places[4]!.map((v) => Math.round(v))).toEqual([64, 27, 13]);
+  });
+
+  it("counts an area without a report as wrong, and a silent outlook's misses", () => {
+    expect(count([]).tested).toMatchObject({ areas: [1, 0], reports: [0, 0], ground: [64, 0] });
+    expect(count([at("2026-12-24T22:00:00Z")], [kept(run, [])]).tested).toMatchObject({ outlooks: 1, areas: [0, 0], reports: [1, 0] });
+  });
+
+  it("keeps the hours the test had apart from the others, and versions from each other", () => {
+    const day = countDay("2026-12-24", [kept(run), kept("2026-12-24T19:00:00.000Z"), kept("2026-12-24T20:00:00.000Z", [], { formula: "2-b", simple: [packSquares(block())] })], 2, [at("2026-12-24T22:30:00Z")], land, false);
+    expect(day.counts.map((c) => [c.formula, c.ours.tested.outlooks, c.ours.between.outlooks])).toEqual([["1-a", 1, 1], ["2-b", 0, 1]]);
+    expect(day.counts[1]!.simple.between).toMatchObject({ areas: [1, 1], reports: [1, 1] });
+    expect(day.gaps).toEqual({ data: 2, ours: 19 });
+    expect(day.reports).toEqual([[630, 2, expect.any(Number), expect.any(Number)]]);
+  });
+
+  it("goes over New Year", () => {
+    const o = countDay("2026-12-31", [kept("2026-12-31T21:00:00.000Z"), kept("2027-01-01T11:00:00.000Z")], 0, [at("2027-01-01T01:00:00Z"), at("2027-01-01T17:59:00Z")], land, false);
+    expect(o.counts[0]!.ours.tested.reports).toEqual([1, 1]);
+    expect(o.counts[0]!.ours.between.reports).toEqual([1, 1]);
+    expect(o.reports).toHaveLength(2);
+  });
+
+  it("refuses a kept file that's broken", () => {
+    const good = kept(run);
+    expect(readKept(JSON.parse(JSON.stringify(good)))).toEqual(good);
+    for (const bad of [null, {}, { ...good, v: 2 }, { ...good, areas: [{ ...good.areas[0]!, chances: "A" }] }, { ...good, areas: [{ ...good.areas[0]!, squares: "zzzz.1", chances: "A" }] }, { ...good, simple: ["-"] }, { ...good, run: "yesterday" }]) expect(() => readKept(bad)).toThrow();
+  });
+});
+
+describe("the sums", () => {
+  const tally = (outlooks: number, areas: [number, number], reports: [number, number]): Tally => ({ ...noTally(), outlooks, areas, reports, ground: [areas[0] * 100, areas[1] * 30] });
+  const days = (n: number, of: (i: number) => Tally, formula = "1-a", from = "2026-12-24"): DayCount[] =>
+    Array.from({ length: n }, (_, i) => ({
+      v: 1, day: new Date(startOf(from) + i * DAY).toISOString().slice(0, 10), fixed: true, gaps: { data: 1, ours: 0 }, reports: [],
+      counts: [{ formula, ours: { tested: of(i), between: noTally() }, simple: { tested: noTally(), between: noTally() } }],
+    }));
+
+  it("has no shares before 14 days with 12 outlooks and 30 areas", () => {
+    const has = (d: DayCount[]) => recordOf(d, 24_000, "x").versions[0]!.shares !== null;
+    expect(has(days(13, () => tally(24, [10, 7], [10, 6])))).toBe(false);
+    expect(has(days(20, (i) => tally(i < 13 ? 12 : 11, [10, 7], [10, 6])))).toBe(false);
+    expect(has(days(14, (i) => tally(12, [i < 1 ? 3 : 2, 1], [10, 6])))).toBe(false);
+    expect(has(days(14, (i) => tally(12, [i < 2 ? 3 : 2, 1], [10, 6])))).toBe(true);
+    expect(recordOf([], 24_000, "x").versions).toEqual([]);
+    expect(recordOf(days(1, () => tally(0, [0, 0], [0, 0])).map((d) => ({ ...d, counts: [] })), 24_000, "x").versions).toEqual([]);
+  });
+
+  it("draws whole days again for the ranges, the same every time", () => {
+    const same = sharesOf(Array.from({ length: 20 }, () => tally(24, [10, 7], [10, 6])), 24_000);
+    expect(same).toEqual({ right: { is: 0.7, from: 0.7, to: 0.7 }, found: { is: 0.6, from: 0.6, to: 0.6 }, drawn: { is: 0.0017, from: 0.0017, to: 0.0017 }, hit: { is: 0.21, from: 0.21, to: 0.21 } });
+    const uneven = Array.from({ length: 20 }, (_, i) => tally(24, [10, i % 2 ? 10 : 2], [10, 6]));
+    const { right } = sharesOf(uneven, 24_000);
+    expect(right!.is).toBe(0.6);
+    // Twenty days of 0.2 or 1.0: 1.64 times 0.4 / √20 to each side.
+    expect(right!.from).toBeCloseTo(0.453, 1);
+    expect(right!.to).toBeCloseTo(0.747, 1);
+    expect(sharesOf(uneven, 24_000).right).toEqual(right);
+    expect(sharesOf([tally(24, [0, 0], [0, 0])], 24_000)).toMatchObject({ right: null, found: null, hit: null, drawn: { is: 0 } });
+  });
+
+  it("says stop only after 30 days with areas and with the whole range under a half", () => {
+    const stop = (n: number, right: number, found: number) => recordOf(days(n, () => tally(24, [10, right], [10, found])), 24_000, "x").versions[0]!.stop;
+    expect([stop(30, 4, 6), stop(30, 7, 4), stop(29, 4, 4), stop(30, 5, 5), stop(40, 7, 6)]).toEqual([true, true, false, false, false]);
+  });
+
+  it("starts anew with another version, keeps the old one, and has silent days in the gaps", () => {
+    const old = days(3, () => tally(24, [1, 1], [2, 1]));
+    const now = days(2, () => tally(20, [2, 1], [4, 1]), "2-b", "2026-12-27");
+    const silent: DayCount = { v: 1, day: "2026-12-29", fixed: false, gaps: { data: 0, ours: 24 }, counts: [], reports: [] };
+    const { versions } = recordOf([silent, ...now, ...old], 24_000, "x");
+    expect(versions.map((v) => [v.formula, v.since, v.until, v.gaps, v.ours.all.areas])).toEqual([
+      ["2-b", "2026-12-27", "2026-12-29", { data: 2, ours: 24 }, [4, 2]],
+      ["1-a", "2026-12-24", "2026-12-26", { data: 3, ours: 0 }, [3, 3]],
+    ]);
+    expect(versions[0]!.list[0]).toEqual(["2026-12-27", 20, 2, 1, 4, 1]);
+    expect(add(tally(1, [1, 0], [2, 1]), tally(2, [1, 1], [0, 0]))).toMatchObject({ outlooks: 3, areas: [2, 1], reports: [2, 1] });
+  });
+});
+
+describe("the daily job", () => {
+  let folder: string;
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "record-"));
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    rmSync(folder, { recursive: true });
+    vi.restoreAllMocks();
+  });
+  const put = (name: string, text: string) => {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), text);
+  };
+  const putRun = (run: string) => put(fileFor(run), JSON.stringify(kept(run)));
+  const save = (files: Map<string, string>) => files.forEach((text, name) => put(name, text));
+  const end = endOf("2026-12-24");
+  const some = async () => [at("2026-12-24T22:00:00Z")];
+
+  it("has nothing to count for the first three days", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    const load = vi.fn(some);
+    const { files, look } = await judge(folder, land, end + 3 * DAY - 1, load);
+    expect([...files.keys()]).toEqual(["record.json"]);
+    expect(JSON.parse(files.get("record.json")!).versions).toEqual([]);
+    expect(load).not.toHaveBeenCalled();
+    expect(look).toBeNull();
+  });
+
+  it("reads a day's reports again until the tenth day, then never", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    save((await judge(folder, land, end + 3 * DAY, some)).files);
+    expect(savedDays(folder).get("2026-12-24")).toMatchObject({ fixed: false, gaps: { data: 0, ours: 23 } });
+    // A report that came late.
+    save((await judge(folder, land, end + 10 * DAY, async (day) => (day === "2026-12-24" ? [at("2026-12-24T22:00:00Z"), at("2026-12-24T23:00:00Z", FAR)] : []))).files);
+    const saved = savedDays(folder);
+    expect(saved.get("2026-12-24")).toMatchObject({ fixed: true, counts: [{ ours: { tested: { reports: [2, 1] } } }] });
+    expect(saved.size).toBe(8);
+    expect(due(saved, end + 10 * DAY)).not.toContain("2026-12-24");
+  });
+
+  it("takes a broken file, another hour's file and a note for what they are", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    put(fileFor("2026-12-24T19:00:00.000Z"), "{");
+    put(fileFor("2026-12-24T20:00:00.000Z"), JSON.stringify(kept("2026-12-24T18:00:00.000Z")));
+    put(fileFor("2026-12-24T21:00:00.000Z", true), JSON.stringify({ v: 1, why: "data" }));
+    put(fileFor("2026-12-24T22:00:00.000Z", true), JSON.stringify({ v: 1, why: "code" }));
+    // An outlook that came after its note counts.
+    put(fileFor("2026-12-24T18:00:00.000Z", true), JSON.stringify({ v: 1, why: "data" }));
+    put("counts/2026-12-24.json", "not json");
+    save((await judge(folder, land, end + 3 * DAY, some)).files);
+    expect(savedDays(folder).get("2026-12-24")).toMatchObject({ gaps: { data: 1, ours: 22 }, counts: [{ ours: { tested: { outlooks: 1 } } }] });
+  });
+
+  it("leaves a day alone while the reports are out, catches up, and speaks up after days", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    const down = async () => { throw new Error("down"); };
+    const first = await judge(folder, land, end + 3 * DAY, down);
+    expect([[...first.files.keys()], first.look]).toEqual([["record.json"], null]);
+    expect((await judge(folder, land, end + 6 * DAY + HOUR, down)).look).toContain("2026-12-24");
+    save((await judge(folder, land, end + 6 * DAY + HOUR, some)).files);
+    expect(savedDays(folder).size).toBe(4);
+    // Counted once, it isn't lost when a later reading fails.
+    const { files, look } = await judge(folder, land, end + 7 * DAY, down);
+    expect(JSON.parse(files.get("record.json")!).versions[0].ours.all.outlooks).toBe(1);
+    expect(look).toBeNull();
+  });
+});

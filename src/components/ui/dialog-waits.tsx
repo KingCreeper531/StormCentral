@@ -8,7 +8,7 @@ import { Button } from "./button";
 import { PartFailed } from "./part-failed";
 
 /** In the place of an open dialog whose code is on its way or couldn't be fetched (hooks/use-dialog-part). The first moment shows nothing: usually the dialog is there by then. */
-export function DialogWaits({ name, failed, gone, onRetry, onClose }: { /** Translated. */ name: string; failed: boolean; gone: boolean; onRetry: () => void; onClose: () => void }) {
+export function DialogWaits({ name, text, failed, gone, onRetry, onClose }: { /** Translated. */ name: string; /** Translated: what couldn't be loaded, where the name doesn't say it. */ text?: string; failed: boolean; gone: boolean; onRetry: () => void; onClose: () => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box);
@@ -25,7 +25,7 @@ export function DialogWaits({ name, failed, gone, onRetry, onClose }: { /** Tran
         className="w-full max-w-sm rounded-[var(--radius-panel)] border border-line bg-surface-1 pb-4 text-center outline-none"
       >
         {failed ? (
-          <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: name })} gone={gone} onRetry={onRetry} />
+          <PartFailed text={text ?? t("{page} couldn't be loaded. Check your connection.", { page: name })} gone={gone} onRetry={onRetry} />
         ) : (
           <p role="status" className="p-4 pt-5 text-sm text-ink-2">
             {t("Loading…")}

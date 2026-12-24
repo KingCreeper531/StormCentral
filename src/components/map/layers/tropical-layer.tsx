@@ -3,7 +3,10 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { ExpressionSpecification } from "maplibre-gl";
 import { useMemo, useRef } from "react";
+import type { PlaceZone } from "@/lib/clock";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
+import { useT } from "@/lib/i18n/use-t";
+import { clockIn, dayUnlessToday } from "@/lib/weather/view";
 import { intensityColor } from "../../radar/tropical-list";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useLayerClick } from "./use-layer-click";
@@ -18,12 +21,12 @@ const SELECTED: ExpressionSpecification = ["==", ["get", "selected"], 1];
 const DIM: ExpressionSpecification = ["==", ["get", "dim"], 1];
 
 /**
- * NHC tropical cyclones: forecast cone (translucent white), past track (solid
+ * Tropical cyclones. The National Hurricane Center's: forecast cone (translucent white), past track (solid
  * grey), forecast track (dashed white) and forecast points coloured by
- * intensity, with the current position emphasised. When a storm is
+ * intensity, with the current position emphasised. Guam's: a mark with the time it was there. When a storm is
  * selected, the others are dimmed.
  */
-export function TropicalLayer({ storms, selectedId, onSelect }: { storms: TropicalStorm[]; selectedId: string | null; onSelect: (id: string) => void }) {
+export function TropicalLayer({ storms, timeZone, now, selectedId, onSelect }: { storms: TropicalStorm[]; timeZone: PlaceZone; now: number; selectedId: string | null; onSelect: (id: string) => void }) {
   // White reads on the dark basemap; the light ones need near-black instead. That's the basemap on
   // screen, not the app theme (they can differ). Switching it builds a new map, which re-adds these layers.
   const { map, dark } = useMapContext();
@@ -32,7 +35,11 @@ export function TropicalLayer({ storms, selectedId, onSelect }: { storms: Tropic
   const textFg = light ? "#111316" : "#ececed";
   const halo = light ? "#ffffff" : "#000000";
   const past = light ? "#5b616b" : "#8b9099";
+  const t = useT();
+  // Guam's advisories are hours apart and have no forecast: the mark says when the storm was there.
+  const times = JSON.stringify(Object.fromEntries(storms.flatMap((s) => (s.guam && s.updated ? [[s.id, [dayUnlessToday(timeZone, new Date(s.updated), now, t.locale), clockIn(timeZone, s.updated, t.locale)].filter(Boolean).join(" ")]] : []))));
   const data = useMemo<FeatureCollection>(() => {
+    const at = JSON.parse(times) as Record<string, string>;
     const features: Feature[] = [];
     for (const s of storms) {
       const base = { id: s.id, selected: s.id === selectedId ? 1 : 0, dim: selectedId && s.id !== selectedId ? 1 : 0 };
@@ -45,12 +52,12 @@ export function TropicalLayer({ storms, selectedId, onSelect }: { storms: Tropic
         if (Math.abs(p.lat - s.lat) < 0.05 && Math.abs(p.lon - s.lon) < 0.05) continue;
         add({ type: "Point", coordinates: [p.lon, p.lat] }, { kind: "point", label: p.label ?? "", color: intensityColor(p.label) });
       }
-      add({ type: "Point", coordinates: [s.lon, s.lat] }, { kind: "current", label: s.label ?? "", color: intensityColor(s.label), name: s.name });
+      add({ type: "Point", coordinates: [s.lon, s.lat] }, { kind: "current", label: at[s.id] ? "" : (s.label ?? ""), color: intensityColor(s.label), name: at[s.id] ? `${s.name}, ${at[s.id]}` : s.name });
     }
     // The selected storm paints over the others.
     features.sort((a, b) => (a.properties?.selected as number) - (b.properties?.selected as number));
     return { type: "FeatureCollection", features };
-  }, [storms, selectedId]);
+  }, [storms, selectedId, times]);
 
   useGeoJsonLayers(
     SRC,

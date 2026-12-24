@@ -10,6 +10,7 @@ import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
+import { knownAt } from "./warnings-age";
 
 /**
  * NWS hazard map colours (weather.gov's watch/warning/advisory legend) for
@@ -219,6 +220,9 @@ export const POLYGON_EVENTS = [
   "Dust Storm Warning",
   "Special Weather Statement",
 ] as const;
+
+/** Whether an alert is of those the national list has, all of them: one that isn't in it is over. */
+export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
 const BASE_RANK: Record<string, number> = {
   "Tornado Warning": 90,
@@ -542,7 +546,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
 const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
-export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated"> {
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial"> {
   asked: LatLon;
   at: number;
 }
@@ -579,7 +583,7 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
-      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || (wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
       (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
     }
   });
@@ -589,6 +593,22 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     answered: !!own && own.alerts.every((a) => here.has(a.id)),
     latest: recent.find((x) => sameSpot(x.asked, place)),
   };
+}
+
+/**
+ * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, as long
+ * as that isn't too old to go by. Nobody loses a watch because the weather service refused a question.
+ */
+export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined, now: number): AlertsResponse {
+  const last = before?.data;
+  if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
+  // It said itself that it doesn't warn for this place.
+  if (last.covered === false) return last;
+  const othersAt = last.partial ? last.othersAt : knownAt(before);
+  if (othersAt == null || now - othersAt > STALE_MS) return answer;
+  const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
+  const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
+  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), othersAt };
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */

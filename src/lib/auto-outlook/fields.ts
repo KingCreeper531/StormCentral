@@ -207,7 +207,7 @@ export function chances(fields: ReadonlyMap<string, Layer>, formula: Formula, ki
 }
 
 /** What a square's chance is worth for a place in it. */
-export const placeChance = (chance: number, { place: { a, b } }: Formula) => chanceOf(a * Math.log(chance / (1 - chance)) + b);
+export const placeChance = (chance: number, { place: { a, b } }: Pick<Formula, "place">) => chanceOf(a * Math.log(chance / (1 - chance)) + b);
 
 /** The chance of at least one report inside an area, from its squares'. */
 export function areaChance(squares: readonly number[], chance: Layer, formula: Formula, kind: Kind): number {
