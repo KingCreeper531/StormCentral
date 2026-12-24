@@ -63,3 +63,8 @@ On the open days strength alone puts the right swirl first in 70 of 100 sets (37
 > **No swirl is harmless.** Swirls that stay low, with little rain, made tornadoes too, and many tornadoes in lines had no swirl to see ten minutes before. In a warning, take shelter, whatever the radar picture shows.
 
 It says "goes together with", never "causes". It doesn't go into the app as a hint about any storm on the map.
+
+## What goes on the website if it's no yes (fixed before opening, changes no rule)
+- **UNDECIDED, but seen again:** "Not proven: swirls that reach higher and have a heavier rain core were the tornado's somewhat more often on the closed days too, but not clearly enough for our own rules, and it doesn't help to pick the right one. No swirl is harmless."
+- **UNDECIDED:** "We couldn't tell." The odds come only further down, with their range.
+- **NO:** "Higher and heavier rain together doesn't tell the tornado's swirl apart in any way that matters, beyond its strength (odds below 1.35). No swirl is harmless."
