@@ -105,6 +105,9 @@ export interface WatchConfig {
   lang?: Lang;
 }
 
+/** What came of showing one: false when the device refused it, nothing where there's no telling. */
+export type Shown = boolean | void;
+
 /** A notification the engine wants shown. `id` is a stable 31-bit integer. */
 export interface AppNotification {
   id: number;

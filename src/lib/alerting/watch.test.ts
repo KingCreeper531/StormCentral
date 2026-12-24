@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AlertRule, WatchConfig } from "./types";
-import { homePlace, roundKeys, watchedPlaces } from "./watch";
+import { homePlace, oneAtATime, roundKeys, watchedPlaces } from "./watch";
 
 const HERE = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
 const DENVER = { id: "d", name: "Denver, CO", lat: 39.74, lon: -104.99 };
@@ -48,5 +48,49 @@ describe("rounds of checks", () => {
     expect(changed(cfg(), cfg({}, { places: [HERE] }))).toEqual(["warnings", "extras"]);
     expect(changed(cfg(), cfg({}, { community: { url: "https://example.test", username: "me", muted: [] } }))).toEqual(["extras"]);
     expect(changed(cfg(), cfg({}, { units: { temp: "C", wind: "kmh" } }))).toEqual([]);
+  });
+});
+
+describe("a round of checks", () => {
+  it("never runs twice at once, and once more when it was asked for meanwhile", async () => {
+    let running = 0;
+    let runs = 0;
+    const done: (() => void)[] = [];
+    const round = oneAtATime(async () => {
+      runs++;
+      expect(++running).toBe(1);
+      await new Promise<void>((r) => done.push(r));
+      running--;
+      if (runs === 1) throw new Error("offline");
+    });
+    const later = () => new Promise((r) => setTimeout(r));
+    round();
+    round();
+    round();
+    expect(runs).toBe(1);
+    done[0]!();
+    await later();
+    expect(runs).toBe(2);
+    done[1]!();
+    await later();
+    expect(runs).toBe(2);
+    round();
+    expect(runs).toBe(3);
+  });
+
+  it("isn't held up for good by one that never ends", async () => {
+    vi.useFakeTimers();
+    try {
+      let runs = 0;
+      const round = oneAtATime(() => (runs++, new Promise(() => {})));
+      round();
+      await vi.advanceTimersByTimeAsync(4 * 60_000);
+      round();
+      expect(runs).toBe(1);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(runs).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

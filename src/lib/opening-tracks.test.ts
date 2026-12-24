@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./i18n/all";
+import stories from "./alerting/warning-checks.json";
+import { normalizeAlerts, type RawAlertFeature } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
 import { translator } from "./i18n/core";
 import { arrivingWords, trackingRows, type Speaking } from "./opening";
 import { announceNew, hasTrackedTime, mainTracks, MAX_TRACKS, saidByLead, sameMarks, stormMarks, trackLines, type Said } from "./opening-tracks";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
+import { slabLevel } from "./warning-advice";
 import { UNIT_PRESETS } from "./weather/units";
 
 vi.stubEnv("TZ", "America/Chicago");
@@ -134,7 +137,7 @@ describe("announceNew", () => {
   });
 
   it("says a new warning once: name, end, what to do and where", () => {
-    const said: Said = new Map();
+    const said: Said = { ends: {}, levels: {} };
     const a = alert("1", "Tornado Warning");
     expect(plain(announceNew([a], said, NORMAN, say)!)).toMatch(/^Tornado Warning until 8:00 PM\. Take cover now\. Norman is inside/);
     expect(announceNew([a], said, NORMAN, { ...say, now: NOW + MIN })).toBeNull();
@@ -144,26 +147,51 @@ describe("announceNew", () => {
   });
 
   it("speaks up again when it became worse, or for another warning", () => {
-    const said: Said = new Map();
+    const said: Said = { ends: {}, levels: {} };
     announceNew([alert("1", "Tornado Warning")], said, NORMAN, say);
     expect(announceNew([alert("2", "Tornado Warning", { references: ["1"], tags: ["TORNADO EMERGENCY"] })], said, NORMAN, say)).toMatch(/Tornado Emergency/i);
     expect(announceNew([alert("9", "Severe Thunderstorm Warning")], said, NORMAN, say)).toMatch(/Severe Thunderstorm Warning/);
   });
 
   it("gives one joint instruction for a tornado and a flash flood at once, never two that contradict", () => {
-    const said: Said = new Map();
+    const said: Said = { ends: {}, levels: {} };
     const tor = alert("t", "Tornado Warning", { tags: ["OBSERVED"] }), flood = alert("f", "Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
     const text = announceNew([tor, flood], said, NORMAN, say)!;
     expect(text).toMatch(/Take cover now\..*Flash Flood Emergency until.*Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood\.$/);
     expect(text).not.toMatch(/higher ground/);
     expect(announceNew([tor, flood], said, NORMAN, say)).toBeNull();
     // The flood warning comes later: said with what to do about both.
-    const later: Said = new Map();
+    const later: Said = { ends: {}, levels: {} };
     announceNew([tor], later, NORMAN, say);
     expect(announceNew([tor, flood], later, NORMAN, say)).toMatch(/^Flash Flood Emergency.*stays dry/);
   });
 
+  type Story = { name: string; messages: Record<string, RawAlertFeature["properties"]>; checks: { at: string; places: { home?: string[] }; tells: { home?: string[] } }[] };
+
+  it("goes by the same rules as the notifications (alerting/told.ts)", () => {
+    let spoken = 0;
+    for (const { name, messages, checks } of stories.real as unknown as Story[]) {
+      const said: Said = { ends: {}, levels: {} };
+      for (const { at, places, tells } of checks) {
+        for (const now of [Date.parse(at), Date.parse(at) + MIN]) {
+          const here = normalizeAlerts((places.home ?? []).map((m) => ({ geometry: null, properties: messages[m]! })), now);
+          // Only the ones to act on right away are said: not a winter storm warning.
+          const news = now === Date.parse(at) && !!tells.home && here.some(slabLevel);
+          expect(announceNew(here, said, NORMAN, { ...say, now }) != null, `${name}, ${at}`).toBe(news);
+          spoken += +news;
+        }
+      }
+    }
+    expect(spoken).toBeGreaterThan(3);
+  });
+
+  it("isn't said again when it's lowered", () => {
+    const said: Said = { ends: {}, levels: {} };
+    announceNew([alert("1", "Severe Thunderstorm Warning", { tags: ["DESTRUCTIVE"] })], said, NORMAN, say);
+    expect(announceNew([alert("2", "Severe Thunderstorm Warning", { references: ["1"] })], said, NORMAN, say)).toBeNull();
+  });
+
   it("leaves watches and advisories alone", () => {
-    expect(announceNew([alert("1", "Tornado Watch"), alert("2", "Wind Advisory")], new Map(), NORMAN, say)).toBeNull();
+    expect(announceNew([alert("1", "Tornado Watch"), alert("2", "Wind Advisory")], { ends: {}, levels: {} }, NORMAN, say)).toBeNull();
   });
 });

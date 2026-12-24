@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
+import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
 import { briefingText, checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, parseBriefingTime, type ExtrasIO } from "./extras";
 import type { AppNotification, WatchConfig } from "./types";
@@ -172,6 +173,16 @@ describe("morning briefing", () => {
 
   it("summarises today", () => {
     expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 3 PM. Gusts to 36 mph. UV 7 (high).");
+  });
+
+  it("doesn't speak of rain that fell before it", () => {
+    // Heavy rain until 6 AM, then dry: at 8 AM.
+    const f = forecast();
+    f.fetchedAt = NOW;
+    f.hourly.precipProb = f.hourly.time.map((_, i) => (i <= 6 ? 95 : 2));
+    f.hourly.code = f.hourly.time.map((_, i) => (i <= 6 ? 65 : 3));
+    f.daily.code = [65, 3];
+    expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
   });
 
   it("sends once a day, from the chosen time until three hours later", async () => {
