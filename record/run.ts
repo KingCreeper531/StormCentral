@@ -1,6 +1,6 @@
 /** One run: saves today's forecasts, reads what was measured, counts. Everything it asks for comes in through `Tools`, so a test can stand in for the network. */
 import { addDays, countRecord, type Airport, type MeasuredDay, type RecordFile, type Said, type SavedDay } from "../src/lib/forecast-record";
-import { parseNwsGrid } from "../src/lib/nws-forecast";
+import { parseNwsGrid } from "../src/lib/nws-grid";
 import { parseReports, reportsUrl } from "./measured";
 import { answers, baseUrl, BLEND_RUN_URL, nbmUrl, ourForecast, parseBlendRun, saidBy } from "./ours";
 
@@ -29,6 +29,8 @@ export const TOGETHER = 14;
 const PAUSE_MS = 6_000;
 /** The Weather Service gets one request a second at most. */
 const NWS_PAUSE_MS = 1_000;
+/** From this UTC hour on it's the day's second run: before it, today isn't lost yet. */
+const SECOND_H = 17;
 /** Saving only between these UTC hours: then it's the same date, and still morning or afternoon, in every state. */
 export const FROM_H = 12;
 export const TO_H = 23;
@@ -161,6 +163,6 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
   const airports = stations.map(({ id, name, state, lat, lon }): Airport => ({ id, name, state, lat, lon }));
   const record = countRecord(airports, saved, [...store.measured, ...measured], today, new Date(tools.now()).toISOString());
   const savedNow = !!forecasts && Object.keys(forecasts.ours).length > 0;
-  const failed = running && (before.every((d) => !has(d)) || (!!forecasts && !savedNow && before.slice(0, TOO_MANY - 1).every((d) => !has(d))));
+  const failed = running && (before.every((d) => !has(d)) || (hour >= SECOND_H && !!forecasts && !savedNow && before.slice(0, TOO_MANY - 1).every((d) => !has(d))));
   return { forecasts, measured, record, failed };
 }

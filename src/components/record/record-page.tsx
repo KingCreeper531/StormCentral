@@ -51,13 +51,13 @@ function Bar({ share, color }: { share: number; color: string }) {
 function Bars({ leads, what, label }: { leads: readonly Lead[]; what: Measure; label: string }) {
   const t = useT();
   return (
-    <ol aria-label={label} className="grid gap-y-3 text-[0.8125rem] leading-[1.125rem]">
+    <ol aria-label={label} className="@container grid grid-cols-[minmax(0,1fr)] gap-y-3 text-[0.8125rem] leading-[1.125rem]">
       {leads.map((l, i) => {
         const day = i === 0 ? t("Tomorrow") : t("{n} days ahead", { n: i + 1 });
         const known = l.n >= ENOUGH;
         const text = known ? rowText(l, i, what, t) : t("{day}: not enough days counted yet", { day });
         return (
-          <li key={i} title={text} className="grid grid-cols-[minmax(4.5rem,6.75rem)_minmax(0,1fr)] items-center gap-x-3">
+          <li key={i} title={text} className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-3 gap-y-1 @[16rem]:grid-cols-[6.75rem_minmax(0,1fr)]">
             <span className="sr-only">{text}</span>
             <span aria-hidden className="text-ink-2">{day}</span>
             <span aria-hidden className="grid gap-y-0.5">

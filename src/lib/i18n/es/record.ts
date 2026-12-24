@@ -29,7 +29,7 @@ export const RECORD: Record<string, string> = {
   "The high on {day} at {place}, as said the day before.": "La máxima del {day} en {place}, según lo dicho el día anterior.",
   "The low on {day} at {place}, as said the day before.": "La mínima del {day} en {place}, según lo dicho el día anterior.",
   "We said": "Dijimos",
-  "Weather Service": "Serv. Meteorológico",
+  "Weather Service": "NWS",
   "It was": "Fue",
   "How we count": "Cómo contamos",
   "Once a day, in the morning, a program saves what this app says for the days ahead at {n} airports, and what the National Weather Service says for the same places. Two days after each day it reads what was measured there.":

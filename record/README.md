@@ -13,7 +13,7 @@ These rules were written before the first number was known. A change to them sta
   asks Open-Meteo only for the figures these need for a high, a low and a chance of rain. `record/ours.test.ts` checks
   that this gives the same result as the app's whole request.
 - **The Weather Service's:** the National Weather Service's own forecast for the airport's grid square, read by the app's
-  own code (`src/lib/nws-forecast.ts`), in the same run. Its chances are for half days; the largest one of the day counts,
+  own code (`src/lib/nws-grid.ts`), in the same run. Its chances are for half days; the largest one of the day counts,
   which was right most often of five ways tried on 123 earlier days.
 - **For:** tomorrow and the days up to seven ahead: the high, the low and the chance of rain, rounded as the app shows them.
 

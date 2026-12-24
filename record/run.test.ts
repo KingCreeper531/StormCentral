@@ -109,13 +109,15 @@ describe("a run", () => {
   });
 
   it("fails only when nothing could be saved three days in a row", async () => {
-    const run = (saved: SavedDay[], ok = false) => runOnce(stations, { saved, measured: [] }, net(ok ? {} : { meteo: down }).tools);
+    const run = (saved: SavedDay[], ok = false, now = AT + 3.5 * HOUR * 1000) => runOnce(stations, { saved, measured: [] }, net({ now, ...(!ok && { meteo: down }) }).tools);
     const day = (back: number, some: boolean) => savedOn(addDays(TODAY, -back), some);
     // The first day ever, one bad day, two bad days: a warning.
     expect((await run([])).failed).toBe(false);
     expect((await run([day(4, true), day(3, true), day(2, true), day(1, true)])).failed).toBe(false);
     expect((await run([day(4, true), day(3, true), day(2, true), day(1, false)])).failed).toBe(false);
     expect((await run([day(4, true), day(3, true), day(2, false), day(1, false)])).failed).toBe(true);
+    // The second run of the day may still save it.
+    expect((await run([day(4, true), day(3, true), day(2, false), day(1, false)], false, AT)).failed).toBe(false);
     // Files that never arrive on the branch, though each run itself goes well.
     expect((await run([day(4, true)], true)).failed).toBe(true);
     expect((await run([day(4, true), day(3, true)], true)).failed).toBe(false);
