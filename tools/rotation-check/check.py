@@ -48,10 +48,24 @@ def radar_for(lat, lon, t):
     return None, np.nan, {}
 
 
+_kept, _unpack = {}, L._unpack
+
+
+def _once(buf, at):
+    """A record is unpacked once for all storms of a volume."""
+    if at not in _kept:
+        _kept[at] = _unpack(buf, at)
+    return _kept[at]
+
+
+L._unpack = _once
+
+
 def volume(a):
     """One volume for all storms that need it: [(storm, end of the cut, rotation, km from the radar)]."""
     site, key, asks = a
     out = []
+    _kept.clear()
     try:
         buf = L.fetch(key)
         for name, t, lat, lon, u, v in asks:
