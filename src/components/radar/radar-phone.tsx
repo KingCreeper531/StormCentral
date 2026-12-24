@@ -27,6 +27,7 @@ import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 /**
  * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
  * tabs (`brief`) the time shows only while it says something: the newest scan, standing still, leaves its room to them.
+ * It has one width for "8:12 PM" and "Forecast 11:30 PM" (on two lines), or the tabs would shift with every loop.
  */
 function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
   const t = useT();
@@ -34,7 +35,7 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief
   const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
     <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
-      {!(brief && still) && <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>}
+      {!(brief && still) && <span className="hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular min-[360px]:inline-block">{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
   );
