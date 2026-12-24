@@ -64,10 +64,17 @@ const asked = new WeakMap<Response, number>();
 /** How long ago an early answer was asked for: what its `Date` says about the clock is said of then. */
 export const askedAgo = (res: Response): number => performance.now() - (asked.get(res) ?? performance.now());
 
-/** The words of an early answer that nobody has taken yet, which stays there for whoever takes it. Null when there's none, or it failed. */
+/** By either clock: also one that was asked for before the device slept. */
+const isOld = (early: EarlyAnswer) => performance.now() - early.at > FRESH_MS || Date.now() - early.clock > FRESH_MS;
+
+/**
+ * The words of an early answer that nobody has taken yet, which stays there for whoever takes it. Null when there's none,
+ * it's an old one, it failed, or whoever took it meanwhile called it off, also half way through.
+ */
 export async function peekEarly(url: string): Promise<string | null> {
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
-  return early?.answer.then((r) => (r.ok && !r.bodyUsed ? r.clone().text() : null)).catch(() => null) ?? null;
+  if (!early || isOld(early)) return null;
+  return early.answer.then((r) => (r.ok && !r.bodyUsed ? r.clone().text() : null)).catch(() => null);
 }
 
 /** The early answer for an address, or null. One that failed is null too, and one whose turn hasn't come: then it's simply asked for. */
@@ -75,7 +82,7 @@ export async function takeEarly(url: string, signal?: AbortSignal | null): Promi
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
   if (early === undefined) return null;
   delete window.__early![url];
-  if (!early || performance.now() - early.at > FRESH_MS || Date.now() - early.clock > FRESH_MS) return null;
+  if (!early || isOld(early)) return null;
   const answer = early.answer.then(
     (r) => (r.ok || FINAL.includes(r.status) ? (asked.set(r, early.at), r) : null),
     () => null,

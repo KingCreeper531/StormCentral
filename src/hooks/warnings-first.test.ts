@@ -18,9 +18,9 @@ const list = (...events: string[]) => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** The page's head script has asked for `place`; what's read before the first drawing, and whether the answer is still there for who asks later. */
-async function reads(place: { lat: number; lon: number }, answer: Promise<Response>, settings: string | null, search = "") {
+async function reads(place: { lat: number; lon: number }, answer: Promise<Response>, settings: string | null, search = "", { clock = Date.now() }: { clock?: number } = {}) {
   const url = pointAlertsUrl(`${place.lat.toFixed(3)},${place.lon.toFixed(3)}`);
-  const early = { [url]: { answer, at: performance.now() } };
+  const early = { [url]: { answer, at: performance.now(), clock, stop: () => {} } };
   vi.stubGlobal("window", { location: { pathname: "/", search }, __early: early });
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("not in this test"))));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -47,4 +47,16 @@ it("leaves every other answer to the page's usual way", async () => {
   expect(await reads(TULSA, Promise.reject(new TypeError("Failed to fetch")), saved(TULSA))).toEqual(untouched);
   // Asked for another place than the one that opens.
   expect(await reads(TALLAHASSEE, Promise.resolve(Response.json(list("Tornado Warning"))), saved(TULSA))).toEqual(untouched);
+});
+
+it("isn't held up by an answer that stops half way and is called off, nor by one from before the device slept", async () => {
+  const untouched = { key: undefined, events: undefined, left: true };
+  const half = new ReadableStream({
+    start(body) {
+      body.enqueue(new TextEncoder().encode('{"features":[{"properties":{"event":"Tornado Warning"'));
+      setTimeout(() => body.error(new DOMException("called off", "AbortError")), 20);
+    },
+  });
+  expect(await reads(TULSA, Promise.resolve(new Response(half)), saved(TULSA))).toEqual(untouched);
+  expect(await reads(TULSA, Promise.resolve(Response.json(list("Tornado Warning"))), saved(TULSA), "", { clock: Date.now() - 60_000 })).toEqual(untouched);
 });
