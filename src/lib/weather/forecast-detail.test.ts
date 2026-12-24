@@ -106,6 +106,13 @@ describe("a tapped day", () => {
     expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | Usually no more than 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
     expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | If it rains, usually no more than 1.5 in.");
   });
+  it("a trace of snow doesn't take the rain's amount away, real snow does", () => {
+    const f = forecast({ pop: 30 });
+    f.hourly.snowfall[30] = 0.14;
+    expect(text(dayDetail(f, 1, say()))).toContain("If it rains, usually no more than 1.5 in.");
+    f.hourly.snowfall.fill(0.5, 25, 49);
+    expect(text(dayDetail(f, 1, say()))).not.toMatch(/ in\b/);
+  });
   it("leaves out an amount that hours are missing from", () => {
     expect(day(1, { mm: null })).not.toMatch(/ in\b/);
   });

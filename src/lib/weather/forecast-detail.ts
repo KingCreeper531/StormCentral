@@ -137,7 +137,9 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const pop = d.precipProbMax[i];
   const end = d.time[i + 1] ?? d.time[i]! + 86_400;
   const hours = f.hourly.time.flatMap((s, j) => (s > d.time[i]! && s <= end ? [j] : []));
-  const snows = hours.some((j) => (f.hourly.snowfall[j] ?? 0) > 0);
+  const total = (s: readonly (number | null)[]) => hours.reduce((sum, j) => sum + (s[j] ?? 0), 0);
+  // 7 mm of water are about 10 cm of snow. A flake or two in a day of rain doesn't make it a day of snow.
+  const snows = total(f.hourly.snowfall) / 0.7 > 0.2 * total(f.hourly.precip);
   const kind = kindAt(d.code[i], d.tMax[i], snows ? 1 : 0);
   if (finite(pop)) lines.push(chanceLine(kind, pop, ahead === 0 ? t("in the rest of the day") : null, say));
   // Part of a day's hours would make a small amount of a wet day. Snow has its own line in the row, as a depth.
