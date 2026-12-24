@@ -23,6 +23,8 @@ const HRRR_LAST = 48;
 export const NONE = -32768;
 /** Also what the weather along a drive needs (fields.ts). */
 const DRIVES = process.env.FORECAST_DRIVE === "1";
+/** All of them together: a finished forecast doesn't wait longer for what only drives need. */
+const DRIVES_MS = 120_000;
 /** One is enough: a run then takes some minutes of one core. */
 const WORKERS = Math.max(1, Number(process.env.FORECAST_WORKERS) || 1);
 /** Requests at a time for each worker: enough to keep it busy while others are on their way. */
@@ -45,6 +47,8 @@ export interface RunInfo {
   /** What it took to download. */
   megabytes?: number;
   fields: FieldInfo[];
+  /** Of the fields for drives, those that are missing or lack hours, and how many hours they have. */
+  gaps?: Record<string, number>;
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -381,13 +385,27 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(kept / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
     };
     for (const field of hrrrIndexes.size ? [...FIELDS, ...HRRR_FIELDS] : FIELDS) if (!field.whole || kind !== "update") await load(field);
-    // Last, because nothing may be loaded after one that failed: its other parts may still be on their way.
-    try {
-      if (DRIVES && kind !== "first") for (const field of DRIVE_FIELDS) if (!field.hrrr || hrrrIndexes.size) await load(field);
-    } catch (err) {
-      log(`${name} without ${DRIVE_FIELDS.filter((f) => !fields.some((g) => g.id === f.id)).map((f) => f.id).join(", ")}: ${String(err)}`);
+    // Last, because nothing may be loaded after one that failed or takes too long: parts of it may still be on their way.
+    const gaps: Record<string, number> = {};
+    if (DRIVES && kind !== "first") {
+      let over = false;
+      let why = "";
+      const all = (async () => {
+        for (const field of DRIVE_FIELDS) if (!over && (!field.hrrr || hrrrIndexes.size)) await load(field);
+      })();
+      let timer: NodeJS.Timeout | undefined;
+      const limit = new Promise((_, no) => (timer = setTimeout(() => no(new Error(`not done after ${DRIVES_MS / 1000} s`)), DRIVES_MS)));
+      await Promise.race([all, limit]).catch((err) => (why = `: ${String(err)}`));
+      over = true;
+      clearTimeout(timer);
+      all.catch(() => {});
+      for (const f of DRIVE_FIELDS) {
+        const has = fields.find((g) => g.id === f.id)?.hours.length ?? 0;
+        if (has < (f.hrrr ? hrrrLast : allHours.filter((h) => h <= f.until).length)) gaps[f.id] = has;
+      }
+      if (Object.keys(gaps).length) log(`${name} for drives lacks hours of ${Object.entries(gaps).map(([id, n]) => `${id} (has ${n})`).join(", ")}${why}`);
     }
-    const info: RunInfo = { began, loaded: Date.now(), megabytes: Math.round(total / 1e6), fields };
+    const info: RunInfo = { began, loaded: Date.now(), megabytes: Math.round(total / 1e6), fields: [...fields], ...(Object.keys(gaps).length && { gaps }) };
     await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
     if (kind === "first") for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));
