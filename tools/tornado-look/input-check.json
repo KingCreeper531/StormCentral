@@ -1,0 +1,86 @@
+{
+ "both": {
+  "samples": 7031,
+  "tornadic": 271,
+  "auc": {
+   "tornet": 0.8784,
+   "range": [
+    0.861,
+    0.896
+   ],
+   "ours": 0.8787,
+   "ours_range": [
+    0.861,
+    0.896
+   ]
+  },
+  "average_precision": {
+   "tornet": 0.341,
+   "ours": 0.3505
+  },
+  "mean_score_tornadic": {
+   "tornet": 0.4068,
+   "ours": 0.4011
+  },
+  "mean_score_other": {
+   "tornet": 0.0475,
+   "ours": 0.0463
+  }
+ },
+ "2021": {
+  "samples": 4258,
+  "tornadic": 172,
+  "auc": {
+   "tornet": 0.8642,
+   "range": [
+    0.838,
+    0.887
+   ],
+   "ours": 0.8674,
+   "ours_range": [
+    0.843,
+    0.89
+   ]
+  },
+  "average_precision": {
+   "tornet": 0.3292,
+   "ours": 0.327
+  },
+  "mean_score_tornadic": {
+   "tornet": 0.4135,
+   "ours": 0.4103
+  },
+  "mean_score_other": {
+   "tornet": 0.0578,
+   "ours": 0.0576
+  }
+ },
+ "2022": {
+  "samples": 2773,
+  "tornadic": 99,
+  "auc": {
+   "tornet": 0.8998,
+   "range": [
+    0.87,
+    0.927
+   ],
+   "ours": 0.8959,
+   "ours_range": [
+    0.867,
+    0.922
+   ]
+  },
+  "average_precision": {
+   "tornet": 0.3945,
+   "ours": 0.4444
+  },
+  "mean_score_tornadic": {
+   "tornet": 0.395,
+   "ours": 0.3851
+  },
+  "mean_score_other": {
+   "tornet": 0.0317,
+   "ours": 0.0291
+  }
+ }
+}

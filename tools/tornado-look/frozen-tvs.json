@@ -1,0 +1,12 @@
+{
+ "frozen_utc": "2026-12-24 00:01",
+ "threshold": 0.012,
+ "rule": "A TVS mark is lowered when the network's newest score of the storm (ready half a minute after the mark begins, at most 12 minutes old) is below the threshold; never without a score, never under a tornado warning.",
+ "chosen_by": "The highest threshold on the 72 choice days that loses at most 5 of 100 right marks and at most one.",
+ "network_onnx_sha256": "19490dd9eca0f6516755b584bc0c9ba1b2b7de6d6f61682837be96e6e4258e35",
+ "scripts_sha256": {
+  "tvs.py": "fc6898a296d603be5bb42e1349576d8cf64038875a9fe7c8feb5e53363637037",
+  "score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
+  "RULES-TVS.md": "f81133e7267fbd33979d0e6073f5531357adebf4600818affe65ae9024d71b65"
+ }
+}
