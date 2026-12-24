@@ -164,7 +164,7 @@ function ground(c: Colors): Layer[] {
   return [
     { id: "background", type: "background", paint: { "background-color": c.land } },
     map("landuse_town", "fill", "landuse", { minzoom: 9, maxzoom: 13, filter: is("kind", ...TOWNS), paint: { "fill-color": c.town, "fill-opacity": zoom(9, 0.6, 11, 1, 12, 1, 13, 0) } }),
-    map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green } }),
+    map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green, "fill-opacity": zoom(7, 0.6, 10, 1) } }),
     // Under the water: a river shows its own line only where it has no banks, and states don't meet in the middle of a lake.
     map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 11, 0.8, 14, 1.6, 18, 5) } }),
     map("boundary_county", "line", "boundaries", { minzoom: 9, filter: ["==", get("kind_detail"), 6], paint: { "line-color": c.county, "line-width": zoom(9, 0.8, 12, 1.2) } }),

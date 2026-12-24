@@ -42,6 +42,8 @@ const CONNECT = [
   // Terrain shading and 3D terrain (Terrain Tiles on AWS Open Data).
   "https://s3.amazonaws.com",
   "https://*.cartocdn.com",
+  // Our own background map (lib/own-map), where it's built to.
+  ...(process.env.NEXT_PUBLIC_OWN_MAP_URL ? [new URL(process.env.NEXT_PUBLIC_OWN_MAP_URL).origin] : []),
   "https://api.maptiler.com",
   "https://api.bigdatacloud.net",
   // Android app: in-app update check against GitHub Releases; add-on search.
