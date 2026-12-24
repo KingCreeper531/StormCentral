@@ -182,6 +182,63 @@ const NOW = Date.parse("2026-10-07T21:52:00Z");
 
 // ─── Local storm reports ────────────────────────────────────────────────────
 
+describe("reports an office has corrected", () => {
+  // Real ones, from May 2024 (IEM keeps the wrong one beside its correction).
+  const lsr = (valid: string, typetext: string, magnitude: string, city: string, product_id: string, remark: string | null = null, at: [number, number] = [-97.5, 36.1]) => ({
+    geometry: pt(...at),
+    properties: { valid: `${valid}:00Z`, typetext, magnitude, unit: typetext === "HAIL" || typetext === "RAIN" ? "Inch" : "MPH", city, remark, wfo: product_id.slice(14, 17), product_id },
+  });
+  const left = (...features: unknown[]) => parseLsrGeoJson({ features }).map((r) => [r.typeText, r.magnitude, r.time.slice(11, 16)].filter((x) => x != null).join(" "));
+
+  it("59 inches of rain that were a 59 mph gust", () => {
+    const wrong = lsr("2024-05-07T02:40", "RAIN", "59", "4 SSE Marshall", "202405070248-KOUN-NWUS54-LSROUN");
+    const right = lsr("2024-05-07T02:40", "TSTM WND GST", "59", "4 SSE Marshall", "202405070253-KOUN-NWUS54-LSROUN", "Corrects previous rain report from 4 SSE Marshall. Its wind, not rain.");
+    expect(left(wrong, right)).toEqual(["TSTM WND GST 59 02:40"]);
+    expect(left(right, wrong)).toEqual(["TSTM WND GST 59 02:40"]);
+    // Until the correction comes: rain, without an amount nobody has ever measured.
+    expect(left(wrong)).toEqual(["RAIN 02:40"]);
+  });
+
+  it("a tornado that the survey found to be wind, and nothing else around it", () => {
+    const town = "3 WSW Michigan City";
+    const survey = lsr("2024-05-07T19:30", "TSTM WND DMG", "", town, "202405092237-KIWX-NWUS53-LSRIWX", `Corrects previous tornado report from ${town}. A storm survey found damage consistent with a microburst.`);
+    const tornado = lsr("2024-05-07T19:30", "TORNADO", "", town, "202405072010-KIWX-NWUS53-LSRIWX");
+    const nextTown = lsr("2024-05-07T19:30", "TORNADO", "", "Michigan City", "202405072010-KIWX-NWUS53-LSRIWX", null, [-86.9, 41.7]);
+    const otherOffice = lsr("2024-05-07T19:30", "TORNADO", "", town, "202405072010-KLOT-NWUS53-LSRLOT", null, [-86.8, 41.6]);
+    expect(left(tornado, survey)).toEqual(["TSTM WND DMG 19:30"]);
+    expect(left(tornado, nextTown, otherOffice, survey)).toHaveLength(3);
+  });
+
+  it("a wrong time, up to a day off, but not one of two that could be meant", () => {
+    const fixed = (town: string) => lsr("2024-05-07T22:14", "HAIL", "1", town, "202405121641-KIWX-NWUS53-LSRIWX", `Corrects time of previous hail report from ${town}. Quarter size.`);
+    const first = lsr("2024-05-07T10:14", "HAIL", "1", "Colon", "202405072300-KIWX-NWUS53-LSRIWX");
+    const second = lsr("2024-05-07T20:02", "HAIL", "1.25", "Colon", "202405072300-KIWX-NWUS53-LSRIWX");
+    expect(left(first, fixed("Colon"))).toEqual(["HAIL 1 22:14"]);
+    expect(left(first, second, fixed("Colon"))).toHaveLength(3);
+    // "Colon" isn't "Colon Heights".
+    expect(left(first, fixed("Colon Heights"))).toHaveLength(2);
+    // Without a word about the time, 12 hours apart are two reports.
+    expect(left(first, lsr("2024-05-07T22:14", "HAIL", "1", "Colon", "202405121641-KIWX-NWUS53-LSRIWX", "Corrects previous hail report from Colon."))).toHaveLength(2);
+  });
+
+  it("a correction that is corrected itself, a name IEM cuts off, and a new amount for the same report", () => {
+    const b = (n: number) => `2024050${n}0000-KLOT-NWUS53-LSRLOT`;
+    const why = "Corrects previous hail report from St. Joseph.";
+    expect(left(lsr("2024-05-01T20:00", "HAIL", "1", "St. Joseph", b(2)), lsr("2024-05-01T20:05", "HAIL", "1.5", "St. Joseph", b(3), why), lsr("2024-05-01T20:07", "HAIL", "1.75", "St. Joseph", b(4), why))).toEqual(["HAIL 1.75 20:07"]);
+    expect(left(lsr("2024-05-02T20:56", "TSTM WND DMG", "", "1 NE Logan Square - Chi", b(2)), lsr("2024-05-02T21:06", "TSTM WND DMG", "", "1 NE Logan Square - Chi", b(3), "Corrects previous tstm wnd dmg report from 1 NE Logan Square - Chicago. Photos."))).toEqual(["TSTM WND DMG 21:06"]);
+    // Same minute, place and kind: the amount filed last counts, whichever comes first in the list.
+    expect(left(lsr("2024-05-01T20:00", "HAIL", "7.5", "Gove", b(2)), lsr("2024-05-01T20:00", "HAIL", "0.75", "Gove", b(3)))).toEqual(["HAIL 0.75 20:00"]);
+    expect(left(lsr("2024-05-01T20:00", "HAIL", "0.75", "Gove", b(3)), lsr("2024-05-01T20:00", "HAIL", "7.5", "Gove", b(2)))).toEqual(["HAIL 0.75 20:00"]);
+  });
+
+  it("amounts that can't be, and big ones that can", () => {
+    const b = "202405020000-KLOT-NWUS53-LSRLOT";
+    expect(left(lsr("2024-05-01T20:00", "HAIL", "65", "A", b))).toEqual(["HAIL 20:00"]);
+    expect(left(lsr("2024-05-01T20:00", "HAIL", "8", "A", b))).toEqual(["HAIL 8 20:00"]);
+    expect(left(lsr("2024-05-01T20:00", "RAIN", "26", "A", b))).toEqual(["RAIN 26 20:00"]);
+  });
+});
+
 describe("parseLsrGeoJson", () => {
   it("reads lower-case IEM properties, newest first, skipping junk and duplicates", () => {
     const reports = parseLsrGeoJson(LSR_LOWER);
