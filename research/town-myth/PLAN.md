@@ -72,3 +72,11 @@ Written after the open days' result (RESULT.md). **No measurement, shape, group 
 6. A fault in the program found after opening is fixed only if it's plainly one, and both numbers are reported.
 
 What to expect: on the closed days alone about 16 points for cities, 6 for water, 23 for hills, 25 for towns. So a "yes" for cities or hills would need a loss of about a quarter. The likely end is "no protection to speak of" for water and at best "no strong protection" for cities and hills.
+
+---
+# Changes after a fresh reader (Dec 24), before the closed days are opened
+
+## E. Proof on a real loss, written before it was run
+Storms that leave the land lose their warm, moist air near the ground, so rotation should really fall there.
+- Circles of 15 km radius, every 15 km, on open water of the Atlantic, the Gulf and the Great Lakes together, 30-110 km from a radar; fakes are the same circles on land. The last look before must be over land, for real and fake. All open years, `crossings.py` and `compare()` unchanged, ranges from drawing weeks and radars again.
+- **Passed if the 95% range is all below 0. If it fails, no "no" is said about any idea.** One run, no second version. (An earlier look at the Great Lakes alone, `lakecheck.py`, had too few storms: -6%, -38 to +36. The reader's own quick version: -45%, -75 to -17.)
