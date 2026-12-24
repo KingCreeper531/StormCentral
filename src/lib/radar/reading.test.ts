@@ -158,7 +158,7 @@ describe("real pictures of NOAA", () => {
 
 describe("readingWords", () => {
   const TEMP = { rain: 10, snow: -5, mix: 1 };
-  const base: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
+  const base: Reading = { here: null, broad: true, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
   const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { clock, ageMin, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
 
   it("counts from now, not from the scan", () => {
@@ -207,7 +207,7 @@ describe("readingWords", () => {
     minutes?: number;
     temp?: number | null;
     far?: boolean;
-    island?: boolean;
+    island?: "hawaii" | "guam";
     silent?: { icao: string; minutes: number };
     town?: null;
     lang?: "en" | "es";
@@ -380,12 +380,35 @@ describe("readingWords", () => {
     expect(at(10, "snow", { reports: "FZRA", minutes: 71, lang: "es" })).toBe("El aeropuerto de Duluth, a 12 mi al norte, reportó lluvia engelante hace 70 minutos. Puede que también caiga aquí.");
   });
 
+  it("is less sure of rain in the heat, never of heavy rain", () => {
+    const say = (temp: number | null, here: 1 | 2 | 3 | 4, broad: boolean, more: More = {}) => at(null, "rain", { temp, ...more }, { here, broad, ends: 9 });
+    for (const temp of [null, 24.9]) expect(say(temp, 1, false)).toBe("Light rain here now, ending in about 9 minutes (our estimate).");
+    expect([say(25, 1, true), say(29.9, 2, false)]).toEqual([expect.stringMatching(/^Light rain here now/), expect.stringMatching(/^Moderate rain here now/)]);
+    expect(say(25, 1, false)).toBe("Light rain is probably falling here.");
+    expect([say(30, 1, true), say(30, 2, true)]).toEqual(["Light rain is probably falling here.", "Moderate rain is probably falling here."]);
+    expect(say(30, 1, false)).toBe("Echoes here: maybe light rain, maybe nothing at the ground.");
+    expect(say(38, 3, false)).toMatch(/^Heavy rain here now/);
+    // The nearest airport's rain doesn't make it surer, but is told; Daily's neither.
+    expect(say(30, 1, false, { reports: "-RA" })).toBe("Echoes here: maybe light rain, maybe nothing at the ground. The airport at Duluth, 12 mi north, reports light rain.");
+    expect(say(30, 1, true, { reports: "-RA", code: 61 })).toBe("Light rain is probably falling here.");
+    // The two take turns while the echo wobbles: one kind of weather, so it isn't read out each time.
+    for (const broad of [true, false]) expect(all(null, "rain", { temp: 30 }, { here: 1, broad }).weather).toBe("rain");
+    // Not on Guam.
+    expect(readingWords({ ...base, here: 1, broad: false }, { clock, ageMin: 0, temp: 31, island: "guam", km: String, t: translator("en") }).text).toBe("Light rain here now.");
+    // What's on its way is still told.
+    expect(at(null, "rain", { temp: 32 }, { here: 1, broad: false, strongMay: true })).toBe("Echoes here: maybe light rain, maybe nothing at the ground. A strong storm may be here within half an hour (our estimate).");
+  });
+
+  it("knows whether it covers half of what's around the place", () => {
+    expect([picture([0, 0, 30, 30, 25]), picture([3, 0, 6, 30, 25]), picture([-3, 0, 4, 30, 25])].map((p) => readPicture(p, N, null)).map(({ here, broad }) => [here, broad])).toEqual([[1, true], [1, true], [1, false]]);
+  });
+
   it("makes nothing of faint echo in the heat", () => {
     expect(at(15, "rain", { temp: 24.9, reports: "-RA" })).toBe("Light rain is probably falling here.");
     expect(at(15, "rain", { temp: 25 })).toBe("Radar shows only faint echoes within 60 mi. They may not reach the ground.");
     expect(at(15, "rain", { temp: 30, reports: "-RA" })).toBe("The airport at Duluth, 12 mi north, reports light rain.");
     // But on the islands.
-    expect(at(15, "rain", { temp: 30, island: true })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
+    expect(at(15, "rain", { temp: 30, island: "hawaii" })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
     expect(at(15, "rain", { temp: 30, code: 61 })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
   });
 

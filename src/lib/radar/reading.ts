@@ -66,6 +66,8 @@ export interface Echo {
 export interface Reading {
   /** What's over the place now. */
   here: Strength | null;
+  /** Whether that's over at least half of what's within `HERE_KM`. */
+  broad: boolean;
   /** When that's over: minutes; null when it goes on for the hour, or nobody can tell. */
   ends: number | null;
   /** The next to get here, and in how many minutes. */
@@ -170,7 +172,7 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
   }
   const later = from.map(([x, y]) => wetAt(x, y));
-  const out: Reading = { here: null, ends: null, coming: null, heavier: false, heavierIn: null, strongIn: null, strongMay: false, nearest: null, faint: false, over: null, moving: !!perMin };
+  const out: Reading = { here: null, broad: false, ends: null, coming: null, heavier: false, heavierIn: null, strongIn: null, strongMay: false, nearest: null, faint: false, over: null, moving: !!perMin };
   /** Stronger rain than `s` passes close by within the next half hour of minute `i`. */
   const strongerFrom = (i: number, s: Strength) => from.slice(i, i + 30).some(([x, y]) => strengthAt(x, y, STRONGER_KM) > s);
   /** When it gets heavier than `s`. */
@@ -190,6 +192,9 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
   };
   if (wetAt(cx, cy)) {
     out.here = strengthAt(cx, cy, HERE_KM + 1);
+    let [n, all] = [0, 0];
+    around(cx, cy, HERE_KM, (i) => (all++, (n += wet[i]!)));
+    out.broad = n >= all / 2;
     soon(out.here);
     out.heavier = strongerFrom(0, out.here);
     const end = later.findIndex((_, i) => i < AHEAD_MIN && i + DRY_MIN <= later.length && !later.slice(i, i + DRY_MIN).includes(true));

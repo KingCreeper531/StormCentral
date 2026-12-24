@@ -4,7 +4,7 @@ import type { Reading, Strength } from "./reading";
 import { Told } from "./reading-told";
 import { readingWords } from "./reading-words";
 
-const none: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
+const none: Reading = { here: null, broad: true, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
 /** Every other scan or so the numbers are a little off: always the same way, so the films are. */
 const WOBBLE = [1, 1.15, 0.9, 1.05, 0.85, 1.1, 0.95];
 
