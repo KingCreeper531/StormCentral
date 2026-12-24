@@ -53,3 +53,50 @@ At the same number of marks (2.5 a day), right marks more a day: against ProbTor
 **Result:** the better place is worth a lot, the model isn't. ProbTor at the listed storms has the same place and does as well. Not a candidate. Kept as the frame for the network.
 
 First sign for round 3, on the 72 choice days, file by file: among the rows with a look by the network, ProbTor has an average precision of 0.05, with the network's score 0.08 to 0.10.
+
+### How right the surest marks are
+ProbTor at the listed storms and round 2's trees (`v2/curve.py`).
+
+Held-out folds, October 2020 to December 2022, where the levels were picked: 726 days, 2187 tornadoes
+
+| level | marks a day (all) | right of 100 | range | found of 100 | EF2+ | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|---|---|
+| ProbTor 93 | 0.24 (170) | 30.0 | [22.5, 36.9] | 2.8 | 22 of 262 | -0.7 | 5 of 51 |
+| ProbTor 91 | 0.54 (386) | 25.9 | [20.4, 30.7] | 5.1 | 42 of 262 | 4.4 | 8 of 100 |
+| ProbTor 87 | 1.07 (764) | 23.6 | [19.2, 27.7] | 8.4 | 62 of 262 | 3.4 | 35 of 180 |
+| ProbTor 84 | 1.5 (1072) | 22.6 | [19.3, 25.6] | 11.6 | 82 of 262 | 4.3 | 56 of 242 |
+| ProbTor 80 | 2.04 (1453) | 21.1 | [18.1, 23.7] | 13.9 | 89 of 262 | 4.3 | 70 of 306 |
+| ProbTor 73 | 3.01 (2149) | 17.9 | [15.1, 20.4] | 18.2 | 106 of 262 | 5.3 | 92 of 384 |
+| ProbTor 60 | 5.1 (3637) | 14.5 | [12.4, 16.5] | 23.7 | 126 of 262 | 6.3 | 135 of 527 |
+| ProbTor 45 | 7.7 (5489) | 11.8 | [10.2, 13.4] | 29.0 | 142 of 262 | 6.4 | 175 of 650 |
+| model 0.472 | 0.24 (175) | 33.1 | [24.5, 43.6] | 2.7 | 19 of 262 | -1.7 | 4 of 58 |
+| model 0.365 | 0.55 (398) | 28.6 | [23.7, 34.4] | 6.4 | 56 of 262 | 3.9 | 12 of 114 |
+| model 0.282 | 1.06 (768) | 24.5 | [20.5, 28.9] | 9.8 | 73 of 262 | 3.9 | 22 of 188 |
+| model 0.232 | 1.59 (1153) | 21.2 | [18.0, 24.5] | 12.5 | 88 of 262 | 2.8 | 32 of 244 |
+| model 0.204 | 2.0 (1450) | 19.4 | [16.5, 22.7] | 14.1 | 99 of 262 | 3.9 | 40 of 282 |
+| model 0.158 | 3.03 (2202) | 17.9 | [15.5, 20.5] | 19.7 | 125 of 262 | 3.9 | 64 of 394 |
+| model 0.107 | 5.17 (3753) | 13.7 | [11.9, 15.6] | 24.7 | 149 of 262 | 3.9 | 106 of 516 |
+| model 0.0729 | 8.06 (5852) | 10.9 | [9.5, 12.4] | 29.5 | 157 of 262 | 5.6 | 159 of 640 |
+
+The same levels unchanged on the compare days of 2023 to 2025, not used for choosing: 128 days, 551 tornadoes
+
+| level | marks a day (all) | right of 100 | range | found of 100 | EF2+ | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|---|---|
+| ProbTor 93 | 0.13 (17) | 17.6 | [8.3, 44.4] | 1.1 | 2 of 48 | 0.4 | 0 of 3 |
+| ProbTor 91 | 0.66 (85) | 18.8 | [8.6, 36.0] | 3.4 | 4 of 48 | 2.6 | 1 of 16 |
+| ProbTor 87 | 1.7 (218) | 16.1 | [9.1, 24.9] | 6.9 | 8 of 48 | 1.6 | 6 of 35 |
+| ProbTor 84 | 2.46 (315) | 16.8 | [10.8, 25.5] | 9.1 | 13 of 48 | 0.5 | 9 of 53 |
+| ProbTor 80 | 3.21 (411) | 15.3 | [10.3, 21.9] | 12.0 | 16 of 48 | 3.2 | 10 of 63 |
+| ProbTor 73 | 4.87 (623) | 13.8 | [9.1, 19.6] | 15.4 | 16 of 48 | 4.6 | 18 of 86 |
+| ProbTor 60 | 7.99 (1023) | 12.1 | [8.4, 16.2] | 23.2 | 21 of 48 | 5.6 | 27 of 124 |
+| ProbTor 45 | 12.1 (1549) | 11.0 | [7.7, 14.6] | 31.9 | 25 of 48 | 5.6 | 43 of 170 |
+| model 0.472 | 0.34 (43) | 30.2 | [11.3, 64.3] | 4.2 | 6 of 48 | 4.8 | 1 of 13 |
+| model 0.365 | 0.72 (92) | 30.4 | [17.6, 50.0] | 6.2 | 8 of 48 | 7.0 | 4 of 28 |
+| model 0.282 | 1.41 (181) | 26.0 | [18.4, 36.0] | 10.9 | 12 of 48 | 4.7 | 6 of 47 |
+| model 0.232 | 2.1 (269) | 24.5 | [18.2, 31.5] | 15.1 | 17 of 48 | 2.1 | 12 of 66 |
+| model 0.204 | 2.73 (350) | 23.4 | [17.7, 29.0] | 17.1 | 19 of 48 | 3.1 | 12 of 82 |
+| model 0.158 | 3.97 (508) | 19.3 | [14.3, 24.7] | 20.1 | 21 of 48 | 2.6 | 16 of 98 |
+| model 0.107 | 6.98 (894) | 15.4 | [11.1, 19.7] | 26.7 | 27 of 48 | 4.2 | 28 of 138 |
+| model 0.0729 | 10.97 (1404) | 12.6 | [9.5, 15.7] | 32.3 | 30 of 48 | 5.1 | 38 of 177 |
+
+No level reaches 30 of 100 with any certainty while finding a useful share. ProbTor's levels do worse on the newer days, the trees hold theirs; the ranges are wide.
