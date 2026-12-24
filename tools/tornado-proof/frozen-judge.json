@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "5991339ab4185e9738698345860ad97303a3ee81d241d544033f6b8f2abc0aeb",
+  "RULES.md": "7375bcb6f16858581f7b4c1acd80156c58059c71500c653a54c2d91e2d3cb057",
   "judge.py": "a30a64f73e6e90b4c5b59c777490f599d89af66c822d54bae6651c7631b9cca8",
   "prepare.py": "94188b5badd2ebb3ee7b5db8144e94eef884e6d864e0f7f906eafbf98fc3e5a9",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
