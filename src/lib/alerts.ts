@@ -556,6 +556,10 @@ export interface KnownAlerts {
 
 /** Whether an answer that got here later was made before another one all the same: our server hands out lists it has kept. */
 const madeBefore = (a: SpotAnswer, b: SpotAnswer) => Date.parse(a.listChanged ?? "") < Date.parse(b.listChanged ?? "");
+/** Whether `n` knows more than `x`: made later by the weather service's own time, or where that doesn't tell, here later. */
+const knowsMore = (n: SpotAnswer, x: SpotAnswer) => madeBefore(x, n) || (n.at > x.at && !madeBefore(n, x));
+/** Whether an alert was sent after this list was made: then the list can't say that it's over. */
+const sentAfter = (a: WeatherAlert, n: SpotAnswer) => Date.parse(a.sent) > Date.parse(n.listChanged ?? "");
 
 /** An answer this much older than the newest one says nothing of now any more. */
 const OUTDATED_MS = 30 * 60_000;
@@ -573,13 +577,13 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
   const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
   const here = new Map<string, WeatherAlert>();
   const around = new Map<string, WeatherAlert>();
-  recent.forEach((x, i) => {
-    const newer = recent.slice(0, i);
+  recent.forEach((x) => {
+    const newer = recent.filter((n) => n !== x && knowsMore(n, x));
     // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
-      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !madeBefore(n, x) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
       (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
     }
   });

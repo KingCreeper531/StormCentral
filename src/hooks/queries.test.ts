@@ -106,6 +106,24 @@ describe("a place whose own list couldn't be had", () => {
     expect(here()).toEqual([]);
   });
 
+  it("doesn't bring back what a newer list a few steps back no longer had, nor what an update replaced, but shows one sent since", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    const at = (min: number) => new Date(NOW - min * 60_000).toISOString();
+    /** Told at the edge a minute ago, by a list that changed 2 minutes ago; then the stand-in, from 4 minutes ago. */
+    const here = (told: WeatherAlert[], standIn: WeatherAlert[]) => {
+      const client = new QueryClient();
+      const put = (asked: LatLon, min: number, data: Partial<AlertsResponse>) => client.setQueryData<AlertsResponse>(qk.localAlerts(asked), { alerts: [], updated: "", ...data }, { updatedAt: NOW - min * 60_000 });
+      put(EDGE, 1, { alerts: told, listChanged: at(2) });
+      put(step, 0, { alerts: standIn, partial: true, listChanged: at(4) });
+      return knownAlerts(client, step).here.map((a) => a.id);
+    };
+    const old = alert({ sent: at(30) });
+    expect(here([], [old])).toEqual([]);
+    expect(here([alert({ id: "update", sent: at(3), references: ["flood"] })], [old])).toEqual(["update"]);
+    // The weather service's servers don't always agree on when: no list knows of what was sent after it changed.
+    expect(here([], [alert({ sent: at(1) })])).toEqual(["flood"]);
+  });
+
   it("keeps the watches of its last own list for ten minutes, however often it asks", () => {
     const full: AlertsResponse = { alerts: [alert({}), WATCH], updated: "" };
     const partial: AlertsResponse = { alerts: [], updated: "", partial: true };
