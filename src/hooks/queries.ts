@@ -51,6 +51,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { hearList } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
@@ -193,6 +194,7 @@ export function useLocalAlerts() {
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
+      hearList(answer.listChanged);
       const now = Date.now();
       const data = newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), now);
       lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
@@ -260,7 +262,11 @@ export function useNationalAlerts(force = false) {
   const client = useQueryClient();
   return useQuery({
     queryKey: qk.nationalAlerts,
-    queryFn: async ({ signal }) => newest(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }), client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now()),
+    queryFn: async ({ signal }) => {
+      const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
+      hearList(answer.listChanged);
+      return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+    },
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),
     staleTime: 40_000,

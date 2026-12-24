@@ -4,7 +4,7 @@ import { parseWatchOutlines } from "./feeds/hazards";
 import { newsFor, sinceTold } from "./alerting/told";
 import type { WeatherAlert } from "./api/types";
 import { cached } from "./feeds/cache";
-import { clockOffset, setClock, setListClock, trueNow, trueTime } from "./feeds/true-time";
+import { clockOffset, setClock, setListClock, setSurelyPast, trueNow, trueTime } from "./feeds/true-time";
 
 const H = 3_600_000;
 const NOW = Date.UTC(2026, 11, 24, 4);
@@ -25,6 +25,7 @@ beforeEach(async () => {
   vi.stubGlobal("window", {});
   setClock(0, false);
   setListClock(0);
+  setSurelyPast(null);
   vi.resetModules();
   clock = await import("./device-clock");
 });
@@ -128,6 +129,35 @@ describe("who is believed", () => {
     clock.hearList(list);
     expect(hasEnded(ending, trueNow())).toBe(false);
     expect(Math.abs(trueNow() - NOW)).toBeLessThan(120_000);
+  });
+
+  it("is the weather service's list in the Windows app: a warning goes a few minutes after its end, also when no new list comes", () => {
+    vi.stubGlobal("location", { hostname: "localhost" });
+    const hear = () => clock.hearServer(answer(device), clock.moment());
+    hear();
+    expect(hasEnded({ ends: new Date(NOW - 60 * 60_000).toISOString(), expires: "" }, trueNow())).toBe(false); // nobody said a thing
+    clock.hearList(new Date(NOW - 3 * 60_000).toISOString());
+    const over = () => (hear(), clock.lookAtClock(), hasEnded(ending, trueNow()));
+    pass(9 * 60_000);
+    expect(over()).toBe(false);
+    pass(3 * 60_000);
+    expect(over()).toBe(false);
+    pass(60_000);
+    expect(over()).toBe(true);
+  });
+
+  it("nor does the Windows app bring one back after a night's sleep, or drop one when a slow clock is put right", () => {
+    vi.stubGlobal("location", { hostname: "localhost" });
+    clock.hearList(new Date(NOW - 60_000).toISOString());
+    set(8 * H);
+    clock.lookAtClock();
+    expect(hasEnded(ending, trueNow())).toBe(true);
+    set(-10 * H); // 2 hours slow now, and heard anew
+    clock.lookAtClock();
+    clock.hearList(new Date(NOW - 60_000).toISOString());
+    set(2 * H);
+    clock.lookAtClock();
+    expect(hasEnded(ending, trueNow())).toBe(false);
   });
 
   it("isn't our server where its time is later than the weather service's list allows", () => {
