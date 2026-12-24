@@ -47,7 +47,7 @@ async function look(): Promise<void> {
 }
 
 /** An error is often wrapped in another that only names the query: the first one to say more. */
-function kind(err: unknown): string {
+export function kind(err: unknown): string {
   for (let e = err; e instanceof Error; e = e.cause) {
     const said = /HTTP status \d{3}/.exec(e.message)?.[0] ?? (e as { code?: string }).code;
     if (said) return said;
