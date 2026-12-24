@@ -30,7 +30,11 @@ export function CommandPalette() {
   const keys = useRef<(e: React.KeyboardEvent) => void>(null);
   const { Part, failed, gone, retry } = useDialogPart(loadResults, open);
 
+  /** Counts up with each closing: what was asked for before it isn't wanted any more, also when the search is open again. */
+  const visits = useRef(0);
+  const visit = useCallback(() => visits.current, []);
   const close = () => {
+    visits.current++;
     setOpen(false);
     setTerm("");
     setEntered(false);
@@ -100,7 +104,7 @@ export function CommandPalette() {
           </button>
         </div>
         {Part ? (
-          <Part term={term} entered={entered} isTyped={isTyped} keys={keys} onActive={setActive} onClose={close} />
+          <Part term={term} entered={entered} isTyped={isTyped} visit={visit} keys={keys} onActive={setActive} onClose={close} />
         ) : failed ? (
           <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Search places") })} gone={gone} onRetry={retry} className="py-6" />
         ) : (

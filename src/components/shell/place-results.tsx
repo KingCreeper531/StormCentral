@@ -59,6 +59,8 @@ export interface PlaceResultsProps {
   entered: boolean;
   /** The search is still about these words. */
   isTyped: (typed: string) => boolean;
+  /** Which opening of the search this is. */
+  visit: () => number;
   /** The arrow keys and Enter, from the box. */
   keys: React.Ref<(e: React.KeyboardEvent) => void>;
   /** The id of the row the arrow keys are on, for screen readers. */
@@ -67,7 +69,7 @@ export interface PlaceResultsProps {
 }
 
 /** What the place search lists: your location and saved places, or what was found; the bookmark on a result saves it (saved places also get warning alerts). */
-export function PlaceResults({ term, entered, isTyped, keys, onActive, onClose: close }: PlaceResultsProps) {
+export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, onClose: close }: PlaceResultsProps) {
   const t = useT();
   const setLocation = useAppStore((s) => s.setLocation);
   const saved = useAlertsStore((s) => s.places);
@@ -121,7 +123,8 @@ export function PlaceResults({ term, entered, isTyped, keys, onActive, onClose: 
     } else {
       // Stay open until there is a fix, so what went wrong can be said.
       const request = ++asked.current;
-      void locate(() => asked.current === request && useAppStore.getState().paletteOpen).then((done) => done && close());
+      const during = visit();
+      void locate(() => asked.current === request && visit() === during).then((done) => done && close());
       return;
     }
     close();
