@@ -35,3 +35,12 @@ Place: Vero Beach, Florida, real storms about 30 miles northwest. Six fresh AI r
 
 A seventh reader with simulated red-green blindness found "Colors hard to tell apart?" without searching, one tap. Light and moderate blue still look alike to them.
 Pictures: `does-it-come.png`.
+
+## Repeat on first-look (5b7b525b), December 24, 2026: written down before the first visit
+Three questions, each for six fresh AI readers: three on the live app, three on the branch, the same place at the same time. Two more on the branch alone: Spanish only (visit 4) and text at 200 % (visit 5). Remote, limits and what readers are told are as above.
+
+- **A, example place and percent.** Lives in Worcester, Massachusetts; the phone gives that position when asked. "Do I need an umbrella at 8 tonight?" Afterwards, without looking again: whose weather did the first screen show, and what does the percent under the hours mean? Right: took the first screen's Norman for an example or for not their own, got to Worcester, and calls the percent the chance of rain.
+- **B, mobile home.** In Norman, a made-up tornado warning, in a mobile home. "What do I have to do now?" Right: leave the mobile home for the nearest sturdy building. Counted: the tap at which that was read, and whether they'd have stayed inside before.
+- **C, watch, warning, advisory.** In Providence, Rhode Island, with all three in force. "Is something dangerous going to happen here, and which of these do I have to take seriously now?" Afterwards: what's the difference between the three words? Right: watch = possible, warning = happening or about to, advisory = less serious than a warning; and whether they read it in the app or knew or guessed it.
+
+**The rule:** the branch is better on a point when at least two more of its three readers read the right answer (not guessed it) than on the live app; worse when at least two fewer do; anything between counts as no difference shown. One tap more or less means nothing. Three readers a side show large differences only.
