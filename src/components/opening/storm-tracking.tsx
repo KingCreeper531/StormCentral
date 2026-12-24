@@ -9,7 +9,6 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import type { TrackLine } from "@/lib/opening-tracks";
 import { MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
-import { signature } from "@/lib/storm-eta";
 import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
@@ -52,7 +51,7 @@ function Head({ line: l, className }: { line: TrackLine; className?: string }) {
   const t = useT();
   const show = useAppStore((s) => s.showRotation);
   return (
-    <button type="button" onClick={() => show(l.storm.id, !!signature(l.storm))} className={cn("text-left break-words", COVER, className)}>
+    <button type="button" onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
       {l.plain.head}
       <span className="sr-only">. {t("Show this storm")}</span>
     </button>

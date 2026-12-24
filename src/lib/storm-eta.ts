@@ -38,12 +38,7 @@ export interface IncomingStorm {
   lon: number;
   /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
   unwarned?: true;
-  /** It turns, but not so that it may lead as a rotating storm (lib/rotation-rule), so `level`, `tvs` and `meso` leave that out: what the radar has there. */
-  turns?: NonNullable<StormCell["tvs"]> | "meso";
 }
-
-/** The tornado signature the radar has at a storm, whether it leads for it or not. */
-export const signature = (s: IncomingStorm | PassingStorm): StormCell["tvs"] => s.tvs ?? ("turns" in s && s.turns && s.turns !== "meso" ? s.turns : null);
 
 /**
  * A rotating cell (tornado vortex signature or mesocyclone) that will pass
@@ -109,8 +104,7 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
   const out: IncomingStorm[] = [];
   for (const seen of cells) {
     // Its rotation is told here only when it may lead (lib/rotation-rule): else it counts as the rain and hail it brings.
-    const told = rotationTold(seen, now, warned);
-    const c = !isRotating(seen) || told === "leads" ? seen : { ...seen, tvs: null, meso: null };
+    const c = !isRotating(seen) || rotationTold(seen, now, warned) === "leads" ? seen : { ...seen, tvs: null, meso: null };
     if (!c.motion || !isNotableCell(c)) continue;
     const eta = cellEta(c, p, { now, corridorKm: CORRIDOR_KM });
     if (eta == null) continue;
@@ -132,8 +126,7 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
       stormId: c.stormId,
       lat: c.lat,
       lon: c.lon,
-      ...(told && isClear(c, now, warned) && { unwarned: true }),
-      ...(told === "line" && { turns: seen.tvs ?? "meso" }),
+      ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
   return worth(out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level), limit);

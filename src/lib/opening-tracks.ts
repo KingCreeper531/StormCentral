@@ -10,7 +10,7 @@ import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
-import { signature, stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
+import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop, withArticle } from "./weather/say-time";
 import { formatters } from "./weather/units";
@@ -45,7 +45,7 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
 function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean): TrackLine["plain"] {
   const about = t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
-  const turns = kind === "rotation" || alsoTurns(row.storm);
+  const turns = kind === "rotation";
   const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
   const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
@@ -55,16 +55,6 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
   }
   return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, risk);
 }
-
-/** Whether a storm that is told for its rain and hail turns too. */
-const alsoTurns = (s: TrackingRow["storm"]) => "turns" in s && !!s.turns;
-
-/**
- * The rotating storms that need a line of their own. Not the one that leads the page for its rain and hail: it's one
- * storm, with one name, and its own words say that it turns.
- */
-export const ownLines = (turning: readonly (IncomingStorm | PassingStorm)[] | undefined, { kind, storm }: Pick<Opening, "kind" | "storm">) =>
-  turning?.filter((s) => !(kind === "storm" && storm?.storm?.id === s.id && alsoTurns(storm.storm)));
 
 /** Lists and maps show this many storms before "2 more". */
 export const MAX_TRACKS = 3;
@@ -111,9 +101,8 @@ export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Spea
 export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): TrackLine[] {
   if (lines.length <= max) return [...lines];
   const next = max > 1 ? lines.reduce((a, b) => (b.at < a.at ? b : a)) : null;
-  const turns = (l: TrackLine) => Number(l.kind === "rotation" || alsoTurns(l.storm));
   return [...lines]
-    .sort((a, b) => Number(b === next) - Number(a === next) || turns(b) - turns(a) || a.at - b.at)
+    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }
@@ -138,7 +127,7 @@ export function stormMarks(lines: readonly TrackLine[], place: LatLon, now: numb
     return {
       id: l.id,
       cell: l.storm.id,
-      tvs: signature(l.storm),
+      tvs: l.storm.tvs,
       kind: l.kind,
       scan: { lat: l.storm.lat, lon: l.storm.lon },
       now: { lat, lon },

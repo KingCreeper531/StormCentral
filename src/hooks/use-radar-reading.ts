@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { getJson } from "@/lib/api/http";
 import { reportsNear, type AirportsNowResponse } from "@/lib/aviation/now";
 import type { LatLon } from "@/lib/geo";
-import type { PageStorm } from "@/lib/radar/reading-storm";
+import type { StormWords } from "@/lib/opening";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
@@ -44,7 +44,7 @@ function useAirportsNow({ lat, lon }: LatLon, enabled: boolean) {
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
  * newest scan and one about a quarter of an hour older. Null while there's nothing to say yet, and for a past date.
  */
-export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
+export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: StormWords | null = null): ReadingSaid | null {
   const t = useT();
   const now = useNow(60_000);
   const timeZone = usePlaceZone();
@@ -122,7 +122,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     // The temperature is the place's own: the forecast corrects it for the height.
     // To five minutes: it's an estimate, and shouldn't change with every scan.
     const clock = (minutes: number) => atHour(timeZone, Math.round((now + minutes * 60_000) / 300_000) * 300_000, t);
-    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, turns: arrives.turns, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
+    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
     const around = { temp, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));

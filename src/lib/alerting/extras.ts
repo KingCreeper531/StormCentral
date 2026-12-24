@@ -336,7 +336,6 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
   if (s.speedKt >= 3) {
     parts.push(tr(cfg, "Moving {dir} at {speed}.", { dir: tr(cfg, compassWord(s.headingDeg)), speed: formatWind(s.speedKt / 1.943844, cfg.units.wind) }));
   }
-  if (s.turns) parts.push(tr(cfg, "The radar sees it turning."));
   if (s.tvs) parts.push(tr(cfg, "Watch for a tornado warning and be ready to take shelter."));
   return { id: hashId(`storm:${spotOf(place)}:${s.id}`), title, body: parts.join(" "), kind: "storm" };
 }
