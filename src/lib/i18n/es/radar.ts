@@ -311,6 +311,7 @@ export const RADAR: Record<string, string> = {
   "Coming toward you": "Viene hacia ti",
   "Moving toward you, more than an hour away": "Se mueve hacia ti, a más de una hora",
   "Over you or right beside you now": "Sobre ti o justo a tu lado ahora",
+  "Last seen at {time}. Where it is now isn't known.": "Vista por última vez a {time}. No se sabe dónde está ahora.",
   "At its closest to you now": "Ahora está en su punto más cercano a ti",
   "Near you now, moving away": "Cerca de ti ahora, se aleja",
   "Moving away from you": "Se aleja de ti",

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -21,12 +22,6 @@ import { WebcamDetail } from "./webcam-detail";
 
 /** PostCard draws its own panel; flatten it when it sits inside another surface. */
 const EMBED_POST = "[&>article]:rounded-none [&>article]:border-0 [&>article]:bg-transparent";
-
-/** Which storm's warning the place is under, the worst one. */
-const warnedOf = (ranked: SelectionDetailProps["data"]["alerts"]["ranked"]) => {
-  const over = (kind: RegExp) => ranked.some((r) => r.inside && kind.test(r.alert.event));
-  return over(/tornado warning/i) ? "tornado" : over(/severe thunderstorm warning/i) ? "storm" : null;
-};
 
 /**
  * The whole detail of what's selected. With `onClose` it has its own title and close button (the card over the map);
@@ -66,7 +61,7 @@ export function SelectionBody({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedOf(d.alerts.ranked)} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || !(d.alerts.warningsFailed || d.alerts.warningsLoading))} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":

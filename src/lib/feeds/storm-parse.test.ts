@@ -595,6 +595,9 @@ describe("cell severity, track and ETA", () => {
     expect(cellEta(base, eastOf(-20), { now })).toBeNull(); // moving away
     expect(cellEta(base, eastOf(80), { now })).toBeNull(); // ~86 min out
     expect(cellEta({ ...base, motion: null }, eastOf(20), { now })).toBeNull();
+    // Seen for the last time over 20 minutes ago: nothing says it still comes.
+    expect(cellEta(base, eastOf(50), { now: now + 19 * 60_000 })).not.toBeNull();
+    expect(cellEta(base, eastOf(50), { now: now + 21 * 60_000 })).toBeNull();
   });
 });
 

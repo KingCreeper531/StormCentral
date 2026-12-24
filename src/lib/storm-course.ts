@@ -8,11 +8,13 @@
  * of the distance told 84 times in 100, on the side told 99 times. But where one was moving away, another strong storm
  * came within 10 miles in that hour 1 time in 3: the words are about this storm only, and say so.
  */
+import type { NearAlert } from "./abroad";
 import type { StormCell } from "./feeds/storm-cells";
-import { cellEta, cellHeading } from "./feeds/storm-parse";
+import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/storm-parse";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { CORRIDOR_KM, PASS_KM } from "./storm-eta";
+import { warningKind } from "./warning-advice";
 import { atSide } from "./weather/say-time";
 
 /** Slower than this (knots), where a storm goes isn't certain: of those that seemed to go away, 1 in 5 came 2 miles closer. */
@@ -27,18 +29,22 @@ const OVER_KM = 5;
 const REACH_KM = 240;
 
 export type StormCourse =
-  | { kind: "toward" | "toward-late" | "over" | "closest" | "near" | "away" | "slow" | "unknown" }
+  | { kind: "toward" | "toward-late" | "over" | "closest" | "near" | "away" | "slow" | "unknown" | "old" }
   | { kind: "pass" | "pass-late"; /** How far from the place it's closest, and on which side of it. */ missKm: number; sideDeg: number };
 
 /** Null for a storm too far away to ask. */
 export function stormCourse(c: Pick<StormCell, "lat" | "lon" | "time" | "motion">, p: LatLon, now: number): StormCourse | null {
   if (haversineKm(c, p) > REACH_KM) return null;
+  // Without a new list nobody has seen it since, and the clock alone would let it come, pass and go away.
+  if (now - Date.parse(c.time) > CELL_OLD_MS) return { kind: "old" };
   if (!c.motion) return { kind: haversineKm(c, p) <= OVER_KM ? "over" : "unknown" };
-  if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) return { kind: "toward" };
   const heading = cellHeading(c.motion);
   const kmPerMin = (c.motion.speedKt * 1.852) / 60;
   const at = destination(c, heading, (kmPerMin * Math.max(0, now - Date.parse(c.time) || 0)) / 60_000);
   const km = haversineKm(at, p);
+  // A slow one right overhead has its rain here already, whenever its middle comes: those are the storms that flood.
+  if (km <= OVER_KM && c.motion.speedKt < SLOW_KT) return { kind: "over" };
+  if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) return { kind: "toward" };
   const off = ((bearingDeg(at, p) - heading) * Math.PI) / 180;
   const along = km * Math.cos(off);
   const missKm = Math.abs(km * Math.sin(off));
@@ -54,8 +60,8 @@ export function stormCourse(c: Pick<StormCell, "lat" | "lon" | "time" | "motion"
   return { kind: late ? "pass-late" : "pass", missKm, sideDeg: bearingDeg(p, destination(at, heading, along)) };
 }
 
-/** The course in words, and whether they need the note that it's about this storm only. */
-export function courseWords(c: StormCourse, t: Translator, distance: (km: number) => string): { line: string; note: boolean } {
+/** The course in words (`seen`: the time of its scan), and whether they need the note that it's about this storm only. */
+export function courseWords(c: StormCourse, t: Translator, distance: (km: number) => string, seen: string): { line: string; note: boolean } {
   switch (c.kind) {
     case "toward":
       // The minutes under it have their own "if it holds its course".
@@ -72,6 +78,8 @@ export function courseWords(c: StormCourse, t: Translator, distance: (km: number
       return { line: t("Moving away from you"), note: true };
     case "slow":
       return { line: t("Moving slowly: where it goes isn't certain"), note: false };
+    case "old":
+      return { line: t("Last seen at {time}. Where it is now isn't known.", { time: seen }), note: false };
     case "unknown":
       return { line: t("Which way it moves isn't known yet"), note: false };
     default: {
@@ -83,7 +91,25 @@ export function courseWords(c: StormCourse, t: Translator, distance: (km: number
   }
 }
 
-/** Words that calm: not while a storm's warning holds for the place. */
-export const calms = (c: StormCourse) => c.kind === "near" || c.kind === "away" || c.kind === "pass" || c.kind === "pass-late";
+/** Nearer to a warning's outline than this (2 miles), a place is at its edge: a phone's position can be off by that much. */
+export const EDGE_KM = 3.2;
+
+/**
+ * Which warning for a storm holds for the place, or right beside it: a tornado's (or one of extreme wind, where people
+ * take cover too), another storm's, or it isn't known whether there is one.
+ */
+export type Warned = "tornado" | "storm" | "unknown" | null;
+export function warnedAt(near: readonly Pick<NearAlert, "alert" | "distanceKm">[], known: boolean): Warned {
+  const kinds = near.filter((x) => x.distanceKm <= EDGE_KM).map((x) => warningKind(x.alert));
+  if (kinds.some((k) => k === "tornado" || k === "wind")) return "tornado";
+  if (kinds.some((k) => k === "thunderstorm" || k === "marine")) return "storm";
+  return known ? null : "unknown";
+}
+
+/** Words that calm: not while a storm's warning holds for the place, or may. */
+const calms = (c: StormCourse) => c.kind === "toward-late" || c.kind === "near" || c.kind === "away" || c.kind === "pass" || c.kind === "pass-late";
+
+/** What the card may say of the course: under a tornado warning nothing, under another storm's nothing that calms. */
+export const courseUnder = (c: StormCourse | null, warned: Warned) => (c && (warned === "tornado" || (warned && calms(c))) ? null : c);
 
 export const COURSE_NOTE = "By its motion now, and for this storm only. Storms turn, and new ones form.";

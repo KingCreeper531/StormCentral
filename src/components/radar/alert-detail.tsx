@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
 import { compassPoint, distanceToGeometryKm, haversineKm } from "@/lib/geo";
 import { coverageOf, insideLine, windMs, type Place } from "@/lib/opening";
+import { EDGE_KM } from "@/lib/storm-course";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -29,9 +30,6 @@ import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";
 import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
-
-/** Nearer to a warning's outline than this (2 miles), a place is at its edge: a phone's position can be off by that much. */
-const EDGE_KM = 3.2;
 
 /** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
@@ -90,13 +88,13 @@ export function AlertDetail({
   timeZone,
   reports,
   tracked = false,
-  own = false,
+  own,
 }: {
   alert: WeatherAlert;
   /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
   tracked?: boolean;
   /** One of the place's own alerts, whatever its drawn outline says. */
-  own?: boolean;
+  own: boolean;
   /** NWS storm reports filed inside the warning (lib/alert-reports). */
   reports?: AlertReports;
   now: number;
