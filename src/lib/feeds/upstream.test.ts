@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PLACE_SLOTS, setUpstreamTransport, SLOTS, upstreamJson } from "./upstream";
+import { MAX_WAITING, PLACE_SLOTS, setUpstreamTransport, SLOTS, upstreamJson } from "./upstream";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const open: { url: string; answer: () => void }[] = [];
@@ -46,12 +46,12 @@ describe("requests to one service", () => {
 
   it("say at once, or within seconds, that there is no turn to be had", async () => {
     const said: string[] = [];
-    for (let i = 0; i < 1_000; i++) upstreamJson(`${NWS}?point=${i},-97`, { mayPass: () => false }).catch((err: Error) => said.push(err.message));
+    for (let i = 0; i < 3_000; i++) upstreamJson(`${NWS}?point=${i},-97`, { mayPass: () => false }).catch((err: Error) => said.push(err.message));
     await vi.advanceTimersByTimeAsync(0);
-    expect(said).toHaveLength(1_000 - PLACE_SLOTS - 200);
+    expect(said).toHaveLength(3_000 - PLACE_SLOTS - MAX_WAITING);
     expect(said[0]).toMatch(/api\.weather\.gov/);
     await vi.advanceTimersByTimeAsync(8_000);
-    expect(said).toHaveLength(1_000 - PLACE_SLOTS);
+    expect(said).toHaveLength(3_000 - PLACE_SLOTS);
   });
 
   it("don't wait for another service's", async () => {

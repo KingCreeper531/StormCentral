@@ -32,9 +32,9 @@ const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) =>
  * server refused, with the warnings it loads for everybody. So the last SLOTS - PLACE_SLOTS are for what everybody
  * shares, which also goes first; and a place that can't have its turn soon is told so at once.
  */
-export const SLOTS = 16;
-export const PLACE_SLOTS = 12;
-const MAX_WAITING = 200;
+export const SLOTS = 30;
+export const PLACE_SLOTS = 24;
+export const MAX_WAITING = 1_000;
 const MAX_WAIT_MS = 8_000;
 /** Asked for one place, address or map section, not for everybody. */
 const FOR_ONE_PLACE = /[?&](point|bbox|bbox\.xmin|geometry|lat|latitude|address|params)=|\/points\//i;
