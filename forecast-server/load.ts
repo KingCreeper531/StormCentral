@@ -12,7 +12,7 @@ import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { deflateRawSync } from "node:zlib";
 import { FIELDS, HRRR_FIELDS, LAST, lineFor, type Field } from "./fields";
-import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE } from "./grid";
+import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE, setSquares } from "./grid";
 import { MISSING, readGrib2 } from "./grib2";
 import { readIndex, type Range } from "./index-file";
 
@@ -189,9 +189,10 @@ export function packSquare(values: Int16Array, steps: number): Buffer {
 }
 
 async function work() {
-  const squares = keptSquares();
+  const { scratch, squares } = workerData as { scratch: string; squares: Int32Array };
+  setSquares(squares);
   const one = new Int16Array(squares.length * POINTS);
-  const scratchFile = await open((workerData as { scratch: string }).scratch, "r+");
+  const scratchFile = await open(scratch, "r+");
   parentPort!.on("message", async (ask: Ask) => {
     try {
       if (ask.do === "read") {
@@ -306,7 +307,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   await mkdir(path.join(tmp, FIRST), { recursive: true });
   const scratch = path.join(tmp, "scratch");
   await writeFile(scratch, "");
-  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { scratch }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
+  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { scratch, squares }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
   try {
     await Promise.all(workers.map((w) => answer(w)));
     const fields: FieldInfo[] = [];

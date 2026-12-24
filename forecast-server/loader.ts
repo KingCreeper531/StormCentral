@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { keptSquares, setSquares } from "./grid";
 import { loadHeights } from "./heights";
 import { FIRST, HRRR_SHORT, hrrrIsOut, hrrrReach, isOut, loadRun, runName, runsIn, updateIsOut } from "./load";
 import { loadSky, Sky } from "./sky";
@@ -33,7 +34,7 @@ const UPDATE_NOT_LATER = 120 * 60_000;
 const WHOLE = 2;
 /** The first hours of older ones, for yesterday. */
 const PAST = 54 * HOUR;
-/** How the files are laid out. Others are thrown away and loaded again. */
+/** How the files are laid out, and for which squares (grid.ts). Others are thrown away and loaded again. */
 const FORMAT = "2";
 const CHECK_EVERY = 5 * 60_000;
 /** After a failed load, how long until the next try. */
@@ -44,7 +45,21 @@ const BUILD_FROM = 10_000;
 export const terrainIn = (dir: string) => path.join(dir, "terrain");
 export const skyIn = (dir: string) => path.join(dir, "sky");
 export const heightsIn = (dir: string) => path.join(dir, "heights");
+const squaresIn = (dir: string) => path.join(dir, "squares");
 export const stateIn = (dir: string) => path.join(dir, "state.json");
+/** Whether it's written down which squares are kept; from then on they are used. */
+export async function knowSquares(dir: string): Promise<boolean> {
+  const b = await readFile(squaresIn(dir)).catch(() => null);
+  if (!b?.length) return false;
+  setSquares(new Int32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
+  return true;
+}
+export async function writeSquares(dir: string): Promise<void> {
+  if (await knowSquares(dir)) return;
+  await writeFile(`${squaresIn(dir)}.part`, new Uint8Array(keptSquares().buffer));
+  await rename(`${squaresIn(dir)}.part`, squaresIn(dir));
+}
+
 /** What the loader is doing, for /status. */
 export interface State {
   loading: string | null;
@@ -59,6 +74,8 @@ export type Job = "load" | "update" | "past";
 
 /** One load, in a process that ends with it, so that its memory is free again. */
 export async function runJob(what: Job, dir: string, began: number, script: string): Promise<void> {
+  await mkdir(dir, { recursive: true });
+  await writeSquares(dir);
   const lastLine = (line: string) => line.startsWith(runName(began)) && say(line);
   if (what === "update") return void (await loadRun(began, dir, script, lastLine, "update"));
   if (what === "past") {
@@ -101,7 +118,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
   await mkdir(dir, { recursive: true });
   const format = path.join(dir, "format");
   if ((await readFile(format, "utf8").catch(() => null)) !== FORMAT) {
-    for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
+    for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky|squares)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
     await writeFile(format, FORMAT);
   }
   const state: State = { loading: null, trouble: null };
@@ -111,7 +128,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
     await rename(`${stateIn(dir)}.part`, stateIn(dir));
   };
   const clear = async () => {
-    for (const f of await readdir(dir)) if (/^\d.*\.part$|^(terrain|sky)\.part$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
+    for (const f of await readdir(dir)) if (/^\d.*\.part$|^(terrain|sky|squares)\.part$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
   };
 
   /** Whether it went through: false when a build cut it off. */
@@ -195,6 +212,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
 
   await tell({});
   await clear();
+  await writeSquares(dir);
   for (;;) {
     let wait = CHECK_EVERY;
     try {

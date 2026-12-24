@@ -17,7 +17,7 @@ import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
 import { Heights } from "./heights";
 import { FIRST, runsIn } from "./load";
-import { heightsIn, type Job, keepLoaded, LONG_H, runJob, say, skyIn, type State, stateIn, terrainIn } from "./loader";
+import { heightsIn, type Job, keepLoaded, knowSquares, LONG_H, runJob, say, skyIn, type State, stateIn, terrainIn } from "./loader";
 import { clockAt, makeForecast, type Part } from "./place";
 import { Sky } from "./sky";
 import { around, Run } from "./store";
@@ -52,7 +52,7 @@ async function look(): Promise<void> {
   const [runs, updates] = [await runsIn(DIR), await runsIn(DIR, "update")];
   const sign = [...runs, ...updates, (await stat(skyIn(DIR)).catch(() => null))?.mtimeMs].join();
   if (sign === seen) return;
-  const terrain = await Terrain.open(terrainIn(DIR));
+  const terrain = (await knowSquares(DIR)) && (await Terrain.open(terrainIn(DIR)));
   if (!terrain) return;
   const open = (...folder: string[]) => Run.open(path.join(DIR, ...folder)).catch(() => null);
   let newest: Run | null = null;
@@ -129,9 +129,11 @@ async function start() {
     if (url.pathname !== "/forecast") return send(res, 404, { error: "Not here" });
     const [lat, lon] = ["lat", "lon"].map((k) => Number(url.searchParams.get(k) || NaN)) as [number, number];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(res, 400, { error: "lat and lon are needed" });
-    if (!in48States(lat, lon) || !around(lat, lon)) return send(res, 404, { error: "Only for the 48 contiguous states" });
+    const outside = { error: "Only for the 48 contiguous states" };
+    if (!in48States(lat, lon)) return send(res, 404, outside);
     const from = now;
     if (!from || Date.now() - from.newest.info.began > OLDEST) return send(res, 503, { error: "No recent run" });
+    if (!around(lat, lon)) return send(res, 404, outside);
     if (queue.length >= WAITING) return send(res, 503, { error: "Too many at once" });
     inLine(() => answerFor(lat, lon, from)).then(
       (f) => send(res, 200, { ...f, run: from.newest.info.began }, { "Cache-Control": "public, max-age=300" }, /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))),

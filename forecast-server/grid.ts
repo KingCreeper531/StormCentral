@@ -3,7 +3,7 @@ import { in48States } from "../src/lib/us-outline";
 
 export const NX = 2345;
 export const NY = 1597;
-/** Points along one side of a square: what one place needs is read and unpacked together. Change `FORMAT` (serve.ts) with it. */
+/** Points along one side of a square: what one place needs is read and unpacked together. Change `FORMAT` (loader.ts) with it. */
 export const SIDE = 8;
 export const COLS = Math.ceil(NX / SIDE);
 export const ROWS = Math.ceil(NY / SIDE);
@@ -64,6 +64,8 @@ export function onHrrr(): { at: Int32Array; right: Float32Array; up: Float32Arra
 }
 
 let kept: Int32Array | null = null;
+/** Finding the squares takes some 10 seconds of one core, so the loader does it once and writes them down (loader.ts). */
+export const setSquares = (squares: Int32Array) => void (kept = squares);
 
 /**
  * The squares with land of the 48 states in them or within three points of it, so every place there has all four of its
