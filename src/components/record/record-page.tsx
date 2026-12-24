@@ -16,7 +16,7 @@ import { ErrorNote, Skeleton } from "../ui/misc";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Figure, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
-import { closerText, dayText, percent, rowText, shareText } from "./record-text";
+import { about30Text, closerText, dayText, percent, rowText, shareText } from "./record-text";
 
 const LINK = "text-ink underline underline-offset-2";
 const OURS = "var(--color-series-1)";
@@ -151,7 +151,8 @@ function Rules({ r }: { r: ForecastRecord }) {
       : t("A high or low was close when it was within 3 °F, which is 1.7 °C. A day is the airport's calendar day."),
     t("A chance of 50% or more counts as saying it will rain. Rain is 0.01 inch or more, melted snow too."),
     t("Only days on which we, the Weather Service and the measurement are all there count, so both are judged by the same days. Nothing is filled in."),
-    t("One is called closer when its share is at least two points higher. Near you that can still be luck: there are few days."),
+    t("One is called closer only when its share is at least two points higher and the difference is larger than chance gives in 19 of 20 cases. Otherwise it says about the same."),
+    t("About 30% is 25 to 34%."),
     ...(gaps.length ? [t("No forecast could be saved on these days: {days}.", { days: new Intl.ListFormat(t.locale).format(gaps) })] : []),
   ];
   return (
@@ -197,6 +198,7 @@ export function RecordPage() {
   const together = sumLeads(near.map((a) => a.leads));
   const started = r.days >= ENOUGH;
   const nearCounted = near.some((a) => (a.leads[0]?.n ?? 0) >= ENOUGH);
+  const about30 = about30Text(r.about30, t);
   const since = t("We've been counting since {day}.", { day: dayText(r.since, t) });
   return (
     <>
@@ -237,6 +239,7 @@ export function RecordPage() {
             <Section title={t("The whole country")} subtitle={share}>
               <Closer leads={r.country} what={what} />
               <Bars leads={r.country} what={what} label={`${t("The whole country")}: ${share}`} />
+              {about30 && <p className="mt-4 text-[0.9375rem] leading-[1.375rem] text-ink">{about30}</p>}
               <p className="mt-4 note">{t("{n} airports, the last {days} days measured, up to {day}. {since}", { n: r.places, days: r.days, day: dayText(r.last ?? r.since, t), since })}</p>
             </Section>
           </>

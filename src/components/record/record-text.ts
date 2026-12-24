@@ -30,7 +30,7 @@ export function recordLine(r: ForecastRecord, t: Translator, unit: TempUnit): st
 const WHO = {
   ours: ["We were closer {list} day ahead.", "We were closer {list} days ahead."],
   nws: ["The Weather Service was closer {list} day ahead.", "The Weather Service was closer {list} days ahead."],
-  same: ["About even {list} day ahead.", "About even {list} days ahead."],
+  same: ["About the same {list} day ahead.", "About the same {list} days ahead."],
 } as const;
 
 /** Who was closer, how many days ahead: a sentence each, the same for us as for the other. */
@@ -38,6 +38,13 @@ export function closerText(by: Record<keyof typeof WHO, number[]>, t: Translator
   const list = (days: number[]) => new Intl.ListFormat(t.locale).format(days.map(String));
   return (["ours", "nws", "same"] as const).flatMap((who) => (by[who].length ? [t(WHO[who][by[who].length === 1 && by[who][0] === 1 ? 0 : 1], { list: list(by[who]) })] : []));
 }
+
+/** Fewer forecasts than this that said about 30%, and how often it rained then says nothing yet. */
+const ENOUGH_30 = 100;
+
+/** "When we said about 30% for tomorrow, it rained 31 of 100 times." */
+export const about30Text = ({ n, rained }: ForecastRecord["about30"], t: Translator): string | null =>
+  n < ENOUGH_30 ? null : t("When we said a chance of about 30% for tomorrow, it rained {k} of 100 times ({n} forecasts). Right would be 30.", { k: percent(rained, n), n: n.toLocaleString(t.locale) });
 
 /** What a share is of. */
 export const shareText = (what: Measure, t: Translator, unit: TempUnit) =>

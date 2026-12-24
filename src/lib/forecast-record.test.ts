@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, countRecord, recordNear, whoWasCloser, type Airport, type MeasuredDay, type Said, type SavedDay } from "./forecast-record";
+import { addDays, countRecord, luckByDays, luckOf, recordNear, whoWasCloser, type Airport, type MeasuredDay, type Said, type SavedDay } from "./forecast-record";
 
 const BUF: Airport = { id: "BUF", name: "Buffalo Airport", state: "NY", lat: 42.94, lon: -78.74 };
 const ROC: Airport = { id: "ROC", name: "Rochester Airport", state: "NY", lat: 43.12, lon: -77.67 };
@@ -13,11 +13,11 @@ const D = "2026-12-26";
 describe("counting", () => {
   it("within 3° is close, 4° isn't; 50% says rain, and a hundredth of an inch is rain", () => {
     const r = countRecord(all, [forecast(D, [40, 30, 50], [44, 27, 49])], [was(addDays(D, 1), 43, 34, 0.01)], addDays(D, 3));
-    expect(r.country[0]).toEqual({ n: 3, ours: { high: 3, low: 0, rain: 3 }, nws: { high: 3, low: 0, rain: 0 } });
+    expect(r.country[0]).toMatchObject({ n: 3, ours: { high: 3, low: 0, rain: 3 }, nws: { high: 3, low: 0, rain: 0 } });
     // Only tomorrow has been measured.
     expect(r.country.slice(1).every((l) => l.n === 0)).toBe(true);
     const dry = countRecord(all, [forecast(D, [40, 30, 50], [47, 30, 49])], [was(addDays(D, 1), 43, 30, 0)], addDays(D, 3));
-    expect(dry.country[0]).toEqual({ n: 3, ours: { high: 3, low: 3, rain: 0 }, nws: { high: 0, low: 3, rain: 3 } });
+    expect(dry.country[0]).toMatchObject({ n: 3, ours: { high: 3, low: 3, rain: 0 }, nws: { high: 0, low: 3, rain: 3 } });
   });
 
   it("counts a case only when both forecasts and the measurement are there", () => {
@@ -31,7 +31,7 @@ describe("counting", () => {
 
   it("seven days ahead is ours alone", () => {
     const r = countRecord(all, [forecast(D, [40, 30, 0], [40, 30, 0])], [was(addDays(D, 7), 40, 30, 0)], addDays(D, 9));
-    expect(r.country[6]).toEqual({ n: 3, ours: { high: 3, low: 3, rain: 3 }, nws: null });
+    expect(r.country[6]).toMatchObject({ n: 3, ours: { high: 3, low: 3, rain: 3 }, nws: null });
     expect(whoWasCloser(r.country, "high", 1).same).toEqual([]);
   });
 
@@ -76,7 +76,56 @@ describe("near a place", () => {
   });
 });
 
-it("one is called closer from two points on, by the same rule for both", () => {
-  const lead = (ours: number, nws: number, n = 100) => ({ n, ours: { high: ours, low: 0, rain: 0 }, nws: { high: nws, low: 0, rain: 0 } });
-  expect(whoWasCloser([lead(80, 78), lead(78, 80), lead(80, 79), lead(9, 1, 10)], "high", 14)).toEqual({ ours: [1], nws: [2], same: [3] });
+describe("who was closer", () => {
+  const lead = (ours: number, nws: number, luck = 0, n = 100) => ({ n, ours: { high: ours, low: 0, rain: 0 }, nws: { high: nws, low: 0, rain: 0 }, luck: { high: luck, low: 0, rain: 0 } });
+  it("needs two points, by the same rule for both, and more than chance", () => {
+    expect(whoWasCloser([lead(80, 78), lead(78, 80), lead(80, 79), lead(9, 1, 0, 10)], "high", 14)).toEqual({ ours: [1], nws: [2], same: [3] });
+    expect(whoWasCloser([lead(80, 70, 9.9), lead(80, 70, 10), lead(70, 80, 9.9), lead(70, 80, 12)], "high", 14)).toEqual({ ours: [1], nws: [3], same: [2, 4] });
+  });
+
+  it("at one airport five days to none may be chance, six to none isn't", () => {
+    expect(5 > luckOf(5)).toBe(false);
+    expect(6 > luckOf(6)).toBe(true);
+    // 15 against 7 of 22 days on which only one was right.
+    expect(8 > luckOf(22)).toBe(false);
+    expect(luckOf(0)).toBe(0);
+  });
+
+  it("in the country a day's airports are one draw", () => {
+    // Steadily ahead is clear; as much in one single day isn't.
+    expect(300 > luckByDays(Array.from({ length: 30 }, (_, i) => 10 + (i % 2)))).toBe(true);
+    expect(300 > luckByDays([300, ...Array.from({ length: 29 }, () => 0)])).toBe(false);
+  });
+
+  it("calls two equally good ones the same nearly always", () => {
+    let seed = 3;
+    const roll = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    let called = 0;
+    for (let k = 0; k < 400; k++) {
+      let [ours, nws, split] = [0, 0, 0];
+      for (let d = 0; d < 30; d++) {
+        const [a, b] = [roll() < 0.8, roll() < 0.8];
+        ours += Number(a);
+        nws += Number(b);
+        split += Number(a !== b);
+      }
+      if (!whoWasCloser([lead(ours, nws, luckOf(split), 30)], "high", 14).same.length) called++;
+    }
+    expect(called / 400).toBeLessThan(0.05);
+  });
+
+  it("is counted with the rest: the days only one was right, and the country by days", () => {
+    const saved = Array.from({ length: 20 }, (_, i) => forecast(addDays(D, i), [40, 30, 0], [i < 9 ? 50 : 40, 30, 0]));
+    const r = countRecord(all, saved, Array.from({ length: 20 }, (_, i) => was(addDays(D, i + 1), 40, 30, 0)), addDays(D, 22));
+    expect(r.airports[0]!.leads[0]).toMatchObject({ n: 20, ours: { high: 20 }, nws: { high: 11 }, luck: { high: luckOf(9), low: 0 } });
+    expect(r.country[0]!.luck.high).toBe(luckByDays(Array.from({ length: 20 }, (_, i) => (i < 9 ? 3 : 0))));
+    expect(whoWasCloser(r.country, "high", 14).ours).toContain(1);
+    expect(whoWasCloser(r.country, "low", 14).same).toContain(1);
+  });
+});
+
+it("how often it rained when we said about 30%, for tomorrow only", () => {
+  const saved = [24, 25, 34, 35].map((p, i) => forecast(addDays(D, i), [40, 30, p], [40, 30, 0]));
+  const r = countRecord([BUF], saved, [1, 2, 3, 4].map((i) => was(addDays(D, i), 40, 30, i === 2 ? 0.2 : 0)), addDays(D, 6));
+  expect(r.about30).toEqual({ n: 2, rained: 1 });
 });

@@ -11,8 +11,8 @@ export const RECORD: Record<string, string> = {
   "We were closer {list} days ahead.": "Estuvimos más cerca a {list} días.",
   "The Weather Service was closer {list} day ahead.": "El Servicio Meteorológico estuvo más cerca a {list} día.",
   "The Weather Service was closer {list} days ahead.": "El Servicio Meteorológico estuvo más cerca a {list} días.",
-  "About even {list} day ahead.": "Casi iguales a {list} día.",
-  "About even {list} days ahead.": "Casi iguales a {list} días.",
+  "About the same {list} day ahead.": "Más o menos igual a {list} día.",
+  "About the same {list} days ahead.": "Más o menos igual a {list} días.",
   "Highs within {d}°": "Máximas a {d}° o menos",
   "Lows within {d}°": "Mínimas a {d}° o menos",
   "Right about rain or no rain": "Acierto en si llueve o no",
@@ -40,8 +40,11 @@ export const RECORD: Record<string, string> = {
   "A chance of 50% or more counts as saying it will rain. Rain is 0.01 inch or more, melted snow too.": "Una probabilidad del 50% o más cuenta como decir que lloverá. Lluvia es 0.01 pulgadas o más, también la nieve derretida.",
   "Only days on which we, the Weather Service and the measurement are all there count, so both are judged by the same days. Nothing is filled in.":
     "Solo cuentan los días en que están nuestro pronóstico, el del Servicio Meteorológico y la medición, así que a ambos se les juzga por los mismos días. No se rellena nada.",
-  "One is called closer when its share is at least two points higher. Near you that can still be luck: there are few days.":
-    "Decimos que uno estuvo más cerca si su porcentaje es al menos dos puntos mayor. Cerca de ti aún puede ser suerte: son pocos días.",
+  "One is called closer only when its share is at least two points higher and the difference is larger than chance gives in 19 of 20 cases. Otherwise it says about the same.":
+    "Decimos que uno estuvo más cerca solo si su porcentaje es al menos dos puntos mayor y la diferencia es más grande que la que da el azar en 19 de 20 casos. Si no, dice más o menos igual.",
+  "About 30% is 25 to 34%.": "Cerca del 30% es del 25 al 34%.",
+  "When we said a chance of about 30% for tomorrow, it rained {k} of 100 times ({n} forecasts). Right would be 30.":
+    "Cuando dijimos una probabilidad de cerca del 30% para el día siguiente, llovió {k} de cada 100 veces ({n} pronósticos). Lo correcto sería 30.",
   "No forecast could be saved on these days: {days}.": "No se pudo guardar ningún pronóstico en estos días: {days}.",
   "Measured: the National Weather Service's daily climate reports, collected by the {iem}. Our forecast: {openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central. {files}":
     "Medido: los informes climáticos diarios del Servicio Nacional de Meteorología, reunidos por el {iem}. Nuestro pronóstico: {openMeteo}, {licence}, con la Combinación Nacional de la NOAA; combinado y ajustado por Storm Central. {files}",

@@ -13,6 +13,8 @@ export const NWS_LEADS = 6;
 export const CLOSE_F = 3;
 /** A chance (%) from here on says that it will rain. */
 export const SAYS_RAIN = 50;
+/** "About 30%", as on the website's Discoveries page. */
+const ABOUT_30 = [25, 34] as const;
 /** Inches measured that count as rain. A trace is less. */
 export const RAIN_IN = 0.01;
 /** The days that are counted: this many up to the last one measured. */
@@ -62,6 +64,8 @@ export interface Hits {
 export interface Lead {
   n: number;
   ours: Hits;
+  /** How many more (or fewer) hits than the other one chance could give, in 19 of 20 cases. A larger difference is a clear one. */
+  luck: Hits;
   /** Null where the Weather Service rarely has a forecast (seven days ahead). */
   nws: Hits | null;
 }
@@ -93,6 +97,8 @@ export interface RecordFile {
   /** Days since then on which no forecast was saved, in the same 30 days, with why. */
   gaps: { day: string; why: string }[];
   country: Lead[];
+  /** Our forecasts for tomorrow that said about 30% (25 to 34), and how many of those days had rain. */
+  about30: { n: number; rained: number };
   airports: AirportRecord[];
 }
 
@@ -106,7 +112,7 @@ export interface ForecastRecord extends Omit<RecordFile, "airports"> {
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 const none = (): Hits => ({ high: 0, low: 0, rain: 0 });
-export const noLeads = (): Lead[] => Array.from({ length: LEADS }, (_, i) => ({ n: 0, ours: none(), nws: i < NWS_LEADS ? none() : null }));
+export const noLeads = (): Lead[] => Array.from({ length: LEADS }, (_, i) => ({ n: 0, ours: none(), luck: none(), nws: i < NWS_LEADS ? none() : null }));
 
 function score(to: Hits, said: NonNullable<Said>, was: Measured) {
   if (Math.abs(said[0] - was[0]) <= CLOSE_F) to.high++;
@@ -114,7 +120,24 @@ function score(to: Hits, said: NonNullable<Said>, was: Measured) {
   if (said[2] >= SAYS_RAIN === was[2] >= RAIN_IN) to.rain++;
 }
 
-/** Adds leads up: the three nearest airports as one. */
+const MEASURES = ["high", "low", "rain"] as const;
+const tenth = (v: number) => Math.round(v * 10) / 10;
+
+/** At one airport: of the days on which only one of the two was right, a coin would give either half. One more is for whole days. */
+export const luckOf = (onlyOne: number) => (onlyOne ? tenth(1 + 1.96 * Math.sqrt(onlyOne)) : 0);
+
+/** In the whole country one day's airports have the same weather, so it's the days that are drawn, not the airports. `diffs`: our hits less theirs, by day. */
+export function luckByDays(diffs: readonly number[]): number {
+  const k = diffs.length;
+  if (k < 2) return 0;
+  const mean = diffs.reduce((a, b) => a + b, 0) / k;
+  return tenth(1.96 * Math.sqrt((k / (k - 1)) * diffs.reduce((a, d) => a + (d - mean) ** 2, 0)));
+}
+
+/**
+ * Adds leads up: the three nearest airports as one. Their luck is added in full, as if all three had it on the same
+ * days: neighbours have the same weather, and this never calls too little a clear difference.
+ */
 export function sumLeads(all: readonly (readonly Lead[])[]): Lead[] {
   const out = noLeads();
   for (const leads of all)
@@ -122,8 +145,9 @@ export function sumLeads(all: readonly (readonly Lead[])[]): Lead[] {
       const to = out[i];
       if (!to) return;
       to.n += l.n;
-      for (const m of ["high", "low", "rain"] as const) {
+      for (const m of MEASURES) {
         to.ours[m] += l.ours[m];
+        to.luck[m] += l.luck[m];
         if (to.nws && l.nws) to.nws[m] += l.nws[m];
       }
     });
@@ -143,28 +167,51 @@ export function countRecord(airports: readonly Airport[], saved: readonly SavedD
   const inWindow = measured.filter((m) => from && m.day >= from);
   const records = airports.map((a): AirportRecord => ({ ...a, leads: noLeads(), worst: null }));
   const counted = new Set<string>();
+  const onlyOne = new Map(records.map((r) => [r.id, noLeads().map(none)]));
+  const byDays = noLeads().map(() => ({ high: [] as number[], low: [] as number[], rain: [] as number[] }));
+  const about30 = { n: 0, rained: 0 };
   for (const was of inWindow)
     for (let ahead = 1; ahead <= LEADS; ahead++) {
       const s = byDay.get(addDays(was.day, -ahead));
       if (!s) continue;
+      const today = none();
+      let cases = 0;
       for (const r of records) {
         const [ours, nws, m] = [s.ours[r.id]?.[ahead - 1], s.nws[r.id]?.[ahead - 1], was.at[r.id]];
         const lead = r.leads[ahead - 1]!;
         if (!ours || !m || (lead.nws && !nws)) continue;
         lead.n++;
+        cases++;
         score(lead.ours, ours, m);
-        if (lead.nws && nws) score(lead.nws, nws, m);
+        if (lead.nws && nws) {
+          score(lead.nws, nws, m);
+          const [a, b, split] = [none(), none(), onlyOne.get(r.id)![ahead - 1]!];
+          score(a, ours, m);
+          score(b, nws, m);
+          for (const x of MEASURES) {
+            today[x] += a[x] - b[x];
+            split[x] += Math.abs(a[x] - b[x]);
+          }
+        }
         if (ahead > 1 || !nws) continue;
         counted.add(was.day);
+        if (ours[2] >= ABOUT_30[0] && ours[2] <= ABOUT_30[1]) {
+          about30.n++;
+          if (m[2] >= RAIN_IN) about30.rained++;
+        }
         for (const [what, i] of [["high", 0], ["low", 1]] as const)
           if (!r.worst || Math.abs(ours[i] - m[i]) > Math.abs(r.worst.ours - r.worst.measured)) r.worst = { day: was.day, what, ours: ours[i], nws: nws[i], measured: m[i] };
       }
+      if (cases) for (const x of MEASURES) byDays[ahead - 1]![x].push(today[x]);
     }
+  for (const r of records) r.leads.forEach((l, i) => MEASURES.forEach((x) => (l.luck[x] = luckOf(onlyOne.get(r.id)![i]![x]))));
+  const country = sumLeads(records.map((r) => r.leads));
+  country.forEach((l, i) => MEASURES.forEach((x) => (l.luck[x] = luckByDays(byDays[i]![x]))));
   const gaps: RecordFile["gaps"] = [];
   const first = since && from ? (since > from ? since : from) : since;
   // Today may still get its forecast.
   if (first) for (let d = first; d < today; d = addDays(d, 1)) if (!has(byDay.get(d))) gaps.push({ day: d, why: byDay.get(d)?.trouble?.[0] ?? "The job didn't run." });
-  return { updated: now, since, last: counted.size ? last : null, days: counted.size, gaps, country: sumLeads(records.map((r) => r.leads)), airports: records };
+  return { updated: now, since, last: counted.size ? last : null, days: counted.size, gaps, country, about30, airports: records };
 }
 
 /** The nearest three airports that have been counted at all, or that will be: none for a place far from all of them. */
@@ -178,16 +225,17 @@ export function recordNear(file: RecordFile, place: LatLon): ForecastRecord {
   return { ...rest, near, places: airports.length };
 }
 
-/** How much closer one has to be, in points of the share, to be called closer. */
+/** How much closer one has to be, in points of the share, to be called closer: more than chance would give (`luck`), and this at least. */
 const APART = 0.02;
 
-/** By days ahead: where we were closer, where the Weather Service was, and where there's nothing between them. Only leads with enough cases. */
+/** By days ahead: where we were clearly closer, where the Weather Service was, and where the difference may be chance. Only leads with enough cases. */
 export function whoWasCloser(leads: readonly Lead[], what: Measure, enough: number): { ours: number[]; nws: number[]; same: number[] } {
   const out = { ours: [] as number[], nws: [] as number[], same: [] as number[] };
   leads.forEach((l, i) => {
     if (l.n < enough || !l.nws) return;
-    const by = (l.ours[what] - l.nws[what]) / l.n;
-    (by >= APART ? out.ours : by <= -APART ? out.nws : out.same).push(i + 1);
+    const by = l.ours[what] - l.nws[what];
+    const clear = Math.abs(by) / l.n >= APART && Math.abs(by) > l.luck[what];
+    (!clear ? out.same : by > 0 ? out.ours : out.nws).push(i + 1);
   });
   return out;
 }

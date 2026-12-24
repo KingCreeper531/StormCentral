@@ -36,8 +36,16 @@ These rules were written before the first number was known. A change to them sta
   still read for up to ten days: it doesn't change afterwards.
 - The figures are for the last 30 measured days. Under 14 counted days the page says only since when it has been counting.
 - Near a place: the nearest three airports within 100 miles. The line under the forecast is about the nearest one.
-- One of the two is called closer when its share is at least two points higher. The page says it in the same words and
-  the same size for either.
+- **Closer or about the same:** one of the two is called closer only when its share is at least two points higher and the
+  difference is clear: larger than chance alone gives in 19 of 20 cases. Everything else is "about the same". The page
+  says it in the same words and the same size for either.
+  - At an airport chance is counted from the days on which only one of the two was right. With `d` such days, a
+    difference up to `1 + 1.96 √d` days may be chance. For the three nearest airports together these are added in full,
+    because neighbours have the same weather on the same days.
+  - For the whole country the days are what varies, not the airports: the limit is 1.96 standard errors of the daily
+    differences. Days in a row aren't quite independent, which this doesn't count.
+- **When it says about 30%:** a right or wrong at 50% doesn't tell whether a 30% was any good. So for the whole country
+  the page also says how often it rained when our chance for tomorrow was 25 to 34%, once there are 100 such forecasts.
 - Our worst miss is the high or low for tomorrow that was furthest off, whichever way.
 
 ## Files

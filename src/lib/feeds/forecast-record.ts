@@ -8,7 +8,7 @@ import { badParams, parseLatLon, upstreamJson } from "./upstream";
 export const RECORD_URL = "https://raw.githubusercontent.com/KingCreeper531/StormCentral/forecast-record-data/record.json";
 const HOUR = 3_600_000;
 
-const NOTHING: RecordFile = { updated: "", since: null, last: null, days: 0, gaps: [], country: [], airports: [] };
+const NOTHING: RecordFile = { updated: "", since: null, last: null, days: 0, gaps: [], country: [], about30: { n: 0, rained: 0 }, airports: [] };
 
 const file = () =>
   cached(
