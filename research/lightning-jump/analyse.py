@@ -15,6 +15,7 @@ ROT = ["rot", "trend", "mid", "beam", "size", "age"]
 LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if __import__("os").path.exists(f"{S.HERE}/frozen.json") else 0.012
 
 
+AIR = ["shear", "srh", "mlcape"]
 USED = {d["day"] for d in json.load(open(f"{S.HERE}/days.json"))["days"] if d["used_before"]}
 
 
@@ -140,9 +141,21 @@ def checks(real, boots):
             "dark": c(by((hour < 7) | (hour >= 19))), "east of 95 W": c(by(case.lon > -95)), "west of 95 W": c(by(case.lon <= -95)),
             "at least 10 minutes ahead": c(real, "jump_early"), "without storms that grew by half": c(real, "jump_clean"), "sudden drop": c(real, "dive"),
             "ground network's jump": c(real.assign(ground=real.lja >= 2), "ground"), "size of the change (per sigma)": c(real.assign(sigma=real.sig.clip(-5, 10).fillna(0)), "sigma"),
+            "only storms within 500 km": c(real[near(real)]), "and place accounted for": stats.clogit(real, ["jump"] + ROT + ["lat", "lon"], boots),
+            "beside rotation and surroundings, no lightning": stats.clogit(real, ["jump"] + ROT + AIR, boots),
+            "beside rotation, surroundings and flash density": stats.clogit(real, ["jump"] + ROT + AIR + ["eni_dens"], boots),
             "strong rotation only": c(real[real.rot30 >= S.VERY]), "GOES-16": c(real[real.day < "2025-04-07"]), "GOES-19": c(real[real.day >= "2025-04-07"]),
             "ProbSevere 2": c(real[~real.v3]), "ProbSevere 3": c(real[real.v3]), "without days used by other tests": c(real[~real.day.isin(USED)]),
             "flash rate (log2)": c(real.assign(lograte=np.log2(real.rate.fillna(0) + 1)), "lograte")}
+
+
+def near(s):
+    """Rows within 500 km of their set's tornado storm: the satellite sees them alike."""
+    x, y = S.lcc(s.lat.values, s.lon.values)
+    d = s.assign(x=x, y=y)
+    c = d[d.case == 1].set_index(["day", "set"])[["x", "y"]]
+    j = c.loc[list(zip(d.day, d.set))].values
+    return np.hypot(d.x.values - j[:, 0], d.y.values - j[:, 1]) <= 500
 
 
 def keep(s):

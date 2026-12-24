@@ -79,5 +79,10 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
 ## What may be said
 "Goes together with", never "causes". "No jump" must never sound like "no tornado". If jumps turn out to be rarer before tornadoes, it is written as: many tornadoes come without any jump, so go by the warnings.
 
+## Said in advance, after the first reading of these rules
+- **Beside ProbTor, nothing may mean "already in it".** ProbTor counts lightning, but by what could be read, no jump. ProbSevere's files carry a jump from the ground network as a value of its own. There is no ProbTor without lightning in the files. So the jump is also tested beside what ProbTor is made of, once without its lightning (rotation, wind shear, spin near the ground, energy) and once with it. Only if the jump adds something without the lightning and nothing with it may be said "it's already in there".
+- **Who the compared tornadoes are** is written down before the closed days are opened: strength, hour, place, squall line or not as far as size tells, against all other tornadoes. The result holds for those only, and the text says so.
+- **The satellite's view:** all storms of a set are seen at the same minute by the same satellite. Beside that: only storms within 500 km of the tornado storm; the place accounted for; day and dark apart.
+
 ## Changes
 - Before any result: storms from ProbSevere instead of the radars' storm lists; a storm's past goes on under a new number (without that only half of the tornado storms could be judged, with it three of four); "rotating" from 0.007 instead of 0.010, chosen from NOAA's wording and the number of usable storms.

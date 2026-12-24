@@ -71,7 +71,8 @@ def describe(g, T, shift=0):
             "jump": bool(w.start.any()), "jump_early": bool(w.start.values[w.step.values <= int(T // STEP) - shift - 5].any()),
             "jump_clean": bool((w.start.values & ~(w.area.values / w.area.values[np.maximum(np.arange(len(w)) - 3, 0)] > 1.5)).any()),
             "dive": bool((w.sig.values <= -2).any() and np.nanmax(w.n.values) > 20), "sig": m(np.where(np.isfinite(w.sig), w.sig, np.nan)), "lja": m(w.lja.values),
-            "grew": m(w.area.values[1:] / w.area.values[:-1]), "lat": float(e.lat.mean()), "lon": float(e.lon.mean()), "v3": bool(e.v3.iloc[-1])}
+            "grew": m(w.area.values[1:] / w.area.values[:-1]), "lat": float(e.lat.mean()), "lon": float(e.lon.mean()), "v3": bool(e.v3.iloc[-1]),
+            "shear": m(e["shear"].values), "srh": m(e.srh.values), "mlcape": m(e.mlcape.values)}
 
 
 def line(o):
