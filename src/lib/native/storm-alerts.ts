@@ -20,6 +20,18 @@ export interface NativeAlertsStatus {
   features?: string[];
   /** Warnings that our server wakes the phone for (PushRegistration.java). Only in trial builds. */
   push?: NativePush;
+  /** The alarm for tornado warnings (NightAlarm.java). Only in trial builds. */
+  night?: NativeNight;
+}
+
+/** What keeps the alarm from ringing, being heard or coming in time, going by the phone's settings (NightCheck.java). */
+export type NightProblem = "notifications" | "channel" | "channelLow" | "silence" | "noAlarms" | "noAlarmsLater" | "volume" | "volumeLow" | "restricted" | "battery" | "screen";
+
+export interface NativeNight {
+  on: boolean;
+  problems: NightProblem[];
+  /** The last test: when it was asked for, and when it rang. */
+  test?: { at: number; rang?: number };
 }
 
 export interface NativePush {
@@ -53,6 +65,12 @@ interface StormAlertsPlugin {
   pushSwitch(options: { on: boolean }): Promise<void>;
   pushTest(options: { later: boolean }): Promise<{ result: PushTestResult }>;
   pushTrial(options: { follow?: boolean; startOver?: boolean }): Promise<void>;
+  /** The next three only do something in builds whose status has `night`. */
+  nightSwitch(options: { on: boolean }): Promise<void>;
+  /** Rings in ten seconds. */
+  nightTest(): Promise<void>;
+  /** Opens the page of Android's settings for a problem. */
+  nightSettings(options: { problem: NightProblem }): Promise<void>;
 }
 
 const StormAlerts = registerPlugin<StormAlertsPlugin>("StormAlerts");

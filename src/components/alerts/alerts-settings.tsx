@@ -30,6 +30,7 @@ import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
 import { ClosedWarnings } from "./closed-warnings";
 import { FastWarnings } from "./fast-warnings";
+import { NightAlarm } from "./night-alarm";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -239,6 +240,19 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
       {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
+      {nativeChecks.status?.night && (
+        <NightAlarm
+          night={nativeChecks.status.night}
+          fast={nativeChecks.status.push?.state === "ready"}
+          settings={settings}
+          unwatched={unwatched}
+          here={here.name}
+          onNotify={() => setEnabled(true)}
+          onSettings={setSettings}
+          onSave={() => addPlace(useAppStore.getState().location)}
+          refresh={nativeChecks.read}
+        />
+      )}
       <ClosedWarnings />
     </Section>
   );

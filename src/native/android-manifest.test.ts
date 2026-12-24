@@ -10,14 +10,26 @@ describe("Android manifest", () => {
     expect(application).toMatch(/android:allowBackup="false"/);
   });
 
-  it("keeps the keys for warnings on one phone, also when a new one takes over the old one's data", () => {
+  it("keeps the keys for warnings and the alarm's switch on one phone, also when a new one takes over the old one's data", () => {
     const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../../android/app", file), "utf8");
     expect(manifest).toContain('android:dataExtractionRules="@xml/data_extraction_rules"');
     const rules = read("src/main/res/xml/data_extraction_rules.xml");
-    // The file's name as Android has it: the app's, and what PushState.java adds.
-    const [app, end] = [/applicationId "([\w.]+)"/.exec(read("build.gradle"))?.[1], /getSharedPreferences\(ctx\.getPackageName\(\) \+ "([\w.]+)"/.exec(read("src/main/java/io/github/kingcreeper531/stormcentral/PushState.java"))?.[1]];
+    // The files' names as Android has them: the app's, and what each class adds.
+    const app = /applicationId "([\w.]+)"/.exec(read("build.gradle"))?.[1];
+    const files = ["PushState", "NightAlarm"].map((c) => /getSharedPreferences\(ctx\.getPackageName\(\) \+ "([\w.]+)"/.exec(read(`src/main/java/io/github/kingcreeper531/stormcentral/${c}.java`))?.[1]);
+    expect(files).toEqual([".push", ".night"]);
     expect(read("build.gradle")).not.toContain("applicationIdSuffix");
-    for (const part of ["cloud-backup", "device-transfer"]) expect(new RegExp(`<${part}>([\\s\\S]*?)</${part}>`).exec(rules)?.[1]?.trim(), part).toBe(`<exclude domain="sharedpref" path="${app}${end}.xml" />`);
+    for (const part of ["cloud-backup", "device-transfer"]) {
+      const lines = new RegExp(`<${part}>([\\s\\S]*?)</${part}>`).exec(rules)?.[1]?.trim().split(/\n\s*/);
+      expect(lines, part).toEqual(files.map((end) => `<exclude domain="sharedpref" path="${app}${end}.xml" />`));
+    }
+  });
+
+  it("lets the alarm for tornado warnings show over the lock screen and vibrate, and only the app start it", () => {
+    for (const right of ["USE_FULL_SCREEN_INTENT", "VIBRATE"]) expect(manifest).toContain(`<uses-permission android:name="android.permission.${right}" />`);
+    for (const part of ["NightAlarmActivity", "NightAlarmReceiver"]) expect(new RegExp(`<\\w+\\b(?=[^>]*"\\.${part}")[^>]*>`).exec(manifest)?.[0], part).toContain('android:exported="false"');
+    // It asks for no more than that: no alarm-clock right, no service that plays.
+    expect(manifest).not.toMatch(/EXACT_ALARM|FOREGROUND_SERVICE|ACCESS_NOTIFICATION_POLICY|WAKE_LOCK/);
   });
 
   it("takes messages from Google Play services only", () => {

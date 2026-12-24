@@ -1,11 +1,11 @@
 package io.github.kingcreeper531.stormcentral;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.PowerManager;
 import android.provider.Settings;
 
 import com.getcapacitor.JSArray;
@@ -54,7 +54,7 @@ public class StormAlertsPlugin extends Plugin {
         Context ctx = getContext();
         JSObject r = new JSObject();
         r.put("allowed", Notifier.allowed(ctx));
-        r.put("batteryUnrestricted", batteryUnrestricted(ctx));
+        r.put("batteryUnrestricted", NightCheck.unrestricted(ctx));
         long last = AlertsWorker.lastRun(ctx);
         r.put("lastRun", last == 0 ? null : last);
         r.put("lastResult", AlertsWorker.prefs(ctx).getString(AlertsWorker.LAST_RESULT, null));
@@ -65,6 +65,7 @@ public class StormAlertsPlugin extends Plugin {
         if (BuildConfig.FAST_WARNINGS) {
             try {
                 r.put("push", PushRegistration.status(ctx));
+                r.put("night", NightAlarm.status(ctx));
             } catch (JSONException e) {
                 call.reject("Couldn't read how it stands");
                 return;
@@ -101,6 +102,35 @@ public class StormAlertsPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Whether tornado warnings ring until somebody is awake ({@link NightAlarm}). */
+    @PluginMethod
+    public void nightSwitch(PluginCall call) {
+        if (BuildConfig.FAST_WARNINGS) NightAlarm.turn(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)));
+        call.resolve();
+    }
+
+    /** Rings in ten seconds, as a test. */
+    @PluginMethod
+    public void nightTest(PluginCall call) {
+        if (BuildConfig.FAST_WARNINGS) NightAlarm.test(getContext());
+        call.resolve();
+    }
+
+    /** Opens the page of Android's settings for what keeps the alarm from ringing ({@link NightCheck#problems}). */
+    @PluginMethod
+    public void nightSettings(PluginCall call) {
+        for (Intent i : NightCheck.settings(getContext(), String.valueOf(call.getString("problem")))) {
+            try {
+                getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                call.resolve();
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // Not on this phone: the next one.
+            }
+        }
+        call.reject("No such page");
+    }
+
     @PluginMethod
     public void openNotificationSettings(PluginCall call) {
         // The per-app notification screen exists from Android 8; before that, the app's info screen.
@@ -125,11 +155,5 @@ public class StormAlertsPlugin extends Plugin {
             ctx.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         call.resolve();
-    }
-
-    private static boolean batteryUnrestricted(Context ctx) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
-        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
-        return pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
     }
 }

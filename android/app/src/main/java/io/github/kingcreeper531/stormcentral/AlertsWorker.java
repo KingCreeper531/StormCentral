@@ -22,6 +22,7 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -123,6 +124,10 @@ public final class AlertsWorker extends Worker {
         prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
         if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
         PushRegistration.tend(ctx);
+        if (NightAlarm.ringing(ctx)) {
+            NightAlarm.again(ctx);
+            AlertsScheduler.whileRinging(ctx, getTags().contains(AlertsScheduler.RINGING));
+        }
         // The on-time briefing run plans tomorrow's.
         if (getTags().contains(AlertsScheduler.BRIEFING_TAG)) AlertsScheduler.scheduleBriefing(ctx, false);
         // Again in half a minute, a minute and two when warnings couldn't be asked for. Then the next turn is soon enough,
@@ -378,6 +383,7 @@ public final class AlertsWorker extends Worker {
         for (int i = 0; i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
             if (props == null) continue;
+            props.put(NightRules.INSIDE, NightRules.inside(features.optJSONObject(i).optJSONObject("geometry"), p.lat, p.lon));
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
@@ -398,7 +404,10 @@ public final class AlertsWorker extends Worker {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             int sent = 0;
-            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
+            Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
+            // The alarm first: of two sounds within a second Android plays only one.
+            NightAlarm.tell(ctx, cfg, p.name, news, all, told, now);
+            for (WarningRules.News n : news) {
                 if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
@@ -422,7 +431,10 @@ public final class AlertsWorker extends Worker {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
-            for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
+            boolean ringing = NightAlarm.ringing(ctx);
+            List<WarningRules.News> since = showing.isEmpty() && !ringing ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
+            if (ringing) NightAlarm.checked(ctx, cfg, p.id, since, all, now, changed);
+            for (WarningRules.News n : since) {
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, p, level);
                     Notifier.Showing shown = showing.get(id);
