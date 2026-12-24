@@ -27,6 +27,7 @@ import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const POLLUTANTS = [
   { key: "pm25", label: "PM2.5", unit: "µg/m³" },
@@ -151,7 +152,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
  * Phones: current reading first, then the map, forecast and pollen.
  * Desktop: map and current reading side by side, charts and pollen below.
  */
-export function AirMode() {
+function AirMode() {
   const t = useT();
   const links = useOpenMeteoLinks();
   const air = useAirQuality(true);
@@ -403,3 +404,10 @@ export function AirMode() {
     </>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const AirModePage = () => (
+  <UnderWarnings>
+    <AirMode />
+  </UnderWarnings>
+);

@@ -952,6 +952,20 @@ html[data-opening] [data-place-name]::before {
 html[data-opening] [data-place-name="header"]::before {
   font-size: min(21px, max(calc((100cqi - 80px) / var(--opening-letters)), 6.4cqi));
 }
+/* What a page shows while it loads, where the place's warnings come in above it: it doesn't make way (shell/page-loading). */
+.still-boxes {
+  @apply absolute -z-[1] grid gap-4 md:grid-cols-3;
+  top: calc(var(--topbar-h) + 16px);
+  right: max(1rem, env(safe-area-inset-right));
+  left: max(1rem, var(--safe-l));
+}
+@media (min-width: 640px) {
+  .still-boxes {
+    top: calc(var(--topbar-h) + 24px);
+    right: max(1.5rem, env(safe-area-inset-right));
+    left: max(1.5rem, var(--safe-l));
+  }
+}
 /* Professional Mode's button isn't in the markup yet: its room is. */
 html[data-pro] nav > [data-tabs]:not(:has([data-mode="professional"])) {
   grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
