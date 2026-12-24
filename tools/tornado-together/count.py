@@ -11,7 +11,8 @@ import rows  # noqa: F401  (sets the path)
 import judge as J
 
 WHAT = ("marks", "right", "early", "found", "ef2")  # early: right, and before a warning or without one
-GOALS = (1, 2.5, 4, 7, 13)
+GOALS = (1, 2.7, 5, 8)  # 2.7 decides
+J.DRAWS = 10_000
 KEEP = 60
 
 
@@ -54,12 +55,12 @@ class Truth:
 
 
 class Counted:
-    """One list, counted on every day at 50 thresholds. n: what × threshold × day."""
+    """One list, counted on every day at 90 thresholds, closer together where marks are few. n: what × threshold × day."""
 
     def __init__(self, truth, days, q, processes=4):
         q = cut(q[q.day.isin(set(days))], len(days))
         self.days = days
-        self.grid = np.unique(np.quantile(q.score, np.r_[np.linspace(0, 0.9, 20), np.linspace(0.91, 0.9995, 35)])) if len(q) else np.array([1.0])
+        self.grid = np.unique(np.quantile(q.score, 1 - np.geomspace(1, 2e-4, 90))) if len(q) else np.array([1.0])
         by, none = dict(tuple(q.groupby("day"))), q[:0]
         with Pool(processes) as p:
             self.n = np.stack(p.map(one, [(d, by.get(d, none), self.grid, *truth.near(d)) for d in days], chunksize=2), 2)
@@ -102,7 +103,7 @@ def compare(res, weights, goals=GOALS, base=None, without=()):
                 ref = m
             else:
                 d = 100 * (m[1] - ref[1]) / g
-                r |= {"more_right": round(d[0], 1), "more_right_range": pct(d[1:])}
+                r |= {"more_right": round(d[0], 1), "more_right_range": pct(d[1:]), "more_right_99": [round(float(v), 1) for v in np.nanpercentile(d[1:], [0.5, 99.5])]}
             out.append(r)
     return pd.DataFrame(out)
 
@@ -111,6 +112,6 @@ def shown(t):
     f = lambda r: f"[{r[0]}, {r[1]}]" if isinstance(r, list) else ""
     lines = ["| list | marks a day | right of 100 | found | EF2+ | before or without a warning, of 100 right | right of 100 more than the first |", "|---|---|---|---|---|---|---|"]
     for r in t.to_dict("records"):
-        more = "" if r.get("more_right") is None or r.get("more_right") != r.get("more_right") else f"{r['more_right']:+} {f(r['more_right_range'])}"
+        more = "" if r.get("more_right") is None or r.get("more_right") != r.get("more_right") else f"{r['more_right']:+} {f(r['more_right_range'])}, 99%: {f(r['more_right_99'])}"
         lines.append(f"| {r['list']} | {r['marks']} | {r['right']} {f(r['right_range'])} | {r['found']} | {r['ef2']} | {r['early']} | {more} |")
     return "\n".join(lines)

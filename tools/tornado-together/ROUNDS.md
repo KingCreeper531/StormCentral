@@ -13,7 +13,7 @@ The rules of `../tornado-proof/RULES.md` hold. The 120 closed days, the off-limi
 
 **Learning.** Each path's chance for a day comes from a model that hasn't learned from it. The second step is scored in folds as well: blocks of 14 days, 3 days clear on both sides, the paths' own folds. One thing can't be undone: a chance on a learning day of the second step may come from a path's model that had learned from the day being judged. For a line with a handful of numbers that is hardly a way in; for bigger steps it is checked.
 
-**First question: how different are they?** At the same number of marks a day for both (1, 2.5 and 5): tornadoes found by both, by one alone, by neither; right marks on the same storm; wrong marks shared. Shared means within 10 km at the later one's beginning, the earlier one moved on, while both hold.
+**First question: how different are they?** At the same number of marks a day for both (1, 2.7 and 5): tornadoes found by both, by one alone, by neither; right marks on the same storm; wrong marks shared. Shared means within 10 km at the later one's beginning, the earlier one moved on, while both hold.
 
 **Joining.** Every row of either path is a candidate. Beside its own chance stands the other path's last word: known by then, at most 10 minutes old, moved on, within 10 km. One list of marks comes out, and the judge's 10 km rule keeps a storm from being marked twice.
 1. `either`: the higher of the two, each set right by itself first.
@@ -46,3 +46,27 @@ Twelve days are too few to teach even a line. More overlap has to come first: pa
 **Counted again here first:** path 2 alone on its 80 compare days gives 28.5 of 100 right at 1.8 marks a day and 19.0 found; its log says 28.2 and 19.4. The small difference is the way between two thresholds.
 
 **First count, how different they are:** on the 12 and the 59 open days, and on the 79 compare days (look 1 of 5; nothing is chosen by it). Path 1's folds and path 2's are the same.
+
+## First answer: the two paths differ a lot (19:15 UTC)
+At about 2.7 marks a day each, every tornado counted once:
+
+| Days | Tornadoes | Both | Only path 1 | Only path 2 | Neither | Wrong marks of path 1 that path 2 shares | and the other way round |
+|---|---|---|---|---|---|---|---|
+| 79 compare days (look 1) | 229 | 27 | 23 | 34 | 145 | 63 of 171 | 50 of 168 |
+| of them EF2 and stronger | 31 | 13 | 4 | 7 | 7 | | |
+| 12 open days | 113 | 13 | 5 | 11 | 84 | 11 of 45 | 11 of 45 |
+| 59 open days, path 1 without its network | 346 | 27 | 18 | 47 | 254 | 88 of 343 | 84 of 313 |
+
+- Of the 84 tornadoes that either finds on the compare days, only 27 are found by both. About a third of the wrong marks are shared.
+- Part of that is chance: two lists cut at a level always differ near it. For comparison, path 2's own trees against its trees with the network, on the 59 days: 41 found by both, 44 by one alone, and 6 of 10 wrong marks shared. The two paths differ clearly more than that.
+- **What the other path lacks.** On the 59 days, of the 346 tornadoes path 1 has no storm at all for 135, path 2 no place (at 0.01 or more) for 95, neither for 77. But of the 45 that path 2 alone has above its level, path 1 had a storm for 38, with a low chance. So the paths mostly differ in how high they rate the same storm, less in where they look.
+- **The plain union,** each at its own level, against path 2 alone at the same number of marks, compare days: 28.6 to 30.0 of 100 right at 1.8 marks a day, 20.3 to 16.4 at 5.0 (+4.0 [-0.5 to 6.2]), 13.8 to 12.3 at 8.8 (+1.5 [0.0 to 4.5]). On the 12 and the 59 open days no difference. Nothing is clear yet, and nothing is chosen by it.
+
+**Checked:** path 1's table gives 157 right marks at 2.7 a day on its 140 newer days (its log: 158) and 142 on the 198 compare days (its log: 141; a recount of a known number, not a new look). My first loader moved its places 40 seconds on and got 148. That was my mistake, not path 1's, and led to idea 1.
+
+## Idea 1: do the marks lie too far ahead? (written 19:20 UTC, before the count)
+Moving path 1's places 40 seconds forward cost 9 right marks, 40 seconds back gave 8 more (seen on the 140 newer days, by accident). A tornado sits at the back of a storm, while the storm list gives the middle of the rain.
+- **The change:** every mark's place is moved back by `s` seconds of its own motion, and its motion counts `f` times. Nothing else changes, and both are known at that minute.
+- **Chosen** on path 1's 663 older days (first step alone), at 2.7 marks a day: s from 0 to 480 in steps of 60, f 1, 0.9 or 0.8.
+- **Tested** once on the 140 newer days with the network (of which I have already seen s = -120 to 40 at f = 1, so they aren't quite fresh). For path 2 the same: chosen on its open days up to 2022, tested on those from 2023 on.
+- **Gain:** the bar above. This is one idea, for both paths.

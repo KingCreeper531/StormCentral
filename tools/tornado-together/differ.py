@@ -86,4 +86,4 @@ if __name__ == "__main__":
     want = open(listed).read().split()
     a, b = rows.load(a, want), rows.load(b, want)
     days = sorted(set(a.day) & set(b.day)) if os.environ.get("BOTH") else rows.allowed(want)
-    main(work, a, b, days, [float(g) for g in goals] or [1, 2.5, 5])
+    main(work, a, b, days, [float(g) for g in goals] or [1, 2.7, 5])
