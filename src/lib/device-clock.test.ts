@@ -115,22 +115,19 @@ describe("a warning in effect, whichever clock is wrong", () => {
 describe("who is believed", () => {
   const ending = { ends: new Date(NOW + 10 * 60_000).toISOString(), expires: "" };
 
-  it("isn't the Windows app's own server, which has the same wrong clock: only the weather service's list", () => {
-    for (const hostname of ["localhost", "127.0.0.1", "[::1]"]) {
-      vi.stubGlobal("location", { hostname });
-      // 15 minutes fast: the list can't tell that from a pause, and nothing is hidden.
-      set(15 * 60_000);
-      clock.hearServer(answer(device), clock.moment());
-      clock.hearList(new Date(NOW - 60_000).toISOString());
-      expect(hasEnded(ending, trueNow())).toBe(false);
-      set(2 * H - 15 * 60_000);
-      clock.hearServer(answer(device), clock.moment());
-      clock.hearList(new Date(NOW - 60_000).toISOString());
-      expect(hasEnded(ending, trueNow())).toBe(false);
-      expect(Math.abs(trueNow() - NOW)).toBeLessThan(120_000);
-      set(-2 * H);
-      clock.lookAtClock();
-    }
+  it.each(["localhost", "127.0.0.1", "[::1]"])("isn't the Windows app's own server, which has the same wrong clock: only the weather service's list (%s)", (hostname) => {
+    vi.stubGlobal("location", { hostname });
+    const list = new Date(NOW - 60_000).toISOString();
+    // 15 minutes fast: the list can't tell that from a pause, and nothing is hidden.
+    set(15 * 60_000);
+    clock.hearServer(answer(device), clock.moment());
+    clock.hearList(list);
+    expect(hasEnded(ending, trueNow())).toBe(false);
+    set(2 * H - 15 * 60_000);
+    clock.hearServer(answer(device), clock.moment());
+    clock.hearList(list);
+    expect(hasEnded(ending, trueNow())).toBe(false);
+    expect(Math.abs(trueNow() - NOW)).toBeLessThan(120_000);
   });
 
   it("isn't our server where its time is later than the weather service's list allows", () => {
@@ -187,6 +184,21 @@ describe("a page that looks after its clock", () => {
     stop();
   });
 
+  it("asks at once when the clock went forward, by sleep or by hand", async () => {
+    const at: number[] = [];
+    vi.stubGlobal("fetch", async () => (at.push(even), answer(Date.now())));
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    clock.hearServer(answer(Date.now()), clock.moment());
+    const { look, stop } = clock.watchClock(() => {});
+    await go(60, look);
+    expect(at).toEqual([]);
+    vi.setSystemTime(Date.now() + 8 * H);
+    look();
+    await go(60, look);
+    expect(at).toEqual([61_000]);
+    stop();
+  });
+
   it("asks at no fixed moment, less and less often without an answer, and no more once it has one", async () => {
     const at: number[] = [];
     let up = false;
@@ -239,20 +251,25 @@ describe("a clock that is set while the page is open", () => {
     expect(trueNow()).toBe(NOW + 8 * H);
   });
 
-  it("hides nothing after it was set forward, until somebody has told the time: there may be no connection", () => {
+  it("doesn't bring last night's warning back on a phone that wakes without a connection", () => {
+    const lastNight = { ends: new Date(NOW + 20 * 60_000).toISOString(), expires: "" };
+    clock.hearServer(answer(NOW), clock.moment());
+    set(8 * H);
+    clock.lookAtClock();
+    expect(hasEnded(lastNight, trueNow())).toBe(true);
+    pass(60_000);
+    clock.lookAtClock();
+    expect(hasEnded(lastNight, trueNow())).toBe(true);
+  });
+
+  it("is believed when it's set forward by hand without a connection, which looks the same, until the server says otherwise", () => {
     const warning = { ends: new Date(NOW + 20 * 60_000).toISOString(), expires: "" };
     clock.hearServer(answer(NOW), clock.moment());
-    pass(60_000);
     set(2 * H);
     clock.lookAtClock();
+    expect(hasEnded(warning, trueNow())).toBe(true); // the loss that's accepted (ARCHITECTURE.md)
+    clock.hearServer(answer(NOW), clock.moment());
     expect(hasEnded(warning, trueNow())).toBe(false);
-    pass(60_000);
-    clock.lookAtClock();
-    expect(hasEnded(warning, trueNow())).toBe(false);
-    clock.hearServer(answer(device - 2 * H), clock.moment());
-    expect(hasEnded(warning, trueNow())).toBe(false);
-    pass(19 * 60_000);
-    expect(hasEnded(warning, trueNow())).toBe(true);
   });
 
   it("doesn't keep the last warnings until the old time comes round again", async () => {

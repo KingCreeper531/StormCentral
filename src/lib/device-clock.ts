@@ -20,6 +20,8 @@ const JUMP_MS = 30_000;
 let heard = false;
 /** The clock was set, or may have been: the server is to be asked. */
 let unsure = false;
+/** ...and not only within the next few seconds. */
+let askNow = false;
 /** When the weather service's list last changed, by its clock, and when that was heard. */
 let list: { changed: number; even: number } | null = null;
 const listeners = new Set<() => void>();
@@ -43,7 +45,8 @@ let last = { own: Date.now(), even: evenly() };
 /**
  * Looks whether the clock was set since the last look. Set back, it's sure: nothing else makes less time pass. Forward
  * may also be a night in which the device slept: only when that is just what it was wrong by, somebody has put it right.
- * Otherwise nobody has told the time any more, and until somebody does no warning is hidden for being over.
+ * Otherwise it's taken for sleep, and the server is asked at once: a phone that wakes without a signal, as everybody's
+ * does every day, must not lead with last night's warning. So a clock set forward by hand is believed until then.
  */
 export function lookAtClock(): void {
   const now = { own: Date.now(), even: evenly() };
@@ -60,7 +63,7 @@ export function lookAtClock(): void {
   else if (off && Math.abs(off - jump) < OFF_MS) set(0, true);
   else {
     heard = false;
-    set(off, false);
+    askNow = true;
   }
 }
 
@@ -149,8 +152,9 @@ export function watchClock(reload: () => void): { look: () => void; stop: () => 
   return {
     look: () => {
       lookAtClock();
-      if (asking || onThisDevice() || (heard && !unsure) || evenly() - askedAt < wait) return;
-      asking = setTimeout(() => void ask(), Math.random() * ASK_WITHIN_MS);
+      if (asking || onThisDevice() || (heard && !unsure) || (!askNow && evenly() - askedAt < wait)) return;
+      asking = setTimeout(() => void ask(), askNow ? 0 : Math.random() * ASK_WITHIN_MS);
+      askNow = false;
     },
     stop: () => {
       off();
