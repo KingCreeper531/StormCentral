@@ -1,3 +1,5 @@
+import { LSR_HOURS } from "@/lib/early";
+import { parseHours } from "@/lib/feeds/storm-parse";
 import { stormReportsFeed } from "@/lib/feeds/storm-reports";
 import { feedRoute } from "@/lib/server/feed-route";
 import { ReportVersions } from "@/lib/server/report-versions";
@@ -15,7 +17,8 @@ const OTHERS = ["lat", "lon", "end"];
  */
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  if (process.env.VERCEL || OTHERS.some((p) => params.has(p))) return whole(req);
+  // Only Radar's own list has versions: other hours would push its out.
+  if (process.env.VERCEL || OTHERS.some((p) => params.has(p)) || parseHours(params.get("hours")) !== LSR_HOURS) return whole(req);
   try {
     const list = await stormReportsFeed.load(params);
     return await packedJsonResponse(req, versions.since(list, params.get("have")), (stormReportsFeed.maxAge as (p: URLSearchParams, d: unknown) => number)(params, list));
