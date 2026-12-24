@@ -25,6 +25,7 @@ import {
   type ReadingJob,
   type ReadingResponse,
 } from "./nowcast-view";
+import { fromMap } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
@@ -206,8 +207,14 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
 /** The wider area of the job before. */
 let lastWide: Grid | null = null;
 
+/** A radar layer's address, whatever the scan. */
+const layerOf = (src: NowcastSource) => src.template.replace(/([?&]time=)[^&]*/, "$1");
+/** The view the newest estimate is for, with the zoom of its tiles and the layers it has them of: the map has loaded those, and so has the estimate. */
+let onMap: { view: NowcastJob["view"]; z: number; layers: string[] } | null = null;
+
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
+  onMap = job.tilesAt === null ? null : { view: job.view, z: job.tilesAt, layers: job.layers.map((l) => layerOf(l.newer)) };
   const wide = (lastWide = wideGrid(job.view, g, lastWide));
   const failed = { id: job.id, ok: false, gap: "failed" } as const;
   const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, wide, signal)));
@@ -263,9 +270,37 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
 const small = new Map<string, Scan>();
 const KEEP = 8;
 
+/** A scan from the tiles the map has loaded anyway, and a picture of what they leave out; null where that can't be done. */
+async function fromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
+  const plan = onMap?.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && fromMap(g, src, onMap);
+  if (!plan) return null;
+  const { cover, strips } = plan;
+  const [tiles, beside] = await Promise.all([Promise.all(cover.tiles.map((t) => bitmap(wmsTileUrl(src.template, t), signal))), Promise.all(strips.map((s) => bitmap(wmsUrl(src.template, s), signal)))]);
+  const all = [...tiles, ...beside];
+  try {
+    // A hole would read as no rain.
+    if (!all.every(Boolean)) return null;
+    const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
+    const canvas = new OffscreenCanvas(g.width, g.height);
+    const [mctx, ctx] = [mosaic.getContext("2d"), canvas.getContext("2d", { willReadFrequently: true })];
+    if (!mctx || !ctx) return null;
+    mctx.imageSmoothingEnabled = ctx.imageSmoothingEnabled = false;
+    cover.tiles.forEach((t, i) => mctx.drawImage(tiles[i]!, t.px, t.py, src.tileSize, src.tileSize));
+    ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+    strips.forEach((s, i) => {
+      ctx.clearRect(s.x, s.y, s.width, s.height);
+      ctx.drawImage(beside[i]!, s.x, s.y, s.width, s.height);
+    });
+    const picture = ctx.getImageData(0, 0, g.width, g.height);
+    return { picture, echoes: echoIntensity(picture.data, g.width, g.height), whole: false };
+  } finally {
+    for (const bmp of all) bmp?.close();
+  }
+}
+
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await draw(src, g, null, signal));
+  const scan = small.get(key) ?? (await fromTheMap(src, g, signal)) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);

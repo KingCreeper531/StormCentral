@@ -1,0 +1,40 @@
+/** A reading's picture (reading.ts) put together from what the map has loaded anyway. For the worker (nowcast.worker.ts). */
+import { latToY, lonToX, tilesFor, WORLD_M, type Grid, type NowcastSource } from "./nowcast-view";
+
+ * The tiles' pixels against the grid's, at most. Read from tiles twice as fine, 4 of 38 rainy places said something else
+ * than from a picture of their own; that one moved by half a pixel did so for 6. Tiles as coarse as the grid did it more often.
+ */
+const FINER = 0.6;
+/** More of the grid than this missing on the map: one picture of it all is as good. */
+const MISSING = 0.5;
+
+/**
+ * How to put a grid together from the tiles a map has loaded for its view, and pictures of the strips beside them:
+ * at most two, on the grid's own pixels. Null where that isn't worth it, or the map's tiles are too coarse.
+ */
+export function fromMap(g: Grid, src: Pick<NowcastSource, "minzoom" | "maxzoom" | "tileSize">, { view: [w, s, e, n], z: at }: { view: readonly [number, number, number, number]; z: number }): { cover: ReturnType<typeof tilesFor>; strips: (Grid & { x: number; y: number })[] } | null {
+  const z = Math.max(src.minzoom, Math.min(src.maxzoom, at));
+  const tile = WORLD_M / 2 ** z;
+  const mx = (g.east - g.west) / g.width;
+  const my = (g.north - g.south) / g.height;
+  if (tile / src.tileSize > mx * FINER) return null;
+  // The map's tiles, on the grid's pixels: whole ones only, so what's cut by their edge comes with the strip.
+  const down = (m: number) => Math.floor((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
+  const up = (m: number) => Math.ceil((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
+  const clamp = (v: number, most: number) => Math.min(most, Math.max(0, v));
+  const left = clamp(Math.ceil((down(lonToX(w)) - g.west) / mx - 1e-6), g.width);
+  const right = clamp(Math.floor((up(lonToX(e)) - g.west) / mx + 1e-6), g.width);
+  const top = clamp(Math.ceil((g.north - up(latToY(n))) / my - 1e-6), g.height);
+  const bottom = clamp(Math.floor((g.north - down(latToY(s))) / my + 1e-6), g.height);
+  if (right <= left || bottom <= top || (right - left) * (bottom - top) < g.width * g.height * (1 - MISSING)) return null;
+  const strip = (x: number, y: number, width: number, height: number) => ({ x, y, width, height, west: g.west + x * mx, east: g.west + (x + width) * mx, north: g.north - y * my, south: g.north - (y + height) * my });
+  const strips = [strip(0, 0, g.width, top), strip(0, bottom, g.width, g.height - bottom), strip(0, top, left, bottom - top), strip(right, top, g.width - right, bottom - top)].filter((p) => p.width > 0 && p.height > 0);
+  if (strips.length > 2) return null;
+  const inner = strip(left, top, right - left, bottom - top);
+  const cover = tilesFor(g, z, src.tileSize);
+  const world = src.tileSize * 2 ** z;
+  const px = (m: number) => ((m + WORLD_M / 2) / WORLD_M) * world;
+  const [x0, x1, y0, y1] = [px(inner.west) - px(g.west), px(inner.east) - px(g.west), px(g.north) - px(inner.north), px(g.north) - px(inner.south)];
+  const tiles = cover.tiles.filter((t) => t.px < x1 - 1e-3 && t.px + src.tileSize > x0 + 1e-3 && t.py < y1 - 1e-3 && t.py + src.tileSize > y0 + 1e-3);
+  return { cover: { ...cover, tiles }, strips };
+}
