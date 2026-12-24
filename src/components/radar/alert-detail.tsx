@@ -143,7 +143,7 @@ export function AlertDetail({
           <p className="label">{t("In the path")}</p>
           <ul className="mt-1.5 space-y-1">
             {path.slice(0, 8).map((town) => (
-              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex items-baseline justify-between gap-3 text-[13px]">
+              <li key={`${town.name}|${town.lat}|${town.lon}`} className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
                 <span className="min-w-0 truncate font-medium text-ink">{town.name}</span>
                 <span className="shrink-0 text-ink-2 tabular">
                   {clockIn(timeZone, town.at, t.locale)} · {t("in {min} min", { min: Math.max(1, Math.round(town.minutes)) })}
@@ -171,19 +171,19 @@ export function AlertDetail({
 
       <div className="mt-3 border-t border-line pt-3">
         {a.source === "spotter" && (
-          <p className="mb-2 rounded-[4px] bg-caution/15 px-2 py-1.5 text-[12px] font-semibold text-ink">
+          <p className="mb-2 rounded-[4px] bg-caution/15 px-2 py-1.5 text-[0.75rem] font-semibold text-ink">
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
         {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
-        {loading && <p className="mt-2 text-[13px] text-ink-3">{t("Loading the full text…")}</p>}
-        {failed && <p className="mt-2 text-[13px] text-caution">{t("Couldn't load the full text right now.")}</p>}
+        {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
+        {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
         <div id={textId}>
           <p
             className={cn(
               "break-words whitespace-pre-line text-ink-2",
-              a.source === "spotter" ? "font-mono text-[12px] leading-snug" : "text-[13px] leading-relaxed",
+              a.source === "spotter" ? "font-mono text-[0.75rem] leading-snug" : "text-[0.8125rem] leading-relaxed",
               a.headline && a.source !== "spotter" && "mt-2",
               !expanded && "line-clamp-6",
             )}
@@ -193,7 +193,7 @@ export function AlertDetail({
           {a.instruction && expanded && (
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
-              <p className="mt-1 text-[13px] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
+              <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
             </div>
           )}
         </div>
@@ -203,13 +203,13 @@ export function AlertDetail({
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded}
             aria-controls={textId}
-            className="mt-2 inline-flex items-center text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
+            className="mt-2 inline-flex items-center text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
           >
             {expanded ? t("Show less") : a.instruction ? t("Full text and safety instructions") : t("Full text")}
           </button>
         )}
         {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
+          <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_70%,var(--color-ink))] hover:underline pointer-coarse:min-h-11">
             {t("Open the product on {site}", { site: new URL(link).hostname.replace(/^www\./, "") })} ↗
           </a>
         )}
@@ -244,7 +244,7 @@ function SpotterReports({ r, now }: { r: AlertReports; now: number }) {
           {r.reports.slice(0, 6).map((x) => {
             const v = value(x);
             return (
-              <li key={x.id} className="flex items-baseline justify-between gap-3 text-[13px]">
+              <li key={x.id} className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
                 <span className="min-w-0">
                   <span className="font-medium text-ink">{t(reportTitle(x.typeText))}</span>
                   {v && <span className="text-ink-2"> · {v}</span>}

@@ -47,7 +47,7 @@ export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
       aria-checked={active === id}
       onClick={() => setActive(id)}
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-[13px] transition-colors",
+        "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-[0.8125rem] transition-colors",
         active === id ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
       )}
     >
@@ -372,7 +372,7 @@ function FeaturedPanel() {
               onClick={() => (on ? setActive(null) : wearTheme(th))}
               title={th.description ? t(th.description) : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[13px] transition-colors",
+                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[0.8125rem] transition-colors",
                 on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
               )}
             >

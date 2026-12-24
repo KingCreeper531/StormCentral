@@ -45,7 +45,7 @@ export function WaveLegend({
         <label htmlFor={id} className="truncate font-medium text-ink">
           {t("Wave forecast")}
         </label>
-        <span className="shrink-0 text-[11px] text-ink-3 tabular">
+        <span className="shrink-0 text-[0.6875rem] text-ink-3 tabular">
           {error && !hours ? t("Unavailable") : pending && !hours ? t("Loading") : when ? `${when} · ${h === 0 ? t("Now") : t("+{n} h", { n: h })}` : t("No forecast")}
         </span>
       </div>
@@ -64,7 +64,7 @@ export function WaveLegend({
       )}
       {/* Data legend: the gradient is the colour scale itself. */}
       <div className="mt-1 h-1.5 rounded-[2px]" style={{ background: WAVE_GRADIENT }} aria-hidden />
-      <div className="relative mt-1 h-4 text-[11px] text-ink-3 tabular" aria-hidden>
+      <div className="relative mt-1 h-4 text-[0.6875rem] text-ink-3 tabular" aria-hidden>
         {WAVE_LEGEND_M.map((m, i) => (
           <span
             key={m}
@@ -76,7 +76,7 @@ export function WaveLegend({
           </span>
         ))}
       </div>
-      <p className="mt-0.5 text-[11px] text-ink-3">{t("Significant wave height, Open-Meteo marine forecast")}</p>
+      <p className="mt-0.5 text-[0.6875rem] text-ink-3">{t("Significant wave height, Open-Meteo marine forecast")}</p>
     </div>
   );
 }

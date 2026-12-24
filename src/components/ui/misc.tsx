@@ -71,7 +71,7 @@ export function Toggle({
   const row = (
     <label
       className={cn(
-        "flex min-h-10 items-center justify-between gap-3 text-[13px] text-ink-2 pointer-coarse:min-h-11 [.page-section_&]:text-sm [.page-section_&]:text-ink",
+        "flex min-h-10 items-center justify-between gap-3 text-[0.8125rem] text-ink-2 pointer-coarse:min-h-11 [.page-section_&]:text-sm [.page-section_&]:text-ink",
         blocked ? "cursor-default" : "cursor-pointer",
       )}
     >
@@ -135,7 +135,7 @@ export function Row({ label, value, sub, className }: { label: React.ReactNode; 
       <span className="min-w-0 text-sm text-ink-2">{label}</span>
       <span className="text-right">
         <span className="text-sm font-semibold text-ink tabular">{value}</span>
-        {sub && <span className="block text-[13px] text-ink-2 tabular">{sub}</span>}
+        {sub && <span className="block text-[0.8125rem] text-ink-2 tabular">{sub}</span>}
       </span>
     </div>
   );

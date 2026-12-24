@@ -53,7 +53,7 @@ const LEVEL_SWATCH: Record<PollenLevel, string> = {
 };
 
 /** A note in the map's corner. */
-const MAP_NOTE = "pointer-events-none absolute top-2 left-2 rounded-[var(--radius-control)] border border-line bg-surface-1/95 px-2.5 py-1.5 text-[13px] leading-[17px] text-ink-2";
+const MAP_NOTE = "pointer-events-none absolute top-2 left-2 rounded-[var(--radius-control)] border border-line bg-surface-1/95 px-2.5 py-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2";
 
 /** AQI category bounds drawn as ticks on the 0–300 meter. */
 const AQI_TICKS = [50, 100, 150, 200];
