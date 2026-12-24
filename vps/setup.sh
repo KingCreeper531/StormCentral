@@ -11,7 +11,7 @@
 # It installs the packages those parts need, opens the firewall for SSH and web traffic only, puts the code and
 # builds in /opt/stormcentral and the answers and settings in /etc/stormcentral (readable by root and the service
 # only), and runs each part as a systemd service or a Docker container. Settings changed by hand in app.env are kept.
-# Ubuntu's own security updates install themselves from then on.
+# Ubuntu's own security updates install themselves from then on; Node and Caddy are updated by each run of this.
 #
 # Install, or run it again to update (the answers are kept; Enter keeps each one):
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/setup.sh | sudo bash
@@ -290,7 +290,8 @@ say "Installing packages"
 export DEBIAN_FRONTEND=noninteractive
 # Ubuntu's own updates may be at it: that's waited for.
 apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@"; }
-apt-get update -qq
+# (One source that's gone or has a new key isn't to stop everything: what was read from it before still counts.)
+apt-get update -qq || warn "Not every source of packages could be read. Going on with what is known from before."
 apt-get install -y -qq ca-certificates curl git jq ufw gnupg >/dev/null
 # Only what this server's parts need (Docker isn't installed over one that's already there).
 if [ -n "$DOMAIN" ] && ! command -v docker >/dev/null; then apt-get install -y -qq docker.io docker-compose-v2 >/dev/null; fi
@@ -298,6 +299,70 @@ if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'proce
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
 fi
+
+# Node and Caddy have sources of their own, which Ubuntu's daily updates leave alone. Each run of this brings them up to
+# date, never to another main number. Whatever goes wrong with one, it stays as it is and everything else goes on; what
+# came of it is told at the end. A new Node counts from the next start of the app, a new Caddy after a moment's restart.
+OWN_FINE="" OWN_WARN=()
+update_own() { # update_own NAME PACKAGE PROGRAM "Its source's host"
+  local program have best="" list was_up="" pid why="" built age=""
+  program=$(readlink -f "$(command -v "$3")")
+  have=$(dpkg-query -W -f '${Version}' "$2" 2>/dev/null)
+  if ! dpkg-query -S "$program" 2>/dev/null | grep -q "^$2[:,]"; then
+    OWN_WARN+=("$1 wasn't installed from $4, so this doesn't update it.")
+    return
+  fi
+  list=$(grep -lsF "$4" "${ETC:-/etc}"/apt/sources.list.d/*.list "${ETC:-/etc}"/apt/sources.list.d/*.sources | head -n 1)
+  # Its source alone, and any failure counts: a plain update says all is well with the old list.
+  if [ -n "$list" ] && apt-get update -qq -o Dir::Etc::sourcelist="$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 \
+    -o APT::Update::Error-Mode=any -o Acquire::Retries=2 >/dev/null 2>&1; then
+    best=$(apt-cache madison "$2" | awk -F ' *[|] *' -v host="$4" -v main="${have%%.*}." 'index($3, host) && / Packages$/ && index($2, main) == 1 { print $2 }' | sort -V | tail -n 1)
+  fi
+  if [ -z "$best" ]; then
+    why="$4 couldn't be asked for a newer one"
+  elif dpkg --compare-versions "$best" gt "$have"; then
+    if systemctl is-active -q "$2"; then was_up=yes; fi
+    # Not under a build that is running (app-deploy.sh has the same lock). Caddy's package brings a Caddyfile: ours stays.
+    # And needrestart isn't to restart the app for it: that's done below, with the app's new version.
+    if ! (
+      if ! flock -n 8; then
+        echo "The app is being updated; $1 waits for that (a few minutes, 20 at most)."
+        flock -w "${WAIT_SECONDS:-1200}" 8 || exit 1
+      fi
+      NEEDRESTART_SUSPEND=1 apt-get install -y -qq --only-upgrade -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$2=$best" </dev/null >/dev/null
+    ) 8>"${RUN:-/run}/stormcentral-app-deploy.lock"; then
+      why="${best%%-*} couldn't be installed"
+    fi
+    if [ -n "$was_up" ]; then
+      # Its package restarts it. If it didn't, the old program is still the one that runs.
+      pid=$(systemctl show -p MainPID --value "$2")
+      case $(readlink "${PROC:-/proc}/$pid/exe") in *"(deleted)") systemctl restart "$2" ;; esac
+      # Nobody gets to the app without it.
+      if ! systemctl is-active -q "$2"; then
+        why="${best%%-*} doesn't start on this server"
+        apt-get install -y -qq --allow-downgrades -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$2=$have" </dev/null >/dev/null
+        systemctl is-active -q "$2" || systemctl restart "$2"
+      fi
+    fi
+    have=$(dpkg-query -W -f '${Version}' "$2" 2>/dev/null)
+  fi
+  # The program's date is the day it was built. (Some builds have none: 1970 or 1980.)
+  built=$(stat -c %Y "$program" 2>/dev/null) || built=0
+  if [ "$built" -gt 1500000000 ] && [ $(($(date +%s) - built)) -gt $((183 * 86400)) ]; then age=$(LC_ALL=C date -u -d "@$built" '+%B %Y'); fi
+  if [ -n "$why" ]; then
+    OWN_WARN+=("$1 stays at ${have%%-*}${age:+, from $age}: $why. The next run of this tries again.")
+  elif [ -n "$age" ]; then
+    OWN_WARN+=("$1 ${have%%-*} is from $age, and there is nothing newer with the same main number: the app needs to move to the next one.")
+  else
+    OWN_FINE+="${OWN_FINE:+, }$1 ${have%%-*}"
+  fi
+}
+own_updates() {
+  local w
+  [ -z "$OWN_FINE" ] || echo "$OWN_FINE: up to date."
+  for w in "${OWN_WARN[@]}"; do warn "$w"; done
+}
+if [ -n "$APP_DOMAIN" ]; then update_own Node nodejs node deb.nodesource.com || true; fi
 
 # Ubuntu's security updates install themselves once a day, and nothing else does: no other updates, nothing from the
 # sources of Node and Caddy, and no restart of the server. Written again each time, so an answer Ubuntu's own dialog left
@@ -415,8 +480,11 @@ if [ -n "$APP_DOMAIN" ]; then
   if ! command -v caddy >/dev/null || ! caddy version | grep -qE '^v2\.([7-9]|[1-9][0-9])'; then
     curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
     curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt >/etc/apt/sources.list.d/caddy-stable.list
-    apt-get update -qq && apt-get install -y -qq caddy >/dev/null
+    apt-get update -qq || true
+    apt-get install -y -qq caddy >/dev/null
   fi
+  # Before its settings: it's the new one that has to take them.
+  update_own Caddy caddy caddy dl.cloudsmith.io || true
   chown root:"$SVC_USER" "$APP_ENV"
   chmod 640 "$APP_ENV"
   # Behind Cloudflare: the visitor's IP comes from CF-Connecting-IP, trusted only from Cloudflare's own ranges, and
@@ -996,6 +1064,7 @@ if [ -n "$UPDATES" ]; then
   systemctl start apt-daily.timer apt-daily-upgrade.timer || true
   echo "Ubuntu's security updates install themselves once a day."
 fi
+own_updates
 restart_needed
 echo "Update everything later: run the same command again."
 }

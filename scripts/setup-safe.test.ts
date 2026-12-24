@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -167,6 +167,84 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     writeFileSync(path.join(run, "reboot-required"), "");
     expect(says()).toMatch(/^!! This server needs a restart/);
   });
+
+  // With the real apt where there is one, and a source in a folder; only the installing itself is played.
+  it.skipIf(spawnSync("apt-get", ["--version"]).status !== 0)("brings Node and Caddy up to date within their main number, and whatever goes wrong with one stops nothing", () => {
+    const part = between('OWN_FINE="" OWN_WARN=()', 'if [ -n "$APP_DOMAIN" ]; then update_own Node');
+    const [state, bin, proc] = ["state", "bin", "proc/77"].map((d) => path.join(dir, d)) as [string, string, string];
+    const lists = path.join(dir, "apt/sources.list.d");
+    for (const d of [lists, bin, proc, path.join(state, "lists/partial"), path.join(state, "cache/archives/partial")]) mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(state, "status"), "");
+    writeFileSync(path.join(dir, "apt.conf"), `Dir::State "${state}";\nDir::State::status "${state}/status";\nDir::Cache "${state}/cache";\nDir::Etc "${dir}/apt";\nAPT::Sandbox::User "root";\nAPT::Architecture "amd64";\n`);
+    const HOSTS = { nodejs: "deb.nodesource.com", caddy: "dl.cloudsmith.io" };
+    const offers = (pkg: keyof typeof HOSTS, versions: string[] | null) => {
+      const repo = path.join(dir, HOSTS[pkg]);
+      rmSync(repo, { recursive: true, force: true });
+      writeFileSync(path.join(lists, `${pkg}.list`), `deb [trusted=yes] file:${repo} ./\n`);
+      if (!versions) return;
+      mkdirSync(repo);
+      writeFileSync(path.join(repo, "Packages"), versions.map((v) => `Package: ${pkg}\nVersion: ${v}\nArchitecture: amd64\nMaintainer: x\nFilename: ./${v}.deb\nSize: 1\nSHA256: ${"0".repeat(64)}\nDescription: x\n`).join("\n"));
+    };
+    const has = (name: string) => readFileSync(path.join(dir, name), "utf8").trim();
+    /** The server has these; `install` and `runs` are what installing and Caddy do. */
+    const run = ({ node = "22.12.0-1nodesource1", caddy = "2.8.4", built = "now", install = ":", runs = "true", exe = "/usr/bin/caddy", owned = true } = {}) => {
+      writeFileSync(path.join(dir, "nodejs"), node);
+      writeFileSync(path.join(dir, "caddy"), caddy);
+      writeFileSync(path.join(dir, "did"), "");
+      for (const f of ["node", "caddy"]) spawnSync("bash", ["-c", `rm -f "$1/$2"; printf '#!/bin/sh\\n' >"$1/$2"; chmod +x "$1/$2"; touch -d "$3" "$1/$2"; rm -f "$1/../proc/77/exe"; ln -s "$4" "$1/../proc/77/exe"`, "x", bin, f, built, exe]);
+      const done = bash(
+        `warn() { echo "!! $*"; }
+apt-get() {
+  if [ "$1" = update ]; then command apt-get "$@"; return; fi
+  echo "$* suspend=\${NEEDRESTART_SUSPEND:-}" >>"$DIR/did"
+  local what=\${*: -1}
+  ${install}
+  echo "\${what#*=}" >"$DIR/\${what%%=*}"
+}
+dpkg-query() { case $1 in -W) cat "$DIR/$4" ;; -S) ${owned ? 'case $2 in */node) echo "nodejs: $2" ;; *) echo "caddy: $2" ;; esac' : "return 1"} ;; esac; }
+systemctl() { case "$1 \${*: -1}" in "is-active caddy") ${runs} ;; "is-active "*) return 3 ;; "show caddy") echo 77 ;; *) echo "systemctl $*" >>"$DIR/did" ;; esac; }
+${part}
+update_own Node nodejs node deb.nodesource.com || true
+update_own Caddy caddy caddy dl.cloudsmith.io || true
+own_updates`,
+        { DIR: dir, ETC: dir, RUN: dir, PROC: path.join(dir, "proc"), WAIT_SECONDS: "1", APT_CONFIG: path.join(dir, "apt.conf"), PATH: `${bin}:${process.env.PATH}` },
+      );
+      expect([done.status, done.stderr]).toEqual([0, ""]);
+      return done.stdout;
+    };
+    offers("nodejs", ["22.12.0-1nodesource1", "22.9.0-1nodesource1", "22.23.1-1nodesource1", "24.1.0-1nodesource1"]);
+    offers("caddy", ["2.8.4", "2.10.2", "2.9.1", "3.0.0"]);
+    expect(run()).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(has("did").split("\n")).toEqual([expect.stringMatching(/^install .*--only-upgrade .*--force-confold nodejs=22\.23\.1-1nodesource1 suspend=1$/), expect.stringMatching(/--force-confold caddy=2\.10\.2 suspend=1$/)]);
+    // Nothing newer: nothing is touched.
+    expect(run({ node: "22.23.1-1nodesource1", caddy: "2.10.2" })).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(has("did")).toBe("");
+    // The package didn't restart it.
+    run({ exe: "/usr/bin/caddy (deleted)" });
+    expect(has("did")).toMatch(/\nsystemctl restart caddy$/);
+    // A new Caddy that doesn't start goes again.
+    expect(run({ runs: `[ "$(cat "$DIR/caddy")" != 2.10.2 ]` })).toBe("Node 22.23.1: up to date.\n!! Caddy stays at 2.8.4: 2.10.2 doesn't start on this server. The next run of this tries again.\n");
+    expect(has("did")).toMatch(/--allow-downgrades .* caddy=2\.8\.4 suspend=$/);
+    expect(run({ install: "case $what in nodejs*) return 100 ;; esac" })).toBe("Caddy 2.10.2: up to date.\n!! Node stays at 22.12.0: 22.23.1 couldn't be installed. The next run of this tries again.\n");
+    expect(run({ built: "2025-02-03" })).toMatch(/^!! Node 22\.23\.1 is from February 2025, and there is nothing newer .*\n!! Caddy 2\.10\.2 is from February 2025/);
+    expect(run({ built: "1980-01-01" })).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(run({ owned: false })).toMatch(/^!! Node wasn't installed from deb\.nodesource\.com, .*\n!! Caddy wasn't/);
+    // While a new version of the app is being built, Node stays.
+    const build = spawn("flock", [path.join(dir, "stormcentral-app-deploy.lock"), "sleep", "60"], { detached: true, stdio: "ignore" });
+    try {
+      while (spawnSync("flock", ["-n", path.join(dir, "stormcentral-app-deploy.lock"), "true"]).status === 0);
+      expect(run({ caddy: "2.10.2" })).toMatch(/^The app is being updated; Node waits .*\nCaddy 2\.10\.2: up to date\.\n!! Node stays at 22\.12\.0/);
+    } finally {
+      process.kill(-build.pid!);
+    }
+    // A source that's down, although apt still has its list from before; one that was switched off.
+    offers("nodejs", null);
+    writeFileSync(path.join(lists, "caddy.list"), "# deb https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main\n");
+    expect(run({ built: "2025-02-03" })).toBe(
+      "!! Node stays at 22.12.0, from February 2025: deb.nodesource.com couldn't be asked for a newer one. The next run of this tries again.\n!! Caddy stays at 2.8.4, from February 2025: dl.cloudsmith.io couldn't be asked for a newer one. The next run of this tries again.\n",
+    );
+    expect(has("did")).toBe("");
+  }, 60_000);
 
   it("asks the app as a visitor gets to it, and says Done only when it is", () => {
     const part = between('if [ -n "$APP_DOMAIN" ]; then\n  # As a visitor', 'if [ -n "$DOMAIN" ]; then\n  cat <<EOF\nPro data server:');
