@@ -28,10 +28,10 @@ r = pd.DataFrame(rows, columns="what number crossings days shapes places after p
 print(r.round(2).to_string())
 print('\nrange before and after taking out other storms (lower end / (1 - share)):')
 for kind, ks in KINDS.items():
-    e, lo, hi, _ = compare(real[real.kind.isin(ks)], fake[fake.kind.isin(ks)]); print(f"{kind:6s} {e:.1f} ({lo:.1f} to {hi:.1f}), other storms {100*B[kind]:.0f}%, lower end for the 'no' sentences {lo/(1-B[kind]):.1f}")
+    e, lo, hi, _ = compare(real[real.kind.isin(ks)], fake[fake.kind.isin(ks)]); print(f"{kind:6s} {e:.1f} ({lo:.1f} to {hi:.1f}), other storms {100*B[kind]:.0f}%, lower end for the 'no' sentences {lo/(1-B[kind]):.2f}")
 print("\nlater place not behind the shape as seen from the radar (point B, the sign counts):")
 for kind, ks in KINDS.items():
-    x, y = real[real.kind.isin(ks) & ~real.behind], fake[fake.kind.isin(ks) & ~fake.behind]; e, lo, hi, _ = compare(x, y); print(f"{kind:6s} n {len(x)} {e:.1f} ({lo:.1f} to {hi:.1f})")
+    x, y = real[real.kind.isin(ks) & ~real.behind], fake[fake.kind.isin(ks) & ~fake.behind]; x = x[x.fid.isin(y.fid)]; e, lo, hi, _ = compare(x, y); print(f"{kind:6s} n {len(x)} {e:.1f} ({lo:.1f} to {hi:.1f})")
 print('\nmain numbers with the range corrected for four ideas (98.75%):')
 for kind, ks in KINDS.items():
     e, lo, hi, _ = compare(real[real.kind.isin(ks)], fake[fake.kind.isin(ks)], n=4000, level=98.75); print(f'{kind:6s} {e:.1f} ({lo:.1f} to {hi:.1f})')

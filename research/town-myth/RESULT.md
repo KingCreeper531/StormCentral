@@ -9,7 +9,7 @@ Rotation left behind the real place, compared with fake ones. Minus means less r
 | Hill | 1,235 | 610 | -4.2% | -20 to +17 | (-25 to +23) | -5.3% |
 | 18 towns with a belief | 866 passes | | -8.1% | -28 to +13 | (-33 to +18) | -12.5% |
 
-No difference shows in any of the four. With the final rules (PLAN.md, points A to G), these days alone would say: water "no protection to speak of"; cities just at the limit of -25% and so undecided or "no strong protection" by a hair; hills and towns undecided.
+No difference shows in any of the four. With the final rules (PLAN.md, points A to G), these days alone would say: water "no protection to speak of"; cities (-25.05 against a limit of -25), hills and towns undecided.
 A crossing is one track seen by one radar at one shape, not one storm; a storm that crosses several river pieces, or that two radars see, counts more than once. Drawing whole weeks takes care of that in the ranges.
 
 ## Beside them (nothing is decided from these)
@@ -20,7 +20,7 @@ A crossing is one track seen by one radar at one shape, not one storm; a storm t
 - Single towns run from -52% (Tulsa) to +57% (Louisville). With 5 to 175 passes each, that's what chance and the airport radars' different views can do. **No single town's number may be published as its own result.**
 
 ## Does the rotation last?
-On the open days, 75% of storms (69 to 80) were still turning clearly 30 minutes later on NOAA's merged map, 18% at chance places; 74% (68 to 80) had become weaker. The sentence that stood here before ("4 of 5 are no longer seen half an hour later") was wrong about storms: mostly the radars' list loses them.
+On the open days, 75% of storms (69 to 80) were still turning clearly 30 minutes later on NOAA's merged map, 41% (34 to 47) at places 35 km to the side; 74% (68 to 80) had become weaker, which is partly built in. The sentence that stood here before ("4 of 5 are no longer seen half an hour later") was wrong about storms: mostly the radars' list loses them.
 
 ## Can the method find anything at all?
 - A made-up loss: yes (PLAN.md).

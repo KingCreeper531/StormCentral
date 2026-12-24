@@ -13,14 +13,14 @@
 11   hill, 50 knots or more    rot        231   159      79      42  12.62 -12.59 -46.48  37.65                -15.70
 
 range before and after taking out other storms (lower end / (1 - share)):
-city   -3.5 (-17.9 to 10.6), other storms 29%, lower end for the 'no' sentences -25.0
-water  -1.0 (-6.8 to 5.3), other storms 21%, lower end for the 'no' sentences -8.7
-hill   -4.2 (-20.3 to 16.7), other storms 23%, lower end for the 'no' sentences -26.5
+city   -3.5 (-17.9 to 10.6), other storms 29%, lower end for the 'no' sentences -25.05
+water  -1.0 (-6.8 to 5.3), other storms 21%, lower end for the 'no' sentences -8.70
+hill   -4.2 (-20.3 to 16.7), other storms 23%, lower end for the 'no' sentences -26.52
 
 later place not behind the shape as seen from the radar (point B, the sign counts):
-city   n 2863 -3.9 (-18.2 to 13.4)
-water  n 11380 -0.9 (-7.0 to 5.1)
-hill   n 3156 -8.7 (-27.0 to 13.7)
+city   n 2599 -3.9 (-18.2 to 13.4)
+water  n 11377 -0.9 (-7.0 to 5.1)
+hill   n 860 -8.7 (-27.0 to 13.7)
 
 main numbers with the range corrected for four ideas (98.75%):
 city   -3.5 (-21.3 to 15.4)

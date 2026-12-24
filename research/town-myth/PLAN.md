@@ -96,7 +96,7 @@ Towers and buildings can hide the beam, and the terrain data doesn't know them. 
 That's one number without a range, and it's the number that has to stay below 0. For the towns it's now worked out too (open days: -12.5%).
 
 ## G. Real storms only
-Not every rotation in the list has a storm beside it. With a cell of 45 dBZ or more within 15 km and 5 minutes in any radar's cell list: city 74% (fakes 75%), water 86% (86%), but **hill only 51% (81%)**. The rest is partly wind over mountains and noise, and it waters a real effect down.
+Not every rotation in the list has a storm beside it. With a cell of 45 dBZ or more within 15 km and 5 minutes in any radar's cell list: city 73% (fakes 75%), water 86% (86%), hill 75% (81%). (An earlier count said 51% for hills; it wrongly included hills that have no fake and aren't compared.) The rest is partly wind over mountains and noise, and it waters a real effect down. The main number stays the one with all rotations.
 **A "no" sentence must also hold for the crossings with a storm beside them, with the same step from A.** Open days: city -4.3% (-17.5 to +10), water -0.8% (-6 to +5), hill -3.1% (-21 to +22).
 
 ## The sentences, for each idea
@@ -122,3 +122,16 @@ An earlier sentence here, "4 of 5 rotations are no longer seen half an hour late
 
 ## What's opened
 Everything at once with `open_closed_days.sh`: the four ideas, points A to G, and the lasting question.
+
+---
+# Three last changes after the second reading, before opening (the reader's answer: OPEN once these are pushed)
+1. The counts in G and the number of crossings in B now only hold shapes that are compared. The percentages of the results didn't change.
+2. **"Weakens there" also needs the closed days' number for crossings with a storm beside them to be below 0**: rotations without a storm are partly noise and vanish by themselves. The lower ends for storms only, after step A, on the open days: city -24.6, water -8.0, hill -27.0.
+3. **The lasting question is now compared with 35 km to either side of the expected place** (average of yes and no; a side outside 30-100 km from the radar is left out), because the next storm in the same line is what can fool us. The rule stays: the share all above 50%, the difference all above 25 points, now against that place. Open days: 74.8% (69 to 80) against 40.7% (34 to 47), difference 34 points (27 to 41): passes, not by much. At the old chance place it was 17.6%.
+
+In words:
+- The lasting question measures strong turning within 15 km of where the storm should be, not "the same rotation". Sentence: "turning was still seen there half an hour later".
+- "Usually weaker" is partly built in; that's said beside the number wherever it stands, or the number is left out.
+- The proof on a real loss passed by 1.3 points. It shows that the method sees a loss of about 30%, not that it would see 10%. For water the -10% rests on the made-up losses, and the text says so.
+- Limits are compared with unrounded numbers (city on the open days: -25.05, so not inside -25), and stay where they are.
+- If the opening stops halfway, only the fault is fixed, it goes on from there, and it's written down.
