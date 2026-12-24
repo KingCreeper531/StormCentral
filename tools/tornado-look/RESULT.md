@@ -76,6 +76,12 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 - **What could be tried:** also counting objects up to 10 km away. That idea comes from looking at these days, so it needs new ones. It needs no network and no radar files.
 - **For the first question** the same 5 km may have made ProbTor look a little worse than it is. That can only have helped the network, which failed anyway.
 
+## A third look: ProbTor within 10 km, and no storm near means "stays strong"
+**No, and it ended on the choice days** (`RULES-TVS-PROBTOR-2.md`). With a storm needed within 10 km to weaken a mark, only 12 of 100 wrong marks could be weakened without losing right ones. The rule asked for at least a third, so nothing was frozen and the fresh days weren't opened.
+
+- **Where the gain went:** 556 of the 1,542 TVS marks of the choice days had a ProbSevere file, but no outlined storm within 10 km (warnings aside). Not one of the 556 was right. The rule kept them all strong.
+- **What that suggests:** a file that shows no storm near a TVS is a sign in itself, unlike a file that is late or missing. If it counted like 0%, 49 of 100 wrong marks would be weakened and none of the 32 right ones, on these same days. That is an idea from the choice days, not a result. The fresh days are drawn and still closed for it.
+
 ## How it was done
 - **Choice days:** 72 of the official test days of 2021 and 2022. Everything was chosen there and frozen (`frozen.json`, `frozen-tvs.json`, each with its hash) before any proof score was read.
 - **Step A, the same network:** the rebuilt network gives the same scores as the original, at most 0.0000002 apart. 4,665,409 parameters.
