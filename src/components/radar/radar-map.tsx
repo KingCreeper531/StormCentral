@@ -64,6 +64,7 @@ import { WarningsLayer } from "../map/layers/warnings-layer";
 import { warningFeatures } from "../map/layers/warnings-style";
 import { WavesLayer } from "../map/layers/waves-layer";
 import { WebcamsLayer } from "../map/layers/webcams-layer";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
 import { MeasureTool } from "../map/measure-tool";
@@ -71,6 +72,8 @@ import { useLoop } from "./loop-context";
 import { useJoinedStatus } from "./own-map";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
+import { useT } from "@/lib/i18n/use-t";
+import { noRadarSees } from "@/lib/radar/unseen";
 import type { RadarData } from "./use-radar-data";
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
@@ -128,6 +131,9 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
 /** The scan's tiles as they are, for one radar's velocity and such, or when the smoothing is off. */
 const isCrisp = ({ product, radar }: RadarData) => (FAMILIES[product.family].crisp && product.isSite) || !radar.smooth;
 
+/** The map says that the radar is loading once it has been missing this long. */
+const RADAR_WORDS_MS = 500;
+
 /** Maps that have had their picture: one that shows something never gets another. */
 const pictured = new WeakSet<MlMap>();
 interface OpeningProps {
@@ -143,14 +149,16 @@ function Opening(props: OpeningProps) {
   return ended !== props.map && <Picture {...props} onEnd={end} />;
 }
 function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps & { onEnd: (map: MlMap) => void }) {
+  const t = useT();
   const { loop } = useLoop();
   const { hold, veil } = loop;
   const { radar, alerts, loc } = data;
   const picture = useRef<OpeningPicture | null>(null);
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
     hold(true);
     veil(true);
-    const p = new OpeningPicture(map, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onGone: () => hold(false), onEnd: () => onEnd(map) });
+    const p = new OpeningPicture(map, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onWait: setMissing, onGone: () => hold(false), onEnd: () => onEnd(map) });
     picture.current = p;
     return () => {
       picture.current = null;
@@ -177,7 +185,13 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   useEffect(() => picture.current?.setWarnings(warnings), [map, warnings]);
   const colors = useMarkColors();
   useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [map, rotations, marks, loc, colors]);
-  return null;
+  // On the map itself: a phone's sheet covers the time bar, and a gap under a warning would read as dry weather.
+  if (!missing || loop.unavailable || radar.opacity === 0 || noRadarSees(loc, data.layers.intlRadar)) return null;
+  return (
+    <p {...MAP_OVERLAY} className="label pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,10px)] z-[33] animate-[air-in_0.3s_both] rounded-md bg-surface-2 px-2.5 py-1.5" style={{ animationDelay: `${RADAR_WORDS_MS}ms` }}>
+      {t("Loading radar")}
+    </p>
+  );
 }
 
 const AirMarks = dynamic(() => import("../broadcast/air-marks").then((m) => m.AirMarks), { ssr: false });
@@ -203,6 +217,8 @@ export interface RadarMapProps {
   selection: Selection | null;
   onSelect: (kind: SelectionKind, id: string) => void;
   onReady: (map: MlMap) => void;
+  /** A map was made: MapView's `onMap`. */
+  onMap?: (map: MlMap) => void;
   padding: Partial<Insets>;
   measuring: boolean;
   onStopMeasuring: () => void;
@@ -218,7 +234,7 @@ export interface RadarMapProps {
 export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
 
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
@@ -262,6 +278,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       opening={standsIn ? picture : undefined}
       onViewChange={d.setBbox}
       onReady={onReady}
+      onMap={onMap}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />

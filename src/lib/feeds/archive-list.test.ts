@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AlertsResponse } from "../api/types";
 import { newest } from "../warnings-age";
 import { newsFor, remember, type Told } from "../alerting/told";
@@ -26,6 +26,9 @@ let hour = 0;
 let service: object[] | null | "hangs";
 let archive: object | null;
 let asked: string[];
+/** The national list's answers one by one, and how long each takes. */
+let next: (() => object[] | null) | undefined;
+let slow = 0;
 let alertsFeed: typeof import("./alerts").alertsFeed;
 beforeEach(async () => {
   // Each with nothing kept from the test before. The clock here runs faster than a file is read: all are read first.
@@ -35,13 +38,20 @@ beforeEach(async () => {
   start = Date.UTC(2026, 11, 24, 2 * hour++);
   vi.useFakeTimers({ now: start });
   asked = [];
-  setUpstreamTransport(async (url) => {
+  next = undefined;
+  setUpstreamTransport(async (url, { timeoutMs }) => {
     asked.push(url);
     if (url.includes("mesonet")) {
       if (!archive) throw new HttpError("no", 503, url);
       return archive;
     }
-    if (service === "hangs") return new Promise(() => {});
+    if (next && url.includes("event=")) {
+      const features = next();
+      if (slow) await new Promise((r) => setTimeout(r, slow));
+      if (!features) throw new HttpError("no", 503, url);
+      return { features, updated: iso(0) };
+    }
+    if (service === "hangs") return new Promise((_, no) => setTimeout(() => no(new DOMException("", "TimeoutError")), timeoutMs));
     if (!service || !url.includes("event=")) throw new HttpError("no", 503, url);
     return { features: service, updated: iso(0) };
   });
@@ -87,8 +97,9 @@ it("knows a warning by the weather service's number: a new end is told, one that
   list(2.6, iem(1, 2, 70, { is_emergency: true }));
   // Missing from one list, that could be half of one.
   expect(ids(await at(2.6))).toContain("nws-3--20");
-  list(3.7, iem(1, 2, 70, { is_emergency: true }));
-  const got = await at(3.7);
+  expect(await at(2.9)).toMatchObject({ from: "iem", alerts: expect.arrayContaining([expect.objectContaining({ id: "nws-3--20" })]) as unknown });
+  list(4, iem(1, 2, 70, { is_emergency: true }));
+  const got = await at(4);
   // 3 is over; 4 had only just come and may be missing from the archive; it has no statements at all.
   expect(ids(got)).toEqual(["iem-OUN.TO.W.1.2", "nws-4-0", "nws-5--5"]);
   const first = got.alerts.find((a) => a.id.startsWith("iem"))!;
@@ -105,7 +116,8 @@ it("doesn't bring back what the weather service had dropped when the archive's l
   service = null;
   // 2 was cancelled; 3 was sent after the weather service's last list.
   list(2.5, iem(1, -20, 40), iem(2, -30, 40), iem(3, 2.5, 40));
-  expect(ids(await at(5.6))).toEqual(["iem-OUN.TO.W.3.2.5", "nws-1--20"]);
+  await at(5.6);
+  expect(ids(await at(5.9))).toEqual(["iem-OUN.TO.W.3.2.5", "nws-1--20"]);
   list(6.8, iem(1, -20, 40), iem(3, 2.5, 40));
   expect(ids(await at(6.9))).toEqual(["iem-OUN.TO.W.3.2.5", "nws-1--20"]);
 });
@@ -124,8 +136,47 @@ it("comes within seconds when the weather service hangs, also for a place", asyn
     expect((await p).from).toBe("iem");
     return done;
   };
-  expect(await took("scope=national")).toBeLessThanOrEqual(1_200);
+  // It may only be slow, until it has failed.
+  expect(await took("scope=national")).toBeLessThanOrEqual(5_200);
   expect(await took("lat=35&lon=-97")).toBeLessThanOrEqual(8_000);
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(await took("scope=national")).toBeLessThanOrEqual(3_200);
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(await took("scope=national")).toBeLessThanOrEqual(1_200);
+});
+
+describe("on a server that only asks when somebody looks", () => {
+  const looks = async () => {
+    const p = alertsFeed.load(new URLSearchParams("scope=national")) as Promise<AlertsResponse>;
+    p.catch(() => {});
+    await vi.advanceTimersByTimeAsync(12_000);
+    return p;
+  };
+  it.each(["just started", "idle for an hour"])("isn't used for one failure, nor because the weather service is slow (%s)", async (which) => {
+    const idle = which !== "just started";
+    if (idle) {
+      service = [nws(1, -5, 90)];
+      await at(0);
+      vi.setSystemTime(start + 60 * MIN);
+    }
+    list(idle ? 60 : 0, iem(1, -5, 90));
+    // Its answer and the second try right after it fail, the next is there; then it takes 4 seconds.
+    const answers = [null, null, [nws(1, -5, 90)]];
+    slow = 0;
+    next = () => (answers.length ? answers.shift()! : [nws(1, -5, 90)]);
+    expect(await looks()).not.toHaveProperty("from");
+    vi.setSystemTime(Date.now() + 10 * MIN);
+    slow = 4_000;
+    const got = await looks();
+    expect(got).not.toHaveProperty("from");
+    expect(got.alerts[0]!.description).toBe("Take cover.");
+  });
+
+  it("is used once it has failed again", async () => {
+    service = null;
+    list(0, iem(1, -5, 90));
+    expect((await looks()).from).toBe("iem");
+  });
 });
 
 it("is asked about once a minute when it fails, however many come", async () => {

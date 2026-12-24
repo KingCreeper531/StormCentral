@@ -115,6 +115,8 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
+  /** The map is made and nothing of it has been drawn: the time to say where it opens. */
+  onMap?: (map: MlMap) => void;
   /** False: no zoom buttons and no credits on the map. The page has its own (Radar, broadcast mode), and must show the credits. */
   controls?: boolean;
   /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
@@ -129,7 +131,7 @@ interface Props {
   opening?: (map: MlMap, dressed: DressedStyle | null) => React.ReactNode;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle, town = null, streets, padding, opening }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, onMap, controls = true, restyle, town = null, streets, padding, opening }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -157,10 +159,12 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
+  const mapCb = useRef(onMap);
   const zoomRef = useRef(zoom);
   useEffect(() => {
     viewCb.current = onViewChange;
     readyCb.current = onReady;
+    mapCb.current = onMap;
     zoomRef.current = zoom;
     look.current = { restyle, town, streets, clear: !!opening };
   });
@@ -261,6 +265,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       flushSync(() => setEarly({ map, dressed }));
       map.setStyle(dressed.style, { diff: false, validate: false });
     };
+    mapCb.current?.(map);
     setEarly({ map, dressed: null });
 
     // The basemap's server is down, blocked or out of reach: radar and warnings go on a plain map instead of none at

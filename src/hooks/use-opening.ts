@@ -9,7 +9,7 @@ import { warnedByCanada } from "@/lib/canada";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, noArrivalLine, openingState, trackingRows, type Opening, type Place, type Speaking } from "@/lib/opening";
+import { FRESH_MS, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
@@ -175,7 +175,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
-  const trackNote = aboutStorm && !tracks.length && (status === "ready" || status === "failed") ? noArrivalLine(t, { tracksAt, failing, now }) : null;
+  const trackNote =
+    aboutStorm && !tracks.length && (status === "ready" || status === "failed")
+      ? ((opening.warning && warningArrivalLine(opening.warning.alert, place, say)) ?? noArrivalLine(t, { tracksAt, failing, now }))
+      : null;
 
   const refetchLocal = local.refetch;
   const retry = useCallback(() => {

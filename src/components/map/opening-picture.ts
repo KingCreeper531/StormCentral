@@ -99,11 +99,11 @@ export class OpeningPicture {
 
   /**
    * `onScan` once the scan is on screen here, or won't be: until then the map keeps its own back, or its tiles would come
-   * one by one all the same. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
+   * one by one all the same. `onWait` when some of it is missing on the map, and when it no longer is. `onGone` once the scan is the map's: the loop may run. `onEnd` once everything is.
    */
   constructor(
     private readonly map: MlMap,
-    private readonly o: { reduced: boolean; onScan: () => void; onGone: () => void; onEnd: () => void },
+    private readonly o: { reduced: boolean; onScan: () => void; onWait: (missing: boolean) => void; onGone: () => void; onEnd: () => void },
   ) {
     for (const part of ["land", "scan", "warnings"] as const) {
       const c = (this.canvas[part] = document.createElement("canvas"));
@@ -119,6 +119,7 @@ export class OpeningPicture {
     const id = setInterval(() => this.look(false), 250);
     this.stop.signal.addEventListener("abort", () => clearInterval(id));
     this.turned();
+    this.wait();
   }
 
   private landFrom = 0;
@@ -194,6 +195,7 @@ export class OpeningPicture {
     this.map.off("resize", this.resized);
     this.map.off("render", this.painted);
     for (const c of Object.values(this.canvas)) c.remove();
+    this.wait();
     this.fill();
     // Taken away before the map had its style: it gets its ground with it.
     if (this.background) this.map.once("style.load", () => this.fill());
@@ -324,15 +326,21 @@ export class OpeningPicture {
     const tiles = (scanTiles(this.frame, v) ?? []).map((t) => ({ t, got: data.get(t.url), over: failed.has(t.url) }));
     if (!this.shown.has("scan")) {
       // Not made of tiles, none here, or none to be had: that's between the map and its server.
-      if (tiles.every((x) => x.over)) return this.leave("scan");
+      if (tiles.every((x) => x.over)) {
+        this.none = true;
+        this.wait();
+        return this.leave("scan");
+      }
       const wait = this.areas ? 0 : this.started + WARNINGS_FIRST_MS - performance.now();
       if (wait > 0) return this.later(wait, this.drawScan);
-      // Over land, or it would hang in nothing.
-      if (!this.shown.has("land") && this.so.land == null) return;
-      const in_ = tiles.map((x) => ({ got: x.got || x.over }));
-      if (!this.ready(in_, this.tiles.scan.asked, this.drawScan)) return;
-      // Under a warning a missing tile reads as dry weather.
-      if (tiles.some((x) => !x.got && !x.over && this.needed(x.t, v))) return;
+      // In one piece, and over land. On a slow line that takes many seconds: then what's there shows as it comes, and
+      // the map says that some is missing (`onWait`), or a gap under a warning would read as dry weather.
+      const some = tiles.some((x) => x.got);
+      const late = some && performance.now() - this.tiles.scan.asked >= TOGETHER_MS;
+      if (!late && ((!this.shown.has("land") && this.so.land == null) || !tiles.every((x) => x.got || x.over))) {
+        if (some) this.later(this.tiles.scan.asked + TOGETHER_MS - performance.now(), this.drawScan);
+        return;
+      }
     }
     // The view has come to rest somewhere else, at another zoom mostly: the rain stays, stretched, until its new tiles are in. It mustn't go out in between.
     const other = !tiles.some((x) => this.on.has(x.t.url));
@@ -360,7 +368,18 @@ export class OpeningPicture {
     ctx.globalAlpha = 1;
     if (coming) this.later(16, this.drawScan);
     this.show("scan", this.opacity);
+    this.wait();
   };
+  /** Tells whether some of the scan is missing on the map (`onWait`). */
+  private wait() {
+    const has = this.stop.signal.aborted || this.so.scan != null || (this.shown.has("scan") && !this.gone.has("scan") && !this.tiles.scan.coming.size) || this.none;
+    if (has !== this.waiting) return;
+    this.waiting = !has;
+    this.o.onWait(this.waiting);
+  }
+  private waiting = false;
+  /** There's no scan to be had here. */
+  private none = false;
   /** The tiles that are drawn, and since when others are waited for. */
   private on = new Set<string>();
   private changed: number | null = null;
@@ -471,6 +490,7 @@ export class OpeningPicture {
       // Those in view go to the map first; the rest of the country keeps its source busy for a while (use-geojson-source).
       if (so.warnings == null && this.areas && (!this.outlined || drawn(WARNINGS_SRC)) && this.hasTriangles()) so.warnings = now;
     }
+    this.wait();
     const goes = (part: LayerOf) => partGoes(part, now, so.styled, so[part], painted);
     if (goes("land")) this.leave("land");
     if (goes("scan")) this.leave("scan");
