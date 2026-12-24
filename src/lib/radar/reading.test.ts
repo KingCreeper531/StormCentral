@@ -6,7 +6,7 @@ import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { echoIntensity, motionField, uniformMotion } from "./nowcast";
 import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
-import { radarToMiss, readingWords } from "./reading-words";
+import { farFromRadar, radarToMiss, readingWords } from "./reading-words";
 import { dbzOf } from "./recolor";
 import { seenWell } from "./areas";
 import { nearestSites } from "./site-utils";
@@ -126,6 +126,19 @@ describe("readingWords", () => {
     expect(say({}).text).toBe("Radar shows nothing within 60 mi.");
     expect(say({ faint: true }).text).toBe("Radar shows only faint echoes within 60 mi. They may not reach the ground.");
     expect(say({ nearest: { km: 48, deg: 0, strength: 1, going: "away" } }, "en", 0, "snow").text).toBe("Snow 30 mi north, moving away.");
+  });
+
+  it("says so when even the nearest radar is far away, whatever it shows", () => {
+    const far = (r: Partial<Reading>, lang: "en" | "es" = "en", more: object = {}) => readingWords({ ...base, ...r }, { ageMin: 0, kind: "rain", km: () => "60 mi", far: true, t: translator(lang), ...more }).text;
+    expect(far({})).toBe("Radar shows nothing within 60 mi, but the nearest radar is far away: rain and snow can be missing.");
+    expect(far({}, "es")).toBe("El radar no muestra nada a menos de 60 mi, pero el radar más cercano está lejos: puede faltar lluvia o nieve.");
+    expect(far({ faint: true })).toContain("faint echoes within 60 mi, but the nearest radar is far away");
+    expect(far({ here: 1, heavier: true })).toBe("Light rain here now. Heavier rain follows. The nearest radar is far away, so there can be more.");
+    expect(far({ here: 1 }, "es")).toBe("Lluvia ligera aquí ahora. El radar más cercano está lejos, así que puede haber más.");
+    // A silent one says that rain is missing already.
+    expect(far({}, "en", { silent: { icao: "PAKC", minutes: 42 } })).not.toContain("far away");
+    const [norman, kodiak, winnipeg] = [{ lat: 35.22, lon: -97.44 }, { lat: 57.79, lon: -152.41 }, { lat: 49.9, lon: -97.14 }];
+    expect([norman, kodiak, winnipeg].map(farFromRadar)).toEqual([false, true, false]);
   });
 
   it("says when the nearest radar is silent, instead of nothing", () => {
