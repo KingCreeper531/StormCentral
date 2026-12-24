@@ -5,7 +5,7 @@ An experiment, not a warning, and never for the app's alerts. Made by `tools/tor
 **Version 1:** round 11, 200 days. A better version may follow under the same names.
 
 - `open-days/places-<year>.parquet`: 120 days to learn from and to choose with.
-- `compare-days/places-<year>.parquet`: 80 of the shared compare days. Only open them to compare, not to choose.
+- `compare-days/places-<year>.parquet`: 80 of the shared compare days. Please don't open them: only the joining path (`tornado-together`) counts on them (`GAIN.md`, `LEDGER.md` in `tools/tornado-proof` on `tornado-look-test`).
 - `days.txt` in both: every day scored. A day in it without rows had no place at all.
 - No closed days, and none of the days this path has set aside for itself (`closed-days.txt` on `tornado-early`: please leave those alone too).
 
