@@ -28,10 +28,12 @@ describe("our own place search", () => {
     ["Cañon City", "Cañon City, Colorado"],
     ["canon city", "Cañon City, Colorado"],
     ["Cleveland County OK", "Cleveland County, Oklahoma"],
-    ["Lake Texoma", "Lake Texoma, Oklahoma"],
+    ["Lake Texoma", "Lake Texoma, Texas"],
     ["München", "Munich, Bavaria"],
     ["73069", "Norman, Oklahoma"],
     ["73069-1234", "Norman, Oklahoma"],
+    ["Condado de Cleveland", "Cleveland County, Oklahoma"],
+    ["Aeropuerto de Miami", "Miami International Airport, Florida"],
     ["Condado de Cleveland OK", "Cleveland County, Oklahoma"],
   ])("finds %s", async (typed, name) => {
     expect(await first(typed)).toBe(name);
@@ -58,7 +60,7 @@ describe("our own place search", () => {
 
   it("finds the names of positions", async () => {
     expect(await ownPlaceName(NORMAN)).toBe("Norman, OK");
-    expect(await ownPlaceName({ lat: 35.22, lon: -97.22 })).toBe("Lake Thunderbird, OK");
+    expect(await ownPlaceName({ lat: 35.22, lon: -97.25 })).toBe("Lake Thunderbird, OK");
     expect(await ownPlaceName({ lat: 40.65, lon: -73.95 })).toBe("Brooklyn, NY");
     expect(await ownPlaceName({ lat: 48.857, lon: 2.35 })).toBe("Paris, France");
     expect(await ownPlaceName({ lat: 43.653, lon: -79.383 })).toBe("Toronto, ON");

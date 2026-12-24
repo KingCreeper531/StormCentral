@@ -3,7 +3,7 @@ import { open } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { brotliDecompress } from "node:zlib";
-import { haversineKm, type LatLon } from "../geo";
+import type { LatLon } from "../geo";
 import { cellOf, KIND, type PlaceList, readList } from "../place-search/format";
 import { nameOf } from "../place-search/naming";
 import { type FoundPlace, placeSearch } from "../place-search/search";
@@ -80,12 +80,16 @@ const MOST_TOWNS = 400;
 /** Where the square's own towns are too few to measure from, the nearest from these points of it. */
 const POINTS = [0, 0.25, 0.5, 0.75, 1];
 
-/** The towns that could name some point of the square: those in it, and for its emptier parts the nearest outside. */
-function townsNear(places: PlaceList, square: number): Town[] {
+/** The towns that could name some point of the square: those in it, and for its emptier parts the nearest outside, in its own states too. */
+function townsNear(places: PlaceList, square: number, states: string[]): Town[] {
   const corner = cornerOf(square);
   const { kind, weight, cells, lat, lon, region, nameAt, names, head } = places;
   const text = new TextDecoder();
   const where = (cell: number, p: number): LatLon => ({ lat: Math.floor(cell / 360) - 90 + lat[p]! / 65_536, lon: (cell % 360) - 180 + lon[p]! / 65_536 });
+  const own = states.map((s) => head.regions.findIndex((r) => r.cc === "US" && r.short === s));
+  // Flat is near enough within a few degrees, and there are hundreds of thousands to measure.
+  const squash = Math.cos(((corner.lat + SQUARE / 2) * Math.PI) / 180);
+  const eastward = (d: number) => (d > 180 ? d - 360 : d < -180 ? d + 360 : d) * squash;
   const chosen = new Map<number, LatLon>();
   const points = POINTS.flatMap((y) => POINTS.map((x) => ({ lat: corner.lat + y * SQUARE, lon: corner.lon + x * SQUARE })));
   const middle = { lat: corner.lat + SQUARE / 2, lon: corner.lon + SQUARE / 2 };
@@ -103,14 +107,17 @@ function townsNear(places: PlaceList, square: number): Town[] {
     for (const { p, at } of inside.slice(0, MOST_TOWNS)) chosen.set(p, at);
     let farthest = 0;
     for (const point of points) {
-      // The nearest of each size: a hamlet doesn't stand in for a town.
-      for (const least of [0, 60, 80, 100, 140]) {
+      // The nearest of each size, as a hamlet doesn't stand in for a town, and of each state here (-1: of any).
+      for (const [least, state] of [...[0, 60, 80, 100, 140].map((w) => [w, -1] as const), ...own.map((r) => [0, r] as const)]) {
         let best: (typeof found)[number] | null = null;
         let km = Infinity;
         for (const f of found) {
-          if (weight[f.p]! < least) continue;
-          const d = haversineKm(point, f.at);
-          if (d < km) (km = d), (best = f);
+          if (weight[f.p]! < least || (state >= 0 && region[f.p] !== state)) continue;
+          const d = Math.hypot(f.at.lat - point.lat, eastward(f.at.lon - point.lon)) * 111.2;
+          if (d < km) {
+            km = d;
+            best = f;
+          }
         }
         if (best) chosen.set(best.p, best.at);
         if (!least) farthest = Math.max(farthest, km);
@@ -129,7 +136,7 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 /** What the browser finds the name of a position in this square with. */
 export async function nameSquare(square: number): Promise<NameSquare> {
   const [[towns, counties, waters], { places }] = await Promise.all([outlines(square), list()]);
-  return { towns, counties, waters, near: townsNear(places, square) };
+  return { towns, counties, waters, near: townsNear(places, square, [...new Set(counties.map((c) => c[1]))]) };
 }
 
 /** The name of a position the server has anyway (a report's). */

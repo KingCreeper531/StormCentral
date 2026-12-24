@@ -8,7 +8,7 @@ import path from "node:path";
 import { brotliCompressSync, constants } from "node:zlib";
 import { SQUARE, SQUARE_STEPS, squareOf, type Outline } from "../../src/lib/place-search/squares";
 import { censusName, waterName } from "./census-names";
-import { getSources, getWater, shapes } from "./sources";
+import { getSources, getWater, shapes, zipLines } from "./sources";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("usage: node scripts/place-search/run.mjs build-names <folder for the downloads>");
@@ -31,7 +31,10 @@ function simplify(ring: Ring, metres: number): Ring {
   let most = -1;
   for (let i = 1; i < n - 1; i++) {
     const d = ((ring[2 * i]! - ring[0]!) * squash) ** 2 + (ring[2 * i + 1]! - ring[1]!) ** 2;
-    if (d > most) (most = d), (far = i);
+    if (d > most) {
+      most = d;
+      far = i;
+    }
   }
   keep[0] = keep[far] = keep[n - 1] = 1;
   const todo: [number, number][] = [[0, far], [far, n - 1]];
@@ -49,9 +52,15 @@ function simplify(ring: Ring, metres: number): Ring {
       const py = ring[2 * i + 1]! - ay;
       const t = len ? Math.max(0, Math.min(1, (px * dx + py * dy) / len)) : 0;
       const d = (px - t * dx) ** 2 + (py - t * dy) ** 2;
-      if (d > worst) (worst = d), (at = i);
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
     }
-    if (at > 0) (keep[at] = 1), todo.push([a, at], [at, b]);
+    if (at > 0) {
+      keep[at] = 1;
+      todo.push([a, at], [at, b]);
+    }
   }
   const out: number[] = [];
   for (let i = 0; i < n; i++) if (keep[i]) out.push(ring[2 * i]!, ring[2 * i + 1]!);
@@ -94,7 +103,12 @@ function lay(layer: keyof Square, name: string, state: string, rings: Ring[], me
     const ring = simplify(whole, metres);
     if (ring.length < 8) continue;
     let w = 180, e = -180, s = 90, n = -90;
-    for (let i = 0; i < ring.length; i += 2) (w = Math.min(w, ring[i]!)), (e = Math.max(e, ring[i]!)), (s = Math.min(s, ring[i + 1]!)), (n = Math.max(n, ring[i + 1]!));
+    for (let i = 0; i < ring.length; i += 2) {
+      w = Math.min(w, ring[i]!);
+      e = Math.max(e, ring[i]!);
+      s = Math.min(s, ring[i + 1]!);
+      n = Math.max(n, ring[i + 1]!);
+    }
     for (let y = Math.floor(s / SQUARE); y * SQUARE < n; y++) {
       const band = half(half([...ring], 1, y * SQUARE, true), 1, (y + 1) * SQUARE, false);
       if (band.length < 6) continue;
@@ -109,7 +123,8 @@ function lay(layer: keyof Square, name: string, state: string, rings: Ring[], me
           const gy = Math.round(((piece[i + 1]! - y * SQUARE) / SQUARE) * SQUARE_STEPS);
           if (flat.length && gx === px && gy === py) continue;
           flat.push(gx - px, gy - py);
-          (px = gx), (py = gy);
+          px = gx;
+          py = gy;
         }
         if (flat.length < 6) continue;
         const id = squareOf(y * SQUARE + SQUARE / 2, x * SQUARE + SQUARE / 2);
@@ -172,11 +187,72 @@ for (const l of later) lay(...l);
 
 /** Lakes, ponds, reservoirs, bays, sounds and the sea. Rivers aren't: on a bridge in Memphis you're in Memphis. */
 const WATER = /^H20(30|40|41|51|53)$/;
+/** Many reservoirs have no name in TIGER. The USGS has a point for each: the one in it, or right beside it. */
+const lakes = new Map<string, { name: string; lat: number; lon: number }[]>();
+{
+  let head: string[] = [];
+  for await (const lines of zipLines(from.gnis, "domesticnames_national.txt"))
+    for (const line of lines) {
+      const c = line.replace(/^\uFEFF/, "").split("|");
+      if (!head.length) {
+        head = c;
+        continue;
+      }
+      const kind = c[head.indexOf("feature_class")];
+      const name = c[head.indexOf("feature_name")]!;
+      const lat = Number(c[head.indexOf("prim_lat_dec")]);
+      const lon = Number(c[head.indexOf("prim_long_dec")]);
+      if ((kind !== "Lake" && kind !== "Reservoir") || !lat || /\d|\(historical\)|\bDam\b/.test(name)) continue;
+      const key = `${Math.floor(lat * 20)}|${Math.floor(lon * 20)}`;
+      const list = lakes.get(key);
+      if (list) list.push({ name, lat, lon });
+      else lakes.set(key, [{ name, lat, lon }]);
+    }
+}
+/** The words of a lake's name that say which one it is. */
+const own = (name: string) => name.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2 && !/^(lakes?|reservoir|pond|the|of|big|little|upper|lower|north|south|east|west)$/.test(w));
+/** The USGS's name for a water area; with `like`, only one that has a word in common with it. */
+function lakeAt(ring: Ring, like?: string): string | null {
+  const words = like ? own(like) : null;
+  let w = 180, e = -180, s = 90, n = -90;
+  for (let i = 0; i < ring.length; i += 2) {
+    w = Math.min(w, ring[i]!);
+    e = Math.max(e, ring[i]!);
+    s = Math.min(s, ring[i + 1]!);
+    n = Math.max(n, ring[i + 1]!);
+  }
+  if (e - w > 1 || n - s > 1) return null;
+  const inside = (lat: number, lon: number) => {
+    let odd = false;
+    for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2)
+      if (ring[i + 1]! > lat !== ring[j + 1]! > lat && lon < ((ring[j]! - ring[i]!) * (lat - ring[i + 1]!)) / (ring[j + 1]! - ring[i + 1]!) + ring[i]!) odd = !odd;
+    return odd;
+  };
+  let name: string | null = null;
+  let nearest = 0.3 / 111.2;
+  for (let y = Math.floor(s * 20 - 0.1); y <= n * 20 + 0.1; y++)
+    for (let x = Math.floor(w * 20 - 0.1); x <= e * 20 + 0.1; x++)
+      for (const l of lakes.get(`${y}|${x}`) ?? []) {
+        if (words && !own(l.name).some((w) => words.includes(w))) continue;
+        if (inside(l.lat, l.lon)) return l.name;
+        for (let i = 0; i < ring.length; i += 2) {
+          const d = Math.hypot(ring[i + 1]! - l.lat, (ring[i]! - l.lon) * 0.77);
+          if (d < nearest) {
+            nearest = d;
+            name = l.name;
+          }
+        }
+      }
+  return name;
+}
 const parts = new Map<string, Ring[]>();
 for (const file of getWater(path.resolve(dir)))
   for (const { is, rings } of shapes(file)) {
-    if (!is.FULLNAME || !WATER.test(is.MTFCC!) || /\d/.test(is.FULLNAME) || !rings[0]) continue;
-    const name = waterName(is.FULLNAME);
+    if (!WATER.test(is.MTFCC!) || !rings[0]) continue;
+    const named = is.FULLNAME && !/\d/.test(is.FULLNAME) ? waterName(is.FULLNAME) : "";
+    const name = named || (Number(is.AWATER) > 500_000 ? lakeAt(rings[0]) : null);
+    // An arm of a reservoir can have its river's name.
+    if (!name || / (River|Creek|Branch|Fork)$/.test(name)) continue;
     // The pieces of a lake in several counties are put together again below; by degrees, as many lakes share a name.
     const key = `${name}|${Math.round(rings[0][1]! / 3)}|${Math.round(rings[0][0]! / 3)}`;
     const list = parts.get(key);
@@ -213,11 +289,16 @@ function join(rings: Ring[]): Ring[] {
   return out;
 }
 let waters = 0;
-for (const [key, rings] of parts) {
+// "Puget Sound" before "Salish Sea": the first that a point lies in is its name.
+for (const [key, rings] of [...parts].sort(([a], [b]) => Number(/(Sea|Ocean)\|/.test(a)) - Number(/(Sea|Ocean)\|/.test(b)))) {
   const joined = join(rings);
   if (Math.max(0, ...joined.map(areaKm2)) < 1) continue;
   waters++;
-  lay("waters", key.split("|")[0]!, "", joined, 90, 0.1);
+  // TIGER has "Thunderbird Lake" for what everybody there calls Lake Thunderbird.
+  const name = key.split("|")[0]!;
+  const largest = joined.reduce((a, b) => (areaKm2(b) > areaKm2(a) ? b : a));
+  const said = /\b(Lakes?|Reservoir|Pond)\b/.test(name) ? lakeAt(largest, name) : null;
+  lay("waters", said ?? name, "", joined, 90, 0.1);
 }
 
 /* ---------- Writing it: how many squares, each one's number and size, then the squares ---------- */

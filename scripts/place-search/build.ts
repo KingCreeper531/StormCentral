@@ -1,10 +1,10 @@
 /**
  * Makes our own place search's list (src/lib/place-search/data/search.br) from the lists in sources.ts:
  *
- *   node scripts/place-search/run.mjs build <folder for the downloads>   about 800 MB, kept there for the next time
+ *   node scripts/place-search/run.mjs build <folder for the downloads>   kept there for the next time
  *   node scripts/place-search/run.mjs build-names <the same folder>       the towns and lakes behind "Norman, OK"
  *
- * To renew it, set the years in sources.ts, empty the folder, run both and commit what they write.
+ * The downloads are about 2 GB, most of it water. To renew both, set the years in sources.ts, empty the folder, run both and commit what they write.
  */
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -59,7 +59,10 @@ class Near<T extends { lat: number; lon: number }> {
       for (let j = x - dx; j <= x + dx; j++)
         for (const e of this.squares.get(i * 3600 + j) ?? []) {
           const d = 111.2 * Math.hypot(e.lat - lat, (e.lon - lon) * squash);
-          if (d <= nearest && ok(e)) (best = e), (nearest = d);
+          if (d <= nearest && ok(e)) {
+            best = e;
+            nearest = d;
+          }
         }
     return best;
   }
@@ -128,9 +131,11 @@ const byFame = (others: number) => Math.round(45 + 16 * Math.log2(1 + others));
 
 const people = new Map<string, number>();
 const countyPeople = new Map<string, number>();
+const townshipPeople = new Map<string, number>();
 for (const line of readFileSync(from.population, "latin1").split(/\r?\n/)) {
   const c = line.split(",");
   if (c[0] === "162") people.set(c[1]! + c[3]!, Number(c.at(-1)));
+  else if (c[0] === "061") townshipPeople.set(c[1]! + c[2]! + c[4]!, Number(c.at(-1)));
   else if (c[0] === "050") countyPeople.set(c[1]! + c[2]!, Number(c.at(-1)));
 }
 
@@ -216,6 +221,29 @@ cityOf(h, key);
   near.add(e);
 }
 
+/*
+ * Towns and townships that aren't cities to the Census: Whately in Massachusetts, Howell in New Jersey with its 54,000
+ * people. A hamlet of the name there is the town; elsewhere they are listed by what people call them.
+ */
+const TOWNS = new Set("CT MA ME NH RI VT NY NJ".split(" "));
+for (const t of table(unzip(from.towns, ".txt").toString("utf8"), "|")) {
+  const n = townshipPeople.get(t.GEOID!) ?? 0;
+  if (t.FUNCSTAT !== "A" || !/ (town|township)$/.test(t.NAME!) || n < (TOWNS.has(t.USPS!) ? 1 : 2_500)) continue;
+  const bare = t.NAME!.replace(/ (?:charter )?(town|township)$/, "");
+  const name = TOWNS.has(t.USPS!) ? bare : `${bare} Township`;
+  const region = regionOf.get(`US.${t.USPS}`)!;
+  const at = { lat: Number(t.INTPTLAT), lon: Number(t.INTPTLONG) };
+  const known = near.find(at.lat, at.lon, 12, (e) => e.region === region && (sameName(nameKey(bare), e) || sameName(nameKey(name), e)));
+  if (known) {
+    // A place of its own with more people is another one, or its middle.
+    if ((known.people ?? 0) < n && TOWNS.has(t.USPS!)) known.weight = Math.max(known.weight, byPeople(n));
+    continue;
+  }
+  const e: Entry = { name, ...at, weight: byPeople(n), people: n, kind: KIND.part, region, county: 0, also: new Set(name === bare ? [] : [nameKey(bare)]) };
+  places.push(e);
+  near.add(e);
+}
+
 /** What people call a few cities that no list writes down. */
 const NICKNAMES: Record<string, string> = {
   kc: "MO|Kansas City", vegas: "NV|Las Vegas", jax: "FL|Jacksonville", indy: "IN|Indianapolis", "st pete": "FL|St. Petersburg", "san fran": "CA|San Francisco", sf: "CA|San Francisco", slc: "UT|Salt Lake City",
@@ -244,7 +272,7 @@ for await (const lines of zipLines(from.geonames, "allcountries.txt"))
     const code = f[7]!;
     if (!(f[6] === "P" || (f[6] === "A" && (code === "ADM1" || /^PCL/.test(code))) || (f[6] !== "A" && (code === "AIRP" || WATER.has(code) || LAND.has(code))))) continue;
     // A small landmark abroad, a village of nobody knows how many.
-    if (f[8] !== "US" && ((f[6] === "P" && !Number(f[14]) && !/^PPL[AC]/.test(code)) || (f[6] !== "P" && f[6] !== "A" && f[3]!.length < 20))) continue;
+    if (f[8] !== "US" && ((f[6] === "P" && Number(f[14]) < 500 && !/^PPL[AC]/.test(code) && f[3]!.split(",").length < 20) || (f[6] !== "P" && f[6] !== "A" && f[3]!.length < 20))) continue;
     kept.push(copy(line).split("\t"));
     ids.add(kept.at(-1)![0]!);
   }
@@ -315,7 +343,10 @@ for (const f of kept) {
   const code = f[7]!;
   let cc = f[8]!;
   let a1 = f[10]!;
-  if (cc in TERRITORIES) (a1 = cc), (cc = "US");
+  if (cc in TERRITORIES) {
+    a1 = cc;
+    cc = "US";
+  }
   const region = regionOf.get(`${cc}.${a1}`) ?? (cc ? countryRegion(cc) : 0);
   const lat = Number(f[4]);
   const lon = Number(f[5]);
@@ -334,7 +365,7 @@ for (const f of kept) {
       places.push({
         name: country ? (countries[cc]?.name ?? name) : name, lat, lon, kind: country ? KIND.country : KIND.state, region: countryRegion(cc), county: 0, also,
         // A state is seldom what somebody means who types the name of a city too.
-        weight: country ? byPeople(countryPeople.get(cc) ?? n) - 15 : byPeople(n) - (cc === "US" ? 15 : 45),
+        weight: country ? byPeople(countryPeople.get(cc) ?? n) - 15 : byPeople(n) - (cc === "US" ? 35 : 45),
       });
     }
     continue;
@@ -343,8 +374,6 @@ for (const f of kept) {
     // "Lyon 03": the numbered parts of a city.
     if (/^PPL[HQWR]$|^PPLCH$/.test(code) || (code === "PPLX" && /\d/.test(name))) continue;
     if (cc !== "US") {
-      if (n < 500 && !/^PPLA?[1-4]?$|^PPLC$/.test(code)) continue;
-      if (n < 500 && !/^PPL[AC]/.test(code)) continue;
       const capital = code === "PPLC" ? 8 : 0;
       places.push({ name, lat, lon, weight: n ? Math.min(250, byPeople(n) + capital) : 50, people: n, kind: code === "PPLX" ? KIND.part : KIND.place, region, county: 0, also: n >= 15_000 || capital ? otherNames(f[0]!, name, cc) : new Set([nameKey(f[2]!)].filter((k) => k && k !== nameKey(name))) });
       continue;
@@ -358,11 +387,18 @@ for (const f of kept) {
     if (known) {
       if (key !== nameKey(known.name)) also.add(key);
       for (const a of also) if (a !== nameKey(known.name)) known.also.add(a);
-      if (!known.people && n) (known.people = n), (known.weight = Math.max(known.weight, byPeople(n)));
+      if (!known.people && n) {
+        known.people = n;
+        known.weight = Math.max(known.weight, byPeople(n));
+      }
       // "San Buenaventura (Ventura)": what everybody calls it.
-      if (nameKey(known.name) !== key && n >= 1_000 && known.also.has(key) && known.name.includes(name)) (known.also.add(nameKey(known.name)), (known.name = name), known.also.delete(key));
+      if (nameKey(known.name) !== key && n >= 1_000 && known.also.has(key) && known.name.includes(name)) {
+        known.also.add(nameKey(known.name));
+        known.name = name;
+        known.also.delete(key);
+      }
     } else if (n >= 1 || code === "PPL") {
-      const e: Entry = { name, lat, lon, weight: n ? byPeople(n) : UNCOUNTED - 3, people: n, kind: n && code !== "PPLX" ? KIND.place : KIND.part, region, county: 0, also };
+      const e: Entry = { name, lat, lon, weight: n ? byPeople(n) : UNCOUNTED - 3, people: n, kind: KIND.part, region, county: 0, also };
       places.push(e);
       near.add(e);
     }
@@ -415,12 +451,18 @@ list.forEach((p, i) => {
   const own = nameKey(p.name);
   words.push({ key: enc.encode(own), place: i, how: WORD.name });
   const seen = new Set([own]);
-  for (const a of p.also) if (!seen.has(a)) seen.add(a), words.push({ key: enc.encode(a), place: i, how: WORD.other });
+  for (const a of p.also) if (!seen.has(a)) {
+    seen.add(a);
+    words.push({ key: enc.encode(a), place: i, how: WORD.other });
+  }
   if (p.kind !== KIND.county && (p.weight < 70 || p.kind < KIND.airport) && (p.kind >= KIND.airport || !/^(lake|mount|fort|saint|port|the|el|la|los|las) /.test(own))) return;
   const bits = own.split(" ");
   for (let k = 1; k < bits.length; k++) {
     const end = bits.slice(k).join(" ");
-    if (end.length > 3 && !SKIP.has(bits[k]!) && !seen.has(end)) seen.add(end), words.push({ key: enc.encode(end), place: i, how: WORD.end });
+    if (end.length > 3 && !SKIP.has(bits[k]!) && !seen.has(end)) {
+      seen.add(end);
+      words.push({ key: enc.encode(end), place: i, how: WORD.end });
+    }
   }
 });
 words.sort((a, b) => Buffer.compare(a.key, b.key) || a.place - b.place);

@@ -16,7 +16,7 @@ export function fold(s: string): string {
     .trim();
 }
 
-const LONG: Record<string, string> = { st: "saint", ste: "sainte", ft: "fort", mt: "mount", mtn: "mountain", pt: "point", intl: "international", natl: "national" };
+const LONG: Record<string, string> = { st: "saint", ste: "sainte", ft: "fort", mt: "mount", mtn: "mountain", pt: "point", intl: "international", natl: "national", twp: "township", hts: "heights", spgs: "springs", vly: "valley", vlg: "village", jct: "junction" };
 
 /** "st louis" → "saint louis", in a folded name. A last word may be half typed or a street, and stays unless `whole`. */
 export function spellOut(folded: string, whole = true): string {

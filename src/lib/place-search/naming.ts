@@ -66,15 +66,21 @@ function besideTown(p: LatLon, town: Town, { metric, spanish }: NamingWords): st
 
 /** The town people measure from: the nearest, but a hamlet has to be a good deal nearer than a town. */
 const reach = (km: number, weight: number) => km * (weight < 60 ? 1.9 : weight < 80 ? 1.5 : weight < 100 ? 1.2 : 1);
+/** Within a kilometre of a city of 50,000 people is in it, on its bridges and piers too. */
+const CITY = 140;
+const CITY_EDGE_KM = 1;
 /** About how far a town's streets go from its middle, abroad, where there are no outlines: 100,000 people 5 km, 8 million 25. */
-const townKm = (weight: number) => 0.9 + 0.0235 * 10 ** (weight / 78);
+const townKm = (weight: number) => 0.9 + 0.06 * 10 ** (weight / 81.5);
 
 function best(towns: Town[], score: (t: Town) => number): Town | null {
   let found: Town | null = null;
   let least = Infinity;
   for (const t of towns) {
     const s = score(t);
-    if (s < least) (least = s), (found = t);
+    if (s < least) {
+      least = s;
+      found = t;
+    }
   }
   return found;
 }
@@ -105,17 +111,28 @@ export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}): 
   for (const o of square.towns) {
     const w = at(o);
     if (w.in) return label(o[0], o[1]);
-    if (w.km < edgeKm) (edgeKm = w.km), (edge = o);
+    const city = w.km < CITY_EDGE_KM && square.near.some((t) => t[4] >= CITY && t[0] === o[0] && t[1] === o[1]);
+    const from = city ? (w.km / CITY_EDGE_KM) * AT_THE_EDGE_KM : w.km;
+    if (from < edgeKm) {
+      edgeKm = from;
+      edge = o;
+    }
   }
   if (edge) return label(edge[0], edge[1]);
 
   const km = (t: Town) => haversineKm(p, { lat: t[2], lon: t[3] });
   if (!county) {
-    // Not on American ground: in the town abroad whose streets reach this far, the smaller one where two do.
-    const here = best(square.near.filter((t) => !t[5] && km(t) < townKm(t[4])), (t) => km(t) / townKm(t[4]) ** 0.7);
+    // Not on American ground: in the town abroad whose streets reach this far. Where several do, the one it is deepest in,
+    // but a quarter or village well inside a city thirty times its size is that city.
+    const around = square.near.filter((t) => !t[5] && km(t) < townKm(t[4]));
+    const deep = (t: Town) => km(t) / townKm(t[4]);
+    const city = Math.max(0, ...around.filter((t) => deep(t) < 0.8).map((t) => t[4]));
+    const here = best(around.filter((t) => t[4] > city - 45), deep);
     if (here) return label(here[0], here[1]);
   }
-  const town = best(square.near, (t) => reach(km(t), t[4]));
+  // In New Mexico, a town in New Mexico: across a state line it has to be a good deal nearer, across the border much more.
+  const foreign = (t: Town) => (!county || t[1] === county[1] ? 1 : t[5] ? 1.4 : 3);
+  const town = best(square.near, (t) => reach(km(t), t[4]) * foreign(t));
   if (!town || km(town) > HIGH_SEA_KM) return county ? label(county[0], county[1]) : town || !square.near.length ? ocean(p) : null;
   return besideTown(p, town, words);
 }

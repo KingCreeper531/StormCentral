@@ -30,7 +30,7 @@ const kept = <T>(f: string) => (folder && existsSync(path.join(folder, f)) ? rea
 const today = kept<{ results?: { name: string; admin1?: string; latitude: number; longitude: number }[] }>("searches.json");
 const todayNames = kept<BdcPlace>("positions.json");
 
-const { search } = { search: placeSearch(readList(brotliDecompressSync(readFileSync(here("../../src/lib/place-search/data/search.br"))))) };
+const search = placeSearch(readList(brotliDecompressSync(readFileSync(here("../../src/lib/place-search/data/search.br")))));
 const bare = (s: string) => nameKey(s).replace(/ (?:county|parish|airport|international|city)$/g, "").replace(/^the /, "");
 const sameName = (a: string, b: string) => {
   const [x, y] = [bare(a), bare(b)];
@@ -41,7 +41,11 @@ const right = (s: Search, p: { name: string; lat: number; lon: number }) => have
 interface Tally { n: number; first: number; five: number }
 const table = new Map<string, { own: Tally; today: Tally; both: number }>();
 const row = (k: string) => table.get(k) ?? table.set(k, { own: { n: 0, first: 0, five: 0 }, today: { n: 0, first: 0, five: 0 }, both: 0 }).get(k)!;
-const count = (t: Tally, at: number) => (t.n++, at === 0 && t.first++, at >= 0 && at < 5 && t.five++);
+function count(t: Tally, at: number) {
+  t.n++;
+  if (at === 0) t.first++;
+  if (at >= 0 && at < 5) t.five++;
+}
 const times: number[] = [];
 const waits: number[] = [];
 search("warm up");
@@ -56,7 +60,10 @@ for (const s of searches) {
   const theirs = (asked?.answer.results ?? []).map((r) => ({ name: r.name, region: r.admin1, lat: r.latitude, lon: r.longitude }));
   const theirAt = theirs.findIndex((p) => right(s, p));
   if (asked) waits.push(asked.ms);
-  for (const k of [s.kind, "ALL"]) count(row(k).own, at), asked && count(row(k).today, theirAt);
+  for (const k of [s.kind, "ALL"]) {
+    count(row(k).own, at);
+    if (asked) count(row(k).today, theirAt);
+  }
   const show = (p?: Pick<FoundPlace, "name" | "lat" | "lon"> & { region?: string }) => (p ? `${p.name}, ${p.region} (${p.lat.toFixed(2)}, ${p.lon.toFixed(2)})` : "nothing");
   if (misses && (at !== 0 || (asked && theirAt !== 0))) console.log(`${at === 0 ? "ours right  " : at > 0 && at < 5 ? `ours no. ${at + 1}  ` : "ours WRONG  "}${asked ? (theirAt === 0 ? "today right" : `today ${theirAt < 0 ? "WRONG" : `no. ${theirAt + 1}`}`) : ""} | ${s.q}${s.from ? ` from ${s.from}` : ""} → ours: ${show(own[0])}${asked ? `; today: ${show(theirs[0])}` : ""}`);
 }

@@ -25,6 +25,7 @@ const bounds = (what: string) => `${CENSUS}/geo/tiger/GENZ${BOUNDARIES}/shp/cb_$
 export const SOURCES = {
   places: gaz("place"),
   counties: gaz("counties"),
+  towns: gaz("cousubs"),
   zips: gaz("zcta"),
   population: `${CENSUS}/programs-surveys/popest/datasets/2020-${POPULATION}/cities/totals/sub-est${POPULATION}.csv`,
   placeBounds: bounds("place"),

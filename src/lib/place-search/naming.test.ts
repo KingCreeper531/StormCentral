@@ -37,6 +37,11 @@ describe("the name of a position", () => {
     expect(nameOf(at(1500, 1500), square)).toMatch(/of Etowah, OK$/);
     expect(nameOf(at(900, 900), square)).toMatch(/of Norman, OK$/);
   });
+  it("stays in the state, unless the town across the line is much nearer", () => {
+    const across = (y: number): NameSquare => ({ ...square, near: [near[0]!, ["Ardmore", "TX", at(400, y).lat, at(400, y).lon, 153, 1]] });
+    expect(nameOf(at(400, 1200), across(1900))).toMatch(/of Norman, OK$/);
+    expect(nameOf(at(400, 1200), across(1300))).toMatch(/of Ardmore, TX$/);
+  });
   it("abroad is the town whose streets reach there, else measured too", () => {
     const abroad: NameSquare = { towns: [], counties: [], waters: [], near: [["Windsor", "ON", 42.317, -83.034, 160, 0], ["Detroit", "MI", 42.331, -83.046, 174, 1]] };
     expect(nameOf({ lat: 42.3, lon: -83.03 }, abroad)).toBe("Windsor, ON");

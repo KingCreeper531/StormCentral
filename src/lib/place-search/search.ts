@@ -31,9 +31,9 @@ const BY_CITY_KM = 40;
 /** "Denver airport": the word says what is meant. */
 const OF_KIND = 40;
 /** Next door, in the same part of the country, in the same country. */
-const nearness = (km: number) => 60 * Math.exp(-km / 60) + 20 * Math.exp(-km / 800);
+const nearness = (km: number) => 75 * Math.exp(-km / 60) + 20 * Math.exp(-km / 800);
 const SAME_COUNTRY = 12;
-const MOST_NEAR = 80 + SAME_COUNTRY;
+const MOST_NEAR = 95 + SAME_COUNTRY;
 /** What each slip in the typing costs, more in a short word, where one slip makes another name. */
 const slipCost = (length: number) => (length <= 5 ? 70 : length <= 6 ? 58 : 45);
 const slipsAllowed = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : 2);
@@ -139,6 +139,19 @@ export function placeSearch(list: PlaceList) {
     return meant.length ? { regions: new Set(meant), countries: new Set(), begun: true } : null;
   }
 
+  /** "condado de cleveland ok" → "cleveland county ok": what it is stays with the name, before the state. */
+  function fromSpanish(typed: string): string {
+    const known = SPANISH.find(([from]) => from.test(typed));
+    if (!known) return typed;
+    const words = typed.split(" ");
+    for (let k = 1; k <= Math.min(3, words.length - 2); k++) {
+      const where = words.slice(-k).join(" ");
+      const name = words.slice(0, -k).join(" ");
+      if ((regionWords.has(where) || countryWords.has(where)) && known[0].test(name)) return `${name.replace(...known)} ${where}`;
+    }
+    return typed.replace(...known);
+  }
+
   /* ---------- What was typed, read every way that makes sense ---------- */
 
   /** The biggest city of exactly this name, of 50,000 people or more. */
@@ -174,7 +187,11 @@ export function placeSearch(list: PlaceList) {
     // "norman oklahoma usa": the country first, then the state.
     for (let k = Math.min(3, words.length - 2); k >= 1 && !abroad; k--) {
       const cc = countryWords.get(words.slice(-k).join(" "));
-      if (cc) (abroad = new Set(cc)), (words = words.slice(0, -k)), add(words.join(" "), { bonus: IN_REGION, countries: abroad, regions: new Set() });
+      if (cc) {
+        abroad = new Set(cc);
+        words = words.slice(0, -k);
+        add(words.join(" "), { bonus: IN_REGION, countries: abroad, regions: new Set() });
+      }
     }
     for (let k = 1; k <= Math.min(5, words.length - 1); k++) {
       const name = words.slice(0, -k).join(" ");
@@ -193,10 +210,10 @@ export function placeSearch(list: PlaceList) {
   return function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
     const zip = /(?:^|\s)(\d{5})(?:-?\d{4})?$/.exec(query.trim());
     if (zip) return zips(Number(zip[1]), 1);
-    if (/^\d{3,4}$/.test(query.trim())) return begunZips(query.trim(), limit);
+    if (/^\d{3,4}$/.test(query.trim())) return begunZips(query.trim(), limit, near);
     const folded = fold(query.slice(0, 80));
     if (!folded) return [];
-    const typed = SPANISH.reduce((s, [from, to]) => s.replace(from, to), folded);
+    const typed = fromSpanish(folded);
     const comma = query.includes(",") ? fold(query.slice(0, query.indexOf(","))).length : 0;
 
     const home = near ? countryAt(near) : "";
@@ -264,6 +281,8 @@ export function placeSearch(list: PlaceList) {
         // Short other names are codes: "OKC" is one, "OK" isn't the beginning of it.
         if (how === WORD.other && !full && length < 5) continue;
         const place = wordPlace[i]!;
+        // "Grand Canyon" isn't half of "Grand Canyon State".
+        if (how === WORD.other && !full && (kind[place] === KIND.state || kind[place] === KIND.country)) continue;
         const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (how === WORD.other ? (full ? OTHER_NAME : OTHER_NAME_BEGUN) : how === WORD.end ? NAME_END : 0);
         if (consider(place, wish, match) && full && how !== WORD.end && (weight[place]! >= SURE || wish.regions)) sure = true;
       }
@@ -311,7 +330,10 @@ export function placeSearch(list: PlaceList) {
           if (kind[i] !== KIND.place) continue;
           const q = inCell(c, list.lat[i]!, list.lon[i]!);
           const km = roughKm(p, q.lat, q.lon);
-          if (km < nearest) (nearest = km), (cc = head.regions[region[i]!]!.cc);
+          if (km < nearest) {
+            nearest = km;
+            cc = head.regions[region[i]!]!.cc;
+          }
         }
       }
     return cc;
@@ -420,14 +442,15 @@ export function placeSearch(list: PlaceList) {
     return list.zip[i] === code ? Array.from({ length: most }, () => zipAt(i)) : [];
   }
   /** "7306": the towns of the ZIP codes that begin so. */
-  function begunZips(typed: string, limit: number): FoundPlace[] {
+  function begunZips(typed: string, limit: number, near?: LatLon | null): FoundPlace[] {
     const span = 10 ** (5 - typed.length);
     const out: FoundPlace[] = [];
-    for (let i = firstZip(Number(typed) * span); i < list.zip.length && list.zip[i]! < (Number(typed) + 1) * span && out.length < limit; i++) {
+    for (let i = firstZip(Number(typed) * span); i < list.zip.length && list.zip[i]! < (Number(typed) + 1) * span; i++) {
       const z = zipAt(i);
       if (!out.some((o) => o.name === z.name)) out.push(z);
     }
-    return out;
+    if (near) out.sort((a, b) => roughKm(near, a.lat, a.lon) - roughKm(near, b.lat, b.lon));
+    return out.slice(0, limit);
   }
 }
 
