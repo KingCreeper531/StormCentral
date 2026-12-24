@@ -2,6 +2,8 @@
 
 Rules: `../tornado-look/v2/RULES.md`. "Folds" are the learning days of October 2020 to December 2022 (656 days), each scored by a model that hasn't learned from it. "Choice days" are version 1's 72 days (70 with ProbSevere files), shown only, not chosen by. Ranges are 90%. ProbTor is counted on the same storms.
 
+**The baseline for every round from the third on is ProbTor at the listed storms:** the highest ProbTor within 10 km of a storm with rotation rank 5 or more or a TVS, as the common judge counts it. On the folds of 2020 to 2022 it has 15.4 of 100 right (13.0 to 17.7) at 21.7 of 100 found and 4.3 marks a day.
+
 **Ideas tried so far: 13** (round 1: 7 ways to learn and 2 ways to smooth; round 2: 3 ways to learn and 1 way to smooth). One smoke test came before the rules.
 
 ## Round 1: ProbSevere's own values, all storms
