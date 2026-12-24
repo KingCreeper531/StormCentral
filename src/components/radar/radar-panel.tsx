@@ -16,7 +16,6 @@ import { HazardSwatch } from "./alert-list";
 import { ChaserStreams } from "./chaser-streams";
 import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
 import { ReportsTab } from "./reports-tab";
-import { StormsTab } from "./storms-tab";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 import { WarningsTab } from "./warnings-tab";
@@ -94,20 +93,23 @@ export interface PanelActions {
 }
 
 const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
+const loadStorms = () => import("./storms-tab").then((m) => m.StormsTab);
 
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
 export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; data: RadarData; selection: Selection | null; actions: PanelActions }) {
   const t = useT();
-  const { Part: Layers, failed, gone, retry } = useDialogPart(loadLayers, tab === "radar");
+  const { Part: Layers, ...layers } = useDialogPart(loadLayers, tab === "radar");
+  const { Part: Storms, ...storms } = useDialogPart(loadStorms, tab === "storms");
+  const waits = ({ failed, gone, retry }: typeof layers) => (failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />);
   switch (tab) {
     case "reports":
       return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "alerts":
       return <WarningsTab data={d} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
     case "storms":
-      return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
+      return Storms ? <Storms data={d} selection={selection} onFocus={actions.focusPoint} /> : waits(storms);
     case "radar":
-      return Layers ? <Layers data={d} onEvent={actions.showEvent} onFocus={actions.focusPoint} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
+      return Layers ? <Layers data={d} onEvent={actions.showEvent} onFocus={actions.focusPoint} /> : waits(layers);
     case "chasers":
       return (
         <div className="md:px-2">
