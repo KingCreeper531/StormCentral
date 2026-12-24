@@ -771,6 +771,35 @@ describe("the list of phones", () => {
   });
 });
 
+it("asks phones that never took a message once, unurgently, and drops only those Google doesn't know", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: START });
+  const [real, silent] = [await phone("real", 34, -84), await phone("silent", 34, -84)];
+  await phone("made-up", 34, -84);
+  await phone("refused", 34, -84);
+  vi.useRealTimers();
+  service.answer = ({ path }) => (path.endsWith("/made-up") ? 404 : path.endsWith("/refused") ? 403 : path.endsWith("/silent") ? 503 : 201);
+  await watcher.look();
+  expect(service.all).toEqual([]);
+  const looks = async (hours: number) => {
+    clock = START + hours * 60 * MINUTE;
+    await watcher.look();
+    await new Promise((r) => setTimeout(r, 60));
+  };
+  await looks(0.1);
+  expect(messagesFor(real)).toEqual([expect.objectContaining({ t: "check" })]);
+  expect(service.all.map((h) => [h.headers.urgency, h.headers.topic])).toEqual([["low", undefined]]);
+  expect(watcher.registrations.get("made-up")).toBeUndefined();
+  // Its refusals count while others take theirs.
+  for (const hours of [7, 14, 21]) {
+    issue("Tornado Warning", hours * 60 * MINUTE - 1000, box(34, -84), { expires: iso(START + hours * 60 * MINUTE + 5 * MINUTE) });
+    await looks(hours);
+  }
+  expect(watcher.registrations.get("refused")).toBeUndefined();
+  await looks(24 * 10);
+  expect(messagesFor(real).filter((m) => (m as unknown as { t: string }).t === "check")).toHaveLength(1);
+  expect([!!watcher.registrations.get(real.id), !!watcher.registrations.get(silent.id), watcher.registrations.size]).toEqual([true, true, 2]);
+});
+
 it("never sleeps longer than usual when the clock is put back during a look", async () => {
   for (const back of [1, 10, 60, 6000]) {
     const at = clock;
