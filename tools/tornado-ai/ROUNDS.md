@@ -187,3 +187,19 @@ At 2.5 a day it holds without the biggest day (114 to 52), without the three big
 **What doesn't change:** the best of five ways and its level were picked on these same days, so all this is a little too good. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. The marks come 1 minute ahead in the middle, and 14 of 100 right marks are early; the bar for the app is 25. The model finds more early marks than the baseline because it finds more of everything, not because its marks are earlier.
 
 **Days without a table:** 13 of the 1,552 free days. The archive's ProbSevere files hold nothing for 2020-11-03, 2020-11-04 and 2021-05-15 to 2021-05-24; on 2020-10-25 no storm was picked. 2021-05-17 and 2021-05-18 are compare days: that's why 198 of the 200 are counted. In the proof, a planned day without ProbSevere needs a rule beforehand.
+
+## Round 4: marks before the warning
+**Is there anything to find?** On 726 days of 2020 to 2022 that aren't compare days, 1,012 of 2,227 tornadoes touch down without a warning at their place (69 of them EF2 or stronger). 1,023 have a storm in the tables that could be marked rightly before a warning or without one; in the middle the first such moment is 19 minutes before touchdown. The first step puts 163 of them above the level that about 2.7 storms a day reach. So the storms are mostly there; their chance is too low.
+
+### Ideas 1 and 2: learn towards another goal (not kept)
+The first step's trees with the same inputs, in folds on 2020 to 2022, learned towards 1. "right, and no warning yet" (`unwarned.py`; warnings are only in the goal, never an input) and 2. "a tornado in 10 to 30 minutes". Judged on those 726 days, without the network. Early right marks and all right marks at the same number of marks a day:
+
+| marks a day | as before | 1. no warning yet | 2. in 10 to 30 minutes | ProbTor, listed storms |
+|---|---|---|---|---|
+| 0.7 | 14 of 157 | 17 of 73 | 12 of 102 | 14 of 111 |
+| 1.4 | 29 of 247 | 33 of 141 | 36 of 186 | 34 of 193 |
+| 2.7 | 59 of 371 | 64 of 241 | 74 of 311 | 69 of 317 |
+| 5 | 114 of 515 | 121 of 402 | 107 of 449 | 100 of 440 |
+| 8 | 172 of 677 | 155 of 532 | 139 of 596 | 122 of 570 |
+
+Against ProbTor, except at 8 a day (as before, and idea 1) no range is above zero. The share of early marks rises (idea 1: 27 of 100 right ones at 2.7 a day, 21 to 33, before 16), but mostly because a third of the right marks is lost. Another goal alone doesn't put new knowledge in: the inputs don't tell the early storms apart well enough. Both chances may still help as inputs of the second step, beside the network. 2 of at most 10 ideas used.
