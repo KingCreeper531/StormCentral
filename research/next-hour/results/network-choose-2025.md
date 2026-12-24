@@ -453,3 +453,38 @@ Brier skill of net_a against app_fine: 22.1 (20.2 to 23.8) %
 | 20 dBZ | net_a - flow | 0.026 (0.023 to 0.030) | 0.058 (0.055 to 0.060) | 0.074 (0.072 to 0.077) | 0.088 (0.086 to 0.092) | 0.099 (0.096 to 0.103) |
 | 35 dBZ | net_a - flow | 0.043 (0.037 to 0.050) | 0.083 (0.076 to 0.089) | 0.095 (0.085 to 0.102) | 0.098 (0.085 to 0.107) | 0.095 (0.078 to 0.108) |
 | 45 dBZ | net_a - flow | 0.033 (0.024 to 0.041) | 0.071 (0.063 to 0.076) | 0.077 (0.067 to 0.084) | 0.067 (0.056 to 0.076) | 0.048 (0.040 to 0.058) |
+
+## Quiet blocks, within the hour
+
+Should today's picture take over there? No: the yes-or-no scores above use one cut-off for the whole country, which is strict where little rains. With as many announcements the network catches more, with fewer false alarms. Its chances from 45 to 75 % are about 4 to 6 points too high there.
+
+```
+20 dBZ within the hour, quiet blocks only
+  app_fine, yes: caught 0.269 (0.253 to 0.285), false 0.647 (0.628 to 0.667), CSI 0.180 (0.169 to 0.191)
+  blurred_app, from 50 %: caught 0.117 (0.104 to 0.130), false 0.440 (0.397 to 0.486), CSI 0.107 (0.095 to 0.119)
+  blurred_app, from 30 %: caught 0.255 (0.231 to 0.275), false 0.603 (0.580 to 0.629), CSI 0.184 (0.168 to 0.198)
+  blurred_app, from 15 %: caught 0.393 (0.367 to 0.418), false 0.707 (0.694 to 0.722), CSI 0.202 (0.190 to 0.212)
+  blurred_app, as often as today's picture: caught 0.284 (0.261 to 0.306), false 0.626 (0.605 to 0.648), CSI 0.193 (0.178 to 0.206)
+  said -> came: 7->6 (18323), 14->13 (10070), 23->21 (3721), 33->29 (2258), 43->37 (1322), 54->45 (680), 64->56 (433), 75->62 (368), 85->76 (188), 94->83 (63)
+  net_a, from 50 %: caught 0.163 (0.144 to 0.181), false 0.370 (0.340 to 0.401), CSI 0.149 (0.132 to 0.165)
+  net_a, from 30 %: caught 0.293 (0.264 to 0.320), false 0.526 (0.505 to 0.549), CSI 0.221 (0.201 to 0.240)
+  net_a, from 15 %: caught 0.470 (0.437 to 0.499), false 0.674 (0.658 to 0.691), CSI 0.239 (0.225 to 0.251)
+  net_a, as often as today's picture: caught 0.334 (0.305 to 0.362), false 0.562 (0.543 to 0.583), CSI 0.234 (0.216 to 0.251)
+  said -> came: 7->6 (18073), 13->13 (10603), 25->25 (4189), 36->34 (1795), 44->40 (1179), 55->49 (758), 63->59 (535), 74->68 (378), 84->79 (240), 94->93 (227)
+  Brier skill of blurred_app against app_fine: 7.6 (6.6 to 8.6) %
+  Brier skill of net_a against app_fine: 13.4 (12.0 to 14.9) %
+35 dBZ within the hour, quiet blocks only
+  app_fine, yes: caught 0.114 (0.094 to 0.135), false 0.795 (0.757 to 0.836), CSI 0.079 (0.065 to 0.091)
+  blurred_app, from 50 %: caught 0.027 (0.014 to 0.039), false 0.458 (0.278 to 0.667), CSI 0.027 (0.014 to 0.038)
+  blurred_app, from 30 %: caught 0.061 (0.040 to 0.076), false 0.613 (0.505 to 0.736), CSI 0.056 (0.036 to 0.070)
+  blurred_app, from 15 %: caught 0.192 (0.169 to 0.216), false 0.781 (0.750 to 0.817), CSI 0.114 (0.098 to 0.129)
+  blurred_app, as often as today's picture: caught 0.137 (0.112 to 0.166), false 0.751 (0.701 to 0.795), CSI 0.097 (0.079 to 0.118)
+  said -> came: 7->6 (592), 13->14 (428), 24->21 (135)
+  net_a, from 50 %: caught 0.046 (0.028 to 0.065), false 0.488 (0.328 to 0.654), CSI 0.044 (0.027 to 0.062)
+  net_a, from 30 %: caught 0.103 (0.080 to 0.129), false 0.598 (0.525 to 0.670), CSI 0.090 (0.069 to 0.111)
+  net_a, from 15 %: caught 0.196 (0.162 to 0.234), false 0.698 (0.661 to 0.742), CSI 0.135 (0.112 to 0.157)
+  net_a, as often as today's picture: caught 0.181 (0.144 to 0.224), false 0.675 (0.628 to 0.732), CSI 0.132 (0.105 to 0.159)
+  said -> came: 7->8 (570), 13->13 (323), 24->28 (123)
+  Brier skill of blurred_app against app_fine: 4.6 (2.9 to 6.0) %
+  Brier skill of net_a against app_fine: 7.1 (4.5 to 9.0) %
+```
