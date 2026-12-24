@@ -258,8 +258,8 @@ async function searchOpenMeteo(q: string, signal?: AbortSignal): Promise<Place[]
 
 /**
  * The name of a position, e.g. "Norman, OK" or "3 mi N of Norman, OK". From our own outlines, without telling anybody
- * where it is; only when those can't be had, from BigDataCloud's free client endpoint. Fails when our server is only slow:
- * then nobody else is told the position. `forReader`: with distances in their unit and
+ * where it is; only when those can't be had, from BigDataCloud's free client endpoint, which is told it to about a
+ * kilometre. Fails when our server is only slow: then nobody else is asked. `forReader`: with distances in their unit and
  * language.
  */
 export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal, forReader = false): Promise<string> {
@@ -269,7 +269,7 @@ export async function reverseGeocode(lat: number, lon: number, signal?: AbortSig
   });
   signal?.throwIfAborted();
   if (own) return own;
-  const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat, longitude: lon, localityLanguage: "en" })}`, {
+  const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat.toFixed(2), longitude: lon.toFixed(2), localityLanguage: "en" })}`, {
     signal,
     timeoutMs: 8000,
   });

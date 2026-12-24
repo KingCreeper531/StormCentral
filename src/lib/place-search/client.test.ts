@@ -47,7 +47,8 @@ describe("reverseGeocode", () => {
   });
   it("asks BigDataCloud when ours can't be had, and ours again the next time", async () => {
     asked.mockImplementation((u) => (u.startsWith("/api") ? json({}, 503) : json({ city: "Moore", principalSubdivisionCode: "US-OK" })));
-    expect(await reverseGeocode(36.1, -95.9)).toBe("Moore, OK");
+    expect(await reverseGeocode(36.12345, -95.98765)).toBe("Moore, OK");
+    expect(urls()[1]).toContain("latitude=36.12&longitude=-95.99&");
     asked.mockImplementation(() => json(square));
     expect(await reverseGeocode(36.1, -95.9)).toBe("Norman, OK");
   });

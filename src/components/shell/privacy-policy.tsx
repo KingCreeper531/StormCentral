@@ -80,7 +80,7 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
-              "Place search and the name of your location: our own server, from lists by GeoNames (CC BY 4.0), the U.S. Census Bureau and the U.S. Geological Survey. It gets what you type and roughly where you're looking (to about 30 miles), never your exact position. When it doesn't answer or doesn't know a place, Open-Meteo gets what you typed. When it can't give the name of your location, BigDataCloud gets the coordinates.",
+              "Place search and the name of your location: our own server, from lists by GeoNames (CC BY 4.0), the U.S. Census Bureau and the U.S. Geological Survey. It gets what you type and roughly where you're looking (to about 30 miles), never your exact position. When it doesn't answer or doesn't know a place, Open-Meteo gets what you typed. When it can't give the name of your location, BigDataCloud gets it rounded to about half a mile.",
             )}
           </li>
           <li>
