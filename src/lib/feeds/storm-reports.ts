@@ -4,6 +4,7 @@ import { IEM_LSR, lsrWindow, parseHours, parseLsrGeoJson } from "./storm-parse";
 import { reportsNear } from "../nearby-reports";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /** Report categories we style and filter on (from the NWS LSR type text). */
 export type StormReportKind = "tornado" | "funnel" | "hail" | "wind" | "wind-damage" | "flood" | "rain" | "snow" | "other";
@@ -65,13 +66,14 @@ export const stormReportsFeed: Feed<StormReportsResponse> = {
     if (!place && (sp.has("lat") || sp.has("lon"))) throw badParams("lat/lon must be a place");
     const radiusKm = Math.min(500, Math.max(10, Number(sp.get("radiusKm")) || 160)) + SNAP_KM;
     // The window rounds to 2 minutes, so clients polling together share one upstream request.
-    const { sts, ets } = lsrWindow(archive ?? Date.now(), hours);
+    const { sts, ets } = lsrWindow(archive ?? trueNow(), hours);
     const all = await cached(`lsr:${sts}:${ets}`, archiveMaxAge(past, 120, 86_400_000) * 1000, async (): Promise<StormReportsResponse> => {
       const raw = await upstreamJson(`${IEM_LSR}?sts=${sts}&ets=${ets}`, {
         headers: { Accept: "application/geo+json, application/json" },
         timeoutMs: 20_000,
+        picked: archive != null,
       });
-      return { reports: parseLsrGeoJson(raw), hours, updated: new Date().toISOString() };
+      return { reports: parseLsrGeoJson(raw), hours, updated: new Date(trueNow()).toISOString() };
     });
     return place ? { ...all, ...reportsNear(all.reports, { lat: snap(place.lat), lon: snap(place.lon) }, radiusKm) } : all;
   },

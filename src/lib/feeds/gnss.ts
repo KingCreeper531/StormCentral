@@ -4,6 +4,7 @@ import { trimOmm } from "./parse";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 const GROUPS = [
   ["gps-ops", "GPS"],
@@ -27,7 +28,7 @@ function loadElements(): Promise<GnssElements> {
       );
       const sets = results.flatMap((r, i) => (r.status === "fulfilled" ? trimOmm(r.value, GROUPS[i]![1]) : []));
       if (!sets.length) throw new Error("CelesTrak unavailable");
-      return { fetched: new Date().toISOString(), sets };
+      return { fetched: new Date(trueNow()).toISOString(), sets };
     },
     // Without CelesTrak, elements a few days old still place the satellites well enough (the panel says how old).
     { persist: true, staleMs: 7 * 24 * 3_600_000 },
@@ -55,7 +56,7 @@ export const gnssFeed: Feed<GnssResponse> = {
     if (!p) throw badParams("lat/lon required");
     const lat = Math.round(p.lat * 4) / 4;
     const lon = Math.round(p.lon * 4) / 4;
-    const bucket = Math.floor(Date.now() / 300_000) * 300_000;
+    const bucket = Math.floor(trueNow() / 300_000) * 300_000;
     return cached(`gnss:${lat}:${lon}:${bucket}`, 5 * 60_000, async () => {
       const elements = await loadElements();
       const sats = satellitesFor(elements);

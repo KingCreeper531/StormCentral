@@ -120,6 +120,8 @@ export function airClock(now: number, zone: string | undefined, t: Translator, y
 /** "20 min left", "2 h 35 min left". */
 export function leftText(end: number, now: number, t: Translator): string {
   const min = Math.floor((end - now) / 60_000);
+  // Long over by this clock and still in effect: that clock is wrong, and its end says enough.
+  if (min < -2) return "";
   if (min < 1) return t("Ending now");
   if (min < 60) return t("{n} min left", { n: min });
   const h = Math.floor(min / 60);
@@ -214,9 +216,15 @@ const frameLabel = (f: AirFrame, i: AirInput) => {
 };
 
 /** Said shorter in the line's own words: the basemap and the radar. */
-const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|^NEXRAD via|^Radar: NOAA/;
+const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|Overture|^NEXRAD via|^Radar: NOAA/;
+/** Who made what is on the map: our own has no company's name on it, only with some of CARTO's tiles in it. Before the map says anything, today's usual one. */
+function mapMakers(credits: readonly string[]): string {
+  const by = (who: string) => credits.some((c) => c.includes(who));
+  if (by("MapTiler")) return "OpenStreetMap, MapTiler";
+  return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
+}
 const creditLine = (credits: readonly string[], t: Translator) =>
-  [t("Map © {map}, radar NOAA", { map: credits.some((c) => c.includes("MapTiler")) ? "OpenStreetMap, MapTiler" : "OpenStreetMap, CARTO" }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
+  [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
 const article = (time: string, t: Translator) => (t.lang !== "es" ? "" : /^1\D/.test(time) ? "la" : "las");

@@ -3,6 +3,7 @@ import { cached } from "./cache";
 import { parseNexradAttr } from "./storm-parse";
 import type { Feed } from "./types";
 import { upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /** One NEXRAD storm cell (SCIT/hail/meso attributes) from the latest volume scan. */
 export interface StormCell {
@@ -62,7 +63,7 @@ export const stormCellsFeed: Feed<StormCellsResponse> = {
         if (!(err instanceof HttpError && err.status === 404)) throw err;
         raw = await upstreamJson(`${IEM}/nexrad_attr.py`, REQ);
       }
-      return { cells: parseNexradAttr(raw, { now: Date.now() }), updated: new Date().toISOString() };
+      return { cells: parseNexradAttr(raw, { now: trueNow() }), updated: new Date(trueNow()).toISOString() };
     });
   },
 };

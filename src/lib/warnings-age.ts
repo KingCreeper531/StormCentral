@@ -1,0 +1,49 @@
+import { trueTime } from "./feeds/true-time";
+
+/**
+ * How old a list of warnings already was when it got here. While the National Weather Service doesn't answer, our server
+ * goes on giving out its last list for a few minutes and says how old that is (feeds/alerts.ts). Never worked out from
+ * the list's time and this device's clock: that may be minutes or hours wrong.
+ */
+interface Asked {
+  data?: { old?: number };
+  /** When it got here, epoch ms; 0 for never. */
+  dataUpdatedAt: number;
+}
+
+const MIN = 60_000;
+/** A list left on a screen longer than this isn't one the server gives out by now. */
+const LEFT_MS = 12 * 60_000;
+
+/** When the list was made, by this device's clock, if it's an old one standing in; else null. */
+export const oldSince = ({ data, dataUpdatedAt }: Asked): number | null => (data?.old && dataUpdatedAt ? dataUpdatedAt - data.old * 1000 : null);
+
+/** Until when the list is known to be right: when it got here, or for an old one, when it was made. */
+export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUpdatedAt;
+
+/** What the page has is newer for this long at most: by then whoever gives the older list has asked anew. */
+const NEWER_MS = 5 * MIN;
+
+/**
+ * The answer to show: this one, unless it's older than what the page has. The page's own list comes straight from the
+ * weather service; when that refuses the next question our server is asked, and its list may be from before a warning, or
+ * one standing in. Then the page keeps its own, with its age: an older list would take away a new warning and bring back
+ * one that's over. `listChanged` tells which is older, and for a list standing in its age does (in half minutes, so a
+ * little older is the same one).
+ */
+export function newest<T extends { old?: number; listChanged?: string; alerts?: readonly unknown[] }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
+  if (!before?.data || !before.dataUpdatedAt) return answer;
+  const at = knownAt(before);
+  const mineChanged = Date.parse(before.data.listChanged ?? "");
+  // The weather service's servers don't always agree on when. A message from after mine proves a list newer all the same.
+  const sentSince = answer.alerts?.some((a) => Date.parse((a as { sent?: string }).sent ?? "") > mineChanged);
+  const changedBefore = Date.parse(answer.listChanged ?? "") < mineChanged && !sentSince && Math.abs(now - at) < NEWER_MS;
+  const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
+  return changedBefore || standsIn ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
+}
+
+/** The oldest of the lists on the screen, as time of day like `now`. One left from an earlier look at the radar isn't on it. */
+export function oldestSince(lists: readonly Asked[], now: number): number | null {
+  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map(oldSince).filter((at) => at !== null).map(trueTime);
+  return since.length ? Math.min(...since) : null;
+}

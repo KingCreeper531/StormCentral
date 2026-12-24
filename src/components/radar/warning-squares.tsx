@@ -1,7 +1,7 @@
 "use client";
 
 import { Radio } from "lucide-react";
-import { startsAt, whenText } from "@/lib/alert-when";
+import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { firstPlace, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { AlertReports } from "@/lib/alert-reports";
@@ -14,13 +14,15 @@ import { useFormat } from "@/hooks/use-format";
 import { EmptyState } from "../ui/misc";
 
 /** "25 min left", "Starts in 6 h" for one that hasn't begun. */
-function timeLeft(a: WeatherAlert, now: number, t: Translator): string {
+function timeLeft(a: WeatherAlert, now: number, t: Translator, timeZone: PlaceZone): string {
   const start = startsAt(a, now);
   if (start != null) {
     const wait = Math.max(1, Math.round((start - now) / 60_000));
     return wait < 60 ? t("Starts in {n} min", { n: wait }) : wait < 48 * 60 ? t("Starts in {n} h", { n: Math.round(wait / 60) }) : t("Starts in {n} d", { n: Math.round(wait / 1440) });
   }
   const min = Math.round((Date.parse(a.ends ?? a.expires) - now) / 60_000);
+  // Long over by this clock and still in effect: that clock is wrong, and its end says enough.
+  if (min < -2) return whenLine(a, timeZone, now, t);
   if (!Number.isFinite(min) || min <= 0) return t("Ending");
   if (min < 60) return t("{n} min left", { n: min });
   const h = Math.floor(min / 60);
@@ -86,7 +88,7 @@ export function WarningSquares({
               <span className="mt-1 text-[0.8125rem] leading-[0.9375rem] font-semibold [overflow-wrap:anywhere] text-ink">{event}</span>
               {tag && <span className="mt-0.5 text-[0.625rem] leading-[0.8125rem] font-medium tracking-wide text-ink-2 uppercase">{t(tagLabel(tag))}</span>}
               <span className="mt-auto line-clamp-2 pt-0.5 text-[0.6875rem] leading-[0.875rem] text-ink-2">{firstPlace(a)}</span>
-              <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t)}</span>
+              <span className="text-[0.6875rem] leading-[0.875rem] text-ink-3 tabular">{timeLeft(a, now, t, timeZone)}</span>
               {reports && (
                 <span className="mt-0.5 flex min-w-0 items-start gap-1 text-[0.6875rem] leading-[0.875rem] font-medium text-ink tabular">
                   <Radio className="mt-px size-3 shrink-0 text-accent" aria-hidden />

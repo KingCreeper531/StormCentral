@@ -5,15 +5,19 @@ import { firstIssue, loginSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
-import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
-import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
+import { clientIp, rateLimit, uncount } from "@/lib/server/rate-limit";
 
-export async function POST(req: Request) {
+/** Wrong tries from one address. A school or a phone network can be thousands of people behind one, so signing in isn't counted. */
+const FAILED_PER_IP = 40;
+
+export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   // Throttle per IP and per account to blunt both spraying and stuffing. The IP
   // comes first, before the body is read, and a refused IP never reaches the
   // account counters (so can't flood them with made-up names).
-  const ip = await rateLimit(`login-ip:${clientIp(req)}`, 20, 15 * 60_000);
+  const from = `login-ip:${clientIp(req)}`;
+  const ip = await rateLimit(from, FAILED_PER_IP, 15 * 60_000);
   if (!ip.ok) return tooMany(ip.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;
@@ -30,7 +34,8 @@ export async function POST(req: Request) {
     .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
     .limit(1);
 
-  const ok = user ? await verifyPassword(password, user.passwordHash) : await verifyAgainstDummy(password);
+  const turn = { tries: FAILED_PER_IP - ip.remaining };
+  const ok = user ? await verifyPassword(password, user.passwordHash, turn) : await verifyAgainstDummy(password, turn);
   if (!user || !ok) {
     // Private (Vercel logs only) and without the identifier or password: tells a wrong
     // password apart from an account this server doesn't have.
@@ -38,6 +43,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Incorrect username or password" }, { status: 401 });
   }
 
+  await uncount(from);
   await createSession(user.id);
   return Response.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
-}
+});

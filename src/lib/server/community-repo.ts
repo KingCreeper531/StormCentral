@@ -13,7 +13,7 @@ import { NWS_BONUS, parseNwsRef } from "../nws-match";
 import { needsCaution, parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
 import { holdRow, NEW_ACCOUNT_MS, openHolds, quoted, type Hold } from "./automod";
 
-const PAGE = 20;
+export const PAGE = 20;
 
 /**
  * Reputation = confirmations received across a user's reports, plus NWS_BONUS
@@ -45,7 +45,7 @@ export type FeedQuery =
   | { sort: "latest"; cursor?: string | null }
   | { sort: "nearby"; origin: LatLon; radiusKm: number; cursor?: string | null }
   | { sort: "top"; hours: number }
-  | { sort: "bbox"; bbox: BBox; hours: number }
+  | { sort: "bbox"; bbox: BBox; hours: number; limit?: number }
   | { sort: "user"; username: string; cursor?: string | null };
 
 function decodeCursor(cursor: string | null | undefined) {
@@ -54,6 +54,20 @@ function decodeCursor(cursor: string | null | undefined) {
   const createdAt = Number(t);
   return Number.isFinite(createdAt) && id ? { createdAt, id } : null;
 }
+
+export const cursorAfter = (p: { createdAt: number; id: string }) => `${p.createdAt}_${p.id}`;
+
+type Nearby = { origin: LatLon; radiusKm: number };
+
+/** The box a nearby search looks in; `within` then leaves only its circle. */
+export function boxOf({ origin, radiusKm }: Nearby): BBox {
+  const dLat = radiusKm / 111;
+  const dLon = radiusKm / (111 * Math.max(0.1, Math.cos((origin.lat * Math.PI) / 180)));
+  return { west: origin.lon - dLon, south: origin.lat - dLat, east: origin.lon + dLon, north: origin.lat + dLat };
+}
+
+export const within = (list: PostDto[], { origin, radiusKm }: Nearby): PostDto[] =>
+  list.map((p) => ({ ...p, distanceKm: haversineKm(origin, p) })).filter((p) => p.distanceKm <= radiusKm);
 
 export async function listPosts(q: FeedQuery, viewerId: string | null, moderator = false): Promise<FeedResponse> {
   const db = await getDb();
@@ -68,19 +82,13 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     if (c) where.push(or(lt(posts.createdAt, c.createdAt), and(eq(posts.createdAt, c.createdAt), lt(posts.id, c.id))));
   }
   if (q.sort === "nearby") {
-    const dLat = q.radiusKm / 111;
-    const dLon = q.radiusKm / (111 * Math.max(0.1, Math.cos((q.origin.lat * Math.PI) / 180)));
-    where.push(
-      gte(posts.lat, q.origin.lat - dLat),
-      lte(posts.lat, q.origin.lat + dLat),
-      gte(posts.lon, q.origin.lon - dLon),
-      lte(posts.lon, q.origin.lon + dLon),
-    );
+    const near = boxOf(q);
+    where.push(gte(posts.lat, near.south), lte(posts.lat, near.north), gte(posts.lon, near.west), lte(posts.lon, near.east));
   }
   if (q.sort === "top" || q.sort === "bbox") where.push(gte(posts.createdAt, Date.now() - q.hours * 3_600_000));
   if (q.sort === "bbox") {
     where.push(gte(posts.lat, q.bbox.south), lte(posts.lat, q.bbox.north), gte(posts.lon, q.bbox.west), lte(posts.lon, q.bbox.east));
-    limit = MAX_VIEW_POSTS;
+    limit = q.limit ?? MAX_VIEW_POSTS;
   }
   if (q.sort === "user") where.push(eq(users.username, q.username));
 
@@ -167,14 +175,10 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     unconfirmed: needsCaution({ category: r.post.category, body: r.post.body, confirmed: !!r.post.nwsReport || !!Number(r.confirmed), check: parseCheck(r.checkLevel, r.checkReasons) }) || undefined,
   }));
 
-  if (q.sort === "nearby") {
-    out = out
-      .map((p) => ({ ...p, distanceKm: haversineKm(q.origin, p) }))
-      .filter((p) => p.distanceKm! <= q.radiusKm);
-  }
+  if (q.sort === "nearby") out = within(out, q);
   const last = page.at(-1);
   const hasMore = rows.length > limit && q.sort !== "top" && q.sort !== "bbox";
-  return { posts: out, nextCursor: hasMore && last ? `${last.post.createdAt}_${last.post.id}` : null };
+  return { posts: out, nextCursor: hasMore && last ? cursorAfter(last.post) : null };
 }
 
 /** What the info checker found, for the card: nothing beside the NWS's own word, and "not confirmed yet" is over after a day. */

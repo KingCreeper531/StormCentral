@@ -5,6 +5,7 @@
  */
 import type { GnssElements, KpPoint, OutlookFeature, RiverParam, RiverSite } from "../api/types";
 import { haversineKm, type LatLon, type PolygonalGeometry } from "../geo";
+import { trueNow } from "./true-time";
 
 // ─── NOAA SWPC planetary Kp ────────────────────────────────────────────────
 
@@ -170,7 +171,7 @@ function readingsBySite(series: WaterDataSeries[]) {
 export const waterDataId = (id: string) => (id.includes("-") ? id : `USGS-${id}`);
 
 /** The "latest-continuous" collection: the nearest gauges with their newest readings only, and no names. */
-export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = Date.now(), limit = 8): RiverSite[] {
+export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = trueNow(), limit = 8): RiverSite[] {
   const series = waterDataSeries(raw, now).filter((s) => s.at?.length === 2);
   const at = new Map(series.map((s) => [s.site, { lat: s.at![1]!, lon: s.at![0]! }]));
   return [...readingsBySite(series)]
@@ -181,7 +182,7 @@ export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = Date.now(
 }
 
 /** Those gauges with their last two days ("continuous") and their names ("monitoring-locations"): what WaterServices gives in one answer. */
-export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unknown, now = Date.now()): RiverSite[] {
+export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unknown, now = trueNow()): RiverSite[] {
   const readings = readingsBySite(waterDataSeries(history, now));
   const places = (names as { features?: { id?: string; properties?: { monitoring_location_name?: string } }[] })?.features;
   const nameOf = new Map((Array.isArray(places) ? places : []).map((f) => [f.id, f.properties?.monitoring_location_name]));
