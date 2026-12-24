@@ -20,8 +20,7 @@ const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
-  // 2 KB of it are where our own radar map plugs in (the time bar, the legend, the loop). The map itself comes when it's on.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 582 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
