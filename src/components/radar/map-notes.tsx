@@ -16,17 +16,20 @@ import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
+import { later } from "../ui/later";
 import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
 import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
-import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
-import { WaveLegend } from "./wave-legend";
+
+const SickRadarNote = later(() => import("./sick-radar-note").then((m) => m.SickRadarNote));
+const ModelFieldBar = later(() => import("./model-field-bar").then((m) => m.ModelFieldBar));
+const WaveLegend = later(() => import("./wave-legend").then((m) => m.WaveLegend));
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
@@ -114,6 +117,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
+      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} setRadar={setRadar} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
