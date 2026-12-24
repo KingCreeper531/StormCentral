@@ -103,7 +103,7 @@ if [ -n "$WATCH_DOMAIN" ]; then
   ask WATCH_IP "That app server's public IP"
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
   ask BACKUP_HOST "Host name of the backup copy of the app"
-  ask NTFY_TOPIC "ntfy topic for a notification on every switch (optional; pick something hard to guess)"
+  ask NTFY_TOPIC "ntfy topic for a notification on every switch and on trouble with the app server (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   echo "The watcher has to run on a different server from the app it watches." >&2
@@ -516,6 +516,17 @@ https://$APP_DOMAIN {
 	@direct not remote_ip $(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP} 127.0.0.1/8 ::1
 	abort @direct
 	encode zstd gzip
+	# What is wrong with this server itself (vps/trouble.sh): for the watcher and this server only. Everybody else gets the
+	# app's "not found".
+	@trouble {
+		path /trouble
+		remote_ip 127.0.0.1/8 ::1 ${WATCHER_IP:-}
+	}
+	handle @trouble {
+		root * /var/lib/stormcentral/trouble
+		rewrite * /status
+		file_server
+	}
 	# Connections in lanes, so that what waits for somebody else's server never holds up what doesn't. When the weather
 	# service hangs, each place's question to it keeps its connection for seconds, and a lane is soon full of them.
 	# (Tested with real Caddy: scripts/caddy-lanes.test.ts.)
@@ -637,6 +648,27 @@ OOMScoreAdjust=800
 # A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
 OOMPolicy=continue
 EOF
+  install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
+  cat >/etc/systemd/system/stormcentral-trouble.service <<'EOF'
+[Unit]
+Description=Note what is wrong with this server, for the watcher
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/stormcentral-trouble
+EOF
+  cat >/etc/systemd/system/stormcentral-trouble.timer <<'EOF'
+[Unit]
+Description=Look every minute for what is wrong with this server
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]
 Description=Check for a new Storm Central version every 5 minutes
@@ -653,7 +685,8 @@ EOF
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
   choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
-  systemctl enable --now stormcentral-app-deploy.timer >/dev/null
+  systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
+  /usr/local/bin/stormcentral-trouble || true
 fi
 
 # ── Failover watcher ────────────────────────────────────────────────────────
@@ -724,6 +757,7 @@ NTFY_TOPIC=$NTFY_TOPIC
 EOF
   umask 022
   install -m 755 "$SRC/vps/failover.sh" /usr/local/bin/stormcentral-failover
+  install -m 755 "$SRC/vps/trouble-tells.sh" /usr/local/bin/stormcentral-trouble-tells
   cat >/etc/systemd/system/stormcentral-failover.service <<'EOF'
 [Unit]
 Description=Storm Central failover check
@@ -731,6 +765,8 @@ Description=Storm Central failover check
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-failover
+# After it: the switch to the backup never waits for this.
+ExecStartPost=-/usr/local/bin/stormcentral-trouble-tells
 EOF
   cat >/etc/systemd/system/stormcentral-failover.timer <<'EOF'
 [Unit]
