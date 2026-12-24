@@ -122,6 +122,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
   // In Canada its weather service's list answers, on every page.
   const uncovered = local.data?.covered === false;
+  const partial = local.data?.partial;
   const inCanada = uncovered && warnedByCanada(loc, timeZone);
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
@@ -159,10 +160,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, canada, canadaAt, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, canada, canadaAt, storms, passing, lookingBack },
         say,
       ),
-    [place, here, answered, uncovered, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, uncovered, partial, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

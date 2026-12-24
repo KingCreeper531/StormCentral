@@ -45,7 +45,7 @@ import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
@@ -187,6 +187,8 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
+const PARTIAL_AGAIN_MS = 30_000;
+
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
@@ -201,12 +203,14 @@ export function useLocalAlerts() {
       });
       hearList(answer.listChanged);
       const now = Date.now();
-      const data = newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), now);
+      const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+      const data = withOthers(newest(answer, before, now), before, now);
       lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
       return data;
     },
     enabled,
-    refetchInterval,
+    // One with something missing (`partial`) asks again sooner.
+    refetchInterval: ({ state }) => (state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
     // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
     staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
   });
