@@ -75,6 +75,9 @@ function shapeOf(alert: WeatherAlert): Shape | null {
   return shape;
 }
 
+/** Whether an alert says where it is. One that doesn't may be on the way. */
+export const hasOutline = (a: WeatherAlert) => shapeOf(a) !== null;
+
 interface Piece {
   x1: number;
   y1: number;

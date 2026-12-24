@@ -117,6 +117,7 @@ describe("a trip", () => {
   it("doesn't take an alert without an outline for none", async () => {
     expect((await make(answer([[0, 0]]), [alert("Winter Storm Warning", 0, 1, { geometry: null })])).incomplete).toBe(true);
     expect((await make(answer([[0, 0]]), [alert("Gale Warning", 0, 1, { geometry: null })])).incomplete).toBe(false);
+    expect((await make(answer([[0, 0]]), [alert("Winter Storm Warning", 0, 1, { geometry: { type: "MultiPolygon", coordinates: [] } })])).incomplete).toBe(true);
   });
 
   it("tells of a tornado warning anywhere on the way now, even when it's over before they'd be there", async () => {
@@ -137,6 +138,26 @@ describe("a trip", () => {
       // Over before the third hour, with half an hour to spare.
       expect((await make(answer([bad, bad, good]), [alert("Winter Storm Warning", 0, 1, { expires: new Date(LEAVE + 1.4 * HOUR).toISOString() })])).better).toBe(2);
     });
+    it("is never better because thunderstorms aren't forecast that far", async () => {
+      const storm = [KINDS.thunder, KINDS.thunder, KINDS.thunder, KINDS.thunder];
+      const calm = [0, 0, 0, 0];
+      // Half an hour's drive; thunder is forecast until two hours after the first time of leaving.
+      const make2 = (kinds: number[][], temp: number[]) => {
+        const a = answer(kinds);
+        return make({ ...a, weather: { ...a.weather!, run: LEAVE - 34 * HOUR, temp } });
+      };
+      const summer = await make2([storm, storm, calm, calm], [25, 25, 25, 25]);
+      expect(summer.times.map((x) => x.score)).toEqual([16, 16, null, null]);
+      expect(summer.better).toBeNull();
+      // Warm, and only later times would have had thunder: not known either.
+      expect((await make2([calm, calm, calm], [25, 25, 25, 25])).times.map((x) => x.score)).toEqual([0, 0, null]);
+      // One that is near enough may be better.
+      expect((await make2([storm, calm, calm], [25, 25, 25, 25])).better).toBe(1);
+      // In winter's snow the advice stays, unless there's thunder in it.
+      expect((await make2([bad, bad, good], [-5, -5, -5, -5])).better).toBe(2);
+      expect((await make2([bad, [snow | KINDS.thunder, 0, 0, 0], good], [-5, -5, -5, -5])).times[2]!.score).toBeNull();
+    });
+
     it("is never better by what isn't known, or when little is wrong now", async () => {
       expect((await make(answer([bad, [0, 0, 0, NO_FORECAST]]))).better).toBeNull();
       expect((await make(answer([bad, good]), [], true)).better).toBeNull();

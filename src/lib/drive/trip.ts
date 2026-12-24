@@ -2,7 +2,7 @@
 import type { WeatherAlert } from "../api/types";
 import { alertCategory } from "../alerts";
 import type { LatLon } from "../geo";
-import { alertsAlong, type AlertAlong, type DrivePoint, endOf } from "./alerts-along";
+import { alertsAlong, type AlertAlong, type DrivePoint, endOf, hasOutline } from "./alerts-along";
 import type { DriveAnswer } from "./answer";
 import { closedOn, NOT_PLACED } from "./closures";
 import { type Kind, kindsOf, NO_FORECAST, weigh, WEIGHT } from "./kinds";
@@ -66,7 +66,7 @@ export interface Trip {
   incomplete: boolean;
   /** When the warnings were last looked at (epoch ms). */
   checked: number;
-  /** Leaving an hour later each: how bad the forecast is on the way (null where it doesn't reach), and whether a warning, watch or advisory is in effect. */
+  /** Leaving an hour later each: how bad the forecast is on the way (null where it doesn't reach, or not for thunderstorms when those count), and whether a warning, watch or advisory is in effect. */
   times: { leave: number; score: number | null; warned: boolean }[];
   /** The first of those that is clearly better and has nothing in effect on the way. */
   better: number | null;
@@ -145,7 +145,7 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   const last = line.at(-1)!;
   const alerts = warnings.alerts.filter(matters);
   // One without an outline can't be placed, so it may be on the way.
-  const incomplete = warnings.incomplete || alerts.some((a) => !a.geometry);
+  const incomplete = warnings.incomplete || alerts.some((a) => !hasOutline(a));
   const zoneAt = (km: number) => {
     const on = places.findLast((p) => line[p.at]![3] <= km + 0.01) ?? places[0];
     return on?.zone ?? "";
@@ -157,6 +157,9 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
   // As if they were everywhere at once, now.
   const still = whole.map(([lat, lon, , km]) => [lat, lon, 0, km] as DrivePoint);
   const now = alertsAlong(still, warnings.checked, alerts.filter((a) => ACT.test(a.event)));
+
+  const cold = !!weather && (weather.temp.some((v) => v === null || v <= COLD) || weather.kinds[0]!.some((b) => kindsOf(b).some((k) => k === "iceLikely" || k === "icePossible")));
+  const beyondThunder = (at: number) => !!weather && at + answer.seconds * 1000 > weather.run + THUNDER_MS;
 
   let stretches: Stretch[] | null = null;
   let worst: number | null = null;
@@ -189,9 +192,12 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
       const first = stretches![i]!.kinds?.[0];
       if (first && WEIGHT[first] === top && (worst === null || badness[i]! > badness[worst]!)) worst = i;
     });
+    // Where thunderstorms count, an hour that is too far ahead for them isn't a better one, only one nobody can tell.
+    const stormy = !cold || weather.kinds.some((all) => all.some((b) => kindsOf(b).includes("thunder")));
     times = weather.kinds.map((all, i) => {
       const at = leave + i * 3_600_000;
-      return { leave: at, score: all.includes(NO_FORECAST) ? null : all.reduce((n, b) => n + weigh(b), 0), warned: (i ? along(at) : there).length > 0 };
+      const unknown = all.includes(NO_FORECAST) || (stormy && beyondThunder(at));
+      return { leave: at, score: unknown ? null : all.reduce((n, b) => n + weigh(b), 0), warned: (i ? along(at) : there).length > 0 };
     });
     const mine = times[0]!.score;
     if (mine !== null && mine >= WORTH && !incomplete) {
@@ -212,8 +218,8 @@ export async function makeTrip(answer: DriveAnswer, [start, goal]: readonly [Lat
     zones: [zoneAt(0), zoneAt(last[3])],
     stretches,
     worst,
-    cold: !!weather && (weather.temp.some((v) => v === null || v <= COLD) || weather.kinds[0]!.some((b) => kindsOf(b).some((k) => k === "iceLikely" || k === "icePossible"))),
-    thunderUnknown: !!weather && leave + answer.seconds * 1000 > weather.run + THUNDER_MS,
+    cold,
+    thunderUnknown: beyondThunder(leave),
     run: weather?.run ?? null,
     warnings: byName(there, zoneAt),
     now: byName(now, zoneAt),

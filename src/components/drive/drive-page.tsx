@@ -307,7 +307,9 @@ function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip; from:
             <p className="mb-3 text-[0.9375rem] leading-6 text-ink">
               {trip.times.some((x, i) => i > 0 && x.score !== null && x.score <= trip.times[0]!.score! * 0.5) && trip.times[0]!.score >= 8
                 ? t("Later the forecast has less of it, but warnings, watches or advisories are still in effect on the way.")
-                : t("No other time in the next 12 hours is clearly better.")}
+                : trip.times.some((x) => x.score === null)
+                  ? t("None of the times the forecast reaches is clearly better.")
+                  : t("No other time in the next 12 hours is clearly better.")}
             </p>
           )}
           <table className="w-full table-fixed border-collapse">
@@ -331,6 +333,7 @@ function TripView({ trip, from, to, now, onLeave, onAgain }: { trip: Trip; from:
               <span key={i}>{clock(t, trip.times[i]!.leave, trip.zones[0], now)}</span>
             ))}
           </div>
+          {trip.times.some((x) => x.score === null) && <p className="mt-2 text-sm text-ink-2">{t("Times without a bar are too far ahead to tell.")}</p>}
         </Section>
       )}
 
