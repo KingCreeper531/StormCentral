@@ -175,6 +175,10 @@ describe("morning briefing", () => {
     expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 3 PM. Gusts to 36 mph. UV 7 (high).");
   });
 
+  it("names no likeliest hour in the Weather Service's blocks of hours", () => {
+    expect(briefingText({ ...forecast(), source: "nws" }, cfg(), NOW)).toContain("80% chance of rain. Gusts");
+  });
+
   it("doesn't speak of rain that fell before it", () => {
     // Heavy rain until 6 AM, then dry: at 8 AM.
     const f = forecast();

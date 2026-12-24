@@ -220,7 +220,8 @@ export function Arranged({ items, wide, c, wrap }: { items: DailyItem[]; /** Roo
   };
   const gap = wrap ? "gap-4" : undefined;
   const has = (id: DailyPanelId) => items.some((x) => x.id === id);
-  const severe = useSevereRisk(has("severe")).state === "shown";
+  const { state } = useSevereRisk(has("severe"));
+  const severe = state === "shown" || state === "failed";
   const m = useOpening({ estimate: has("storms") });
   const storms = m.opening.kind === "storm" || m.tracks.length > 0;
   const said = wrap ? items : items.filter((x) => (x.id === "severe" ? severe : x.id === "storms" ? storms : true));
@@ -249,6 +250,8 @@ export function PageFoot({ onCustomize, f, now, source, narrow }: { onCustomize:
     <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line vivid:border-t-0", narrow ? "p-4 pt-3.5" : "mx-6 pt-4 pb-6")}>
       <button
         type="button"
+        // Where the keyboard returns to when the arranging is done (modes/daily-mode).
+        id="customize-daily"
         onClick={onCustomize}
         className="inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-4 text-[0.90625rem] leading-5 font-semibold text-ink transition-colors hover:bg-surface-2 max-md:w-full print:hidden"
       >

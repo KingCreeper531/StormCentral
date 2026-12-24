@@ -146,6 +146,16 @@ describe("who is believed", () => {
     expect(over()).toBe(true);
   });
 
+  it("counts on from when a list was first heard: the same one again and again, from a server without its source, holds nothing up", () => {
+    vi.stubGlobal("location", { hostname: "localhost" });
+    const same = new Date(NOW - 60_000).toISOString();
+    for (let min = 0; min <= 12; min++) {
+      clock.hearList(same);
+      expect(hasEnded(ending, trueNow()), `${min} min`).toBe(min >= 11);
+      pass(60_000);
+    }
+  });
+
   it("nor does the Windows app bring one back after a night's sleep, or drop one when a slow clock is put right", () => {
     vi.stubGlobal("location", { hostname: "localhost" });
     clock.hearList(new Date(NOW - 60_000).toISOString());

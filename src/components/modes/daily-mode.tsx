@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -46,7 +46,11 @@ export function DailyMode() {
   const layout = useAppStore((s) => s.dailyLayout);
   const width = useStageWidth();
   const columns = useMediaQuery("(min-width: 1024px)");
-  const [customizing, setEditing] = useState(false);
+  const [step, setEditing] = useState<boolean | "done">(false);
+  const customizing = step === true;
+  useEffect(() => {
+    if (step === "done") document.getElementById("customize-daily")?.focus({ preventScroll: true });
+  }, [step]);
   const { Part: Editor, failed: editorFailed, gone: editorGone, retry: retryEditor } = useDialogPart(loadEditor, customizing);
   const editing = customizing && !!Editor;
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
@@ -73,7 +77,7 @@ export function DailyMode() {
   if (editing)
     return (
       <div className={COLORS}>
-        <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
+        <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing("done")} />
         {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
       </div>
     );

@@ -19,6 +19,7 @@ import { useLasting } from "@/hooks/use-lasting";
 import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import { AUTO_OUTLOOK_COLOR } from "../map/layers/auto-outlook-layer";
 import { IconButton } from "../ui/button";
+import Link from "../ui/link";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { HazardSwatch } from "./alert-list";
 
@@ -129,6 +130,9 @@ function Text({ area, outlook, now, timeZone }: { area: AutoArea; outlook: AutoO
         <p>{words.size}</p>
         <p>{words.place}</p>
       </div>
+      <Link href="/outlook-record" className="inline-flex items-center text-sm text-accent hover:underline pointer-coarse:min-h-11">
+        {t("How good has it been?")}
+      </Link>
       {words.measured.length > 0 && <Part title={t("When this was written")} lines={words.measured} />}
       <details className="group border-t border-line pt-2">
         <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-[0.8125rem] font-semibold text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">

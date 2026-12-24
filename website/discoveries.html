@@ -111,8 +111,8 @@
             </div>
           </dl>
           <p>
-            In the charts, every bar starts at zero, and blue is what the headline is about. A range shows how far a number could move with
-            other days. 95% ranges are a little wider than 90% ones.
+            In the charts, every bar starts at zero, and blue is what the headline is about. A range shows how far a number could move with other
+            days. 95% ranges are a little wider than 90% ones.
           </p>
         </details>
 
@@ -486,6 +486,131 @@
             </dl>
           </details>
         </article>
+
+        <article class="find" id="town-myth" aria-labelledby="town-myth-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on weeks of 2009 to 2026 kept closed until the end</span></p>
+            <h3 id="town-myth-t">&ldquo;The river protects our town&rdquo;: we found no sign of it</h3>
+            <p>
+              Many people say that a river, a hill or the city itself keeps tornadoes away. So we followed rotating storms on radar as they crossed such
+              places, and compared them with the same crossing where there's nothing.
+            </p>
+            <p>
+              We found no difference behind big rivers and lakes. Behind cities and hills we found none either, but there we can't rule out that about a
+              quarter of the rotation is lost.
+            </p>
+            <p class="find-note">None of this makes a place safe. In a tornado warning, take shelter, wherever you live.</p>
+            <p class="find-known">
+              Topeka, Kansas, had a legend that Burnett's Mound would turn tornadoes away. In 1966 a tornado
+              <a href="https://www.weather.gov/top/1966TopekaTornado">&ldquo;roared across&rdquo;</a> it, and that ended the legend.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Rotation left behind the place, when it's 100 where there's nothing. The pale part is where the true number can lie.</figcaption>
+            <ul class="bars">
+              <li><span>Where there's nothing</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li class="hit"><span>Behind rivers and lakes</span> <b>96 to 106</b><i style="--w: 88.3%; --from: 90.6%"></i></li>
+              <li><span>Behind cities</span> <b>84 to 109</b><i style="--w: 90.8%; --from: 77.1%"></i></li>
+              <li><span>Behind hills</span> <b>82 to 115</b><i style="--w: 95.8%; --from: 71.3%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: rivers, hills and cities</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The radars keep a list of rotations. We took storms that had been turning for at least 10 minutes and were heading straight for a city, a
+                big river, a lake or a hill, and looked at how much rotation the same radar saw in the quarter of an hour after they should have come out
+                on the other side. &ldquo;Gone&rdquo; counted as zero. Then we did the same at the same distance from the same radar, in up to 23 other
+                directions, where there's no such place. That matters, because rotation comes and goes everywhere. The rules were written down first, a
+                second AI went through them, and 40% of the weeks were opened only at the end, once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Against places where there's nothing, with 95% ranges. Rivers and lakes: 1.3% more (4% less to 6% more), and 3.9% more (3% less to 12%
+                more) in the weeks kept closed; 25,984 crossings on 2,781 days. Cities: 4.5% less (16% less to 9% more), closed weeks 5.2% less (20% less
+                to 12% more); 9,881 crossings on 2,624 days. Hills: 2.8% less (18% less to 15% more), closed weeks 1.9% less (26% less to 29% more); 2,025
+                crossings on 1,022 days. A storm can count more than once, and the ranges take that into account.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                For rivers and lakes, fairly sure that there's no effect worth the name. For cities and hills our rule was to say &ldquo;no strong
+                protection&rdquo; only if a loss of a quarter can be ruled out. It missed that by a hair, so the answer is &ldquo;undecided&rdquo;. We
+                didn't move the limit. The only real loss we could try the method on, storms leaving the land for the sea or the Great Lakes, was 29% (1%
+                to 55%), so it passed narrowly. That it would see a small loss too rests on made-up ones.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Radar sees the rotation of a storm, not the tornado, and not the lowest few hundred feet. Most rotating storms make no tornado. Not tested:
+                small rivers, hills lower than about 250 feet (Burnett's Mound may be one), hills in the middle of mountains, and anything that happens
+                later than a quarter of an hour after the crossing.
+              </dd>
+              <dt>Measured, but it didn't pass our own rule</dt>
+              <dd>
+                Is strong rotation still there half an hour later? In 73 of 100 storms it was, within 9 miles of where the storm should have been (65 to
+                81), against 40 of 100 at places 22 miles to the side. The whole range of the difference had to be above 25 points, and it was 24.7 to 40.5.
+              </dd>
+            </dl>
+          </details>
+        </article>
+        <article class="find" id="first-storm" aria-labelledby="first-storm-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 503 days of May to September, 2021 to 2026</span></p>
+            <h3 id="first-storm-t">Storms start where it rained yesterday, and just as much where it will rain tomorrow</h3>
+            <p>
+              On days without a front nearby, the first storm came up 1.38 times as often over ground that got rain the day before as over dry ground. That
+              looks like proof that wet ground makes storms. But for places where it rained the day <em>after</em>, it was 1.52 times, and tomorrow's rain
+              can't cause today's storm.
+            </p>
+            <p>
+              So the simple comparison can't tell a cause from a habit. Maybe some regions just stay stormy for days. Or wet ground does help, and today's
+              storm wets it for tomorrow too.
+            </p>
+            <p class="find-note">Dry places get first storms too. Nothing here says where no storm will form.</p>
+            <p class="find-known">
+              Whether storms like wet or dry ground better is an old question.
+              <a href="https://www.nature.com/articles/nature11377">A study of six continents</a> found more afternoon rain over ground drier than its
+              surroundings.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How much more often the first storm came up there than over dry ground (1 is no difference)</figcaption>
+            <ul class="bars">
+              <li><span>Where it rained yesterday</span> <b>1.38 times</b><i style="--w: 90.8%"></i></li>
+              <li class="hit"><span>Where it will rain tomorrow</span> <b>1.52 times</b><i style="--w: 100%"></i></li>
+              <li><span>Yesterday's rain map, moved 130 miles away</span> <b>1.08 times</b><i style="--w: 71.1%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: the first storm of the day</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We looked for the first storm in NOAA's radar data on 594 days: a strong echo with nothing like it within 50 miles since the morning. We
+                compared its place with 60 random places 15 to 95 miles away at the same moment, with similar hills, land and morning air.
+                &ldquo;Rain&rdquo; means 0.2 inch or more, &ldquo;dry&rdquo; less than 0.04. Then we ran the same calculation with tomorrow's rain, and with
+                yesterday's map moved to the wrong place.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                2,291 first storms without a front within 190 miles. Yesterday's rain 1.38 (95% range 1.15 to 1.67), tomorrow's 1.52 (1.28 to 1.81), the
+                moved map 1.08 (0.98 to 1.17). Tomorrow's number isn't clearly higher: yesterday's divided by tomorrow's is 0.90 (0.71 to 1.16).
+                Yesterday's rain map added next to nothing to the morning forecast of NOAA's HRRR model: 0.16 points on a scale of 100 (0.04 less to 0.38
+                more).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                That tomorrow's rain shows as much as yesterday's is clear on these days. Whether wet ground helps is undecided. We didn't repeat it on new
+                days: the 324 we had kept back would have been too few to decide it.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                We measured rain, not the moisture in the soil. The land west of Denver, places close to water, the months October to April, storms that
+                form near older ones and how strong a storm gets weren't tested.
+              </dd>
+            </dl>
+          </details>
+        </article>
       </section>
 
       <section class="disc-group" aria-labelledby="failed-title">
@@ -682,6 +807,174 @@
           </details>
         </article>
 
+        <article class="find" id="smoke-storms" aria-labelledby="smoke-storms-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 613 days kept closed until the end</span></p>
+            <h3 id="smoke-storms-t">Do storms in wildfire smoke make more hail or lightning? We couldn't tell</h3>
+            <p>
+              We compared storms in smoke with storms in clean air on the same day, at the same energy. The hail size on radar was 4% higher in smoke
+              and the
+              lightning 3% higher. Both are so close to zero that it can be chance.
+            </p>
+            <p>
+              That doesn't mean smoke does nothing. Our smoke map is sometimes wrong, and that makes any effect look smaller than it is.
+            </p>
+            <p class="find-note">This says nothing about how dangerous a storm in smoke is, and it's no reason to take a warning less seriously.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>Storms in smoke, when storms in clean air at the same energy are 100. The pale part is where the true number can lie, if the smoke map is right.</figcaption>
+            <ul class="bars">
+              <li><span>Clean air</span> <b>100</b><i style="--w: 83.3%"></i></li>
+              <li class="hit"><span>Hail size on radar, in smoke</span> <b>99 to 110</b><i style="--w: 92%; --from: 89.9%"></i></li>
+              <li class="hit"><span>Lightning, in smoke</span> <b>95 to 111</b><i style="--w: 92.3%; --from: 86.1%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: storms in smoke</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                NOAA's HRRR model says where the smoke is. For each storm we took the smoke in the air flowing toward it, two to three hours earlier.
+                Then
+                we compared storms in smoke with storms in clean air on the same day, within 500 miles and 2 hours, and allowed for differences in
+                energy,
+                wind and moisture. Hail size is NOAA's estimate from radar, the lightning is counted by satellite. We ran everything again with
+                fake smoke: tomorrow's, and that of the same date in other years. The rules were written down first, a second AI went through them,
+                and
+                about two thirds of the days were opened only at the end, once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                On the days kept closed, 4,251 storms in smoke could be compared, on 164 days. Hail size: 4.3% more (95% range 0.7% less to 10.4%
+                more).
+                Lightning: 2.6% more (4.6% less to 10.8% more). Tomorrow's smoke gave 0.1% less hail (4.9% less to 4.9% more) and 2.0% less lightning
+                (11.0% less to 7.7% more). On the 299 days we worked with before, it was 3.9% more hail (2% less to 11% more) and 3.8% more lightning
+                (9%
+                less to 17% more).
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                By our own rules, hail is undecided. For lightning, there's no difference that we could have seen. We think the errors of the smoke
+                map
+                leave only about 41% of a real effect. Allowing for that, and for asking four questions at once, hail could be anywhere from 5% less
+                to
+                33% more, and lightning from 15% less to 35% more. The hail number also leans on the summer of 2021: without its smoke it's 0.9% more
+                (4%
+                less to 8% more).
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Smoke dims the sun, so it may change how much energy there is, or keep storms from forming at all. We didn't test either. 46% of the
+                storms in smoke had fewer than five storms in clean air to compare with, so they aren't in this. They were in thicker smoke and
+                smaller. &ldquo;Clean&rdquo; means no smoke, not no haze. Real hail on the ground, what the smoke is made of, and the months October
+                to
+                April weren't tested.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="thick-smoke" aria-labelledby="thick-smoke-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, tried again on new days</span></p>
+            <h3 id="thick-smoke-t">Thick smoke looked like it makes more lightning. On new days that was gone</h3>
+            <p>
+              On the first days we looked at, storms in thick smoke had 30% more lightning than storms in clean air at the same energy. But where the
+              thick smoke only arrived the <em>next</em> day, storms already had 37% more, and tomorrow's smoke can't cause today's lightning.
+            </p>
+            <p>
+              So it was probably the weather that comes with such smoke, or chance. On the days we had kept closed, storms in thick smoke had 6% less
+              lightning, which can be chance too.
+            </p>
+            <p class="find-note">This says nothing about how dangerous a storm in smoke is.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>Lightning, when storms in clean air at the same energy are 100</figcaption>
+            <ul class="bars">
+              <li><span>Thick smoke, first days</span> <b>130</b><i style="--w: 94.9%"></i></li>
+              <li><span>Thick smoke only tomorrow, first days</span> <b>137</b><i style="--w: 100%"></i></li>
+              <li class="hit"><span>Thick smoke, new days</span> <b>94</b><i style="--w: 68.6%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: thick smoke</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The same as for <a href="#smoke-storms">all storms in smoke</a>, only with at least twice as much smoke above the ground (60
+                milligrams per square meter instead of 30). &ldquo;Only tomorrow&rdquo; means that the storm itself grew in clean air. It was a side
+                look from the start. After the first days we wrote down that it decides nothing,
+                because tomorrow's smoke did just as well.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Lightning, first days: 30% more (95% range 4% to 59% more), from only 277 storms on 31 days. Thick smoke only tomorrow: 37% more (11%
+                to
+                73% more), 159 storms on 22 days. New days: 6% less (16.9% less to 7.5% more), 1,048 storms on 70 days, and 3% less (17% less to 15%
+                more) with
+                tomorrow's thick smoke.
+              </dd>
+              <dt>Hail is less tidy</dt>
+              <dd>
+                The hail size on radar was 16% higher in thick smoke on the first days (0.1% less to 37% more), and 27% higher where the smoke came
+                tomorrow (9% to 65% more). On the new days it was 6.4% higher (0.3% to 14% more), and tomorrow's smoke showed nothing (1.4% less; 10%
+                less to 6% more). That's just above zero, and it was one of many side looks. With that many, one or two come out like this by chance,
+                so
+                we don't count it.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Whether thick smoke changes lightning a little. The new days leave room for that in both directions. Storms without
+                enough clean air near them to compare with are missing here too, and those were in thicker smoke on average.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="more-days" aria-labelledby="more-days-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, tried on made-up storms</span></p>
+            <h3 id="more-days-t">More days would only have made us surer of a wrong answer</h3>
+            <p>
+              Does wet ground help the <a href="#first-storm">first storm of the day</a>? We wanted to try again with soil moisture instead of rain. First we
+              tested the method on made-up storms, where we knew the truth. When the ground did nothing and the weather just stayed stormy in one region, the
+              method still said &ldquo;wet ground helps&rdquo; in 15 of 100 tries with 324 days, and in 59 of 100 with 918 days.
+            </p>
+            <p>So we stopped before using a single new day.</p>
+            <p class="find-known">More data makes chance smaller. It doesn't fix a comparison that's unfair. That is basic statistics, not our discovery.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often the method said &ldquo;wet ground helps&rdquo; although it did nothing</figcaption>
+            <ul class="bars whole">
+              <li><span>With 324 days</span> <b>15 of 100</b><i style="--w: 15%"></i></li>
+              <li class="hit"><span>With 918 days</span> <b>59 of 100</b><i style="--w: 59%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: more days</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We put made-up storms on real soil maps of NOAA's HRRR model and let them wet the ground. The method compared each day's soil map with the one
+                of the same date in other years, and with one 8 to 24 days older, because today's storm can't have touched those. The goal, set beforehand,
+                was to find a real effect of 1.25 times in 80 of 100 tries.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                A false yes in 15 of 100 tries with 324 days (95% range 11 to 21, 200 tries) and 59 of 100 with 918 days (49 to 68, 100 tries). A real effect
+                of 1.25 was found in 9 of 100 tries with 324 days (6 to 14). For 80 of 100 it took about 3,700 days, or 24 summers.
+              </dd>
+              <dt>How sure we are</dt>
+              <dd>
+                That it fails is clear. The exact numbers rest on our assumptions about how good the soil map is, how fast soil dries and how strong the
+                weather pattern is.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>These storms are made up, so this says nothing about real ground and real storms. Other methods weren't tried.</dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="also-failed" aria-labelledby="also-failed-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026</span></p>
@@ -749,17 +1042,14 @@
         <article class="find" id="next-questions" aria-labelledby="next-questions-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started on December 24, 2026</span></p>
-            <h3 id="next-questions-t">Six more questions we've just started on</h3>
+            <h3 id="next-questions-t">Three more questions we're working on</h3>
             <p>
               For each one we write down first what would count as a yes, and keep some days closed until the final check. A clear no goes on this page too.
             </p>
           </div>
           <ul class="also">
-            <li><b>Do cities, rivers or hills protect a town from storms?</b> Many towns have a story like that.</li>
             <li><b>Why does one storm drop giant hail and its neighbor doesn't?</b> Both on the same day, in the same air.</li>
             <li><b>Does lightning jump before a tornado?</b> And does it say anything the radar doesn't?</li>
-            <li><b>Does wildfire smoke change storms?</b> It's hard to tell apart from the weather that brings the smoke.</li>
-            <li><b>Where does the first storm of the day form?</b> For example over wet or over dry ground.</li>
             <li><b>Which swirl in a line of storms makes a tornado?</b> Many of them are weak, short and hard to see.</li>
           </ul>
         </article>

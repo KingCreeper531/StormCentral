@@ -1,5 +1,6 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
+import type { LatLon } from "../geo";
 import type { HazardsResponse } from "./hazards";
 import type { Feed } from "./types";
 
@@ -8,9 +9,10 @@ import type { Feed } from "./types";
  * Android app runs every feed on the phone. Every byte a Vercel Function sends
  * the CDN counts as Fast Origin Transfer, and these are the expensive ones:
  *
- * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes. Except the US map: the server keeps that
- *   one ready for everybody (feeds/held-shapes.ts), while putting it together takes a browser half a minute or more.
- *   So it's asked for there first, and the browser does it only when the server can't.
+ * - /api/hazards: about 3 MB of polygons, refreshed every minute or two. Our own server keeps them ready for everybody
+ *   and sends them in packs, once each (feeds/hazard-packs-client.ts). So they're asked for there first, and the
+ *   browser goes to the sources only for what the server can't give: that takes it half a minute or more for the US
+ *   map, and Canada's list alone is 800 kB each time.
  * - /api/alerts: one CDN entry per location, so nearly every poll ran the
  *   function and carried the full alert text through it.
  * - /api/forecaster-notes, /api/storm-history and /api/past-warnings: per location as well.
@@ -44,6 +46,12 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
+/** For the hazard map: where the page looks, and who wants what's there before the rest is in. */
+export interface InHelpings<T> {
+  near?: LatLon;
+  part?: (data: T) => void;
+}
+
 /** Fetches from the server route; `begun` is called once its answer begins to arrive. */
 type Server<T> = (url: string, begun?: () => void) => Promise<T>;
 
@@ -51,14 +59,26 @@ type Server<T> = (url: string, begun?: () => void) => Promise<T>;
  * Runs a browser feed. `server` fetches the same URL from the server route: the fallback when the browser can't
  * read a source (and, for the hazard map, for just the sources that failed here).
  */
-export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal): Promise<T> {
+export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal, { near, part }: InHelpings<T> = {}): Promise<T> {
   const { pathname, searchParams } = new URL(url, "https://localhost");
   const path = pathname.replace(/\/$/, "");
   const feed = BROWSER_FEEDS.get(path);
   if (!feed) return server(url);
   const load = async () => untilAborted((await feed()).load(searchParams), signal) as Promise<T>;
-  if (path === HAZARDS && searchParams.get("sources") === "nws") {
-    return (await usMap(url, server as unknown as Server<HazardsResponse>, load as () => Promise<unknown> as () => Promise<HazardsResponse>, signal)) as T;
+  if (path === HAZARDS) {
+    const whole = server as unknown as Server<HazardsResponse>;
+    const here = load as () => Promise<unknown> as () => Promise<HazardsResponse>;
+    const helpings = { near, part: part as InHelpings<HazardsResponse>["part"], signal };
+    const source = searchParams.get("sources") ?? "";
+    const packed: Server<HazardsResponse> = async (_, begun) => {
+      // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
+      const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
+      list.catch(() => {}); // it's waited for there
+      const { hazardsFromPacks } = await packsCode();
+      return hazardsFromPacks(source, () => list, helpings);
+    };
+    if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), here, signal)) as T;
+    if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
   let data: T;
   try {
@@ -139,6 +159,37 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
   const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
   // It isn't known here what's out either: then the server gets its 5 seconds after all.
   return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
+}
+
+/** The code for the packs gets this long to come in: then the whole map is asked for, and each later look asks for that at once until the code is there. */
+const CODE_MS = 10_000;
+let codeIsLate = false;
+async function packsCode() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(
+      () => {
+        codeIsLate = true;
+        no(new Error("The code for the packs isn't coming in"));
+      },
+      codeIsLate ? 0 : CODE_MS,
+    );
+  });
+  const code = import("./hazard-packs-client").then((m) => {
+    codeIsLate = false;
+    return m;
+  });
+  return Promise.race([code, late]).finally(() => clearTimeout(timer));
+}
+
+/** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
+async function otherMap(load: () => Promise<HazardsResponse>, packed: () => Promise<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
+  const held = await packed().catch(() => null);
+  if (held && !held.failed.length) return held;
+  signal?.throwIfAborted();
+  const here = await load();
+  if (!here.failed.length) return here;
+  return held ?? withServerSources(here, whole);
 }
 
 /** The hazard map's sources that failed in the browser (other countries' services may not allow it), from the server. */

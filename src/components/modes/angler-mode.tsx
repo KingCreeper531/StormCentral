@@ -173,6 +173,7 @@ function BiteNow({ bite }: { bite: BiteIndex }) {
           </div>
         </div>
       </div>
+      {bite.missing.length > 0 && <p className="mt-4 text-sm text-ink">{t("No data: {list}. The index is less sure, so be careful on the water.", { list: bite.missing.join(", ") })}</p>}
       {bite.safety && (
         <p className="mt-4 flex items-start gap-2 border-l-[3px] border-nogo py-1 pl-3 text-sm text-ink">
           <Zap className="mt-0.5 size-4 shrink-0 text-nogo" aria-hidden />

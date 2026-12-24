@@ -240,7 +240,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       station: { name, tagline, accent, logo },
       parts,
       look,
-      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed } : null,
+      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed, canada: loop?.canada } : null,
       warnings: told,
       state,
       lead,
@@ -252,7 +252,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
