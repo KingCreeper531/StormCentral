@@ -305,7 +305,9 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
  * to where its echo was, and keeps its color (nearest pixel, so palette
  * colors stay exact). Each frame goes on from where the pixels were in the
  * one before. Pixels that trace back off the grid are left empty. Frame `s`
- * has its opacity scaled by `fade(s)`. The drawing is in Stormy
+ * has its opacity scaled by `fade(s)`. `before`: how much of the motion the
+ * scan is behind already, for one older than the time the steps count from.
+ * The drawing is in Stormy
  * (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
@@ -316,6 +318,7 @@ export function* advectFrames(
   steps: number,
   perStep: number,
   fade: (step: number) => number = () => 1,
+  before = 0,
 ): Generator<Uint8ClampedArray<ArrayBuffer>> {
   const n = w * h;
   const from = { data: colors(rgba, n), rows: h, cols: w };
@@ -331,10 +334,20 @@ export function* advectFrames(
   for (let s = 1; s <= steps; s++) {
     const out = new Uint8ClampedArray(n * 4);
     // `xs` and `ys` only change when it works, so a second try starts from the same places.
-    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, perStep, fade(s), new Uint32Array(out.buffer)));
+    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), new Uint32Array(out.buffer)));
     yield out;
   }
 }
 
 /** Opacity of the frame `leadMin` ahead: a little fainter the further out, as the guess gets rougher. */
 export const leadFade = (leadMin: number) => 1 - 0.05 * (leadMin / NOWCAST_STEP_MIN);
+
+/**
+ * Paints `over` onto `under`, in place: where `over` has an echo it hides what's below. The two are radars that share
+ * no place, so this only decides about storms that crossed from one picture into the other since.
+ */
+export function layOver(under: Uint8ClampedArray, over: Uint8ClampedArray) {
+  const a = new Uint32Array(under.buffer, under.byteOffset, under.length >> 2);
+  const b = new Uint32Array(over.buffer, over.byteOffset, over.length >> 2);
+  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24) a[i] = b[i]!;
+}

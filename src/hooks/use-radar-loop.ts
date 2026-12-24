@@ -5,12 +5,13 @@ import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
-import { useNowcast, type NowcastMap } from "./use-nowcast";
+import { useNowcast, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
-import { useNoaaTimes, useRadarScans } from "./queries";
+import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
+import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
@@ -62,6 +63,8 @@ export interface RadarLoop {
   missing: MosaicAreaId[];
   /** Why there's no estimate of the next hour, where one was asked for; null while there is, or it's being worked out. */
   gap: NowcastGap | null;
+  /** The radars on the map that the estimate leaves out: NOAA's other areas and other countries. */
+  without: readonly string[];
   playing: boolean;
   ready: boolean[];
   buffered: number;
@@ -96,6 +99,9 @@ const keysOf = (frames: readonly RadarFrame[]): LoopFrames => ({ keys: frames.ma
 
 const NO_FRAMES: RadarFrame[] = [];
 const NOT_READY: boolean[] = [];
+const NO_COUNTRY: readonly IntlRadarId[] = [];
+/** Of other countries' radar, the estimate has Canada's: only its pictures were measured. */
+const ESTIMATED_ABROAD: readonly IntlRadarId[] = ["eccc"];
 
 interface Place extends LoopPlace {
   /** The list of frames it was settled for, and that list with the scan on screen in it (`withScanOnScreen`). */
@@ -190,9 +196,22 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
   const estimating = !!nowcast?.enabled && !archived && !scansOnly;
-  const { frames: extrapolated, gap: noFrames } = useNowcast(live, nowcast?.map ?? null, estimating && areas.seen);
-  // Another country's own radar has no estimate of ours.
-  const gap = estimating && isMosaic && !areas.seen ? "none" : noFrames;
+  // With the other radars on the map: NOAA's other areas, and Canada's beyond them.
+  const loopMinutes = useMemo(() => intlMinutes(live.map((f) => f.time)), [live]);
+  const canada = estimating && live.length > 0 && areas.abroad.includes("eccc");
+  const [canadaTimes] = useIntlTimes(canada ? ESTIMATED_ABROAD : NO_COUNTRY, loopMinutes);
+  const canadaListed = canadaTimes?.data?.times;
+  const canadaFailed = !!canadaTimes?.isError && !canadaListed;
+  const near = useBeside(areas.others, live, minutes, estimating && isMosaic && !!noaaOk);
+  const withIt = useMemo<NowcastBeside[]>(
+    () => [
+      ...near.beside.map(({ id, frames }) => ({ id, frames })),
+      ...near.missing.map((id) => ({ id, frames: NO_FRAMES })),
+      ...areas.abroad.map((id) => ({ id, frames: id !== "eccc" || canadaFailed ? NO_FRAMES : (canadaListed?.map((iso) => intlFrame(INTL_RADARS.eccc, iso)) ?? null) })),
+    ],
+    [near, areas.abroad, canadaListed, canadaFailed],
+  );
+  const { frames: extrapolated, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, areas.seen);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends.
@@ -302,6 +321,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     beside,
     missing,
     gap: named && live.length && !ahead.length ? gap : null,
+    without,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
