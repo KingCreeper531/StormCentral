@@ -156,15 +156,33 @@ const pageOf = (request) => {
   return origin + pathname;
 };
 
+/** The files a page can't start without, as they're kept (nameOf). */
+const filesOf = async (page) =>
+  [...(await page.clone().text()).matchAll(/<(?:script(?![^>]*\snomodule)|link(?=[^>]*rel="stylesheet"))[^>]*?\s(?:src|href)="(\/_next\/static\/[^"?]+)/gi)].map((m) => self.location.origin + m[1]);
+
+/** A kept page with all of those. Without one of them nothing on it would work, and it wouldn't say so. */
+async function whole(cache, name, how) {
+  const page = await kept(cache, name, how);
+  if (!page) return undefined;
+  const there = await Promise.all((await filesOf(page)).map((file) => kept(cache, file)));
+  return there.every(Boolean) ? page : undefined;
+}
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
   const asked = fetch(request);
   const late = new Promise((r) => setTimeout(r, PAGE_MS));
   let response = await Promise.race([asked.catch(() => null), late]);
   if (!response || response.status >= 500) {
-    const hit = (await kept(cache, pageOf(request))) || (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
+    const hit = (await whole(cache, pageOf(request))) || (await whole(cache, request, { ignoreSearch: true }));
     if (hit) return hit;
-    response = await asked;
+    // One that was never opened here: the front page, under its own address.
+    if (await whole(cache, "/")) return Response.redirect(`${self.location.origin}/`);
+    response = await asked.catch(async (err) => {
+      const page = await serverDownPage();
+      if (page) return page;
+      throw err;
+    });
   }
   // Only one that is shown is kept: the files of one that came too late were never loaded.
   if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
@@ -270,6 +288,9 @@ const inUse = new Set();
 async function trimShell() {
   const cache = await caches.open(SHELL);
   const keys = await cache.keys();
-  const old = keys.filter(({ url }) => !inUse.has(url));
+  // The worker may have been stopped since the kept pages loaded their files.
+  const pages = keys.filter(({ url }) => !APP_FILE.test(new URL(url).pathname)).slice(-10);
+  const needed = new Set([...pages.map(({ url }) => url), ...(await Promise.all(pages.map(async (page) => filesOf(await cache.match(page))))).flat()]);
+  const old = keys.filter(({ url }) => !inUse.has(url) && !needed.has(url));
   for (const key of old.slice(0, Math.max(0, keys.length - SHELL_MAX))) await cache.delete(key);
 }

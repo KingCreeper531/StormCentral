@@ -89,6 +89,7 @@ beforeEach(() => {
   class Response {
     url = "";
     constructor(public body: string) {}
+    static redirect = (to: string) => new Response(`go to ${to}`);
     clone() {
       return this;
     }
@@ -172,6 +173,42 @@ describe("the app without its server", () => {
     server = null;
     // The files of the one that came late were never loaded.
     expect(await open()).toBe("monday's app");
+  });
+
+  const START = `${ORIGIN}/_next/static/chunks/start.js`;
+  const STYLE = `${ORIGIN}/_next/static/chunks/look.css`;
+  const PAGE = `<link rel="preload" as="font" href="/_next/static/media/a.woff2"/><link rel="stylesheet" href="/_next/static/chunks/look.css?dpl=1" data-precedence="next"/><script src="/_next/static/chunks/old-browsers.js?dpl=1" noModule=""></script><script src="/_next/static/chunks/start.js?dpl=1" async=""></script>the app`;
+
+  it.each([
+    ["all of its files", [START, STYLE], "the app"],
+    ["a script missing", [STYLE], "the server isn't answering"],
+    ["its look missing", [START], "the server isn't answering"],
+  ])("opens a kept page only when it has all of its files (%s)", async (_, files, shown) => {
+    stores.set("app-shell-v1", new Map([[`${ORIGIN}/`, PAGE], ...files.map((f) => [f, "code"] as const)]));
+    gone = { status: 502 };
+    expect(await open()).toContain(shown);
+    // Without any connection it's the same.
+    [gone, server] = [null, null];
+    expect(await open()).toContain(shown);
+  });
+
+  it("goes to the front page, under its own address, for one that was never opened here", async () => {
+    await open();
+    gone = { status: 502 };
+    expect(await open("/settings")).toBe(`go to ${ORIGIN}/`);
+  });
+
+  it("doesn't throw away what the kept pages need, also when the worker was stopped since", async () => {
+    const file = (n: number) => `${ORIGIN}/_next/static/chunks/${n}.js`;
+    stores.set("app-shell-v1", new Map([[START, "code"], [STYLE, "code"], [`${ORIGIN}/`, PAGE], ...Array.from({ length: 460 }, (_, n) => [file(n), "code"] as const)]));
+    kind = "application/javascript";
+    server = browser = "code";
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    await send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: file(1000) } });
+    random.mockRestore();
+    expect(stores.get("app-shell-v1")!.size).toBe(400);
+    gone = { status: 502 };
+    expect(await open()).toBe(PAGE);
   });
 
   it("says that the server isn't answering where nothing was kept", async () => {
