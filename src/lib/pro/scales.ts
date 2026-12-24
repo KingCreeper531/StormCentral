@@ -6,8 +6,9 @@
  * GetLegendGraphic images (500 px ramps) and pinned to the values printed under
  * them. Reflectivity's stand 2.5 dBZ off there, so it goes by the data:
  *  - reflectivity (conus_bref_qcd, conus_cref_qcd and k***_sr_bref share one
- *    ramp): straight lines between a colour every 5 dBZ. Each half dBZ has one
- *    colour in the pictures; 182 of them, from -18.5 to 76 dBZ, were read off
+ *    ramp): straight lines between a colour every 5 dBZ (radar/picture-colors.ts).
+ *    Each half dBZ has one colour in the pictures; 208 of them, from -29 to
+ *    76 dBZ, were read off
  *    the pictures of December 24, 2026 beside NOAA's own files of the same
  *    scans (noaa-colors.json, and the test holds this against it). The legend
  *    has other shades from 40 dBZ up;
@@ -15,10 +16,12 @@
  *    (one tick-mark pixel at x = 35 replaced by its neighbours' average);
  *  - super-res velocity (k***_sr_bvel): labels at uneven values, so
  *    piecewise-linear between them; the first 22 px are "RF" (range folded).
- * IEM's Level-III tiles use the classic NWS colour tables, which the radar
+ * IEM's super-res reflectivity (N0Q, N0B) has NOAA's colours too. Its other
+ * Level-III tiles use the classic NWS colour tables, which the radar
  * mode's legends (lib/radar/products.ts) approximate.
  */
 import type { LegendStop } from "../radar/products";
+import { NOAA_COLORS, NOAA_FROM, scaleOf } from "../radar/picture-colors";
 import { FAMILIES, type ProductFamily } from "../radar/products";
 
 export interface ValueScale {
@@ -31,8 +34,6 @@ export interface ValueScale {
   special?: { color: string; label: string }[];
 }
 
-/** NOAA's reflectivity colours every 5 dBZ, from -20 to 80 (the last goes on from 76). */
-const REF_COLORS = "959152 b2b283 d2d4b4 b0b6b4 949bb5 6376a8 435e9f 5eadcf 52d6a2 0ed614 0b880f 095e09 ffe200 ffb100 ff0000 b10000 ffffff ff75ff ac00fc 05ecf0 059ca0";
 /** Ramp colours at x = 0, 5, 10 … 495 of NOAA's 500 px legends. */
 const EET_RAMP =
   "818181 808585 7f8888 7e8c8c 7c8f8f 7c9293 7a9696 79999a 799d9e 79a2a3 79a6a7 79abac 79afb0 79b3b5 79b7b9 7abcbe 7bc0c2 7dc4c7 7ec8cb 7fcdcf 80d0d3 82d5d8 84d9dc 86dee1 88e2e6 8be7eb 8decef 90f1f4 92f5f9 11007f 13007f 15007f 160080 190080 1a0080 1c0081 1e0087 1f0098 2100a9 2300b9 2400c9 2600da 2700eb 488218 4c8a19 51931c 569b1d 5ba320 60ab21 65b424 6abc25 6fc528 74cd2a 79d52c 7ede2e 83e631 88ee33 8ad533 88882e 90902e 97972d 9e9f2d a5a62c adae2b b4b52a bdbe2c c6c72f d0d131 d9da34 e2e336 eced39 f5f63c 710809 78090a 800a0b 870c0d 8e0d0e 960e0f 9d1011 a41112 ac1213 b31314 bb1516 c31617 ca1718 d2191a c2c2c2 cacaca d2d2d2 dadada e2e2e2 eaeaea f2f2f2 a300bd a600c0 a900c4 ac00c7 af00cb b200ce b500d1";
@@ -59,8 +60,8 @@ function ramp(colors: string, valueAt: (x: number) => number, fromX = 0): Legend
 }
 
 /** A stop for every dBZ, of colours 5 dBZ apart. */
-function everyDbz(colors: string, from: number): LegendStop[] {
-  const c = colors.split(" ").map((x) => parseInt(x, 16));
+function everyDbz(colors: readonly string[], from: number): LegendStop[] {
+  const c = colors.map((x) => parseInt(x, 16));
   return Array.from({ length: (c.length - 1) * 5 + 1 }, (_, i) => {
     const [a, b] = [c[Math.floor(i / 5)]!, c[Math.ceil(i / 5)]!];
     const mix = (shift: number) => Math.round((((a >> shift) & 255) * (5 - (i % 5)) + ((b >> shift) & 255) * (i % 5)) / 5) << shift;
@@ -68,7 +69,7 @@ function everyDbz(colors: string, from: number): LegendStop[] {
   });
 }
 
-export const NOAA_REFLECTIVITY: ValueScale = { stops: everyDbz(REF_COLORS, -20), unit: "dBZ", decimals: 0 };
+export const NOAA_REFLECTIVITY: ValueScale = { stops: everyDbz(NOAA_COLORS, NOAA_FROM), unit: "dBZ", decimals: 0 };
 
 export const NOAA_ECHO_TOPS: ValueScale = { stops: ramp(EET_RAMP, (x) => 10 + ((x - 89) * 10) / 71.4), unit: "kft", decimals: 0 };
 
@@ -112,7 +113,7 @@ export function scaleForTiles(tileUrl: string, family: ProductFamily | null): Va
     if (/_(bref|cref)_qcd|_sr_bref/.test(tileUrl)) return NOAA_REFLECTIVITY;
     return null;
   }
-  if (tileUrl.includes("mesonet.agron.iastate.edu")) return family ? familyScale(family) : familyScale("reflectivity");
+  if (tileUrl.includes("mesonet.agron.iastate.edu")) return (family ?? "reflectivity") === "reflectivity" && scaleOf(tileUrl) === "noaa" ? NOAA_REFLECTIVITY : familyScale(family ?? "reflectivity");
   return null;
 }
 

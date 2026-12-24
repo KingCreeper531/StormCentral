@@ -4,7 +4,8 @@ import { latToY, lonToX } from "./nowcast-view";
 import { CANADA_RAIN, dbzOfRain } from "./canada-colors";
 import { INTL_RADARS } from "./intl";
 import measured from "../pro/noaa-colors.json";
-import { boxOf, dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
+import { scaleOf } from "./picture-colors";
+import { boxOf, dbzOf, keepBeyondNoaa, recolor } from "./recolor";
 
 const color = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 

@@ -276,6 +276,10 @@ describe("value scales", () => {
     expect(scaleForTiles("https://opengeo.ncep.noaa.gov/geoserver/conus/ows?layers=conus_neet_v18", null)).toBe(NOAA_ECHO_TOPS);
     expect(scaleForTiles("https://opengeo.ncep.noaa.gov/geoserver/ktlx/ows?layers=ktlx_sr_bvel", "velocity")).toBe(NOAA_VELOCITY);
     expect(scaleForTiles("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::TLX-N0C-202610191800/{z}/{x}/{y}.png", "cc")!.unit).toBe("ρhv");
+    // IEM's pictures: the pointer reads the super-res ones by NOAA's colours, only the old N0R by the bright ones.
+    const iem = (what: string) => `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/ridge::${what}/{z}/{x}/{y}.png`;
+    for (const x of ["USCOMP-N0Q-202612241800", "USCOMP-N0Q-m05m", "TLX-N0B-202610191800"]) expect(scaleForTiles(iem(x), x.startsWith("US") ? null : "reflectivity")).toBe(NOAA_REFLECTIVITY);
+    expect(scaleForTiles(iem("USCOMP-N0R-200505122200"), null)!.stops[0]!.color).toBe("#04e9e7");
     expect(scaleForTiles("https://gibs.earthdata.nasa.gov/wms", null)).toBeNull();
   });
 });
@@ -285,7 +289,7 @@ describe("NOAA's reflectivity colours", () => {
   const measured = Object.entries(colors).map(([dbz, c]) => ({ dbz: Number(dbz), color: c as [number, number, number] }));
   it("are read as the values they stand for", async () => {
     const { NOAA_REFLECTIVITY } = await import("./scales");
-    expect(measured.length).toBeGreaterThan(180);
+    expect(measured.length).toBeGreaterThan(200);
     for (const { dbz, color } of measured) {
       const m = valueFromColor(color, NOAA_REFLECTIVITY.stops)!;
       expect(Math.abs(m.value - dbz), `${dbz} dBZ`).toBeLessThan(0.25);
