@@ -58,6 +58,8 @@ const national = async (): Promise<AlertsResponse> =>
 interface Everything {
   list: AlertsResponse;
   byZone: Map<string, WeatherAlert[]>;
+  /** Whether each of them says where it is. One that doesn't could be anywhere. */
+  placed: boolean;
 }
 /** Some 4 MB, so only loaded while places' own lists can't be had, for all of them at once; nobody waits for the next one (it's 90 seconds old at most then). */
 const everything = (): Promise<Everything> =>
@@ -67,9 +69,11 @@ const everything = (): Promise<Everything> =>
     hearList(raw.updated);
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated));
     const zones = new Map(featuresOf(raw).map((f) => [f.properties.id, f.properties.affectedZones]));
+    // Something is always out somewhere.
+    if (!alerts.length) throw new Error("not the whole list of alerts");
     const byZone = new Map<string, WeatherAlert[]>();
     for (const a of alerts) if (!a.geometry) for (const z of zones.get(a.id) ?? []) byZone.set(z, [...(byZone.get(z) ?? []), a]);
-    return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone };
+    return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone, placed: alerts.every((a) => a.geometry || zones.get(a.id)?.length) };
   }, { ...STALE, behindMs: 60_000 });
 
 /** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */
@@ -142,8 +146,11 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
   ask();
   const [all, [rest, zones]] = await Promise.all([national().catch(() => null), others!]);
   const whole = rest && withAge(rest.list);
-  if (whole && zones && !whole.old) {
-    const here = [...new Set([...whole.alerts.filter((a) => a.geometry && geometryContains(a.geometry, p)), ...zones.flatMap((z) => rest.byZone.get(z) ?? [])])];
+  if (whole && zones && rest.placed && !whole.old) {
+    // The storm-based warnings by the newer of the two lists: that of everything can be 90 seconds behind.
+    const storms = all && !(Date.parse(all.listChanged ?? "") < Date.parse(whole.listChanged ?? "")) ? all.alerts : whole.alerts.filter(inNationalList);
+    const drawn = [...storms, ...whole.alerts.filter((a) => !inNationalList(a))].filter((a) => a.geometry && geometryContains(a.geometry, p));
+    const here = [...new Set([...drawn, ...zones.flatMap((z) => rest.byZone.get(z) ?? [])])];
     return { ...whole, alerts: here.sort((a, b) => b.rank - a.rank) };
   }
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;

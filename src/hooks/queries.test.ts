@@ -139,6 +139,12 @@ describe("a place whose own list couldn't be had", () => {
     expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
   });
 
+  it("says since when it hasn't heard of a county-wide warning that only our map had", () => {
+    let shown: AlertsResponse = { alerts: [WATCH], updated: "", partial: true };
+    for (let min = 1; min <= 45; min++) shown = withOthers({ alerts: [], updated: "", partial: true }, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+    expect([shown.alerts.map((a) => a.id), shown.othersAt]).toEqual([["watch"], NOW]);
+  });
+
   it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
     const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
     const minutes = (min: number) => NOW - min * 60_000;
@@ -174,7 +180,7 @@ describe("a place whose own list couldn't be had", () => {
   it("says when the watches beside a storm warning were last checked", () => {
     const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
     expect(opening.stale).toBeNull();
-    expect(opening.notice).toMatchObject({ about: "partial", detail: expect.stringMatching(/couldn't be loaded\. Last checked .*, 20 min ago\.$/) as string });
+    expect(opening.notice).toMatchObject({ about: "partial", title: "Some county-wide alerts may be missing", detail: expect.stringMatching(/^Watches may be missing too\. Last checked .*, 20 min ago\.$/) as string });
   });
 });
 

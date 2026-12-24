@@ -1,3 +1,4 @@
+import { HttpError } from "./api/http-error";
 import { cached } from "./feeds/cache";
 import { crowded, upstreamJson } from "./feeds/upstream";
 
@@ -28,6 +29,9 @@ export function nwsPoint(lat: number, lon: number): Promise<NwsPoint> {
   );
 }
 
+/** After the service refused such a question, none is asked for this long: each would make the refusing last longer. */
+const REFUSED_MS = 60_000;
+let refusedUntil = 0;
 /** With this many in line, places' own lists come before their zones. */
 const LINE_FOR_ZONES = 20;
 
@@ -41,10 +45,13 @@ export function nwsZones(lat: number, lon: number): Promise<string[]> {
     `nws-zones:${at}`,
     7 * 86_400_000,
     async () => {
-      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES) throw new Error("too many questions at the moment");
-      const p = (await upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`)).properties;
+      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES || Date.now() < refusedUntil) throw new Error("too many questions at the moment");
+      const p = (await upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`).catch((err: unknown) => {
+        if (err instanceof HttpError && (err.status === 429 || err.status === 403)) refusedUntil = Date.now() + REFUSED_MS;
+        throw err;
+      })).properties;
       // With one missing, a list put together by them could lack an alert.
-      const zones = [p?.forecastZone, p?.county, p?.fireWeatherZone].filter((z) => z !== undefined && z !== null);
+      const zones = [p?.forecastZone, p?.county, p?.fireWeatherZone].filter((z) => !!z) as string[];
       if (zones.length < (p?.type === "marine" ? 1 : 3)) throw new Error("zones not known");
       return zones;
     },

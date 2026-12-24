@@ -672,7 +672,8 @@ export function withOthers(answer: AlertsResponse, before: { data?: AlertsRespon
   if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
   // It said itself that it doesn't warn for this place.
   if (last.covered === false) return last;
-  const othersAt = last.partial ? last.othersAt : knownAt(before);
+  // (A stand-in can have some of them itself, from our map.)
+  const othersAt = last.partial ? (last.othersAt ?? (last.alerts.some((a) => !inNationalList(a)) ? knownAt(before) : undefined)) : knownAt(before);
   const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
   const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
   return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };

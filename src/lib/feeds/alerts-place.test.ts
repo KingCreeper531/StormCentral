@@ -129,11 +129,50 @@ describe("a place the weather service gives no answer for", () => {
       expect(await after(5_000, load())).not.toHaveProperty("partial");
     });
 
+    it("has a tornado warning that's newer than that list, and not one that's over since", async () => {
+      zones = () => miami;
+      const old = feature("over", "Tornado Warning", [lat, -97]);
+      everything = () => [...list().slice(0, 4), old];
+      all = () => [old];
+      await after(5_000, load());
+      lat += 0.1;
+      vi.setSystemTime(Date.now() + 1.2 * MIN);
+      all = () => [feature("new", "Tornado Warning", [lat, -97])];
+      const got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["hurricane", "new", "watch"], undefined]);
+    });
+
+    it("never takes that list for whole when it's empty, or has one that doesn't say where it is", async () => {
+      zones = () => miami;
+      everything = () => [];
+      let got = await after(5_000, load());
+      expect([ids(got), got.partial]).toEqual([["tornado"], true]);
+      vi.setSystemTime(Date.now() + 30 * MIN);
+      everything = () => [...list(), feature("anywhere", "Blizzard Warning")];
+      got = await after(5_000, load());
+      expect(got.partial).toBe(true);
+    });
+
+    it("isn't asked for zones again for a minute once such a question was refused", async () => {
+      let asked = 0;
+      zones = () => (asked++, 429);
+      await after(5_000, load());
+      const first = asked;
+      expect(first).toBeGreaterThan(0);
+      lat += 0.1;
+      await after(5_000, load());
+      expect(asked).toBe(first);
+      vi.setSystemTime(Date.now() + 1.1 * MIN);
+      lat += 0.1;
+      await after(5_000, load());
+      expect(asked).toBeGreaterThan(first);
+    });
+
     it("still hears that something may be missing while its zones aren't known, or not all of them", async () => {
       const got = await after(5_000, load());
       expect([ids(got), got.partial]).toEqual([["tornado"], true]);
       lat += 0.1;
-      zones = () => ({ ...miami, fireWeatherZone: null });
+      zones = () => ({ ...miami, fireWeatherZone: "" });
       expect((await after(5_000, load())).partial).toBe(true);
       // At sea there's only one.
       lat += 0.1;
