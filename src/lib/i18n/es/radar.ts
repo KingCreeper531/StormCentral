@@ -648,6 +648,9 @@ export const RADAR: Record<string, string> = {
   "The radar picture couldn't be loaded.": "No se pudo cargar la imagen del radar.",
   "The newest radar picture is from {time}. It doesn't tell what's here now.": "La imagen más reciente del radar es de {time}. No dice qué hay aquí ahora.",
   "Heavy rain, hail likely": "Lluvia fuerte, granizo probable",
+  "The nearest radar, {site}, hasn't sent a picture for over an hour.": "El radar más cercano, {site}, no envía imágenes desde hace más de una hora.",
+  "The nearest radar, {site}, hasn't sent a picture for {n} minutes.": "El radar más cercano, {site}, no envía imágenes desde hace {n} minutos.",
+  "Rain near you could be missing here.": "Puede faltar lluvia cerca de ti.",
   "Heavier rain follows.": "Después viene lluvia más fuerte.",
   "Heavier snow follows.": "Después viene nieve más fuerte.",
 };

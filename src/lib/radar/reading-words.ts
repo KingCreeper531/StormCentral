@@ -8,6 +8,8 @@ import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./
 
 /** Older than this, in minutes, the picture doesn't say what's here now. */
 export const OLD_MIN = 20;
+/** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
+export const SILENT_MIN = 20;
 /** With no radar this near, "nothing" could just be too far away to see. */
 export const NEAR_RADAR_KM = 200;
 
@@ -26,7 +28,8 @@ const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
 
 /**
  * `ageMin`: how old the picture is. `km`: a distance in the person's units. `kind`: from the temperature at the place,
- * the picture itself doesn't tell rain from snow.
+ * the picture itself doesn't tell rain from snow. `silent`: the nearest radar, when it has stopped sending (`minutes`: for
+ * how long, null for over an hour). A picture without it looks dry there.
  */
 export function readingWords(r: Reading, how: Parameters<typeof first>[1]): ReadingSaid {
   const said = first(r, how);
@@ -34,7 +37,7 @@ export function readingWords(r: Reading, how: Parameters<typeof first>[1]): Read
   return { text: `${said.text} ${how.t(how.kind === "snow" ? "Heavier snow follows." : "Heavier rain follows.")}`, meaning: `${said.meaning}-heavier` };
 }
 
-function first(r: Reading, { ageMin, kind, km, t }: { ageMin: number; kind: PrecipKind; km: (km: number) => string; t: Translator }): ReadingSaid {
+function first(r: Reading, { ageMin, kind, km, silent, t }: { ageMin: number; silent?: { icao: string; minutes: number | null } | null; kind: PrecipKind; km: (km: number) => string; t: Translator }): ReadingSaid {
   const what = (s: Strength) => t(WHAT[kind][s - 1]!);
   const where = (e: Echo) => ({ what: what(e.strength), distance: km(Math.max(1, Math.round(e.km))), side: atSide(t(compassWord(e.deg)), t) });
   const left = (minutes: number) => minutes - ageMin;
@@ -61,6 +64,10 @@ function first(r: Reading, { ageMin, kind, km, t }: { ageMin: number; kind: Prec
     return { text, meaning: `near-${r.nearest.strength}-${r.nearest.going}` };
   }
   const around = { distance: km(AROUND_KM) };
+  if (silent) {
+    const quiet = silent.minutes == null ? t("The nearest radar, {site}, hasn't sent a picture for over an hour.", { site: silent.icao }) : t("The nearest radar, {site}, hasn't sent a picture for {n} minutes.", { site: silent.icao, n: Math.round(silent.minutes) });
+    return { text: `${quiet} ${t("Rain near you could be missing here.")}`, meaning: "silent" };
+  }
   return r.faint
     ? { text: t("Radar shows only faint echoes within {distance}. They may not reach the ground.", around), meaning: "faint" }
     : { text: t("Radar shows nothing within {distance}.", around), meaning: "nothing" };

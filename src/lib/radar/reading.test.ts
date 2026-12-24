@@ -126,6 +126,14 @@ describe("readingWords", () => {
     expect(say({ nearest: { km: 48, deg: 0, strength: 1, going: "away" } }, "en", 0, "snow").text).toBe("Snow 30 mi north, moving away.");
   });
 
+  it("says when the nearest radar is silent, instead of nothing", () => {
+    const quiet = (r: Partial<Reading>, minutes: number | null) => readingWords({ ...base, ...r }, { ageMin: 0, kind: "rain", km: String, silent: { icao: "KTLX", minutes }, t: translator("en") }).text;
+    expect(quiet({}, 41.6)).toBe("The nearest radar, KTLX, hasn't sent a picture for 42 minutes. Rain near you could be missing here.");
+    expect(quiet({ faint: true }, null)).toBe("The nearest radar, KTLX, hasn't sent a picture for over an hour. Rain near you could be missing here.");
+    // What the others see is still told.
+    expect(quiet({ here: 1 }, 42)).toBe("Light rain here now.");
+  });
+
   it("means the same while only the minutes and miles change", () => {
     const at = (km: number, minutes: number) => say({ coming: { km, deg: 270, strength: 3, minutes } }).meaning;
     expect(at(20, 14)).toBe(at(12, 9));
