@@ -305,3 +305,37 @@ Six sessions build on the same days, so `../tornado-proof/GAIN.md` holds here fr
 **Named before looking: the network on the other newer days.** The days of 2023 to 2025 still without the network's looks (`net2` parts 02 to 05, about 280, none of them a compare day or within two days of an exam day). The version is fixed as it is: first step learned on 2020 to 2022, second step "net-line", learned in the usual folds, 3 days clear, on all of the about 420 days and counted on the new ones only. **The number that counts: right marks at 2.7 marks a day, "net-line" minus "ptor-line"** (the same without the network), 99% range from 10,000 draws of blocks of 5 days, then without the three days with the most tornadoes. Shown beside it, deciding nothing: early right marks, the other numbers of marks, both against ProbTor at the listed storms, tornadoes found. The early lead over ProbTor that the compare days showed is only called real if it shows here by the same bar.
 
 **Late files.** The keeper found 28 ProbSevere files on four dates (2023-05-24, 2024-03-19, 2025-06-27, 2025-10-20) that came 31 to 61 minutes late and had been taken for later copies, as if there after 2 minutes. They are fetched again with their real time; our storms no longer use a file that came more than 30 minutes late (`objects.py`, `most_late`), ProbTor counts from when it came. Six days made again. None is among the 140 days counted for ideas 3 and 5; three are compare days (their counts above were made with the old tables, not counted again here), three wait among the other newer days. Of 565,500 files since 2023, 176 came over a minute after a newer one; the shorter ones among them stay as they are.
+
+### Where in the storm the tornado is (2026-12-24)
+The joining session found that our marks do better when they are moved back by 240 seconds of motion, and asked for the cause. **It isn't the clock. The storm list gives the storm's middle, in the rain core, and the tornado is at its rear right.** The checks, none of them with a chance of ours:
+
+| check | behind the place, km | right of it, km |
+|---|---|---|
+| list's own place, not moved at all, against tornadoes on the ground at the list's minute (1,534 tornadoes) | 4.3 | 3.0 |
+| our place moved on, at touchdown to 5 minutes before (2020 to 2022, 1,236) | 3.3 (2.9 to 3.8) | 2.7 (2.3 to 3.1) |
+| the same, 25 to 30 minutes before (882) | 2.8 (2.3 to 3.4) | 3.3 (2.7 to 4.0) |
+| rotation in the same scan, both lowest tilts 25 m/s or more, near a tornado (210) | 2.8 | 3.3 |
+
+- **A wrong clock would grow with the storm's speed.** It doesn't: behind by 3.7 km at 8 to 12 m/s and by 2.9 km at 25 to 35 m/s. A line through all 2,105 tornadoes gives a fixed 3.4 km (99% range 2.5 to 4.6) and per speed 26 seconds in the other direction (-101 to 15). A storm that leans more when it moves faster could hide a small clock error, so this alone doesn't rule out one of a minute or so.
+- **What the time in the list is:** the start of the scan, cut to the whole minute, so on average 30 seconds early; 99.8 of 100 lists belong to a scan within a minute. The middle and high parts of the storm are scanned a minute or two later. Together that can explain one to two minutes at most, not four.
+- **The motion** in the lists is about 5% too fast against the next lists of the same storm (16 seconds after 6 minutes, 56 after 18), 2.6% against the tornadoes.
+- Nothing is moved twice, and no place belongs to a later scan.
+- Four strong tornadoes drawn into their scans show it: the list's place in the core, the tornado at the hook (3 of 4; the fourth is in a line of storms).
+
+**What moving does,** older days (663 of 2020 to 2022, for choosing), first step only, right / early right marks:
+
+| | 0.7 | 1.4 | 2.7 | 5 | 8 |
+|---|---|---|---|---|---|
+| place as now | 142 / 11 | 223 / 30 | 332 / 52 | 479 / 95 | 617 / 145 |
+| 240 seconds back | 170 / 13 | 273 / 29 | 404 / 66 | 560 / 108 | 689 / 151 |
+| 3.4 km back | 167 / 12 | 264 / 30 | 390 / 63 | 552 / 97 | 682 / 146 |
+| 3 km right | 154 / 13 | 246 / 31 | 372 / 63 | 510 / 104 | 672 / 158 |
+| **3.4 km back and 3 km right** | 171 / 14 | 281 / 31 | 421 / 71 | 575 / 110 | 727 / 160 |
+| ProbTor, listed storms, as now | 100 / 14 | 173 / 31 | 288 / 60 | 401 / 87 | 527 / 111 |
+| ProbTor, listed storms, moved the same way | 149 / 14 | 240 / 36 | 370 / 66 | 499 / 97 | 647 / 127 |
+
+At 2.7 a day the move brings 89 more right marks (99% range 41 to 154) and 18 more early ones (1 to 43). **ProbTor's marks at the listed storms gain as much** (288 to 370), because they use the same places. So this makes marks better, but it isn't a lead over ProbTor: with both moved the first step has 51 more right marks (99% range -16 to 110) and 5 more early ones (-21 to 28). From now on ProbTor is shown with its marks moved as well. (240 seconds and the ranges for several places were looked at here, so only the test below counts. The sizes 3.4 and 3.0 come from the distances to the tornadoes, not from the count of right marks.)
+
+**Idea 6, named before looking (try 5 of 10): marks 3.4 km back and 3 km right of the storm's motion** (`place.py`; below 4 m/s less, in step with the speed), scores unchanged. On the same newer days as the network's test above (`net2` parts 02 to 05): right marks at 2.7 a day, "net-line" moved minus "net-line" as now, 99% range from 10,000 draws, then without the three biggest days. Shown beside it: 240 seconds back, early marks, ProbTor moved. The joining session tests its 240 seconds on the same days. If the move holds, reading the network's map at the new place and learning the first step towards it is the next idea, not part of this one.
+
+**Days beside the exam days:** three days instead of two, and only for the model that takes the exam (GAIN.md); the final one may learn from them.
