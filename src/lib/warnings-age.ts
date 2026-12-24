@@ -1,3 +1,5 @@
+import { eventNumber } from "./alerts";
+import type { WeatherAlert } from "./api/types";
 import { trueTime } from "./feeds/true-time";
 
 /**
@@ -39,11 +41,18 @@ export function newest<T extends { old?: number; from?: string; listChanged?: st
   const at = knownAt(before);
   const mineChanged = Date.parse(before.data.listChanged ?? "");
   // The weather service's servers don't always agree on when. A message from after mine proves a list newer all the same.
-  const sentSince = answer.alerts?.some((a) => Date.parse((a as { sent?: string }).sent ?? "") > mineChanged);
+  const mine = (before.data.alerts ?? []) as readonly WeatherAlert[];
+  const sentSince = (answer.alerts as readonly WeatherAlert[] | undefined)?.some((a) => {
+    const sent = Date.parse(a.sent);
+    if (sent > mineChanged) return true;
+    // The archive has whole minutes: one from the minute of my list may have been sent after it. Not one that's in my list.
+    const number = answer.from && sent + MIN > mineChanged ? eventNumber(a) : null;
+    return !!number && !mine.some((m) => eventNumber(m) === number && Date.parse(m.sent) >= sent);
+  });
   const changedBefore = Date.parse(answer.listChanged ?? "") < mineChanged && !sentSince && Math.abs(now - at) < NEWER_MS;
   const standsIn = !!answer.old && at - knownAt({ data: answer, dataUpdatedAt: now }) > MIN;
   // One warning of the archive's that came since is worth more than the texts of the others.
-  const lacksTexts = !!answer.from && !before.data.from && !sentSince && Math.abs(now - at) < TEXTS_MS;
+  const lacksTexts = !!answer.from && !before.data.from && mineChanged > 0 && !sentSince && Math.abs(now - at) < TEXTS_MS;
   return changedBefore || standsIn || lacksTexts ? { ...before.data, old: Math.max(1, Math.round((now - at) / 1000)) } : answer;
 }
 
