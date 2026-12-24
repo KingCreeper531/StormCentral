@@ -6,7 +6,7 @@ An experiment. It runs nowhere and never touches official warnings. Rules: `../t
 40 random storms of the 140 choosing days with a chance of 0.01 or more, the outcome not loaded: the volumes of about 20 minutes before the moment are 49 MB (22 to 79) in 3 files (2 to 5). Loading takes 0.9 s, measuring 4.3 s of one core. On 4 cores that is 1.4 s a storm. 2 of 40 had no volume at the nearest radar.
 
 ## What is published, and how far to trust it
-The hosts of the papers (NOAA's repository, NSF, SPC) are closed for this machine, so **only abstracts and search summaries were read, none of the papers.** Numbers of storms are given where the abstract had them.
+The hosts of the papers (NOAA's repository, NSF, SPC) are closed for this machine, so **only abstracts and search summaries were read, none of the papers.** (Later, after the gate, three were opened: `KNOWN.md`.) Numbers of storms are given where the abstract had them.
 
 | What | Found | Storms | Source |
 |---|---|---|---|
