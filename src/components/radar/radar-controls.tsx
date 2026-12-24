@@ -59,11 +59,14 @@ export function RadarControls({
   location,
   archived,
   onAir = false,
+  autoAreas,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
   site: RadarSite | null;
   available: ReadonlySet<string> | null;
+  /** The automatic outlook's areas, under its switch: on the map an official product over one gets the tap. */
+  autoAreas?: React.ReactNode;
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
@@ -306,6 +309,13 @@ export function RadarControls({
                   { value: "wind", label: t("Wind") },
                 ]}
               />
+            </div>
+          )}
+          {!onAir && (
+            <div className="pb-2.5">
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              {settings.showAutoOutlook && autoAreas}
             </div>
           )}
           {COMMUNITY_ENABLED && (

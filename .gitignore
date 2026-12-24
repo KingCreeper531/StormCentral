@@ -36,6 +36,7 @@ npm-debug.log*
 # YouTube Shorts (shorts/): rendered videos, the posted-today and try-again markers, and saved state (fire sizes, posted breaking news).
 shorts/out/
 stories/out/
+outlook/out/
 record/out/
 shorts/.posted/
 shorts/.retry/

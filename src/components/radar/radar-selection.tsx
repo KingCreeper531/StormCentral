@@ -4,6 +4,9 @@ import { X } from "lucide-react";
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
+import { useFollowedArea } from "@/hooks/use-followed-area";
+import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
+import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -14,6 +17,7 @@ import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { cn } from "@/lib/utils";
 import { hasTrackedTime } from "@/lib/opening-tracks";
 import { placeById } from "@/lib/place-signs";
 import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
@@ -22,7 +26,9 @@ import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { AlertDetail } from "./alert-detail";
+import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
 import { PlaceDetail } from "./place-detail";
@@ -32,8 +38,8 @@ import type { RadarData } from "./use-radar-data";
 import { trueTime } from "@/lib/feeds/true-time";
 import { WebcamDetail } from "./webcam-detail";
 
-/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
-export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place";
+/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
+export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place" | "auto-outlook";
 export interface Selection {
   kind: SelectionKind;
   id: string;
@@ -53,7 +59,8 @@ export type ActiveSelection =
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
   | { kind: "place"; id: string; place: StormPlace }
-  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
+  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
+  | { kind: "auto-outlook"; id: string; /** As it's drawn now, null once it isn't. */ area: AutoArea | null; /** Every outline it has had, the newest first. */ had: readonly AutoArea[]; state: AutoOutlookState };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -64,6 +71,7 @@ export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "al
 
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
+  const followed = useFollowedArea(sel?.kind === "auto-outlook" ? sel.id : null, d.autoOutlook);
   return useMemo(() => {
     if (!sel) return null;
     const { kind, id } = sel;
@@ -113,8 +121,13 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
         return advisory ? { kind, id, advisory } : null;
       }
+      case "auto-outlook": {
+        // An open text whose area is gone says so; only the switch takes it away.
+        const state = d.autoOutlook;
+        return state.status !== "off" ? { kind, id, area: followed.area, had: followed.had, state } : null;
+      }
     }
-  }, [sel, d]);
+  }, [sel, d, followed.area, followed.had]);
 }
 
 /** Its name, for the header it's shown under. */
@@ -142,6 +155,8 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
       return placeTitle(a.place, t);
     case "advisory":
       return advisoryTitle(a.advisory, t);
+    case "auto-outlook":
+      return t("Automatic storm outlook");
   }
 }
 
@@ -162,6 +177,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
       return t(a.buoy.kind === "buoy" ? "Buoy {id}" : "Station {id}", { id: a.buoy.id });
     case "airport":
       return t("Airport weather");
+    case "auto-outlook":
+      return t("Automatic, unofficial");
     case "place":
       return a.place.name ? t(PLACE_KINDS[a.place.kind as keyof typeof PLACE_KINDS].one) : t("Tap for details");
     default:
@@ -233,5 +250,26 @@ export function SelectionDetail({
       return <PlaceDetail place={a.place} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "advisory":
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
+    case "auto-outlook":
+      return (
+        <PanelBoundary name="auto-outlook-detail" resetKey={a.id} fallback={() => <p className={cn("text-sm leading-6 text-ink", className)}>{t("Not available right now.")}</p>}>
+          <AutoOutlookDetail
+            openId={a.id}
+            area={a.area}
+            had={a.had}
+            state={a.state}
+            alerts={d.alerts.all}
+            alertsFailed={d.alerts.warningsFailed}
+            onAlert={
+              onFocus &&
+              ((x) => {
+                const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
+                if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
+              })
+            }
+            {...common}
+          />
+        </PanelBoundary>
+      );
   }
 }
