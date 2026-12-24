@@ -6,7 +6,7 @@
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/storm-parse";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
-import { isRotating, rotationTold, type StormWarned } from "./rotation-rule";
+import { isClear, isRotating, rotationTold, type StormWarned } from "./rotation-rule";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -36,6 +36,8 @@ export interface IncomingStorm {
   /** Where the radar last saw it. */
   lat: number;
   lon: number;
+  /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
+  unwarned?: true;
 }
 
 /**
@@ -67,6 +69,8 @@ export interface PassingStorm {
   /** Where the radar last saw it. */
   lat: number;
   lon: number;
+  /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
+  unwarned?: true;
 }
 
 export interface StormEtaResponse {
@@ -116,6 +120,7 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
       stormId: c.stormId,
       lat: c.lat,
       lon: c.lon,
+      ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
   return out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level).slice(0, limit);
@@ -152,6 +157,7 @@ export function passingStorms(cells: readonly StormCell[], p: LatLon, now: numbe
       stormId: c.stormId,
       lat: c.lat,
       lon: c.lon,
+      ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
   return out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level).slice(0, limit);
@@ -160,7 +166,7 @@ export function passingStorms(cells: readonly StormCell[], p: LatLon, now: numbe
 /** The rotating cells that only get a line (lib/rotation-rule), arriving or passing, with their rotation. The same storm can be among the arriving ones too, for its rain and hail. */
 export function turningStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned): (IncomingStorm | PassingStorm)[] {
   const turning = cells.filter((c) => rotationTold(c, now, warned) === "line");
-  const all = () => true;
+  const all: StormWarned = { inside: () => true, clear: warned.clear };
   return [...incomingStorms(turning, p, now, all), ...passingStorms(turning, p, now, all)];
 }
 

@@ -42,12 +42,12 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
  * What's coming, for someone without a word of weather. Only what the radar and the track say: a storm turns
  * where the radar shows rotation, and no tornado is there for that; and a storm only "passes by" when its track can be trusted to miss.
  */
-function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, warned: boolean): TrackLine["plain"] {
+function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean): TrackLine["plain"] {
   const about = t("About {time}.", { time: withArticle(row.time, t) });
-  // A tornado came at 1 of 200 of them (lib/rotation-rule). Beside a storm's warning nothing calms: that one speaks.
+  // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
   const turns = kind === "rotation";
-  const risk = !turns ? null : warned ? t("The radar sees it turning.") : t("The radar sees it turning. Most storms like it don't make a tornado.");
-  const act = turns && !warned ? t("If a tornado warning covers you, take cover at once.") : null;
+  const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
+  const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
@@ -62,7 +62,7 @@ export const MAX_TRACKS = 3;
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const noStop = (s: string) => s.replace(/\.$/, "");
 
-function trackLine(row: TrackingRow, place: Place, say: Speaking, warned: boolean): TrackLine {
+function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean): TrackLine {
   const { t, units, now } = say;
   const { storm: s, from } = row;
   const fmt = formatters(units);
@@ -75,7 +75,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, warned: boolea
       id,
       kind: "rotation",
       tag: t("Rotating storm"),
-      plain: plainWords(row, "rotation", vars, t, warned),
+      plain: plainWords(row, "rotation", vars, t, calm),
       label: [surelyMisses(s.closestKm, row.minutes) ? t("Rotating storm passes") : t("Rotating storm may pass"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
     };
   }
@@ -88,14 +88,14 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, warned: boolea
     ...row,
     id,
     kind,
-    plain: plainWords(row, kind, null, t, warned),
+    plain: plainWords(row, kind, null, t, calm),
     tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
     label: [`${row.title},`, lowerFirst(where)],
   };
 }
 
-/** The storm tracking rows as lines to draw, soonest first. `warned`: the page speaks of an official warning for a storm. */
-export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking, warned = false): TrackLine[] => rows.map((r) => trackLine(r, place, say, warned));
+/** The storm tracking rows as lines to draw, soonest first. `calm`: whether a rotating storm may be spoken of calmly; by what the storm itself knows when it's left out. */
+export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking, calm: (s: TrackingRow["storm"]) => boolean = (s) => !!s.unwarned): TrackLine[] => rows.map((r) => trackLine(r, place, say, calm(r.storm)));
 
 /** The storms to show when there isn't room for all: the next one to come, then rotating ones before the rest; in order of time. With room for one, a rotating one. */
 export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): TrackLine[] {

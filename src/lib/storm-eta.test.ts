@@ -4,7 +4,7 @@ import { bearingDeg, destination, haversineKm } from "./geo";
 import { CORRIDOR_KM, incomingStorms, PASS_KM, passingStorms, stormPosition, type IncomingStorm, type StormEtaResponse } from "./storm-eta";
 
 /** No official warning at any storm. */
-const NONE = () => false;
+const NONE = { inside: () => false, clear: () => true };
 
 const SCAN = "2023-04-20T00:27:00Z";
 const HOME = { lat: 35.2226, lon: -97.4395 };
@@ -125,7 +125,7 @@ describe("passingStorms", () => {
 describe("the /api/storm-eta answer", () => {
   it("keeps every field older apps read, in storms, exactly as it was", () => {
     const s = incomingStorms([cell], HOME, Date.parse(SCAN), NONE)[0]!;
-    expect(Object.keys(s).sort()).toEqual(["arrivesAt", "distanceKm", "etaMin", "headingDeg", "id", "lat", "level", "lon", "maxDbz", "maxHailIn", "meso", "radar", "speedKt", "stormId", "tvs"]);
+    expect(Object.keys(s).filter((k) => k !== "unwarned").sort()).toEqual(["arrivesAt", "distanceKm", "etaMin", "headingDeg", "id", "lat", "level", "lon", "maxDbz", "maxHailIn", "meso", "radar", "speedKt", "stormId", "tvs"]);
     // An answer from an older server, or a saved one, has no `passing`.
     const old: StormEtaResponse = { storms: [s], updated: SCAN };
     expect(old.passing ?? []).toEqual([]);

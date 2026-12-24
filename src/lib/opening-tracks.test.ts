@@ -30,7 +30,7 @@ const pass = (o: Partial<PassingStorm> = {}): PassingStorm => ({
   id: "b", passesInMin: 25, passesAt: NOW + 25 * MIN, closestKm: 11.3, sideDeg: 180, level: 4, distanceKm: 30, headingDeg: 60, speedKt: 30, maxHailIn: null, maxDbz: 60, tvs: "TVS", meso: 10, radar: "KTLX", stormId: "B1",
   lat: 35.0, lon: -97.7, ...o,
 } as PassingStorm);
-const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) => trackLines(trackingRows(storms, passing, NORMAN, s), NORMAN, s);
+const lines = (storms: IncomingStorm[], passing: PassingStorm[] = [], s = say) => trackLines(trackingRows(storms, passing, NORMAN, s), NORMAN, s, () => true);
 
 describe("trackLines", () => {
   it("gives the list, the narrow list and the map the same storm in the same words", () => {

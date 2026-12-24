@@ -14,7 +14,7 @@ import { incomingStorms, passingStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
 /** No official warning at any storm. */
-const NONE = () => false;
+const NONE = { inside: () => false, clear: () => true };
 
 // As if the phone were in Norman, so times carry no zone name.
 vi.stubEnv("TZ", "America/Chicago");

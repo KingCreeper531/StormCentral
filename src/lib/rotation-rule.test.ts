@@ -5,7 +5,7 @@ import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import { openingState, trackingRows, type Speaking } from "./opening";
 import { saidByLead, trackLines } from "./opening-tracks";
-import { stormWarned } from "./rotation-rule";
+import { stormWarned, type StormWarned } from "./rotation-rule";
 import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -13,15 +13,15 @@ const NOW = Date.parse("2026-12-24T20:06:00Z");
 const PROVIDENCE = { name: "Providence, RI", lat: 41.824, lon: -71.413 };
 /** What led the whole page there on 24 December 2026: 34 dBZ, 2,300 ft high, "moving" at 107 mph, above a Flood Warning and a High Wind Warning. */
 const SPECK = { id: "BOX-X1", radar: "BOX", stormId: "X1", time: "2026-12-24T20:00:00Z", ...destination(PROVIDENCE, 225, 23), tvs: null, meso: 6, maxHailIn: 0, severeHailProb: 0, hailProb: 0, vil: 1, maxDbz: 34, topKft: 2.3, motion: { fromDeg: 225, speedKt: 93 } } as StormCell;
-const NONE = () => false;
+const NONE: StormWarned = { inside: () => false, clear: () => true };
 const box = (at: { lat: number; lon: number }, d: number) => ({ type: "Polygon" as const, coordinates: [[[-d, -d], [d, -d], [d, d], [-d, d], [-d, -d]].map(([x, y]) => [at.lon + x!, at.lat + y!])] });
 const alert = (event: string, geometry: WeatherAlert["geometry"], more: Partial<WeatherAlert> = {}) =>
   ({ id: event, event, headline: null, severity: "Severe", urgency: "Expected", certainty: "Likely", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", onset: "2026-12-24T18:00:00Z", expires: "2026-12-25T02:00:00Z", ends: "2026-12-25T02:00:00Z", areaDesc: "", sender: "NWS", description: "", instruction: null, hazards: {}, tags: [], color: "#0f0", rank: 60, motion: null, geometry, source: "nws", ...more }) as WeatherAlert;
 const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/New_York" };
-const page = (cells: StormCell[], local: WeatherAlert[], warned: (at: { lat: number; lon: number }) => boolean = NONE) =>
+const page = (cells: StormCell[], local: WeatherAlert[], warned = NONE) =>
   openingState({ place: PROVIDENCE, local, unknown: false, checkedAt: NOW, storms: incomingStorms(cells, PROVIDENCE, NOW, warned), passing: passingStorms(cells, PROVIDENCE, NOW, warned) }, say);
 
-const three = (c: StormCell, warned = NONE as (at: { lat: number; lon: number }) => boolean) => ({ storms: incomingStorms([c], PROVIDENCE, NOW, warned), passing: passingStorms([c], PROVIDENCE, NOW, warned), turning: turningStorms([c], PROVIDENCE, NOW, warned) });
+const three = (c: StormCell, warned = NONE) => ({ storms: incomingStorms([c], PROVIDENCE, NOW, warned), passing: passingStorms([c], PROVIDENCE, NOW, warned), turning: turningStorms([c], PROVIDENCE, NOW, warned) });
 /** How the cell is told: it leads as rotating, has its line, or neither. */
 const told = (more: Partial<StormCell>, warned?: Parameters<typeof three>[1]) => {
   const { storms, passing, turning } = three({ ...SPECK, ...more }, warned);
@@ -54,7 +54,7 @@ describe("which rotation leads the page", () => {
   it("is one inside an official warning for a storm, where the storm is now", () => {
     // Six minutes on it has moved some 17 km from where the radar saw it.
     const now = destination(SPECK, 45, (93 * 1.852 * 6) / 60);
-    const at = (event: string, where: { lat: number; lon: number }, more?: Partial<WeatherAlert>) => told({}, stormWarned([alert(event, box(where, 0.05), more)], NOW));
+    const at = (event: string, where: { lat: number; lon: number }, more?: Partial<WeatherAlert>) => told({}, stormWarned([alert(event, box(where, 0.05), more)], NOW, true));
     expect(at("Tornado Warning", now)).toBe("leads");
     expect(at("Severe Thunderstorm Warning", now)).toBe("leads");
     expect(at("Tornado Warning", SPECK)).toBe("nothing");
@@ -75,6 +75,38 @@ describe("which rotation leads the page", () => {
   });
 });
 
+describe("what may be said calmly of a rotating storm", () => {
+  // As the checker found it: a strong TVS inside a tornado warning whose own motion leads elsewhere, the place outside.
+  const TVS = { ...SPECK, tvs: "TVS", maxDbz: 60, topKft: 45, motion: { fromDeg: 225, speedKt: 40 } } as StormCell;
+  const now = destination(TVS, 45, (40 * 1.852 * 6) / 60);
+  const risk = (c: StormCell, warned: StormWarned) => {
+    const { storms, passing, turning } = three(c, warned);
+    return trackLines(trackingRows(storms, passing, PROVIDENCE, say, turning), PROVIDENCE, say)[0]!.plain.risk;
+  };
+  const CALM = "The radar sees it turning. Most storms like it don't make a tornado.";
+  const PLAIN = "The radar sees it turning.";
+  const LINE = { ...TVS, tvs: null, maxDbz: 47 };
+  it("nothing, under a warning of its own, whatever the page speaks of", () => {
+    for (const event of ["Tornado Warning", "Severe Thunderstorm Warning"]) expect(risk(TVS, stormWarned([alert(event, box(now, 0.05))], NOW, true))).toBe(PLAIN);
+  });
+  it("nothing right beside a warning either: the outline is most likely this storm's", () => {
+    const beside = (km: number, c: StormCell) => risk(c, stormWarned([alert("Tornado Warning", box(destination(now, 270, km + 4.2), 0.05))], NOW, true));
+    for (const c of [TVS, LINE]) {
+      expect(beside(7, c)).toBe(PLAIN);
+      expect(beside(25, c)).toBe(CALM);
+    }
+  });
+  it("nothing while the warnings can't be had, or are old", () => {
+    for (const c of [TVS, LINE]) expect(risk(c, stormWarned([], NOW, false))).toBe(PLAIN);
+    // From a server that doesn't say: nobody knows.
+    const { storms, passing } = three(TVS);
+    expect(trackLines(trackingRows(storms.map((s) => ({ ...s, unwarned: undefined })), passing, PROVIDENCE, say), PROVIDENCE, say)[0]!.plain.risk).toBe(PLAIN);
+  });
+  it("that most don't make a tornado, where it's known that no warning holds", () => {
+    for (const c of [TVS, LINE]) expect(risk(c, stormWarned([], NOW, true))).toBe(CALM);
+  });
+});
+
 describe("a rotating storm that only gets its line", () => {
   // Greenwood County, Kansas, 16 April 2024: 48 minutes before an EF2 without a warning. The count's strongest echo was 57 dBZ, its top 31,000 ft, in different scans.
   const GREENWOOD = { ...SPECK, maxDbz: 57, topKft: 28, maxHailIn: 1, severeHailProb: 40, motion: { fromDeg: 225, speedKt: 40 } } as StormCell;
@@ -88,7 +120,7 @@ describe("a rotating storm that only gets its line", () => {
     expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "The radar sees it turning. Most storms like it don't make a tornado.", act: "If a tornado warning covers you, take cover at once." });
     // Beside a storm's warning nothing calms.
     const { turning: t2 } = three(GREENWOOD);
-    expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, true)[0]!.plain).toMatchObject({ risk: "The radar sees it turning.", act: null });
+    expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, () => false)[0]!.plain).toMatchObject({ risk: "The radar sees it turning.", act: "If a tornado warning covers you, take cover at once." });
     const { storms, turning } = three(GREENWOOD);
     const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
     // Its rain and hail lead, as any storm's would, without the word; and the list isn't left out as already said.

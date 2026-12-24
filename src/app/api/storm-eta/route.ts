@@ -1,18 +1,23 @@
+import type { WeatherAlert } from "@/lib/api/types";
 import { national } from "@/lib/feeds/alerts";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
-import { hangsOnWarning, stormWarned } from "@/lib/rotation-rule";
+import { isRotating, stormWarned } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
 const WARNINGS_MS = 3_000;
 
-/** The official warnings, asked for only when a rotation's word hangs on them. Without them it doesn't lead (lib/rotation-rule). */
+/** A list older than this doesn't say what holds now. */
+const OLD_MS = 5 * 60_000;
+const NOT_KNOWN: { alerts: WeatherAlert[]; known: boolean } = { alerts: [], known: false };
+
+/** The official warnings, asked for only for a rotating storm. When they can't be had it leads only by itself, and nothing calm is said of it (lib/rotation-rule). */
 async function warnings() {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<[]>((done) => (timer = setTimeout(() => done([]), WARNINGS_MS)));
-  return Promise.race([national().then((a) => a.alerts, () => []), late]).finally(() => clearTimeout(timer));
+  const late = new Promise<typeof NOT_KNOWN>((done) => (timer = setTimeout(() => done(NOT_KNOWN), WARNINGS_MS)));
+  return Promise.race([national().then(({ alerts, updated }) => ({ alerts, known: trueNow() - Date.parse(updated) <= OLD_MS }), () => NOT_KNOWN), late]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -29,9 +34,11 @@ export async function GET(req: Request) {
     const { cells, updated } = await stormCellsFeed.load(new URLSearchParams());
     const now = trueNow();
     const at = { lat, lon };
-    const [unsure, all] = [cells.filter(hangsOnWarning), () => true];
-    const ask = incomingStorms(unsure, at, now, all, 1).length + passingStorms(unsure, at, now, all, 1).length > 0;
-    const warned = stormWarned(ask ? await warnings() : [], now);
+    const rotating = cells.filter(isRotating);
+    const all = { inside: () => true, clear: () => false };
+    const ask = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
+    const { alerts, known } = ask ? await warnings() : NOT_KNOWN;
+    const warned = stormWarned(alerts, now, known);
     const body: StormEtaResponse = { storms: incomingStorms(cells, at, now, warned), passing: passingStorms(cells, at, now, warned), turning: turningStorms(cells, at, now, warned), updated };
     return jsonResponse(body, 120);
   } catch (err) {

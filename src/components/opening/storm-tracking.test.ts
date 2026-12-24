@@ -13,7 +13,7 @@ import { DEFAULT_RADAR, useAppStore } from "@/store/app-store";
 import { StormTracking } from "./storm-tracking";
 
 /** No official warning at any storm. */
-const NONE = () => false;
+const NONE = { inside: () => false, clear: () => true };
 
 const PLACE = { name: "Culbertson, NE", lat: 40.229, lon: -100.838 };
 const NOW = Date.parse("2019-05-17T22:40:00Z");
