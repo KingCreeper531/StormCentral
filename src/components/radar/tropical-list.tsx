@@ -88,6 +88,7 @@ export function TropicalList({
   storms,
   west,
   guamFailed = false,
+  unread = 0,
   warned,
   timeZone,
   now,
@@ -99,6 +100,8 @@ export function TropicalList({
   west: boolean;
   /** Guam's advisories couldn't be loaded. */
   guamFailed?: boolean;
+  /** How many of Guam's advisories couldn't be read. */
+  unread?: number;
   /** The National Weather Service warns there (Guam). */
   warned: boolean;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
@@ -112,6 +115,7 @@ export function TropicalList({
   const some = storms.some((s) => s.guam);
   const note = west && (
     <>
+      {unread > 0 && <span className="mb-1.5 block font-medium text-ink">{t.plural(unread, "One advisory from Guam couldn't be read, so a storm may be missing or out of date. Look on Guam's own page.", "{n} advisories from Guam couldn't be read, so storms may be missing or out of date. Look on Guam's own page.")}</span>}
       {guamFailed && !some
         ? t("There may be typhoons in the western Pacific that aren't listed here.")
         : t("The National Weather Service in Guam only writes about storms that matter to its islands. There may be other typhoons in the western Pacific.")}{" "}
@@ -123,7 +127,7 @@ export function TropicalList({
   );
   if (!storms.length) {
     return note ? (
-      <EmptyState title={guamFailed ? t("Guam's typhoon advisories couldn't be loaded") : t("No typhoon advisory from Guam right now")}>{note}</EmptyState>
+      <EmptyState title={guamFailed ? t("Guam's typhoon advisories couldn't be loaded") : t(unread > 0 ? "A typhoon advisory from Guam couldn't be read" : "No typhoon advisory from Guam right now")}>{note}</EmptyState>
     ) : (
       <EmptyState title={t("No active tropical cyclones")}>{t("The National Hurricane Center monitors the Atlantic and the eastern and central Pacific.")}</EmptyState>
     );

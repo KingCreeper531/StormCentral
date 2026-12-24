@@ -11,7 +11,7 @@ import { TropicalDetail } from "./tropical-detail";
 import { TropicalList } from "./tropical-list";
 
 const NOW = Date.parse("2026-10-15T10:00Z");
-const guam = parseAdvisories(readFileSync(join(__dirname, "../../lib/feeds/__fixtures__/guam-two-storms.txt"), "utf8"), NOW)!;
+const guam = parseAdvisories(readFileSync(join(__dirname, "../../lib/feeds/__fixtures__/guam-two-storms.txt"), "utf8"), NOW)!.storms;
 const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/[\u202f\u00a0]/g, " ").replace(/\s+/g, " ");
 const html = (more: Partial<Parameters<typeof TropicalList>[0]>) => renderToStaticMarkup(createElement(TropicalList, { storms: [], west: true, warned: true, timeZone: "Pacific/Guam", now: NOW, selectedId: null, onSelect: () => {}, ...more }));
 const list = (more: Partial<Parameters<typeof TropicalList>[0]>) => words(html(more));
@@ -29,6 +29,13 @@ describe("the list of tropical cyclones", () => {
     }
     expect(list({ guamFailed: true })).toContain("couldn't be loaded");
     expect(list({ guamFailed: true })).not.toContain("right now");
+  });
+  it("says when one advisory of several couldn't be read, with the way to Guam's page", () => {
+    expect(list({ storms: guam, unread: 1 })).toContain("One advisory from Guam couldn't be read, so a storm may be missing or out of date.");
+    expect(html({ storms: guam, unread: 1 })).toContain('href="https://www.weather.gov/gum/Cyclones"');
+    expect(list({ unread: 1 })).toContain("A typhoon advisory from Guam couldn't be read");
+    expect(list({ unread: 1 })).not.toContain("right now");
+    expect(list({ storms: guam })).not.toContain("couldn't be read");
   });
   it("sends people to the warnings only where the National Weather Service warns", () => {
     expect(list({})).toContain("Typhoon warnings for your place are under Warnings.");

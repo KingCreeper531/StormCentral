@@ -284,6 +284,11 @@ export const RADAR: Record<string, string> = {
   "The National Hurricane Center monitors the Atlantic and the eastern and central Pacific.":
     "El Centro Nacional de Huracanes vigila el Atlántico y el Pacífico oriental y central.",
   "No typhoon advisory from Guam right now": "No hay boletín de tifón de Guam en este momento",
+  "A typhoon advisory from Guam couldn't be read": "No se pudo leer un boletín de tifón de Guam",
+  "One advisory from Guam couldn't be read, so a storm may be missing or out of date. Look on Guam's own page.":
+    "No se pudo leer un boletín de Guam, así que puede faltar una tormenta o no estar al día. Consulta la página de Guam.",
+  "{n} advisories from Guam couldn't be read, so storms may be missing or out of date. Look on Guam's own page.":
+    "No se pudieron leer {n} boletines de Guam, así que pueden faltar tormentas o no estar al día. Consulta la página de Guam.",
   "Guam's typhoon advisories couldn't be loaded": "No se pudieron cargar los boletines de tifón de Guam",
   "There may be typhoons in the western Pacific that aren't listed here.": "Puede haber tifones en el Pacífico occidental que no salen aquí.",
   "The National Weather Service in Guam only writes about storms that matter to its islands. There may be other typhoons in the western Pacific.":
