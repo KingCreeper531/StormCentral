@@ -121,10 +121,14 @@ def one_each(homes, left):
                 taken.add(other["id"])
 
 
-def read(lists, left):
+def addresses(lists):
+    """What `read` wants to have looked up."""
     wanted = [(row["Provider Address"], row["ZIP Code"][:5].zfill(5), own_point(row)) for row in lists.nursing]
     wanted += [(row["ADDRESS"], row["zip"], at(row)) for row in lists.old_homes if row["TYPE"] != "NURSING HOME"]
-    lists.look_up(wanted)
+    return wanted
+
+
+def read(lists, left):
     overture_at = by([one for one in lists.places if IS_CARE.fullmatch(one["kind"])], "state", "number")
     homes = [*nursing_homes(lists, overture_at, left), *assisted_living(lists, overture_at, left)]
     return [{key: home[key] for key in ("id", "name", "lat", "lon", "source", "year", "point")} for home in one_each(homes, left)]

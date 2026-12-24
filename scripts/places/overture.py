@@ -11,6 +11,7 @@ import collections
 import json
 import re
 import struct
+import zlib
 
 import numpy as np
 
@@ -219,8 +220,10 @@ def addresses(folder, release, wanted):
     new = [one for one in wanted if key(one) not in before]
     if new:
         asked = Asked(new)
-        known["found"] += search(folder / "more-addresses.json", release, "theme=addresses/type=address", asked.touch, asked.find)
+        # A search that was stopped only goes on for the same addresses.
+        part = folder / f"addresses-{zlib.crc32(repr(sorted({key(one) for one in new})).encode()):08x}.json"
+        known["found"] += search(part, release, "theme=addresses/type=address", asked.touch, asked.find)
         known["asked"] += {key(one) for one in new}
         kept.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
-        (folder / "more-addresses.json").unlink()
+        part.unlink()
     return known["found"]

@@ -94,7 +94,10 @@ def read_places(work):
     found["mobileHomes"], left["mobileHomes"] = parks.read(work, names, known)
     print("Hospitals and care homes", flush=True)
     lists = medicare.Lists(work)
-    found["hospital"] = hospitals.read(lists, left["hospital"])
+    listed = hospitals.Medicare(lists)
+    # All at once: a search takes half an hour, for few or for many.
+    lists.look_up(hospitals.addresses(listed) + care.addresses(lists))
+    found["hospital"] = hospitals.read(lists, listed, left["hospital"])
     found["care"] = care.read(lists, left["care"])
 
     folder = work.folder / "lists"

@@ -366,10 +366,12 @@ def label(hospital):
     return care_name(name)
 
 
-def read(lists, left):
-    medicare = Medicare(lists)
-    wanted = [(address.street, address.zip, None) for hospital in medicare.hospitals if hospital["kind"] for address in hospital["addresses"]]
-    lists.look_up(wanted)
+def addresses(medicare):
+    """What `read` wants to have looked up."""
+    return [(address.street, address.zip, None) for hospital in medicare.hospitals if hospital["kind"] for address in hospital["addresses"]]
+
+
+def read(lists, medicare, left):
     signs = Signs(lists)
     finder, sites = Finder(lists, signs), []
     for hospital in medicare.hospitals:
