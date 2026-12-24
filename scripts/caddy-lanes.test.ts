@@ -93,17 +93,28 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     ["the database", (i: number) => (i % 2 ? `/api/posts?cursor=${i}` : `/u/somebody${i}`), [NATIONAL, MAP, STORMS]],
     ["passwords", (i: number) => `POST /api/auth/${i % 2 ? "login" : "register"}?x=${i}`, [NATIONAL, MAP, STORMS, ...OWN]],
     ["the hazard map", (i: number) => `${MAP}&x=${i}`, [NATIONAL, STORMS]],
-    ["the national warnings", (i: number) => `${NATIONAL}&x=${i}`, [MAP, STORMS]],
+    [
+      "questions dressed up as the national warnings",
+      (i: number) => `/api/alerts?${[`scope=national&id=urn:oid:${i}`, `id=urn:oid:${i}&scope=national`, `scope=national&at=${i}`, `scope=national&id=${i}&at=${i}`, `scope=national&scope=national&id=${i}`, `sc%6Fpe=national&id=${i}`, `scope=n%61tional&%69d=${i}`][i % 7]}`,
+      [NATIONAL, MAP, STORMS],
+    ],
+    ["the national warnings", () => NATIONAL, [MAP, STORMS]],
   ])("hold up neither the pages nor the national warnings when %s hang", async (_what, url, also) => {
-    const slow = new Set(Array.from({ length: 1_500 }, (_, i) => url(i)));
+    const asks = Array.from({ length: 1_500 }, (_, i) => url(i));
+    const slow = new Set(asks);
     hanging = (u) => slow.has(u) || slow.has(`POST ${u}`);
-    const crowd = [...slow].map((u) => ask(u, 6_000));
+    const crowd = asks.map((u) => ask(u, 6_000));
     await expect.poll(() => held.size, { timeout: 5_000 }).toBeGreaterThanOrEqual(48);
     await new Promise((r) => setTimeout(r, 500));
     for (const wanted of [...ALWAYS, ...also]) expect((await ask(wanted, 1_000)) ?? Infinity, wanted).toBeLessThan(1_000);
     hanging = () => false;
     for (const res of held) res.end();
     await Promise.all(crowd);
+  });
+
+  it("know the national warnings by just what the app asks for", () => {
+    const asked = readFileSync(path.resolve(import.meta.dirname, "../src/hooks/queries.ts"), "utf8").match(/"\/api\/alerts\?scope=national[^"]*"/g)!;
+    expect(new Set(asked)).toEqual(new Set([`"${NATIONAL}"`]));
   });
 
   it("let more people through to signing in than may stand in line there, so the rest are told so at once", () => {

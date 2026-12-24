@@ -90,9 +90,14 @@ export function hazardLine(a: Pick<WeatherAlert, "hazards">, t: Translator): str
   return both ? `${capital(both)}.` : null;
 }
 
-/** The words under a leading warning. A severe thunderstorm warning first says what the storm brings, from its own tags. */
-export function airAdvice(a: Pick<WeatherAlert, "event" | "tags" | "hazards">, t: Translator): AirAdvice {
-  const kind = adviceKind(a);
+/**
+ * The words under a leading warning. A severe thunderstorm warning first says what the storm brings, from its own tags.
+ * `flooding`: a flash flood warning covers the same ground. A tornado's line then leaves the basement out, in the NWS's
+ * own words for shelter from extreme wind; ours for both at once (lib/warning-advice) can't stand under its name.
+ */
+export function airAdvice(a: Pick<WeatherAlert, "event" | "tags" | "hazards">, t: Translator, flooding = false): AirAdvice {
+  const own = adviceKind(a);
+  const kind = own === "tornado" && flooding ? "wind" : own;
   const { lead, rest } = AIR_ADVICE[kind];
   const hazard = kind === "severe" || kind === "destructive" ? hazardLine(a, t) : null;
   if (!hazard) return { lead: t(lead), rest: t(rest) };

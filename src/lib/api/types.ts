@@ -77,7 +77,7 @@ export interface AlertsResponse {
   othersAt?: number;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
-  /** For a place: when the NWS's own list last changed, by its clock (`clockOff`). */
+  /** When the NWS's own list last changed, by its clock (`clockOff`). */
   listChanged?: string;
 }
 

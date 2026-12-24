@@ -40,9 +40,9 @@ function withAge(list: AlertsResponse): AlertsResponse {
 const national = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
     const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-    const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
     const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-    return fresh({ alerts, updated: new Date(trueNow()).toISOString() });
+    return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
 
 /** With this many in line, one more question wouldn't get its turn in time. */
@@ -89,8 +89,8 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
   if (mine && !mine.old) return mine;
   const all = await national().catch(() => null);
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
-  const { alerts, updated, old } = all;
-  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(old && { old }), partial: true };
+  const { alerts, updated, listChanged, old } = all;
+  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), partial: true };
   return mine ? { ...storm, alerts: [...storm.alerts, ...mine.alerts.filter((a) => !inNationalList(a))].sort((a, b) => b.rank - a.rank) } : storm;
 }
 

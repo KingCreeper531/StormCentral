@@ -23,5 +23,5 @@ export const MARINE: Record<string, string> = {
   "Wave forecast": "Pronóstico de oleaje",
   "+{n} h": "+{n} h",
   "No forecast": "Sin pronóstico",
-  "Significant wave height, Open-Meteo marine forecast": "Altura significativa de las olas, pronóstico marino de Open-Meteo",
+  "Significant wave height: {name}, {licence}": "Altura significativa de las olas: {name}, {licence}",
 };
