@@ -5,12 +5,14 @@ What Overture Maps knows about hospitals and care homes, read out of its big fil
   grounds    hospital grounds from OpenStreetMap, only to check with: nothing of them goes into our files
   addresses  exact points of the street addresses we ask for
 
-About 40 minutes for all three, and then they stay in the work folder. A search that was stopped goes on where it was.
+It takes most of an hour, and then they stay in the work folder. A search that was stopped goes on where it was.
 """
 import collections
+import concurrent.futures
 import json
 import re
 import struct
+import threading
 import zlib
 
 import numpy as np
@@ -23,6 +25,10 @@ BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 US = [(-125, 24, -66.5, 49.5), (-180, 51, -129, 72), (-161, 18.5, -154, 22.6), (-68, 17.5, -64.4, 18.7), (144, 13, 146.5, 16), (-171.5, -15, -168, -13)]
 COUNTRIES = {"US", "PR", "VI", "GU", "MP", "AS"}
 OF_USE = re.compile(r"hospital|emergency_|medical_center|nursing|assisted|retirement|senior|memory_care|rehabilitation|(^|_)elder")
+
+# Every row names its license. Some counties' addresses are proprietary: those aren't used, and neither is one that isn't
+# known here. What asks for a credit has it in src/lib/places/credits.ts.
+FREE = re.compile(r"LicenseRef-Public-Domain-US(-[A-Z]{2}-Law)?|CC0-1\.0|PDDL-1\.0|CC-BY-4\.0|CDLA-Permissive-2\.0|Apache-2\.0")
 
 
 def newest():
@@ -40,6 +46,10 @@ def point(shape):
 def origins(sources):
     """Whose data a row is, and under which license."""
     return sorted({f"{source['dataset']}, {source.get('license')}" for source in sources or []})
+
+
+def free(origins):
+    return bool(origins) and all(FREE.fullmatch(origin.rsplit(", ", 1)[1]) for origin in origins)
 
 
 class Block:
@@ -79,15 +89,16 @@ def search(file, release, theme, touches, look):
                 name, rows = line.split("\t", 1)
                 done[name] = json.loads(rows)
     print(f"  searching {theme} of Overture {release}", f"({len(done)} blocks are done)" if done else "", flush=True)
-    with part.open("w", encoding="utf-8") as out:
+    with part.open("w", encoding="utf-8") as out, concurrent.futures.ThreadPoolExecutor(4) as pool:
+        one_at_a_time = threading.Lock()
 
         def keep(name, rows):
-            out.write(f"{name}\t{json.dumps(rows, ensure_ascii=False)}\n")
-            out.flush()
+            with one_at_a_time:
+                done[name] = rows
+                out.write(f"{name}\t{json.dumps(rows, ensure_ascii=False)}\n")
+                out.flush()
 
-        for name, rows in done.items():
-            keep(name, rows)
-        for key in bucket(BUCKET, f"release/{release}/{theme}/"):
+        def one_file(key):
             remote = Remote(BUCKET + key, ahead=1 << 16)
             # The index at the end of the file.
             remote.hold(remote.size - 8, remote.size)
@@ -97,10 +108,22 @@ def search(file, release, theme, touches, look):
             columns = {table.metadata.schema.column(i).path: i for i in range(table.metadata.num_columns)}
             for number in range(table.metadata.num_row_groups):
                 name, block = f"{key.rsplit('/', 1)[-1]}#{number}", Block(table, remote, number, columns)
-                if name not in done and touches(*block.box()):
-                    done[name] = look(block)
-                    keep(name, done[name])
-    rows = [row for found in done.values() for row in found]
+                if name not in before and touches(*block.box()):
+                    keep(name, look(block))
+
+        before = {*done}
+        for name, rows in [*done.items()]:
+            keep(name, rows)
+        try:
+            # Mostly waiting for the net, so four files side by side.
+            for _ in pool.map(one_file, bucket(BUCKET, f"release/{release}/{theme}/")):
+                pass
+        except BaseException:
+            pool.shutdown(cancel_futures=True)
+            raise
+    # In the files' own order, whichever came first.
+    in_order = sorted(done, key=lambda name: (name.split("#")[0], int(name.split("#")[1])))
+    rows = [row for name in in_order for row in done[name]]
     file.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     part.unlink()
     return rows
@@ -172,8 +195,9 @@ class Asked:
             if len(self.known) > 400_000:
                 self.known.clear()
             found = street("1 " + re.sub(r"^\d+\s+(?=\S+ )", "", name)) if name else None
-            self.known[name] = (joined(found.name), found.directions, found.kind) if found else ("", "", "")
-        return self.known[name]
+            spelled = self.known[name] = (joined(found.name), found.directions, found.kind) if found else ("", "", "")
+            return spelled
+        return self.known.get(name) or self.spelled(name)
 
     def find(self, block):
         block.fetch("street", "postcode")
@@ -204,7 +228,7 @@ def different(column):
 
 
 def places(folder, release):
-    return search(folder / "places.json", release, "theme=places/type=place", in_us, find_places)
+    return [place for place in search(folder / "places.json", release, "theme=places/type=place", in_us, find_places) if free(place["origins"])]
 
 
 def grounds(folder, release):
@@ -226,4 +250,4 @@ def addresses(folder, release, wanted):
         known["asked"] += {key(one) for one in new}
         kept.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
         part.unlink()
-    return known["found"]
+    return [row for row in known["found"] if free(row[-1].split("; "))]

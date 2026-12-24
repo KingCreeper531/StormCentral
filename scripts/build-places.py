@@ -111,6 +111,9 @@ def read_places(work):
         print(f"{kind}: {len(rows):,}. Not in:")
         for why, count in left[kind].most_common():
             print(f"  {count:,} {why}")
+        # Whose points they are: src/lib/places/credits.ts has to name whoever asks for it.
+        if whose := collections.Counter(place["point"] for place in found[kind] if "point" in place):
+            print("Points from: " + "; ".join(f"{count:,} {name}" for name, count in whose.most_common()))
     lines(work.folder / "left-out.jsonl", [{"kind": kind, **row} for kind in files.KINDS for row in getattr(left[kind], "rows", ())])
     for kind in files.KINDS:
         work.rows(f"Places: {kind}", len(found[kind]), time.strftime("%Y-%m-%d"))
