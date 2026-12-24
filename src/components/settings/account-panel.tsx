@@ -47,7 +47,7 @@ async function squareAvatar(file: File): Promise<Blob> {
 async function send(url: string, init: RequestInit): Promise<unknown> {
   const res = await fetch(url, init);
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
   return data;
 }
 

@@ -16,7 +16,8 @@ export class PasswordsBusy extends Error {}
  * behind those who try over and over.
  */
 const AT_ONCE = 2;
-const MAX_WAITING = 500;
+/** Fewer than Caddy lets through to signing in at a time (@signin in vps/setup.sh), so a full line is told so at once. */
+export const MAX_WAITING = 128;
 const LONG_LINE = 30;
 /** Long enough for a couple of hundred people signing in within seconds; Cloudflare gives up at 100. */
 const MAX_WAIT_MS = 45_000;

@@ -54,7 +54,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     }
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
-      runuser: 'shift 3; exec "$@"',
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
       npm: "exit 0",
       npx: 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
       systemctl: "exit 0",
@@ -114,6 +114,18 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy().status).toBe(1);
     expect(running()).toBe(sha.v2);
     expect(served()).toEqual(["v1", "v2", "v4"]);
+  });
+
+  it("gets a commit the next time when it couldn't be fetched, and says when --force finds another update running", () => {
+    const next = commit("v4b");
+    writeFileSync(path.join(dir, "no-clone"), "");
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Couldn't get ${next}`) as string });
+    expect(existsSync(path.join(app, "releases", next))).toBe(false);
+    rmSync(path.join(dir, "no-clone"));
+    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env, encoding: "utf8" });
+    expect(locked("--force")).toMatchObject({ status: 0, stdout: expect.stringContaining("already") as string });
+    expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
   });
 
   it("gives the older versions the new one's files, for going back by hand", () => {

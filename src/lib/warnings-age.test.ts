@@ -4,24 +4,23 @@ import { ES } from "./i18n/es";
 import { knownAt, oldestSince, oldSince } from "./warnings-age";
 
 const HERE = Date.UTC(2026, 11, 24, 2, 45);
-const list = (minutesOld: number) => ({ data: { updated: new Date(HERE - minutesOld * 60_000).toISOString() }, dataUpdatedAt: HERE });
+const list = (minutesOld: number) => ({ data: { updated: "whatever", ...(minutesOld && { old: minutesOld * 60 }) }, dataUpdatedAt: HERE });
 
 describe("how old the warnings are", () => {
-  it("counts from when the list was made once it's older than any good day's", () => {
-    for (const min of [0, 1, 2.9]) expect([oldSince(list(min)), knownAt(list(min))], `${min}`).toEqual([null, HERE]);
+  it("is what the server says, counted back from when the list got here", () => {
+    expect([oldSince(list(0)), knownAt(list(0))]).toEqual([null, HERE]);
     expect([oldSince(list(4)), knownAt(list(4))]).toEqual([HERE - 4 * 60_000, HERE - 4 * 60_000]);
   });
 
-  it("isn't fooled by a device whose clock is hours off, or by nothing at all", () => {
-    for (const min of [-60, -4, 60, 24 * 60]) expect(oldSince(list(min)), `${min}`).toBeNull();
+  it("isn't fooled by a device whose clock is off, by minutes or hours, or by nothing at all", () => {
+    for (const min of [-240, -5, 5, 240]) expect(oldSince({ data: { updated: new Date(HERE + min * 60_000).toISOString() } as object, dataUpdatedAt: HERE }), `${min}`).toBeNull();
     expect(oldSince({ dataUpdatedAt: 0 })).toBeNull();
     expect(knownAt({ dataUpdatedAt: 0 })).toBe(0);
-    expect(oldSince({ data: { updated: "?" }, dataUpdatedAt: HERE })).toBeNull();
   });
 
   it("goes by the oldest list on the screen, not by one left from earlier", () => {
-    expect(oldestSince([list(1), list(4), list(5)], HERE)).toBe(HERE - 5 * 60_000);
-    expect(oldestSince([list(1), { dataUpdatedAt: 0 }], HERE)).toBeNull();
+    expect(oldestSince([list(0), list(4), list(5)], HERE)).toBe(HERE - 5 * 60_000);
+    expect(oldestSince([list(0), { dataUpdatedAt: 0 }], HERE)).toBeNull();
     expect(oldestSince([list(5)], HERE + 30 * 60_000)).toBeNull();
   });
 

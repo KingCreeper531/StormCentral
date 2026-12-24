@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { answerFirst, isExtra, noRoom } from "./shed";
+import { answerFirst, forMember, isExtra, noRoom } from "./shed";
 
 describe("what gives way when the server is full", () => {
   it("is what nobody's safety depends on", () => {
@@ -15,6 +15,12 @@ describe("what gives way when the server is full", () => {
     expect(noRoom(23, 1)).toBe(false);
     expect(noRoom(500, 0.6)).toBe(false);
     expect(noRoom(24, 1)).toBe(true);
+  });
+
+  it("has room of its own for who is signed in, and for what a moderator has to look at", () => {
+    const cookie = "a=b; sc_session=x";
+    for (const url of ["/api/auth/me", "/api/moderation", "/api/moderation?x=1", "/api/moderation/roles?username=a"]) expect([forMember(url, cookie), forMember(url)], url).toEqual([true, false]);
+    for (const url of ["/api/posts", "/api/news", "/api/auth/logout"]) expect(forMember(url, cookie), url).toBe(false);
   });
 
   describe("on a server", () => {
@@ -46,6 +52,32 @@ describe("what gives way when the server is full", () => {
       };
       await Promise.all([...Array.from({ length: 60 }, () => ask("GET")), ask("POST"), ask("DELETE")]);
       expect(new Set(seen)).toEqual(new Set([200]));
+    });
+
+    /** Many at once for a second: what each of them got. */
+    const rush = async (asks: { path: string; cookie?: string; many: number }[]) => {
+      const until = Date.now() + 1_200;
+      return Promise.all(
+        asks.map(async ({ path, cookie, many }) => {
+          const got = new Set<number>();
+          const ask = async () => {
+            while (Date.now() < until) {
+              const res = await fetch(base + path, { headers: cookie ? { cookie } : {} });
+              await res.arrayBuffer();
+              got.add(res.status);
+              if (res.status === 503) await new Promise((r) => setTimeout(r, 50));
+            }
+          };
+          await Promise.all(Array.from({ length: many }, ask));
+          return [...got].sort();
+        }),
+      );
+    };
+
+    it("knows who is signed in through a rush of visitors, but not for whoever sends such a cookie without end", async () => {
+      const cookie = "sc_session=x";
+      expect(await rush([{ path: "/api/posts", many: 80 }, { path: "/api/auth/me", cookie, many: 3 }, { path: "/api/moderation", cookie, many: 1 }])).toEqual([[200, 503], [200], [200]]);
+      expect(await rush([{ path: "/api/auth/me", cookie, many: 80 }, { path: "/api/alerts", many: 4 }])).toEqual([[200, 503], [200]]);
     });
 
     it("answers every warning in a rush of extras", async () => {

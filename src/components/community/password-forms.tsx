@@ -16,7 +16,7 @@ import { errorText } from "./moderation";
 async function post(url: string, body: unknown): Promise<void> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
 }
 
 function useSubmit() {

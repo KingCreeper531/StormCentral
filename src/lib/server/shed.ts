@@ -15,6 +15,11 @@ const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activ
 
 /** This many extras at a time still get their turn. */
 const EXTRAS_AT_ONCE = 24;
+/**
+ * Who somebody is and what a moderator has to look at: refused, someone signed in would seem signed out. So with a
+ * session these have room of their own, which visitors don't fill. Not without end: anybody can send such a cookie.
+ */
+const MEMBERS = /^\/api\/(auth\/me|moderation(\/roles)?)(\?|$)/;
 /** How much of the last moments the processor was busy, from which the server counts as full. */
 const FULL = 0.95;
 const LOOK_EVERY_MS = 250;
@@ -27,7 +32,9 @@ export const SAFE = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "s
 /** `ahead`: a page's data asked for before anybody clicked. */
 export const isExtra = (url: string, ahead = false) => ahead || EXTRAS.test(url);
 
-/** Whether one more extra has to go, with this many under way. */
+export const forMember = (url: string, cookie?: string) => MEMBERS.test(url) && !!cookie?.includes("sc_session=");
+
+/** Whether one more has to go, with this many of its kind under way. */
 export const noRoom = (extras: number, busy: number) => busy >= FULL && extras >= EXTRAS_AT_ONCE;
 
 type Visitors = Pick<typeof import("./visitors"), "isVisitor" | "answerVisitor">;
@@ -44,7 +51,7 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
   installed = true;
   let before: EventLoopUtilization = performance.eventLoopUtilization();
   let busy = 0;
-  let extras = 0;
+  const underWay = { extras: 0, members: 0 };
   setInterval(() => {
     const now = performance.eventLoopUtilization();
     busy = performance.eventLoopUtilization(now, before).utilization;
@@ -62,14 +69,15 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     const question = event === "request" ? questionOf(req) : null;
     if (question && repeat(question, res)) return true;
     if (event === "request" && req.method === "GET" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
-      if (noRoom(extras, busy)) {
+      const kind = forMember(req.url ?? "", req.headers.cookie) ? "members" : "extras";
+      if (noRoom(underWay[kind], busy)) {
         res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": RETRY_AFTER_SEC, ...SAFE });
         res.end('{"error":"Too many requests — slow down."}');
         return true;
       }
       if (question) remember(question, res);
-      extras++;
-      res.once("close", () => extras--);
+      underWay[kind]++;
+      res.once("close", () => underWay[kind]--);
       if (isVisitor(req)) {
         void answerVisitor(req, res).then((done) => done || Reflect.apply(emit, this, [event, ...args]));
         return true;

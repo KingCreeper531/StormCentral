@@ -143,7 +143,7 @@ export function Composer() {
       if (photo) fd.set("image", new File([photo.blob], photo.blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: photo.blob.type }));
       const res = await fetch("/api/posts", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Couldn't post your report");
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Couldn't post your report. Try again.");
       return data as PostedDto;
     },
     onSuccess: (answer) => {

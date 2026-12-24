@@ -27,7 +27,7 @@ ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || exit 0
+flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
 mkdir -p "$APP/releases" "$KEPT"
 chown "$SVC_USER:" "$APP/releases" "$KEPT"
 
@@ -48,8 +48,11 @@ rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
   rm -rf "$rel"
-  runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel"
-  runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"
+  if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
+    rm -rf "$rel"
+    echo "Couldn't get $sha from GitHub (or it was stopped for its memory); trying again next time."
+    exit 1
+  fi
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),

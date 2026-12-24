@@ -66,6 +66,8 @@ export type AlertSource = "nws" | "spc" | "wpc" | "eccc" | "dwd" | "spotter";
 export interface AlertsResponse {
   alerts: WeatherAlert[];
   updated: string;
+  /** How many seconds old this list already was when our server gave it out, while the NWS doesn't answer. Else left out. */
+  old?: number;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
   /** For a place: when the NWS's own list last changed, by its clock (`clockOff`). */

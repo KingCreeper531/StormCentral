@@ -1,10 +1,11 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { Agent, createServer, get, type ServerResponse } from "node:http";
+import { Agent, createServer, request, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MAX_WAITING } from "@/lib/auth/password";
 
 /**
  * The Caddyfile vps/setup.sh writes, in a real Caddy (CADDY, or the one in the PATH; without one this is skipped, and the
@@ -15,7 +16,15 @@ const has = spawnSync(CADDY, ["version"]).status === 0;
 const dir = mkdtempSync(path.join(tmpdir(), "caddy-lanes-"));
 let hanging: (url: string) => boolean = () => false;
 const held = new Set<ServerResponse>();
+/** How often the app got the request that crashes it. */
+let crashed = 0;
 const app = createServer((req, res) => {
+  if (req.url === "/crash") {
+    crashed++;
+    const { port } = app.address() as AddressInfo;
+    app.close(() => setTimeout(() => app.listen(port, "127.0.0.1"), 3_000));
+    return app.closeAllConnections();
+  }
   if (!hanging(req.url!)) return void res.end(req.headers["x-forwarded-for"]);
   held.add(res);
   res.on("close", () => held.delete(res));
@@ -31,22 +40,25 @@ const free = () =>
       s.close(() => done(port));
     });
   });
-/** How long an answer took, or null when there was none within `ms`. */
+/** How long an answer took, or null when there was none within `ms`. `url`: "POST /path" for what isn't a GET. */
 const ask = (url: string, ms: number) =>
   new Promise<number | null>((done) => {
     const at = performance.now();
-    const req = get({ host: "127.0.0.1", port, path: url, agent }, (res) => {
+    const [path, method = "GET"] = url.split(" ").reverse();
+    const req = request({ host: "127.0.0.1", port, path, method, agent }, (res) => {
       res.resume();
       res.on("end", () => done(res.statusCode === 200 ? performance.now() - at : null));
     });
     req.setTimeout(ms, () => req.destroy());
     req.on("error", () => done(null));
+    req.end();
   });
 
 /** What has to be there whatever hangs. */
 const ALWAYS = ["/", "/?mode=severe", "/settings", "/news?_rsc=x", "/_next/static/chunks/a.js", "/icon.svg", "/sw.js", "/api/health"];
 const NATIONAL = "/api/alerts?scope=national";
 const [MAP, STORMS] = ["/api/hazards?sources=nws", "/api/storm-cells"];
+const OWN = ["/api/posts?sort=nearby", "/api/auth/me", "/u/somebody", "POST /api/posts"];
 
 describe.skipIf(!has)("Caddy's lanes", () => {
   beforeAll(async () => {
@@ -77,11 +89,12 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     ["forecasters' notes and the like", (i: number) => `/api/forecaster-notes?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS]],
     ["the storm cells", (i: number) => `/api/storm-eta?lat=${i / 100}&lon=-97`, [NATIONAL, MAP]],
     ["the database", (i: number) => (i % 2 ? `/api/posts?cursor=${i}` : `/u/somebody${i}`), [NATIONAL, MAP, STORMS]],
+    ["passwords", (i: number) => `POST /api/auth/${i % 2 ? "login" : "register"}?x=${i}`, [NATIONAL, MAP, STORMS, ...OWN]],
     ["the hazard map", (i: number) => `${MAP}&x=${i}`, [NATIONAL, STORMS]],
     ["the national warnings", (i: number) => `${NATIONAL}&x=${i}`, [MAP, STORMS]],
   ])("hold up neither the pages nor the national warnings when %s hang", async (_what, url, also) => {
     const slow = new Set(Array.from({ length: 1_500 }, (_, i) => url(i)));
-    hanging = (u) => slow.has(u);
+    hanging = (u) => slow.has(u) || slow.has(`POST ${u}`);
     const crowd = [...slow].map((u) => ask(u, 6_000));
     await expect.poll(() => held.size, { timeout: 5_000 }).toBeGreaterThanOrEqual(48);
     await new Promise((r) => setTimeout(r, 500));
@@ -90,4 +103,19 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     for (const res of held) res.end();
     await Promise.all(crowd);
   });
+
+  it("let more people through to signing in than may stand in line there, so the rest are told so at once", () => {
+    const lane = /reverse_proxy @signin [^{]*\{\s*import app (\d+)/.exec(readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8"));
+    expect(Number(lane![1])).toBeGreaterThan(MAX_WAITING);
+  });
+
+  it("send a request that crashes the app once more at most, and keep everybody else waiting until it's back", async () => {
+    const crash = ask("/crash", 10_000);
+    await expect.poll(() => crashed).toBe(1);
+    const page = ask("/", 10_000);
+    expect(await crash).toBeNull();
+    expect(await page).toBeGreaterThan(1_000);
+    // Twice when it went out on a connection used before: then the first try counts as never sent.
+    expect(crashed).toBeLessThanOrEqual(2);
+  }, 20_000);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, PasswordsBusy, verifyAgainstDummy, verifyPassword } from "./password";
+import { hashPassword, MAX_WAITING, PasswordsBusy, verifyAgainstDummy, verifyPassword } from "./password";
 
 describe("password hashing", () => {
   it("verifies correct passwords and rejects wrong ones", async () => {
@@ -38,7 +38,7 @@ describe("password hashing", () => {
 
   it("turns away those who tried most when the line is too long", async () => {
     let busy = 0;
-    const flood = Array.from({ length: 502 }, (_, i) => hashPassword("guess", { tries: 100 + i }).catch((err: unknown) => void (err instanceof PasswordsBusy && busy++)));
+    const flood = Array.from({ length: MAX_WAITING + 2 }, (_, i) => hashPassword("guess", { tries: 100 + i }).catch((err: unknown) => void (err instanceof PasswordsBusy && busy++)));
     const one = hashPassword("right", { tries: 1 });
     await expect(one).resolves.toMatch(/^scrypt/);
     expect(busy).toBe(1);

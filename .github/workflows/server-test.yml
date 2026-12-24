@@ -116,6 +116,8 @@ jobs:
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
           sudo ufw status | head -8
+          # When memory runs out, Caddy goes last, also the one that ran before setup.sh.
+          grep -x -- -700 /proc/$(systemctl show -p MainPID --value caddy)/oom_score_adj
       - name: Whatever hangs, the pages and the national warnings don't (scripts/caddy-lanes.test.ts, with the Caddy just installed)
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --loglevel=error
