@@ -39,6 +39,7 @@ const STORMS_FIRST_MS = 1_000;
  *   the country's warnings: behind those a tornado's rotation was seconds late on the map. Asked for in one moment the
  *   server may well send the long list first, so that one waits for the storms' answer to begin, though not for long.
  *
+ * - `window.__ownMap`: whether the maps are our own, so that their code comes with the open mode's (shell/mode-parts).
  * - a tap on a mode's button before the page's code runs isn't lost: it goes into the address, which the app opens, and
  *   the button lights up at once.
  *
@@ -47,6 +48,12 @@ const STORMS_FIRST_MS = 1_000;
 export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string; /** Where our own map is, when there is one (lib/own-map/switch). */ ownMap?: { url: string; forAll: boolean } }): string {
   const mosaic = noaaLayerFor(null, "")!;
   const [west, south, east, north] = LOWER_48;
+  const ownMap = !o.maptilerKey && o.ownMap?.url ? o.ownMap : null;
+  // As own-map/switch: ownMapWanted, whose code stays out of every page this way.
+  const askOwnMap =
+    ownMap &&
+    `var O=q.get("ownmap");if(O!=="on"&&O!=="off")try{O=localStorage.getItem(${JSON.stringify(OWN_MAP_KEY)})}catch(e){}
+window.__ownMap=O==="on"||O!=="off"&&${ownMap.forAll};`;
   const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
   const askWarnings = `
 var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
@@ -59,8 +66,7 @@ if(m!=="severe"||q.get("at"))return;
 var R=s.radar||{},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
-var O=${JSON.stringify((!o.maptilerKey && o.ownMap?.url) || "")},k=q.get("ownmap");if(O&&k!=="on"&&k!=="off")try{k=localStorage.getItem(${JSON.stringify(OWN_MAP_KEY)})}catch(e){}
-if(O&&(k==="on"||k!=="off"&&${!!o.ownMap?.forAll}))p(new URL(O).origin);else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
+if(window.__ownMap)p(${JSON.stringify(ownMap && new URL(ownMap.url).origin)});else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
 if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
@@ -92,6 +98,7 @@ var w=s.location||{lat:35.2226,lon:-97.4395,name:"Norman, OK"},x=q.get("lat")?+q
 if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
 if(w.name==="My location")w.name=" "; // its words come with the language
 d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
+${askOwnMap || ""}
 ${o.ask ? askWarnings : ""}
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
 var v=navigator,I=/^(en|es)([-_]|$)/i,c=s.language==="en"||s.language==="es"?s.language:((v.languages&&v.languages.length?v.languages:[v.language]).filter(function(x){return I.test(x)})[0]||"en").slice(0,2).toLowerCase();
