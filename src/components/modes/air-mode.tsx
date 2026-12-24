@@ -337,6 +337,7 @@ export function AirMode() {
               ))}
             </ul>
           </div>
+          {measured && usAqiCategory(nowAir.model)?.level !== cat?.level && nowAir.model != null && <p className="note mt-1.5">{t("The map shows a computer model, not the measured value.")}</p>}
         </Section>
       </Sections>
 

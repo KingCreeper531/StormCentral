@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
+import type { Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
-import { checkWarnings } from "@/lib/alerting/engine";
+import { checkRules, checkWarnings } from "@/lib/alerting/engine";
 import type { WatchConfig } from "@/lib/alerting/types";
 import { pageIO } from "./alert-checks";
 
@@ -70,4 +71,30 @@ it("doesn't turn an emergency back into a warning by an older list, whole or onl
   await round(26, { alerts: [message("e3", 25, { expires: at(75), ends: at(75) })] });
   expect(says).toHaveLength(told + 1);
   expect(says.at(-1)).toMatch(/^Tornado Warning: Norman, OK /);
+});
+
+it("a custom alert for bad air goes by what a station nearby measures, and by the model where there is none", async () => {
+  const hour = Math.floor(NOW / 3_600_000) * 3600;
+  const time = Array.from({ length: 48 }, (_, i) => hour + (i - 24) * 3600);
+  const model = { timezone: "America/Chicago", hourly: { time, us_aqi: time.map(() => 57) } };
+  const station = (aqi: number, from = hour - 2 * 3600) => ({ id: "s", name: "Moore", agency: "", lat: 35.32, lon: -97.49, km: 11.7, values: { pm25: { aqi, from } } });
+  const days = { time: [hour], tMax: [], tMin: [] };
+  const run = async (stations: unknown) => {
+    vi.setSystemTime(NOW + 10 * 60_000);
+    localStorage.setItem("stormcentral:alerts:kv:fired-rules", "{}");
+    vi.mocked(getJson).mockImplementation(async (url: string) => {
+      if (url.includes("air-quality")) return model;
+      if (stations instanceof Error) throw stations;
+      return { stations };
+    });
+    const rules = { ...cfg, rules: [{ id: "air", placeId: "home", metric: "aqi", op: "above", value: 100, hours: 12, enabled: true }], units: { temp: "F", wind: "mph" }, drone: { altitudeM: 100, profileId: "" } } as unknown as WatchConfig;
+    const io = { ...pageIO, fetchForecast: async () => ({ utcOffsetSeconds: -21_600, hourly: { time }, daily: days }) as unknown as Forecast };
+    return (await checkRules(rules, io)).sent.map((n) => `${n.title} ${n.body}`);
+  };
+  expect(await run([station(162)])).toEqual(["Norman, OK: US AQI above 100 US AQI 162 now."]);
+  // The model says 57, and so it stays without a station, without an answer, or by a value that is too old.
+  expect(await run([])).toEqual([]);
+  expect(await run(new HttpError("Bad gateway", 502))).toEqual([]);
+  expect(await run([station(162, hour - 6 * 3600)])).toEqual([]);
+  expect(await run([station(40)])).toEqual([]);
 });

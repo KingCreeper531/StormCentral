@@ -1,5 +1,6 @@
 /** Mode screens (components/modes), the UAV pilot (components/drone), Angler (components/angler) and Air quality pages. */
 export const MODES: Record<string, string> = {
+  "The map shows a computer model, not the measured value.": "El mapa muestra un modelo informático, no el valor medido.",
   "US AQI, measured nearby": "AQI de EE. UU., medido cerca",
   "Next 48 hours, from a computer model": "Próximas 48 horas, según un modelo informático",
   "Our estimate for the next hours:": "Nuestra estimación para las próximas horas:",
