@@ -3,7 +3,6 @@
 import { create } from "zustand";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
-import type { StormWords } from "@/lib/opening";
 import type { ReadingSaid } from "@/lib/radar/reading-words";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +11,7 @@ export const setReading = (said: ReadingSaid | null) => useSaid.setState({ said 
 
 const loadReading = () => import("./radar-reading").then((m) => m.Reading);
 /** Reads the picture for the lines below. Without its code there's no sentence, and nothing else is missing. */
-export function RadarReading(props: { archived: boolean; warned: boolean; storm: StormWords | null }) {
+export function RadarReading(props: { archived: boolean; warned: boolean; model: OpeningModel }) {
   const { Part } = usePart(loadReading);
   return Part ? <Part {...props} /> : null;
 }
