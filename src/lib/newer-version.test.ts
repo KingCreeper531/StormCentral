@@ -4,6 +4,7 @@ import { qk } from "@/hooks/queries";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import type { WeatherAlert } from "./api/types";
 import { holdPage, keepView } from "./keep-view";
+import { loadedAgain } from "./loaded-again";
 import { watchForNewer } from "./newer-version";
 import { withoutVersion } from "./version-param";
 
@@ -100,6 +101,17 @@ describe("a page that was left open", () => {
     // The old one again, though it was asked for past that copy.
     opened(OLD);
     expect([await away(6), await away(6)]).toEqual([0, 0]);
+  });
+
+  it("knows at once that it has worked, and still that it hasn't when the old page came", () => {
+    vi.stubGlobal("location", { href: `https://app.example.com/?mode=daily&version=${NEW}` });
+    for (const [own, left] of [[OLD, NEW], [NEW, undefined]] as const) {
+      store.set("stormcentral:newer", NEW);
+      vi.stubEnv("NEXT_DEPLOYMENT_ID", own);
+      loadedAgain();
+      expect(store.get("stormcentral:newer")).toBe(left);
+    }
+    vi.unstubAllEnvs();
   });
 
   it("asks nothing after a short while away, and only for the version when that is the same", async () => {

@@ -5,7 +5,7 @@ import { alertCategory, inEffect } from "./alerts";
 import type { AlertsResponse } from "./api/types";
 import { trueNow } from "./feeds/true-time";
 import { putView } from "./put-view";
-import { VERSION_PARAM } from "./version-param";
+import { forgetTried, TRIED, VERSION_PARAM } from "./version-param";
 
 /**
  * A page that's left open stays the version it was opened in, for days: an urgent fix of the warnings never reached it.
@@ -22,8 +22,6 @@ const PAGE_MS = 10_000;
 
 /** The version of our own server is a commit's name; a backup copy elsewhere and the installed apps' own server have none like it. */
 const COMMIT = /^[0-9a-f]{40}$/;
-/** The version this tab has loaded itself again for: once each, whatever came of it. */
-const TRIED = "stormcentral:newer";
 /** What's on air, and a window that belongs to another one. */
 const NEVER = /^\/(broadcast|pro-window)(\/|$)/;
 const BUSY = "[role=dialog],[aria-modal=true],dialog[open],[contenteditable=true],video,audio,iframe";
@@ -78,12 +76,7 @@ export function watchForNewer(client: QueryClient, own: string | undefined = pro
   let touched = false;
   let ready: string | null = null;
   const touch = () => (touched = true);
-  try {
-    // It has worked. An address may bring the old page back later, from Cloudflare's copy: then it's to be done again.
-    if (sessionStorage.getItem(TRIED) === own) sessionStorage.removeItem(TRIED);
-  } catch {
-    /* nothing can be noted down here, so nothing is done either (below) */
-  }
+  forgetTried(own);
 
   async function back(away: number) {
     if (away < AWAY_MS || NEVER.test(location.pathname)) return;
