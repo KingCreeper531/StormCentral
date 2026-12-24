@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 import type { Geometry, Position } from "geojson";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeSquare, type SquareInput } from "./encode";
-import { squareName } from "./format";
+import { checksum, squareName, VERSION } from "./format";
 import { aboutPeople, type Gap, insideArea, LIST_YEARS, type PlaceKind, placesIn, SHOWN_KINDS } from "./places";
 
 const list = vi.hoisted(() => ({ SQUARES: {} as Record<string, string>, COUNTED: [] as [number, number, number, number][] }));
@@ -65,7 +65,7 @@ describe("aboutPeople", () => {
 
 describe("the kinds", () => {
   it("leave hospitals out and give every other list its years", () => {
-    expect(SHOWN_KINDS).not.toContain("hospital");
+    for (const kind of ["hospital", "emergencyHospital"] as const) expect(SHOWN_KINDS).not.toContain(kind);
     for (const kind of SHOWN_KINDS) expect(LIST_YEARS[kind]).toMatch(/^20\d\d(–20\d\d)?$/);
   });
 });
@@ -85,7 +85,7 @@ describe("insideArea", () => {
   });
 
   it("never gives a kind that may not be shown", async () => {
-    put({ lat: 35, lon: -98, places: [school(-97.4, 35.3, "General", "hospital"), school(-97.4, 35.3)] });
+    put({ lat: 35, lon: -98, places: [school(-97.4, 35.3, "General", "hospital"), school(-97.4, 35.3, "County", "emergencyHospital"), school(-97.4, 35.3)] });
     expect((await insideArea(polygon(box(-97.5, 35.2, -97.3, 35.4))))!.places.map((p) => p.kind)).toEqual(["school"]);
     expect((await placesIn([-97.5, 35.2, -97.3, 35.4]))!.map((p) => p.kind)).toEqual(["school"]);
   });
@@ -342,6 +342,17 @@ describe("a file that doesn't come right", () => {
     files.delete(fileOf(35, -97));
     expect(await settle(insideArea(shape))).toBeNull();
     expect(asked).toHaveLength(2);
+  });
+
+  it.each([VERSION - 1, VERSION + 1])("gives no answer when it is of version %i, though it is the one on the list", async (version) => {
+    const { bytes } = encodeSquare({ lat: 35, lon: -97, people: [person(-96.5, 35.5, 7)], places: [school(-96.5, 35.5)] });
+    bytes[2] = version;
+    list.SQUARES[squareName(35, -97)] = checksum(bytes);
+    files.set(fileOf(35, -97), Uint8Array.from(gzipSync(bytes)));
+    expect(await settle(insideArea(shape))).toBeNull();
+    expect(await settle(placesIn([-97.9, 35.1, -96.1, 35.9]))).toBeNull();
+    // The squares beside it have theirs.
+    expect((await settle(insideArea(polygon(box(-97.9, 35.1, -97.1, 35.9)))))!.people).toBe(5);
   });
 
   it("may have been unzipped on its way, but never be another file or a web page", async () => {

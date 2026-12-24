@@ -7,7 +7,8 @@
  */
 import type { Geometry } from "geojson";
 
-export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital";
+/** "emergencyHospital": a rural emergency hospital, with an emergency room day and night and no beds. */
+export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital" | "emergencyHospital";
 
 export interface StormPlace {
   /** The same for as long as the place stays where it is in the lists. */
@@ -34,7 +35,7 @@ export interface AreaAnswer {
   missing: Gap[];
 }
 
-/** Kinds that may be shown. Hospitals are in the files and stay out of here: they close and move faster than their list says. */
+/** Kinds that may be shown. Both kinds of hospitals are in the files and stay out of here: they close and move faster than their list says. */
 export const SHOWN_KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport"];
 
 /** The year or years each list is from, for the small print ("" for one that isn't in the files). */

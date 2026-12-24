@@ -114,6 +114,10 @@
   },
   "Places: hospital": {
     "edition": "2026-12-24",
-    "rows": 4799
+    "rows": 4864
+  },
+  "Places: emergencyHospital": {
+    "edition": "2026-12-24",
+    "rows": 56
   }
 }

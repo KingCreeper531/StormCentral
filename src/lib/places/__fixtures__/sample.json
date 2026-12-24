@@ -18,6 +18,7 @@
     { "kind": "mobileHomes", "name": null, "lat": 36.7099, "lon": -88.6411 },
     { "kind": "mobileHomes", "name": "Backusburg Rd", "lat": 36.7601, "lon": -88.6123 },
     { "kind": "airport", "name": "Mayfield Graves County", "lat": 36.7692, "lon": -88.5848 },
-    { "kind": "hospital", "name": "Jackson Purchase Medical Center", "lat": 36.9999, "lon": -88.0001 }
+    { "kind": "hospital", "name": "Jackson Purchase Medical Center", "lat": 36.9999, "lon": -88.0001 },
+    { "kind": "emergencyHospital", "name": "Fulton Emergency Hospital", "lat": 36.5046, "lon": -88.8742 }
   ]
 }

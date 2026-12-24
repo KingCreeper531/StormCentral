@@ -54,7 +54,7 @@ describe("sign layers", () => {
   });
 
   it("have no hospital, and tidy names", () => {
-    expect(isSignKind("hospital")).toBe(false);
+    expect(isSignKind("hospital") || isSignKind("emergencyHospital")).toBe(false);
     expect(signFeature({ id: "1", kind: "school", name: "MOORE HS", lat: 35, lon: -97 }).properties).toEqual({ id: "1", kind: "school", name: "Moore HS" });
     expect(signFeature({ id: "1", kind: "school", name: null, lat: 35, lon: -97 }).properties?.name).toBe("");
   });

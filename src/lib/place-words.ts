@@ -2,7 +2,7 @@ import type { Translator } from "./i18n/core";
 import type { PlaceKind, StormPlace } from "./places/places";
 
 /** What each kind of place is called. */
-export const PLACE_KINDS: Record<Exclude<PlaceKind, "hospital">, { one: string; many: string }> = {
+export const PLACE_KINDS: Record<Exclude<PlaceKind, "hospital" | "emergencyHospital">, { one: string; many: string }> = {
   airport: { one: "Public airport", many: "Public airports" },
   school: { one: "School", many: "Schools" },
   care: { one: "Nursing or assisted living home", many: "Nursing and assisted living homes" },

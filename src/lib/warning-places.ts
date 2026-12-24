@@ -23,10 +23,12 @@ export function areaToCount(a: Pick<WeatherAlert, "event" | "source" | "area" | 
 /** The same for the same shape: every look at the feed makes new objects. */
 export const shapeKey = (g: PolygonalGeometry) => JSON.stringify(g.coordinates);
 
+const isCounted = (k: PlaceKind): k is CountedKind => k in PLACE_KINDS;
+
 /** How many of each kind, hospitals never. */
 export function countPlaces(places: AreaAnswer["places"]): Record<CountedKind, number> {
   const n: Record<CountedKind, number> = { airport: 0, school: 0, care: 0, mobileHomes: 0 };
-  for (const p of places) if (p.kind !== "hospital" && p.kind in n) n[p.kind]++;
+  for (const p of places) if (isCounted(p.kind)) n[p.kind]++;
   return n;
 }
 

@@ -90,7 +90,7 @@ def lines(file, rows):
 
 
 def read_places(work, homes):
-    """The five lists, each place with its kind. `homes`: where the people of each state live."""
+    """The lists, each place with its kind. `homes`: where the people of each state live."""
     left = {kind: net.Left() for kind in files.KINDS}
     names, found = Names(), {}
     release = overture.newest()
@@ -110,7 +110,7 @@ def read_places(work, homes):
     listed = hospitals.Medicare(lists)
     # All at once: a search takes half an hour, for few or for many.
     lists.look_up(hospitals.addresses(listed) + care.addresses(lists))
-    found["hospital"] = hospitals.read(lists, listed, left["hospital"])
+    found |= hospitals.read(lists, listed, left)
     found["care"] = care.read(lists, left["care"])
 
     folder = work.folder / "lists"

@@ -16,7 +16,7 @@ NOT_GENERAL = {
         "state psychiatric": "100298 250134",
         "addiction": "110209 150179 220062 360245 390025 390272 390278",
         "cancer": "110233",
-        "surgical (bones and joints)": "150160",
+        "surgical (bones and joints)": "060124 150160 230301",
         "surgical, no emergency room": "050697",
         "surgical": "150166 150172 150177 170194 190241 230144 340148 530034",
         "long term": "290042 453318",
@@ -37,12 +37,36 @@ CLOSED = {
     "140084": "Vista Medical Center East, Waukegan IL, license suspended December 2026",
     "450469": "Wilson N. Jones / AHS Sherman, Sherman TX, December 2026",
     "380005": "Ashland OR, no beds since May 2026, only an emergency room",
+    "230779": "Sturgis Hospital, Sturgis MI, a rural emergency hospital, June 2026",
 }
 # Newer than the list of hospitals and the file of services, but enrolled with a number of their own.
 NEW_NUMBER = {"100366", "100367", "100368", "100369", "170210", "390432", "420117"}
-# The number has moved: its name now, and the address that counts.
+# The number has moved, or its name in the list is of two hospitals: the name now, and the address that counts.
 MOVED = {
+    "180040": ("UofL Health - Jewish Hospital", "200 ABRAHAM FLEXNER WAY"),  # Mary & Elizabeth is a second one, 9 km away
     "330169": ("Mount Sinai Brooklyn", "3201 KINGS HWY"),  # was Beth Israel in Manhattan, closed in April 2025
+}
+# The list writes them so that nobody would know them, or cuts them off.
+NAMES = {
+    "010780": "EAMC-Lanier",
+    "040780": "Eureka Springs Hospital",
+    "040783": "DeWitt Hospital & Nursing Home",
+    "050228": "Zuckerberg San Francisco General Hospital and Trauma Center",
+    "050763": "LA Downtown Medical Center",
+    "053302": "Children's Hospital Los Angeles",
+    "053311": "Shriners Hospitals for Children Northern California",
+    "100006": "Orlando Health Orlando Regional Medical Center",
+    "100022": "Jackson Memorial Hospital",
+    "113300": "Children's Healthcare of Atlanta Arthur M. Blank Hospital",
+    "190779": "Our Lady of the Lake Assumption Community Hospital",
+    "243302": "Children's Minnesota - Minneapolis",
+    "26023F": "Harry S. Truman Memorial Veterans' Hospital",
+    "330005": "Buffalo General Medical Center",
+    "370171": "Cherokee Nation W. W. Hastings Hospital",
+    "400127": "ASEM, Centro Médico de Puerto Rico",
+    "430779": "Landmann-Jungman Memorial Hospital",
+    "450213": "University Hospital",
+    "450289": "Ben Taub Hospital",
 }
 # In a new building that no list has a point for yet.
 NEW_BUILDING = {
@@ -105,6 +129,11 @@ POINTS = {
     "021305": ("address", 56.462811, -132.371804),  # Searhc Wrangell Medical Center & Ltc, AK
     "351332": ("address", 48.356441, -99.983045),  # Heart Of America Medical Center, ND
     "501312": ("overture", 46.22389, -119.785286),  # Prosser Memorial Hospital, WA
+    "370171": ("address", 35.911253, -94.945355),  # W. W. Hastings, Tahlequah OK: the new building, since July 2026
+    "503301": ("address", 47.259714, -122.454509),  # Mary Bridge Children's Hospital, Tacoma WA: the new building, since May 2026
+    "400127": ("overture", 18.395532, -66.073749),  # Asem, San Juan PR: its emergency room
+    "400142": ("archive", 18.20322, -67.14087),  # Mayaguez Medical Center-San Antonio, PR
+    "403301": ("overture", 18.39741, -66.072258),  # University Pediatric Hospital, San Juan PR
     "390336": ("births", 40.2943, -76.98754),  # Penn State Health Hampden Medical Center, PA
     "400113": ("births", 18.03998, -66.54696),  # Hospital Menonita Ponce, PR
 }
@@ -145,6 +174,8 @@ NOT_A_HOSPITAL_NOW = {
     "0000000119": "psychiatric and an emergency room",  # Temple University-Episcopal Hosp-Er, PA
     "0196784741": "part of the same medical center",  # University Of Cincinnati Medical Center Llc, OH
     "0007117105": "the main hospital itself",  # Pinnaclehealth Harrisburg Campus, PA
+    "0018610032": "shares its number with Columbia, 150 m away",  # NewYork-Presbyterian Morgan Stanley Children's Hospital, NY
+    "0002254303": "addiction",  # Libertas Green Bay, WI
     "0008498837": "moved to a new building",  # Samaritan Healthcare, WA
     "0006599350": "moved to a new building",  # Prosser Memorial Health, WA
 }
@@ -221,7 +252,6 @@ SITES = {
     "0028418045": "St. Luke's Hospital - Anderson Campus",
     "0119310038": "NewYork-Presbyterian Lower Manhattan Hospital",
     "0118810032": "NewYork-Presbyterian / Columbia University Irving Medical Center",
-    "0018610032": "NewYork-Presbyterian Morgan Stanley Children's Hospital",
     "0120511501": "NYU Langone Hospital - Long Island",
     "0118012601": "MidHudson Regional Hospital",
     "0000901752": "UMass Memorial Health - Marlborough Hospital",
@@ -231,6 +261,12 @@ SITES = {
     "0013338120": "Baptist Memorial Hospital for Women",
     "0188838801": "North Mississippi Medical Center Women's Hospital",
     "0000000130": "Huntsville Hospital for Women & Children",
+    # Beside a hospital with another number.
+    "0006973104": "OU Health Oklahoma Children's Hospital",
+    "0014863104": "SSM Health Cardinal Glennon Children's Hospital",
+    "0015610467": "NYC Health + Hospitals/North Central Bronx",
+    "0041033136": "UHealth Tower",
+    "0196784120": "Children's Healthcare of Atlanta Hughes Spalding Hospital",
 }
 # Hospitals with beds that the archive doesn't have, or has in the wrong place or as another kind. The last ones are small
 # neighborhood hospitals: an emergency room and 6 to 16 beds.
@@ -255,6 +291,7 @@ NEW_SITES = [
     ("390133", "Lehigh Valley Hospital - Carbon", "PA", "Lehighton", "18235", "overture", 40.810862, -75.746364),
     ("390133", "Lehigh Valley Hospital - Muhlenberg", "PA", "Bethlehem", "18017", "overture", 40.644833, -75.408133),
     ("670055", "Methodist Hospital Westover Hills", "TX", "San Antonio", "78251", "address", 29.483974, -98.70422),
+    ("060022", "UCHealth Memorial Hospital North", "CO", "Colorado Springs", "80920", "overture", 38.96801, -104.75306),
     ("050348", "UCI Health - Irvine", "CA", "Irvine", "92612", "address", 33.663745, -117.855943),
     ("050025", "UC San Diego Health La Jolla - Jacobs Medical Center", "CA", "La Jolla", "92037", "archive", 32.878, -117.2256),
     ("22010F", "VA Boston Healthcare System - West Roxbury", "MA", "West Roxbury", "02132", "archive", 42.27463, -71.1717),

@@ -9,11 +9,13 @@ import zlib
 from .names import clean
 
 # As in src/lib/places/format.ts.
-VERSION = 1
+VERSION = 2
 CELLS = 200
 STEPS = 16
 PARTS = 10_000
-KINDS = ("school", "care", "mobileHomes", "airport", "hospital")
+KINDS = ("school", "care", "mobileHomes", "airport", "hospital", "emergencyHospital")
+# For the files that a new run replaces: see changes.py.
+KINDS_OF = {1: KINDS[:5], VERSION: KINDS}
 MOST = {"bytes": 4_000_000, "people": 100_000, "places": 50_000, "name": 200}
 
 
@@ -118,9 +120,9 @@ def contents(file):
 
 
 def read_places(file):
-    """(kind, north, east, name) of every place in a file, in parts of a degree. Nothing for one of another version, or half of one."""
+    """(kind, north, east, name) of every place in a file of any version, in parts of a degree. Nothing for half of one."""
     raw = contents(file)
-    if not raw or raw[:3] != b"SP" + bytes([VERSION]):
+    if not raw or raw[:2] != b"SP" or raw[2] not in KINDS_OF:
         return []
     at = 6
 
@@ -143,7 +145,7 @@ def read_places(file):
     for _ in range(cells):
         varint()
     found = []
-    for kind in KINDS:
+    for kind in KINDS_OF[raw[2]]:
         north, norths = 0, []
         for _ in range(varint()):
             north += varint()

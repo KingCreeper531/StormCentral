@@ -166,15 +166,25 @@ class Names:
 
 KEEP = set(
     """VA UPMC SSM HCA OSF UCI UCLA UCSF USC USA USMD UF UK UH UNC UVA VCU WVU ECU MUSC IU DMC CHI CHRISTUS TMC INC LLC
-    LP PHS AFB NYC NYU SUNY AHN MHP UT UW UM TX OK LHH JFK FHN UHS LDS CGH DCH GBMC BSA UVM UCHICAGO UNM LSU LAC NW SW
-    CAMC ACMH PIH AMG AMC SJRH YRMC SLU ABC YMCA CCRC ALF NC AFH ALH ALP ALR ALC ACLF RCAC RCFE LTCU TCU HFA TBI ADL ILC
+    LP PHS AFB NYC NYU SUNY AHN MHP UT UW UM TX OK LHH JFK FHN UHS LDS CGH DCH GBMC BSA UVM UNM LSU LAC NW SW
+    OU EAMC CAMC ACMH PIH AMG AMC SJRH YRMC SLU ABC YMCA CCRC ALF NC AFH ALH ALP ALR ALC ACLF RCAC RCFE LTCU TCU HFA TBI
+    ADL ILC
     REM VIP US AZ WI UC SE NE NY AL UAB UCF UMD IHS CAH ARH""".split()
 )
 # Shortened words, not letters that stand for words like SNF.
 SHORTENED = set("CTR CNTR LTD NRSG NSG LVG LVNG HLTH RHB SRVS SVCS SVC BLDG SKLD SKD RTRMT CNVL MNR VLG GDNS TWP CTRS PRKS TRS RSPD CRK SRVCS SRV MGMT HTS SQ BLDNG NWST".split())
 
+# Letters with a space between them that are one word: "O U MEDICAL CENTER". Not somebody's, like "T J SAMSON".
+APART = re.compile(r"\b(O U|S U N Y|P H S)\b")
+# Capitals inside a word, as they write it themselves.
+OWN = {name.lower(): name for name in """AdventHealth MedStar UnityPoint MercyOne WellSpan HonorHealth HealthOne CommonSpirit
+    CentraCare FirstHealth UCHealth UChicago UofL""".split()}
+OWN_WORDS = re.compile(rf"\b({'|'.join(OWN)})\b", re.I)
 # These don't read as words at all.
-SPELLED = {"HSP": "HOSPITAL", "MDL": "MEDICAL", "GRP": "GROUP", "CMP": "CAMPUS", "HGHTS": "HEIGHTS", "HRT": "HEART", "CNV": "CONVALESCENT"}
+SPELLED = {
+    "CHILDRENS": "CHILDREN'S", "HSP": "HOSPITAL", "MDL": "MEDICAL", "GRP": "GROUP", "CMP": "CAMPUS", "HGHTS": "HEIGHTS", "HRT": "HEART",
+    "CNV": "CONVALESCENT",
+}  # fmt: skip
 
 
 def in_capitals(word):
@@ -195,8 +205,8 @@ def care_name(name):
     # MC CAMEY HOSPITAL; behind a name MC is memory care.
     name = re.sub(r"^MC (?=[A-Z]{4,}\b(?!.*[a-z]))(?!PROPERTIES)", "MC", re.sub(r"\bFT (?=[A-Z][a-z])", "Fort ", name))
     if has_small(name):
-        return name
-    name = WORD.sub(lambda word: SPELLED.get(word[0], word[0]), name)
+        return OWN_WORDS.sub(lambda word: OWN[word[0].lower()], name)
+    name = WORD.sub(lambda word: SPELLED.get(word[0], word[0]), APART.sub(lambda letters: letters[0].replace(" ", ""), name))
     out = []
     for word in name.split(" "):
         if not in_capitals(word):
@@ -207,4 +217,6 @@ def care_name(name):
             if out and word.lower() in SMALL - {"e", "a", "an"}:
                 word = word.lower()
         out.append(word)
-    return re.sub(r"\blas (?=Vegas|Cruces|Animas)", "Las ", " ".join(out))
+    name = re.sub(r"\bl(a|as|os) (?=Vegas|Cruces|Animas|Angeles|Alamos|Gatos|Banos|Grange|Jolla|Crosse|Porte|Mesa|Habra|Junta|Puente|Quinta)\b", r"L\1 ", " ".join(out))
+    # An emergency room on its own, "EDMOND-ER".
+    return re.sub(r"-Er$", "-ER", OWN_WORDS.sub(lambda word: OWN[word[0].lower()], name))

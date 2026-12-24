@@ -15,7 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.dont_write_bytecode = True
 
-from places import by_hand, care, changes, files, net, overture, parks, schools, where  # noqa: E402
+from places import by_hand, care, changes, files, hospitals, net, overture, parks, schools, where  # noqa: E402
 from places import names  # noqa: E402
 from places.addresses import address_key, street  # noqa: E402
 from places.net import Left  # noqa: E402
@@ -107,6 +107,15 @@ class CareNames(unittest.TestCase):
             "VILLA MARGO VI": "Villa Margo VI",
             "MT CARMEL HEALTH CTR": "Mt Carmel Health Ctr",
             "ROSEMARY HEALTH, LLC, DBA ROSEMARY HOUSE": "Rosemary House",
+            "CORPUS CHRISTI MEDICAL CENTER,THE": "The Corpus Christi Medical Center",
+            "O U MEDICAL CENTER": "OU Medical Center",
+            "UNIVERSITY HOSPITAL S U N Y HEALTH SCIENCE CENTER": "University Hospital SUNY Health Science Center",
+            "T J SAMSON COMMUNITY HOSPITAL": "T J Samson Community Hospital",
+            "OU MEDICAL CENTER EDMOND-ER": "OU Medical Center Edmond-ER",
+            "TEXAS CHILDRENS HOSPITAL": "Texas Children's Hospital",
+            "UOFL HEALTH - SHELBYVILLE HOSPITAL": "UofL Health - Shelbyville Hospital",
+            "ADVENTHEALTH OCALA": "AdventHealth Ocala",
+            "EAST LOS ANGELES DOCTORS HOSPITAL": "East Los Angeles Doctors Hospital",
             "ALPINE VIEW LODGE - DBA CIOFFI ENT.": "Alpine View Lodge",
             "ADIRONDACK MANOR HFA D.B.A. WILLOW PARK": "Willow Park",
             "GOOD SAMARITAN SOCIETY - LAS CRUCES": "Good Samaritan Society - Las Cruces",
@@ -210,6 +219,85 @@ class CareHomes(unittest.TestCase):
             self.assertEqual(overture.Closed(around).has("THORNTON GARDENS", (-89, 43)), closed, around)
 
 
+def hospital(name, metres_north, street, number, kind="general", beds=100, code="77030"):
+    return dict(id=number, numbers={number}, name=name, kind=kind, beds=beds, lon=-95.4, lat=29.7 + metres_north / 111_195, state="TX", zip=code, addresses=[hospitals.Address(street, code, "HOUSTON", "list")])
+
+
+class Hospitals(unittest.TestCase):
+    def kept(self, *sites):
+        return {site["name"]: [other["name"] for other in same] for site, same in hospitals.one_each(sites)}
+
+    def test_two_side_by_side_are_two(self):
+        # Fannin and Bertner Street in Houston, 120 to 290 m from door to door.
+        center = [
+            hospital("HOUSTON METHODIST HOSPITAL", 0, "6565 FANNIN", "450358", beds=946),
+            hospital("TEXAS CHILDRENS HOSPITAL", 150, "6621 FANNIN STREET", "453304", "children", 973),
+            hospital("BAYLOR ST LUKES MEDICAL CENTER", 290, "6720 BERTNER AVENUE", "450193", beds=850),
+            # Wall to wall, with neighboring numbers.
+            hospital("MOUNTAIN VIEW HOSPITAL", 5000, "2325 CORONADO STREET", "130065", beds=43),
+            hospital("IDAHO FALLS COMMUNITY HOSPITAL", 5030, "2327 CORONADO STREET", "130074", beds=88),
+        ]
+        self.assertEqual(self.kept(*center), {site["name"]: [] for site in center})
+
+    def test_one_hospital_is_there_once(self):
+        big = hospital("PROVIDENCE MISSION HOSPITAL", 0, "27700 MEDICAL CENTER ROAD", "050567", beds=500)
+        for same in [
+            # The same address, with a number of its own, on another floor, or in a ZIP code of its own.
+            hospital("CHILDRENS HOSPITAL AT MISSION", 40, "27700 MEDICAL CENTER RD, 5TH FLOOR", "053306", "children"),
+            hospital("CHILDRENS HOSPITAL AT MISSION", 40, "27700 MEDICAL CENTER RD", "053306", "children", code="77031"),
+            # As far as the lists' points of one address may lie apart.
+            hospital("MISSION HOSPITAL", 1500, "27700 MEDICAL CENTER ROAD", "050999"),
+            # The same number.
+            {**hospital("WOMENS CENTER", 200, "1 SIDE STREET", "x", "site"), "numbers": {"051111", "050567"}},
+            # The same name, or which building of it.
+            hospital("PROVIDENCE MISSION HOSPITAL", 200, "1 SIDE STREET", "y", "site"),
+            hospital("PROVIDENCE MISSION HOSPITAL - NORTH TOWER", 200, "1 SIDE STREET", "y", "site"),
+        ]:
+            self.assertEqual(self.kept(same, big), {big["name"]: [same["name"]]}, same)
+
+    def test_farther_apart_only_the_address_says_so(self):
+        big = hospital("MEMORIAL HOSPITAL", 0, "1 MAIN STREET", "450001", beds=500)
+        for other in [
+            {**hospital("MEMORIAL HOSPITAL NORTH", 400, "9 HILL ROAD", "x", "site"), "numbers": {"450001"}},
+            hospital("WOMENS HOSPITAL", 400, "1 MAIN STREET", "450002", code="77031"),
+            hospital("WOMENS HOSPITAL", 2100, "1 MAIN STREET", "450002"),
+            hospital("MEMORIAL CHILDRENS HOSPITAL", 200, "9 HILL ROAD", "453300", "children"),
+            hospital("UNIVERSITY HOSPITAL", 200, "9 HILL ROAD", "450002"),
+        ]:
+            self.assertEqual(self.kept(big, other), {big["name"]: [], other["name"]: []}, other)
+
+    def test_an_entry_from_when_it_had_beds_goes(self):
+        now = hospital("BULLOCK COUNTY HOSPITAL", 0, "102 WEST CONECUH AVENUE", "010110", "rural emergency", 0)
+        before = hospital("BULLOCK COUNTY HOSPITAL", 10, "102 W CONECUH AVE", "010110-1", "site", 61)
+        self.assertEqual([(site["id"], len(same)) for site, same in hospitals.one_each([before, now])], [("010110", 1)])
+
+    def test_the_kind_is_in_the_text_and_not_in_the_number(self):
+        def listed(number, kind):
+            return {"Facility ID": number, "Facility Name": "COUNTY HOSPITAL " + number, "Hospital Type": kind, "City/Town": "TOWN", "State": "TX", "ZIP Code": "79000", "Telephone Number": "", "Address": f"{number} MAIN ST", "Hospital Ownership": "", "Emergency Services": "Yes"}
+
+        def enrolled(number, kind):
+            return {"CCN": number, "ENROLLMENT ID": "O" + number, "PROVIDER TYPE TEXT": "PART A PROVIDER - " + kind, "ADDRESS LINE 1": f"{number} MAIN ST", "ZIP CODE": "79000", "CITY": "TOWN", "STATE": "TX", "PRACTICE LOCATION TYPE": "MAIN", "DOING BUSINESS AS NAME": "COUNTY HOSPITAL " + number, "ORGANIZATION NAME": "COUNTY", "SUBGROUP - SPECIALTY HOSPITAL": ""}
+
+        def service(number, ended="00", now=""):
+            return {"PRVDR_NUM": number, "PGM_TRMNTN_CD": ended, "CROSS_REF_PROVIDER_NUMBER": now, "BED_CNT": "25", "OB_SRVC_CD": "0", "DCTD_ER_SRVC_CD": "1", "PHNE_NUM": ""}
+
+        rural, critical, acute = "RURAL EMERGENCY HOSPITAL (REH)", "CRITICAL ACCESS HOSPITAL", "HOSPITAL"
+        lists = types.SimpleNamespace(
+            # The second has a number like a rural emergency hospital's, the third and the fourth work under a new one.
+            hospitals=[listed("450900", "Rural Emergency Hospital"), listed("450779", "Acute Care Hospitals"), listed("450100", "Acute Care Hospitals"), listed("450200", "Acute Care Hospitals")],
+            enrolled=[enrolled("450900", rural), enrolled("450779", acute), enrolled("670901", rural), enrolled("670779", critical), enrolled("670902", rural), enrolled("452000", acute)],
+            enrolled_too=[],
+            services=[service("450900"), service("450779"), service("450100", "07", "670901"), service("670901"), service("450200", "07", "670779"), service("670779"), service("452000")],
+        )
+        medicare = hospitals.Medicare(lists)
+        self.assertEqual(
+            {one["id"]: (one["kind"], one["out"]) for one in medicare.hospitals},
+            # The last one is only in the enrollment file. A long-term hospital (45 20..) is called just a hospital there.
+            {"450900": ("rural emergency", None), "450779": ("general", None), "450100": ("rural emergency", None), "450200": ("critical access", None), "670902": ("rural emergency", None)},
+        )
+        self.assertEqual(medicare.hospitals[2]["numbers"], {"450100", "670901"})
+
+
 class Downloads(Stops):
     CSV = b"id,name,state\r\n1,A,TX\r\n2,B,TX\r\n"
 
@@ -298,6 +386,20 @@ class Files(Stops):
             with mock.patch.object(Path, "replace", side_effect=OSError), self.assertRaises(OSError):
                 files.replace(file, b"half")
             self.assertEqual(file.read_bytes(), whole)
+
+    def test_a_file_of_the_version_before_still_tells_what_changed(self):
+        kinds = {kind: [(3000, 4000, "A " + kind)] for kind in files.KINDS}
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "35_-98.bin"
+            for version, known in files.KINDS_OF.items():
+                with mock.patch.object(files, "KINDS", known):
+                    raw = b"SP" + bytes([version]) + (35).to_bytes(1, "little") + (-98).to_bytes(2, "little", signed=True) + files.NOBODY + files.pack_places(kinds)
+                files.replace(file, files.zipped(raw))
+                self.assertEqual([(kind, name) for kind, _, _, name in files.read_places(file)], [(kind, "A " + kind) for kind in known])
+            files.replace(file, files.zipped(raw[:2] + bytes([files.VERSION + 1]) + raw[3:]))
+            self.assertEqual(files.read_places(file), [])
+        # New kinds only at the end: the app reads them in this order.
+        self.assertEqual(files.KINDS[:5], files.KINDS_OF[1])
 
     def test_a_name_with_hidden_signs_is_no_name(self):
         place = dict(kind="care", lat=35, lon=-98)

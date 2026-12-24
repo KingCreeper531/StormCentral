@@ -3,7 +3,7 @@ import path from "node:path";
 import { crc32, gunzipSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { encodeSquare, type SquareInput } from "./encode";
-import { checksum, decodeSquare, KINDS, MOST, squareName, unzip } from "./format";
+import { checksum, decodeSquare, KINDS, MOST, squareName, unzip, VERSION } from "./format";
 import { COUNTED, SQUARES } from "./squares";
 
 const HERE = import.meta.dirname;
@@ -28,6 +28,10 @@ describe("a square's file", () => {
     expect(Buffer.from(encodeSquare(sample).bytes).equals(written)).toBe(true);
   });
 
+  it("has the kinds in an order that only grows at its end, each time with a new version", () => {
+    expect([VERSION, ...KINDS]).toEqual([2, "school", "care", "mobileHomes", "airport", "hospital", "emergencyHospital"]);
+  });
+
   it("may have nobody or nothing in it", async () => {
     expect(await decodeSquare(encodeSquare({ lat: -15, lon: 179 }).bytes, -15, 179)).toMatchObject({ lat: -15, lon: 179, places: [], people: new Uint32Array() });
   });
@@ -48,9 +52,9 @@ describe("a square's file", () => {
         expect(await unzip(file.subarray(0, i), sum)).toBeNull();
         const damaged = file.slice();
         damaged[i]! ^= 1 << i % 8;
-        // Gzip's own head has a few bits nobody needs. What comes out is right all the same.
+        // Gzip's own head has a few bits nobody needs, and so may the last byte before the checksum. What comes out is right all the same.
         const read = await unzip(damaged, sum);
-        if (read) expect(file === zipped && i < 10 && Buffer.from(read).equals(bytes), `byte ${i}`).toBe(true);
+        if (read) expect(file === zipped && (i < 10 || i === file.length - 9) && Buffer.from(read).equals(bytes), `byte ${i} of ${file.length}`).toBe(true);
       }
     }
     expect(await decodeSquare(bytes, sample.lat, sample.lon + 1)).toBeNull();
@@ -73,9 +77,12 @@ describe("a square's file", () => {
       }
     }
     expect(await read(new Uint8Array([...bytes, 0]))).toBeNull();
-    const newer = bytes.slice();
-    newer[2]!++;
-    expect(await read(newer)).toBeNull();
+    // An older page may get a newer file, and the other way round: no answer, and never places of the wrong kind.
+    for (const version of [VERSION - 1, VERSION + 1]) {
+      const other = bytes.slice();
+      other[2] = version;
+      expect(await read(other)).toBeNull();
+    }
     expect(await read(new Uint8Array(MOST.bytes + 1))).toBeNull();
   });
 });

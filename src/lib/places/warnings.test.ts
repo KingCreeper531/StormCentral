@@ -14,7 +14,9 @@ import { type Gap, insideArea, type PlaceKind, SHOWN_KINDS, type StormPlace } fr
 
 const PUBLIC = path.join(process.cwd(), "public");
 const everything: StormPlace[] = [];
+/** With beds, and the rural ones that only have an emergency room. */
 let hospitals: StormPlace[] = [];
+let emergency: StormPlace[] = [];
 
 beforeAll(async () => {
   vi.stubGlobal("fetch", async (url: string) => new Response(new Uint8Array(readFileSync(path.join(PUBLIC, url)))));
@@ -24,6 +26,7 @@ beforeAll(async () => {
     everything.push(...square!.places);
   }
   hospitals = everything.filter((p) => p.kind === "hospital");
+  emergency = everything.filter((p) => p.kind === "emergencyHospital");
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -41,7 +44,7 @@ describe.each(warnings)("$name, $why ($warning)", ({ shape, people, places }) =>
     const answer = await insideArea(area);
     expect(answer).not.toBeNull();
     expect(Math.abs(answer!.people / people - 1), `${answer!.people} people`).toBeLessThan(0.05);
-    const found = [...answer!.places, ...hospitalsIn(area)];
+    const found = [...answer!.places, ...hospitalsIn(area), ...emergency.filter((p) => geometryContains(area, p))];
     expect(Object.fromEntries(KINDS.map((kind) => [kind, summed(found.filter((p) => p.kind === kind))]))).toEqual(places);
     expect(answer!.places.every((p) => SHOWN_KINDS.includes(p.kind))).toBe(true);
   });
@@ -73,6 +76,64 @@ describe("hospitals", () => {
   ])("leave out what has closed: %s", (_, name, lat, lon) => {
     expect(near(lat, lon, 0.3)).toEqual([]);
     expect(near(lat, lon, 50).filter((n) => name.test(n ?? ""))).toEqual([]);
+  });
+});
+
+describe("hospitals side by side", () => {
+  const near = (lat: number, lon: number, km: number) => hospitals.filter((p) => haversineKm(p, { lat, lon }) < km).map((p) => p.name).sort();
+
+  // Neither the cancer centers (MD Anderson, Dana-Farber, Sloan Kettering) nor other hospitals of one specialty.
+  it.each<[string, number, number, number, string[]]>([
+    ["the Texas Medical Center in Houston", 29.7105, -95.3985, 0.9, ["Baylor St Lukes Medical Center", "Ben Taub Hospital", "Houston Methodist Hospital", "Memorial Hermann - Texas Medical Center", "Texas Children's Hospital"]],
+    ["Oklahoma City", 35.4815, -97.4985, 1, ["OU Health Oklahoma Children's Hospital", "OU Medical Center", "Oklahoma City VA Medical Center"]],
+    ["First Avenue in Manhattan", 40.7395, -73.9755, 0.6, ["Bellevue Hospital Center", "NYU Langone Hospitals", "VA New York Harbor Healthcare System - NY Div."]],
+    ["the Upper East Side of Manhattan", 40.769, -73.958, 0.8, ["Lenox Hill Hospital", "New York-Presbyterian Hospital"]],
+    ["Longwood in Boston", 42.3375, -71.106, 0.6, ["Beth Israel Deaconess Medical Center", "Boston Children's Hospital", "Brigham and Women's Hospital"]],
+    ["the Illinois Medical District in Chicago", 41.872, -87.673, 0.7, ["Jesse Brown VA Medical Center - VA Chicago Healthcare System", "John H Stroger Jr Hospital", "Rush University Medical Center", "University of Illinois Hospital and Clinics"]],
+    // Rainbow Babies & Children's has the address of the first, and is a part of it.
+    ["University Circle in Cleveland", 41.507, -81.612, 1.2, ["Cleveland Clinic", "Louis Stokes Cleveland VA Medical Center", "UH Cleveland Medical Center"]],
+  ])("are all there: %s", (_, lat, lon, km, names) => {
+    expect(near(lat, lon, km)).toEqual(names);
+  });
+
+  it.each([
+    ["Children's Hospital of Philadelphia", 39.9485, -75.1938],
+    ["Children's Hospital Los Angeles", 34.0976, -118.291],
+    ["Children's National Hospital", 38.9273, -77.0144],
+    ["Primary Children's Hospital", 40.7713, -111.8388],
+    ["Cook Children's Medical Center", 32.7371, -97.3414],
+    ["SUNY/Downstate University Hospital of Brooklyn", 40.6548, -73.9442],
+    ["UofL Health - Jewish Hospital", 38.2491, -85.7512],
+    ["Portland VA Medical Center", 45.4972, -122.684],
+    ["Crouse Hospital", 43.0413, -76.1384],
+    ["Detroit Receiving Hospital", 42.3535, -83.0551],
+    ["Eskenazi Health", 39.7779, -86.184],
+  ])("are there: %s", (name, lat, lon) => {
+    expect(near(lat, lon, 0.2)).toContain(name);
+  });
+
+  it("are there once, whatever a list says twice", () => {
+    for (const [i, one] of hospitals.entries())
+      for (const other of [...hospitals.slice(i + 1), ...emergency]) {
+        // Far quicker than the distance, for eleven million pairs.
+        if (Math.abs(one.lat - other.lat) < 0.003 && Math.abs(one.lon - other.lon) < 0.004) expect(other.name, `${one.name} ${one.lat}, ${one.lon}`).not.toBe(one.name);
+      }
+  });
+});
+
+describe("rural emergency hospitals", () => {
+  it.each([
+    ["Rolling Fork, Mississippi", "Sharkey Issaquena Community Hospital", 32.9047, -90.8846],
+    ["Jordan, Montana", "Garfield County Health Center", 47.3189, -106.9113],
+    ["Buffalo, Oklahoma", "Harper County Community Hospital", 36.8447, -99.6284],
+  ])("are the only one in %s", (_, name, lat, lon) => {
+    expect(emergency.filter((p) => haversineKm(p, { lat, lon }) < 25).map((p) => p.name)).toEqual([name]);
+    expect(hospitals.filter((p) => haversineKm(p, { lat, lon }) < 25)).toEqual([]);
+  });
+
+  it("are a kind of their own, and the one in Sturgis, Michigan has closed", () => {
+    expect(emergency.length).toBeGreaterThan(50);
+    expect([...hospitals, ...emergency].filter((p) => haversineKm(p, { lat: 41.7992, lon: -85.4192 }) < 8).map((p) => p.name)).toEqual([]);
   });
 });
 
