@@ -4,7 +4,7 @@ import type { Translator } from "../i18n/core";
 import type { PrecipKind } from "../weather/rain-outlook";
 import { roundMinutes } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
-import { areaAt, canadaInView, SEES_WELL_KM } from "./areas";
+import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
 import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./reading";
 
@@ -12,22 +12,11 @@ import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./
 export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
-/** The nearest radar of the US's own is asked whether it still sends up to here; further away only where none of Canada's sees the place as well. */
-const NEAR_RADAR_KM = 200;
-
-/**
- * Whether even the nearest radar, Canada's too, is so far away that its beam passes over most rain and snow. Counted at
- * Alaska's airports at 58 days from 2021 to 2026, four times a day: up to 200 km from a radar NOAA's picture had rain
- * over the airport at 583 of 3,131 moments when it reported rain or snow, from 200 to 300 km at 5 of 1,334. At 633 of
- * those it showed nothing at all within 60 miles.
- */
-export const farFromRadar = (p: LatLon): boolean => areaAt(p, NEAR_RADAR_KM) === null;
-
-/** The US radar whose silence can leave rain at a place out of the picture: the nearest, where the place counts as seen by it (`seenWell`). Winnipeg is seen by Canada's, 264 km from the nearest of these. */
+/** The US radar whose silence can leave rain at a place out of the picture: the nearest, up to 300 km away; from 200 km on only where none of Canada's sees the place as well. Winnipeg is 264 km from the nearest of these. */
 export function radarToMiss(p: LatLon): string | null {
   const [site] = nearestSites(p, 1);
   const km = site ? haversineKm(p, site) : Infinity;
-  return km <= NEAR_RADAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
+  return km <= FAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
 }
 
 export interface ReadingSaid {
@@ -48,7 +37,7 @@ const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
 /**
  * `ageMin`: how old the picture is. `km`: a distance in the person's units. `kind`: from the temperature at the place,
  * the picture itself doesn't tell rain from snow. `silent`: the nearest radar, when it has stopped sending (`minutes`: for
- * how long, null for over an hour). A picture without it looks dry there. `far`: no radar is nearer than 200 km (`farFromRadar`).
+ * how long, null for over an hour). A picture without it looks dry there. `far`: no radar is nearer than 200 km (`farFromRadar` in areas.ts).
  */
 export function readingWords(r: Reading, how: Parameters<typeof first>[1]): ReadingSaid {
   const said = first(r, how);
