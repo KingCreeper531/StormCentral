@@ -38,6 +38,8 @@ export function useSheetDrag({ rest, end, off, letGo }: { rest: number; end: num
       stop();
       const { y, speed, at } = place.current;
       if (y === to) return;
+      // Who asked their device for less motion sees it there at once. It still follows the finger: that's their own motion.
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return put(to, 0);
       goal.current = to;
       const way: Glide = glide(y, to, performance.now() - at <= MOVING_MS ? speed : 0);
       const began = performance.now();
