@@ -106,6 +106,9 @@ describe("the head's opening script", () => {
     expect(first.filter((u) => u.includes("api.weather.gov"))).toHaveLength(2);
     expect(asked.slice(first.length).sort()).toEqual([...big].sort());
 
+    // One connection brings them in this order: the storms with rotation aren't to wait behind the country's long list.
+    expect(asked.slice(first.length)).toEqual([STORM_CELLS_PATH, stormReportsPath(LSR_HOURS), mapWorkerUrl(getVersion()), "/api/hazards?sources=nws"]);
+
     // An app that was quicker than that has asked for them itself.
     const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
     expect(quicker.asked).not.toContain("/api/hazards?sources=nws");

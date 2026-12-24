@@ -22,7 +22,8 @@ export const LOWER_48 = [-125, 24, -66, 50] as const;
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
  *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
  *   code with it: on a slow line it held that code up, and with it the place's own warnings. The small lists of
- *   reports and storms wait too, except where the panel they pick the first tab of is open right away.
+ *   storms and reports wait too, except where the panel they pick the first tab of is open right away, and come before
+ *   the big ones: behind those a tornado's rotation was seconds late on the map.
  *
  * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
  */
@@ -39,13 +40,15 @@ var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: st
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
 p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 a(U[b]);
-if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
+if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
-o(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});
+if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});o(${JSON.stringify(stormReportsPath(LSR_HOURS))});
+var W=${JSON.stringify(mapWorkerUrl(maplibre.version))};L.push(W);
+if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l("/api/hazards?sources=nws");
 addEventListener("load",function(){
-fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
-L.forEach(function(u){if(u in E)a(u)}); // not what the app has asked for by now
+L.forEach(function(u){if(u===W)fetch(u,{priority:"low"}).catch(function(){}); // for the browser's cache
+else if(u in E)a(u)}); // not what the app has asked for by now
 });
 if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{

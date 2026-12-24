@@ -23,6 +23,9 @@ export const askedEarly = (url: string): boolean => typeof window !== "undefined
 /** Older than this it's asked for anew: a radar or a warnings list is only worth it fresh. */
 const FRESH_MS = 20_000;
 
+/** "Not a question I can answer" (the NWS about a place abroad) and "there's no such thing": they stay the answer. */
+const FINAL: readonly number[] = [400, 404];
+
 /** The early answer for an address, or null. One that failed is null too, and one whose turn hasn't come: then it's simply asked for. */
 export async function takeEarly(url: string, signal?: AbortSignal | null): Promise<Response | null> {
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
@@ -30,7 +33,7 @@ export async function takeEarly(url: string, signal?: AbortSignal | null): Promi
   delete window.__early![url];
   if (!early || performance.now() - early.at > FRESH_MS) return null;
   const answer = early.answer.then(
-    (r) => (r.ok ? r : null),
+    (r) => (r.ok || FINAL.includes(r.status) ? r : null),
     () => null,
   );
   if (!signal) return answer;
