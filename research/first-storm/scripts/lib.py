@@ -64,12 +64,14 @@ def fit(X, block, n=1000, seed=1, ridge=1e-4):
     """coefficients and n redraws of whole blocks (one Newton step from the full fit, per block pieces kept).
     The same seed gives the same redraws, so differences between two fits can be ranged too."""
     b = clogit(X, ridge=ridge); u, k = np.unique(block, return_inverse=True); K = len(b)
-    ok = np.isfinite(X).all(-1); Z = np.where(ok[..., None], X, 0.); keep = ok[:, 0].astype(float)
+    ok = np.isfinite(X).all(-1); ok[~ok[:, 0]] = True                  # no map at the storm's own place: the storm counts nothing
+    keep = np.isfinite(X[:, 0]).all(-1).astype(float); Z = np.where(ok[..., None], np.nan_to_num(X), 0.)
     q = Z@b; q[~ok] = -np.inf; q -= q.max(1, keepdims=True); p = np.exp(q); p /= p.sum(1, keepdims=True); p *= keep[:, None]
     m = np.einsum('ij,ijk->ik', p, Z); g = Z[:, 0]*keep[:, None]-m
     G = np.zeros((len(u), K)); np.add.at(G, k, g); A = np.zeros((len(u), K, K))
     for i in range(len(u)):
         j = k == i; A[i] = np.einsum('ijk,ijl->kl', Z[j]*p[j][..., None], Z[j]) - m[j].T@m[j]
     rng = np.random.default_rng(seed); W = rng.multinomial(len(u), np.ones(len(u))/len(u), n).astype(float)
-    return b, b + np.linalg.solve(np.einsum('ri,ikl->rkl', W, A) + ridge*np.eye(K), (W@G)[..., None])[..., 0]
+    B = b + np.linalg.solve(np.einsum('ri,ikl->rkl', W, A) + ridge*np.eye(K), (W@G)[..., None])[..., 0]
+    assert np.isfinite(B).all(); return b, B
 def ci(b, a=.05): return np.nanquantile(b, [a/2, 1-a/2], axis=0)

@@ -10,16 +10,16 @@ if os.environ.get('FS_SHUFFLE'):                                  # a test of th
     k = np.random.default_rng(int(os.environ['FS_SHUFFLE'])).integers(1, 61, len(E['day'])); r = np.arange(len(k))
     for A in (E, F):
         for n, v in A.items():
-            if v.ndim == 2 and n not in ('east', 'north'): v[r, 0] = v[r, k]
+            if v.ndim == 2: v[r, 0] = v[r, k]
     for n in ('i', 'j', 'la', 'lo'): E[n] = E[n].copy()
-O = load('open')[0] if G == 'closed' else E
+O = load('open')[0] if G == 'closed' else E                 # 'openrand': fake storms at random places (events.py with FS_RANDOM)
 def climate():
     """how often first storms form there on OTHER days: storms against comparison places of the open days, other blocks only, within about 40 km"""
     pt = lambda a, b: np.radians(np.c_[a.ravel(), b.ravel()]); Q = pt(E['la'], E['lo']); N = E['la'].shape; out = []
     n1 = np.zeros(N[0]*N[1]); n0 = n1.copy(); S = pt(O['la'][:, :1], O['lo'][:, :1]); C = pt(O['la'][:, 1:9], O['lo'][:, 1:9]); cb = np.repeat(O['block'], 8); qb = np.repeat(E['block'], N[1])
     for P, B, tgt in ((S, O['block'], n1), (C, cb, n0)):
         T = BallTree(P, metric='haversine'); tgt += T.query_radius(Q, 40/6371, count_only=True)
-        if G == 'open':
+        if G != 'closed':
             for b in np.unique(B):
                 k = qb == b
                 if k.any() and (B == b).any(): tgt[k] -= BallTree(P[B == b], metric='haversine').query_radius(Q[k], 40/6371, count_only=True)

@@ -41,8 +41,11 @@ def day(job):
     for t, i, j, v in ev:
         lst = mi[t]/60 + LON[j]/15
         if not good[i, j] or not 11 <= lst < 19: continue
-        w = np.s_[max(i-27, 0):min(i+28, NY), max(j-36, 0):min(j+37, NX)]; I, J = np.mgrid[w]; D = dist(i, j, I, J)
-        c = np.nonzero((D >= 25) & (D <= 150) & good[w] & ~masks[t][w])
+        for again in range(1 + ('FS_RANDOM' in os.environ)):            # the test: a random place nearby plays the storm and gets its own rivals
+         w = np.s_[max(i-27, 0):min(i+28, NY), max(j-36, 0):min(j+37, NX)]; I, J = np.mgrid[w]; D = dist(i, j, I, J)
+         c = np.nonzero((D >= 25) & (D <= 150) & good[w] & ~masks[t][w])
+         if len(c[0]) < 200: break
+         if 'FS_RANDOM' in os.environ and not again: q = rng.integers(len(c[0])); i, j = I[c][q], J[c][q]
         if len(c[0]) < 200: continue
         k = rng.choice(len(c[0]), NP, False)
         res.append((int(d), bl, mi[t], lst, v, np.r_[i, I[c][k]], np.r_[j, J[c][k]]))
@@ -51,5 +54,6 @@ if __name__ == '__main__':
     g = sys.argv[1]; jobs = [(r[0], r[1], g) for r in build() if r[2] == g]
     with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as p: E = sum(p.map(day, jobs, 4), [])
     n = lambda q, t: np.array([e[q] for e in E], t)
+    g += 'rand'*('FS_RANDOM' in os.environ)
     np.savez_compressed(f'{RAW}/events_{g}.npz', day=n(0, int), block=n(1, 'U7'), minute=n(2, float), lst=n(3, float), dbz=n(4, int), i=n(5, np.int16), j=n(6, np.int16))
     print(len(E), 'first storms on', len(set(e[0] for e in E)), 'days')
