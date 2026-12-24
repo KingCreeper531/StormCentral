@@ -18,6 +18,19 @@ from truth import km, moved
 RADARS = np.array(list(json.load(open(os.path.join(C.HERE, "../tornado-look/radars.json"))).values()), float)[:, :2]
 
 
+def rotation(work, tor):
+    """The strongest smoothed low rotation (0.001/s) seen within 15 km of each tornado's beginning in the 30 minutes before it."""
+    out = {}
+    for d in {x["day"] for x in tor}:
+        p = pd.read_parquet(f"{work}/tables/{d}.parquet", columns=["_t", "_lat", "_lon", "lls_max3"])
+        for x in tor:
+            if x["day"] == d:
+                k = p[(p._t <= x["t0"]) & (p._t >= x["t0"] - 1800)]
+                k = k.lls_max3[km(k._lat.to_numpy(), k._lon.to_numpy(), x["lat"], x["lon"]) <= 15]
+                out[x["id"]] = float(k.max()) if len(k) else 0.0
+    return out
+
+
 def main(work, file, goals):
     q = pd.read_parquet(file)
     w = pd.read_json(file.replace(".parquet", ".days.json"), typ="series", convert_axes=False).sort_index()
@@ -30,6 +43,9 @@ def main(work, file, goals):
     grid = np.quantile(q.score, np.linspace(0.2, 0.998, 60))
     n = np.stack([C.counted((d, by.get(d, none), grid, []))[0] for d in w.index], 1) @ w.to_numpy(float) / w.sum()
     radar = {x["id"]: km(RADARS[:, 0], RADARS[:, 1], x["lat"], x["lon"]).min() for x in tor}
+    spin = rotation(work, tor)
+    near = [spin[x["id"]] for x in tor if radar[x["id"]] < 60]
+    print("strongest low rotation in the 30 min before, tornadoes under 60 km from a radar, at 10 / 25 / 50 / 75 / 90%:", np.percentile(near, [10, 25, 50, 75, 90]).round(1))
     for g in goals:
         h = grid[int(np.argmin(abs(n - g)))]
         first, off = {}, []
@@ -51,6 +67,8 @@ def main(work, file, goals):
         for name, m in {
             "all": lambda x: True, "EF0 or unknown": lambda x: x["ef"] < 1, "EF1": lambda x: x["ef"] == 1, "EF2 and stronger": lambda x: x["ef"] >= 2,
             "radar under 60 km": lambda x: radar[x["id"]] < 60, "60 to 120 km": lambda x: 60 <= radar[x["id"]] < 120, "over 120 km": lambda x: radar[x["id"]] >= 120,
+            "under 60 km, rotation under 6": lambda x: radar[x["id"]] < 60 and spin[x["id"]] < 6,
+            "under 60 km, 6 to 10": lambda x: radar[x["id"]] < 60 and 6 <= spin[x["id"]] < 10, "under 60 km, 10 and more": lambda x: radar[x["id"]] < 60 and spin[x["id"]] >= 10,
             "outline's middle up to 10 km": lambda x: middle.get(x["id"], -1) >= 0 and middle[x["id"]] <= 10, "10 to 25 km": lambda x: 10 < middle.get(x["id"], -1) <= 25, "farther": lambda x: middle.get(x["id"], -1) > 25,
         }.items():  # fmt: skip
             print(f"  {name:30s} {found(m)}")
