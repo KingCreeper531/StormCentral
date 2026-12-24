@@ -343,7 +343,7 @@ export function StormCellList({
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
-  /** The place is outside the area the National Weather Service covers: storms a continent away wait behind a button. */
+  /** The place is outside the lower 48 states, or the National Weather Service doesn't cover it: storms a continent away wait behind a button. */
   abroad?: boolean;
   selectedId: string | null;
   onSelect: (c: StormCell) => void;
