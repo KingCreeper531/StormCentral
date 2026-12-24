@@ -356,7 +356,7 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {(!desktop || short) && !sheetOver && !opening.opening.warning && <ColorHint data={data} className="on-frame map-card pointer-events-auto max-[15rem]:hidden" />}
+                {(!desktop || short) && !sheetOver && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
@@ -374,7 +374,6 @@ export function SevereMode() {
             )}
             <KeyOnDemand
               open={tools.key}
-              noteClass="top-[calc(var(--slab-h,0px)+10px)]"
               data={data}
               map={map}
               phone={!desktop || short}

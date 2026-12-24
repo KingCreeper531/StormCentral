@@ -4,7 +4,8 @@ import { cellEta } from "./feeds/storm-parse";
 import { destination, haversineKm } from "./geo";
 import { translator } from "./i18n/core";
 import "./i18n/all";
-import { courseWords, stormCourse } from "./storm-course";
+import type { WeatherAlert } from "./api/types";
+import { courseUnder, courseWords, stormCourse, warnedAt } from "./storm-course";
 import { CORRIDOR_KM, incomingStorms, passingStorms } from "./storm-eta";
 
 const NORMAN = { lat: 35.22, lon: -97.44 };
@@ -16,7 +17,7 @@ const storm = (side: number, miles: number, from: number, speedKt: number | null
 const miles = (km: number) => `${Math.round(km / MI)} mi`;
 const say = (c: StormCell, t = translator("en")) => {
   const course = stormCourse(c, NORMAN, NOW);
-  return course && courseWords(course, t, miles).line;
+  return course && courseWords(course, t, miles, "2:56 PM").line;
 };
 
 describe("whether a storm comes to the place", () => {
@@ -52,7 +53,10 @@ describe("whether a storm comes to the place", () => {
           for (const kt of [0, 1, 6, 12, 30, 60]) {
             const c = storm(side, far, from, kt);
             const comes = cellEta(c, NORMAN, { now: NOW, corridorKm: CORRIDOR_KM }) != null;
-            expect(stormCourse(c, NORMAN, NOW)!.kind === "toward").toBe(comes);
+            const { kind } = stormCourse(c, NORMAN, NOW)!;
+            // Only a slow one right overhead is told of as here, not as coming.
+            if (kind === "over" && kt < 10) continue;
+            expect(kind === "toward").toBe(comes);
             arrive += Number(comes);
           }
     expect(arrive).toBeGreaterThan(500);
@@ -96,6 +100,38 @@ describe("whether a storm comes to the place", () => {
       const course = stormCourse(storm(200, 25, from, 40), NORMAN, NOW)!;
       if ("missKm" in course) expect(course.missKm).toBeGreaterThan(CORRIDOR_KM);
       expect(haversineKm(storm(200, 25, from, 40), NORMAN)).toBeGreaterThan(CORRIDOR_KM);
+    }
+  });
+});
+
+describe("the warning that holds for the place", () => {
+  const alert = (event: string, more: Partial<WeatherAlert> = {}) => ({ event, tags: [], source: "nws", ...more }) as unknown as WeatherAlert;
+  const at = (event: string, distanceKm = 0, more?: Partial<WeatherAlert>) => warnedAt([{ alert: alert(event, more), distanceKm }], true);
+  it("knows them by what they are, not by one name", () => {
+    expect(at("Tornado Warning")).toBe("tornado");
+    expect(at("Extreme Wind Warning")).toBe("tornado");
+    expect(at("Severe Thunderstorm Warning", 0, { source: "eccc" })).toBe("storm");
+    expect(at("Special Marine Warning")).toBe("storm");
+    expect(at("Tornado Watch")).toBeNull();
+    expect(at("Severe Thunderstorm Watch")).toBeNull();
+    expect(at("Flood Warning")).toBeNull();
+  });
+  it("counts one whose edge the place is at", () => {
+    expect(at("Tornado Warning", 3)).toBe("tornado");
+    expect(at("Tornado Warning", 3.5)).toBeNull();
+  });
+  it("takes the worst, and an unread list for no all-clear", () => {
+    expect(warnedAt([{ alert: alert("Severe Thunderstorm Warning"), distanceKm: 0 }, { alert: alert("Tornado Warning"), distanceKm: 2 }], true)).toBe("tornado");
+    expect(warnedAt([], false)).toBe("unknown");
+    expect(warnedAt([], true)).toBeNull();
+  });
+  it("leaves out what calms, and all of it under a tornado warning", () => {
+    const calm = ["near", "away", "toward-late"] as const;
+    for (const kind of calm) for (const warned of ["tornado", "storm", "unknown"] as const) expect(courseUnder({ kind }, warned)).toBeNull();
+    for (const kind of calm) expect(courseUnder({ kind }, null)).toEqual({ kind });
+    for (const kind of ["toward", "over", "closest", "slow", "old"] as const) {
+      expect(courseUnder({ kind }, "storm")).toEqual({ kind });
+      expect(courseUnder({ kind }, "tornado")).toBeNull();
     }
   });
 });

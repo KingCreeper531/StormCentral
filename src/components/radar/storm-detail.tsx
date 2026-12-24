@@ -26,7 +26,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
-import { calms, COURSE_NOTE, courseWords, stormCourse } from "@/lib/storm-course";
+import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
@@ -202,7 +202,7 @@ export function StormCellDetail({
   timeZone,
   location,
   cells = NO_CELLS,
-  warned = null,
+  warned,
   onSelect,
   onClose,
   hideTitle = false,
@@ -216,8 +216,8 @@ export function StormCellDetail({
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
-  /** The place is under a storm's warning, which speaks first: under a tornado warning nothing here says where the storm goes, under another nothing that calms. */
-  warned?: "tornado" | "storm" | null;
+  /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
+  warned: Warned;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -227,10 +227,11 @@ export function StormCellDetail({
   const t = useT();
   const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
-  const eta = cellEta(c, location, { now });
-  const told = warned === "tornado" ? null : stormCourse(c, location, now);
-  const course = told && warned && calms(told) ? null : told;
-  const comes = course && courseWords(course, t, fmt.distanceKm);
+  const going = stormCourse(c, location, now);
+  // With a slow one overhead already, the minutes until its middle comes would say it's still on its way.
+  const eta = going?.kind === "over" ? null : cellEta(c, location, { now });
+  const course = courseUnder(going, warned);
+  const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");

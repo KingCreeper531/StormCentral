@@ -64,15 +64,13 @@ const RANK: Record<StormReportKind, number> = { tornado: 8, funnel: 7, hail: 6, 
 const SIG_HAIL_MM = 50.8;
 const SIG_WIND_MS = 33.4;
 
-const OLD_MIN = 60;
-
 /** One report as a mark: what's drawn, and what its group shows if it ends up standing for one. */
 interface Mark extends MapReport {
   kind: StormReportKind;
   sig: boolean;
   /** 0 for a fresh report, 1 at the end of the window. */
   age: number;
-  /** It no longer says where the storm is (use-layer-click). */
+  /** An hour old: it no longer says where the storm is (use-layer-click). */
   old: boolean;
   /** "2.00 in", "63 mph", or nothing. */
   label: string;
@@ -128,7 +126,7 @@ export function StormReportsLayer({
         // Newer reports of the same kind paint above older ones.
         z: (RANK[r.kind] ?? 0) * 10 + (1 - age) * 9,
         age,
-        old: ageMin >= OLD_MIN,
+        old: ageMin >= 60,
         label: !size ? "" : wind ? fmt.wind(size) : fmt.precip(size),
         size,
       };

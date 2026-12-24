@@ -20,7 +20,7 @@ const SINCE = "The National Weather Service has since updated or ended this one.
 function detail(full: Partial<AlertTextResponse>, alert = FREEZE) {
   const client = new QueryClient();
   client.setQueryData(["alertText", FREEZE.id], { alert: { ...alert, lean: false, description: "Sub-freezing temperatures as low as 29 expected." }, text: null, ...full });
-  return renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Los_Angeles" })));
+  return renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert, own: false, now: NOW, timeZone: "America/Los_Angeles" })));
 }
 
 describe("a warning's full text", () => {
@@ -42,7 +42,7 @@ describe("a warning's full text", () => {
     const queryKey = ["alertText", FREEZE.id];
     client.setQueryData(queryKey, { alert: { ...FREEZE, lean: false, description: "Sub-freezing temperatures as low as 29 expected." }, text: null, replaced: false });
     await client.fetchQuery({ queryKey, queryFn: () => Promise.reject(new Error("no signal")) }).catch(() => {});
-    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert: FREEZE, now: NOW, timeZone: "America/Los_Angeles" })));
+    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert: FREEZE, own: false, now: NOW, timeZone: "America/Los_Angeles" })));
     expect(html).toContain("Sub-freezing");
     expect(html).not.toContain("load the full text");
   });
@@ -61,7 +61,7 @@ function facts(headingDeg: number, speedKt: number) {
     onset: null, expires: "2026-12-24T02:45:00Z", ends: null, sent: "2026-12-24T01:45:00Z", effective: "2026-12-24T01:45:00Z",
     motion: { headingDeg, speedKt, time: "2026-12-24T01:45:00Z", positions: [[-97, 35]] },
   } as unknown as WeatherAlert;
-  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, now: EVENING, timeZone: "America/Chicago" })));
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, own: false, now: EVENING, timeZone: "America/Chicago" })));
   return /Storm motion<\/dt><dd[^>]*>([^<]*)/.exec(html)?.[1]?.replace(/\s/g, " ");
 }
 
@@ -75,7 +75,7 @@ describe("whether a warning holds for the place", () => {
   const box = (west: number, east: number) => ({ type: "Polygon" as const, coordinates: [[west, east, east, west, west].map((x, i) => [DEFAULT_LOCATION.lon + x, DEFAULT_LOCATION.lat + (i === 1 || i === 0 || i === 4 ? -0.3 : 0.3)])] });
   const say = (geometry: WeatherAlert["geometry"], more: Partial<WeatherAlert> = {}, props: object = {}) => {
     const alert: WeatherAlert = { ...FREEZE, lean: false, description: "Text.", event: "Severe Thunderstorm Warning", geometry, sent: "2026-12-24T00:30:00Z", expires: "2099-01-01T00:00:00Z", ends: "2099-01-01T00:00:00Z", ...more };
-    return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Chicago", ...props }))).replace(/\u00a0/g, " ");
+    return renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, own: false, now: NOW, timeZone: "America/Chicago", ...props }))).replace(/\u00a0/g, " ");
   };
   const OUTLINE = "The outline is the area warned, not the storm itself.";
 
