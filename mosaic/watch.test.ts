@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -7,9 +7,12 @@ import { HIDDEN, maxAge, pieceName, readPiece, type JoinedList, type Piece } fro
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Site } from "./area";
 import { Bucket, keyOf } from "./bucket";
+import type { Forecast } from "./forecast";
 import { CLASSES, file, levelOf, SCAN, TOPS } from "./fixtures/level3";
 import { Store } from "./store";
-import { Watch } from "./watch";
+import { CELLS, KMS, type Forest } from "./likely";
+import { writeTable } from "./tables";
+import { Watch, type WatchOptions } from "./watch";
 
 /** A disk that's full, while it's set. */
 const disk = vi.hoisted(() => ({ full: false }));
@@ -40,7 +43,7 @@ const rainAt = (p: Piece) => Math.floor((p.nRadials * 50) / 360) * p.nGates + 16
 const made = new Map<string, Uint8Array>();
 const content = (site: Site, product: string) => {
   const key = `${site.id}${product}`;
-  if (!made.has(key)) made.set(key, product === "N0B" ? file(SCAN, site, rain(levelOf(35))) : product === "N0H" ? file(CLASSES, site, rain(60)) : file(TOPS, site, () => 32));
+  if (!made.has(key)) made.set(key, product === "N0B" || product === "N1B" ? file(SCAN, site, rain(levelOf(35))) : product === "N0H" ? file(CLASSES, site, rain(60)) : file(TOPS, site, () => 32));
   return made.get(key)!;
 };
 
@@ -101,12 +104,13 @@ describe("the process", { timeout: 60_000 }, () => {
   let reached = () => {};
 
   /** The clock stands still while there's work, and otherwise goes as fast as it can, up to `until`. */
-  const start = async () => {
+  const start = async (rain?: WatchOptions["rain"]) => {
     const store = new Store(dir, sites, () => world.now - START);
     await store.start();
     const watch: Watch = new Watch({
       sites,
       store,
+      rain,
       bucket: new Bucket("https://bucket.test", () => world.now - START, world.fetch),
       ticks: () => world.now - START,
       log: (line) => world.log.push(line),
@@ -203,6 +207,38 @@ describe("the process", { timeout: 60_000 }, () => {
     const { piece: p } = await newest("JKL");
     expect(p.data[rainAt(p)]).toBe(HIDDEN);
     expect((await list()).radars.LVX?.scans ?? []).toEqual([]);
+  });
+
+  it("goes by the tables and the trees where a radar has them, and by the simple rules where it doesn't", async () => {
+    const plane = () => new Uint8Array(720 * KMS);
+    const tables = path.join(dir, "tables");
+    await mkdir(tables);
+    // Mountains hide the lowest beam in the west. The other radars have no table, or a broken one.
+    const hidden = plane();
+    for (let d = 500; d < 580; d++) hidden.fill(1, d * KMS + 30, d * KMS + 80);
+    await writeFile(path.join(tables, "JKL.bin"), writeTable({ hidden, cut: plane(), often: plane(), strong: plane(), usual: plane(), oftenAbove: plane(), ground: new Int16Array(CELLS) }));
+    await writeFile(path.join(tables, "LVX.bin"), "half a table");
+    // It's rain from 20 dBZ on.
+    const tree: Forest = { features: ["m1"], base: 0, roots: [0], f: [0, -1, -1], t: [20, -9, 9], l: [1, 0, 0], r: [2, 0, 0], m: [0, 0, 0], from: 0.5, weak: 0.5, weakNearRain: 0.5, lift: new Array<number>(2001).fill(5) };
+    let asked = 0;
+    await start({ model: { withForecast: tree, without: tree }, tables, version: 7, forecast: { at: async () => (asked++, null) } as unknown as Forecast });
+    await minutes(12);
+    const { radars } = await list();
+    expect(radars.JKL!.mountains).toBe(true);
+    expect(radars.LVX!.mountains).toBeUndefined();
+    const { piece: p } = await newest("JKL");
+    // On the ground, whichever beam it's from.
+    expect([p.nRadials, p.elevation, p.gateKm]).toEqual([720, 0, 0.25]);
+    expect(p.data[100 * p.nGates + 160]).toBe(levelOf(35));
+    // Behind the mountains it's from the next beam.
+    expect(p.data[540 * p.nGates + 160]).toBe(levelOf(35));
+    expect(p.data[100 * p.nGates + 320]).toBe(0);
+    expect(world.gets.some((k) => k.startsWith("JKL_N1B"))).toBe(true);
+    expect(world.gets.some((k) => k.startsWith("LVX_N1B"))).toBe(false);
+    expect(asked).toBeGreaterThan(0);
+    const { piece: other } = await newest("LVX");
+    expect(other.elevation).toBe(0.5);
+    expect(other.data[rainAt(other)]).toBe(levelOf(35));
   });
 
   it("neighbours take over from a radar that's off, and give back when it works again", async () => {
