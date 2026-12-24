@@ -49,6 +49,13 @@ fi
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
+  # Building takes up to 2.6 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
+  # run by hand).
+  if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
+    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
+    systemctl stop stormcentral-mosaic || true
+  fi
   rm -rf "$rel"
   if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
     rm -rf "$rel"
@@ -84,7 +91,6 @@ if [ ! -f "$rel/.built" ]; then
   echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
   touch "$rel/.built"
 fi
-
 # The version to go back to if this one doesn't come up (none on the very first install).
 prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
@@ -166,6 +172,19 @@ fi
 echo "$sha" >"$APP/deployed"
 rm -f "$APP/failed"
 echo "Now running $sha."
+# Only now, with the app up and the version before it gone, and only where setup.sh installed it: our own radar map
+# (mosaic/) is packed into one file and goes over to the new version too. It picks up where it was. It runs from a copy of
+# its own, so that a version where it doesn't build, or one that goes later, doesn't stop it.
+if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+  if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
+    rm -f "$rel/.mosaic.mjs"
+    echo "Couldn't build our own radar map of $sha; the one that runs stays."
+  elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
+    systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+  else
+    echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
+  fi
+fi
 
 # Keep the newest three releases that finished building (the running one is always among them), so failed builds
 # never push out one to roll back to; whatever is left of a build that didn't finish goes.
