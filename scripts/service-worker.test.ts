@@ -18,8 +18,13 @@ const key = (request: string | { url: string }) => address(request).replace(/#.*
 let keptUnder: Map<string, string>;
 /** What the server says its answers are. */
 let kind: string;
-const answer = (body: string, url = "", type = kind) => ({ ok: true, type: "basic", body, url, headers: new Headers({ "Content-Type": type }), blob: async () => new Blob([body]), clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+/** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
+let gone: { status: number } | "hangs" | null;
+let comes: () => void;
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
+  if (gone === "hangs") await new Promise<void>((r) => (comes = r));
+  else if (gone) return { ...answer("Web server is down", address(request), "text/html"), ok: false, status: gone.status };
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
   if (mode === "reload" || mode === "no-cache") browser = server;
@@ -64,6 +69,7 @@ beforeEach(() => {
   keptUnder = new Map();
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
+  gone = null;
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, f: (event: unknown) => void) => (listeners[type] = f),
@@ -83,8 +89,11 @@ beforeEach(() => {
   class Response {
     url = "";
     constructor(public body: string) {}
+    clone() {
+      return this;
+    }
   }
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math, setTimeout: (f: () => void) => setTimeout(f, 20) });
 });
 
 describe("warnings from our server", () => {
@@ -119,6 +128,72 @@ describe("the app's icon in the service worker", () => {
     expect(await icon()).toBe("second");
     server = null;
     expect(await icon()).toBe("second");
+  });
+});
+
+describe("the app without its server", () => {
+  const open = async (path = "/") => (await send("fetch", { request: { method: "GET", mode: "navigate", url: ORIGIN + path } }))!.body;
+  beforeEach(() => {
+    stores = new Map([["fallback-v1", new Map([[`${ORIGIN}/offline.html`, "<head></head>the server isn't answering"]])]]);
+    kind = "text/html; charset=utf-8";
+    server = browser = "monday's app";
+  });
+
+  it.each([502, 503, 521, 524])("opens as it was kept when a %i comes in its place", async (status) => {
+    await open();
+    gone = { status };
+    expect(await open()).toBe("monday's app");
+    expect(await open("/?mode=severe")).toBe("monday's app");
+    // The error was never kept, and the server's next page is shown again.
+    gone = null;
+    server = browser = "tuesday's app";
+    expect(await open()).toBe("tuesday's app");
+  });
+
+  it("opens as it was kept when nothing comes for a while", async () => {
+    await open();
+    server = browser = "tuesday's app";
+    gone = "hangs";
+    let shown: Promise<{ body: string }> | undefined;
+    const work: Promise<unknown>[] = [];
+    listeners.fetch!({ request: { method: "GET", mode: "navigate", url: `${ORIGIN}/` }, waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string }>) => (shown = p) });
+    expect((await shown)!.body).toBe("monday's app");
+    comes();
+    for (const p of work) await p;
+    gone = null;
+    server = null;
+    // The files of the one that came late were never loaded.
+    expect(await open()).toBe("monday's app");
+  });
+
+  it("says that the server isn't answering where nothing was kept", async () => {
+    gone = { status: 502 };
+    expect(await open()).toContain("the server isn't answering");
+  });
+
+  it("doesn't throw away the oldest files while they're in use", async () => {
+    kind = "application/javascript";
+    server = browser = "code";
+    const file = (n: number) => `${ORIGIN}/_next/static/chunks/${n}.js`;
+    stores = new Map([["app-shell-v1", new Map(Array.from({ length: 500 }, (_, n) => [file(n), "code"]))]]);
+    const ask = (n: number) => send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: file(n) } });
+    await ask(0);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    await ask(1000);
+    random.mockRestore();
+    const left = stores.get("app-shell-v1")!;
+    expect([left.size, left.has(file(0)), left.has(file(1)), left.has(file(1000))]).toEqual([400, true, false, true]);
+  });
+
+  it("keeps what a first visit had loaded before the worker was there", async () => {
+    kind = "application/javascript";
+    server = browser = "the radar";
+    const file = `${ORIGIN}/_next/static/chunks/radar.js`;
+    await send("message", { data: { keep: [`${file}?dpl=monday`, "https://elsewhere.example.com/_next/static/x.js", `${ORIGIN}/api/alerts`, 7] } });
+    expect([...stores.get("app-shell-v1")!.keys()].sort()).toEqual([`${ORIGIN}/`, file]);
+    server = null;
+    expect(await open()).toBe("the radar");
+    for (const data of [null, {}, { keep: "all" }]) await send("message", { data });
   });
 });
 

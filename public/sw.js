@@ -45,7 +45,6 @@ self.addEventListener("activate", (event) => {
       }
       // Earlier versions kept the icon here for good.
       await (await caches.open(SHELL)).delete(ICON);
-      await trimShell();
       await trim(true);
       await self.clients.claim();
     })(),
@@ -74,7 +73,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
   else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
-  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor|fonts\/map)\//.test(url.pathname)) {
+  else if (APP_FILE.test(url.pathname)) {
     event.respondWith(shellAsset(request, event));
   }
 });
@@ -133,31 +132,66 @@ async function trim(purgeExpired) {
 // page saved on the device, labelled with when it was saved. API calls are
 // never cached here.
 //
-// When the server answers a page with an error instead (Cloudflare's 52x
-// while it's down), the page is offline.html in its website mode: it says so,
-// reloads once the server is back and has a button to the backup server.
+// The same when the server answers a page with an error (Cloudflare's 52x while
+// it's down), or not at all for a few seconds: the kept app asks the weather
+// service itself, so the warnings for the place come without our server. Only a
+// device without a kept page gets offline.html in its website mode: it says that
+// the server isn't answering and reloads once it's back.
 
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
+/** The files kept with it. */
+const APP_FILE = /^\/(_next\/static|icons|vendor|fonts\/map)\//;
 const FALLBACK = "fallback-v1";
 /** The app's icon, on every page and on the "server isn't answering" page. */
 const ICON = "/icon.svg";
 const FALLBACK_FILES = ["/offline.html", ICON];
 
+/** A page that hasn't begun to come after this long is opened as it was kept. */
+const PAGE_MS = 4000;
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
-  let response;
-  try {
-    response = await fetch(request);
-  } catch (err) {
+  const asked = fetch(request);
+  const late = new Promise((r) => setTimeout(r, PAGE_MS));
+  let response = await Promise.race([asked.catch(() => null), late]);
+  if (!response || response.status >= 500) {
     const hit = (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
     if (hit) return hit;
-    throw err;
+    response = await asked;
   }
+  // Only one that is shown is kept: the files of one that came too late were never loaded.
   if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
-  if (response.status >= 500) return (await serverDownPage()) || response;
-  return response;
+  return response.status >= 500 ? (await serverDownPage()) || response : response;
 }
+
+/**
+ * The first visit loads the app before this worker is there. The page then says which files it has (src/app/providers.tsx):
+ * they're kept from the browser's own store, with the page, so the app opens without the server from the next visit on.
+ */
+self.addEventListener("message", (event) => {
+  const files = event.data && event.data.keep;
+  if (!Array.isArray(files)) return;
+  event.waitUntil(
+    (async () => {
+      const cache = await store(SHELL);
+      if (!cache) return;
+      const ours = files.filter((f) => typeof f === "string" && f.startsWith(`${self.location.origin}/`) && APP_FILE.test(new URL(f).pathname)).slice(0, SHELL_MAX / 2);
+      await Promise.all(
+        ours.map(async (url) => {
+          const request = new Request(url);
+          const name = nameOf(request);
+          if (await kept(cache, name)) return;
+          const response = await fetch(request);
+          if (await isTheFile(name, response.clone())) await cache.put(name, response);
+        }).map((p) => p.catch(() => {})),
+      );
+      if (await kept(cache, "/")) return;
+      const page = await fetch("/");
+      if (page.ok && page.type === "basic") await cache.put("/", page);
+    })().catch(() => {}),
+  );
+});
 
 /** offline.html marked for the website (sc-web), or null if it isn't cached. */
 async function serverDownPage() {
@@ -204,6 +238,7 @@ async function isTheFile(name, response) {
 async function shellAsset(request, event) {
   const cache = await store(SHELL);
   const name = nameOf(request);
+  inUse.add(name);
   const hit = await kept(cache, name);
   // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
   // one script and says there which code to run, so each of them would run the first one's.
@@ -222,9 +257,13 @@ async function shellAsset(request, event) {
   return response;
 }
 
-/** Keep the shell cache bounded: oldest entries go first (old builds' chunks pile up otherwise). */
+/** The files that were asked for since this worker started: the app that's open, and with it the kept page, needs them. */
+const inUse = new Set();
+
+/** Keep the shell cache bounded: oldest entries go first (old builds' chunks pile up otherwise), but none that's in use. */
 async function trimShell() {
   const cache = await caches.open(SHELL);
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - SHELL_MAX; i++) await cache.delete(keys[i]);
+  const old = keys.filter(({ url }) => !inUse.has(url));
+  for (const key of old.slice(0, Math.max(0, keys.length - SHELL_MAX))) await cache.delete(key);
 }
