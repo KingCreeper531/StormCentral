@@ -5,6 +5,7 @@
  */
 import { openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
+import { geometryContains } from "../geo";
 import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
@@ -233,6 +234,12 @@ function beforeTime(word: string, day: string, time: string, t: Translator): str
   return [word, day && t.lang === "es" ? `el ${day}` : day || article(time, t)].filter(Boolean).join(" ");
 }
 
+/** Two warnings share some ground: a corner of one is inside the other. */
+function meets(a: WeatherAlert, b: WeatherAlert): boolean {
+  const cornerIn = (x: WeatherAlert, y: WeatherAlert) => (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates.flat(2) : (x.geometry?.coordinates.flat(1) ?? [])).some((p) => geometryContains(y.geometry, { lon: p[0]!, lat: p[1]! }));
+  return cornerIn(a, b) || cornerIn(b, a);
+}
+
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
   const { t, now, timeZone } = i;
   const begins = startsAt(a, now);
@@ -254,7 +261,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
     left: until?.time && begins == null ? leftText(end, now, t) : "",
     pct: until?.time && begins == null ? timeLeftPct(a, now) : null,
     // Only the kinds with a fixed line in the NWS's words get one.
-    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t) : null,
+    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t, i.warnings.some((x) => x.event === "Flash Flood Warning" && meets(a, x))) : null,
   };
 }
 
