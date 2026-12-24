@@ -20,6 +20,6 @@
  },
  "version": 2,
  "changes": [
-  "Version 2, 2026-12-24 05:55 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself."
+  "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself."
  ]
 }
