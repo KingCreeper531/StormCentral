@@ -51,6 +51,22 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(run("host", "app\nmy app.example.com\n203.0.113.9\napp.test\n").stdout).toContain("[app.test]");
   });
 
+  it("asks a watcher for the app server's address and the backup's host until it has both", () => {
+    const part = between("ask() {", 'echo "Storm Central server setup.').replaceAll("/dev/tty", "/dev/stdin");
+    const watcher = between('if [ -n "$WATCH_DOMAIN" ]; then', 'if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]');
+    // The answers after one another: the address, the token, the backup's host, the topic.
+    const run = (input: string, ip = "", backup = "backup.example.com") =>
+      spawnSync("bash", ["-c", `set -euo pipefail\nexec < <(cat)\nSETTINGS=x WATCH_DOMAIN=app.test WATCH_IP='${ip}' CF_API_TOKEN= BACKUP_HOST='${backup}' NTFY_TOPIC=\n${part}\n${watcher}\necho "[$WATCH_IP|$CF_API_TOKEN|$BACKUP_HOST]"`], { encoding: "utf8", input });
+    const none = run("none\n\n203.0.113\n203.0.113.9\ntoken\nnone\nhttps://\nother.example.com\n\n");
+    expect(none).toMatchObject({ status: 0, stdout: expect.stringMatching(/\[203\.0\.113\.9\|token\|other\.example\.com\]\n$/) as string });
+    expect(none.stderr.match(/This needs an answer: an IP address/g)).toHaveLength(2);
+    expect(none.stderr.match(/This needs an answer: a domain/g)).toHaveLength(2);
+    expect(none.stderr).toContain('"203.0.113" isn\'t an IP address');
+    expect(none.stderr).not.toContain("type none");
+    // The saved ones are still there to be kept.
+    expect(run("NONE\n\ntoken\nnone\n\n\n", "198.51.100.7").stdout).toContain("[198.51.100.7|token|backup.example.com]");
+  });
+
   it("puts new settings on lines of their own, also in a file without a last line break", () => {
     const part = between("  # Lines are added below", "  # The Pro data server on this server");
     const file = path.join(dir, "app.env");

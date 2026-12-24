@@ -84,9 +84,9 @@ is_ips() {
   done
 }
 is_host() { [[ $1 =~ ^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*$ ]]; }
-# Asks until the answer is one, or empty. (Caddy doesn't start with a mistyped address, and then nobody gets to the app.)
-ask_for() { # ask_for ipv4|ips|host VAR "Question"
-  local kind=$1 var=$2 what
+# Asks until the answer is one, or empty; "needed": until there is one. (Caddy doesn't start with a mistyped address, and then nobody gets to the app.)
+ask_for() { # ask_for ipv4|ips|host VAR "Question" [needed]
+  local kind=$1 var=$2 needed=${4:-} saved=${!2} what
   case $kind in host) what="a domain like app.example.com" ;; *) what="an IP address like 203.0.113.9" ;; esac
   while :; do
     ask "$var" "$3"
@@ -95,8 +95,15 @@ ask_for() { # ask_for ipv4|ips|host VAR "Question"
     # Enter keeps what was saved: this takes it away.
     if [ "${!var,,}" = none ]; then printf -v "$var" ''; fi
     if [ "$kind" = host ]; then printf -v "$var" '%s' "$(sed -E 's#^https?://##; s#/.*$##' <<<"${!var}")"; fi
-    if [ -z "${!var}" ] || "is_$kind" "${!var}"; then return 0; fi
-    echo "\"${!var}\" isn't $what. For no answer, type none. (The question was: $3)" >&2
+    if [ -n "${!var}" ]; then
+      if "is_$kind" "${!var}"; then return 0; fi
+      echo "\"${!var}\" isn't $what.$([ -n "$needed" ] || echo " For no answer, type none.") (The question was: $3)" >&2
+    else
+      [ -n "$needed" ] || return 0
+      echo "This needs an answer: $what. (The question was: $3)" >&2
+      # The saved one is offered again.
+      printf -v "$var" '%s' "$saved"
+    fi
     { : </dev/tty; } 2>/dev/null || { echo "Put it right in $SETTINGS, or run this from a terminal." >&2; exit 1; }
   done
 }
@@ -114,9 +121,10 @@ fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
-  ask_for ipv4 WATCH_IP "That app server's public IP"
+  # Without these two it would find the app down for good, or have nothing to switch to.
+  ask_for ipv4 WATCH_IP "That app server's public IP" needed
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
-  ask_for host BACKUP_HOST "Host name of the backup copy of the app"
+  ask_for host BACKUP_HOST "Host name of the backup copy of the app" needed
   ask NTFY_TOPIC "ntfy topic for a notification on every switch and on trouble with the app server (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
