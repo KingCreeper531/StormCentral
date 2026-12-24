@@ -524,10 +524,11 @@ https://$APP_DOMAIN {
 		not path /api/* /u/* /moderation /moderation/*
 	}
 	@health path /api/health
-	# 2. The national warnings, alone.
+	# 2. The national warnings, alone, asked for just as the app does: with anything more (an id, a time) it's another
+	# question, which may wait for the weather service.
 	@national {
 		path /api/alerts
-		query scope=national
+		expression "{http.request.uri.query} == \"scope=national\""
 	}
 	# 3. The hazard map, and 4. the storm cells and their arrival times: one question to each source for everybody.
 	@map path /api/hazards
