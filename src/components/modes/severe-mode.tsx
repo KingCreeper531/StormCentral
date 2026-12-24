@@ -119,17 +119,15 @@ export function SevereMode() {
   const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
-  const [asked] = useState(() => useAppStore.getState().cellAsked);
-  useEffect(() => {
-    useAppStore.setState({ cellAsked: null });
-  }, []);
+  const cellAsked = useAppStore((s) => s.cellAsked);
+  const [asked] = useState(cellAsked);
   // The page has loaded itself again: as it was.
   const [back] = useState(() => (asked ? null : takeView<RadarView>()));
   const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => back?.open ?? (!!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches));
   const [picked, setPicked] = useState<PanelTab | null>(back?.tab ?? null);
   const [detent, setDetent] = useState<Detent>(back?.detent ?? (asked ? "half" : "peek"));
   const [sheet, setSheet] = useState<Record<Detent, number> | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: true } : null);
+  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: useAppStore.getState().cellTvs } : null);
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
@@ -246,6 +244,17 @@ export function SevereMode() {
     }),
     [select, touched, showArea, showPoint, setArchive],
   );
+
+  // The storm that leads was pressed, here or on the page before.
+  const { focusPoint } = actions;
+  const { allCells } = data;
+  useEffect(() => {
+    if (!cellAsked) return;
+    const cell = allCells.find((c) => c.id === cellAsked);
+    // On the way here its list may not be in yet: the details are open by then, and only the map waits.
+    if (cell) focusPoint("cell", cell.id, cell.lon, cell.lat);
+    if (cell || !data.cells.isFetching) useAppStore.setState({ cellAsked: null });
+  }, [cellAsked, allCells, focusPoint, data.cells.isFetching]);
 
   // ── Keys ──────────────────────────────────────────────────────────────────
   useHotkeys({
