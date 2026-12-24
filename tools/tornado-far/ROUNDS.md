@@ -123,3 +123,13 @@ Ideas 5 and 6 have no answer yet, and none of the 80 other days has been read.
 
 ### Idea 5, the network on the second radar: dropped (2026-12-24 19:31 UTC)
 1,796 volumes (6 couldn't be read), only storms with a second chance of 0.03 or more. Likelihood per 100 right rows over idea 1, on the 13,019 rows with such a look: **+2.0 (-11.6 to 7.7),** without the biggest day -2.6 (-18.3 to 8.0); storms whose tornado hasn't begun -25.9 (-66.0 to -11.7); nearest radar over 100 km +5.7 (-18.6 to 13.6). It doesn't pass, and ahead of the tornado it makes the chance worse. Together with idea 4 it is no better than idea 4 alone (+7.2 to +8.6 over path 1). A second radar is worth its measured rotation, not a second run of the network. It isn't looked at on the 80 days.
+
+### Idea 6, the network on the extra low scans: dropped (2026-12-24 20:00 UTC)
+4,777 scans, 141 of them unreadable (3 of 100). Over ideas 1 and 4, on the 16,594 rows whose newest look is an extra one: **0.0 (-3.0 to 8.0)** per 100 right rows, without the biggest day +3.4 (-2.1 to 10.6), not begun +1.2 (-4.8 to 9.3). It doesn't pass.
+
+It isn't a broken input: on rows with both, its values rank as path 1's do (0.72; path 1 against itself three rows earlier 0.61), at 2.5 minutes of age against 5.8. At the same chance it does tell a little more than path 1's older look (0.589 to 0.536). But the plain rotation speed of the same scans tells more (0.622), and the network adds nothing to it.
+
+**All six ideas are used up. What goes on is idea 4 (with idea 1 in it),** columns ONE + ALL in `together.py`, a regression with 8 numbers.
+
+### The one test (written and committed before the 80 days are looked at)
+`final.py`: learned in path 1's folds on all 140 days, 3 days clear, counted on the 80 days of `other-days.txt`. **The number: right marks at 2.7 a day, at the judge's moved places (5 km behind, 3.7 right), against path 1's second chance at the same places.** Gain: 99% range above zero (10,000 draws) and above zero without the three biggest days. Above zero at 90% only: a lead, to be tried once more unchanged on path 1's further days. Beside it, deciding nothing: other numbers of marks, early marks, far storms, the table's own places, all 140 days, only the scans that begin a volume, and a second draw (learned from a random draw of days with putting back).
