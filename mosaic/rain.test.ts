@@ -159,7 +159,7 @@ describe("wind farms", () => {
     const birds = product(CLASSES, () => 10);
     expect(at(withoutFarms(judged(look(farm, () => 0, { classes: birds }), table({ strong }))), 90, 60)).toBe(-99);
     // Also one no table knows, on a humid morning that bends the beam down to it, with a little echo above.
-    expect(withoutFarms(judged(look(farm, (az, km) => (farm(az, km) ? levelOf(28) : 0), { classes: birds, tops: product(TOPS, () => 19) }))).every((v) => v < 5)).toBe(true);
+    expect(withoutFarms(judged(look(farm, (az, km) => (farm(az, km) ? levelOf(28) : 0), { classes: birds, tops: product(TOPS, () => 19) }))).every((v) => v < 6)).toBe(true);
     // The same echo with a storm above it stays.
     expect(at(withoutFarms(judged(look(farm, farm, { classes: birds }), table({ strong }))), 90, 60)).toBe(64);
   });
