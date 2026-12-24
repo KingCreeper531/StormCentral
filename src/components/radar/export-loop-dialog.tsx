@@ -38,8 +38,8 @@ export interface ExportLoopProps {
   /** The MapLibre map the loop is drawn on (null until it has loaded). */
   map: MlMap | null;
   loop: RadarLoop;
-  /** Caption title, e.g. "NEXRAD mosaic, reflectivity". */
-  title: string;
+  /** What the caption says of a frame. */
+  shows: ExportLoopOptions["shows"];
   /** Caption second line, e.g. the location name. */
   subtitle?: string;
   /** Caption last line, asked for as the export starts. */
@@ -110,7 +110,7 @@ function useCanvasSize(map: MlMap | null) {
 }
 
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop, shows, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -186,7 +186,7 @@ function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, ov
         getLoop: () => loopRef.current,
         format,
         width,
-        title,
+        shows,
         subtitle,
         note,
         timeZone,

@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
+import { usePart } from "@/hooks/use-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
@@ -15,6 +16,7 @@ import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES } from "@/lib/radar/products";
 import { calmPosts, calmReports, calmRotations, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";
@@ -22,6 +24,7 @@ import { satelliteTimes } from "@/lib/radar/satellite";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
+import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
@@ -57,6 +60,7 @@ import { WebcamsLayer } from "../map/layers/webcams-layer";
 import { MapView } from "../map/map-view";
 import { MeasureTool } from "../map/measure-tool";
 import { useLoop } from "./loop-context";
+import { useJoinedStatus } from "./own-map";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { LSR_HOURS, type RadarData } from "./use-radar-data";
@@ -71,9 +75,23 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
+
+/** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
+function OwnRadarMap(props: React.ComponentProps<Awaited<ReturnType<typeof ownRadarMap>>>) {
+  const { Part } = usePart(ownRadarMap);
+  useEffect(() => {
+    if (Part) return;
+    setOwnMap({ state: "loading" });
+    return clearOwnMap;
+  }, [Part]);
+  return Part ? <Part {...props} /> : null;
+}
+
 function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: boolean }) {
   const { loop } = useLoop();
-  const { radar, product, layers, bbox } = data;
+  const { radar, product, layers, bbox, archived } = data;
+  const { onPictures, onScans } = useJoinedStatus(loop.onStatus);
   const { frames, index } = loop.drawn;
   // Viewers get the usual colours, whatever the presenter reads best.
   const painted = useSafeLoop(loop, product.family, broadcasting);
@@ -91,8 +109,10 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         opacity={radar.opacity}
         crisp={(FAMILIES[product.family].crisp && product.isSite) || !radar.smooth}
         crossfadeMs={loop.crossfadeMs}
-        onStatus={loop.onStatus}
+        onStatus={onPictures}
       />
+      {/* Not in Broadcast mode yet, and there's no archive of it. */}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }

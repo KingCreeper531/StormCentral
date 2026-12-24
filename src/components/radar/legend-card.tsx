@@ -9,11 +9,13 @@ import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
+import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
 import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
@@ -23,6 +25,8 @@ import { calmSigns } from "@/lib/radar/calm";
 import { SignsInKey } from "../map/layers/signs";
 import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
+import { ownMapCaption } from "./own-map";
+import { OwnMapNote } from "./own-map-parts";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
@@ -147,7 +151,10 @@ export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop,
 function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZone): string {
   const t = useT();
   const { loop } = useLoop();
+  const own = useOwnMap();
   const f = loop.frames[loop.index];
+  const ours = ownMapCaption(own, now, t);
+  if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
   if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
@@ -264,6 +271,11 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
           <p className="mt-0.5 tabular">
             {data.archived || age == null || loop.foreign ? from : age < 1 ? t("{source}, updated now", { source: from }) : t("{source}, updated {n} min ago", { source: from, n: age })}
           </p>
+          {data.radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !data.archived && (
+            <p className="mt-0.5">
+              <OwnMapNote />
+            </p>
+          )}
           {!data.archived && !familiesAvailable(product.available).includes("cc") && <p className="mt-0.5">{t("Correlation (debris) and differential (drop shape) are in Professional mode. Turn it on in Settings, General.")}</p>}
           {!product.isSite && !data.archived && <p className="mt-0.5">{t("Velocity shows one radar alone: {site}, {place}.", { site: product.productSite.icao, place: product.productSite.place })}</p>}
         </div>
