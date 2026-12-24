@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Makes the files that say who lives and what is mapped where: public/places/, one for each square degree, their list,
-src/lib/places/squares.ts, and the years of the lists, years.ts beside it. src/lib/places/format.ts says how a file looks.
+src/lib/places/squares.ts, the years of the lists, years.ts beside it, and what the tests with real warnings expect.
+src/lib/places/format.ts says how a file looks.
 
   pip install numpy pyarrow
   python3 scripts/build-places.py --work DIR
@@ -32,12 +33,13 @@ sys.dont_write_bytecode = True
 
 import numpy as np  # noqa: E402
 
-from places import airports, care, census, changes, files, hospitals, medicare, net, parks, schools  # noqa: E402
+from places import airports, care, census, changes, expected, files, hospitals, medicare, net, parks, schools  # noqa: E402
 from places.names import Names  # noqa: E402
 
 OUT = ROOT / "public/places"
 CODE = ROOT / "src/lib/places"
 SAMPLE = CODE / "__fixtures__/sample.json"
+WARNINGS = CODE / "__fixtures__/warnings.json"
 SOURCES = ROOT / "scripts/places/sources.json"
 
 # Where everyone is counted: the 48 states and D.C., Alaska on both sides of the date line, Hawaii, Puerto Rico.
@@ -151,6 +153,7 @@ def build(folder, fewer):
     old = {file.name for file in OUT.glob("*.bin")}
     sizes = write_files(packed)
     years = write_years(places)
+    expected.write(WARNINGS, places)
     SOURCES.write_text(json.dumps(work.sources, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     new = sum(name not in old for _, name in sizes)
     print(f"{blocks[2].sum():,} people and {len(places):,} places ({', '.join(f'{kind} {said}' for kind, said in years.items())})")

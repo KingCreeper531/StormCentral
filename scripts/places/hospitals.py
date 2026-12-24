@@ -8,7 +8,7 @@ import re
 
 from . import by_hand
 from .addresses import alike, capitals, close_street, same_street, street
-from .medicare import AGREE, Point, at, by, digits, groups, score, town
+from .medicare import AGREE, Point, at, by, digits, groups, overture_point, score, town, whose
 from .names import care_name
 from .near import DEGREE, Near, metres
 
@@ -210,7 +210,7 @@ class Finder:
             for one in self.by_number[state, here.number]:
                 if one["zip"] == code or one["town"] == place:
                     if same_street(here, one["at"]) and like(one["name"]) >= 0.3 or close_street(here, one["at"]) and like(one["name"]) >= 0.6:
-                        points.append(Point("overture", *at(one), address.what))
+                        points.append(overture_point(one, address.what))
             points += [point._replace(how=address.what) for point in self.lists.exact_points(address.street, code)]
         return points
 
@@ -230,12 +230,12 @@ class Finder:
                     points.append(Point("archive", *at(old)))
         for one in self.by_town[key]:
             if like(one["name"]) >= 0.8 and digits(one["phone"]) == hospital["phone"]:
-                points.append(Point("overture", *at(one)))
+                points.append(overture_point(one))
         if points:
             return points
         # The same name and town, and OpenStreetMap has hospital grounds of that name right there.
         there = [Point("archive", *at(old), old["NAME"]) for old in self.old_by_town[key] if old["STATUS"] == "OPEN"]
-        there += [Point("overture", *at(one), one["name"]) for one in self.by_town[key] if one["sure"] >= 0.9]
+        there += [overture_point(one, one["name"]) for one in self.by_town[key] if one["sure"] >= 0.9]
         return [point for point in there if like(point.how) >= 0.7 and self.signs.at(point[1:3], hospital["names"])["on_map"] >= 0.6]
 
     def far_off(self, point, points, hospital):
@@ -247,10 +247,10 @@ class Finder:
         return not any(other.source != point.source and metres(other[1:3], point[1:3]) <= AGREE for other in points)
 
     def find(self, hospital):
-        """(longitude, latitude), or None."""
+        """Its point, or None."""
         if hospital["id"] in by_hand.POINTS:
-            _, lat, lon = by_hand.POINTS[hospital["id"]]
-            return lon, lat
+            source, lat, lon = by_hand.POINTS[hospital["id"]]
+            return Point(source, lon, lat, origin="by hand")
         if hospital["id"] in by_hand.NEW_BUILDING:
             return None
         points = self.by_address(hospital) or self.by_name(hospital)
@@ -269,10 +269,11 @@ class Finder:
             found.sort(key=rank, reverse=True)
         best = min(found[0], key=lambda point: ("archive", "overture", "address").index(point.source))
         if best.source != "address":
-            return best[1:3]
+            return best
         # Several doors: the middle of them.
         doors = [point for point in found[0] if point.source == "address"]
-        return sum(point.lon for point in doors) / len(doors), sum(point.lat for point in doors) / len(doors)
+        middle = (sum(point[i] for point in doors) / len(doors) for i in (1, 2))
+        return Point("address", *middle, origin="; ".join(sorted({point.origin for point in doors})))
 
 
 def second_sites(lists, medicare, signs, sites, left):
@@ -302,7 +303,7 @@ def second_sites(lists, medicare, signs, sites, left):
         if not here or one_specialty(name) or "PSYCHIATRIC" in old["NAICS_DESC"]:
             continue
         about = dict(id=number, name=name, address=f"{old['ADDRESS']}; {old['zip']}; {old['CITY']}, {old['state']}")
-        site = dict(kind="site", beds=max(old["BEDS"] or 0, 0), state=old["state"], zip=old["zip"], lon=old["lon"], lat=old["lat"])
+        site = dict(kind="site", beds=max(old["BEDS"] or 0, 0), state=old["state"], zip=old["zip"], lon=old["lon"], lat=old["lat"], point=Point("archive", *at(old)))
         site["addresses"] = [Address(old["ADDRESS"], old["zip"], old["CITY"], "site")]
         if number in by_hand.NOT_A_HOSPITAL_NOW:
             left.put("second site, no hospital any more", **about)
@@ -333,10 +334,11 @@ def second_sites(lists, medicare, signs, sites, left):
                 found.append({**site, "id": f"{owner}-{number}", "name": name, "names": [name]})
             else:
                 left.put("second site, too few signs that it is a hospital today", **about)
-    for owner, name, state, city, code, _, lat, lon in by_hand.NEW_SITES:
+    for owner, name, state, city, code, source, lat, lon in by_hand.NEW_SITES:
         if not listed.within((lon, lat), 300):
             number = (owner + "-" if owner else "") + re.sub("[^a-z]+", "-", name.lower()).strip("-")
-            found.append(dict(id=number, name=name, names=[name], kind="site", beds=50, state=state, zip=code, lon=lon, lat=lat, addresses=[Address("", code, city, "site")]))
+            site = dict(id=number, name=name, names=[name], kind="site", beds=50, state=state, zip=code, addresses=[Address("", code, city, "site")])
+            found.append({**site, "lon": lon, "lat": lat, "point": Point(source, lon, lat, origin="by hand")})
     return found
 
 
@@ -374,7 +376,7 @@ def read(lists, left):
         why = hospital["out"]
         if not why:
             if point := finder.find(hospital):
-                hospital["lon"], hospital["lat"] = point
+                hospital["lon"], hospital["lat"], hospital["point"] = point.lon, point.lat, point
                 sites.append(hospital)
                 continue
             why = "no point for its address"
@@ -385,6 +387,9 @@ def read(lists, left):
     left["the same as another, or beside it"] += len(every) - len(kept)
     year = int(lists.work.sources["Medicare hospitals"]["edition"][:4])
     return [
-        dict(id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], source="medicare-site" if site["kind"] == "site" else "medicare", year=year)
+        dict(
+            id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], year=year, point=whose(site["point"]),
+            source="medicare-site" if site["kind"] == "site" else "medicare",
+        )
         for site in kept
-    ]
+    ]  # fmt: skip

@@ -24,11 +24,20 @@ WEIGHT = {"archive": 3, "medicare": 2, "overture": 2, "address": 2, "births": 1,
 # Points this close to each other mean the same place.
 AGREE = 400
 
-Point = collections.namedtuple("Point", "source lon lat how", defaults=("",))
+# `origin`: whose point it is, when the source has them from others.
+Point = collections.namedtuple("Point", "source lon lat how origin", defaults=("", ""))
 
 
 def at(thing):
     return thing["lon"], thing["lat"]
+
+
+def whose(point):
+    return ": ".join(filter(None, (point.source, point.origin)))
+
+
+def overture_point(place, how=""):
+    return Point("overture", *at(place), how, "; ".join(place["origins"]))
 
 
 def town(name):
@@ -150,10 +159,10 @@ class Lists:
         if not asked:
             return []
         found, middle = [], self.zips.get(code)
-        for directions, kind, there, lon, lat in self.exact.get((asked.number, joined(asked.name), code), ()):
+        for directions, kind, there, lon, lat, origin in self.exact.get((asked.number, joined(asked.name), code), ()):
             sure = same_street(asked, asked._replace(directions=directions, kind=kind))
             # Without a ZIP code of its own it has to be in or near the right one.
             if sure and (there == code if there else middle and metres((lon, lat), middle[0]) <= middle[1] * 1.6 + 2000):
-                found.append((sure, Point("address", lon, lat)))
+                found.append((sure, Point("address", lon, lat, origin=origin)))
         best = max((sure for sure, _ in found), default=0)
         return [point for sure, point in found if sure == best]

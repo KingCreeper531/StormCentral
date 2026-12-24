@@ -1,6 +1,7 @@
 """Downloads for scripts/build-places.py. They stay in the work folder, and are only ever read, never run."""
 import collections
 import csv
+import http.client
 import io
 import re
 import struct
@@ -24,7 +25,7 @@ def fetch(url, first=None, last=None):
                 if first is not None and answer.status != 206:
                     sys.exit(f"{url} doesn't give parts of a file")
                 return answer.read()
-        except (OSError, EOFError) as error:
+        except (OSError, http.client.HTTPException) as error:
             if isinstance(error, urllib.error.HTTPError) and error.code in (401, 403, 404) or not again:
                 raise
             time.sleep(again)

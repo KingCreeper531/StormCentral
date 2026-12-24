@@ -36,6 +36,11 @@ def point(shape):
     return struct.unpack(order + "dd", shape[5:21])
 
 
+def origins(sources):
+    """Whose data a row is, and under which license."""
+    return sorted({f"{source['dataset']}, {source.get('license')}" for source in sources or []})
+
+
 class Block:
     """A block of rows in one of the files. Its columns lie side by side, so `fetch` gets a few in one request."""
 
@@ -112,7 +117,7 @@ def find_places(block):
     wanted = [i for i, kind in enumerate(kinds) if kind and OF_USE.search(kind)]
     if not wanted:
         return []
-    columns = ("geometry", "confidence", "names.primary", "addresses", "operating_status", "sources.list.element.dataset", "phones")
+    columns = ("geometry", "confidence", "names.primary", "addresses", "operating_status", "sources", "phones")
     found = []
     for i, row in zip(wanted, block.read(*columns).take(wanted).to_pylist()):
         address = (row["addresses"] or [{}])[0]
@@ -123,7 +128,7 @@ def find_places(block):
                     name=(row["names"] or {}).get("primary") or "", kind=kinds[i], lon=round(lon, 6), lat=round(lat, 6),
                     sure=row["confidence"] or 0, status=row["operating_status"], street=address.get("freeform"),
                     town=address.get("locality") or "", zip=(address.get("postcode") or "")[:5], state=(address.get("region") or "")[-2:].upper(),
-                    phone=(row["phones"] or [""])[0], sources=sorted({source["dataset"] for source in row["sources"] or []}),
+                    phone=(row["phones"] or [""])[0], origins=origins(row["sources"]),
                 )
             )  # fmt: skip
     return found
@@ -182,12 +187,12 @@ class Asked:
         wanted = [int(i) for i in np.nonzero(maybe)[0] if (numbers[which_number[i]], streets[which_street[i]][0]) in self.at]
         if not wanted:
             return []
-        found, shapes = [], block.read("geometry")["geometry"]
+        found, shapes, sources = [], block.read("geometry")["geometry"], block.read("sources")["sources"]
         for i in wanted:
             (lon, lat), number, (name, directions, kind) = point(shapes[i].as_py()), numbers[which_number[i]], streets[which_street[i]]
             for code, near_lon, near_lat in self.at[number, name]:
                 if abs(near_lon - lon) < 0.4 and abs(near_lat - lat) < 0.3:
-                    found.append([number, name, code, directions, kind, rows["postcode"][i].as_py(), round(lon, 6), round(lat, 6)])
+                    found.append([number, name, code, directions, kind, rows["postcode"][i].as_py(), round(lon, 6), round(lat, 6), "; ".join(origins(sources[i].as_py()))])
         return found
 
 

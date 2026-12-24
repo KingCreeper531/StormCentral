@@ -6,7 +6,7 @@ import collections
 import re
 
 from .addresses import alike, close_street, same_street, street
-from .medicare import Point, at, by, groups, score, town
+from .medicare import AGREE, Point, at, by, groups, overture_point, score, town, whose
 from .names import care_name
 from .near import Near, metres
 
@@ -40,7 +40,7 @@ def nursing_homes(lists, overture_at, left):
                     points.append(Point("archive", *at(old)))
             for one in overture_at[state, here.number]:
                 if (one["zip"] == code or one["town"] == place) and same_street(here, one["at"]) and alike(name, one["name"]) >= 0.3:
-                    points.append(Point("overture", *at(one)))
+                    points.append(overture_point(one))
         points += lists.exact_points(address, code)
         if not points:
             left.put("no point for its address", id=number, name=name, address=f"{address}; {code}; {row['City/Town']}, {state}")
@@ -52,7 +52,10 @@ def nursing_homes(lists, overture_at, left):
             own = next(group for group in found if medicare in group)
             best = own if score(best) <= score(own) else best
         point = min(best, key=lambda point: ("archive", "overture", "address", "medicare").index(point.source))
-        yield dict(id="cms-" + number, name=care_name(name), lon=point.lon, lat=point.lat, at=here, zip=code, source="medicare", year=int(row["Processing Date"][:4]), beds=0)
+        yield dict(
+            id="cms-" + number, name=care_name(name), lon=point.lon, lat=point.lat, at=here, zip=code, beds=0,
+            source="medicare", year=int(row["Processing Date"][:4]), point=whose(point),
+        )  # fmt: skip
 
 
 def assisted_living(lists, overture_at, left):
@@ -65,35 +68,39 @@ def assisted_living(lists, overture_at, left):
         if row["STATUS"] != "OPEN":
             left["closed in the archived list"] += 1
             continue
-        code, here, point = row["zip"], row["at"], at(row)
+        code, here, point = row["zip"], row["at"], Point("archive", *at(row))
         others = lists.exact_points(row["ADDRESS"], code) if code else []
         if here:
             for one in overture_at[row["state"], here.number]:
                 if (one["zip"] == code or one["town"] == row["town"]) and same_street(here, one["at"]):
-                    others.append(Point("overture", *at(one)))
+                    others.append(overture_point(one))
         middle, reach = lists.zips.get(code, (None, 0))
         why = None
-        if any(metres(point, other[1:3]) <= 400 for other in others):
+        if any(metres(point[1:3], other[1:3]) <= AGREE for other in others):
             pass
         elif others:
             # Its own point is wrong. The others count if they agree, and if there is a second one or the ZIP code fits.
             found = groups(others)
             first = found[0][0]
-            if len(found) == 1 and (len({other.source for other in others}) == 2 or middle and metres(first[1:3], middle) <= reach * 1.6 + 2000):
-                point = first[1:3]
+            two = len({other.source for other in others}) == 2
+            if len(found) == 1 and (two or middle and metres(first[1:3], middle) <= reach * 1.6 + 2000):
+                point = first
             else:
                 why = "assisted living: the lists disagree about the place"
         elif len(addresses[spot(row)]) >= 3:
             why = "assisted living: many addresses on one point, the middle of a town"
-        elif middle and metres(point, middle) > reach * 2 + 8000:
+        elif middle and metres(point[1:3], middle) > reach * 2 + 8000:
             why = "assisted living: point far outside its ZIP code"
-        elif middle and metres(point, middle) < 30:
+        elif middle and metres(point[1:3], middle) < 30:
             why = "assisted living: point is the middle of the ZIP code"
         if why:
             left.put(why, id=row["ID"], name=row["NAME"], address=f"{row['ADDRESS']}; {code}; {row['CITY']}, {row['state']}")
             continue
         year = int(row["SOURCEDATE"][-4:]) if row["SOURCEDATE"] else 2023
-        yield dict(id="archive-" + row["ID"], name=care_name(without_county(row)), lon=point[0], lat=point[1], at=here, zip=code, source="hifld-archive", year=year, beds=row["BEDS"] or 0)
+        yield dict(
+            id="archive-" + row["ID"], name=care_name(without_county(row)), lon=point.lon, lat=point.lat, at=here, zip=code, beds=row["BEDS"] or 0,
+            source="hifld-archive", year=year, point=whose(point),
+        )  # fmt: skip
 
 
 def one_each(homes, left):
@@ -118,4 +125,4 @@ def read(lists, left):
     lists.look_up(wanted)
     overture_at = by([one for one in lists.places if IS_CARE.fullmatch(one["kind"])], "state", "number")
     homes = [*nursing_homes(lists, overture_at, left), *assisted_living(lists, overture_at, left)]
-    return [{key: home[key] for key in ("id", "name", "lat", "lon", "source", "year")} for home in one_each(homes, left)]
+    return [{key: home[key] for key in ("id", "name", "lat", "lon", "source", "year", "point")} for home in one_each(homes, left)]
