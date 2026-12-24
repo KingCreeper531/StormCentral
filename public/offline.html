@@ -220,6 +220,7 @@
         const onBackup = () => BACKUP + (WEB ? location.pathname + location.search + location.hash : "");
 
         let busy = false;
+        let tapped = false;
         const check = async (byHand) => {
           if (busy && (WEB || !byHand)) return;
           busy = true;
@@ -240,8 +241,14 @@
           }
           // By hand it's tried whatever the check would say: a server from before its answer could be read from here (or gone
           // back to that) is well all the same. If it isn't, the app shows this page again.
-          if (byHand) return open(APP, "sc-opened-app");
+          if (byHand) {
+            tapped = true;
+            // Still here by then: it doesn't come, and the checks go on.
+            setTimeout(() => (tapped = busy = false), 20000);
+            return open(APP, "sc-opened-app");
+          }
           const [appUp, backupUp] = await Promise.all([healthy(APP), BACKUP ? healthy(BACKUP) : false]);
+          if (tapped) return; // meanwhile, and the app is on its way: this check mustn't open anything over it
           if (appUp && !recent("sc-opened-app")) return open(APP, "sc-opened-app");
           // The main server can't be reached from here but the backup can (often a VPN or a private DNS): use it.
           if (backupUp && !recent("sc-opened-backup")) {

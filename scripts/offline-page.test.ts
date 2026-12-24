@@ -12,7 +12,7 @@ let up: Record<string, { status?: number; body: string }>;
 let place: string | null;
 
 /** Runs the page's script with a small stand-in for the browser. `web`: as the service worker shows it, else as the Android app does. */
-async function open({ web, search = "", byHand = false }: { web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
+async function open({ web, search = "", byHand = false, slowly = false }: { /** The answers take a while: the tap comes while they're on their way. */ slowly?: boolean; web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
   const taps: Record<string, () => void> = {};
   const element = (name = "") => ({ hidden: false, href: "", textContent: "", dataset: {}, addEventListener: (_: string, f: () => void) => void (taps[name] = f) });
   const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), retry: element("retry") };
@@ -36,16 +36,18 @@ async function open({ web, search = "", byHand = false }: { web: boolean; /** Th
     performance: { now: () => 30_000 },
     AbortSignal: {},
     fetch: async (url: string) => {
+      if (slowly) await new Promise((r) => setTimeout(r, 60));
       const answer = up[url.replace(/\/api\/health.*/, "")];
       if (!answer) throw new TypeError("Failed to fetch");
       return new Response(answer.body, { status: answer.status ?? 200 });
     },
     Date, Number, Math, JSON, String, Promise, URLSearchParams,
+    setTimeout: () => {},
   });
   await new Promise((r) => setTimeout(r, 20));
   if (byHand) {
     taps.retry!();
-    await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, slowly ? 120 : 20));
   }
   return { backup: !parts.backup!.hidden, status: parts.status!.textContent, nws: parts.nws!.href, went };
 }
@@ -120,6 +122,8 @@ it("opens the app from the Android app when somebody asks for that, though the c
   expect((await open({ web: false, byHand: true })).went).toEqual([APP]);
   up[BACKUP] = OK;
   expect((await open({ web: false, byHand: true })).went.at(-1)).toBe(APP);
+  // Tapped while a check is under way: that one doesn't open anything over it, whatever it finds.
+  for (up of [{ [APP]: OK, [BACKUP]: OK }, { [BACKUP]: OK }]) expect((await open({ web: false, byHand: true, slowly: true })).went).toEqual([APP]);
   // On the website only the check tells: Cloudflare answers for a server that's down.
   expect((await open({ web: true, byHand: true })).went).toEqual([]);
 });
