@@ -26,6 +26,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
+import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
@@ -190,6 +191,7 @@ export function StormCellDetail({
   timeZone,
   location,
   cells = NO_CELLS,
+  warned,
   onSelect,
   onClose,
   hideTitle = false,
@@ -203,6 +205,8 @@ export function StormCellDetail({
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
+  /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
+  warned: Warned;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -212,7 +216,11 @@ export function StormCellDetail({
   const t = useT();
   const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
-  const eta = cellEta(c, location, { now });
+  const going = stormCourse(c, location, now);
+  // With a slow one overhead already, the minutes until its middle comes would say it's still on its way.
+  const eta = going?.kind === "over" ? null : cellEta(c, location, { now });
+  const course = courseUnder(going, warned);
+  const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
@@ -228,7 +236,11 @@ export function StormCellDetail({
           closeLabel={t("Close storm cell")}
         />
       )}
-      <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+      <div>
+        {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
+        <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+      </div>
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
       {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {eta != null && (
@@ -242,7 +254,7 @@ export function StormCellDetail({
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
         <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
-        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : t("Stationary")}</Fact>
+        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
         <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>
