@@ -14,7 +14,7 @@
  * from two scans with their own radials: each is looked up on the debris
  * field's grid (the dual-pol scan) by azimuth and range.
  */
-import { guidedSweep, unfoldSweep } from "./dealias";
+import { guidedSweep, isTorn, unfoldSweep } from "./dealias";
 import { guideIsUp, guideUrls, loadGuide } from "./guide";
 import type { Moment } from "./level2";
 import { nrotField, nrotSweep } from "./nrot";
@@ -137,6 +137,12 @@ export async function guideDecides(volume: RadarVolume, url: string, angle: numb
   const { vcp, time } = await volume.tilt("VEL", null);
   const tilt = { time, elevation: angle };
   return SLOW_PATTERNS.includes(vcp ?? 0) && guideIsUp(url, tilt) ? tilt : null;
+}
+
+/** The same once the tilt is there: its picture is torn, and the guide should be up. */
+export async function guideHelps(volume: RadarVolume, url: string, angle: number, site?: Site): Promise<boolean> {
+  const { sweep, complete } = await volume.use(() => ownVelocity(volume, cacheOf(volume), angle, site));
+  return !!sweep && complete && guideIsUp(url, sweep) && isTorn(sweep);
 }
 
 /**

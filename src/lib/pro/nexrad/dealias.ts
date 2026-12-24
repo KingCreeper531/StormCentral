@@ -258,6 +258,43 @@ export const unfoldVolume = (sweeps: readonly Sweep[]): Sweep[] => unfoldVolumeW
 /** One tilt unfolded with the volume's method: regions, the mean wind and the shortest walls, without the tilts beside it. */
 export const unfoldSweep = (s: Sweep): Sweep => unfoldVolume([s])[0]!;
 
+/** A step between two radials counts when it goes on for so many gates (a tornado's two sides are shorter). */
+const LONG_STEP = 3;
+/** And that many of them in 1,000 gates with an echo make a sweep torn. */
+const TORN = 0.5;
+
+/**
+ * Whether an unfolded sweep still has long steps of about a fold between
+ * neighbouring radials. The wind doesn't do that, so an area is probably a
+ * fold off: around a hurricane's eye, say, where the mean wind is no help.
+ */
+export function isTorn(s: Sweep): boolean {
+  const per = foldSteps(s);
+  if (!per) return false;
+  const { next } = clockwise(s);
+  const { data, nGates } = s;
+  let steps = 0;
+  let echo = 0;
+  for (let r = 0; r < s.nRadials; r++) {
+    const far = per[r]! / 2;
+    const at = r * nGates;
+    const beside = next[r]! < 0 ? -1 : next[r]! * nGates;
+    let run = 0;
+    for (let g = 0; g < nGates; g++) {
+      const a = data[at + g]!;
+      if (a < 2) {
+        run = 0;
+        continue;
+      }
+      echo++;
+      const b = beside < 0 ? 0 : data[beside + g]!;
+      if (b < 2 || Math.abs(a - b) <= far) run = 0;
+      else if (++run >= LONG_STEP) steps += run === LONG_STEP ? LONG_STEP : 1;
+    }
+  }
+  return steps * 1000 > TORN * echo;
+}
+
 /** The guide is the same scan when so much of what both have is the same wind but for whole folds. */
 const SAME_SCAN = 0.75;
 /** Its angle is given to a tenth of a degree. */

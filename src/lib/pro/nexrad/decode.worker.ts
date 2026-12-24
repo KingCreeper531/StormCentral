@@ -8,7 +8,7 @@
  * weather service's folds (guide.ts) then change it, it's sent once more.
  */
 import { DECODED_SCALES } from "../scales";
-import { bringGuide, cutParts, deriveLevel2, guideComes, guideDecides, unfoldedVelocity, type TdsMark } from "./derive";
+import { bringGuide, cutParts, deriveLevel2, guideComes, guideDecides, guideHelps, unfoldedVelocity, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
@@ -87,7 +87,7 @@ async function work(req: DecodeRequest): Promise<boolean> {
   const picture = async () => {
     if (wind && req.kind !== "l3") {
       const ahead = await guideDecides(wind.volume, wind.url, req.angle).catch(() => null);
-      if (ahead || req.patient) await patience(bringGuide(wind.volume, wind.url, req.angle, { ...wind.at, ahead }), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
+      if (ahead || req.patient || (await guideHelps(wind.volume, wind.url, req.angle, wind.at.site).catch(() => false))) await patience(bringGuide(wind.volume, wind.url, req.angle, { ...wind.at, ahead }), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
     }
     return answer(req);
   };

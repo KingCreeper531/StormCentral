@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
 import { unfoldSweep } from "./dealias";
-import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideDecides, markTilts, unfoldedVelocity } from "./derive";
+import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideDecides, guideHelps, markTilts, unfoldedVelocity } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
@@ -280,6 +280,10 @@ describe("the weather service's folds, once they're there", () => {
       // Another scan's after all: the right one is asked for then.
       expect(asked).toHaveLength(tilts);
     }
+  });
+
+  it("aren't waited for when the picture isn't torn", async () => {
+    expect(await guideHelps(RadarVolume.of(file), url, 0.5)).toBe(false);
   });
 
   it("waits for the end of a scan that's still being made", async () => {

@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { decodedValueAt } from "./client";
-import { dealiasSweep, guidedSweep, unfoldSweep } from "./dealias";
+import { dealiasSweep, guidedSweep, isTorn, unfoldSweep } from "./dealias";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
+import { KT, polarSweep, rankine } from "./test-sweeps";
 import { readVolume } from "./test-volumes";
 
 const KT = 1.943844;
@@ -432,6 +433,21 @@ describe("a tilt alone over the ground", () => {
       expect(still).toBeGreaterThan(2000);
       expect(moved / still).toBeLessThan(0.02);
     }
+  });
+});
+
+describe("a picture that's still torn", () => {
+  const vn = 25;
+  const tornado = rankine(210, 40, 0.3, 60);
+  const wind = (az: number, km: number) => 20 * Math.cos(((az - 60) * Math.PI) / 180) + tornado(az, km);
+  const sweep = (field: typeof wind): Sweep => ({ ...polarSweep((az, km) => field(az, km) * KT, -200, 200, 1), nyquist: new Float32Array(720).fill(vn * KT) });
+
+  it("has long steps of a fold between radials, a tornado doesn't", () => {
+    expect(isTorn(sweep(wind))).toBe(false);
+    expect(isTorn(sweep((az, km) => wind(az, km) + (az > 40 && az < 90 && km > 30 && km < 100 ? 2 * vn : 0)))).toBe(true);
+    // A few gates of noise aren't worth waiting for.
+    expect(isTorn(sweep((az, km) => wind(az, km) + (az > 40 && az < 45 && km > 30 && km < 31 ? 2 * vn : 0)))).toBe(false);
+    expect(isTorn({ ...sweep(wind), nyquist: undefined })).toBe(false);
   });
 });
 
