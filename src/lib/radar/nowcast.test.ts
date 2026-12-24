@@ -6,12 +6,14 @@ import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-s
 import {
   advectFrames,
   cleanMotion,
+  echoCover,
   echoIntensity,
   estimateMotion,
   fieldIsReliable,
   leadFade,
   meanMotion,
   motionField,
+  rainArea,
   uniformMotion,
   type Motion,
 } from "./nowcast";
@@ -118,6 +120,29 @@ describe("cleanMotion", () => {
     expect(fieldIsReliable(field([[2, 1], [2, 1], [2.5, 1], [2, 0.5]], 2))).toBe(true);
     expect(fieldIsReliable(field([[10, 0], [-10, 0], [0, 10], [0, -10]], 2))).toBe(false);
     expect(fieldIsReliable(field([[2, 1], null, null, null], 2))).toBe(false);
+  });
+});
+
+describe("a few showers", () => {
+  const [w, h] = [768, 538];
+  const shower = (x: number, y: number, r: number) => {
+    const f = new Float32Array(w * h);
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) f[(y + j) * w + x + i] = 2 - Math.hypot(i, j) / r;
+    return f;
+  };
+  it("are followed, one shower on a wide map too, and a stray echo isn't", () => {
+    // 0.03% of the map: less than a fifth of what it once took.
+    const m = motionField(shower(100, 200, 6), shower(108, 196, 6), w, h, 2, { pixelKm: 2 })!;
+    expect(m.u[0]).toBeCloseTo(8, 0);
+    expect(m.v[0]).toBeCloseTo(-4, 0);
+    expect(motionField(shower(100, 200, 2), shower(108, 196, 2), w, h, 2, { pixelKm: 2 })).toBeNull();
+  });
+
+  it("count by the ground they cover, not by pixels, and twice near the middle", () => {
+    const px = echoCover(shower(100, 200, 4)) * w * h;
+    expect(rainArea(shower(100, 200, 4), w, h, 1)).toBeCloseTo(px);
+    expect(rainArea(shower(100, 200, 4), w, h, 2)).toBeCloseTo(px * 4);
+    expect(rainArea(shower(390, 270, 4), w, h, 1)).toBeCloseTo(px * 2);
   });
 });
 

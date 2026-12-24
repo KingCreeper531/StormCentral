@@ -7,6 +7,7 @@
  */
 import { advectFrames, echoIntensity, leadFade, motionField } from "./nowcast";
 import {
+  kmPerPixel,
   motionFactor,
   NOWCAST_STEP_MIN,
   tileUrl,
@@ -75,7 +76,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   const g = job.grid;
   const [older, newer] = await Promise.all([draw(job.older, g, signal), draw(job.newer, g, signal)]);
   if (!older || !newer) return { id: job.id, ok: false, skipped: true };
-  const motion = motionField(echoIntensity(older.data, g.width, g.height), echoIntensity(newer.data, g.width, g.height), g.width, g.height, motionFactor(g));
+  const motion = motionField(echoIntensity(older.data, g.width, g.height), echoIntensity(newer.data, g.width, g.height), g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
   if (!motion) return { id: job.id, ok: false, skipped: true };
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d");
