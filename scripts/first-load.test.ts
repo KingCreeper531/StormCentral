@@ -68,6 +68,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
+    /radar\/archive-picker/,
     ...NOWHERE_AT_FIRST,
     /auto-outlook\/(check|balloons|words)/,
     /layers\/gis-layers/,

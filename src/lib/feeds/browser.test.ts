@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BROWSER_FEED, HttpError } from "../api/http";
 import { BROWSER_FEED_PATHS, browserFeed } from "./browser";
 import type { AlertsResponse } from "../api/types";
@@ -58,6 +58,70 @@ describe("browserFeed", () => {
     const server = vi.fn();
     await expect(browserFeed("/api/storm-history?lat=37&lon=-89&date=nope", server)).rejects.toBeInstanceOf(HttpError);
     expect(server).not.toHaveBeenCalled();
+  });
+
+  describe("a place's warnings, when the weather service takes the question and says nothing", () => {
+    /** Another place each time: an answer is kept for a minute. */
+    let n = 0;
+    const place = () => `/api/alerts?lat=${(41 + ++n / 100).toFixed(2)}&lon=-90`;
+    const from = (who: string) => ({ alerts: [], updated: who });
+    const after = <T,>(ms: number, answer: T | Error) => new Promise<T>((ok, no) => setTimeout(() => (answer instanceof Error ? no(answer) : ok(answer)), ms));
+    /** What comes, after how many seconds, and when our server was asked; both begin with the question. */
+    async function ask(nws: () => Promise<object>, ours: () => Promise<object>, url = place()) {
+      setUpstreamTransport(nws);
+      const start = Date.now();
+      const seconds = () => (Date.now() - start) / 1000;
+      const asked: number[] = [];
+      const server = async () => {
+        asked.push(seconds());
+        return ours();
+      };
+      let got: { who: string; at: number } | undefined;
+      browserFeed<AlertsResponse>(url, server as never).then(
+        (r) => (got = { who: r.updated === "server" ? "server" : "nws", at: seconds() }),
+        (err: Error) => (got = { who: err.message, at: seconds() }),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      return { ...got, asked };
+    }
+    const hangs = () => after(12_000, new DOMException("", "TimeoutError"));
+    beforeEach(async () => {
+      vi.stubGlobal("window", {}); // in a browser a place's list has no stand-in
+      vi.useFakeTimers({ now: Date.now() + ++n * 3_600_000 });
+      await ask(async () => ({ features: [] }), async () => from("server")); // it answers: nothing is left of the test before
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it("come from our server, asked after four seconds, and at once for the next two minutes", async () => {
+      const ours = () => after(500, from("server"));
+      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 4.5, asked: [4] });
+      expect(await ask(hangs, ours)).toEqual({ who: "server", at: 0.5, asked: [0] });
+      expect(await ask(hangs, ours, "/api/alerts?scope=national")).toEqual({ who: "server", at: 0.5, asked: [0] });
+    });
+
+    it("come from whichever answers first, and our server isn't asked when the weather service takes three seconds", async () => {
+      const slow = (ms: number) => () => after(ms, { features: [] });
+      expect(await ask(slow(3000), async () => from("server"))).toEqual({ who: "nws", at: 3, asked: [] });
+      expect(await ask(slow(6000), () => after(9000, from("server")))).toEqual({ who: "nws", at: 6, asked: [4] });
+      // It's quick again: our server is left alone from the next question on.
+      expect((await ask(slow(200), () => after(900, from("server")))).who).toBe("nws");
+      expect((await ask(slow(200), async () => from("server"))).asked).toEqual([]);
+    });
+
+    it("come from the other one when one fails, and fail only when both do", async () => {
+      const no = new HttpError("no", 503);
+      expect(await ask(() => after(8000, { features: [] }), () => after(100, no))).toEqual({ who: "nws", at: 8, asked: [4] });
+      expect(await ask(hangs, () => after(100, no))).toMatchObject({ at: 12, asked: [0] });
+      expect(await ask(hangs, () => after(15_000, from("server")))).toEqual({ who: "server", at: 15, asked: [0] });
+    });
+
+    it("aren't asked of our server for a place the weather service says it can't answer for", async () => {
+      expect(await ask(() => after(100, new HttpError("out of bounds", 400)), async () => from("server"))).toEqual({ who: "out of bounds", at: 0.1, asked: [] });
+      expect(await ask(() => after(6000, new HttpError("out of bounds", 400)), hangs as never)).toMatchObject({ who: "out of bounds", at: 6 });
+    });
   });
 
   it("gets only the hazard sources that failed here from the server, and merges them", async () => {

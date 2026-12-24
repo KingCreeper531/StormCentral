@@ -10,12 +10,13 @@ import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
+import { usePlaceUnknown } from "@/hooks/use-place-unknown";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { warnedByCanada } from "@/lib/canada";
-import { alertsUnknown, inEffect } from "@/lib/alerts";
+import { inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
@@ -185,7 +186,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
-  const warningsFailed = nationalFailed || (!archived && alertsUnknown(answered ? local : { ...local, data: undefined }, liveNow));
+  const placeUnknown = usePlaceUnknown(local, answered, liveNow);
+  const warningsFailed = nationalFailed || (!archived && placeUnknown);
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
   const warningsLoading = !national.data || (!archived && !answered);
   // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
