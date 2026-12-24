@@ -4,7 +4,8 @@ now and over the last 40 minutes. No storm outline and no storm list is needed. 
 
   python fields.py <folder> <list of days> [processes]
 
-Everything at a time comes from files valid then or earlier; `ready` is when the last of them was uploaded.
+Everything at a time comes from files valid then or earlier; `ready` is when the last of them was uploaded, the earlier steps' files
+included (a place's past uses them). ready.py puts it right in tables made before 2026-12-24 19:00 UTC.
 """
 import bisect
 import datetime as dt
@@ -361,24 +362,25 @@ def step(t, up, g, past, valid):
 
 def run(day, begin=None, end=None, ahead=2):
     D = Day(day)
-    past, parts, missing = deque(maxlen=max(LAGS) * 60 // STEP), [], 0
+    past, parts, missing, latest = deque(maxlen=max(LAGS) * 60 // STEP), [], 0, [0]
     with ThreadPoolExecutor(ahead) as ex:
         todo, wait = D.steps(begin, end), deque()
         for t, files in todo:
             wait.append((files, ex.submit(prepare, t, files)))
             if len(wait) > ahead:
                 files, w = wait.popleft()
-                missing += _take(w.result(), files, past, parts)
+                missing += _take(w.result(), files, past, parts, latest)
         for files, w in wait:
-            missing += _take(w.result(), files, past, parts)
+            missing += _take(w.result(), files, past, parts, latest)
     return (pd.concat(parts, ignore_index=True) if parts else pd.DataFrame({"t": []})), missing
 
 
-def _take(r, files, past, parts):
+def _take(r, files, past, parts, latest):
     t, up, g = r
     if g is None:
         return 1
-    q, keep = step(t, up, g, list(past), files["ll"][0])
+    latest[0] = max(latest[0], up)
+    q, keep = step(t, latest[0], g, list(past), files["ll"][0])
     past.append(keep)
     if q is not None:
         parts.append(q)

@@ -7,9 +7,9 @@ import requests
 
 BUCKET = "https://noaa-mrms-pds.s3.amazonaws.com"
 UTC = dt.timezone.utc
-USUAL_DELAY, REAL_WITHIN = 120, 1800
+USUAL_DELAY, REAL_WITHIN = 120, 86400  # an upload more than a day later is a copy: then the usual delay. Files do come an hour or two late
 S = requests.Session()
-S.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16))
+S.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=16, max_retries=3))
 
 
 def get(url, **kw):

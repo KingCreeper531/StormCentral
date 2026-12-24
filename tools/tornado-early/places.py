@@ -127,10 +127,16 @@ def one(a):
     c |= {"lat": q.lat.to_numpy(np.float32), "hour": ((q.t / 3600 + q.lon / 15) % 24).to_numpy(np.float32), "season": np.float32(pd.to_datetime(q.t, unit="s").dt.dayofyear)}
     c |= {"_row": q.row.to_numpy(np.int64), "_track": D.track.astype(np.int64), "_t": q.t.to_numpy(np.int64), "_seen": seen, "_lat": la, "_lon": lo, "_east": D.d["east"], "_north": -D.d["south"]}
     c |= dict(zip(("_y", "_lead"), right(near, seen, la, lo, c["_east"], c["_north"])))
+    # When files come late and together, only the newest scan counts: nobody would still mark from the older ones.
+    steps, k = np.unique(q.t.to_numpy(), return_index=True)
+    known = q.ready.to_numpy(float)[k]
+    old = steps[:-1][np.minimum.accumulate(known[::-1])[::-1][1:] <= known[:-1]] if len(steps) else steps
+    now = ~np.isin(c["_t"], old)
+    c = {n: np.broadcast_to(v, len(q))[now] for n, v in c.items()}
     t = pa.table(c).replace_schema_metadata({b"there": str(1 - missing / 381).encode(), b"seen": str(there).encode()})
     pq.write_table(t, o + ".part", compression="zstd")
     os.rename(o + ".part", o)
-    return day, len(q), int(c["_y"].sum())
+    return day, int(now.sum()), int(c["_y"].sum())
 
 
 if __name__ == "__main__":
