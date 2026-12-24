@@ -11,6 +11,7 @@ import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
+import { lastCheckText } from "@/lib/native/last-check";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
@@ -106,14 +107,15 @@ function useNativeStatus() {
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const now = useNow(15_000);
   const t = useT();
+  const result = lastCheckText(status, t);
   const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
         <span className="font-medium text-ink">{t("Background checks:")}</span>{" "}
         {status.lastRun
-          ? status.lastResult
-            ? t("last ran {time} ({result}).", { time: ago, result: status.lastResult })
+          ? result
+            ? t("last ran {time} ({result}).", { time: ago, result })
             : t("last ran {time}.", { time: ago })
           : t("waiting for the first run (needs a network connection).")}
       </p>
