@@ -80,3 +80,7 @@ Tornadoes with no swirl ten minutes before (about 4 of 10 in step 1), beyond 100
 ## Added after the sets were counted, before the line was read by eye and before any sign
 
 **By eye, for the 480 sets not read in step 1:** two readers, who are told nothing but the rule in `STEP1.md`, each read every picture (reflectivity only, own numbers, mixed). 48 pictures already read in step 1 are mixed in, to see whether they read alike. **Line = both say line.** The result with "at least one says line" is shown beside it. The sets among the first 231 keep their reading from step 1.
+
+## Repaired on open days (2026-12-24)
+
+- **The others were picked more loosely than the tornado's swirl.** The tornado's swirl is the strongest within 6 km; the others could stand 3 km from a stronger one. Now every other swirl must also be the strongest within 6 km of itself. That leaves 405 sets and a mean of 2.8 others instead of 3.7. The four signs hardly changed (narrow 1.09 to 1.07, deep 1.73 to 1.71, shear across the front 1.49 to 1.47, rain core 1.59 to 1.58 before the calculation of ranges by redrawing).

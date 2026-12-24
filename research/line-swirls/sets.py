@@ -2,6 +2,7 @@
 The sets of the main run (PLAN.md): all swirls of a line about ten minutes before a tornado in it, and which one is the tornado's.
 
   python sets.py make <tornadoes.pkl> <lines folder> <out folder> [first] [last]
+  python sets.py shift <tornadoes.pkl> <out folder of make> <eye.csv> <new folder> <minutes>      the same tornadoes, zero that much earlier
   python sets.py count <tornadoes.pkl> <out folder> [eye.csv [sets.parquet]]      the last: who stands against whom, without any sign
 
 `make` writes what each swirl looked like at each tilt and scan into <n>.json. `count` only uses places, times and strengths.
@@ -98,13 +99,14 @@ def rain(c, x, y):
 
 
 def one(a):
-    r, tor, out = a
+    r, tor, out = a[:3]
+    late, early = (60 * a[3] + k if len(a) > 3 else k for k in (LATE, EARLY))
     f = f"{out}/{r['n']:04d}.json"
     if os.path.exists(f):
         return
     T, site = r["t0"], r["site"]
     row = {k: r[k] for k in ("n", "id", "day", "t0", "ef", "site", "far", "x", "y")} | dict(why=None, swirls=[])
-    vs = N.volumes(site, T - 27 * 60, T - LATE)
+    vs = N.volumes(site, T - early - 14 * 60, T - late)
     V = []
     with ThreadPoolExecutor(1) as ex:
         todo = [(k, ex.submit(L.fetch, q)) for k, q in vs.items()]
@@ -112,9 +114,9 @@ def one(a):
             b = q.result()
             cuts = L.volume(b, 0, 180.1, want=("REF", "VEL"), top=0.75) if b else []
             V.append((k, b, [c for c in cuts if len(c["az"]) > 300]))
-    low = sorted((c for *_, cs in V for c in cs if "VEL" in c and c["t"] <= T - LATE), key=lambda c: c["t"])
-    ref = sorted((c for *_, cs in V for c in cs if "REF" in c and "VEL" not in c and c["t"] <= T - LATE), key=lambda c: c["t"]) or low
-    if len(low) < 3 or low[-1]["t"] < T - EARLY or len(ref) < 2:
+    low = sorted((c for *_, cs in V for c in cs if "VEL" in c and c["t"] <= T - late), key=lambda c: c["t"])
+    ref = sorted((c for *_, cs in V for c in cs if "REF" in c and "VEL" not in c and c["t"] <= T - late), key=lambda c: c["t"]) or low
+    if len(low) < 3 or low[-1]["t"] < T - early or len(ref) < 2:
         row["why"] = "too few scans"
         return json.dump(row, open(f, "w"))
     zero = low[-1]
@@ -186,6 +188,15 @@ def strong(s, zero):
     return v[-1] >= STRONG and max(v[-3:-1], default=0) >= STRONG
 
 
+def apart(q):
+    """The strongest within 6 km of itself, as the tornado's swirl is picked."""
+    out = []
+    for s in sorted(q, key=lambda s: -s["scans"][-1]["vrot"]):
+        if all(np.hypot(s["x"] - p["x"], s["y"] - p["y"]) >= 6 for p in out):
+            out.append(s)
+    return out
+
+
 def sets(folder, eye=None):
     """[(row, tornado's swirl, [others])]"""
     out, why = [], {}
@@ -205,6 +216,7 @@ def sets(folder, eye=None):
                 w = "no swirl at zero"
             else:
                 ot = [s for s in q if s["off"] >= 20 and (s["other_tornado_km"] or 99) >= 20 and abs(s["far"] - own["far"]) <= SAME and s["far"] >= NEAR]
+                ot = apart(ot)
                 w = "a set" if ot else "no other swirl"
                 if ot:
                     out.append((r, own, ot))
@@ -235,6 +247,12 @@ if __name__ == "__main__":
         rows.sort(key=lambda r: r["n"])
         with Pool(4) as p:
             list(p.imap_unordered(safe, [(r, [tor[i] for i in np.flatnonzero(np.abs(t - r["t0"]) < 9000)], out) for r in rows], chunksize=1))
+    elif sys.argv[1] == "shift":
+        src, eye, out, m = sys.argv[3], sys.argv[4], sys.argv[5], int(sys.argv[6])
+        os.makedirs(out, exist_ok=True)
+        rows = [r for r, *_ in sets(src, dict(zip(*pd.read_csv(eye)[["n", "eye"]].values.T)))[0]]
+        with Pool(4) as p:
+            list(p.imap_unordered(safe, [(r, [tor[i] for i in np.flatnonzero(np.abs(t - r["t0"]) < 9000)], out, m) for r in rows], chunksize=1))
     else:
         folder = sys.argv[3]
         eye = dict(zip(*pd.read_csv(sys.argv[4])[["n", "eye"]].values.T)) if len(sys.argv) > 4 else None
