@@ -57,3 +57,20 @@ The upper ends overlap. 60 more missed tornadoes had an airport radar within 90 
 **A gain at this gate:** a regression on path 1's second chance and the new columns, learned in its folds, gives the held-out days a better likelihood than the same regression on the second chance alone, with the whole range above zero, also without the biggest day. Idea 2 and 3 are counted on the storms that have such a look, and on top of idea 1. Also shown: among rows of the same chance (20 steps), how often a right one has the higher value than a wrong one (0.5 is chance), for all right rows and only those whose tornado hasn't begun.
 
 **A gain at the end:** on all 140 days, and on the 80 unread ones alone, at 2.7 marks a day: more right marks, or more early right marks, with the whole range above zero, and not fewer of the other kind. Shown at 0.7, 1.4, 2.7, 5 and 8 a day, for all storms and for those over 100 km from the radar.
+
+### Ideas 1 to 3 on the 60 days (`low.py`, `join.py`, `gate.py`)
+42,714 scans, none unreadable, 6.8 GB, 0.12 s of a processor core each with the download. Looked at in pictures first (`picture.py`): on 2024-05-25 the airport radar 43 km away shows a couplet far more sharply than the weather radar at 107 km; on both nights parts of the airport radars' picture are range folded, up to right beside the storm's hook. `test_sweep.py`: an artificial vortex of 25 m/s reads 16 to 23 m/s at 30 to 120 km, and 7 to 10 when it turns the wrong way.
+
+| | rows | likelihood per 100 right rows | without the biggest day | same chance: right row has the higher rotation speed | not begun yet | wrong direction (noise check) |
+|---|---|---|---|---|---|---|
+| 1. every low scan, nearest radar | 52,395 | +5.7 (1.5 to 12.7) | +10.4 (5.9 to 13.8) | 0.630 (0.599 to 0.683) | 0.586 (0.554 to 0.635) | 0.541 |
+| 2. second radar within 150 km, on top of 1 | 22,284 | +1.5 (-3.2 to 10.9) | +7.1 (0.5 to 14.0) | 0.647 (0.614 to 0.696) | 0.654 (0.596 to 0.692) | 0.493 |
+| 2. only within 130 km | 11,583 | -1.8 (-7.9 to 2.6) | -2.8 (-10.0 to 3.6) | 0.641 (0.596 to 0.689) | 0.625 (0.558 to 0.683) | 0.522 |
+| 3. airport radar within 90 km, on top of 1 | 9,211 | -27.5 (-35.5 to -16.3) | -27.3 (-38.5 to -10.5) | 0.661 (0.605 to 0.719) | 0.637 (0.559 to 0.660) | 0.583 |
+| 3. only within 60 km | 4,347 | -65.4 (-77.7 to -35.4) | -61.7 (-84.7 to -6.2) | 0.730 (0.676 to 0.811) | 0.640 (0.593 to 0.768) | 0.672 |
+
+**By the rule: idea 1 passes, 2 and 3 don't.** But the two measures say different things about 2 and 3. At the same chance a second radar and an airport radar do tell right from wrong, also before the tornado begins. The regressions of their own fail because each learns up to 13 weights from the few storms that have such a look, and is too sure of itself on others. At airports the wrong direction also stands out (0.58 and 0.67): part of what they show is simply wild wind or noise.
+
+**Idea 4 (written before its result): all radars in one measure.** No weights of their own for each kind of radar. For each row the mean and the highest of the newest rotation speeds of all radars that see the storm (nearest, second, third, airport), and the same of their half-hour highest ones; where only the nearest sees it, these are its own values. Learned on all rows, beside path 1's second chance and idea 1's rotation speed (newest, half-hour highest) and wrong direction. A gain: against the same regression without the four, a likelihood with the whole range above zero on the rows with at least one other radar, also without the biggest day.
+
+**Idea 5 (written before its result): the network looks at the next radar.** The TorNet network at the same storms in the volumes of the second-nearest working weather radar within 150 km, read as path 1 reads the nearest one's (newest value, half-hour highest, mean). Days of 2023 and later: it hasn't seen them. A gain: as for idea 4, on the rows with such a look, on top of idea 1. If both pass, they are counted together, and that is no new idea.
