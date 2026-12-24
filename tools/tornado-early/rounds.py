@@ -1,8 +1,8 @@
 """
 Ideas against each other and against ProbTor, with the common judge's marks and rules (../tornado-proof/judge.py).
 
-  python compare.py ideas <work> <scores.parquet> [scores.parquet…]    all days scored, each with its weight; the first one is the base
-  python compare.py judge <work> <judge's work> <scores.parquet>       the compare days that are there, against ProbTor and TVS
+  python rounds.py ideas <work> <scores.parquet> [scores.parquet…]    all days scored, each with its weight; the first one is the base
+  python rounds.py judge <work> <judge's work> <scores.parquet>       the compare days that are there, against ProbTor and TVS
 """
 import os
 import sys
