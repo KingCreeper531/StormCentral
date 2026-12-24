@@ -222,6 +222,27 @@ describe("simplifyRing", () => {
 });
 
 describe("hazardsFeed", () => {
+  it("gives the same answer after asking a source anew that had nothing new to say", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      let text = "Ice jams";
+      const asked = vi.fn(async () => ({ features: [{ geometry: { type: "Polygon", coordinates: [[[-100, 50], [-99, 50], [-99, 51], [-100, 50]]] }, properties: { alert_code: "x", alert_type: "warning", alert_name_en: "flood warning", alert_text_en: text, province: "MB", publication_datetime: new Date(NOW).toISOString(), event_end_datetime: new Date(NOW + 86_400_000).toISOString() } }] }));
+      setUpstreamTransport(asked);
+      const load = () => hazardsFeed.load(new URLSearchParams("sources=eccc"));
+      vi.setSystemTime(NOW + 3_600_000); // past what other tests have loaded
+      const first = await load();
+      const before = asked.mock.calls.length;
+      vi.setSystemTime(NOW + 3_600_000 + 4 * 60_000);
+      expect(await load()).toBe(first);
+      expect(asked.mock.calls.length).toBeGreaterThan(before);
+      text = "Water is rising";
+      vi.setSystemTime(NOW + 3_600_000 + 8 * 60_000);
+      expect((await load()).alerts[0]!.description).toBe("Water is rising");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives the very same answer until a source has something new", async () => {
     setUpstreamTransport(async () => ({ features: [] }));
     const sp = new URLSearchParams("sources=wpc,dwd");

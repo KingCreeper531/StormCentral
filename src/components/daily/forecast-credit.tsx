@@ -13,6 +13,7 @@ import { rich } from "./rich";
  */
 export function creditText(f: Forecast): string | null {
   if (f.source === "nws") return null;
+  if (f.source === "own") return "Storm Central's own forecast, made from NOAA's models.";
   // Google's lies over Open-Meteo's, which stays wherever Google has nothing (lib/google-weather).
   if (f.source === "google") return "Google's forecast, with gaps filled from {name}, {licence}";
   if (f.mixed) return "{openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central.";
