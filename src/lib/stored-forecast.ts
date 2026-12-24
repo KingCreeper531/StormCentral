@@ -1,5 +1,6 @@
 import type { Forecast } from "./api/forecast-shape";
 import { chanceIn } from "./day-chance";
+import { fallsIn, skyIn } from "./weather/hour-row";
 import { currentHourIndex, todayIndex } from "./weather/view";
 
 /**
@@ -54,7 +55,7 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[i] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[i] ?? null, rest: restOfDay(f, i) });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[skyIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
