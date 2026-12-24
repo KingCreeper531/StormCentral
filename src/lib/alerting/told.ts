@@ -155,7 +155,10 @@ export const isAnothers = (spots: Spots, event: string, place: string, here: str
   return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
 };
 
-/** When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. */
+/**
+ * When a list first lacked a warning told about, by event and place, as `Told`: the list's own time, epoch ms. Below zero:
+ * none has yet, and those from before that time don't count, since this device was told of the warning in another way then.
+ */
 export type Missing = Record<string, number>;
 const GAP_MS = 60_000;
 
@@ -165,7 +168,9 @@ const GAP_MS = 60_000;
  */
 export function goneForGood(missing: Missing, event: string, place: string, listAt: number): boolean {
   const key = `${event}@${place}`;
-  if (missing[key] != null) return listAt - missing[key] >= GAP_MS;
+  const since = missing[key];
+  if (since != null && since >= 0) return listAt - since >= GAP_MS;
+  if (since != null && !(listAt > -since)) return false;
   if (Number.isFinite(listAt)) missing[key] = listAt;
   return false;
 }

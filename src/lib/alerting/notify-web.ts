@@ -1,6 +1,6 @@
 "use client";
 
-import { isOn } from "../push/store";
+import { wasSwitchedOn } from "../push/store";
 import { showNote } from "../push/show";
 import type { AppNotification } from "./types";
 
@@ -50,9 +50,6 @@ export function subscribePermission(cb: () => void) {
 
 const tagOf = (id: number) => `stormcentral-${id}`;
 
-/** While our server may wake this browser, all go through the service worker: it can only replace what it has shown. */
-const throughWorker = () => isOn();
-
 /** Those this page has showing, by id. Ones from before it was loaded can't be reached, unless the service worker showed them. */
 const showing = new Map<number, { note: Notification; since: number }>();
 
@@ -73,7 +70,8 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     const note = { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at: Date.now() } };
     return !!reg && showNote(reg, note).then(() => true, () => false);
   };
-  if (await throughWorker()) return show();
+  // While our server may wake this browser, all go through the service worker: it can only replace what it has shown.
+  if (wasSwitchedOn() && (await show())) return true;
   try {
     const note = new Notification(n.title, options);
     showing.set(n.id, { note, since: Date.now() });
