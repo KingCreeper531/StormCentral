@@ -1,12 +1,10 @@
-import { baseRank, clockOff, hazardColor, impactTags, inNationalList, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
+import { baseRank, clockOff, hazardColor, impactTags, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
-import { geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
+import { type LatLon, type PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
-import { isAbroad } from "../abroad";
 import { cached } from "./cache";
 import { hearList } from "../device-clock";
-import type { Everything } from "./everything";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
@@ -45,7 +43,7 @@ export function withAge(list: AlertsResponse): AlertsResponse {
 export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
 /** Everybody's storm-based warnings. */
-const national = async (): Promise<AlertsResponse> =>
+export const national = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
     const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
     const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
@@ -54,19 +52,11 @@ const national = async (): Promise<AlertsResponse> =>
     return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, NATIONAL));
 
-/** `q`, or null when it fails (`failed` may have more to say about that) or takes longer. */
-function within<T>(ms: number, q: Promise<T>, failed: (err: unknown) => void = () => {}): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([q, new Promise<null>((done) => (timer = setTimeout(() => done(null), ms)))])
-    .catch((err: unknown) => (failed(err), null))
-    .finally(() => clearTimeout(timer));
-}
-
 /** With this many in line, one more question wouldn't get its turn in time. */
 const LONG_LINE = 200;
 
 /** One place's own list: every alert for it. */
-async function ownList(p: LatLon): Promise<AlertsResponse> {
+export async function ownList(p: LatLon): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
   return withAge(await cached(`alerts:${point}`, 60_000, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
@@ -76,55 +66,8 @@ async function ownList(p: LatLon): Promise<AlertsResponse> {
   }, STALE));
 }
 
-/** How long a place waits for its own list before the national one stands in. The next to ask may find it here then. */
-const OWN_WAIT_MS = 5_000;
-/** The same while the weather service refuses questions or they stand in line: waiting for it, thousands would wait for each other. */
-const CROWDED_WAIT_MS = 400;
-/** Of that, or after its own list failed, how long to wait for what completes the national one: everything that is out, and the place's zones; and for the map. */
-const REST_WAIT_MS = 2_500;
-/** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
-const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
-const warnsAt = (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !isAbroad(p);
-
-/**
- * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service
- * may refuse some of the questions. Then the national list, which we have anyway, says which storm-based warnings hold
- * the place. Those for whole counties and zones are in the list of everything, which names the zones, as the weather
- * service matches them itself: with the place's zones known, that makes its own list, all of it. Without them, only what
- * our map surely has over the place comes along, and the answer is `partial`. An own list that is old stands in only
- * while the others aren't newer.
- */
-async function placeList(p: LatLon): Promise<AlertsResponse> {
-  // (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.)
-  if (typeof window !== "undefined") return ownList(p);
-  const { few, waiting } = crowded("api.weather.gov");
-  const [ownMs, restMs] = few || waiting ? [CROWDED_WAIT_MS, CROWDED_WAIT_MS] : [OWN_WAIT_MS, REST_WAIT_MS];
-  const own = ownList(p);
-  /** What stands in, asked for once, when the place's own list is that late already or failed. */
-  let others: Promise<[Everything | null, string[] | null]> | undefined;
-  const ask = () => void (others ??= warnsAt(p) ? import("./everything").then((m) => Promise.all([within(restMs, m.everything()), within(restMs, m.nwsZones(p.lat, p.lon))])) : Promise.resolve([null, null]));
-  const early = setTimeout(ask, ownMs - restMs);
-  const mine = await within(ownMs, own, (err) => {
-    // It doesn't warn for this place: that's an answer.
-    if (err instanceof HttpError && err.status === 400) throw err;
-  }).finally(() => clearTimeout(early));
-  if ((mine && !mine.old) || !warnsAt(p)) return own;
-  ask();
-  const [all, [rest, zones]] = await Promise.all([national().catch(() => null), others!]);
-  const whole = rest && withAge(rest.list);
-  if (whole && zones && rest.placed && !whole.old) {
-    // The storm-based warnings by the newer of the two lists: that of everything can be 90 seconds behind.
-    const storms = all && !(Date.parse(all.listChanged ?? "") < Date.parse(whole.listChanged ?? "")) ? all.alerts : whole.alerts.filter(inNationalList);
-    const drawn = [...storms, ...whole.alerts.filter((a) => !inNationalList(a))].filter((a) => a.geometry && geometryContains(a.geometry, p));
-    const here = [...new Set([...drawn, ...zones.flatMap((z) => rest.byZone.get(z) ?? [])])];
-    return { ...whole, alerts: here.sort((a, b) => b.rank - a.rank) };
-  }
-  if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
-  const { alerts, updated, listChanged, old } = all;
-  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), partial: true };
-  const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, import("./everything").then((m) => m.surelyHere(whole.alerts, p))))) || []);
-  return more.length ? { ...storm, alerts: [...storm.alerts, ...more].sort((a, b) => b.rank - a.rank) } : storm;
-}
+/** A place's list. (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.) */
+const placeList = async (p: LatLon): Promise<AlertsResponse> => (typeof window === "undefined" ? (await import("./everything")).placeList(p) : ownList(p));
 
 /**
  * `scope=national` → storm-based warning polygons (CONUS+).
