@@ -49,6 +49,8 @@ if __name__ == "__main__":
     for c, ok in w.items():
         print(f"   {c}: {'holds' if ok else 'FAILS'}")
     print("\nAlways beside it:")
+    x = r["A"]["real over look-alikes"]
+    print(f"   A over the look-alikes: {x[0]:.2f} ({x[1]:.2f} to {x[2]:.2f}). With no effect of the jump at all A still measures about 1.19.")
     for t in ("east of 95 W", "west of 95 W"):
         x = r["checks of A"][t]
         print(f"   A {t}: {x['or']:.2f} ({x['lo']:.2f} to {x['hi']:.2f}), {x['sets']} tornadoes")

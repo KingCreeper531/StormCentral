@@ -154,13 +154,20 @@ def fakes(gs, tor, level, par):
     return out
 
 
+def whole_day(r):
+    """Did the day come whole enough? From the numbers of files alone: 795 storm files are a full day, 180 satellite files an hour."""
+    return r["ps_files"] >= 700 and r["ps_bad"] <= 10 and r["glm_missing"] <= 0.05 * max(r["glm_files"] + r["glm_missing"], 1)
+
+
 def days(part):
     """The part's days with their weights. No day may drop out silently: each needs its storms, or the proof that NOAA's files came and held none,
     or a line in missing.json saying why it's gone. Then the weights of its stratum are worked out again."""
     ds = [d for d in json.load(open(f"{HERE}/days.json"))["days"] if d["part"] == part]
     log = {r["day"]: r for r in map(json.loads, open(f"{HERE}/data/log-{part}.jsonl"))}
     named = json.load(open(f"{HERE}/missing.json")) if os.path.exists(f"{HERE}/missing.json") else {}
-    have = lambda d: os.path.exists(f"{HERE}/data/trk/{d}.parquet") or (d in log and log[d]["ps_files"] >= 600 and not log[d]["ps_bad"] and not len(pd.read_parquet(f"{HERE}/data/obj/{d}.parquet").query("id >= 0")))
+    raw = lambda d: f"{HERE}/data/obj/{d}.parquet"
+    empty = lambda d: os.path.exists(raw(d)) and not len(pd.read_parquet(raw(d)).query("id >= 0"))
+    have = lambda d: d in log and whole_day(log[d]) and (os.path.exists(f"{HERE}/data/trk/{d}.parquet") or empty(d))
     gone = [d["day"] for d in ds if d["day"] in named or not have(d["day"])]
     if set(gone) - set(named):
         raise SystemExit(f"days without data and without a reason in missing.json: {sorted(set(gone) - set(named))}")

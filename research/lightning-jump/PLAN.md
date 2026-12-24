@@ -25,7 +25,7 @@ When the lightning in a rotating storm, as the weather satellite sees it, sudden
 - **Tornadoes:** NOAA's Storm Events, pieces joined over county lines, given to the nearest outline within 10 km at that minute. Only tornadoes whose storm had none in the hour before.
 - **Rotating:** the highest rotation of the last 30 minutes is at least 0.007 per second, where NOAA's own ProbTor text begins to say "moderate". From 0.009 ("strong") it's given as well.
 - **Missing satellite files:** a two-minute step without all of its 20-second files gets no count, because the next step could look like a jump. A file counts as missing if none of its flashes is there, over the whole lower 48, while the files of the 10 minutes around bring 5 or more on average.
-- **Missing days:** the program stops if a drawn day has no data. A day can only be left out with its reason in `missing.json`, then the weights of its group are worked out again. A day whose files came and hold no storm stays in, with no marks.
+- **Missing days:** the program stops if a drawn day has no data or came only in part: fewer than 700 storm files (795 are a full day), more than 10 unreadable ones, or more than 5 of 100 satellite files missing. Such a day is downloaded once more. If it's still not whole, it goes into `missing.json`. A day can only be left out with its reason in `missing.json`, then the weights of its group are worked out again. A day whose files came and hold no storm stays in, with no marks.
 - **Judged:** at least 10 of the 15 two-minute steps have enough history for the jump rule.
 
 ## The jump
@@ -140,5 +140,6 @@ Made-up jumps on the real sets of the first nine open days (37 tornado storms, 1
   - After the parent session's reading: C's "yes" also needs the whole range above 0; A, B and D once for days with fewer than 15 tornadoes; ProbTor beside every answer.
   - The closed days may be downloaded before they're opened. Until `OPENED.md` exists, only the number of files that came and that are missing is written down, and `tracks.py` and `sets.py` refuse to calculate with them.
   - After a fresh session read commit 83738e0: `verdict.py`; the stop at missing days and at a missing `frozen.json`; 1,000 draws for "without the biggest day" (was 250); the power worked out again with all conditions (`power.py`); no count for steps with missing files; the split by place and the plain shares beside any answer.
+  - After the reader's OPEN for commit 4e9487e, set from file numbers alone: the limit for days that came only in part. All open days meet it. A yes for A is told together with how much it lies over the look-alikes, because nothing at all already measures about 1.19.
   - The jump rule, the sets, the four main numbers and everything they account for are as written before the first result.
 - Before any result: storms from ProbSevere instead of the radars' storm lists; a storm's past goes on under a new number (without that only half of the tornado storms could be judged, with it three of four); "rotating" from 0.007 instead of 0.010, chosen from NOAA's wording and the number of usable storms.
