@@ -1,0 +1,1548 @@
+[
+ {
+  "road": "CA 120",
+  "name": "Tioga Road / Tioga Pass",
+  "state": "CA",
+  "between": [
+   "Crane Flat (Yosemite)",
+   "Lee Vining gate"
+  ],
+  "kind": "every winter",
+  "usual_close": "early November",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": "07-22 (2023)",
+  "quote": "average opening date of May 28 and average closing date of November 3 (1933-2022)",
+  "sources": [
+   "https://www.nps.gov/yose/planyourvisit/tiogaopen.htm",
+   "https://www.nps.gov/yose/planyourvisit/seasonal.htm",
+   "https://monobasinresearch.org/data/tiogapass.php",
+   "https://www.yosemitehikes.com/tioga-road/yosemite-tioga-road.htm",
+   "https://kqed.org/news/11955249/yosemites-iconic-tioga-road-remains-closed-and-its-still-not-clear-when-it-might-open",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026_11_20_sr120w_sr120e_sr158_sr108_winter_closure"
+  ],
+  "seen": "snippet",
+  "note": "2023 was called the latest opening since at least 1938 (KQED); the 07-22 date is from a hiking site. Mono Basin table seems to show an earliest closing of 4 September, year not seen and table garbled, so left null. Closed 2026-11-20 (Caltrans, east side)."
+ },
+ {
+  "road": "CA 108",
+  "name": "Sonora Pass",
+  "state": "CA",
+  "between": [
+   "east of Strawberry / Kennedy Meadows",
+   "west of US 395 (Bridgeport side)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November to December",
+  "usual_open": "before Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "official winter seasonal closures ... took effect at 12:00 p.m. on November 23, 2026",
+  "sources": [
+   "https://dot.ca.gov/caltrans-near-me/district-10/district-10-news/winter-pass-traffic-advisory-11-23-2026",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026_11_20_sr120w_sr120e_sr158_sr108_winter_closure",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026-4-30-state-route-108-reopens-from-winter-closure",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-popular-links/snow-removal-and-emergency-repair",
+   "https://snowbrains.com/update-caltrans-clearing-sonora-pass-and-ebbetts-pass-ca/"
+  ],
+  "seen": "snippet",
+  "note": "No record extremes found. Latest opening found: 2017-06-13 (SnowBrains table 2010 on); 2023-06-09. Earliest season closing found: 11-05 (2020, press). Gate positions vary. Also shut by storms after it opens (May 2026)."
+ },
+ {
+  "road": "CA 4",
+  "name": "Ebbetts Pass",
+  "state": "CA",
+  "between": [
+   "Lake Alpine (Mt Reba turnoff at first)",
+   "CA 4 / CA 89 junction (or Raymond Meadows)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November to December",
+  "usual_open": "before Memorial Day",
+  "earliest_close": null,
+  "latest_open": "06-30 (2017)",
+  "quote": "AP: 2017 opening the latest date in the road's 75-year history",
+  "sources": [
+   "https://dot.ca.gov/caltrans-near-me/district-10/district-10-news/winter-pass-traffic-advisory-11-23-2026",
+   "https://dot.ca.gov/caltrans-near-me/district-10/district-10-popular-links/mountain-passes",
+   "https://m.washingtontimes.com/news/2017/jun/30/nail-biting-passage-through-california-sierra-neva/",
+   "https://www.pressreader.com/usa/the-union-democrat/20221118/281479280409104",
+   "https://www.recordcourier.com/news/2023/jun/08/ebbetts-pass-scheduled-to-reopen-3-pm-today"
+  ],
+  "seen": "snippet",
+  "note": "Earliest season closing found: 11-02 (2017), not stated as a record. Closed 2026-11-23. Sources differ on the gates."
+ },
+ {
+  "road": "CA 89",
+  "name": "Monitor Pass",
+  "state": "CA",
+  "between": [
+   "CA 4 / CA 89 junction",
+   "US 395 junction"
+  ],
+  "kind": "every winter",
+  "usual_close": "November to December",
+  "usual_open": "March to May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed from the Jct of US 395 (Mono Co) to the Jct of SR 4 /Monitor Pass/ (Alpine Co) - For the Winter",
+  "sources": [
+   "https://roads.dot.ca.gov/?roadnumber=sr89",
+   "https://dot.ca.gov/caltrans-near-me/district-10/district-10-news/winter-pass-traffic-advisory-11-23-2026",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026_11_20_sr120w_sr120e_sr158_sr108_winter_closure",
+   "https://dot.ca.gov/caltrans-near-me/district-10/district-10-news/monitor-pass-re-open",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2025_4_7-monitor-pass-reopens"
+  ],
+  "seen": "snippet",
+  "note": "Openings found: 2023-05-12, 2024-04-10, 2025-04-07, 2026-03-05. Closed 2025-12-26 and 2026-11-20 or 11-23 (two districts differ). Often shut by storms outside the season."
+ },
+ {
+  "road": "CA 89",
+  "name": "Lassen Volcanic National Park Highway",
+  "state": "CA",
+  "between": [
+   "Kohm Yah-mah-nee Visitor Center (southwest)",
+   "Devastated Area / Manzanita Lake side"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid to late November",
+  "usual_open": "late May to mid June",
+  "earliest_close": "10-18 (1996)",
+  "latest_open": "07-27 (2017)",
+  "quote": "typically closes in mid- to late November, but has closed as early as October 18; 2017 later than any year in park records dating back to 1931",
+  "sources": [
+   "https://www.nps.gov/lavo/planyourvisit/winter-road-closures-and-spring-clearing-update.htm",
+   "https://www.nps.gov/lavo/planyourvisit/fall.htm",
+   "https://www.nps.gov/lavo/learn/news/lassen-volcanic-national-park-highway-will-open-july-27.htm",
+   "https://snowbrains.com/lassen-highway-closed-winter/",
+   "https://www.nps.gov/lavo/faqs.htm"
+  ],
+  "seen": "snippet",
+  "note": "Earliest closing counts since 1980. The park FAQ says it can close 'as early October'; another park page gives July 26 as latest opening. Closure ends not confirmed in the results."
+ },
+ {
+  "road": "Mineral King Road",
+  "name": "Mineral King Road (Sequoia NP)",
+  "state": "CA",
+  "between": [
+   "gate on Mineral King Road",
+   "Mineral King valley"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closes for the winter season on October 28, 2026",
+  "sources": [
+   "https://www.nps.gov/seki/planyourvisit/road-conditions.htm",
+   "https://www.nps.gov/seki/planyourvisit/road-construction.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end, not a through road. Not plowed. Opening 'expected May 21', year not shown. Works closures through 2027."
+ },
+ {
+  "road": "CA 180",
+  "name": "Kings Canyon Highway to Cedar Grove",
+  "state": "CA",
+  "between": [
+   "Hume Lake Road junction",
+   "Roads End / Cedar Grove"
+  ],
+  "kind": "every winter",
+  "usual_close": "early to mid November",
+  "usual_open": "mid April to May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "from the Hume Lake Road junction to Roads End starting at noon on Friday, November 13th ... reopening expected in mid-April 2027",
+  "sources": [
+   "https://kmph.com/news/local/seasonal-closure-of-sr-180-begins-nov-13-to-national-parks-in-fresno-county",
+   "https://www.nps.gov/seki/planyourvisit/road-conditions.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. Closed all of summer 2023 after storm damage."
+ },
+ {
+  "road": "Glacier Point Road",
+  "name": "Glacier Point Road (Yosemite)",
+  "state": "CA",
+  "between": [
+   "Badger Pass",
+   "Glacier Point"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "late May to early June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closes due to snow, usually from sometime in November through late May or early June",
+  "sources": [
+   "https://www.nps.gov/yose/planyourvisit/wroads.htm",
+   "https://www.nps.gov/yose/planyourvisit/seasonal.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. First five miles to Badger Pass open about mid December through March."
+ },
+ {
+  "road": "CA 120",
+  "name": "Mono Mills Road (120 East)",
+  "state": "CA",
+  "between": [
+   "US 395 near Lee Vining",
+   "Benton side (exact gate not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "spring",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "State Route 120 E (Mono Mills Road) ... closed for the winter season",
+  "sources": [
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026_11_20_sr120w_sr120e_sr158_sr108_winter_closure"
+  ],
+  "seen": "snippet",
+  "note": "Closed 2026-11-20. End points and opening date not seen; the 'between' places are approximate and unsourced."
+ },
+ {
+  "road": "CA 158",
+  "name": "June Lake Loop, north part",
+  "state": "CA",
+  "between": [
+   "north part of the loop, gate not seen",
+   "US 395 (north junction)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November to December",
+  "usual_open": "March",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "2025/2026: June Lake Loop 12/27 to 3/23",
+  "sources": [
+   "https://dot.ca.gov/travel/winter-driving-tips",
+   "https://dot.ca.gov/caltrans-near-me/district-9/district-9-news/2026_11_20_sr120w_sr120e_sr158_sr108_winter_closure"
+  ],
+  "seen": "snippet",
+  "note": "North part only. Closed 2026-11-20. 'between' ends not confirmed."
+ },
+ {
+  "road": "US 34",
+  "name": "Trail Ridge Road",
+  "state": "CO",
+  "between": [
+   "Many Parks Curve",
+   "Colorado River Trailhead"
+  ],
+  "kind": "every winter",
+  "usual_close": "10-23 (average)",
+  "usual_open": "last week in May",
+  "earliest_close": null,
+  "latest_open": "06-26 (1943)",
+  "quote": "the earliest the road has opened was on May 7, 2002; the latest June 26, 1943",
+  "sources": [
+   "https://www.nps.gov/romo/learn/photosmultimedia/opening_closing_trr_ofr.htm",
+   "https://www.nps.gov/romo/learn/news/trail-ridge-road-is-closed-to-through-travel-for-the-winter-2025-2026-season.htm",
+   "https://www.nps.gov/romo/learn/news/road-closed-for-season.htm"
+  ],
+  "seen": "snippet",
+  "note": "Earliest closing not found: the NPS table exists but was not readable. Earliest season closing found: 10-17 (2012). Short closures happen in September."
+ },
+ {
+  "road": "CO 82",
+  "name": "Independence Pass",
+  "state": "CO",
+  "between": [
+   "gate near Aspen",
+   "gate near Twin Lakes"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-07",
+  "usual_open": "Memorial Day weekend",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "typically remains open until November 7 each year, depending upon weather",
+  "sources": [
+   "https://codot.gov/projects/SH82/independence-pass",
+   "https://www.codot.gov/news/2026/november2026news/co82-independencepass-close-for-winter",
+   "https://www.postindependent.com/news/independence-pass-is-now-open-after-a-week-delay/",
+   "https://www.codot.gov/travel/winter-driving/seasonalclosures"
+  ],
+  "seen": "snippet",
+  "note": "No all-time record found. Earliest closing found: 10-25 or 10-26 (2010); latest opening found: 06-05 (2008). Closed 2026-11-03."
+ },
+ {
+  "road": "CR 306 / CR 209",
+  "name": "Cottonwood Pass (Buena Vista - Taylor Park)",
+  "state": "CO",
+  "between": [
+   "winter gate near Denny Creek Trailhead (Chaffee County)",
+   "Taylor Park side (gate not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "Thursday before Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Beginning November 1st, Chaffee County Road 306 ... is not maintained beyond the winter closure gate near the Denny Creek Trailhead",
+  "sources": [
+   "https://www.codot.gov/travel/winter-driving/seasonalclosures",
+   "https://heartoftherockiesradio.com/?p=57959",
+   "https://www.denver7.com/news/local-news/cottonwood-pass-closes-for-winter-season"
+  ],
+  "seen": "snippet",
+  "note": "Do not confuse with Cottonwood Pass Road between Gypsum and the Roaring Fork valley (opened 2026-04-11), another road that also closes in winter."
+ },
+ {
+  "road": "Cottonwood Pass Road",
+  "name": "Cottonwood Pass (Gypsum - Roaring Fork valley)",
+  "state": "CO",
+  "between": [
+   "Gypsum side",
+   "Roaring Fork valley side"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "April to May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Cottonwood Pass opens April 11 (2026)",
+  "sources": [
+   "https://www.garfieldcountyco.gov/?p=21533",
+   "https://www.garfieldcountyco.gov/?p=12641"
+  ],
+  "seen": "snippet",
+  "note": "County road used by drivers to get around I-70 Glenwood Canyon. Surface and gate positions not checked; closing month is loosely sourced."
+ },
+ {
+  "road": "CR 381 / CR 62",
+  "name": "Guanella Pass",
+  "state": "CO",
+  "between": [
+   "Naylor Lake (Clear Creek side)",
+   "Burning Bear Campground (Park County side)"
+  ],
+  "kind": "every winter",
+  "usual_close": "about Thanksgiving to 12-01",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "CLOSED for the winter season as of TODAY, Monday, Dec. 1st, 2025",
+  "sources": [
+   "https://clearcreekcounty.us/CivicAlerts.aspx?AID=846",
+   "https://deeparrival.com/news/colorado-guanella-pass-winter-road-closure-november-30-2026/",
+   "https://www.codot.gov/travel/winter-driving/seasonalclosures"
+  ],
+  "seen": "snippet",
+  "note": "2026-11-30 closure and gates come from a secondary site; a 2022 county release puts the south gate at Duck Creek Picnic Area."
+ },
+ {
+  "road": "CR 12",
+  "name": "Kebler Pass",
+  "state": "CO",
+  "between": [
+   "Crested Butte side (gate not seen)",
+   "CO 133 side (gate not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "12-01",
+  "usual_open": "May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Kebler Pass will be CLOSED for the winter season effective 12/1/25",
+  "sources": [
+   "https://gunnisoncounty.org/AlertCenter.aspx?CID=7",
+   "https://www.codot.gov/travel/winter-driving/seasonalclosures"
+  ],
+  "seen": "snippet",
+  "note": "CDOT: typically closed November to May. Surface not checked. 'between' ends not confirmed."
+ },
+ {
+  "road": "CO 5",
+  "name": "Mount Blue Sky (Mount Evans) Scenic Byway",
+  "state": "CO",
+  "between": [
+   "Summit Lake (first closure), later Echo Lake",
+   "summit"
+  ],
+  "kind": "every winter",
+  "usual_close": "day after Labor Day",
+  "usual_open": "Memorial Day weekend",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closes the day after Labor Day from Summit Lake to the summit",
+  "sources": [
+   "https://www.codot.gov/travel/winter-driving/seasonalclosures",
+   "https://highways.dot.gov/federal-lands/projects/co/mount-blue-sky-highway",
+   "https://www.denver7.com/news/local-news/highest-paved-road-in-america-wraps-first-full-season-after-renovation"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. Closed 2024-09-03 to spring 2026 for works; reopened in 2026, exact date not found."
+ },
+ {
+  "road": "US 160",
+  "name": "Wolf Creek Pass",
+  "state": "CO",
+  "between": [
+   "South Fork side",
+   "Pagosa Springs side"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "will open fully on Saturday, Nov. 21, and remain open through the winter season",
+  "sources": [
+   "https://www.codot.gov/news/2026/november2026news/us-160-wolf-creek-pass-co-151-fully-open-through-winter",
+   "https://www.codot.gov/news/2024/february/us-160-wolf-creek-pass-to-close-early-saturday-morning"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal. Closures of hours for snow and avalanche work. Shut for weeks after the October 2026 floods. Rebuilding planned spring 2027."
+ },
+ {
+  "road": "US 550",
+  "name": "Red Mountain Pass",
+  "state": "CO",
+  "between": [
+   "Ouray",
+   "Silverton side"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "frequent closures in winter",
+  "sources": [
+   "https://www.denvergazette.com/?p=98266",
+   "https://www.codot.gov/news/2023/january/cdot-implements-closure-us550-coal-bank-molas-passes"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal; storm and avalanche closures."
+ },
+ {
+  "road": "US 212",
+  "name": "Beartooth Highway",
+  "state": "MT/WY",
+  "between": [
+   "Red Lodge side",
+   "Cooke City side"
+  ],
+  "kind": "every winter",
+  "usual_close": "early to mid October",
+  "usual_open": "Memorial Day weekend",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "opening the Beartooth Highway by Memorial Day and keeping it open until mid-October, but the weather always dictates",
+  "sources": [
+   "https://www.nps.gov/yell/learn/news/26010.htm",
+   "https://www.nps.gov/yell/learn/news/230928.htm",
+   "https://www.nps.gov/yell/learn/news/220609.htm",
+   "https://www.nps.gov/yell/learn/news/241010.htm",
+   "https://mdt.mt.gov/travinfo/beartooth/",
+   "https://unofficialnetworks.com/2026/10/07/beartooth-highway-closing/"
+  ],
+  "seen": "snippet",
+  "note": "No history table found. A guide says it can close as early as September. Latest weather opening found: 06-09 (2022); then full reopening only in late July after flood repairs (year likely 2022). In 2026 it closed before the planned 10-12."
+ },
+ {
+  "road": "US 20/89/191/287 (park roads)",
+  "name": "Yellowstone interior: West Entrance, Madison, Old Faithful, Norris, Canyon, Mammoth",
+  "state": "WY/MT",
+  "between": [
+   "West Entrance",
+   "Mammoth Hot Springs / Canyon / Old Faithful"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "mid April",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Saturday, Oct. 31 will be the final day visitors can drive most of Yellowstone's roads in 2026",
+  "sources": [
+   "https://www.nps.gov/yell/learn/news/26026.htm",
+   "https://www.nps.gov/yell/planyourvisit/parkroads.htm",
+   "https://www.nps.gov/yell/learn/news/26006.htm"
+  ],
+  "seen": "snippet",
+  "note": "2026 opening set for 04-17 but delayed by a storm; actual date not seen. Only North to Northeast Entrance is open to cars all winter. Snow vehicles only from 12-15. Sections open on different dates. US 191 along the park's west edge was not checked: do not close it on this row."
+ },
+ {
+  "road": "US 89/191/287",
+  "name": "Yellowstone South Entrance to West Thumb",
+  "state": "WY",
+  "between": [
+   "South Entrance",
+   "West Thumb"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "early to mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "The South Entrance ... opens May 8 (2026)",
+  "sources": [
+   "https://www.nps.gov/yell/planyourvisit/parkroads.htm",
+   "https://www.nps.gov/yell/learn/news/26026.htm",
+   "https://sheridanmedia.com/?p=222358"
+  ],
+  "seen": "snippet",
+  "note": "2026 date from a regional outlet."
+ },
+ {
+  "road": "US 14/16/20",
+  "name": "Sylvan Pass, Yellowstone East Entrance Road",
+  "state": "WY",
+  "between": [
+   "East Entrance",
+   "Fishing Bridge"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "early May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "East Entrance to Fishing Bridge (Sylvan Pass): May 1 to October 31, 2026",
+  "sources": [
+   "https://www.nps.gov/yell/planyourvisit/parkroads.htm",
+   "https://www.nps.gov/yell/learn/news/26026.htm",
+   "https://nationalparkstraveler.org/node/4639"
+  ],
+  "seen": "snippet",
+  "note": "May close again after opening: avalanche in May 2011. One search summary wrongly listed it as open all year."
+ },
+ {
+  "road": "Grand Loop Road",
+  "name": "Dunraven Pass",
+  "state": "WY",
+  "between": [
+   "Canyon Junction",
+   "Tower Fall"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid October to 11-01",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Canyon Village to Tower Fall: May 22 to October 12, 2026 (projected)",
+  "sources": [
+   "https://www.nps.gov/yell/planyourvisit/parkroads.htm",
+   "https://www.nps.gov/yell/learn/news/26026.htm"
+  ],
+  "seen": "snippet",
+  "note": "In fall 2026 it was kept open through 10-31, weather permitting."
+ },
+ {
+  "road": "Teton Park Road",
+  "name": "Teton Park Road",
+  "state": "WY",
+  "between": [
+   "Taggart Lake Trailhead",
+   "Signal Mountain Lodge"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "05-01",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed from November 1 to April 30 between the Taggart Lake Trailhead and Signal Mountain Lodge",
+  "sources": [
+   "https://www.nps.gov/grte/planyourvisit/roads.htm"
+  ],
+  "seen": "snippet",
+  "note": "Fixed dates."
+ },
+ {
+  "road": "Moose-Wilson Road",
+  "name": "Moose-Wilson Road",
+  "state": "WY",
+  "between": [
+   "Death Canyon Road",
+   "Granite Canyon Trailhead"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01",
+  "usual_open": "mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed November 1 until mid-May based on conditions",
+  "sources": [
+   "https://www.nps.gov/grte/planyourvisit/roads.htm"
+  ],
+  "seen": "snippet",
+  "note": ""
+ },
+ {
+  "road": "WY 130",
+  "name": "Snowy Range Road",
+  "state": "WY",
+  "between": [
+   "east closure gate (Centennial side)",
+   "west closure gate (Saratoga side)"
+  ],
+  "kind": "every winter",
+  "usual_close": "early to late November",
+  "usual_open": "before Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "WYO 130 closed Oct. 29 in 2019, Nov. 3 in 2018, Nov. 20 in 2017, Nov. 28 in 2016",
+  "sources": [
+   "https://dot.state.wy.us/news/wyo-130-over-the-snowy-range-closed-for-the-season-1",
+   "https://www.dot.state.wy.us/news/wyo-130-through-the-snowy-range-to-open-for-season-monday",
+   "https://dot.state.wy.us/news/wyo-130-through-the-snowy-range-opens-for-the-season-4"
+  ],
+  "seen": "snippet",
+  "note": "Dates seen for 2011-2021 and 2025 only. Earliest there: 10-29 (2019, gates shut from 10-20); latest opening 05-25 (2016, 2017, 2019). Gate places not in the results."
+ },
+ {
+  "road": "WY 70",
+  "name": "Battle Pass",
+  "state": "WY",
+  "between": [
+   "Encampment side",
+   "Baggs side"
+  ],
+  "kind": "every winter",
+  "usual_close": "late November to mid December",
+  "usual_open": "mid May to early June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "WYO 70 closed Nov. 23 in 2018, Dec. 23 in 2017, Nov. 28 in 2016, Dec. 14 in 2015, Nov. 24 in 2014",
+  "sources": [
+   "https://dot.state.wy.us/news/wydot-closes-wyo-70-for-the-season",
+   "https://dot.state.wy.us/news/wydot-opens-seasonally-closed-wyo-70-on-june-9",
+   "https://dot.state.wy.us/news/wydot-reopens-alpine-passes-ahead-of-schedule"
+  ],
+  "seen": "snippet",
+  "note": "Dates seen for 2012-2019, 2025 and 2026. Earliest closing there 11-23 (2018); latest opening 06-09 (2016). Opened 2026-05-01. Gate places not in the results."
+ },
+ {
+  "road": "US 14A",
+  "name": "Bighorn Mountains (Medicine Wheel)",
+  "state": "WY",
+  "between": [
+   "Burgess Junction, milepost 98.1",
+   "east of Lovell, milepost 76.04"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-30",
+  "usual_open": "before Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "annually closes this 22-mile stretch ... about Nov. 30 at the conclusion of the fall hunting season",
+  "sources": [
+   "https://dot.state.wy.us/news/wydot-to-close-us-14a-for-the-season",
+   "https://www.dot.state.wy.us/news/wydot-to-close-us-14a-nov-16",
+   "https://dot.state.wy.us/news/us-14a-seasonal-closure-scheduled-nov-1",
+   "https://www.dot.state.wy.us/news/us-14a-scheduled-for-may-22-opening-east-of-lovell"
+  ],
+  "seen": "snippet",
+  "note": "Earliest closing found: 11-16 (2020), but one WYDOT headline schedules 11-01, year not seen. Latest opening found: 05-28 (2021). Detour US 14."
+ },
+ {
+  "road": "Going-to-the-Sun Road",
+  "name": "Logan Pass",
+  "state": "MT",
+  "between": [
+   "Avalanche Creek",
+   "Jackson Glacier Overlook"
+  ],
+  "kind": "every winter",
+  "usual_close": "third Monday of October",
+  "usual_open": "mid June to mid July",
+  "earliest_close": null,
+  "latest_open": "07-13 (2011)",
+  "quote": "typically fully open until the third Monday of October; 'Going-to-the-Sun Road Opens on July 13, 2011'",
+  "sources": [
+   "https://home.nps.gov/glac/learn/news/news11-50.htm",
+   "https://www.nps.gov/glac/learn/news/logan-pass-opening-and-closing-dates.htm",
+   "https://webarchive.library.unt.edu/web/20090514030657/http://www.nps.gov/archive/glac/pdf/press_LoganPassOpening.pdf",
+   "https://www.nps.gov/glac/planyourvisit/gtsrinfo.htm",
+   "https://www.nps.gov/glac/learn/news/news08-52.htm"
+  ],
+  "seen": "snippet",
+  "note": "Older park texts call 07-10 (1943) the latest on record; the title of the 2011 NPS release is later, so that is used. An earliest-closure year is footnoted in the park table but could not be read. Closings found: 09-25 (2019); part of the road 09-16 (2019) and 09-22 (2008), both for road works. East side stayed closed all of 2020. Opened about 2026-06-22 (projected)."
+ },
+ {
+  "road": "WA 20",
+  "name": "North Cascades Highway",
+  "state": "WA",
+  "between": [
+   "milepost 134 (west)",
+   "east gate (milepost not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "late April to May",
+  "earliest_close": "10-17 (2007)",
+  "latest_open": "06-14 (1974 and 2026)",
+  "quote": "June 14 opening matches 1974 for the latest opening ... since records began in 1972; earliest closing on record Oct. 17, 2007",
+  "sources": [
+   "https://wsdot.wa.gov/travel/roads-bridges/mountain-pass-closure-and-opening-dates",
+   "https://content.govdelivery.com/accounts/WADOT/bulletins/41bfd91",
+   "https://content.govdelivery.com/accounts/WADOT/bulletins/43490c1",
+   "https://komonews.com/news/local/story/north-cascades-highway-closes-for-season-after-heavy-snow-avalanche-danger"
+  ],
+  "seen": "snippet",
+  "note": "Check the year 2007 against the WSDOT table, which could not be read. 2026 late opening was due to storm damage repairs. Closed 2026-11-26. Usual months are loosely sourced. Stayed open all winter 1976-77."
+ },
+ {
+  "road": "WA 410",
+  "name": "Chinook Pass",
+  "state": "WA",
+  "between": [
+   "Crystal Mountain Boulevard",
+   "Morse Creek (5 miles east of the summit)"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October to November",
+  "usual_open": "late May",
+  "earliest_close": "10-24 (2025)",
+  "latest_open": "07-12 (1974)",
+  "quote": "KPQ: the earliest in its 90-year history; KOMO: not until July 12 in 1974",
+  "sources": [
+   "https://wsdot.wa.gov/travel/roads-bridges/mountain-pass-closure-and-opening-dates",
+   "https://kpq.com/chinook-pass-earliest-closure/",
+   "https://wsdot.wa.gov/about/news/2025/sr-410-chinook-pass-and-sr-123-cayuse-pass-close-season-friday-oct-24",
+   "https://komonews.com/weather/depricated-partly-to-mostly-bloggin/nearly-15-feet-of-snow-greet-wsdot-crews-working-to-clear-chinook-pass",
+   "https://spokesman.com/stories/2017/jun/01/crews-expect-june-9-reopening-of-chinook-pass",
+   "https://wsdot.wa.gov/about/news/2026/sr-410-chinook-pass-and-sr-123-cayuse-pass-close-season-wednesday-nov-18"
+  ],
+  "seen": "snippet",
+  "note": "Two doubts. Latest opening: KOMO says 07-12, Spokesman-Review says 06-12, both 1974. Earliest closing: WSDOT in 2022 said only 'since the 1930s', so the 1930s may hold an earlier one. Closed 2026-11-18."
+ },
+ {
+  "road": "WA 123",
+  "name": "Cayuse Pass",
+  "state": "WA",
+  "between": [
+   "WA 410 junction (Cayuse Pass)",
+   "Stevens Canyon Road junction (not confirmed)"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October to November",
+  "usual_open": "May",
+  "earliest_close": "10-07 (1996)",
+  "latest_open": "06-21 (1996)",
+  "quote": "earliest closure was on October 7, 1996 ... latest opening was June 21, 1996",
+  "sources": [
+   "https://en.wikipedia.com/wiki/Washington_State_Route_123",
+   "https://wsdot.wa.gov/travel/roads-bridges/mountain-pass-closure-and-opening-dates"
+  ],
+  "seen": "snippet",
+  "note": "Extremes come from Wikipedia citing WSDOT records since 1974, not from WSDOT itself; both fall in 1996, which is worth checking. Closed 2026-11-18."
+ },
+ {
+  "road": "Stevens Canyon Road",
+  "name": "Stevens Canyon Road (Mount Rainier)",
+  "state": "WA",
+  "between": [
+   "Paradise area",
+   "WA 123 near Ohanapecosh"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid to late October",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "scheduled to close for the winter season on Monday, October 30 (2017); estimated close October 14 (2024)",
+  "sources": [
+   "https://www.nps.gov/mora/learn/news/winter-closures-10-19-17.htm",
+   "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+   "https://www.nps.gov/mora/learn/news/spring-opening-forescast-2016.htm"
+  ],
+  "seen": "snippet",
+  "note": "Openings found: 05-22 (2015), 05-27 (2016)."
+ },
+ {
+  "road": "Sunrise Road",
+  "name": "Sunrise Road (Mount Rainier)",
+  "state": "WA",
+  "between": [
+   "White River Campground junction",
+   "Sunrise"
+  ],
+  "kind": "every winter",
+  "usual_close": "early to mid October",
+  "usual_open": "Friday before 07-04",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "typically opens to vehicle traffic the Friday before the Fourth of July holiday",
+  "sources": [
+   "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+   "https://www.nps.gov/mora/learn/news/sunrise-and-mowich-openings.htm",
+   "https://www.nps.gov/mora/learn/news/winter-closures-10-19-17.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. Estimated 2024 closing 10-08."
+ },
+ {
+  "road": "WA 542",
+  "name": "Mount Baker Highway to Artist Point",
+  "state": "WA",
+  "between": [
+   "Mt. Baker Ski Area",
+   "Artist Point"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid October",
+  "usual_open": "mid June to early July",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "opened the Road to Artist Point on June 27 and closed it on Oct. 15 (2025)",
+  "sources": [
+   "https://wsdot.wa.gov/about/news/2026/sr-542-road-artist-point-mount-baker-reopens-season-wednesday-june-10",
+   "https://wsdot.wa.gov/about/news/2024/sr-542-road-artist-point-will-open-season-friday-june-21"
+  ],
+  "seen": "snippet",
+  "note": "Dead end, last 2.7 miles. No record extremes found. Opened August 2021 after a wall collapse."
+ },
+ {
+  "road": "OR 242",
+  "name": "McKenzie Highway / McKenzie Pass",
+  "state": "OR",
+  "between": [
+   "west gate (not seen)",
+   "east gate, Sisters side (not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "Thursday before Veterans Day",
+  "usual_open": "third Monday in June",
+  "earliest_close": null,
+  "latest_open": "07-29 (1999)",
+  "quote": "Latest opening: July 29, 1999 (ODOT list since 1925, updated June 2016)",
+  "sources": [
+   "https://www.oregon.gov/ODOT/Regions/Documents/Region4/McKenzieHighwayOpeningClosingDates.pdf",
+   "https://www.oregon.gov/odot/Regions/Pages/McKenzie-Highway.aspx",
+   "https://content.govdelivery.com/accounts/ORDOT/bulletins/4311c5d"
+  ],
+  "seen": "snippet",
+  "note": "Earliest closing not stated; earliest found is 10-18 (1996), also 10-25 (2010). The full ODOT list is on data.gov. The west side may shut before the east. 2026 closing set for 11-05."
+ },
+ {
+  "road": "Rim Drive / North Entrance",
+  "name": "Crater Lake North Entrance and West Rim Drive",
+  "state": "OR",
+  "between": [
+   "North Entrance (OR 138)",
+   "Rim Village"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01 or first big snowstorm",
+  "usual_open": "mid May to late June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "close for the season with the first big snowstorm, or on November 1, whichever comes first",
+  "sources": [
+   "https://www.nps.gov/crla/planyourvisit/hours.htm",
+   "https://www.nps.gov/crla/learn/news/upload/Crater_Lake_Reflections_Summer-Fall_2026_Low-Res_508.pdf"
+  ],
+  "seen": "snippet",
+  "note": "Park table seen for 2016-2023 only: earliest closing 10-14 (2016), latest opening 06-30 (2023). The south road to Rim Village was not checked."
+ },
+ {
+  "road": "East Rim Drive",
+  "name": "Crater Lake East Rim Drive",
+  "state": "OR",
+  "between": [
+   "North Junction",
+   "Park Headquarters"
+  ],
+  "kind": "every winter",
+  "usual_close": "11-01 or first big snowstorm",
+  "usual_open": "by mid July",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "all roads are usually ready by mid-July",
+  "sources": [
+   "https://www.nps.gov/crla/planyourvisit/hours.htm"
+  ],
+  "seen": "snippet",
+  "note": "Seen for 2016-2022 only: earliest closing 10-13 (2017), latest opening 07-15 (2022). End places not confirmed."
+ },
+ {
+  "road": "Cascade Lakes Highway",
+  "name": "Cascade Lakes Highway (CR 46 / OR 372)",
+  "state": "OR",
+  "between": [
+   "Dutchman Flat sno-park, past Mt. Bachelor",
+   "Lava Lake"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid November",
+  "usual_open": "before Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closes ... from approximately mid-November to Memorial Day weekend of each year",
+  "sources": [
+   "https://deschutescounty.gov/road/page/news-and-closures",
+   "https://deschutescounty.gov/road/page/cascade-lakes-highway-open-monday-june-5",
+   "https://deschutescounty.gov/road/page/winter-weather-leads-early-closure-cascade-lakes-highway"
+  ],
+  "seen": "snippet",
+  "note": "County road. Latest opening found: 06-05 (2017). Closings found: 11-14 (2024), 11-18 (2025). South gate moves in spring."
+ },
+ {
+  "road": "UT 150",
+  "name": "Mirror Lake Highway",
+  "state": "UT",
+  "between": [
+   "Soapstone, nearly 15 miles from Kamas",
+   "near the Wyoming border"
+  ],
+  "kind": "every winter",
+  "usual_close": "December",
+  "usual_open": "Memorial Day",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Dec. 13, state Route 150 closes at Soapstone (2024)",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/",
+   "https://www.kpcw.org/summit-county/2025-12-19/udot-closes-seasonal-mirror-lake-highway",
+   "https://www.kpcw.org/summit-county/2024-12-11/mirror-lake-highway-will-close-for-the-season-friday",
+   "https://www.kpcw.org/summit-county/2023-06-21/mirror-lake-highway-officially-opens-for-the-season",
+   "https://www.kpcw.org/local-news/2019-06-25/mirror-lake-highway-open-for-the-season"
+  ],
+  "seen": "snippet",
+  "note": "No record found. Late openings found: about 06-25 (2019, article date) and 06-20 (2023). 2023 closing 11-30."
+ },
+ {
+  "road": "UT 148",
+  "name": "Cedar Breaks Scenic Byway",
+  "state": "UT",
+  "between": [
+   "UT 14",
+   "UT 143"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid November",
+  "usual_open": "mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "usually closed to vehicles from mid-November to mid-May",
+  "sources": [
+   "https://www.nps.gov/cebr/planyourvisit/conditions.htm",
+   "https://www.nps.gov/cebr/learn/news/2026-seasonal-closure-of-sr-148.htm",
+   "https://www.nps.gov/cebr/learn/news/cedar-breaks-road-opens.htm"
+  ],
+  "seen": "snippet",
+  "note": "Latest opening found: 06-01 (2023). Opened 2026-05-15; closed by 2026-11-17. North View Overlook stays reachable from UT 143."
+ },
+ {
+  "road": "UT 190 / UT 224",
+  "name": "Guardsman Pass",
+  "state": "UT",
+  "between": [
+   "winter gate in Big Cottonwood Canyon (Brighton)",
+   "Bonanza Flat gate (Park City side)"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October to late November",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "set for 8 p.m. on Friday, Oct. 30 (2026)",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/",
+   "https://www.kpcw.org/summit-county/2026-10-30/guardsman-pass-closes-for-season-oct-30-ahead-of-halloween-snowstorm",
+   "https://www.kpcw.org/summit-county/2025-11-24/guardsman-pass-closes-for-winter-wednesday-mirror-lake-highway-remains-open",
+   "https://townlift.com/2024/10/guardsman-pass-to-close-november-1/"
+  ],
+  "seen": "snippet",
+  "note": "Closings found: 11-01 (2024), 11-26 (2025). Bonanza Flat stays reachable from Park City."
+ },
+ {
+  "road": "UT 92",
+  "name": "Alpine Loop",
+  "state": "UT",
+  "between": [
+   "American Fork Canyon gate",
+   "Provo Canyon side gate"
+  ],
+  "kind": "every winter",
+  "usual_close": "early November",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "the Alpine Loop closed on Monday, Nov. 2 (2026)",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/",
+   "https://snowbrains.com/utah-guardsman-pass-alpine-loop-winter-closures-2026/",
+   "https://connect.udot.utah.gov/2026/05/22/udot-announces-all-seasonal-roads-now-open/"
+  ],
+  "seen": "snippet",
+  "note": "Exact gates not seen. Closed 11-03 in 2025; opened 2026-05-22."
+ },
+ {
+  "road": "UT 39",
+  "name": "Monte Cristo Highway",
+  "state": "UT",
+  "between": [
+   "milepost 37, Ant Flat Road (Huntsville)",
+   "milepost 56, near Woodruff"
+  ],
+  "kind": "every winter",
+  "usual_close": "late November",
+  "usual_open": "May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "typically closes from late November through May",
+  "sources": [
+   "https://ogdenvalley.udot.utah.gov/road-closures-restrictions/",
+   "https://www.sltrib.com/news/2019/06/07/utah-highway-reopening/",
+   "https://www.standard.net/news/local/2024/nov/20/udot-announces-monte-cristo-highway-to-close-next-week-for-winter-season/"
+  ],
+  "seen": "snippet",
+  "note": "Latest opening found: about 06-07 (2019, article date), two weeks later than normal. Set to open 2026-05-04."
+ },
+ {
+  "road": "UT 65",
+  "name": "East Canyon / Big Mountain",
+  "state": "UT",
+  "between": [
+   "Salt Lake City side (gate not seen)",
+   "East Canyon side (gate not seen)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "May to June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "typically November through May or June, depending on the weather",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/"
+  ],
+  "seen": "snippet",
+  "note": "UDOT's general range for all its seasonal roads; no dates for this road."
+ },
+ {
+  "road": "UT 153",
+  "name": "Beaver Canyon, Mount Holly to Junction",
+  "state": "UT",
+  "between": [
+   "Puffer Lake",
+   "Junction (west of US 89)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "May to June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "SR-153 Mount Holly (west of US-89 in Junction to Puffer Lake)",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/",
+   "https://connect.udot.utah.gov/?p=96268"
+  ],
+  "seen": "snippet",
+  "note": "Surface not checked. Separate problem: flood washed out the road east of Beaver, closed about milepost 3 to 14.5 for the long term; reopening date not found."
+ },
+ {
+  "road": "Nebo Loop Road",
+  "name": "Nebo Loop Scenic Byway",
+  "state": "UT",
+  "between": [
+   "Payson",
+   "Nephi side (UT 132)"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October to late November",
+  "usual_open": "late May to June",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed to traffic from late November until late May due to snow",
+  "sources": [
+   "https://connect.udot.utah.gov/current-conditions/seasonal-roads/",
+   "https://www.citizendailypost.com/faq/is-the-mt-nebo-loop-open/",
+   "https://rove.me/to/utah/mount-nebo-scenic-byway-nebo-loop",
+   "https://www.fs.usda.gov/r04/uinta-wasatch-cache/recreation/nebo-loop-national-scenic-byway"
+  ],
+  "seen": "snippet",
+  "note": "Weak: only travel sites, and they disagree (late October vs late November). Forest road; no official dates or gates found."
+ },
+ {
+  "road": "AZ 67",
+  "name": "Grand Canyon North Rim Highway",
+  "state": "AZ",
+  "between": [
+   "Jacob Lake (US 89A)",
+   "North Rim park gate"
+  ],
+  "kind": "every winter",
+  "usual_close": "12-01 or first big snow",
+  "usual_open": "05-15",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "typically open from May 15 to Dec. 1 but closes earlier if there's heavy snowfall",
+  "sources": [
+   "https://azdot.gov/news/sr-67-grand-canyon-north-rim-closed-winter",
+   "https://azdot.gov/adot-news/state-route-67-reopens-may-15-grand-canyon-north-rim",
+   "https://www.nps.gov/grca/learn/news/modified-fall-operations-north-rim-2026.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. Park gate due to close 2026-11-30 or at first major storm; actual date not seen. Tentative reopening 2027-05-15."
+ },
+ {
+  "road": "AZ 261 / AZ 273",
+  "name": "White Mountains, Big Lake roads",
+  "state": "AZ",
+  "between": [
+   "Eagar side (AZ 260)",
+   "Big Lake"
+  ],
+  "kind": "every winter",
+  "usual_close": "12-31",
+  "usual_open": "04-15",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "State Route 261 between Eagar and Big Lake: Typically closes Dec. 31 and reopens April 15",
+  "sources": [
+   "https://azdot.gov/adot-blog/get-ready-winter-first-highways-close-november",
+   "https://azdot.gov/news/portions-state-routes-261-273-close-winter-tuesday-jan-2"
+  ],
+  "seen": "snippet",
+  "note": "AZ 273 said to follow the same pattern. AZ 473 (Hawley Lake) and AZ 366 (Mount Graham) are dead ends that close in mid to late November."
+ },
+ {
+  "road": "NM 159",
+  "name": "Bursum Road",
+  "state": "NM",
+  "between": [
+   "milepost 12.3, past Mogollon",
+   "milepost 22.6, near Willow Creek Campground"
+  ],
+  "kind": "every winter",
+  "usual_close": "winter, 01-12 in 2026",
+  "usual_open": "late April to mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "will close NM 159 (Bursum Road) for the winter season beginning today January 12, 2026",
+  "sources": [
+   "https://grantcountybeat.com/news/news-releases/nm-159-bursum-rd-seasonal-closure"
+  ],
+  "seen": "snippet",
+  "note": "Surface not checked; may be unpaved. The only seasonal state highway found in New Mexico; NM 126 and US 64 gave no result."
+ },
+ {
+  "road": "NV 431",
+  "name": "Mount Rose Highway",
+  "state": "NV",
+  "between": [
+   "Douglas Fir Drive",
+   "Fairview Boulevard (Incline Village)"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "the highest road that's open year-round ... regularly subject to road closures",
+  "sources": [
+   "https://onlyinyourstate.com/state-pride/nevada/dangerous-road-nv",
+   "https://southtahoenow.com/story/12/28/2021/mt-rose-highway-reopens-after-being-closed-dec-23"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal. Storm and avalanche closures, for example from 12-23 to about 12-28 in 2021. Weak source for 'year-round'."
+ },
+ {
+  "road": "Wheeler Peak Scenic Drive",
+  "name": "Wheeler Peak Scenic Drive (Great Basin NP)",
+  "state": "NV",
+  "between": [
+   "Upper Lehman Creek (not confirmed)",
+   "Bristlecone Trailhead"
+  ],
+  "kind": "every winter",
+  "usual_close": "about 11-01",
+  "usual_open": "late May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Paved Road is closed in winter and after snowfall",
+  "sources": [
+   "https://www.nps.gov/grba/planyourvisit/conditions.htm",
+   "https://www.nps.gov/grba/planyourvisit/visiting-in-spring.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. The 11-01 date is from a travel site."
+ },
+ {
+  "road": "ID 21",
+  "name": "Banner Summit, Grandjean to Banner Summit",
+  "state": "ID",
+  "between": [
+   "Grandjean junction",
+   "Banner Summit"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "11-mile section shut for avalanche risk; nearly 70 avalanche paths",
+  "sources": [
+   "https://itd.idaho.gov/news/sh21avalanche/",
+   "https://apps.itd.idaho.gov/Apps/MediaManagerMVC/PressRelease/Preview/9914"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal, but closes many times each winter, for hours or days (90 hours once in 2024). Lower parts near Idaho City also close at times."
+ },
+ {
+  "road": "ID 75",
+  "name": "Galena Summit",
+  "state": "ID",
+  "between": [
+   "Ketchum",
+   "Stanley"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Ketchum to Stanley (avalanche at Galena Summit)",
+  "sources": [
+   "https://apps.itd.idaho.gov/apps/MediaManagerMVC/Transporter/2008/022208_Trans/022208_Closures.html"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal; single avalanche closures only."
+ },
+ {
+  "road": "US 12",
+  "name": "Lolo Pass",
+  "state": "ID/MT",
+  "between": [
+   "Lowell / milepost 74 (ID)",
+   "Lolo Pass"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed between Lolo Pass and mile marker 74 in Idaho due to the danger of avalanches",
+  "sources": [
+   "https://www.kpax.com/news/missoula-county/avalanche-danger-closes-highway-12-at-lolo-pass"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal; single avalanche closures only."
+ },
+ {
+  "road": "SD 87",
+  "name": "Needles Highway",
+  "state": "SD",
+  "between": [
+   "gates near Sylvan Lake (not confirmed)",
+   "about 6 miles up from the south end"
+  ],
+  "kind": "every winter",
+  "usual_close": "day before the first forecast snowfall",
+  "usual_open": "spring (date not found)",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "blocks the road with steel gates on the day before the first forecasted snowfall",
+  "sources": [
+   "https://southdakotamagazine.com/2025/01/13/needles-highway-in-winter/",
+   "https://en.wikipedia.org/wiki/South_Dakota_Highway_87",
+   "https://gfp.sd.gov/csp-scenic-drives/"
+  ],
+  "seen": "snippet",
+  "note": "The southern stretch, about 6 miles, stays open."
+ },
+ {
+  "road": "US 16A",
+  "name": "Iron Mountain Road",
+  "state": "SD",
+  "between": [
+   "Custer State Park",
+   "Keystone side"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "does close periodically during the winter depending on conditions",
+  "sources": [
+   "https://gfp.sd.gov/csp-scenic-drives/"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal."
+ },
+ {
+  "road": "VT 108",
+  "name": "Smugglers' Notch",
+  "state": "VT",
+  "between": [
+   "Stowe side gate",
+   "Cambridge / Jeffersonville side gate"
+  ],
+  "kind": "every winter",
+  "usual_close": "November",
+  "usual_open": "mid April to mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed for the season Nov. 24 (2020 and 2021); mid November 2018",
+  "sources": [
+   "https://www.wcax.com/2021/11/24/notch-road-closed-winter/?outputType=amp",
+   "https://www.wcax.com/2020/11/24/notch-road-closed-for-the-winter/",
+   "https://m.washingtontimes.com/news/2018/nov/14/smugglers-notch-closes-for-season-due-to-winter-we/",
+   "https://www.washingtontimes.com/news/2019/may/15/road-through-vermonts-smugglers-notch-open-for-the/",
+   "https://law.justia.com/codes/vermont/2019/title-23/chapter-13/section-1006b/"
+  ],
+  "seen": "snippet",
+  "note": "No history table found. 2019-20 closure began in early November. Latest opening found: about 05-15 (2019). Shuts again for snow in April. Long trucks barred all year."
+ },
+ {
+  "road": "Bear Notch Road",
+  "name": "Bear Notch Road",
+  "state": "NH",
+  "between": [
+   "NH 112 (Kancamagus)",
+   "US 302 (Bartlett)"
+  ],
+  "kind": "every winter",
+  "usual_close": "November to December",
+  "usual_open": "spring",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "CLOSED for the winter season per the NH Dept. of Transportation",
+  "sources": [
+   "https://www.townofbartlettnh.org/page/2/",
+   "https://www.fs.usda.gov/r09/whitemountain/alerts/forest-roads-status"
+  ],
+  "seen": "snippet",
+  "note": "Not plowed. Exact dates not found. First mile from the Kancamagus reaches a ski trail."
+ },
+ {
+  "road": "Hurricane Mountain Road",
+  "name": "Hurricane Mountain Road",
+  "state": "NH",
+  "between": [
+   "North Conway side",
+   "Chatham side"
+  ],
+  "kind": "every winter",
+  "usual_close": "about November",
+  "usual_open": "spring",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "normal seasonal closure of the road during winter months",
+  "sources": [
+   "https://dot.nh.gov/news-and-media/hurricane-mountain-road-seasonal-closing",
+   "https://www.fs.usda.gov/r09/whitemountain/alerts/forest-roads-status"
+  ],
+  "seen": "snippet",
+  "note": "Exact dates not found; closing month inferred from a status page dated Nov-Dec 2025."
+ },
+ {
+  "road": "Mt. Washington Auto Road",
+  "name": "Mt. Washington Auto Road",
+  "state": "NH",
+  "between": [
+   "NH 16",
+   "summit"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October",
+  "usual_open": "late April to mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "The Mount Washington Auto Road is closed for the Season",
+  "sources": [
+   "https://mt-washington.com/hours-and-dates-of-operation/",
+   "https://mt-washington.com/current-road-status-weather"
+  ],
+  "seen": "snippet",
+  "note": "Private toll road, dead end; not closed by the state or NPS. 2026 weekends from 04-25, daily after 05-22. Closing month from a travel site."
+ },
+ {
+  "road": "NH 112",
+  "name": "Kancamagus Highway",
+  "state": "NH",
+  "between": [
+   "Lincoln",
+   "Conway"
+  ],
+  "kind": "stays open",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "stays open all winter, although it occasionally closes for short periods while crews clear heavy snows",
+  "sources": [
+   "https://en.wikipedia.org/wiki/New_Hampshire_Route_112",
+   "https://newengland.com/travel/new-hampshire/kancamagus-highway-winter/"
+  ],
+  "seen": "snippet",
+  "note": "Not an official source. An article's 'closed and gated' line seems to be about a covered bridge."
+ },
+ {
+  "road": "Park Loop Road",
+  "name": "Acadia Park Loop Road and Cadillac Summit Road",
+  "state": "ME",
+  "between": [
+   "most of the loop",
+   "Cadillac Mountain summit"
+  ],
+  "kind": "every winter",
+  "usual_close": "12-01",
+  "usual_open": "04-15",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed to vehicles from December 1 to April 14, with exceptions",
+  "sources": [
+   "https://www.nps.gov/acad/planyourvisit/winter.htm",
+   "https://www.nps.gov/acad/learn/news/20241011.htm",
+   "https://www.nps.gov/acad/learn/news/20240408.htm",
+   "https://friendsofacadia.org/news/winter-road-closures-in-acadia/"
+  ],
+  "seen": "snippet",
+  "note": "Open all winter: Schooner Head Road to Otter Cliff Road part, and Jordan Pond Road. One year a storm closed it before 12-01; Cadillac opened after 04-15 in 2024."
+ },
+ {
+  "road": "NY 431",
+  "name": "Whiteface Veterans' Memorial Highway",
+  "state": "NY",
+  "between": [
+   "toll house, Wilmington",
+   "summit"
+  ],
+  "kind": "every winter",
+  "usual_close": "mid October",
+  "usual_open": "mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "2025 season ran May 16 through October 13; 2026 closing date October 12",
+  "sources": [
+   "https://whiteface.com/todo/whiteface-veterans-memorial-highway/",
+   "https://orda.org/?p=5101"
+  ],
+  "seen": "snippet",
+  "note": "Toll road, dead end."
+ },
+ {
+  "road": "Mount Greylock roads",
+  "name": "Mount Greylock Auto Road",
+  "state": "MA",
+  "between": [
+   "North Adams side",
+   "Lanesborough side"
+  ],
+  "kind": "every winter",
+  "usual_close": "about 10-30",
+  "usual_open": "mid May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Mt. Greylock Auto Road 10/30/2026",
+  "sources": [
+   "https://appalachiantrail.org/news-stories/closure-dates-for-2025-hikers/",
+   "https://www.iberkshires.com/story/73472/Mount-Greylock-Roads-to-Close-Oct.-30.html",
+   "https://www.iberkshires.com/story/82484/Mount-Greylock-Preparing-to-Open-for-Visitors.html"
+  ],
+  "seen": "snippet",
+  "note": "State park road. Has closed early for snow. End places not confirmed. Opening 05-16, year not seen."
+ },
+ {
+  "road": "Kuwohi Road",
+  "name": "Kuwohi (Clingmans Dome) Road",
+  "state": "NC/TN",
+  "between": [
+   "US 441 near Newfound Gap",
+   "Kuwohi parking area"
+  ],
+  "kind": "every winter",
+  "usual_close": "12-01",
+  "usual_open": "04-01",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Kuwohi Road (formerly Clingmans Dome Road) 4/1-11/29",
+  "sources": [
+   "https://www.nps.gov/grsm/planyourvisit/seasonalroads.htm",
+   "https://www.nps.gov/grsm/learn/news/clingmans-dome-road-season-opening-delayed-until-april-11.htm"
+  ],
+  "seen": "snippet",
+  "note": "Dead end. In 2026 the last open day was 11-29. Opening slipped to 04-08 and 04-11 in some years."
+ },
+ {
+  "road": "US 441",
+  "name": "Newfound Gap Road",
+  "state": "NC/TN",
+  "between": [
+   "Gatlinburg side",
+   "Cherokee side"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed temporarily for snow and ice, often reopened within a day or two",
+  "sources": [
+   "https://www.nps.gov/grsm/learn/news/great-smoky-mountains-national-park-prepares-for-winter-storm.htm",
+   "https://www.wsmv.com/2024/12/21/newfound-gap-road-remains-closed-smokies-ice-snow/"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal. A third-party site's 'April 1 to November 29' looks like a mix-up with Kuwohi Road."
+ },
+ {
+  "road": "Blue Ridge Parkway",
+  "name": "Blue Ridge Parkway",
+  "state": "VA/NC",
+  "between": [
+   "whole route, section by section",
+   "whole route, section by section"
+  ],
+  "kind": "at times",
+  "usual_close": null,
+  "usual_open": null,
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "Sections of the 469-mile parkway are often closed to motor vehicles in winter due to snow and ice",
+  "sources": [
+   "https://www.nps.gov/blri/planyourvisit/roadclosures.htm",
+   "https://www.nps.gov/blri/learn/news/myth-buster-winter-closures.htm",
+   "https://www.nps.gov/blri/planyourvisit/winter-recreation.htm"
+  ],
+  "seen": "snippet",
+  "note": "Not seasonal, no fixed dates, but sections may stay shut long. Safer to avoid in winter. Weekday works closures too."
+ },
+ {
+  "road": "WV 150",
+  "name": "Highland Scenic Highway",
+  "state": "WV",
+  "between": [
+   "WV 39/55 (Cranberry Mountain)",
+   "US 219"
+  ],
+  "kind": "every winter",
+  "usual_close": "November, when snow-covered",
+  "usual_open": "April",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "not maintained in the winter; travel is highly discouraged between November and April",
+  "sources": [
+   "https://www.fs.usda.gov/r09/monongahela/recreation/highland-scenic-highway"
+  ],
+  "seen": "snippet",
+  "note": "Doubtful as a legal closure: Wikipedia says access is not prevented; a Forest Service list says it closes when snow-covered. Treat as closed for routing. End places not confirmed."
+ },
+ {
+  "road": "Brockway Mountain Drive",
+  "name": "Brockway Mountain Drive",
+  "state": "MI",
+  "between": [
+   "Copper Harbor side",
+   "Eagle Harbor side"
+  ],
+  "kind": "every winter",
+  "usual_close": "late October",
+  "usual_open": "mid April to early May",
+  "earliest_close": null,
+  "latest_open": null,
+  "quote": "closed to cars as the Keweenaw County Road Commission does not plow the road",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Brockway_Mountain_Drive",
+   "https://www.mininggazette.com/news/front-page/2026/05/still-closed/"
+  ],
+  "seen": "snippet",
+  "note": "County road; snowmobile trail in winter. Still closed in May 2026 after storm damage."
+ }
+]

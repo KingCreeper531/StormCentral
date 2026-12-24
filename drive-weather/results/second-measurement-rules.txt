@@ -1,0 +1,12 @@
+Written on December 24, 2026, before any of these hours was looked at.
+Hours: 96, seed 41, Nov-Mar of two winters and Nov 1 - Dec 20, 2026, at least 36 h apart and at least 24 h from the 47 used before. Every other one (by time) chooses the rules, the rest reports them.
+Forecasts: 6 and 24 h old (with the hours before and after). Seen: every airport report within 30 min of the hour.
+Bad things: snow (any), snow with 1 mile or less, ice (freezing rain or drizzle, sleet), thick fog (1/2 mile or less, no rain or snow, or 1/4), gusts of 40 mph and more, and any of the last four.
+Single points: an airport, forecast there / in the square 25 km wide / 50 km wide (12.5 or 25 km each way), for the hour / also the hour before and after.
+Stretches: 60 miles of real routes, middles at least 50 km apart, with 3 airports or more within 15 km. Bad = any of those airports saw it. Forecast = any of the points every 10 miles says it.
+Choice, for each bad thing, each age and points and stretches apart: of the rules that are right at least 1 time in 3 (ice: 1 in 4) on the choosing hours, the one that foresees most. If none is, the one with the best hits / (hits + misses + false).
+Then: the chosen rule or an official warning of that kind in effect and issued before the forecast's age.
+Added before any result: the chance of a visibility under a mile (NBM).
+Added after the first report (34 ice stretches are too few), before looking at the new hours: 160 more random hours, December to February, at least 12 h apart and 24 h from all others, for ice only. Fixed rules, from the choosing half:
+ 6 h ahead: likely = chance of freezing rain + sleet 30 % or more, there, that hour; possible = 0.1 mm of ice or more within 25 km each way, that hour.
+ 24 h ahead: likely = 0.25 mm or more, there, that hour; possible = chance 20 % or more, there, the hour before to the hour after.

@@ -1,0 +1,25 @@
+114 new hours, 65 with ice somewhere
+24h point   likely                 foreseen  21% (10%-28%) right  19% (14%-28%) seen 269 said 300
+24h point   likely or warning      foreseen  59% (40%-70%) right   4% (2%-5%) seen 269 said 4148
+24h point   possible               foreseen  60% (43%-71%) right   9% (6%-11%) seen 269 said 1828
+24h point   possible or warning    foreseen  68% (53%-78%) right   4% (2%-5%) seen 269 said 4994
+24h point   simple                 foreseen  39% (21%-52%) right  15% (11%-18%) seen 269 said 704
+24h point   warning                foreseen  54% (37%-66%) right   4% (2%-5%) seen 269 said 4063
+24h stretch likely                 foreseen  30% (13%-44%) right  51% (38%-58%) seen 156 said 93
+24h stretch likely or warning      foreseen  58% (36%-74%) right  10% (6%-14%) seen 156 said 902
+24h stretch possible               foreseen  63% (42%-77%) right  19% (12%-26%) seen 156 said 509
+24h stretch possible or warning    foreseen  67% (47%-79%) right   9% (5%-12%) seen 156 said 1151
+24h stretch simple                 foreseen  46% (22%-63%) right  35% (22%-43%) seen 156 said 207
+24h stretch warning                foreseen  55% (33%-71%) right  10% (5%-14%) seen 156 said 884
+6h point   likely                  foreseen  50% (30%-63%) right  15% (11%-20%) seen 269 said 894
+6h point   likely or warning       foreseen  70% (56%-80%) right   3% (2%-3%) seen 269 said 7182
+6h point   possible                foreseen  58% (41%-69%) right   7% (4%-8%) seen 269 said 2383
+6h point   possible or warning     foreseen  74% (60%-82%) right   2% (2%-3%) seen 269 said 8207
+6h point   simple                  foreseen  39% (24%-51%) right  18% (15%-23%) seen 269 said 602
+6h point   warning                 foreseen  66% (52%-75%) right   3% (2%-3%) seen 269 said 7024
+6h stretch likely                  foreseen  54% (32%-69%) right  34% (22%-42%) seen 156 said 249
+6h stretch likely or warning       foreseen  68% (48%-80%) right   7% (4%-10%) seen 156 said 1468
+6h stretch possible                foreseen  60% (39%-73%) right  19% (11%-26%) seen 156 said 489
+6h stretch possible or warning     foreseen  71% (52%-82%) right   7% (4%-9%) seen 156 said 1632
+6h stretch simple                  foreseen  47% (26%-62%) right  43% (32%-50%) seen 156 said 169
+6h stretch warning                 foreseen  66% (47%-79%) right   7% (4%-10%) seen 156 said 1418

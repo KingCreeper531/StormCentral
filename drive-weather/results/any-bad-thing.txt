@@ -1,0 +1,8 @@
+any bad thing 6 h point                      foreseen  53% (48%-58%) right  40% (37%-44%) seen 4197 said 5509
+any bad thing 6 h stretch                    foreseen  64% (58%-70%) right  42% (36%-48%) seen 1167 said 1771
+any bad thing 6 h point or a warning         foreseen  60% (55%-65%) right  30% (26%-35%) seen 4197 said 8291
+any bad thing 6 h stretch or a warning       foreseen  68% (62%-74%) right  37% (31%-43%) seen 1167 said 2137
+any bad thing 24 h point                     foreseen  29% (21%-38%) right  38% (35%-41%) seen 4197 said 3149
+any bad thing 24 h stretch                   foreseen  45% (38%-54%) right  40% (33%-46%) seen 1167 said 1320
+any bad thing 24 h point or a warning        foreseen  33% (24%-43%) right  29% (25%-33%) seen 4197 said 4760
+any bad thing 24 h stretch or a warning      foreseen  47% (39%-55%) right  36% (30%-41%) seen 1167 said 1530

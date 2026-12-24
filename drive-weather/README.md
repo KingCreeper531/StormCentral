@@ -65,9 +65,39 @@ What to know about these numbers:
 | Gusts of 40 mph or more | 29 % (22 to 36) | 67 % (57 to 74) |
 | Heavy rain, 4 mm an hour | 31 % (23 to 37) | 35 % (30 to 41) |
 
-24 hours ahead they are a little to clearly worse (fog 20 %, heavy rain 22 %). Much of the snow that was missed is light: of the snow that takes away the view, 7 in 10 were foreseen. Airports aren't mountain passes, and there were only 118 reports of ice. Our server's own correction makes gusts better than here ([proof](../forecast-server/proof/README.md)). Looking at the hours and the 25 km around each point would foresee more and be wrong more often; that is the first thing to try next, and not measured.
+24 hours ahead they are a little to clearly worse (fog 20 %, heavy rain 22 %). Much of the snow that was missed is light: of the snow that takes away the view, 7 in 10 were foreseen. Airports aren't mountain passes, and there were only 118 reports of ice. Our server's own correction makes gusts better than here ([proof](../forecast-server/proof/README.md)). What looking around each point and along whole stretches gives is below.
 
 What follows from it: "no snow in the forecast" may be said, "no snow" never.
+
+### Second measurement: hours and places around, and whole stretches
+
+96 more hours that weren't used before, 355 stretches of 60 miles on real routes with 3 airports or more beside them. The rules were chosen on half the hours and are reported on the other half; how was written down first (`results/second-measurement-rules.txt`). New here are NOAA's chances for each kind of precipitation and the HRRR's own freezing rain, visibility and gusts. Forecast 6 hours old; ranges are 90 %.
+
+| Is it anywhere along these 60 miles while you pass? | simple forecast: foreseen, right | best rule: foreseen, right | best rule or an official warning: foreseen, right |
+|---|---|---|---|
+| Snow with a mile of visibility or less | 67 %, 43 % | 79 % (69 to 86), 31 % | 80 %, 24 % |
+| Thick fog | 37 %, 59 % | 56 % (47 to 63), 43 % | 57 %, 43 % |
+| Gusts of 40 mph or more | 16 %, 65 % | 58 % (43 to 67), 44 % | 74 %, 33 % |
+| Any of these or ice | | 64 % (58 to 70), 42 % | 68 %, 37 % |
+
+"Foreseen" is of what was seen, "right" is how often it was seen when it was said. What is right is more than it looks: only some three airports see 60 miles of road.
+
+**Ice** had only 34 cases there, so two rules were fixed and tested on 114 further hours, with 156 cases (`results/ice.txt`):
+
+| Ice along 60 miles | foreseen | right |
+|---|---|---|
+| "likely", 6 hours ahead | 54 % (32 to 69) | 34 % |
+| "possible", 6 hours ahead | 60 % (39 to 73) | 19 % |
+| "possible" or an official winter warning, 6 hours ahead | 71 % (52 to 82) | 7 % |
+| "possible", 24 hours ahead | 63 % (42 to 77) | 19 % |
+| "possible" or an official winter warning, 24 hours ahead | 67 % (47 to 79) | 9 % |
+
+- Asking about a stretch does better than asking about a point, for everything measured.
+- The hour before and after helps for snow and for gusts at a point. The 25 km around hardly do: they foresee more, but are wrong so often that no rule but the one for any snow at all chose them.
+- A day ahead, fog is mostly missed: 29 % of the stretches.
+- Between a quarter and half of the ice that falls isn't foreseen. And this is ice that *falls*: a road that freezes without any rain, or drifting snow, is in no number here.
+
+**Where the second measurement ends.** Winter hours only; airports, not passes; the HRRR's fields are not in our own forecast yet, nor are the chances.
 
 ## 3. The screen
 
@@ -110,7 +140,7 @@ Drawn, not built. The numbers are real: the forecast of 10 UTC and the warnings 
 2. The roads' file, made by a job and not kept in git, and the route in the forecast's service.
 3. The list of winter closures.
 4. The warnings along a line, tested as strictly as those of a place.
-5. Neighbouring hours and points, measured with `scripts/skill.ts.txt`.
+5. The chances for each kind of precipitation (NBM) and the HRRR's visibility in our own forecast.
 6. The page, in English and Spanish.
 
 **Not done here:** nothing was run on the server, with several people at once, or on a phone. No summer days were measured, nor thunderstorms.
