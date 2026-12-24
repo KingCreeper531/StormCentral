@@ -14,7 +14,7 @@ import { BROWSER_FEED } from "./api/http";
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
 /** Runs the script as the page's head would, and lets the page load; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; /** The window, in px. */ width?: number; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
   const saved: Record<string, string> = {};
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -26,13 +26,14 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const asked: { url: string; init?: RequestInit }[] = [];
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "addEventListener", openingBootScript({ ask: o.ask ?? true }))(
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", openingBootScript({ ask: o.ask ?? true }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
     { pathname: o.path ?? "/", search: o.search ?? "" },
     { deviceMemory: o.deviceMemory },
     fetch,
+    (q: string) => ({ matches: (o.width ?? 390) >= Number(/^\(min-width: (\d+)px\)$/.exec(q)![1]) }),
     (type: string, f: () => void) => type === "load" && loaded.push(f),
   );
   const first = asked.map((a) => a.url);
@@ -108,6 +109,20 @@ describe("the head's opening script", () => {
     const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
     expect(quicker.asked).not.toContain("/api/hazards?sources=nws");
     expect(quicker.asked).toContain(STORM_CELLS_PATH);
+  });
+
+  it("asks right away for what decides the panel's first tab, where that's open from the start", () => {
+    const search = "?mode=severe";
+    const tab = [stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
+    const [phone, pc] = [boot({ search }), boot({ search, width: 768 })];
+    for (const url of tab) {
+      expect(phone.first).not.toContain(url);
+      expect(pc.first).toContain(url);
+      expect(pc.init(url)?.priority).toBe("low");
+      expect(pc.asked.filter((u) => u === url)).toHaveLength(1);
+    }
+    expect(pc.first).not.toContain("/api/hazards?sources=nws");
+    expect(boot({ search, width: 1440, state: { radar: { showCells: false, showTvs: false } } }).asked).not.toContain(STORM_CELLS_PATH);
   });
 
   it("goes by the settings: the loop's length, the basemap, what's switched off", () => {

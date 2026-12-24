@@ -616,12 +616,19 @@ export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
 }
 
 /**
- * Reads the reports and storms the page asked for with itself (lib/opening-boot) while the radar's code is still on its
- * way. They decide which tab its panel opens on: there when it's drawn first, it doesn't change tabs a moment later.
+ * Reads the reports and storms the page asks for itself (lib/opening-boot: at once on a wide screen, else when it has
+ * loaded) while the radar's code is still on its way. They decide which tab its panel opens on: there when it's drawn
+ * first, it doesn't change tabs a moment later.
  */
-export function readEarlyStorms(qc: QueryClient) {
-  if (askedEarly(stormReportsPath(LSR_HOURS))) void qc.prefetchQuery(stormReportsQuery(LSR_HOURS, null));
-  if (askedEarly(STORM_CELLS_PATH)) void qc.prefetchQuery(stormCellsQuery);
+export function readEarlyStorms(qc: QueryClient): () => void {
+  const read = () => {
+    if (askedEarly(stormReportsPath(LSR_HOURS))) void qc.prefetchQuery(stormReportsQuery(LSR_HOURS, null));
+    if (askedEarly(STORM_CELLS_PATH)) void qc.prefetchQuery(stormCellsQuery);
+  };
+  read();
+  if (document.readyState === "complete") return () => {};
+  window.addEventListener("load", read, { once: true });
+  return () => window.removeEventListener("load", read);
 }
 
 /** Strong radar storms heading for the selected location within the hour (every 2 minutes while the page shows). */

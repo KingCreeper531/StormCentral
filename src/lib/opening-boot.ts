@@ -17,7 +17,8 @@ import { MODE_IDS } from "@/modes/registry";
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
  *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
- *   code with it: on a slow line it held that code up, and with it the place's own warnings.
+ *   code with it: on a slow line it held that code up, and with it the place's own warnings. The small lists of
+ *   reports and storms wait too, except where the panel they pick the first tab of is open right away.
  *
  * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
  */
@@ -34,7 +35,8 @@ p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new
 a(U[b]);
 if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
-l(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)l(${JSON.stringify(STORM_CELLS_PATH)}); // which tab the page opens on
+var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
+o(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});
 addEventListener("load",function(){
 fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
 L.forEach(function(u){if(u in E)a(u)}); // not what the app has asked for by now
