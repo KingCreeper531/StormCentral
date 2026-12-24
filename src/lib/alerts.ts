@@ -267,6 +267,9 @@ interface RawAlertFeature {
     description?: string | null;
     instruction?: string | null;
     messageType?: string;
+    /** Only when asked for by id: the message that updated or cancelled this one, and when. */
+    replacedBy?: string;
+    replacedAt?: string;
     references?: { identifier?: string; sent?: string }[] | null;
     parameters?: Record<string, string[] | undefined>;
   };

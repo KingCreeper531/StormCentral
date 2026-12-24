@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { inEffect } from "../alerts";
 import { HttpError } from "../api/http";
 import { localApi } from "../native/local-api";
@@ -47,6 +47,24 @@ describe("localApi (Android bundle)", () => {
     const ctl = new AbortController();
     ctl.abort();
     await expect(localApi("/api/space-weather", ctl.signal)).rejects.toBeDefined();
+  });
+});
+
+describe("one message by its id", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** NWS Tallahassee's Tornado Warning of 23 December 2026 as api.weather.gov went on giving it, and the message that cancelled it. */
+  const id = (n: string) => `urn:oid:2.49.0.1.840.0.${n}.001.1`;
+  const WARNING = { id: id("160b1f53c39b743a082d59d380fb95a883616256"), event: "Tornado Warning", messageType: "Update", sent: "2026-12-23T17:37:00-05:00", effective: "2026-12-23T17:37:00-05:00", expires: "2026-12-23T18:00:00-05:00", ends: "2026-12-23T18:00:00-05:00" };
+  const REPLACED = { replacedBy: `https://api.weather.gov/alerts/${id("e2265c550a16cea861fc7330035f39ca048c6713")}`, replacedAt: "2026-12-23T17:45:00-05:00" };
+  const load = (properties: { id: string }) => {
+    vi.stubGlobal("fetch", async () => Response.json({ geometry: null, properties }));
+    return alertsFeed.load(new URLSearchParams({ id: properties.id }));
+  };
+
+  it("says when the NWS has replaced or cancelled it: until its end it reads as in effect", async () => {
+    expect(await load({ ...WARNING, ...REPLACED })).toMatchObject({ alert: { event: "Tornado Warning", ends: WARNING.ends }, replaced: true });
+    expect(await load({ ...WARNING, id: id("e2265c550a16cea861fc7330035f39ca048c6713"), messageType: "Cancel" } as typeof WARNING)).toMatchObject({ replaced: true });
+    expect(await load({ ...WARNING, id: id("0") })).toMatchObject({ replaced: false });
   });
 });
 

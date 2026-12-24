@@ -75,14 +75,14 @@ export function AlertDetail({
   const t = useT();
   const loc = useAppStore((s) => s.location);
   // Hazard-map alerts arrive without their text: fetch it now.
-  const { alert: a, loading, failed } = useFullAlert(given);
+  const { alert: a, loading, failed, replaced } = useFullAlert(given);
   const link = productLink(a);
   const fmt = useFormat();
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
-  const reach = a.motion && !tracked && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
+  const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
@@ -119,6 +119,8 @@ export function AlertDetail({
           )}
         </div>
       )}
+
+      {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">

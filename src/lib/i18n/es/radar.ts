@@ -330,6 +330,7 @@ export const RADAR: Record<string, string> = {
     "Compuestos de los servicios meteorológicos nacionales (Canadá, Alemania, Finlandia, Países Bajos, Japón), sincronizados con las horas del bucle.",
   "Loading the full text…": "Cargando el texto completo…",
   "Couldn't load the full text right now.": "No se pudo cargar el texto completo ahora.",
+  "The National Weather Service has since updated or ended this one.": "El Servicio Nacional de Meteorología ya lo actualizó o lo dio por terminado.",
   "Open the product on {site}": "Abrir el producto en {site}",
   "Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.":
     "Aviso no oficial de la red de observadores. No es del Servicio Nacional de Meteorología: sigue siempre los avisos oficiales.",

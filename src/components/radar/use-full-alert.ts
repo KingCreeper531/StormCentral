@@ -7,9 +7,10 @@ import type { WeatherAlert } from "@/lib/api/types";
 /**
  * A hazard-map alert with its full text filled in once fetched (the map feed
  * sends watches, advisories and discussions without it). Alerts that already
- * carry their text come back unchanged.
+ * carry their text come back unchanged. `replaced`: the NWS has updated or
+ * cancelled it since, and the map's list, a few minutes behind, still has it.
  */
-export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loading: boolean; failed: boolean } {
+export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loading: boolean; failed: boolean; replaced: boolean } {
   const q = useAlertText(given);
   const alert = useMemo<WeatherAlert>(() => {
     if (!given.lean || !q.data) return given;
@@ -33,7 +34,7 @@ export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loadin
     if (q.data.text) return { ...given, description: q.data.text, lean: false };
     return given;
   }, [given, q.data]);
-  return { alert, loading: !!given.lean && q.isFetching && !q.data, failed: !!given.lean && q.isError };
+  return { alert, loading: !!given.lean && q.isFetching && !q.data, failed: !!given.lean && q.isError, replaced: !!given.lean && !!q.data?.replaced };
 }
 
 /** A human-readable page for the product, where one exists. */

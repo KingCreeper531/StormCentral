@@ -192,7 +192,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     for (const a of localAlerts) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
     return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
   }, [warnings, localAlerts, loc, radiusKm]);
-  const allAlerts = useMemo(() => [...(national.data?.alerts ?? []), ...localAlerts, ...hazards, ...spotter], [national.data, localAlerts, hazards, spotter]);
+  const allAlerts = useMemo(() => [...warnings, ...localAlerts, ...hazards, ...spotter], [warnings, localAlerts, hazards, spotter]);
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);

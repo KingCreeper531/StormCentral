@@ -42,7 +42,8 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       if (!/^urn:oid:[0-9a-f.]+$/i.test(id) || id.length > 120) throw badParams("invalid alert id");
       return cached(`alert:${id}`, 120_000, async () => {
         const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS });
-        return { alert: normalizeAlert(raw), text: null };
+        const { messageType, replacedBy, replacedAt } = raw.properties;
+        return { alert: normalizeAlert(raw), text: null, replaced: messageType === "Cancel" || !!(replacedBy || replacedAt) };
       });
     }
     const product = sp.get("product");
@@ -73,6 +74,8 @@ export interface AlertTextResponse {
   alert: WeatherAlert | null;
   /** Raw product text (SPC/WPC discussions). */
   text: string | null;
+  /** The NWS has updated or cancelled the alert since: its own end no longer says whether it's in effect. */
+  replaced?: boolean;
 }
 
 export interface IemSbwFeature {

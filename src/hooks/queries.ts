@@ -280,7 +280,8 @@ export function useAlertText(alert: WeatherAlert | null | undefined) {
     queryKey: ["alertText", id ?? product ?? "-"] as const,
     queryFn: ({ signal }) => getJson<AlertTextResponse>(id ? `/api/alerts?id=${encodeURIComponent(id)}` : `/api/alerts?product=${encodeURIComponent(product!)}`, { signal }),
     enabled: !!(id || product),
-    staleTime: 10 * 60_000,
+    // An alert can be updated or cancelled any minute, and its answer says so.
+    staleTime: id ? 60_000 : 10 * 60_000,
     retry: 1,
   });
 }
