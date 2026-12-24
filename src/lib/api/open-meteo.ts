@@ -114,7 +114,7 @@ export interface Forecast {
   hourly: Record<HourlyKey, Series> & { time: number[] };
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources); absent means Open-Meteo's best match. */
+  /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;

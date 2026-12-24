@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { keyTag, loadForecast } from "./forecast-load";
+import { HEDGE_MS, keyTag, loadForecast } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
 function body(withTemps: boolean) {
@@ -28,6 +28,68 @@ function mockFetch(handler: (url: string) => { status?: number; json: unknown })
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** The two answers of api.weather.gov for a place: its grid square, then a day and a half of temperatures. */
+function nws(url: string) {
+  const from = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000).toISOString().slice(0, 19);
+  return url.includes("/points/")
+    ? { json: { properties: { forecastGridData: "https://api.weather.gov/gridpoints/OUN/1,2", timeZone: "America/Chicago" } } }
+    : { json: { properties: { temperature: { values: [{ validTime: `${from}+00:00/PT36H`, value: 11 }] } } } };
+}
+
+describe("when Open-Meteo doesn't answer", () => {
+  const stands = "Open-Meteo isn't answering right now, so this is the National Weather Service's forecast.";
+
+  it("the National Weather Service stands in, and says so", async () => {
+    mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 429, json: { reason: "Hourly API request limit exceeded." } }));
+    const f = await loadForecast(35.2, -97.4, "auto", "");
+    expect(f).toMatchObject({ source: "nws", notice: stands, timezone: "America/Chicago" });
+    expect(f.current.temp).toBe(11);
+  });
+
+  it("also with another model chosen", async () => {
+    mockFetch((url) => (url.includes("weather.gov") ? nws(url) : { status: 503, json: {} }));
+    expect(await loadForecast(35.2, -97.4, "ecmwf", "")).toMatchObject({ source: "nws", notice: stands });
+  });
+
+  it("and when it only hangs", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.includes("weather.gov")
+          ? Promise.resolve(new Response(JSON.stringify(nws(url).json)))
+          : new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError")))),
+      ),
+    );
+    const f = loadForecast(35.2, -97.4, "auto", "");
+    await vi.advanceTimersByTimeAsync(HEDGE_MS + 10);
+    expect((await f).source).toBe("nws");
+    vi.useRealTimers();
+  });
+
+  it("isn't asked while Open-Meteo answers", async () => {
+    const urls: string[] = [];
+    mockFetch((url) => (urls.push(url), { json: body(true) }));
+    expect((await loadForecast(35.2, -97.4, "auto", "")).source).toBeUndefined();
+    expect(urls.some((u) => u.includes("weather.gov"))).toBe(false);
+  });
+
+  it("with neither, the error is Open-Meteo's", async () => {
+    mockFetch((url) => (url.includes("weather.gov") ? { status: 404, json: {} } : { status: 429, json: { reason: "Hourly API request limit exceeded." } }));
+    await expect(loadForecast(48.86, 2.35, "auto", "")).rejects.toThrow(/Hourly API request limit/);
+  });
+
+  it("a cancelled load asks nobody else", async () => {
+    const urls: string[] = [];
+    const stop = new AbortController();
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (urls.push(url), new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError")))))));
+    const f = loadForecast(35.2, -97.4, "auto", "", stop.signal);
+    stop.abort();
+    await expect(f).rejects.toThrow();
+    expect(urls.some((u) => u.includes("weather.gov"))).toBe(false);
+  });
+});
 
 describe("loadForecast", () => {
   it("asks Open-Meteo for the chosen model", async () => {

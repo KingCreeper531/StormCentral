@@ -60,9 +60,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const d = todayIndex(f, now);
   const c = f.current;
   const tendency = tendencyAt(f.hourly.pressureMsl, i);
-  const uv = f.hourly.uv[i] ?? 0;
+  const uv = f.hourly.uv[i] ?? null;
   const uvMax = f.daily.uvMax[d];
-  const uvCat = uvCategory(uv);
   const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
   const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
   const cat = usAqiCategory(aqi);
@@ -109,13 +108,15 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           <Fact
             className={cell}
             label={t("UV index")}
-            value={`${Math.round(uv)} ${uvLabel(uvCat.label, t)}`}
+            value={uv != null ? `${Math.round(uv)} ${uvLabel(uvCategory(uv).label, t)}` : "—"}
             sub={
               uvMax != null ? (
                 <>
                   <Swatch color={uvCategory(uvMax).color} />
                   {t("Max {n} today", { n: Math.round(uvMax) })}
                 </>
+              ) : uv == null ? (
+                t("No data")
               ) : undefined
             }
           />

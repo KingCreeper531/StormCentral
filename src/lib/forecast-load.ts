@@ -3,6 +3,46 @@ import { fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
+import { fetchNwsForecast } from "./nws-forecast";
+
+/** How long Open-Meteo may take before the National Weather Service is asked as well. */
+export const HEDGE_MS = 6_000;
+
+/**
+ * Open-Meteo's best match, or, where that refuses, fails or takes too long, the National Weather Service's own
+ * forecast with a notice, so a US place always has one. Whichever answers first is shown. When neither can, the
+ * error is Open-Meteo's: it says why (used up, no connection), and outside the US it's the only source.
+ */
+export async function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
+  const stop = new AbortController();
+  const cancel = () => stop.abort(signal?.reason);
+  if (signal?.aborted) cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
+  let hedge: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const main = fetchForecast(lat, lon, stop.signal);
+    // Settles once it's time for the other source: Open-Meteo failed, or it's late.
+    const late = new Promise<void>((resolve) => {
+      hedge = setTimeout(resolve, HEDGE_MS);
+      main.catch(() => resolve());
+    });
+    const other = late.then(async () => {
+      if (stop.signal.aborted) throw stop.signal.reason;
+      const f = await fetchNwsForecast(lat, lon, stop.signal);
+      return { ...f, notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast.") };
+    });
+    other.catch(() => {}); // reported by `main` below
+    try {
+      return await Promise.any([main, other]);
+    } catch {
+      return await main;
+    }
+  } finally {
+    clearTimeout(hedge);
+    signal?.removeEventListener("abort", cancel);
+    stop.abort();
+  }
+}
 
 /**
  * The forecast from the chosen source. When that source can't serve this
@@ -20,7 +60,12 @@ export async function loadForecast(
 ): Promise<Forecast> {
   const src = forecastSource(id);
   const nothingHere = () => fallback(t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }));
-  const fallback = async (notice: string) => ({ ...(await fetchForecast(lat, lon, signal)), notice });
+  const steady = () => fetchSteady(lat, lon, signal, t);
+  // The NWS standing in for Open-Meteo says so itself; that matters more than why the chosen source isn't here.
+  const fallback = async (notice: string) => {
+    const f = await steady();
+    return f.source === "nws" ? f : { ...f, notice };
+  };
 
   if (src.model) {
     try {
@@ -35,7 +80,7 @@ export async function loadForecast(
     }
   }
 
-  const base = await fetchForecast(lat, lon, signal);
+  const base = await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   try {
