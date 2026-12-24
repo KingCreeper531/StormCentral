@@ -572,7 +572,7 @@ function HailTimeline({ h, time, hailText }: { h: StormHistory; time: (iso: stri
       <div className="relative flex h-32 items-end gap-px border-b border-line-strong" role="img" aria-label={t("Radar hail estimates over the day")}>
         {severe != null && (
           <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${severe}%` }}>
-            <span className="absolute -top-4 right-0 text-[10px] text-ink-2">{t("severe (1 in)")}</span>
+            <span className="absolute -top-4 right-0 text-[0.625rem] text-ink-2">{t("severe (1 in)")}</span>
           </div>
         )}
         {slots.map((b) => (

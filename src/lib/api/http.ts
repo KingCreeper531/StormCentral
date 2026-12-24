@@ -36,6 +36,20 @@ function usedUp(err: HttpError): boolean {
 export const isTimeout = (err: unknown) => err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
 
 /**
+ * Why something couldn't be loaded, in words for the person reading it (English; the caller translates). What browsers and
+ * other services say ("Failed to fetch", "Upstream 503 for services.swpc.noaa.gov") helps nobody; a sentence of our own stays.
+ */
+export function whyFailed(err: unknown): string {
+  if (isTimeout(err)) return "It took too long to answer. Try again in a moment.";
+  if (err instanceof TypeError) return "Check your connection and try again."; // what fetch() throws without one
+  if (err instanceof HttpError) {
+    if (usedUp(err)) return "Too many requests from this connection for now. Try again later.";
+    if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
+  }
+  return "The service isn't answering right now. Try again in a few minutes.";
+}
+
+/**
  * Runs `run`, and once more after `delayMs` if it failed fast for a reason
  * that may pass (a dropped connection, a 5xx or 429; `mayPass` can be
  * stricter). A timeout isn't tried again: the caller already waited its whole

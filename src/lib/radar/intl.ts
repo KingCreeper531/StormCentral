@@ -192,36 +192,40 @@ export function intlFrame(r: IntlRadar, iso: string): RadarFrame {
 }
 
 /**
- * Frames of a source matched to a loop's times (AWIPS-style time matching):
+ * Another source's frames matched to a loop's times (AWIPS-style time matching):
  * each loop time gets the source's latest time at or before it, within
- * `toleranceMin`, else nothing. `frames` holds each matched time once and
- * `index[i]` points loop frame i at one of them (or -1).
+ * `toleranceMin`, else nothing. `frames` holds each matched time once (made by
+ * `frame`) and `index[i]` points loop frame i at one of them (or -1).
  */
-export function matchFrames(r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12): { frames: RadarFrame[]; index: number[] } {
-  const ms = times.map((t) => Date.parse(t)).filter(Number.isFinite).sort((a, b) => a - b);
+export function matchTimes(times: readonly string[], loop: readonly number[], toleranceMin: number, frame: (iso: string) => RadarFrame): { frames: RadarFrame[]; index: number[] } {
+  const all = times.map((iso) => ({ iso, ms: Date.parse(iso) })).filter((t) => Number.isFinite(t.ms)).sort((a, b) => a.ms - b.ms);
   const frames: RadarFrame[] = [];
   const at = new Map<number, number>();
   const index = loop.map((t) => {
     // Latest source time not after the loop time (plus a minute of slack for clock skew).
     let lo = 0;
-    let hi = ms.length - 1;
+    let hi = all.length - 1;
     let best = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (ms[mid]! <= t + 60_000) {
+      if (all[mid]!.ms <= t + 60_000) {
         best = mid;
         lo = mid + 1;
       } else hi = mid - 1;
     }
-    if (best < 0 || t - ms[best]! > toleranceMin * 60_000) return -1;
-    const s = ms[best]!;
+    if (best < 0 || !(t - all[best]!.ms <= toleranceMin * 60_000)) return -1;
+    const { iso, ms: s } = all[best]!;
     let i = at.get(s);
     if (i == null) {
       i = frames.length;
       at.set(s, i);
-      frames.push(intlFrame(r, new Date(s).toISOString().replace(".000Z", "Z")));
+      frames.push(frame(iso));
     }
     return i;
   });
   return { frames, index };
 }
+
+/** Frames of another country's radar matched to a loop's times. */
+export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
+  matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, new Date(iso).toISOString().replace(".000Z", "Z")));

@@ -28,6 +28,8 @@ export function useReady(): ReadyItem[] {
       ? { id: "radar", state: "ok", label: t("Radar is in the panels"), value: t("Pro panels") }
       : newest != null
         ? { id: "radar", state: "ok", label: t("Radar is in"), value: airTime(newest, timeZone, t) }
+        : loop.unavailable === "nowhere"
+          ? { id: "radar", state: "bad", label: t("No radar here"), value: "" }
         : loop.unavailable
           ? { id: "radar", state: "bad", label: t("No radar right now"), value: t("Trying again") }
           : { id: "radar", state: "wait", label: t("The radar is loading"), value: "" },

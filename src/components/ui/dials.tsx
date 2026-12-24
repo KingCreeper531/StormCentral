@@ -38,7 +38,7 @@ export function WindCompass({ dirDeg, size = 108, label, plain = false }: { dirD
       {(["N", "E", "S", "W"] as const).map((c, i) => {
         const a = (i * 90 * Math.PI) / 180;
         return (
-          <text key={c} x={r + (r - 19) * Math.sin(a)} y={r - (r - 19) * Math.cos(a)} dy="0.35em" textAnchor="middle" className="fill-ink-3 text-[9px] font-semibold">
+          <text key={c} x={r + (r - 19) * Math.sin(a)} y={r - (r - 19) * Math.cos(a)} dy="0.35em" textAnchor="middle" className="fill-ink-3 text-[0.5625rem] font-semibold">
             {t(c)}
           </text>
         );

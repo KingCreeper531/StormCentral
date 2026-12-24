@@ -6,7 +6,8 @@ vi.stubGlobal("localStorage", {
   setItem: (k: string, v: string) => void saved.set(k, v),
   removeItem: (k: string) => void saved.delete(k),
 });
-const { DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
+const { UNIT_PRESETS } = await import("@/lib/weather/units");
+const { DEFAULT_LOCATION, DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
 const radar = () => useAppStore.getState().radar;
 const set = (r: Parameters<ReturnType<typeof useAppStore.getState>["setRadar"]>[0]) => useAppStore.getState().setRadar(r);
 
@@ -63,6 +64,40 @@ describe("the switch for radar-detected rotation", () => {
   it("stays off once someone switches it off, apart from the storm dots", () => {
     set({ showTvs: false });
     expect(normalizeRadar(radar())).toMatchObject({ showTvs: false, showCells: DEFAULT_RADAR.showCells });
+  });
+});
+
+describe("saved settings this version can't read", () => {
+  const load = async (state: object) => {
+    saved.set("stormcentral:v1", JSON.stringify({ version: 1, state }));
+    await useAppStore.persist.rehydrate();
+    return useAppStore.getState();
+  };
+
+  it("opens on the last good place when the saved one isn't a place", async () => {
+    useAppStore.setState({ location: DEFAULT_LOCATION });
+    for (const location of [null, "Tulsa", { lat: null, lon: "x", name: 5 }, { lat: 36.1, lon: -95.9 }, { lat: 999, lon: 0, name: "Nowhere" }]) {
+      expect((await load({ location })).location).toEqual(DEFAULT_LOCATION);
+    }
+    const tulsa = { lat: 36.15, lon: -95.99, name: "Tulsa, OK", source: "search" };
+    expect((await load({ location: tulsa })).location).toEqual(tulsa);
+  });
+
+  it("keeps the units it knows and replaces the ones it doesn't", async () => {
+    useAppStore.setState({ units: { ...UNIT_PRESETS.imperial } });
+    expect((await load({ units: { temp: "K", wind: 7, pressure: "hPa" } })).units).toEqual({ ...UNIT_PRESETS.imperial, pressure: "hPa" });
+  });
+
+  it("falls back for a radar, drone or air choice that doesn't exist", async () => {
+    useAppStore.setState({ radar: DEFAULT_RADAR });
+    const s = await load({
+      airLayer: "o3",
+      drone: { profileId: 3, altitudeM: "high" },
+      radar: { family: "nope", tilt: 9, frames: "x", speed: 99, opacity: null, history: "9h", satellite: "none", warningsView: "grid", showCells: false },
+    });
+    expect(s.airLayer).toBe("us_aqi");
+    expect(s.drone).toEqual({ profileId: "sub250", altitudeM: 120 });
+    expect(s.radar).toEqual({ ...DEFAULT_RADAR, showCells: false });
   });
 });
 

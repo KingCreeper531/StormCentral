@@ -28,6 +28,7 @@ import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
+import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
@@ -73,6 +74,7 @@ function LoopRadar({ data }: { data: RadarData }) {
   return (
     <>
       {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      <BesideRadarLayers loop={loop} opacity={radar.opacity} />
       <RadarLayer
         frames={frames}
         index={index}
