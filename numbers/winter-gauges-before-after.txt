@@ -1,0 +1,22 @@
+94 moments 4085 gauges
+
+gauges chosen where the unrepaired map has 30+ 242 gauges in 64 moments: measured 3.40
+  without repair  6.02   off by +2.62 (+1.70 to +3.59)
+  tested repair   3.75   off by +0.35 (-0.35 to +0.89)
+  newest repair   3.71   off by +0.31 (-0.39 to +0.85)
+  base            2.44   off by -0.96 (-1.64 to -0.44)
+  lowest          3.77   off by +0.37 (-0.40 to +1.05)
+
+chosen where the tested map has 30+ 145 gauges in 54 moments: measured 4.51
+  without repair  7.83   off by +3.31 (+1.85 to +4.95)
+  tested repair   4.74   off by +0.23 (-0.84 to +1.17)
+  newest repair   4.67   off by +0.15 (-0.94 to +1.09)
+  base            3.12   off by -1.39 (-2.38 to -0.52)
+  lowest          4.83   off by +0.32 (-0.86 to +1.47)
+
+chosen where NOAA's lowest has 30+ 169 gauges in 64 moments: measured 3.86
+  without repair  5.87   off by +2.02 (+0.86 to +3.30)
+  tested repair   3.72   off by -0.14 (-0.93 to +0.61)
+  newest repair   3.66   off by -0.20 (-0.99 to +0.55)
+  base            2.78   off by -1.08 (-1.86 to -0.32)
+  lowest          5.26   off by +1.40 (+0.33 to +2.48)
