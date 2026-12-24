@@ -16,13 +16,14 @@ def load(files, rng, group=24):
             yield x, f, m, rng.permutation(len(x))
 
 def batch(x, f, m):
-    """Tensors, half of them mirrored west to east would teach wrong things about weather, so nothing is."""
+    """Pieces as tensors. Nothing is mirrored: weather isn't the same the other way round."""
     x = torch.from_numpy(x); seen = x != 255
     q = x.float() / 2 * seen
     lat, lon = 55 - (torch.tensor(m[:, 1]) + 160) * 0.02, -130 + (torch.tensor(m[:, 2]) + 160) * 0.02
     return q[:, :4], torch.from_numpy(f), N.facts(torch.tensor(m[:, 3]), torch.tensor(m[:, 4]), lat, lon), q[:, 4:], seen[:, 4:] & seen[:, 3:4], torch.tensor(m[:, 0]).float()
 
-def loss_of(net, b, bf16=True):
+def loss_of(net, b, bf16=True, learn=False, measure=True):
+    """The error (log loss, per lead and level). With `learn` the gradients too: chance minus truth, far quicker by hand than by autograd."""
     past, flow, facts, truth, seen, w = b
     with torch.no_grad():
         scans = N.align(past, flow); half = F.interpolate(flow, scale_factor=4, mode="bilinear")
@@ -30,14 +31,16 @@ def loss_of(net, b, bf16=True):
         truth, ok = N.fetch_back(truth, seen, flow)
         truth, ok = truth[..., EDGE:-EDGE, EDGE:-EDGE], ok[..., EDGE:-EDGE, EDGE:-EDGE]
     with torch.autocast("cpu", torch.bfloat16, enabled=bf16): raw = net(scans.to(memory_format=torch.channels_last), half, facts)
-    raw = raw[..., EDGE:-EDGE, EDGE:-EDGE].float().unflatten(1, (len(N.LEADS), len(N.LEVELS)))
-    per = []
-    for k, level in enumerate(N.LEVELS):
-        p = raw[:, :, k]
-        l = F.softplus(p) - p * (truth >= level)
-        per.append((l * ok).mean((2, 3)) * w[:, None])
-    per = torch.stack(per, 2)
-    return (per * WEIGHT).sum(2).mean(), per.detach().mean(0)
+    p = raw[..., EDGE:-EDGE, EDGE:-EDGE].detach().float().unflatten(1, (len(N.LEADS), len(N.LEVELS)))
+    per, share = None, ok.float() * w[:, None, None, None]
+    if measure:
+        per = torch.stack([((F.softplus(p[:, :, k]) - p[:, :, k] * (truth >= level)) * share).mean((0, 2, 3)) for k, level in enumerate(N.LEVELS)], 1)
+    if learn:
+        g = torch.zeros(raw.shape); inner = g[..., EDGE:-EDGE, EDGE:-EDGE].unflatten(1, (len(N.LEADS), len(N.LEVELS)))
+        share *= 1 / share[:, 0].numel() / len(N.LEADS)
+        for k, level in enumerate(N.LEVELS): inner[:, :, k] = (torch.sigmoid(p[:, :, k]) - (truth >= level).float()) * share * WEIGHT[k]
+        raw.backward(g.to(raw.dtype))
+    return ((per * WEIGHT).sum(1).mean() if measure else None), per
 
 if __name__ == "__main__":
     folder, out, minutes = sys.argv[1], sys.argv[2], float(sys.argv[3])
@@ -60,10 +63,11 @@ if __name__ == "__main__":
                 lr = float(opt["lr"]) * min(1, (step + 1) / 200) * (0.5 + 0.5 * np.cos(np.pi * part) + 0.01)
                 for g in adam.param_groups: g["lr"] = lr
                 j = np.sort(order[i:i + size])
-                net.train(); l, per = loss_of(net, batch(x[j], f[j], m[j]))
-                adam.zero_grad(); l.backward(); torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); adam.step(); slow.update_parameters(net)
-                step += 1; seen.append(l.item())
-                if step % 50 == 0: print(step, round((time.time() - t0) / 60, 1), "min, loss", round(np.mean(seen[-200:]), 4), "lr", round(lr, 5), flush=True)
+                net.train(); adam.zero_grad(); l, per = loss_of(net, batch(x[j], f[j], m[j]), learn=True, measure=step % 5 == 0)
+                torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); adam.step(); slow.update_parameters(net)
+                step += 1
+                if l is not None: seen.append(l.item())
+                if step % 200 == 0: print(step, round((time.time() - t0) / 60, 1), "min, loss", round(np.mean(seen[-60:]), 4), "lr", round(lr, 5), flush=True)
             if done or time.time() - saved > 600:
                 torch.save({"net": slow.module.state_dict(), "dims": dims, "step": step}, out + ".part"); os.replace(out + ".part", out); saved = time.time()
             if done: break
