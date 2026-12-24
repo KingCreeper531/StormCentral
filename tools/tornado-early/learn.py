@@ -139,6 +139,8 @@ UP = {**{c: 1 for c in FEW}, "e_lcl": -1, **{c: 1 for c in ("ll_top", "ll_n4", "
 NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
 # "&near": ProbSevere's numbers for the nearest storm as well; "&ptor": only its chance of a tornado and how near it is.
 NEARS = {"near": lambda c: True, "ptor": lambda c: c.startswith("p_ptor") or c in ("p_km", "p_mid")}
+# "/small", "/short": simpler trees, which can learn less of a single day by heart.
+TREES = {"small": {"num_leaves": 7, "min_child_samples": 2000}, "short": {"rounds": 120}}
 IDEAS = {
     "none": lambda n: [],
     "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
@@ -164,7 +166,8 @@ if __name__ == "__main__":
     if idea in RULES:
         rule(folder, out, work, RULES[idea])
     else:
+        idea, _, trees = idea.partition("/")
         idea, _, near = idea.partition("&")
         idea, _, ahead = idea.partition("+")  # "all+10": learn from what comes 10 minutes or more before a beginning
         more = {"monotone_constraints": lambda n: [UP.get(c, 0) for c in n]} if idea.endswith("-up") else {}
-        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None, NEARS.get(near, lambda c: False), **more)
+        main(folder, out, work, IDEAS[idea], float(sys.argv[4]) if len(sys.argv) > 4 else 1.0, float(ahead) if ahead else None, NEARS.get(near, lambda c: False), **more, **TREES.get(trees, {}))
