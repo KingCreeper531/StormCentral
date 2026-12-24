@@ -18,3 +18,8 @@ Position moved on to now; "ahead" = the closest point still lies in front; miss 
 7 pass: ahead, miss > 10 km, within 60 min -> "Passes about 12 mi south of you"
 8 pass-late: the same, over 60 min -> "Passes south of you, in more than an hour"
 Goals on the proof days, tracks followed 45+ min: away came within 10 mi <= 5% on every day; toward came >= 75%; pass (followed past the closest point): miss within 5 mi >= 80%, side right >= 95%.
+
+## The listed time taken 2 minutes later (2026-12-24, before these days were fetched)
+New days: 2022-05-04 2022-08-03 2023-05-12 2023-08-07 2024-03-14 2024-05-21 2024-06-25 2025-04-29 2025-06-08 2026-03-15 2026-05-05 2026-07-28
+A. Where the same radar's lowest scan shows the core, against where the app would put it, up to 30 minutes after the listed time (lag.py; the busiest 2 radars of each day): with the 2 minutes the error in the middle should be nearer 0 at every lead.
+B. The first line's words, on a real clock (a listed place holds 2 minutes after its time): the same goals as before, old and new way side by side.

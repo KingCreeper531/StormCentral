@@ -7,6 +7,25 @@ Measured: the list's place and motion against the same radar's lowest reflectivi
 
 Not shown: that all of it comes from the round's length; what remains of the 4 minutes others found; storms under 10 knots or weaker than 55 dBZ.
 
+## Correction, the same evening: true for now, not for arrivals further ahead
+On 12 fresh days (2022 to 2026, 24 stretches, 5,544 storm scans) the rule set before was: with 2 minutes added the error must be nearer 0 at every lead. **It wasn't, so the app keeps the listed time.** Minutes the app puts the storm too far on, by minutes after the listed time:
+
+| after the listed time | as it is | with 2 minutes added |
+|---|---|---|
+| up to 2 | +2.1 | +0.1 |
+| 2 to 7 | +1.8 | -0.2 |
+| 7 to 12 | +1.3 | -0.7 |
+| 12 to 17 | +0.8 | -1.2 |
+| 17 to 22 | -0.1 | -2.1 |
+| 22 to 31 | -1.1 | -3.1 |
+
+Why it turns isn't fully explained. Part of it: the same strong storms, followed on the list itself, get ahead of their listed motion (0.8 min after 20 minutes, 1.5 after 26). All storms together don't (ratio 0.98 to 0.99). Tried and not the reason: storms that have ended since, rain beside the path, new tracks. Single storms scatter far more than any of this: after 17 to 22 minutes 8 of 10 lie between 10.6 minutes late and 9.2 early.
+
+The first line's words on a clock that allows for the 2 minutes, on the same 12 days, app unchanged: moving away came within 10 miles 0.13%, coming toward you 92%, passing within 5 miles of the distance told 85%, side 99% (storms followed 45+ minutes, or past the place).
+
+## Where a tornado is, seen from a TVS on the list (tvs.py, tvs2.py)
+44 tornado days of 2022 to 2025, NOAA Storm Events tracks of 4+ minutes, a TVS within 20 km at its scan, some 600 tornadoes; two halves of days, much alike. At the scan: 6.5 km behind and 4 to 5 km to the right (behind 81 to 84%, right 75 to 82%), which agrees with the tornado sessions. But the mark stands still and the list is 8 minutes old in the middle (one look, 2026-12-24): 9 minutes after the listed time the tornado is behind it in only 22 to 25%, still to the right in 77 to 84%, about 5 miles away (80% within 9), more than 2 miles in over 9 of 10. A straight line between a track's ends is assumed.
+
 ## low
 ```
 all scans                          n  36518  along -2.0 km (-2.4 to -1.8)  across -0.5  speed 1.12 km/min  => +1.8 min (+1.6 to +2.1)
