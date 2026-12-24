@@ -257,6 +257,18 @@ export const DAILY: Record<string, string> = {
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
   "Snow amounts are hard to forecast: most of the time it ends up in this range.":
     "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  // ─── outside-line.tsx ──────────────────────────────────────────────────────
+  "Bare skin can freeze in {n} minutes, {when}.": "La piel descubierta puede congelarse en {n} minutos, {when}.",
+  "Bare skin can freeze in as little as {n} minutes, {when}.": "La piel descubierta puede congelarse en tan solo {n} minutos, {when}.",
+  "Sooner for children and older people, and in wet clothes.": "Antes en niños y personas mayores, y con la ropa mojada.",
+  "Hard work and sport in the sun are risky {when}.": "El trabajo duro y el deporte al sol son un riesgo {when}.",
+  "Hard work and sport in the sun are dangerous {when}.": "El trabajo duro y el deporte al sol son peligrosos {when}.",
+  "The military's red flag for heat.": "Bandera roja de calor, según el ejército de EE. UU.",
+  "The military's black flag for heat.": "Bandera negra de calor, según el ejército de EE. UU.",
+  "Wet-bulb globe temperature up to {sun} in the sun, {shade} in the shade.": "Índice de bulbo húmedo y globo (WBGT) de hasta {sun} al sol y {shade} a la sombra.",
+  "until about {time}": "hasta alrededor de {time}",
+  "until about {time} on {day}": "hasta alrededor de {time} del {day}",
+  "from {time} {until}": "desde {time} {until}",
   "About {n}\u00a0in of snow {when}": "Unas {n}\u00a0in de nieve {when}",
   "About 1\u00a0in of snow {when}": "Alrededor de 1\u00a0in de nieve {when}",
   "About {n}\u00a0cm of snow {when}": "Unos {n}\u00a0cm de nieve {when}",

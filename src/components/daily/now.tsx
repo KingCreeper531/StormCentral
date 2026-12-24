@@ -16,6 +16,7 @@ import { PAD } from "../opening/parts";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
+import { OutsideLine } from "./outside-when-needed";
 import { useSnow, useSnowText } from "./snow-text";
 import { daylight } from "./sun-moon-panel";
 
@@ -88,6 +89,7 @@ export function NowBlock({ f, now, className }: Props) {
           : rich(t("Wind {speed} {dir}"), { speed: <B>{fmt.wind(c.windSpeed)}</B>, dir })}
       </p>
       {sun && <p>{rich(t(sun.up ? "Sunrise {time}" : "Sunset {time}"), { time: <B>{clockIn(f.timezone, sun.ms, t.locale)}</B> })}</p>}
+      <OutsideLine f={f} now={now} className="mt-1.5" />
       <SnowLine f={f} now={now} className="mt-1.5" />
       <SavedNote f={f} now={now} className="mt-1.5" />
       <ForecastSource f={f} now={now} className="mt-1" />
@@ -116,6 +118,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
           </p>
         </div>
       </div>
+      <OutsideLine f={f} now={now} className="mt-2" />
       <SnowLine f={f} now={now} className="mt-2" />
       <SavedNote f={f} now={now} className="mt-2" />
     </section>
@@ -162,6 +165,7 @@ export function QuietHero({ f, now, className }: Props) {
       <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {heading ? <Sentences>{heading}</Sentences> : sky}
       </h1>
+      <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
       <div className="mt-auto flex flex-wrap items-center gap-x-[0.6875rem] text-base leading-6 whitespace-nowrap text-ink">
