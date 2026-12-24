@@ -38,7 +38,7 @@ import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
-import { LayerPart } from "../map/layers/layer-part";
+import { LayerPart, OnceThere } from "../map/layers/layer-part";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
@@ -69,6 +69,7 @@ import { MapView } from "../map/map-view";
 import { OpeningPicture } from "../map/opening-picture";
 import { useLoop } from "./loop-context";
 import { useJoinedStatus } from "./own-map";
+import { floodKey } from "./flood-key-code";
 import { Measuring } from "./on-demand";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -76,7 +77,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { noRadarSees } from "@/lib/radar/unseen";
 import type { RadarData } from "./use-radar-data";
 
-const modelField = () => import("../map/layers/model-field-layer").then((m) => m.ModelFieldLayer);
+const modelField = () => import("./model-field-parts").then((m) => m.ModelFieldLayer);
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
 
@@ -285,7 +286,11 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
-      {!broadcasting && layers.showFlood && <FloodLayer />}
+      {!broadcasting && layers.showFlood && (
+        <OnceThere load={floodKey}>
+          <FloodLayer />
+        </OnceThere>
+      )}
       {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <Signs kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}

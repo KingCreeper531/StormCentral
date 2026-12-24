@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { announceNew, type Said } from "@/lib/opening-tracks";
+import { whenSeen } from "@/lib/when-seen";
 import { useAppStore } from "@/store/app-store";
 import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
@@ -39,7 +40,8 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
     if (quiet) return;
     // After the empty region is on the page: text that comes with its region isn't read out. Only then does it count as
     // said: when the place changes in between (the saved one is read a moment after the page starts), it's said there.
-    const soon = setTimeout(() => {
+    // And only in front of somebody: a tab opened in the background would say it to nobody.
+    return whenSeen(() => {
       const text = announceNew(o.alerts, said, place, say);
       if (!text || !alarm.current) return;
       clearTimeout(timer.current);
@@ -48,7 +50,6 @@ export function Announcer({ model: { opening: o, place, say }, redOnly = false, 
         if (alarm.current) alarm.current.textContent = "";
       }, CLEAR_MS);
     }, 300);
-    return () => clearTimeout(soon);
   }, [o.alerts, quiet, place, say]);
 
   // Over, or not known any more: nobody comes across its words then.

@@ -15,6 +15,7 @@ import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
+import { floodKey } from "./flood-key-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { ArchiveStrip } from "./archive-strip";
@@ -27,8 +28,7 @@ import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 import { WaveLegend } from "./wave-legend";
 
-const floodKey = () => import("./flood-key").then((m) => m.FloodKey);
-const modelFieldBar = () => import("./model-field-bar").then((m) => m.ModelFieldBar);
+const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
@@ -37,7 +37,9 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 
 /** What the flood zones' patterns mean (flood-key), for who has them on. */
 export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line" | "key" }) {
-  return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} />;
+  const t = useT();
+  const says = { loading: t("Loading flood zones"), failed: t("Flood zones didn't load. Trying again."), card: props.variant === "line" ? undefined : "overlay px-2.5 py-2" };
+  return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
 /** The outlook's and the snow map's own legends, while those layers are on. */
@@ -166,6 +168,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
 export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; onPickDate: () => void; className?: string }) {
+  const t = useT();
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -190,7 +193,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       )}
       <LoopNotes data={d} legends={legends} />
       {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
-      {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} />}
+      {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
     </div>
   );
