@@ -19,6 +19,7 @@ import { useAppStore } from "@/store/app-store";
 import { useStormPathStore } from "@/store/storm-path-store";
 import { IconButton } from "../ui/button";
 import { AlertTag, HazardSwatch } from "./alert-list";
+import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
@@ -214,6 +215,8 @@ export function AlertDetail({
           </a>
         )}
       </div>
+
+      <InThisWarning alert={a} />
     </div>
   );
 }

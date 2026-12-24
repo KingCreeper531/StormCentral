@@ -81,7 +81,12 @@ export function PrivacyPolicy() {
           <li>{t("Place names for your location: BigDataCloud.")}</li>
           <li>
             {t(
-              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+            )}
+          </li>
+          <li>
+            {t(
+              "Flood zones, if you switch them on and zoom in: our server asks the Federal Emergency Management Agency (FEMA) for the squares of the map you look at, so FEMA doesn't see you. In an Android app without a server of ours, your phone asks FEMA itself.",
             )}
           </li>
           <li>
