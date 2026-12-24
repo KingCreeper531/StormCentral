@@ -28,7 +28,7 @@ def main(folder, work):
     f, middle = f"{work}/nearest-middle.csv", {}
     if os.path.exists(f):
         c = pd.read_csv(f, dtype={"event_id": str})
-        middle = dict(zip(c.event_id, c.km))
+        middle = dict(zip(c.event_id, c.km_to_nearest_middle))
     rng = np.random.default_rng(1)
     rows, load, tor = [], [], places.O.tornadoes(work)
     for d in ds:
