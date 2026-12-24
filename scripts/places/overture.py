@@ -26,7 +26,7 @@ US = [(-125, 24, -66.5, 49.5), (-180, 51, -129, 72), (-161, 18.5, -154, 22.6), (
 COUNTRIES = {"US", "PR", "VI", "GU", "MP", "AS"}
 OF_USE = re.compile(r"hospital|emergency_|medical_center|nursing|assisted|retirement|senior|memory_care|rehabilitation|(^|_)elder")
 
-# Every row names its license. Only these are used: some states' and counties' addresses are proprietary, and a few
+# Every row names its license. Only these give us points: some states' and counties' addresses are proprietary, and a few
 # counties under CC BY would each need a credit, for two points altogether. src/lib/places/credits.ts has the licenses.
 FREE = re.compile(r"LicenseRef-Public-Domain-US(-[A-Z]{2}-Law)?|CC0-1\.0|PDDL-1\.0|CDLA-Permissive-2\.0|Apache-2\.0")
 
@@ -236,7 +236,7 @@ def grounds(folder, release):
 
 
 def addresses(folder, release, wanted):
-    """Only addresses that weren't asked for before are searched for."""
+    """Everything it has for them, also what isn't `free`. Only what wasn't asked for before is searched for."""
     kept = folder / "addresses.json"
     known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {"asked": [], "found": []}
     before = {tuple(key) for key in known["asked"]}
@@ -250,4 +250,4 @@ def addresses(folder, release, wanted):
         known["asked"] += {key(one) for one in new}
         kept.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
         part.unlink()
-    return [row for row in known["found"] if free(row[-1].split("; "))]
+    return known["found"]

@@ -9,7 +9,7 @@ src/lib/places/format.ts says how a file looks.
 
 It downloads the newest edition of every list, cleans and merges them, and says what is different from the files that are
 there. Nothing is written before everything is read and checked. DIR, outside the repository, keeps the downloads (about
-0.5 GB) and is the only thing that makes a second run short: the first one takes about an hour, most of it searching
+0.4 GB) and is the only thing that makes a second run short: the first one takes about an hour, most of it searching
 Overture. It also gets lists/, one line for each place, left-out.jsonl, what isn't in and why, and changes.tsv.
 
   --fewer NAME   a list may be more than a tenth shorter than last time (scripts/places/sources.json), as often as needed

@@ -10,6 +10,7 @@ from .medicare import AGREE, Point, at, by, groups, overture_point, score, town,
 from .names import care_name
 from .near import Near, metres
 
+ELSEWHERE = "one list has the place, and one we can only check with has the address elsewhere"
 IS_CARE = re.compile(r"nursing|assisted_living_facility|retirement_home|senior_citizen_service|memory_care_facility|rehabilitation_center|hospital")
 
 
@@ -53,6 +54,9 @@ def nursing_homes(lists, overture_at, left):
         if medicare and medicare not in best:
             own = next(group for group in found if medicare in group)
             best = own if score(best) <= score(own) else best
+        if len(best) == 1 and lists.elsewhere(address, code, best[0]):
+            left.put(ELSEWHERE, id=number, name=name, address=f"{address}; {code}; {row['City/Town']}, {state}")
+            continue
         point = min(best, key=lambda point: ("archive", "overture", "address", "medicare").index(point.source))
         yield dict(
             id="cms-" + number, name=care_name(name), lon=point.lon, lat=point.lat, at=here, zip=code, beds=0,
@@ -72,6 +76,7 @@ def assisted_living(lists, overture_at, left):
             continue
         code, here, point = row["zip"], row["at"], Point("archive", *at(row))
         others = lists.exact_points(row["ADDRESS"], code) if code else []
+        votes = 1
         if here:
             for one in overture_at[row["state"], here.number]:
                 if (one["zip"] == code or one["town"] == row["town"]) and same_street(here, one["at"]):
@@ -79,13 +84,13 @@ def assisted_living(lists, overture_at, left):
         middle, reach = lists.zips.get(code, (None, 0))
         why = None
         if any(metres(point[1:3], other[1:3]) <= AGREE for other in others):
-            pass
+            votes = 2
         elif others:
             # Its own point is wrong. The others count if they agree, and if there is a second one or the ZIP code fits.
             found = groups(others)
             first = found[0][0]
-            two = len({other.source for other in others}) == 2
-            if len(found) == 1 and (two or middle and metres(first[1:3], middle) <= reach * 1.6 + 2000):
+            votes = len({other.source for other in others})
+            if len(found) == 1 and (votes == 2 or middle and metres(first[1:3], middle) <= reach * 1.6 + 2000):
                 point = first
             else:
                 why = "assisted living: the lists disagree about the place"
@@ -95,6 +100,8 @@ def assisted_living(lists, overture_at, left):
             why = "assisted living: point far outside its ZIP code"
         elif middle and metres(point[1:3], middle) < 30:
             why = "assisted living: point is the middle of the ZIP code"
+        if not why and votes == 1 and lists.elsewhere(row["ADDRESS"], code, point):
+            why = f"assisted living: {ELSEWHERE}"
         if why:
             left.put(why, id=row["ID"], name=row["NAME"], address=f"{row['ADDRESS']}; {code}; {row['CITY']}, {row['state']}")
             continue

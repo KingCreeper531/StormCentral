@@ -108,7 +108,7 @@ class Lists:
             place["at"], place["town"] = street(place["street"]), town(place["town"])
         self.grounds = overture.grounds(self.folder, release)
         work.rows("Overture hospital grounds", len(self.grounds), release)
-        self.exact = {}
+        self.exact, self.only_to_check = {}, {}
 
     def csv(self, source, url, edition, encoding="utf-8-sig"):
         with self.work.save(url).open("rb") as file:
@@ -150,15 +150,21 @@ class Lists:
             if found := street(address):
                 asked += [(found, code, near) for near in {about, self.zips.get(code, (None,))[0]} - {None}]
         for number, name, code, *point in overture.addresses(self.folder, self.release, asked):
-            self.exact.setdefault((number, name, code), []).append(point)
+            kept = self.exact if overture.free(point[-1].split("; ")) else self.only_to_check
+            kept.setdefault((number, name, code), []).append(point)
 
-    def exact_points(self, address, code):
+    def elsewhere(self, address, code, point):
+        """Whether a list whose points we can't use has the address in another place: then ours is likely wrong."""
+        theirs = self.exact_points(address, code, self.only_to_check)
+        return bool(theirs) and all(metres(point[1:3], one[1:3]) > AGREE for one in theirs)
+
+    def exact_points(self, address, code, known=None):
         """Where Overture has exactly this address."""
         asked = street(address)
         if not asked:
             return []
         found, middle = [], self.zips.get(code)
-        for directions, kind, there, lon, lat, origin in self.exact.get((asked.number, joined(asked.name), code), ()):
+        for directions, kind, there, lon, lat, origin in (self.exact if known is None else known).get((asked.number, joined(asked.name), code), ()):
             sure = same_street(asked, asked._replace(directions=directions, kind=kind))
             # Without a ZIP code of its own it has to be in or near the right one.
             if sure and (there == code if there else middle and metres((lon, lat), middle[0]) <= middle[1] * 1.6 + 2000):
