@@ -13,7 +13,7 @@ import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } 
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
 import { useAppStore } from "@/store/app-store";
-import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useAlertsHere, useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { usePlaceZone } from "./use-place-zone";
@@ -104,6 +104,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const online = useOnline();
   const timeZone = usePlaceZone();
   const local = useLocalAlerts();
+  const here = useAlertsHere(local.data);
   const national = useNationalAlerts();
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
@@ -115,29 +116,23 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
   const unknown = alertsUnknown(local, now);
-  // On the road "My location" is a new place every other kilometre, and each asks anew: until its answer is here (or
-  // without a signal, for as long as that takes) the last one's warnings still say whose area holds it.
-  const [last, setLast] = useState(local.data);
-  if (local.data && last !== local.data) setLast(local.data);
-  const lastAlerts = local.data ? NO_ALERTS : (last?.alerts ?? NO_ALERTS);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
   // when the place's own answer can't be had.
   const elsewhere = useMemo(() => {
     const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
     return [
-      ...lastAlerts,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS) : NO_ALERTS),
       ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
     ];
-  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, lastAlerts, now, unknown]);
+  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
 
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
+        { place, local: here, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
         say,
       ),
-    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
+    [place, here, local.data?.covered, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

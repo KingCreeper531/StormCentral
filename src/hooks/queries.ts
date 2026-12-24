@@ -2,11 +2,12 @@
 
 /**
  * Data hooks. Query keys round coordinates to ~1 km so tiny GPS jitter
- * doesn't bust the cache; refetch intervals come from the mode registry so
- * the active mode polls its feeds hard while everything else idles.
+ * doesn't bust the cache (the place's warnings to ~100 m: their edges are
+ * sharp); refetch intervals come from the mode registry so the active mode
+ * polls its feeds hard while everything else idles.
  */
-import { useContext } from "react";
-import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { useContext, useMemo } from "react";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
 import { PollAs } from "./poll-as";
@@ -41,7 +42,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { joinHazards, keepFailedSources } from "@/lib/alerts";
+import { heldAlerts, joinHazards, keepFailedSources } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -53,6 +54,8 @@ import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** For warnings, as the notifications ask for them: r2 can be 700 m off, on the other side of a warning's edge. */
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const q4 = (v: number) => Math.round(v * 4) / 4;
 
@@ -68,7 +71,7 @@ export const qk = {
   },
   air: (p: LatLon) => ["air", r2(p.lat), r2(p.lon)] as const,
   airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
-  localAlerts: (p: LatLon) => ["alerts", "local", r2(p.lat), r2(p.lon)] as const,
+  localAlerts: (p: LatLon) => ["alerts", "local", r3(p.lat), r3(p.lon)] as const,
   nationalAlerts: ["alerts", "national"] as const,
   scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
   products: (site: string) => ["products", site] as const,
@@ -178,7 +181,7 @@ export function useLocalAlerts() {
   return useQuery({
     queryKey: qk.localAlerts(loc),
     queryFn: ({ signal }) =>
-      getJson<AlertsResponse>(`/api/alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+      getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
         throw err;
@@ -187,6 +190,24 @@ export function useLocalAlerts() {
     refetchInterval,
     staleTime: 60_000,
   });
+}
+
+/**
+ * The place's alerts to show: `own` is its answer from useLocalAlerts. Until that is here, or when it can't be had,
+ * they're the ones of the last place's answer that are this place's too, so nobody loses a warning while their position
+ * is refreshed. An empty list says nothing then: only the answer itself can say there are no warnings.
+ */
+export function useAlertsHere(own: AlertsResponse | undefined): WeatherAlert[] {
+  const client = useQueryClient();
+  const loc = useAppStore((s) => s.location);
+  return useMemo(() => {
+    if (own) return own.alerts;
+    const answers = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
+    const last = answers.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
+    if (!last) return [];
+    const [, , lat, lon] = last.queryKey as ReturnType<typeof qk.localAlerts>;
+    return heldAlerts((last.state.data as AlertsResponse).alerts, { lat, lon }, loc);
+  }, [own, client, loc]);
 }
 
 /** The storm-based warnings in effect at a past time (the archive). */

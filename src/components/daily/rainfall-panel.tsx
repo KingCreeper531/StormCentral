@@ -2,7 +2,7 @@
 
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useMemo } from "react";
-import { useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
+import { useAlertsHere, useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { whenLine } from "@/lib/alert-when";
@@ -108,8 +108,8 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const fmt = useFormat();
   const recent = useRecentPrecip();
   const gauges = useFloodGauges();
-  const alerts = useLocalAlerts();
-  const floodAlerts = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
+  const alerts = useAlertsHere(useLocalAlerts().data);
+  const floodAlerts = useMemo(() => alerts.filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts]);
   const r = recent.data;
   const totals = r ? rainTotals(r, now) : null;
   const bars = r ? dailyBars(r, now, 13, 3) : [];

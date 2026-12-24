@@ -3,7 +3,11 @@
 import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { getFreshPosition, PositionError } from "@/lib/device-position";
+import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
+
+/** Two fixes of a phone that lies still are up to this far apart. */
+const JITTER_KM = 0.1;
 
 /**
  * Sets the location from GPS. `locate` answers whether it did; `error` (an English key) says why not.
@@ -30,7 +34,9 @@ export function useGeolocate() {
       const name = dropped() ? "" : await reverseGeocode(lat, lon).catch(() => "My location");
       setState("idle");
       if (dropped()) return false;
-      setLocation({ lat, lon, name, source: "gps" });
+      // On the same spot it stays the same place, so its warnings aren't asked for anew.
+      const at = before.source === "gps" && haversineKm(before, { lat, lon }) < JITTER_KM ? before : { lat, lon };
+      setLocation({ lat: at.lat, lon: at.lon, name, source: "gps" });
       return true;
     } catch (err) {
       setState("error");

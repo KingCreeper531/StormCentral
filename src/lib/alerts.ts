@@ -5,7 +5,7 @@
  */
 import type { WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
-import type { PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
 
@@ -490,6 +490,16 @@ export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alert
   const over = (a: T) => Date.parse(a.ends ?? a.expires) <= now;
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
 }
+
+/** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
+const SAME_SPOT_KM = 0.3;
+
+/**
+ * Of the alerts given for `asked`, those that are the alerts of `place` as well. A drawn area holds it or doesn't. One
+ * for a whole county or zone comes without, and the county line may run between the two: only on the same spot.
+ */
+export const heldAlerts = (alerts: readonly WeatherAlert[], asked: LatLon, place: LatLon): WeatherAlert[] =>
+  alerts.filter((a) => (a.geometry ? geometryContains(a.geometry, place) : haversineKm(asked, place) <= SAME_SPOT_KM));
 
 /** How long the alerts can go without a successful refresh before the page says so. */
 const STALE_MS = 10 * 60_000;
