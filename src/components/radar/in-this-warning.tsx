@@ -75,11 +75,11 @@ export function Figures({ counted: { people, places, missing } }: { counted: Cou
     t("Many mobile homes are not in a park."),
   ];
   return (
-    <section className="@container mt-3 border-t border-line pt-3">
+    <section className="mt-3 border-t border-line pt-3">
       <p className="label">{t("In this warning")}</p>
       <p className="mt-0.5 text-[0.9375rem] leading-6 font-medium text-ink tabular">
-        <span className="@min-[25rem]:hidden">{few ? t("Fewer than 100 people ({year} Census)", n) : t("About {n} people ({year} Census)", n)}</span>
-        <span className="hidden @min-[25rem]:inline">{few ? t("Fewer than 100 people lived here in the {year} Census", n) : t("About {n} people lived here in the {year} Census", n)}</span>
+        <span className="md:hidden">{few ? t("Fewer than 100 people ({year} Census)", n) : t("About {n} people ({year} Census)", n)}</span>
+        <span className="max-md:hidden">{few ? t("Fewer than 100 people lived here in the {year} Census", n) : t("About {n} people lived here in the {year} Census", n)}</span>
       </p>
       <ul className="mt-1.5 space-y-1 text-[0.8125rem]">
         {COUNTED_KINDS.map((k) => {

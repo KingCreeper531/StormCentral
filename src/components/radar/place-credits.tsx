@@ -55,8 +55,8 @@ function PlaceCredits({ onClose }: { onClose: () => void }) {
       className="m-auto max-h-[calc(100dvh-40px)] w-full max-w-[min(34rem,calc(100vw-16px))] overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface-1 p-0 text-ink backdrop:bg-black/60 print:hidden"
     >
       <div className="flex max-h-[calc(100dvh-42px)] flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line py-1.5 pr-2 pl-5">
-          <h2 id={id} className="text-base leading-6 font-semibold">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line [--spacing:4px] py-1.5 pr-2 pl-5">
+          <h2 id={id} className="text-base leading-[1.3] font-semibold">
             {t("Where people and places come from")}
           </h2>
           <IconButton label={t("Close")} onClick={onClose}>

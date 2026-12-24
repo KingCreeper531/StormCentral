@@ -56,7 +56,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Mobile home parks are from {years}, some seen only on aerial pictures.": "Los parques de casas móviles son de {years}; algunos solo se vieron en fotos aéreas.",
   "Some on it were seen only on aerial pictures.": "Algunos solo se vieron en fotos aéreas.",
   "{n} mapped": "{n} en el mapa",
-  "not on our lists": "no está en nuestras listas",
+  "not on our lists": "no están en nuestras listas",
   "none mapped": "nada en el mapa",
   "Not every emergency room is listed.": "No todas las salas de emergencia están en las listas.",
   "Many mobile homes are not in a park.": "Muchas casas móviles no están en un parque.",
