@@ -4,7 +4,7 @@ One entry, in the form of `website/discoveries.html`. The numbers are from the s
 
 **Where it belongs:** into the entry `snow-on-radar` ("At more than half of the snow reports, the radar map showed next to nothing"), not beside it. It's the same map and the same thing, there from 24 random moments of 2025 and 2026, here from moments all over. Two entries would look like two finds. What that entry has and this one doesn't is our own test map (59 of 100). [How to join them](#how-to-join-them) is at the end.
 
-**Before publishing:** two of the three links (the studies) were only read as search excerpts, because those sites are blocked here. Somebody should open them first. The weather service's page was read.
+**Ready to publish.** Its one link, the weather service's page, was read. Two studies that fit aren't in it, because they were only read as search excerpts ([below](#what-others-found-before-us)); once somebody has opened them they can be added.
 
 ---
 
@@ -22,7 +22,7 @@ The farther from a radar, the more often it was empty: 22 of 100 under 60 miles,
 
 **Note:** An empty radar picture doesn't mean that no snow is falling. Look out of the window, or at what the nearest airport reports.
 
-**Already known:** Light snow from shallow clouds is ["not necessarily detected"](https://www.weather.gov/iwx/wsr_88d), says the weather service. A [study of the western US](https://journals.ametsoc.org/view/journals/hydr/18/6/jhm-d-16-0266_1.pdf) found that NOAA's radar system is limited in detecting very light snow, and [one with a satellite radar](https://journals.ametsoc.org/view/journals/hydr/22/5/JHM-D-20-0222.1.xml) that it counts too few light snowfalls.
+**Already known:** Light snow from shallow clouds is ["not necessarily detected"](https://www.weather.gov/iwx/wsr_88d), says the weather service.
 
 **Chart:** Of 100 airport reports, so many with nothing on the radar picture over the airport
 
