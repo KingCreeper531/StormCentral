@@ -24,7 +24,7 @@ import { mkdtempSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { Cue } from "./narration";
+import { lettersOf, type Cue } from "./narration";
 
 const run = promisify(execFile);
 export const DEFAULT_VOICE = "en-US-AndrewNeural";
@@ -56,16 +56,18 @@ const LATE = 0.5;
 export const MAX_TEMPO = 1.15;
 /** Later than this, the picture and the words don't belong together any more. */
 const TOO_LATE = 1.2;
-/** A line that can be heard is far louder than this on average (dB; they come out between -13 and -22). */
-export const QUIET_DB = -35;
+/** A line as loud as the others is well above this on average in the finished file (dB; they come out between -13 and -17). */
+export const QUIET_DB = -25;
+/** The same for a voice's own file (they come between -18 and -25): one that's softer is asked for again. */
+const SOFT_DB = -32;
 /** The pauses in the voices' own files are quieter than this. */
 const INAUDIBLE_DB = -50;
 
 export const seconds = async (file: string) =>
   Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file])).stdout.trim());
 
-/** Shorter than this (seconds) can't be the whole line read aloud: about a third of the narrator's pace. */
-export const tooShort = (text: string) => text.split(/\s+/).filter(Boolean).length * 0.12;
+/** Shorter than this (seconds) can't be the whole line read aloud: the fastest of 224 lines took 0.042 a letter, half a line about 0.03. */
+export const tooShort = (text: string) => lettersOf(text) * 0.035;
 
 // ── Laying the lines on the timeline ────────────────────────────────────────
 
@@ -94,19 +96,21 @@ export function tempos(cues: Cue[], lengths: number[], total: number): number[] 
 
 /**
  * Which rewritten line (script.ts) to put back to its plain wording when the
- * narration doesn't keep up with the pictures, or runs past the end: the one
- * that overruns its slot the most, or -1 when it all fits or nothing is left
- * to swap.
+ * narration doesn't keep up with the pictures, or runs past the end: of the
+ * ones that would get shorter and come before the line that's late, the one
+ * that overruns its slot the most, or -1 when it all fits or no swap helps.
  */
 export function longestRewrite(cues: Cue[], lengths: number[], total: number): number {
   const quick = tempos(cues, lengths, total);
   const played = lengths.map((l, i) => l / quick[i]!);
-  if (layout(cues, played).every((s, i) => s - cues[i]!.at <= TOO_LATE && s + played[i]! <= total + 0.01)) return -1;
+  const starts = layout(cues, played);
+  // Only what comes before a late line can make it earlier.
+  const late = starts.at(-1)! + played.at(-1)! > total + 0.01 ? cues.length : starts.findLastIndex((s, i) => s - cues[i]!.at > TOO_LATE);
   let worst = -1;
   let over = -Infinity;
   cues.forEach((c, i) => {
     const slot = (cues[i + 1]?.at ?? total) - c.at;
-    if (c.plain && lengths[i]! - slot > over) [worst, over] = [i, lengths[i]! - slot];
+    if (i < late && c.plain && lettersOf(c.plain) < lettersOf(c.text) && lengths[i]! - slot > over) [worst, over] = [i, lengths[i]! - slot];
   });
   return worst;
 }
@@ -298,9 +302,11 @@ export async function addVoice(video: string, lines: Cue[], voice = DEFAULT_VOIC
     };
     const read: Reader = async (text, v, speed) => {
       const clip = await file(text, v, speed);
-      const length = said(await soundOf(clip));
+      const sound = await soundOf(clip);
+      const length = said(sound);
       // The service now and then sends back a fraction of a second for a whole line.
       if (length < tooShort(text)) throw new Error(`It came back ${length.toFixed(1)} s long: ${text}`);
+      if (level(sound, 0, length) < SOFT_DB) throw new Error(`It came back too quiet: ${text}`);
       return { file: clip, length };
     };
     const got = await readLines(lines, total, read, { voices: voice === OFFLINE_VOICE ? [voice] : [...new Set([voice, ...BACKUP_VOICES])], patience });
@@ -309,23 +315,29 @@ export async function addVoice(video: string, lines: Cue[], voice = DEFAULT_VOIC
     const tempo = tempos(cues, clips.map((c) => c.length), total);
     const lengths = clips.map((c, i) => c.length / tempo[i]!);
     const starts = layout(cues, lengths);
+    // A last line that needs longer than the video isn't cut off: the last picture stays up until it's read.
+    const end = starts.at(-1)! + lengths.at(-1)!;
+    const hold = end > total + 0.05 ? end + 0.5 - total : 0;
+    if (hold) console.log(`::warning::The last line ends ${(end - total).toFixed(1)} s after the video does, so its last picture stays up for it.`);
 
     const placed = starts.map((s, i) => `[${i + 1}:a]${tempo[i]! > 1.001 ? `atempo=${tempo[i]!.toFixed(4)},` : ""}adelay=delays=${Math.round(s * 1000)}:all=1[a${i}]`);
     const mix = `${cues.map((_, i) => `[a${i}]`).join("")}amix=inputs=${cues.length}:normalize=0:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,apad[voice]`;
     const tmp = join(dir, "out.mp4");
     await run("ffmpeg", [
       "-v", "error", "-y", "-i", video, ...clips.flatMap((c) => ["-i", c.file]),
-      "-filter_complex", [...placed, mix].join(";"),
-      "-map", "0:v", "-map", "[voice]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-t", String(total), "-movflags", "+faststart", tmp,
+      "-filter_complex", [...placed, mix, ...(hold ? [`[0:v]tpad=stop_mode=clone:stop_duration=${hold.toFixed(2)}[picture]`] : [])].join(";"),
+      // Drawn on as in render.ts, or the pictures as they are.
+      ...(hold ? ["-map", "[picture]", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p"] : ["-map", "0:v", "-c:v", "copy"]),
+      "-map", "[voice]", "-c:a", "aac", "-b:a", "160k", "-t", String(total + hold), "-movflags", "+faststart", tmp,
     ]);
 
     // What counts is what's heard in the finished file.
     const sound = await soundOf(tmp);
     const heard = starts.map((s, i) => level(sound, s, lengths[i]!));
     cues.forEach((c, i) => {
-      const end = starts[i]! + lengths[i]!;
-      const line = `${starts[i]!.toFixed(1)}–${end.toFixed(1)} s  ${heard[i]!.toFixed(0)} dB  ${c.text}`;
-      console.log(end > total + 0.05 ? `::warning::Cut off at the end: ${line}` : `  ${line}`);
+      const line = `${starts[i]!.toFixed(1)}–${(starts[i]! + lengths[i]!).toFixed(1)} s  ${heard[i]!.toFixed(0)} dB  ${c.text}`;
+      const late = starts[i]! - c.at;
+      console.log(late > TOO_LATE ? `::warning::${late.toFixed(1)} s behind its picture: ${line}` : `  ${line}`);
     });
     const silent = cues.filter((_, i) => !(heard[i]! >= QUIET_DB));
     if (silent.length) throw new Error(`${silent.length} of ${cues.length} lines can't be heard in the finished video, the first: ${silent[0]!.text}`);

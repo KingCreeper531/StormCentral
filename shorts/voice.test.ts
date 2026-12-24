@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Cue } from "./narration";
-import { addVoice, BREAKING, layout, level, longestRewrite, MAX_TEMPO, OFFLINE_VOICE, QUIET_DB, readLines, said, soundOf, tempos, type Patience, type Reader } from "./voice";
+import { addVoice, BREAKING, layout, level, longestRewrite, MAX_TEMPO, OFFLINE_VOICE, QUIET_DB, readLines, said, seconds, soundOf, tempos, tooShort, type Patience, type Reader } from "./voice";
 
 const LINES: Cue[] = [
   { at: 0, text: "Severe storms are possible today." },
@@ -131,14 +131,33 @@ describe("keeping the words with the pictures", () => {
   });
 
   it("goes back to the plain line only when that isn't enough", () => {
-    const lines = cues.map((c) => ({ ...c, plain: "short" }));
+    const lines = cues.map((c) => ({ ...c, text: "A longer way to say it.", plain: "Short." }));
     expect(longestRewrite(lines, [4.5, 3, 3], 12)).toBe(-1);
     expect(longestRewrite(lines, [7, 3, 3], 12)).toBe(0);
     expect(longestRewrite(cues, [7, 3, 3], 12)).toBe(-1);
   });
+
+  it("keeps the rewrites that aren't what makes it late", () => {
+    const plain = "A plain line that takes long.";
+    // The first line, read as written, is the long one: the shorter rewrites after it make up for some of that.
+    const lines = [{ at: 0, text: plain }, { at: 4, text: "Shorter.", plain }, { at: 8, text: "Shorter.", plain }];
+    expect(longestRewrite(lines, [7, 2, 2], 12)).toBe(-1);
+    // Nor does a longer one after the last late line.
+    expect(longestRewrite([lines[0]!, { at: 4, text: "Hm." }, { at: 8, text: `${plain} And more.`, plain }], [7, 1, 3], 12)).toBe(-1);
+  });
 });
 
 describe("measuring", () => {
+  it("knows half a line when it gets one", () => {
+    const gust = "Strongest gust: 104 miles per hour, near Sault Ste. Marie, Michigan.";
+    // 4.3 s as a whole; it broke off after "104".
+    expect(tooShort(gust)).toBeGreaterThan(1.9);
+    expect(tooShort(gust)).toBeLessThan(4.3);
+    expect(tooShort("128,450 acres, 12 percent contained.")).toBeGreaterThan(1.9);
+    // The fastest of all the lines in the trials.
+    expect(tooShort("Could it reach you?")).toBeLessThan(0.8);
+  });
+
   const tone = (seconds: number, amplitude: number, rate = 1000) => Int16Array.from({ length: seconds * rate }, (_, i) => amplitude * 32767 * Math.sin(i));
 
   it("tells a line that's heard from silence and from sound that has ended", () => {
@@ -197,6 +216,17 @@ describe.skipIf(!has("ffmpeg") || !has("ffprobe"))("the finished video", () => {
     expect(level(sound, 2.2, 0.6)).toBeLessThan(QUIET_DB);
   }, 60_000);
 
+  it("holds its last picture until the last line has been read", async () => {
+    make();
+    speak("sine=300:d=2.5");
+    const read = await addVoice(video, [cues[0]!, { at: 5, text: "Until late tonight." }], "andrew", once);
+    // At its fastest 2.2 s, from the 5th of 6 seconds.
+    expect(await seconds(video)).toBeGreaterThan(7.2);
+    expect(level(await soundOf(video), read[1]!.at, 2.1)).toBeGreaterThan(QUIET_DB);
+    const picture = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "stream=duration", "-of", "csv=p=0", video], { encoding: "utf8" });
+    expect(Number(picture)).toBeGreaterThan(7.2);
+  }, 60_000);
+
   it("stays as it was, and isn't posted, when a line came back silent or not at all", async () => {
     // Files that aren't the voice's.
     for (const f of ["kokoro-v1.0.onnx", "voices-v1.0.bin"]) copyFileSync(import.meta.filename, path.join(dir, f));
@@ -208,9 +238,12 @@ describe.skipIf(!has("ffmpeg") || !has("ffprobe"))("the finished video", () => {
     await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
     tool("echo 'edge_tts.exceptions.NoAudioReceived: No audio was received.' >&2; exit 1");
     await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
-    // Read well, but not in the result.
-    speak("sine=300:d=2");
-    await expect(addVoice(video, [cues[0]!, { at: 7, text: "After the end." }], "andrew", once)).rejects.toThrow("1 of 2 lines can't be heard in the finished video, the first: After the end.");
+    // Far softer than a voice ever is; and just loud enough by itself, but not beside the other line.
+    const soft = (one: number, other: number) => tool(`case "$*" in *83*) v=${one} ;; *) v=${other} ;; esac\nexec ffmpeg -v error -y -f lavfi -i "sine=300:d=2,volume=$v" "$out"`);
+    soft(0.06, 1);
+    await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
+    soft(0.35, 5);
+    await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("1 of 2 lines can't be heard in the finished video, the first: 83 got 6 inches or more.");
     expect(readFileSync(video).equals(before)).toBe(true);
   }, 60_000);
 });
