@@ -9,7 +9,7 @@ import { useAppStore } from "@/store/app-store";
 import { LAYOUTS, useProStore, type Layout, type ProTool } from "@/store/pro-store";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
-import { ArchiveStrip } from "../radar/archive-picker";
+import { ArchiveStrip } from "../radar/archive-strip";
 import { IconButton } from "../ui/button";
 import { usePro } from "./pro-context";
 import { useProCaps } from "./use-pro-caps";
