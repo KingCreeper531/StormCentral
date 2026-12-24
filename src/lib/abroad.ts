@@ -3,6 +3,7 @@
  * asked as well where Canada is in reach; Mexico, the Bahamas, Cuba and the other islands have none we can read. A list may only be called empty, without "US",
  * when all of what's in reach was asked.
  */
+import { withoutCopies } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
@@ -65,13 +66,14 @@ export interface NearAlert {
 /** The alerts over a place or within `radiusKm` of it, what's over it first, then a tornado that is there, then the most serious. `here`: those the place's own answer names, also without a shape. */
 export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly WeatherAlert[], at: LatLon, radiusKm: number): NearAlert[] {
   const out = new Map<string, NearAlert>();
+  const one = new Set(withoutCopies([...alerts, ...here]));
   for (const a of alerts) {
-    if (!a.geometry) continue;
+    if (!a.geometry || !one.has(a)) continue;
     const inside = geometryContains(a.geometry, at);
     const distanceKm = inside ? 0 : distanceToGeometryKm(a.geometry, at);
     if (distanceKm <= radiusKm) out.set(a.id, { alert: a, distanceKm, inside });
   }
-  for (const a of here) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
+  for (const a of here) if (one.has(a) && !out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
   return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || Number(isTornadoNow(y.alert)) - Number(isTornadoNow(x.alert)) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
 }
 

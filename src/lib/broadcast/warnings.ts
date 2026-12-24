@@ -1,5 +1,5 @@
 /** The warnings the on-air graphics follow: the counts, the ticker and the one that leads (lead.ts). */
-import { hasEnded, inEffect } from "../alerts";
+import { hasEnded, inEffect, withoutCopies } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 
 /** Most serious first. */
@@ -30,7 +30,7 @@ export function withOwnList(national: List | undefined, own: List | undefined): 
 export function broadcastWarnings(alerts: readonly WeatherAlert[], now: number): WeatherAlert[] {
   // Every version some other one names, whether that one is still on or not.
   const seen = new Set(alerts.flatMap((a) => a.references ?? []));
-  return alerts
+  return withoutCopies(alerts)
     .filter((a) => isEvent(a.event) && (a.source ?? "nws") === "nws" && !hasEnded(a, now) && !seen.has(a.id) && !!seen.add(a.id))
     .sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires));
 }

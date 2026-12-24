@@ -1,8 +1,11 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards } from "./alerts";
+import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
+import { nearAlerts } from "./abroad";
 import type { AlertSource, WeatherAlert } from "./api/types";
+import { broadcastWarnings } from "./broadcast/warnings";
 import type { HazardsResponse } from "./feeds/hazards";
+import { alertsFor } from "./opening";
 
 const future = new Date(Date.now() + 3600_000).toISOString();
 const past = new Date(Date.now() - 3600_000).toISOString();
@@ -282,5 +285,28 @@ describe("the hazard map's newest list", () => {
     const shown = sameHazards(list(["a"], -3, made(5)), list(["a"], -1, made(7)));
     expect(shown.made?.n).toBe(7);
     expect(newestHazards(list(["a", "over"], -2, made(6)), shown)).toBe(shown);
+  });
+});
+
+describe("a warning that one list has from the weather service and the other from the archive", () => {
+  const area = { type: "Polygon" as const, coordinates: [[[-98, 35], [-97, 35], [-97, 36], [-98, 36], [-98, 35]]] };
+  const at = (min: number) => new Date(Date.UTC(2026, 11, 24, 12, min)).toISOString();
+  const tornado = (id: string, sent: number, number = 45) =>
+    ({ id, event: "Tornado Warning", tags: [], rank: 120, geometry: area, sent: at(sent), issued: at(0), expires: at(55), ends: at(55), headline: null, vtec: `/O.CON.KOUN.TO.W.00${number}.000000T0000Z-261224T1255Z/` }) as unknown as WeatherAlert;
+  const place = { lat: 35.5, lon: -97.5 };
+  const NOW = Date.parse(at(20));
+  const [own, archived] = [{ ...tornado("urn:1", 10), sent: at(10).replace(":00.000", ":25.000") }, tornado("iem-1", 10)];
+
+  it("is one warning everywhere, the weather service's", () => {
+    expect(alertsFor(place, [own], [archived], NOW)).toEqual([own]);
+    expect(broadcastWarnings([archived, own], NOW)).toEqual([own]);
+    expect(nearAlerts([archived], [own], place, 100).map((n) => n.alert)).toEqual([own]);
+  });
+  it("is the archive's when that is of a later message, and another warning stays another", () => {
+    const [later, other] = [tornado("iem-1", 15), tornado("iem-2", 10, 46)];
+    expect(alertsFor(place, [own], [later], NOW)).toEqual([later]);
+    expect(withoutCopies([own, other, archived])).toEqual([own, other]);
+    const live = [own, tornado("urn:2", 12)];
+    expect(withoutCopies(live)).toBe(live);
   });
 });
