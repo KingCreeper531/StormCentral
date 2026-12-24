@@ -533,6 +533,9 @@ esac
 if [ -n "$FC_FOR" ]; then
   say "Our own forecast, for the app on this server ($FC_FOR)"
   [ "$(df --output=avail -BG /var/lib | tail -1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 4."
+  # OWN_FORECAST_UPDATES=1 in app.env: one update between two whole runs instead of two, for 120 GB a month less.
+  FC_UPDATES=$(setting OWN_FORECAST_UPDATES "$APP_ENV")
+  [ "$FC_UPDATES" = 1 ] || FC_UPDATES=2
   # A user of its own, which can read none of the app's settings.
   id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
   mkdir -p "$FC"
@@ -575,7 +578,7 @@ EOF
   # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
   # goes first when memory runs out, and stops while a new version of the app is built.
   forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
-Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy
+Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES
 Nice=19
 CPUWeight=idle
 CPUQuota=100%

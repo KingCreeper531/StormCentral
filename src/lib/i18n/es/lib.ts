@@ -205,6 +205,8 @@ export const LIB: Record<string, string> = {
   "NOAA GFS (US)": "NOAA GFS (EE. UU.)",
   "The US global model, with HRRR for the first hours over the US.": "El modelo global de EE. UU., con HRRR para las primeras horas sobre EE. UU.",
   "Open-Meteo isn't answering right now, so this is Storm Central's own forecast.": "Open-Meteo no responde en este momento, así que este es el pronóstico propio de Storm Central.",
+  "Open-Meteo isn't answering right now, so this is Storm Central's own forecast, made from data of {time}.":
+    "Open-Meteo no responde en este momento, así que este es el pronóstico propio de Storm Central (con datos emitidos {time}).",
   "Storm Central's own forecast, made from NOAA's models.": "Pronóstico propio de Storm Central, hecho con los modelos de la NOAA.",
   "Storm Central (test)": "Storm Central (prueba)",
   "Our own forecast, made from NOAA's files. Still being tested.": "Nuestro propio pronóstico, hecho con archivos de la NOAA. Todavía en pruebas.",

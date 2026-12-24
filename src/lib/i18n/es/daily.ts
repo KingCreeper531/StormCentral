@@ -206,6 +206,7 @@ export const DAILY: Record<string, string> = {
 
   // ─── forecast-source.tsx ───────────────────────────────────────────────────
   "updated just now, {source}": "actualizado hace un momento, {source}",
+  "made from data of {time}, {source}": "hecho con datos emitidos {time}, {source}",
   "updated {n} min ago, {source}": "actualizado hace {n} min, {source}",
   "Your Google Weather API key": "Tu clave de la API Google Weather",
   "It stays on this device and goes straight to Google, so it uses your own free allowance (10,000 calls a month).":

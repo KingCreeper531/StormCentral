@@ -8,7 +8,7 @@ const URL = "https://own.example";
 
 function ours(ageH = 3, hours = 48): Forecast {
   const time = Array.from({ length: hours }, (_, i) => NOW / 1000 + i * 3600);
-  return { source: "own", run: NOW - ageH * HOUR, lat: 40, lon: -90, hourly: { time, temp: time.map(() => 5) }, daily: { time: [time[0]] } } as unknown as Forecast;
+  return { source: "own", run: NOW - ageH * HOUR, lat: 40, lon: -90, timezone: "America/Chicago", hourly: { time, temp: time.map(() => 5) }, daily: { time: [time[0]] } } as unknown as Forecast;
 }
 
 describe("when our own forecast is asked for", () => {
@@ -38,6 +38,8 @@ describe("what counts as an answer", () => {
     // Older ones are still good enough to stand in.
     expect(readOwn(ours(11), NOW, STAND_IN_OLDEST_MS).source).toBe("own");
     expect(() => readOwn(ours(3, 20), NOW)).toThrow("gaps");
+    expect(() => readOwn({ ...ours(), daily: { time: [] } }, NOW)).toThrow("no days");
+    expect(() => readOwn(ours(-1), NOW)).toThrow("future");
     expect(() => readOwn({ error: "No recent run" }, NOW)).toThrow("Not a forecast");
     expect(() => readOwn(null, NOW)).toThrow("Not a forecast");
   });
@@ -105,8 +107,10 @@ describe("the page", () => {
     return { result, asked };
   }
   it("shows ours when Open-Meteo refuses, before the Weather Service, and says so", async () => {
-    const { result, asked } = await refused(() => Promise.resolve(Response.json(ours(12))), "stand-in");
+    const { result, asked } = await refused(() => Promise.resolve(Response.json(ours(3))), "stand-in");
     expect(result).toMatchObject({ source: "own", notice: "Open-Meteo isn't answering right now, so this is Storm Central's own forecast." });
+    const old = await refused(() => Promise.resolve(Response.json(ours(12))), "stand-in");
+    expect(old.result).toMatchObject({ notice: expect.stringMatching(/own forecast, made from data of Wed 9:00\sPM/) });
     expect(asked).not.toContain("api.weather.gov");
   });
   it("asks its own server when no other address is named, and nothing without the setting", async () => {

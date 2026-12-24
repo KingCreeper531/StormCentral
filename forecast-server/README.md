@@ -1,6 +1,6 @@
 # Storm Central's own US forecast
 
-A small server that makes a forecast for any place in the 48 contiguous states from NOAA's free files. Every three hours it loads a run of the National Blend of Models (NBM), with the HRRR and the GFS beside it, and between two of those the first 36 hours of a newer one; it takes out what they are known to be off by, and answers one place at a time in the shape every page of the app already reads (`Forecast` in `src/lib/api/forecast-shape.ts`).
+A small server that makes a forecast for any place in the 48 contiguous states from NOAA's free files. Every three hours it loads a run of the National Blend of Models (NBM), with the HRRR and the GFS beside it, and in the hours between the first 36 hours of a newer one; it takes out what they are known to be off by, and answers one place at a time in the shape every page of the app already reads (`Forecast` in `src/lib/api/forecast-shape.ts`).
 
 It is off: nothing asks it, and `vps/setup.sh` doesn't install it, until one line in the app's settings says so (below).
 
@@ -28,11 +28,20 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `FORECAST_DIR` | `./forecast-data` | where the runs are kept: allow 4 GB |
 | `FORECAST_HOST`, `FORECAST_PORT` | `127.0.0.1`, `8090` | |
 | `FORECAST_WORKERS` | `1` | 2 loads faster and takes two cores |
+| `FORECAST_UPDATES` | `2` | how many of the two hours between whole runs get an update; `1` saves some 120 GB a month. In `app.env`: `OWN_FORECAST_UPDATES=1`, then setup.sh again |
 | `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded. setup.sh names the one that builds the app |
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
 **A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the next try is 15 minutes later. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
+
+**The log**, in `log/` of that folder, is there to judge the server by after some weeks. Nothing in it is about who asks, or for where. It goes with the rest when setup.sh takes the server away, so copy it first.
+
+| File | |
+|---|---|
+| `hours.jsonl` | each hour: the run and the update in use, how old the run is, the last trouble |
+| `loads.jsonl` | each load: megabytes, seconds and the most memory it had; or that it failed or was stopped for a build |
+| `said-2026-12-26.json` | once a day from 14:20 UTC on, as the app's own record does (`record/`), for the same airports: today's and seven more days' high and low (°C), strongest gust (m/s) and chance of rain |
 
 **What it takes**, measured on one core of a 2.1 GHz Xeon with a hard limit of 450 MB:
 
@@ -40,10 +49,10 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 |---|---|---|---|
 | a whole run of 0, 6, 12 or 18 UTC | 1.73 GB | 3.5 min | 4 |
 | one of 3, 9, 15 or 21 UTC | 1.58 GB | 3.3 min | 4 |
-| an update, of 2, 5, 8 UTC and so on | 0.51 GB | about 1 min | 8 |
+| an update, of the hours in between | 0.51 GB | about 1 min | 16 |
 | the GFS | about 0.25 GB | 15 s | 4 |
 
-That is about 18 GB a day, 550 GB a month, and 40 minutes of one core. (An update every hour in between would make it 22 GB a day; what that brings is in proof/README.md.) Loading takes up to 220 MB of memory and the server about as much. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
+That is about 22 GB a day, 670 GB a month, and 45 minutes of one core. (With one update instead of two it's 18 and 550; what that costs is in proof/README.md.) Loading takes up to 220 MB of memory and the server about as much. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
 
 An answer takes about 20 ms and is 8.6 KB; one core gives some 50 a second, four at a time, and up to 400 more wait their turn.
 
@@ -93,7 +102,7 @@ See [proof/README.md](proof/README.md). In short, on days nothing had been fitte
 
 `NEXT_PUBLIC_OWN_FORECAST_FOR` turns it on for everybody in the 48 states:
 
-- `stand-in`: when Open-Meteo refuses or doesn't answer in time, it comes before the National Weather Service's forecast, and the page says whose it is.
+- `stand-in`: when Open-Meteo refuses or doesn't answer in time, it comes before the National Weather Service's forecast, and every page says whose it is, and from six hours on what time its data is from.
 - `all`: that, and it's what "Best match" shows. Open-Meteo steps in when the run is too old, when the server fails, and after 1.2 seconds without an answer.
 
 With either, opening the app once with `?own-forecast=on` puts "Storm Central (test)" in the list of forecast sources on that device; `=off` takes it away. `NEXT_PUBLIC_OWN_FORECAST=https://…` (without `/forecast`) is only for a build that isn't beside the server, as the phone apps are.

@@ -52,6 +52,9 @@ const ALSO = [
   [45.189, -67.279, 0.4], // Calais, across the river from St. Stephen, New Brunswick
 ] as const;
 
+/** The outline itself, and the towns it leaves out: for who needs all of the 48 states at once (forecast-server/grid.ts). */
+export const outline = () => ({ rings: (rings ??= US_OUTLINE.map(unpack)), also: ALSO });
+
 /** Whether the outline comes within `COAST_KM` of a place. */
 function nearLand(lat: number, lon: number): boolean {
   const ky = 111.2;

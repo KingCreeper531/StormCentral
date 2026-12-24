@@ -42,10 +42,13 @@ export const ownStandsIn = (lat: number, lon: number, stands = OWN_STANDS_IN) =>
 
 export const ownUrl = (lat: number, lon: number, url = OWN_URL) => `${url}?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
-/** The server's answer, or an error when it isn't a forecast from a recent run that covers the next day. */
+/** `now`: the right time (`trueNow`), wherever that's known. The server's answer, or an error when it isn't a forecast from a recent run that covers the next day. */
 export function readOwn(raw: unknown, now: number, oldest = OWN_OLDEST_MS): Forecast {
   const f = raw as Partial<Forecast> | null;
   if (f?.source !== "own" || !f.run || !Array.isArray(f.hourly?.time) || !Array.isArray(f.daily?.time)) throw new Error("Not a forecast of ours");
+  // Its days are what every page starts with. And a run that hasn't begun yet is a mistake, ours or a clock's.
+  if (!f.daily.time.length) throw new Error("Our forecast has no days");
+  if (f.run > now) throw new Error("Our forecast is from the future");
   if (now - f.run > oldest) throw new Error("Our forecast is too old");
   const { time, temp } = f.hourly;
   const s = now / 1000;

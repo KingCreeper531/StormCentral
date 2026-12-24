@@ -3,8 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { keptSquares, setSquares } from "./grid";
-import { isRunning, knowSquares, makeReady } from "./loader";
+import { isRunning, makeReady, updateHour } from "./loader";
 
 const dir = mkdtempSync(path.join(tmpdir(), "forecast-loader-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -23,26 +22,21 @@ it("sees that the app is being built by its script running", async () => {
   expect(isRunning(script)).toBe(false);
 });
 
-it("writes down which squares are kept, and starts over only when they or the layout change", async () => {
+it("starts over only when the layout or the squares change", async () => {
   const data = path.join(dir, "data");
-  const program = path.join(dir, "program");
   const run = path.join(data, "2026122403");
-  const start = async (version: string) => {
-    writeFileSync(program, version);
-    await makeReady(data, program);
-    return existsSync(run);
-  };
-  expect(await knowSquares(data)).toBe(false);
-  await start("one");
-  const found = [...keptSquares()];
-  expect(await knowSquares(data)).toBe(true);
-  expect([...keptSquares()]).toEqual(found);
+  await makeReady(data);
   mkdirSync(run);
-  expect(await start("one")).toBe(true);
-  // A new version with the same squares keeps its runs; one with others doesn't.
-  expect(await start("two")).toBe(true);
-  setSquares(Int32Array.from(found.slice(1)));
-  expect(await start("three")).toBe(false);
-  expect(await knowSquares(data)).toBe(true);
-  expect(keptSquares()).toHaveLength(found.length - 1);
+  await makeReady(data);
+  expect(existsSync(run)).toBe(true);
+  writeFileSync(path.join(data, "format"), "2 of-other-squares");
+  await makeReady(data);
+  expect(existsSync(run)).toBe(false);
+});
+
+it("updates in both hours between two whole runs, or only in the second", () => {
+  // At 14:30 UTC the newest hour with its HRRR out is that of 13.
+  const at = (hour: number, updates: number[]) => new Date(updateHour(Date.UTC(2026, 11, 24, hour, 30), updates)).getUTCHours();
+  expect([14, 15, 16, 17].map((h) => at(h, [1, 2]))).toEqual([13, 14, 14, 16]);
+  expect([14, 15, 16, 17, 18].map((h) => at(h, [2]))).toEqual([11, 14, 14, 14, 17]);
 });

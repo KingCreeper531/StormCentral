@@ -8,9 +8,10 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { keptSquares, setSquares } from "./grid";
+import { keptSquares } from "./grid";
 import { loadHeights } from "./heights";
-import { FIRST, HRRR_SHORT, hrrrIsOut, hrrrReach, isOut, loadRun, runName, runsIn, updateIsOut } from "./load";
+import { FIRST, HRRR_SHORT, hrrrIsOut, hrrrReach, isOut, loadRun, type RunInfo, runName, runsIn, updateIsOut } from "./load";
+import { note } from "./log";
 import { loadSky, Sky } from "./sky";
 import { Run } from "./store";
 import { loadTerrain } from "./terrain";
@@ -19,10 +20,16 @@ const HOUR = 3_600_000;
 /** The Blend runs every hour; these are loaded whole, in UTC. */
 export const EVERY_H = 3;
 /**
- * Of the hours between two whole runs, the second gets an update. One for the first too would cost 5 GB a day more, and
- * brings 0.03 °F in the next six hours and under 0.01 after (proof/README.md).
+ * The hours between two whole runs that get an update: both, or with FORECAST_UPDATES=1 only the second. That saves 4 GB
+ * a day, and costs 0.03 °F in the next six hours and under 0.01 after (proof/README.md).
  */
-const UPDATE_OF = 2;
+const UPDATES = process.env.FORECAST_UPDATES === "1" ? [2] : [1, 2];
+/** The newest hour that gets one, by the time it is now. */
+export const updateHour = (now: number, updates: readonly number[] = UPDATES) => {
+  let hour = Math.floor((now - UPDATE_AFTER) / HOUR);
+  while (!updates.includes(hour % EVERY_H)) hour--;
+  return hour * HOUR;
+};
 /** The GFS's runs, and the HRRR's that go two days. */
 export const LONG_H = 6;
 /** The Blend is out about 70 minutes after its hour, the HRRR about 85 or 110: that one is waited for until `NOT_LATER`. */
@@ -46,39 +53,18 @@ const BUILD_FROM = 10_000;
 export const terrainIn = (dir: string) => path.join(dir, "terrain");
 export const skyIn = (dir: string) => path.join(dir, "sky");
 export const heightsIn = (dir: string) => path.join(dir, "heights");
-const squaresIn = (dir: string) => path.join(dir, "squares");
 export const stateIn = (dir: string) => path.join(dir, "state.json");
-/** Whether it's written down which squares are kept; from then on they are used. */
-export async function knowSquares(dir: string): Promise<boolean> {
-  const b = await readFile(squaresIn(dir)).catch(() => null);
-  if (!b?.length) return false;
-  setSquares(new Int32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)));
-  return true;
-}
-async function writeSquares(dir: string): Promise<void> {
-  if (await knowSquares(dir)) return;
-  await writeFile(`${squaresIn(dir)}.part`, new Uint8Array(keptSquares().buffer));
-  await rename(`${squaresIn(dir)}.part`, squaresIn(dir));
-}
-
 /**
  * Throws away what this version of the program can't use: files laid out another way, or for other squares, as after a
- * correction of the outline of the US (src/lib/us-outline.ts). Which squares are kept is worked out again for each new
- * version.
+ * correction of the outline of the US (src/lib/us-outline.ts).
  */
-export async function makeReady(dir: string, script: string): Promise<void> {
+export async function makeReady(dir: string): Promise<void> {
   await mkdir(dir, { recursive: true });
   const file = path.join(dir, "format");
-  const mine = `${FORMAT} ${createHash("sha256").update(await readFile(script)).digest("hex").slice(0, 16)}`;
-  const had = await readFile(file, "utf8").catch(() => "");
-  if (had !== mine) {
-    const before = await readFile(squaresIn(dir)).catch(() => null);
-    const same = had.split(" ")[0] === FORMAT && before?.equals(new Uint8Array(keptSquares().buffer));
-    if (!same) for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky|squares)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
-    await writeSquares(dir);
-    await writeFile(file, mine);
-  }
-  await writeSquares(dir);
+  const mine = `${FORMAT} ${createHash("sha256").update(new Uint8Array(keptSquares().buffer)).digest("hex").slice(0, 16)}`;
+  if ((await readFile(file, "utf8").catch(() => null)) === mine) return;
+  for (const f of await readdir(dir)) if (/^\d{10}|^(terrain|sky)$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
+  await writeFile(file, mine);
 }
 
 /** What the loader is doing, for /status. */
@@ -96,9 +82,11 @@ export type Job = "load" | "update" | "past";
 /** One load, in a process that ends with it, so that its memory is free again. */
 export async function runJob(what: Job, dir: string, began: number, script: string): Promise<void> {
   await mkdir(dir, { recursive: true });
-  await writeSquares(dir);
   const lastLine = (line: string) => line.startsWith(runName(began)) && say(line);
-  if (what === "update") return void (await loadRun(began, dir, script, lastLine, "update"));
+  const start = performance.now();
+  /** Its own line in the log; one that failed or was cut off gets it from the loader. */
+  const loaded = (run: RunInfo) => note(dir, "loads", { what, run: runName(began), megabytes: run.megabytes, seconds: Math.round((performance.now() - start) / 1000), memoryMb: Math.round(process.resourceUsage().maxRSS / 1024) });
+  if (what === "update") return await loaded(await loadRun(began, dir, script, lastLine, "update"));
   if (what === "past") {
     for (let run = (Math.ceil(began / (LONG_H * HOUR)) - 1) * LONG_H * HOUR; run > began - PAST + LONG_H * HOUR; run -= LONG_H * HOUR) {
       if (!existsSync(path.join(dir, runName(run))) && (await isOut(run))) await loadRun(run, dir, script, () => {}, "first");
@@ -107,7 +95,7 @@ export async function runJob(what: Job, dir: string, began: number, script: stri
   }
   if (!existsSync(terrainIn(dir))) await loadTerrain(terrainIn(dir));
   await loadHeights(heightsIn(dir));
-  if (!existsSync(path.join(dir, runName(began)))) await loadRun(began, dir, script, lastLine);
+  if (!existsSync(path.join(dir, runName(began)))) await loaded(await loadRun(began, dir, script, lastLine));
   // The forecast is good without it; the GFS is out later than the Blend, so it's the run before.
   const have = await Sky.open(skyIn(dir));
   for (const back of [0, LONG_H, 2 * LONG_H]) {
@@ -138,7 +126,7 @@ export function isRunning(script: string): boolean {
 
 /** Runs until it's stopped. `yieldTo`: the script that builds the app. */
 export async function keepLoaded(dir: string, script: string, yieldTo: string | null): Promise<never> {
-  await makeReady(dir, script);
+  await makeReady(dir);
   const state: State = { loading: null, trouble: null };
   const tell = async (change: Partial<State>) => {
     Object.assign(state, change);
@@ -146,7 +134,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
     await rename(`${stateIn(dir)}.part`, stateIn(dir));
   };
   const clear = async () => {
-    for (const f of await readdir(dir)) if (/^\d.*\.part$|^(terrain|sky|squares)\.part$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
+    for (const f of await readdir(dir)) if (/^\d.*\.part$|^(terrain|sky)\.part$/.test(f)) await rm(path.join(dir, f), { recursive: true, force: true });
   };
 
   /** Whether it went through: false when a build cut it off. */
@@ -163,6 +151,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
       if (Date.now() - since >= BUILD_FROM && !cut) {
         cut = true;
         say(`Stopped loading ${runName(began)}: the app is being built`);
+        void note(dir, "loads", { what, run: runName(began), stopped: "for a build" });
         child.kill("SIGKILL");
       }
     }, 2_000);
@@ -170,6 +159,9 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
       await new Promise<void>((resolve, reject) => {
         child.on("error", reject);
         child.on("exit", (code, signal) => (code === 0 || cut ? resolve() : reject(new Error(`Loading ended with ${signal ?? code}`))));
+      }).catch(async (err) => {
+        await note(dir, "loads", { what, run: runName(began), failed: String(err) });
+        throw err;
       });
       return !cut;
     } finally {
@@ -220,8 +212,7 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
       if (!(await job("load", due))) return;
       await tell({ trouble: null });
     } else {
-      const latest = Math.floor((Date.now() - UPDATE_AFTER) / HOUR);
-      const hour = (latest - ((latest - UPDATE_OF + EVERY_H) % EVERY_H)) * HOUR;
+      const hour = updateHour(Date.now());
       if (have && hour > Math.max(have, await newest("update")) && (await updateIsOut(hour)) && (Date.now() - hour >= UPDATE_NOT_LATER || (await hrrrIsOut(hour, HRRR_SHORT)))) {
         if (!(await job("update", hour))) return;
         await tell({ trouble: null });

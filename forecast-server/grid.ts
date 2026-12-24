@@ -1,5 +1,5 @@
 /** The National Blend's grid for the 48 states (Lambert conformal, 2.54 km), and the squares of it that are kept. */
-import { in48States } from "../src/lib/us-outline";
+import { outline } from "../src/lib/us-outline";
 
 export const NX = 2345;
 export const NY = 1597;
@@ -64,26 +64,47 @@ export function onHrrr(): { at: Int32Array; right: Float32Array; up: Float32Arra
 }
 
 let kept: Int32Array | null = null;
-/** Finding the squares takes some 10 seconds of one core, so the loader does it once and writes them down (loader.ts). */
-export const setSquares = (squares: Int32Array) => void (kept = squares);
 
 /**
  * The squares with land of the 48 states in them or within three points of it, so every place there has all four of its
- * neighbours: about 21,400 of 58,800.
+ * neighbours: about 21,000 of 58,800. Found by walking along the outline and filling in between, row by row: asking
+ * `in48States` for every point takes 15 seconds.
  */
 export function keptSquares(): Int32Array {
   if (kept) return kept;
   const near = new Set<number>();
-  for (let j = 0; j < NY; j += 3) {
-    for (let i = 0; i < NX; i += 3) {
-      const [lat, lon] = fromPoint(i, j);
-      if (!in48States(lat, lon)) continue;
-      for (const dj of [-3, 3]) for (const di of [-3, 3]) {
-        const c = Math.floor((i + di) / SIDE);
-        const r = Math.floor((j + dj) / SIDE);
-        if (c >= 0 && r >= 0 && c < COLS && r < ROWS) near.add(r * COLS + c);
-      }
+  /** A place may lie 4 km off the outline, which is 1.6 points, and its neighbours one further. */
+  const mark = (i: number, j: number) => {
+    for (const dj of [-3, 3]) for (const di of [-3, 3]) {
+      const c = Math.floor((i + di) / SIDE);
+      const r = Math.floor((j + dj) / SIDE);
+      if (c >= 0 && r >= 0 && c < COLS && r < ROWS) near.add(r * COLS + c);
     }
+  };
+  const { rings, also } = outline();
+  /** Where the outline crosses the middle of each row of squares. */
+  const crossings: number[][] = Array.from({ length: ROWS }, () => []);
+  for (const { x, y } of rings) {
+    let from = toPoint(y.at(-1)!, x.at(-1)!);
+    x.forEach((lon, k) => {
+      const [lat0, lon0] = [y.at(k - 1)!, x.at(k - 1)!];
+      // Steps of a point at most: a straight line in degrees is a curve on this grid.
+      const end = toPoint(y[k]!, lon);
+      const steps = Math.ceil(Math.hypot(end[0] - from[0], end[1] - from[1]) * 1.1) || 1;
+      for (let n = 1; n <= steps; n++) {
+        const to = n === steps ? end : toPoint(lat0 + ((y[k]! - lat0) * n) / steps, lon0 + ((lon - lon0) * n) / steps);
+        mark(to[0], to[1]);
+        const r = Math.round((Math.max(from[1], to[1]) - SIDE / 2) / SIDE - 0.5);
+        const middle = (r + 0.5) * SIDE;
+        if (r >= 0 && r < ROWS && from[1] < middle !== to[1] < middle) crossings[r]!.push(from[0] + ((to[0] - from[0]) * (middle - from[1])) / (to[1] - from[1]));
+        from = to;
+      }
+    });
   }
+  crossings.forEach((at, r) => {
+    at.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < at.length; k += 2) for (let c = Math.ceil(at[k]! / SIDE - 0.5); (c + 0.5) * SIDE <= at[k + 1]!; c++) near.add(r * COLS + c);
+  });
+  for (const [lat, lon] of also) mark(...toPoint(lat, lon));
   return (kept = Int32Array.from(near).sort());
 }

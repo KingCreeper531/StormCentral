@@ -5,12 +5,15 @@ import { useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { dataFrom } from "@/lib/own-age";
 import { ownOffered } from "@/lib/own-forecast";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
+import { ForecastNotice } from "./forecast-notice";
 import { rich } from "./rich";
 
 const FIELD =
@@ -107,7 +110,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
   const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
-  const age = minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
+  const data = dataFrom(f, trueTime(now), t);
+  const age = data ? t("made from data of {time}, {source}", { time: data }) : minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
 
   return (
     <div className={cn("min-w-0", className)}>
@@ -153,11 +157,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           {t("Checking your key")}
         </p>
       )}
-      {f.notice && !loading && !showKey && (
-        <p role="status" className="mb-2 flex gap-2 border-l-2 border-caution pl-2.5 note text-ink">
-          {f.notice}
-        </p>
-      )}
+      {!loading && !showKey && <ForecastNotice f={f} />}
     </div>
   );
 }

@@ -59,7 +59,7 @@ Opened once, on 24 December 2026, after the rules above (`second-proof.txt` has 
 | `D`, the oldest in use now | 12 | 26 | 0 |
 | `C`, the oldest with whole runs only every six hours | 9 | 24 | 5 |
 
-So by the rules it may be the first choice, with whole runs every three hours and updates every hour. With whole runs every six hours it may not. (The server now makes one update in three hours; what that costs is below.)
+So by the rules it may be the first choice, with whole runs every three hours and updates every hour. With whole runs every six hours it may not. (The server can be told to make only one update between two whole runs; what that costs is below.)
 
 Average miss of `D`, ours / the app's mix / the Weather Service: tomorrow's high 2.02 / 2.06 / 2.21 °F, tomorrow's low 2.45 / 2.43 / 2.68, high in 6 or 7 days 4.36 / 4.43 / 4.41, temperature 6 to 24 hours ahead 2.37 / 2.43 / 2.50, tomorrow's strongest gust 4.1 / 5.3 / 8.0 mph. Highs where 92 °F or more is forecast are 0.16 to 0.20 °F nearer than the mix's. The one loss is in the row that doesn't count: the day's wind against hourly reports. Most rows are ties: it is as good as the mix, and better in gusts, in heat and in the mountains.
 

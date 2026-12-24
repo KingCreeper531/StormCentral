@@ -1,9 +1,11 @@
 import { getJson, HttpError, withTimeout } from "./api/http";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
+import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
+import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48States } from "./us-outline";
@@ -71,7 +73,7 @@ const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forec
   { after: AGAIN_MS, run: (s) => fetchForecast(lat, lon, s, model, "no-store"), onlyIfSlow: true },
 ];
 
-const askOwn = async (lat: number, lon: number, signal: AbortSignal, oldest?: number) => readOwn(await getJson(ownUrl(lat, lon), { signal, timeoutMs: 8_000 }), Date.now(), oldest);
+const askOwn = async (lat: number, lon: number, signal: AbortSignal, oldest?: number) => readOwn(await getJson(ownUrl(lat, lon), { signal, timeoutMs: 8_000 }), trueNow(), oldest);
 
 /** How long our own forecast has when it stands in, before the National Weather Service is asked as well. */
 const OWN_HEAD_START_MS = 1_000;
@@ -82,9 +84,15 @@ const OWN_HEAD_START_MS = 1_000;
  * up, no connection), and outside the US it's the only source.
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
-  const own: Try<Forecast>[] = ownStandsIn(lat, lon)
-    ? [{ after: OTHER_MS, run: async (s) => ({ ...(await askOwn(lat, lon, s, STAND_IN_OLDEST_MS)), notice: t("Open-Meteo isn't answering right now, so this is Storm Central's own forecast.") }) }]
-    : [];
+  const askOurs = async (s: AbortSignal): Promise<Forecast> => {
+    const f = await askOwn(lat, lon, s, STAND_IN_OLDEST_MS);
+    const time = dataFrom(f, trueNow(), t);
+    const notice = time
+      ? t("Open-Meteo isn't answering right now, so this is Storm Central's own forecast, made from data of {time}.", { time })
+      : t("Open-Meteo isn't answering right now, so this is Storm Central's own forecast.");
+    return { ...f, notice };
+  };
+  const own: Try<Forecast>[] = ownStandsIn(lat, lon) ? [{ after: OTHER_MS, run: askOurs }] : [];
   const nws: Try<Forecast> = {
     after: OTHER_MS + (own.length ? OWN_HEAD_START_MS : 0),
     run: async (s) => ({

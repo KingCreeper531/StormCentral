@@ -12,7 +12,7 @@ import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { deflateRawSync } from "node:zlib";
 import { FIELDS, HRRR_FIELDS, LAST, lineFor, type Field } from "./fields";
-import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE, setSquares } from "./grid";
+import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE } from "./grid";
 import { MISSING, readGrib2 } from "./grib2";
 import { readIndex, type Range } from "./index-file";
 
@@ -38,6 +38,8 @@ export interface RunInfo {
   /** When the run began and when it was loaded (epoch ms). */
   began: number;
   loaded: number;
+  /** What it took to download. */
+  megabytes?: number;
   fields: FieldInfo[];
 }
 
@@ -189,10 +191,9 @@ export function packSquare(values: Int16Array, steps: number): Buffer {
 }
 
 async function work() {
-  const { scratch, squares } = workerData as { scratch: string; squares: Int32Array };
-  setSquares(squares);
+  const squares = keptSquares();
   const one = new Int16Array(squares.length * POINTS);
-  const scratchFile = await open(scratch, "r+");
+  const scratchFile = await open((workerData as { scratch: string }).scratch, "r+");
   parentPort!.on("message", async (ask: Ask) => {
     try {
       if (ask.do === "read") {
@@ -307,7 +308,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   await mkdir(path.join(tmp, FIRST), { recursive: true });
   const scratch = path.join(tmp, "scratch");
   await writeFile(scratch, "");
-  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { scratch, squares }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
+  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { scratch }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
   try {
     await Promise.all(workers.map((w) => answer(w)));
     const fields: FieldInfo[] = [];
@@ -360,7 +361,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       total += bytes;
       log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(kept / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
     }
-    const info: RunInfo = { began, loaded: Date.now(), fields };
+    const info: RunInfo = { began, loaded: Date.now(), megabytes: Math.round(total / 1e6), fields };
     await rm(scratch);
     await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
     if (kind === "first") for (const f of await readdir(tmp)) if (f !== FIRST) await rm(path.join(tmp, f));

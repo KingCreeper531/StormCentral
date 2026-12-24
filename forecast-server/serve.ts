@@ -15,9 +15,11 @@ import { isMainThread } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
+import airports from "../record/airports.json";
 import { Heights } from "./heights";
 import { FIRST, runsIn } from "./load";
-import { heightsIn, type Job, keepLoaded, knowSquares, LONG_H, runJob, say, skyIn, type State, stateIn, terrainIn } from "./loader";
+import { heightsIn, type Job, keepLoaded, LONG_H, runJob, say, skyIn, type State, stateIn, terrainIn } from "./loader";
+import { dueToday, note, saidOf, saveSaid } from "./log";
 import { clockAt, makeForecast, type Part } from "./place";
 import { Sky } from "./sky";
 import { around, Run } from "./store";
@@ -52,7 +54,7 @@ async function look(): Promise<void> {
   const [runs, updates] = [await runsIn(DIR), await runsIn(DIR, "update")];
   const sign = [...runs, ...updates, (await stat(skyIn(DIR)).catch(() => null))?.mtimeMs].join();
   if (sign === seen) return;
-  const terrain = (await knowSquares(DIR)) && (await Terrain.open(terrainIn(DIR)));
+  const terrain = await Terrain.open(terrainIn(DIR));
   if (!terrain) return;
   const open = (...folder: string[]) => Run.open(path.join(DIR, ...folder)).catch(() => null);
   let newest: Run | null = null;
@@ -121,6 +123,32 @@ async function status() {
   return { ok: age != null && age <= OLDEST, run: time(now?.newest.info.began), ageHours: age && age / HOUR, update: time(now?.update?.info.began), loaded: time(now?.newest.info.loaded), gfs: time(now?.sky?.began), ...state };
 }
 
+/** The log (log.ts): each hour how old the data is, and once a day what it says for the record's airports. */
+let hourNoted = 0;
+let saving = false;
+async function keepLog(at = Date.now()) {
+  if (Math.floor(at / HOUR) !== hourNoted) {
+    hourNoted = Math.floor(at / HOUR);
+    const { run, ageHours, update, gfs, trouble } = await status();
+    await note(DIR, "hours", { run, ageHours: ageHours && Math.round(ageHours * 100) / 100, update, gfs, trouble });
+  }
+  const from = now;
+  if (saving || !from || at - from.newest.info.began > OLDEST) return;
+  const file = await dueToday(DIR, at);
+  if (!file) return;
+  saving = true;
+  try {
+    const said: Record<string, unknown> = {};
+    for (const { id, lat, lon } of airports) {
+      // In the same line as everybody, one at a time: nobody waits longer for it.
+      if (in48States(lat, lon) && around(lat, lon)) said[id] = saidOf(await inLine(() => answerFor(lat, lon, from, at)), at);
+    }
+    await saveSaid(DIR, file, { at: new Date(at).toISOString(), run: new Date(from.newest.info.began).toISOString(), update: from.update && new Date(from.update.info.began).toISOString(), said });
+  } finally {
+    saving = false;
+  }
+}
+
 async function start() {
   await look().catch((err) => say(String(err)));
   createServer((req, res) => {
@@ -145,6 +173,7 @@ async function start() {
     );
   }).listen(PORT, HOST, () => say(`Listening on ${HOST}:${PORT}`));
   setInterval(() => void look().catch((err) => say(String(err))), LOOK_EVERY);
+  setInterval(() => void keepLog().catch((err) => say(`The log: ${String(err)}`)), 60_000);
 }
 
 if (isMainThread) {
