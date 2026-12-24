@@ -23,8 +23,8 @@ export const OWN_FOR_ALL = OWN_URL !== "" && setting(() => process.env.NEXT_PUBL
 
 /** Its answer takes milliseconds; a connection that needs longer than this has Open-Meteo asked as well. */
 export const OWN_WAIT_MS = 1_200;
-/** The server stops at 14 hours; this is for an answer that was kept somewhere on the way. */
-const OLDEST_MS = 15 * 3_600_000;
+/** The server stops at 9 hours; this is for an answer that was kept somewhere on the way. */
+const OLDEST_MS = 10 * 3_600_000;
 
 /** Whether a forecast from `source` may be ours at this place. */
 export const ownServes = (source: string | null, lat: number, lon: number, url = OWN_URL, forAll = OWN_FOR_ALL) =>

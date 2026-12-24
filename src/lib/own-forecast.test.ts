@@ -34,7 +34,7 @@ describe("when our own forecast is asked for", () => {
 describe("what counts as an answer", () => {
   it("is a recent run that covers the next day", () => {
     expect(readOwn(ours(), NOW).source).toBe("own");
-    expect(() => readOwn(ours(16), NOW)).toThrow("too old");
+    expect(() => readOwn(ours(11), NOW)).toThrow("too old");
     expect(() => readOwn(ours(3, 20), NOW)).toThrow("gaps");
     expect(() => readOwn({ error: "No recent run" }, NOW)).toThrow("Not a forecast");
     expect(() => readOwn(null, NOW)).toThrow("Not a forecast");

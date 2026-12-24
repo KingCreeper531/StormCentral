@@ -32,8 +32,8 @@ const EVERY_H = 6;
 /** The Blend is out about 70 minutes after its hour, the HRRR about 110: that one is waited for until `NOT_LATER`. */
 const OUT_AFTER = 65 * 60_000;
 const NOT_LATER = 150 * 60_000;
-/** Older than this, nothing is served and the app asks elsewhere: two runs in a row are missing. */
-const OLDEST = 14 * HOUR;
+/** Older than this, nothing is served and the app asks Open-Meteo: a run is missing, and its forecast is nearer by then (README.md). */
+const OLDEST = 9 * HOUR;
 /** Whole runs that are kept: the one in use and the one before it. */
 const WHOLE = 2;
 /** The first hours of older ones, for yesterday. */
