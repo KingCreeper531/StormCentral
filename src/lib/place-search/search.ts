@@ -177,8 +177,10 @@ export function placeSearch(list: PlaceList) {
 
   /* ---------- What was typed, read every way that makes sense ---------- */
 
-  /** The biggest city of exactly this name, of 50,000 people or more. */
-  function city(name: string): (LatLon & { km: number }) | null {
+  /** The biggest city of exactly this name, of 50,000 people or more, or in these states and countries of a thousand. */
+  function city(name: string, where?: Pick<Wish, "regions" | "countries">): (LatLon & { km: number }) | null {
+    const least = where ? KNOWN : 140;
+    const there = (p: number) => !where || !!where.regions?.has(region(p)) || !!where.countries?.has(head.regions[region(p)]!.cc);
     const key = utf8.encode(spellOut(name));
     let best = -1;
     const start = bound(key, false);
@@ -186,7 +188,7 @@ export function placeSearch(list: PlaceList) {
     if (start < to) reader.open(start);
     for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
       const p = wordPlace(i);
-      if (kind[p] === KIND.place && weight[p]! >= 140 && (best < 0 || weight[p]! > weight[best]!)) best = p;
+      if (kind[p] === KIND.place && weight[p]! >= least && there(p) && (best < 0 || weight[p]! > weight[best]!)) best = p;
     }
     return best < 0 ? null : { ...at(best), km: BY_CITY_KM };
   }
@@ -207,6 +209,23 @@ export function placeSearch(list: PlaceList) {
       add(airport, { bonus: OF_KIND, kind: KIND.airport });
       const around = city(airport);
       if (around) out.push({ text: "", bonus: OF_KIND, kind: KIND.airport, around });
+    }
+    // "portland airport me", "portland me airport": the state is said of the city, so it's the one there whose airport is meant.
+    const [, name, after] = /^(.+?) (?:(?:international|intl) )?(?:airport|airfield)(?: (.+))?$/.exec(typed) ?? [];
+    // "West Virginia airport" is no town called West.
+    if (name && (after || !regionWords.has(name))) {
+      const bits = name.split(" ");
+      const splits = after ? [[name, after] as const] : [1, 2, 3].filter((k) => k < bits.length).map((k) => [bits.slice(0, -k).join(" "), bits.slice(-k).join(" ")] as const);
+      for (const [town, where] of splits) {
+        const r = regionsFor(where);
+        if (!r || (r.begun && !after)) continue;
+        const { regions, countries } = r;
+        const bonus = OF_KIND + (r.begun ? IN_REGION_BEGUN : IN_REGION);
+        add(town, { bonus, kind: KIND.airport, regions, countries });
+        const around = city(town, r);
+        // Cincinnati's is in Kentucky and Washington's in Virginia: the city has to be in the state, not its airport.
+        if (around) out.push({ text: "", bonus, kind: KIND.airport, around });
+      }
     }
     let words = typed.split(" ");
     let abroad: Set<string> | undefined;
