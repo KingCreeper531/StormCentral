@@ -47,7 +47,7 @@ def day(job):
     F = json.load(open(f'{RAW}/fronts.json')); o['front'] = np.array([frontdist(F, d, mi[r], LAT[I[r, 0]], LON[J[r, 0]]) for r in range(n)])
     return np.nonzero(u)[0], o
 if __name__ == '__main__':
-    g = sys.argv[1]; E = np.load(f'{RAW}/events_{g}.npz'); ds = np.unique(E['day'])
+    g = sys.argv[1]; guard(g); E = np.load(f'{RAW}/events_{g}.npz'); ds = np.unique(E['day'])
     with Pool(4) as p: res = p.map(day, [(g, d) for d in ds], 4)
     o = {}; k = np.concatenate([r[0] for r in res]); inv = np.argsort(k)
     for n in res[0][1]: o[n] = np.concatenate([r[1][n] for r in res])[inv]

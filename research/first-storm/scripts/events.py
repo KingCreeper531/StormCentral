@@ -51,7 +51,7 @@ def day(job):
         res.append((int(d), bl, mi[t], lst, v, np.r_[i, I[c][k]], np.r_[j, J[c][k]]))
     return res
 if __name__ == '__main__':
-    g = sys.argv[1]; jobs = [(r[0], r[1], g) for r in build() if r[2] == g]
+    g = sys.argv[1]; guard(g); jobs = [(r[0], r[1], g) for r in build() if r[2] == g]
     with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as p: E = sum(p.map(day, jobs, 4), [])
     n = lambda q, t: np.array([e[q] for e in E], t)
     g += 'rand'*('FS_RANDOM' in os.environ)

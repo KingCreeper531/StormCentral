@@ -120,7 +120,7 @@ def one(job):
         np.savez_compressed(f + '.tmp.npz', **o); os.rename(f + '.tmp.npz', f)
     print(day, kind, len(o), round(time.time()-t, 1), flush=True)
 if __name__ == '__main__':
-    out, what = sys.argv[1:3]; n = min(4, int(sys.argv[3]) if len(sys.argv) > 3 else 4); os.makedirs(out, exist_ok=True)
+    from lib import guard; out, what = sys.argv[1:3]; guard(what); n = min(4, int(sys.argv[3]) if len(sys.argv) > 3 else 4); os.makedirs(out, exist_ok=True)
     rows = build(); jobs = []
     if what == 'rain':
         for y in range(2021, 2027):

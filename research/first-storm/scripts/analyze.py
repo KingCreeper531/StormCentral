@@ -2,7 +2,7 @@
 import json, math, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *; from features import AIR, SFC, MOD
 from sklearn.neighbors import BallTree
-G = sys.argv[1]
+G = sys.argv[1]; guard(G); guard(G, len([f for f in os.listdir(f'{RAW}/closed') if f.startswith('radar_') and f.endswith('.npz')]) if G == 'closed' and os.path.isdir(f'{RAW}/closed') else 0)
 def load(g):
     E = dict(np.load(f'{RAW}/events_{g}.npz')); F = dict(np.load(f'{RAW}/features_{g}.npz')); E['la'], E['lo'] = LAT[E['i']], LON[E['j']]; return E, F
 E, F = load(G)

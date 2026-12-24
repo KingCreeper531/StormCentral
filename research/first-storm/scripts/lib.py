@@ -7,6 +7,11 @@ LAT = np.arange(NY)*-.05 + 49.975; LON = np.arange(NX)*.05 - 114.975
 KY = 5.56
 RAW = os.environ.get('FS_RAW', 'raw')
 WEST = -105.                                      # the main area is everything east of this
+def guard(g, done=None):
+    """closed days stay closed until somebody writes OPEN_CLOSED_DAYS.txt (who said so, when, why) next to PLAN.md; no numbers from a part of them"""
+    if g != 'closed': return
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'OPEN_CLOSED_DAYS.txt')): raise SystemExit('The closed days are closed. See PLAN.md.')
+    if done is not None and done < 324: raise SystemExit(f'Only {done} of 324 closed days are there: no numbers from a part of them.')
 def shift_day(d, k): return (dt.datetime.strptime(d, '%Y%m%d') + dt.timedelta(k)).strftime('%Y%m%d')
 def static():
     z = np.load(f'{RAW}/static.npz'); return z['f0_HGT_surface'].astype(np.float32), z['f0_LAND_surface'] > 0
