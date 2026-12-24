@@ -1,6 +1,8 @@
 /** One run: saves today's forecasts, reads what was measured, counts. Everything it asks for comes in through `Tools`, so a test can stand in for the network. */
 import { addDays, countRecord, type Airport, type MeasuredDay, type RecordFile, type Said, type SavedDay } from "../src/lib/forecast-record";
 import { parseNwsGrid } from "../src/lib/nws-grid";
+import { MIX_FORMULA } from "../src/lib/us-mix";
+import { heightAround } from "../src/lib/valley";
 import { parseReports, reportsUrl } from "./measured";
 import { answers, baseUrl, BLEND_RUN_URL, nbmUrl, ourForecast, parseBlendRun, saidBy } from "./ours";
 
@@ -17,6 +19,8 @@ export interface Store {
 
 export interface Tools {
   json: (url: string) => Promise<unknown>;
+  /** A file of the heights around a place (lib/valley). */
+  heights: (name: string) => Promise<string>;
   wait: (ms: number) => Promise<unknown>;
   now: () => number;
   warn: (text: string) => void;
@@ -74,8 +78,9 @@ async function saveOurs(day: SavedDay, stations: readonly Station[], tools: Tool
       const base = await ask(baseUrl(batch));
       const blend = await ask(nbmUrl(batch));
       const now = tools.now();
+      const around = await Promise.all(batch.map((s) => heightAround(s.lat, s.lon, tools.heights)));
       batch.forEach((s, i) => {
-        const said = saidBy(ourForecast(s, base[i], blend[i], began, now), now);
+        const said = saidBy(ourForecast(s, base[i], blend[i], began, now, around[i]!), now);
         if (any(said)) day.ours[s.id] = said;
       });
     } catch (err) {
@@ -132,7 +137,7 @@ export async function runOnce(stations: readonly Station[], store: Store, tools:
   let forecasts: SavedDay | null = null;
   if (hour >= FROM_H && hour < TO_H) {
     const old = store.saved.find((s) => s.day === today);
-    const day: SavedDay = old ? structuredClone(old) : { day: today, saved: [], calls: 0, ours: {}, nws: {} };
+    const day: SavedDay = old ? structuredClone(old) : { day: today, saved: [], calls: 0, formula: MIX_FORMULA, ours: {}, nws: {} };
     const whole = stations.every((s) => any(day.ours[s.id]) && any(day.nws[s.id]));
     if (!whole) {
       const trouble = (await Promise.all([saveOurs(day, stations, tools), saveNws(day, stations, tools)])).flat();

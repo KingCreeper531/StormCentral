@@ -7,6 +7,7 @@ import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48States } from "./us-outline";
+import { heightAround, valleyDepth } from "./valley";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -98,6 +99,8 @@ let run: { at: number; began: Promise<number | null> } | null = null;
 
 /** The note about it is a safeguard: after this long the Blend counts as a new one. */
 const RUN_WAIT_MS = 500;
+/** The land's height around the place is one small file, asked for with the forecast and kept: a slow one waits for the next refresh. */
+const HEIGHT_WAIT_MS = 500;
 /** `p`, or null when it takes longer. */
 async function soon<T>(p: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -124,6 +127,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   if (!in48States(lat, lon)) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
+  const around = heightAround(lat, lon).catch(() => null);
   const asked = firstAnswer<Blend>(
     [
       { after: 0, run: (s) => fetchBlend(lat, lon, s) },
@@ -144,7 +148,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend) : base;
+  return blend ? mixUs(base, blend, undefined, valleyDepth(base.elevation, await soon(around, HEIGHT_WAIT_MS))) : base;
 }
 
 /**

@@ -9,13 +9,13 @@
 import { trueNow } from "../feeds/true-time";
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
-import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
+import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlend, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
-export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
+export { blendUrl, forecastUrl, parseBlend, parseForecast, type Forecast } from "./forecast-shape";
 
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
@@ -37,8 +37,8 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   return withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
 }
 
-export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
-  return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
+export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<ReturnType<typeof parseBlend>> {
+  return parseBlend(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
 }
 
 /** When the National Blend's newest run at Open-Meteo began (epoch ms). */

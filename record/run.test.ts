@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { addDays, type SavedDay } from "../src/lib/forecast-record";
+import { addDays, CHANGES, type SavedDay } from "../src/lib/forecast-record";
+import { MIX_FORMULA } from "../src/lib/us-mix";
 import airports from "./airports.json";
 import { parseReports } from "./measured";
 import { MOST_CALLS, runOnce, TOGETHER, type Station, type Store, type Tools } from "./run";
@@ -40,7 +42,7 @@ function net({ now = AT, meteo, nws, iem }: { now?: number; meteo?: (url: URL, n
     const day = url.searchParams.get("dt")!;
     return iem ? iem(day) : reports(day);
   });
-  const tools: Tools = { json, wait: async () => {}, now: () => now, warn: (t) => void warnings.push(t) };
+  const tools: Tools = { json, heights: async (name) => readFileSync(`public/valleys/${name}.txt`, "utf8"), wait: async () => {}, now: () => now, warn: (t) => void warnings.push(t) };
   return { tools, json, warnings, calls: () => calls };
 }
 const down = () => {
@@ -61,6 +63,8 @@ describe("a run", () => {
     expect(warnings).toEqual([]);
     expect(r).toMatchObject({ failed: false, record: { since: TODAY, days: 0 } });
     expect(r.forecasts).not.toHaveProperty("trouble");
+    expect(r.forecasts!.formula).toBe(MIX_FORMULA);
+    expect(CHANGES[MIX_FORMULA]).toBeTruthy();
   });
 
   it("the second run adds only what is missing, and nothing when all is there", async () => {

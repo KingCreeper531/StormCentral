@@ -108,6 +108,8 @@ export interface Forecast {
   source?: string;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
+  /** How deep the place lies below the land around it (lib/valley), kept for the Android background script. */
+  deep?: number;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
   us?: boolean;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
@@ -192,12 +194,22 @@ export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   };
 }
 
+/** An answer to `blendUrl`, with how high its grid square lies: its temperatures are the square's own (lib/us-mix moves them). */
+export function parseBlend(input: unknown, fetchedAt = trueNow()): Pick<Forecast, "hourly" | "daily"> & { ground: number } {
+  const { hourly, daily, elevation } = parseForecast(input, fetchedAt);
+  // Without it, nobody could say how far the highs have to be moved.
+  if (typeof elevation !== "number" || !Number.isFinite(elevation)) throw new Error("The National Blend came without its height.");
+  return { hourly, daily, ground: elevation };
+}
+
 /** What the National Blend adds to the best match in the contiguous US (lib/us-mix): about 4 KB. */
 const BLEND_HOURLY = ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "precipitation_probability", "snowfall", "weather_code", "wind_speed_10m", "wind_gusts_10m"] as const;
 
 export const blendUrl = (lat: number, lon: number) =>
   `${FORECAST_URL}?${qs({
     models: "ncep_nbm_conus",
+    // The grid's own temperatures, not moved to the place's height: that is wrong at night.
+    elevation: "nan",
     latitude: lat.toFixed(4),
     longitude: lon.toFixed(4),
     timezone: "auto",

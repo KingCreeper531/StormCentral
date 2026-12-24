@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
@@ -105,12 +106,28 @@ describe("the National Blend beside the best match", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes("/valleys/")) return Promise.resolve(new Response("{", { status: 404 }));
         const a = isBlend(url) ? blend[Math.min(n++, blend.length - 1)] : full(20);
         if (a === undefined) return new Promise((_, no) => init?.signal?.addEventListener("abort", () => no(new DOMException("Aborted", "AbortError"))));
         return Promise.resolve(typeof a === "number" ? new Response("{}", { status: a }) : new Response(JSON.stringify(a)));
       }),
     );
   }
+
+  it("finds out how deep the place lies, and does without when the file doesn't come", async () => {
+    const heights = readFileSync("public/valleys/44_-112.txt", "utf8");
+    // Bozeman's airport, 1,364 m.
+    const at = (m: number) => ({ ...full(5), elevation: m });
+    const asked: string[] = [];
+    let file: () => Promise<Response> = async () => new Response("", { status: 503 });
+    vi.stubGlobal("fetch", vi.fn((url: string) => (asked.push(url), url.includes("/valleys/") ? file() : Promise.resolve(new Response(JSON.stringify(at(1364)))))));
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBe(0);
+    file = async () => new Response(heights);
+    expect((await loadForecast(45.78, -111.15, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect((await loadForecast(45.7, -111.1, "auto", "")).deep).toBeGreaterThan(0.33);
+    expect(asked.filter((u) => u.includes("/valleys/"))).toHaveLength(2);
+    expect(asked.some((u) => isBlend(u) && u.includes("elevation=nan"))).toBe(true);
+  });
 
   it("is mixed in when it's there, in the 48 states only", async () => {
     serve([full(10)]);

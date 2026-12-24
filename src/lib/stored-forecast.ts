@@ -17,6 +17,8 @@ export interface StoredForecast {
   /** °C, m/s; `date` is the place's local date. */
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null }[];
+  /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
+  deep?: number;
 }
 
 /** For the selected location, which the widgets show. */
@@ -42,5 +44,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, days, hours, ...(f.deep != null && { deep: f.deep }) };
 }

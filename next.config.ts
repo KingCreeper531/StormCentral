@@ -158,6 +158,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     },
     {
+      // The height of the land around a place (lib/valley): mountains stay as they are.
+      source: "/valleys/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+    },
+    {
       source: "/sw.js",
       headers: [
         { key: "Cache-Control", value: "no-cache" },

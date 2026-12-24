@@ -14,8 +14,17 @@ import { withDayChances } from "./day-chance";
 
 type Series = (number | null)[];
 
-/** The National Blend's part. */
-export type Blend = Pick<Forecast, "hourly" | "daily">;
+/**
+ * The National Blend's part. `ground`: how high (m) its grid square lies, when its temperatures are the square's own.
+ * Without it they have been moved to the place's height already, lows as much as highs.
+ */
+export type Blend = Pick<Forecast, "hourly" | "daily"> & { ground?: number | null };
+
+/**
+ * Which way of mixing this is. One more with each change to what it says, and a line in lib/forecast-record `CHANGES`:
+ * the record of how close the forecast was says from when on it counts the new one.
+ */
+export const MIX_FORMULA = 2;
 
 interface Mix {
   nbm: number;
@@ -90,6 +99,61 @@ const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
 /** …and in the snow, tomorrow and the day after: a little nearer than the Blend alone (lib/snow). */
 const BASE_SNOW = 0.3;
 
+/** °C for each metre a place lies above or below the square of a forecast's grid, as Open-Meteo moves temperatures. */
+const LAPSE = 0.0065;
+/** A night's lowest and a day's highest hour are the ones within this many hours. */
+const AROUND = 12;
+
+/**
+ * The Blend's hours moved to the place's height: its highs in full, its lows not at all, and the hours between by how
+ * far up they are from the low to the high within half a day. At night cold air lies in the valleys: on 91 days and at
+ * 2,171 airports and mountain stations that had no part in choosing it, a low left alone was nearer, by 1.4 °F for tomorrow
+ * where the place is 200 m or more above the grid and by 0.9 where it is that far below.
+ */
+function toHeight(raw: Series, shift: number): Series {
+  if (!shift) return raw;
+  return raw.map((v, i) => {
+    if (!isNum(v)) return v;
+    const near = raw.slice(Math.max(0, i - AROUND), i + AROUND + 1).filter(isNum);
+    const [low, high] = [Math.min(...near), Math.max(...near)];
+    return v + shift * (high - low > 0.1 ? (v - low) / (high - low) : 0.5);
+  });
+}
+
+/**
+ * What a valley's low is colder than any forecast has it on a dry, calm night (°F): at most this for today, tomorrow and
+ * the day after, and from the third day on. It goes with how deep the place lies (lib/valley, 0 to 1), falls to nothing
+ * as the chance of rain in six hours goes to 40%, and as the mean wind of the night goes from 3 to 9 mph. Chosen on 62
+ * days; on the 91 others the lows it takes 1° or more off came 0.14 °F nearer, and their lean of 1.1° went away.
+ */
+const VALLEY = { near: 1.75, far: 1.5, farFrom: 3, wet: 40, still: 3, windy: 9 };
+
+/** The largest chance (%) of rain in six hours that end from a day's midnight to 2 PM; `at`: hours by their time. */
+function nightChance(time: readonly number[], chance: Series, midnight: number): number | null {
+  let most: number | null = null;
+  const six = 6 * HOUR;
+  for (let end = (Math.floor(midnight / six) + 1) * six; end <= midnight + 14 * HOUR; end += six) {
+    const block = time.flatMap((t, i) => (t > end - six && t <= end && isNum(chance[i]) ? [chance[i]!] : []));
+    if (!block.length) continue;
+    const top = Math.max(...block);
+    // The nearer hours have chances of their own: that of all six lies between the largest and what they add up to.
+    const any = 100 * (1 - block.reduce((dry, p) => dry * (1 - p / 100), 1));
+    most = Math.max(most ?? 0, block.every((p) => p === top) ? top : Math.sqrt(top * any));
+  }
+  return most;
+}
+
+/** How much (°C) comes off the low of the day that begins at `midnight`. */
+export function valleyCold(deep: number, ahead: number, midnight: number, time: readonly number[], chance: Series, wind: Series): number {
+  if (!(deep > 0)) return 0;
+  const wet = nightChance(time, chance, midnight);
+  const night = time.flatMap((t, i) => (t >= midnight && t <= midnight + 9 * HOUR && isNum(wind[i]) ? [wind[i]!] : []));
+  if (wet == null || !night.length) return 0;
+  const mph = night.reduce((a, b) => a + b, 0) / night.length / MPH;
+  const left = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (to - v) / (to - from)));
+  return (ahead < VALLEY.farFrom ? VALLEY.near : VALLEY.far) * F * deep * left(wet, 0, VALLEY.wet) * left(mph, VALLEY.still, VALLEY.windy);
+}
+
 /** Hours on either side of a day's top or bottom that are bent towards it. */
 const BEND = 3;
 
@@ -128,8 +192,11 @@ function covers(nbm: Blend, now: number): boolean {
   return n >= 24;
 }
 
-/** The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were. */
-export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): Forecast {
+/**
+ * The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were.
+ * `deep`: how deep the place lies below the land around it (lib/valley `valleyDepth`).
+ */
+export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, deep = 0): Forecast {
   if (!covers(nbm, now)) return base;
   const h = base.hourly;
   const time = h.time;
@@ -137,7 +204,11 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   type Key = Exclude<keyof Forecast["hourly"], "time">;
   /** The Blend's series on the forecast's own hours. */
   const blend = (key: Key): Series => time.map((t) => nbm.hourly[key][at.get(t) ?? -1] ?? null);
-  const nTemp = blend("temp");
+  const raw = blend("temp");
+  const shift = isNum(nbm.ground) && isNum(base.elevation) ? LAPSE * (nbm.ground - base.elevation) : 0;
+  const nTemp = toHeight(raw, shift);
+  /** What the height does to an hour's temperature it does to what it feels like and to the dew point. */
+  const along = (own: Series): Series => (shift ? own.map((v, i) => (isNum(v) && isNum(raw[i]) ? v + nTemp[i]! - raw[i]! : v)) : own);
   const has = nTemp.map(isNum);
   const mixed = (key: Key, share: (hoursAhead: number) => number, own = blend(key)): Series =>
     time.map((t, i) => {
@@ -155,8 +226,8 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     ...h,
     temp: mixed("temp", baseShare, nTemp),
     rh: mixed("rh", baseShare),
-    dewPoint: mixed("dewPoint", baseShare),
-    feelsLike: mixed("feelsLike", baseShare),
+    dewPoint: mixed("dewPoint", baseShare, along(blend("dewPoint"))),
+    feelsLike: mixed("feelsLike", baseShare, along(blend("feelsLike"))),
     precipProb: taken("precipProb"),
     precip: taken("precip"),
     snowfall: mixed("snowfall", () => BASE_SNOW),
@@ -194,14 +265,16 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     const gusty = where(hourly.gust10, Math.max);
     /** The day's figure from both sources' own, never inside what its hours have. */
     const figure = (which: "high" | "low", i: number, best: (...v: number[]) => number) => {
-      const [a, b] = [extreme(nTemp, hours, best), extreme(h.temp, hours, best)];
+      const [a, b] = [extreme(raw, hours, best) + (which === "high" ? shift : 0), extreme(h.temp, hours, best)];
+      const cold = which === "low" ? valleyCold(deep, k - today, d.time[k]!, time, taken("precipProb"), nWind) : 0;
       const of = (m: Mix | HighMix) => {
         const whole = apply(m, a, b);
-        return "warmer" in m && k - today <= COLD_DAYS ? whole - m.warmer * (1 - inCold(whole - m.warmer)) : whole;
+        return "warmer" in m && k - today <= COLD_DAYS ? whole - m.warmer * (1 - inCold(whole - m.warmer)) : whole - cold;
       };
       if (k > today) return best(of(s[which]), hourly.temp[i]!);
       const ahead = Math.min(1, Math.max(0, (time[i]! - now) / (4 * HOUR)));
-      return best((1 - ahead) * of(TODAY[which].been) + ahead * of(TODAY[which].ahead), hourly.temp[i]!);
+      // A low that has already been is known: the valley's cold is in it.
+      return best((1 - ahead) * (of(TODAY[which].been) + cold) + ahead * of(TODAY[which].ahead), hourly.temp[i]!);
     };
     const high = figure("high", top, Math.max);
     const low = figure("low", bottom, Math.min);
@@ -278,7 +351,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   cover("windMax", current.windSpeed, Math.max);
   cover("gustMax", current.windGust, Math.max);
 
-  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true }, null, now * 1000);
+  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true, deep }, null, now * 1000);
   for (const { k, start, end, hours } of days) {
     // Rain is for the hour that ends: from the one after midnight up to the next midnight.
     const rainy = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));
