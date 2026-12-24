@@ -1,0 +1,4 @@
+photos 1000 {'two_gain': 0.023, 'rpss_clim': 0.155, 'right': 0.953, 'width': 2.369, 'strong_weak': 0.049, 'strong_below3': 0.42}
+photos 2000 {'two_gain': 0.029, 'rpss_clim': 0.181, 'right': 0.955, 'width': 2.39, 'strong_weak': 0.041, 'strong_below3': 0.311}
+photos 3000 {'two_gain': 0.032, 'rpss_clim': 0.198, 'right': 0.953, 'width': 2.345, 'strong_weak': 0.036, 'strong_below3': 0.268}
+photos 4124 {'two_gain': 0.032, 'rpss_clim': 0.209, 'right': 0.954, 'width': 2.332, 'strong_weak': 0.032, 'strong_below3': 0.253}

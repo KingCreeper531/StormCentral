@@ -1,0 +1,30 @@
+
+RANGE, clean 1119 photos 107 linked storm days
+  right           0.955 [0.940, 0.970]
+  dumb            0.888 [0.843, 0.937]
+  width           2.282 [2.233, 2.331]
+  strong_weak     0.010 [0.000, 0.028]
+  strong_below3   0.379 [0.326, 0.415]
+  sig_in          0.749 [0.680, 0.817]
+  weak_strong     0.000 [0.000, 0.000]
+  two             0.913 [0.882, 0.948]
+  two_gain        0.025 [0.006, 0.039]
+  rpss_clim       0.178 [0.117, 0.215]
+  kind            0.590 [0.557, 0.621]
+  dod1            0.721 [0.682, 0.746]
+  dod_gain        0.238 [0.207, 0.271]
+{'tree': 0.74, 'house': 0.54, 'mobile home': 0.6, 'farm building': 0.54, 'other building': 0.53, 'pole': 0.71, 'other': 0.47}
+
+RANGE, changed as by phones and messengers 1119 photos 107 linked storm days
+  right           0.968 [0.954, 0.980]
+  dumb            0.888 [0.843, 0.937]
+  width           2.654 [2.599, 2.705]
+  strong_weak     0.025 [0.000, 0.039]
+  strong_below3   0.329 [0.267, 0.374]
+  sig_in          0.810 [0.764, 0.885]
+  weak_strong     0.003 [0.000, 0.007]
+  two             0.908 [0.878, 0.941]
+  two_gain        0.020 [0.001, 0.037]
+  rpss_clim       0.103 [0.030, 0.149]
+  kind            0.460 [0.426, 0.496]
+{'tree': 0.65, 'house': 0.52, 'mobile home': 0.32, 'farm building': 0.45, 'other building': 0.57, 'pole': 0.52, 'other': 0.19}
