@@ -263,6 +263,23 @@ describe("the daily job", () => {
     expect(savedDays(folder).get("2026-12-24")!.failed).toBe("down");
   });
 
+  it("never gives up a day that was counted once, when its file is damaged and the source is down", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    const later = end + 40 * DAY;
+    save((await judge(folder, land, later, some)).files);
+    const { counts } = savedDays(folder).get("2026-12-24")!;
+    for (const text of ['{"v":1,"day"', '{"v":1,"day":"2026-12-24","counts":{}}']) {
+      put("counts/2026-12-24.json", text);
+      const down = await judge(folder, land, later, async () => { throw new Error("down for a moment"); });
+      expect(down.files.has("counts/2026-12-24.json")).toBe(false);
+      expect(down.look).toContain("2026-12-24");
+      expect(JSON.parse(down.files.get("record.json")!).uncounted).toEqual([]);
+      save(down.files);
+      save((await judge(folder, land, later + DAY, some)).files);
+      expect(savedDays(folder).get("2026-12-24")).toMatchObject({ fixed: true, counts });
+    }
+  });
+
   it("counts a day again whose saved count isn't whole", async () => {
     putRun("2026-12-24T18:00:00.000Z");
     const good = (await judge(folder, land, end + 3 * DAY, some)).files.get("counts/2026-12-24.json")!;

@@ -18,7 +18,7 @@ const FIRST = 3 * DAY;
 const LAST = 10 * DAY;
 /** A day this long overdue isn't a source that's down for a moment: the run fails, which mails, once for all the days of one outage. */
 const LATE = 3 * DAY;
-/** Then a day still without reports is named as not counted, and one that was counted stays as it is. */
+/** Then a day still without reports is named as not counted, and one that was counted stays as it is. One with a damaged file is tried until it works. */
 const GIVE_UP = 14 * DAY;
 
 const read = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
@@ -59,7 +59,8 @@ export function keptOf(folder: string, day: string): { outlooks: Kept[]; missing
 const SHAPE = JSON.stringify(noTally()).replace(/\d+/g, "0");
 const whole = (t: unknown) => (JSON.stringify(t) ?? "").replace(/\d+(\.\d+)?/g, "0") === SHAPE;
 
-export function savedDays(folder: string): Map<string, DayCount> {
+/** The counted days. `damaged` gets those that have a file which can't be used: they were counted once, so they're never given up. */
+export function savedDays(folder: string, damaged = new Set<string>()): Map<string, DayCount> {
   const out = new Map<string, DayCount>();
   if (!existsSync(join(folder, "counts"))) return out;
   for (const name of readdirSync(join(folder, "counts"))) {
@@ -68,6 +69,7 @@ export function savedDays(folder: string): Map<string, DayCount> {
       if (d.v !== 1 || `${d.day}.json` !== name || !Array.isArray(d.counts) || !d.counts.every((c) => [c?.ours, c?.simple].every((x) => whole(x?.tested) && whole(x?.between)))) throw new Error("not a day's count");
       out.set(d.day, d);
     } catch (err) {
+      damaged.add(name.slice(0, 10));
       console.log(`::warning::counts/${name} is made again: ${err instanceof Error ? err.message : err}`);
     }
   }
@@ -84,7 +86,8 @@ async function reportsOf(day: string): Promise<Report[]> {
 
 /** Loads through `load`, so that a test can stand in for IEM. Returns the files to save and what someone should look at. */
 export async function judge(folder: string, land: Uint8Array, now: number, load: (day: string) => Promise<Report[]>): Promise<{ files: Map<string, string>; look: string | null }> {
-  const saved = savedDays(folder);
+  const damaged = new Set<string>();
+  const saved = savedDays(folder, damaged);
   const files = new Map<string, string>();
   let late: string | null = null;
   for (const day of due(saved, now)) {
@@ -99,7 +102,7 @@ export async function judge(folder: string, land: Uint8Array, now: number, load:
       const why = err instanceof Error ? err.message : String(err);
       console.log(`::warning::${day} isn't counted this time: ${why}`);
       const old = saved.get(day);
-      if (now >= endOf(day) + GIVE_UP) {
+      if (now >= endOf(day) + GIVE_UP && !damaged.has(day)) {
         const last = old ? { ...old, fixed: true } : noCount(day, why.slice(0, 200));
         saved.set(day, last);
         files.set(`counts/${day}.json`, `${JSON.stringify(last)}\n`);
