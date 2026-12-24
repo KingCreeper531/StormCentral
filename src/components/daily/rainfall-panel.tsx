@@ -124,13 +124,18 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
-  const unsaid = useContext(NoDry) && isLittle(toCome);
+  const [day, days] = [rainAhead(f, now, 24), rainAhead(f, now, 72)];
+  const noDry = useContext(NoDry);
+  const unsaid = noDry && isLittle(toCome);
   const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;
   const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
   const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
   const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
+  const shown = !(noDry && isLittle(days));
+  /** Its unit stands under the last figure; without that one each has its own. */
+  const amount = (mm: number | null) => fmt.precip(mm, !shown);
   const still = toCome != null && !unsaid ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
 
   return (
@@ -175,10 +180,10 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
         <>
           <div className="@container">
             <div className={cn(FACTS, "@min-[24rem]:*:basis-[calc(25%-0.8rem)]")}>
-              <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
-              <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
-              {!unsaid && <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(rainAhead(f, now, 24), false)}`} />}
-              <Fact label={t("Next 3 days")} value={fmt.precip(rainAhead(f, now, 72), false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
+              <Fact label={t("Today so far")} value={amount(totals.today)} sub={`${t("Past hour")} ${amount(totals.lastHour)}`} />
+              <Fact label={t("Past 7 days")} value={amount(totals.last7d)} sub={`${t("Past 24 h")} ${amount(totals.last24h)}`} />
+              {!unsaid ? <Fact label={t("Still to come")} value={amount(toCome)} sub={`${t("Next 24 h")} ${amount(day)}`} /> : !isLittle(day) && <Fact label={t("Next 24 h")} value={amount(day)} />}
+              {shown && <Fact label={t("Next 3 days")} value={amount(days)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />}
             </div>
           </div>
 
