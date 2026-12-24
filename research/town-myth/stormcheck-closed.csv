@@ -1,0 +1,7 @@
+kind,group,crossings,still_rotating_pct,pct,lo,hi,lower_end_for_no
+city,storm beside it,3070,20.1,-11.4,-25.9,5.2,-36.2
+water,storm beside it,9549,36.1,4.0,-3.1,10.7,-3.99
+hill,storm beside it,531,29.4,-8.6,-32.8,20.0,-42.74
+city,no storm beside it,1037,12.9,31.3,-17.9,92.1,-25.01
+water,no storm beside it,1302,18.2,1.9,-22.5,28.7,-28.67
+hill,no storm beside it,205,13.2,41.0,-41.8,228.4,-54.48

@@ -1,0 +1,54 @@
+                       what number  crossings  days  shapes  places  after   pct     lo     hi  without_biggest_week
+0                      city    rot       9881  2624     377     261   9.45 -4.45 -15.98   8.72                 -4.50
+1                      city  alive       9881  2624     377     261   0.18 -6.17 -17.31   6.63                 -6.07
+2    city, 50 knots or more    rot       2180  1095     247     184  11.06  0.07 -18.36  20.85                 -0.87
+3                  big city    rot       6961  2176     227     152   9.24  0.35 -15.05  15.42                  0.39
+4                     water    rot      25984  2781    1291     130  15.92  1.26  -3.53   6.04                  0.74
+5                     water  alive      25984  2781    1291     130   0.33  1.09  -3.61   5.84                  0.63
+6   water, 50 knots or more    rot       4911  1191     883     112  19.86  2.68  -5.87  11.27                  3.83
+7                     river    rot      22039  2576    1137     103  16.33  2.07  -2.72   6.63                  1.46
+8                      lake    rot       3945  1180     154      76  13.58 -3.82 -14.55   7.04                 -3.92
+9                      hill    rot       2025  1022     252      72  10.90 -2.82 -17.66  14.68                 -4.05
+10                     hill  alive       2025  1022     252      72   0.26  2.52 -12.17  19.41                  1.17
+11   hill, 50 knots or more    rot        372   269     113      52  12.20 -1.43 -31.43  38.92                 -3.35
+
+range before and after taking out other storms (lower end / (1 - share)):
+city   -4.5 (-16.0 to 8.7), other storms 29%, lower end for the 'no' sentences -22.37
+water  1.3 (-3.5 to 6.0), other storms 21%, lower end for the 'no' sentences -4.50
+hill   -2.8 (-17.7 to 14.7), other storms 23%, lower end for the 'no' sentences -23.02
+
+later place not behind the shape as seen from the radar (point B, the sign counts):
+city   n 4467 -5.0 (-16.3 to 7.0)
+water  n 19437 1.0 (-3.9 to 5.7)
+hill   n 1450 -3.3 (-19.7 to 16.7)
+
+main numbers with the range corrected for four ideas (98.75%):
+city   -4.5 (-18.7 to 11.9)
+water  1.3 (-5.2 to 7.1)
+hill   -2.8 (-21.8 to 20.5)
+city turned away from the middle, km: real 0.35 (n 2013), fake 0.13
+water turned away from the middle, km: real 0.03 (n 8702), fake 0.10
+hill turned away from the middle, km: real 0.40 (n 450), fake 0.13
+towns: -2.7 (-21.7 to 17.2)
+towns without their biggest week: -5.2
+towns corrected: -2.7 (-26.8 to 23.0)
+                     n      q   pct
+town                               
+Austin TX         23.0   34.3 -33.0
+Chattanooga TN     7.0   10.1 -30.7
+Clay Center KS   107.0  108.9  -1.8
+Clinton MO        88.0  103.3 -14.8
+Emporia KS        93.0  104.6 -11.1
+Fort Wayne IN     11.0   21.0 -47.5
+Grand Forks ND     7.0   12.1 -42.4
+Kansas City MO   317.0  280.8  12.9
+Louisville KY     97.0   65.3  48.6
+Memphis TN       187.0  118.1  58.3
+Quincy IL         28.0   49.7 -43.7
+Sioux City IA     54.0   80.5 -32.9
+St. Louis MO     121.0  146.3 -17.3
+Topeka KS         99.0  118.1 -16.2
+Tulsa OK          84.0  134.7 -37.7
+Waco TX          103.0   71.5  44.1
+Wheelersburg OH   20.0   26.5 -24.5
+Wichita KS        60.0   62.0  -3.2

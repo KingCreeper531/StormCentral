@@ -1,5 +1,7 @@
 # Do cities, rivers and hills protect? The rules, written before any real number
 
+**Result: see RESULT.md.** The closed days were opened once, with the rules as they stand here.
+
 **The belief:** rotating storms weaken, turn away or fall apart there.
 
 ## Data

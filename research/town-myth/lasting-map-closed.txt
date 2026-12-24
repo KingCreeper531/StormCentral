@@ -1,0 +1,13 @@
+storms on the map 300 | with a strong storm beside them 227
+used 227 of them 5 or more now 183 days 171
+MAIN: turning 5 or more now, still 5 or more after 30 min, %: 73.2 (65.4 to 80.7)
+35 km beside it, %: 40.4 (33.6 to 48.6)
+MAIN: difference to 35 km beside it, points: 32.8 (24.7 to 40.5)
+the same at the old chance place, %: 14.2 (8.7 to 19.1)
+difference to the old chance place, points: 59.0 (50.7 to 68.0)
+middle value now: 8.0 (7.0 to 9.0)
+middle value after 30 min: 5.0 (5.0 to 6.0)
+middle value at a chance place: 1.0 (0.0 to 2.0)
+weaker after 30 min, %: 73.8 (66.1 to 80.9)
+gone from the radar's list but 5 or more on the map, %: 58.9 (49.2 to 69.2)
+listed again, %: 41.5 (33.3 to 49.8)
