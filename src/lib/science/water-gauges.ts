@@ -14,6 +14,8 @@ export interface WaterGauge {
 
 export interface WaterTempsResponse {
   gauges: WaterGauge[];
+  /** Where near the place a gauge sends a temperature that isn't to be believed: broken, a well, or too little known. */
+  leftOut?: [lat: number, lon: number][];
 }
 
 /** 40 miles: that far, another gauge was still closer than the estimate from the air (research/water-temperature, research/water-gauges). */
@@ -21,7 +23,7 @@ export const WATER_KM = 65;
 /** One of the place's own kind of water goes before a nearer one up to here. */
 const OWN_KIND_KM = 25;
 /** Water changes slowly: a value this old still says what it's like. */
-const OLDEST_MS = 6 * 3_600_000;
+export const OLDEST_MS = 6 * 3_600_000;
 
 /** What a place's own name says of its water: "Lake Tahoe, CA", "Virginia Beach, VA". A town may only be called so: then it changes little. */
 export function waterOf(place: string): WaterKind | null {
