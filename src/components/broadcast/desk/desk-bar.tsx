@@ -61,7 +61,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
   const own = canOpenPicture();
   const icon = "size-[17px] shrink-0";
   return (
-    <header onClick={keysToPage} className="on-frame flex min-h-[60px] flex-wrap items-stretch gap-x-[18px] bg-frame pr-[max(24px,env(safe-area-inset-right))] pl-[max(24px,env(safe-area-inset-left))] text-ink max-lg:px-3.5">
+    <header onClick={keysToPage} className="on-frame flex min-h-[calc(60px+env(safe-area-inset-top))] flex-wrap items-stretch gap-x-[18px] bg-frame pt-[env(safe-area-inset-top)] pr-[max(24px,env(safe-area-inset-right))] pl-[max(24px,env(safe-area-inset-left))] text-ink max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))]">
       <button type="button" onClick={onLeave} className="-ml-1 flex min-h-[52px] items-center gap-2 border-r border-line pr-[18px] pl-1 text-[15px] font-semibold text-ink-2 hover:text-ink">
         <ArrowLeft className="size-[18px]" aria-hidden />
         {t("Leave")}
@@ -120,7 +120,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
 
 function Strip({ children, action, onAction, bad = false }: { children: React.ReactNode; action?: string; onAction?: () => void; bad?: boolean }) {
   return (
-    <div role="status" className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-6 py-1.5 text-[15px] leading-5 font-semibold text-ink max-lg:px-3.5", bad ? "border-nogo bg-[color-mix(in_srgb,var(--color-nogo)_14%,var(--color-surface-1))]" : "border-caution bg-[color-mix(in_srgb,var(--color-caution)_20%,var(--color-surface-1))]")}>
+    <div role="status" className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-6 py-1.5 text-[15px] leading-5 font-semibold text-ink max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))]", bad ? "border-nogo bg-[color-mix(in_srgb,var(--color-nogo)_14%,var(--color-surface-1))]" : "border-caution bg-[color-mix(in_srgb,var(--color-caution)_20%,var(--color-surface-1))]")}>
       <p className="min-w-0 flex-1">{children}</p>
       {action && (
         <button type="button" onClick={onAction} className="min-h-9 shrink-0 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-3.5 text-[14.5px] font-semibold text-ink hover:bg-surface-2 pointer-coarse:min-h-11">

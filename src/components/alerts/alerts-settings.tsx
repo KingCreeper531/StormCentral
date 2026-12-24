@@ -280,7 +280,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
   const id = useId();
   const notes = on ? [also, waiting].filter(Boolean) : [];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+    <div data-row className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm text-ink">{label}</p>
         <p className="note">{hint}</p>

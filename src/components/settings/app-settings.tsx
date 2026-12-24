@@ -10,6 +10,7 @@ import { COMMUNITY_ENABLED, GITHUB_REPO, isNativeApp } from "@/lib/platform";
 import { deviceZone, type ClockPref, type ZonePref } from "@/lib/clock";
 import { LANGS, type LangPref } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
+import type { SettingFor, SettingsTab } from "@/lib/settings-search";
 import type { ThemePref } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
@@ -32,6 +33,7 @@ import { AccountSection } from "./account-panel";
 import { ChaserPanel } from "./chaser-panel";
 import { AddonsSection, ThemePicker } from "./addons-panel";
 import { DesktopSettings } from "./desktop-settings";
+import { SettingsSearch } from "./settings-search";
 import { WidgetPanel } from "./widget-panel";
 import { UpdateButton } from "../shell/update-button";
 
@@ -57,7 +59,7 @@ const UNIT_ROWS: { key: keyof UnitPrefs; label: string; options: { value: string
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div data-row className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <span className="text-sm text-ink">{label}</span>
       <div className="min-w-0 sm:w-80">{children}</div>
     </div>
@@ -547,7 +549,7 @@ function RadiusPanel() {
   );
 }
 
-type Tab = "general" | "alerts" | "account" | "addons" | "app";
+type Tab = SettingsTab;
 const SECTIONS: Tab[] = ["general", "alerts", "account", "addons", "app"];
 
 // The open section lives in the URL hash (#addons), so links and Back work.
@@ -598,8 +600,9 @@ export function AppSettings() {
     ...(host === "web" ? [] : [{ value: "app" as const, label: t("App") }]),
   ];
   const current = tabs.some((tab) => tab.value === section) ? section : "general";
+  const here = new Set<SettingFor>([signedIn ? "signed-in" : "signed-out", ...(host === "web" ? [] : [host])]);
   return (
-    <div>
+    <SettingsSearch here={here} onOpen={openSection}>
       <div className="no-scrollbar -mx-4 mb-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0 vivid:rounded-[var(--radius-panel)] vivid:border vivid:bg-surface-1 vivid:sm:px-4">
         <Tabs<Tab> ariaLabel={t("Settings sections")} items={tabs} value={current} onChange={openSection} className="gap-5" />
       </div>
@@ -651,6 +654,6 @@ export function AppSettings() {
           </Link>
         </p>
       </Sections>
-    </div>
+    </SettingsSearch>
   );
 }
