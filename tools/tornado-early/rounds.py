@@ -93,7 +93,7 @@ def show(res, without):
 
 
 def against(work, judges, file):
-    days = [d for d in open(os.path.join(HERE, "../tornado-proof/compare-days.txt")).read().split() if os.path.exists(f"{judges}/said/{d}.json")]
+    days = [d for d in open(os.path.join(HERE, "../tornado-proof/compare-days.txt")).read().split() if J.prepare.made(judges, d)]
     q = pd.read_parquet(file)
     days = sorted(set(days) & set(pd.read_json(file.replace(".parquet", ".days.json"), typ="series", convert_axes=False).index))
     q = cut(q[q.day.isin(days)], len(days))
