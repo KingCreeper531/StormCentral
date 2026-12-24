@@ -4,7 +4,7 @@ import type { Reading, Strength } from "./reading";
 import { Told } from "./reading-told";
 import { readingWords } from "./reading-words";
 
-const none: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false };
+const none: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
 /** Every other scan or so the numbers are a little off: always the same way, so the films are. */
 const WOBBLE = [1, 1.15, 0.9, 1.05, 0.85, 1.1, 0.95];
 
@@ -22,7 +22,7 @@ function watch(film: Partial<Reading>[], temp = 20): [minute: number, text: stri
   film.forEach((r, i) => {
     // The page asks every minute; the picture is two minutes old in between.
     for (const ageMin of [0, 1]) {
-      const said = readingWords({ ...none, ...r }, { ageMin, temp, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
+      const said = readingWords({ ...none, ...r }, { clock, ageMin, temp, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
       const now = (2 * i + ageMin) * 60_000;
       const wait = by.wait(said, now);
       if (wait === null || wait >= 60_000) continue;
@@ -33,6 +33,9 @@ function watch(film: Partial<Reading>[], temp = 20): [minute: number, text: stri
   return out;
 }
 const miles = (from: number, to: number) => Array.from({ length: Math.round((from - to) / (4 / 3)) + 1 }, (_, i) => from - (i * 4) / 3);
+
+/** From noon on. */
+const clock = (minutes: number) => `12:${String(Math.round(minutes)).padStart(2, "0")} PM`;
 
 describe("films: when a screen reader is told", () => {
   it("of one storm, from 55 miles off until it's over: each time half the way has gone, hail, and overhead", () => {

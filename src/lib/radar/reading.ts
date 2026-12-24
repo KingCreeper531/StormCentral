@@ -33,6 +33,16 @@ const OFF_KM_PER_MIN = 0.2;
 const SURE_SHARE = 0.5;
 /** An arrival further off than this is only said to be on its way: beyond a quarter of an hour the minutes were wrong as often as right. */
 export const TIMED_MIN = 15;
+/**
+ * How much of what's within `HERE_KM` + 1 km of the place has to be that strong to tell the minutes: of the next step
+ * nearly a third, of heavy rain a fifth of a circle that widens by `OFF_KM_PER_MIN`. Counted at 18,200 places with light or
+ * moderate rain, at 70 random moments from April to September: ARCHITECTURE.md, "How soon".
+ */
+const HEAVIER_KM2 = 8;
+const STRONG_SHARE = 0.2;
+/** And so much of that circle, within so many minutes, for "may". */
+const MAY_KM2 = 8;
+const MAY_MIN = 30;
 /** Dry for this long before the rain has ended. */
 const DRY_MIN = 10;
 /** Slower than this, in km/h, it's going nowhere worth telling. */
@@ -62,6 +72,12 @@ export interface Reading {
   coming: (Echo & { minutes: number }) | null;
   /** Stronger rain, by the legend's words, comes behind what's here or first to come: the front edge of a storm is no measure of it. */
   heavier: boolean;
+  /** Until rain of the next word of the legend is over the place, when that's within a quarter of an hour; in minutes. */
+  heavierIn: number | null;
+  /** Until heavy rain is, the same way. */
+  strongIn: number | null;
+  /** Whether heavy rain comes close enough within half an hour that it may get here: it does 4 times in 10. */
+  strongMay: boolean;
   /** The nearest, when none is here. */
   nearest: (Echo & { going: "here" | "away" | "past" | "nowhere" | null }) | null;
   /** Echoes too faint to be sure they reach the ground, and no others. */
@@ -154,11 +170,27 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
   }
   const later = from.map(([x, y]) => wetAt(x, y));
-  const out: Reading = { here: null, ends: null, coming: null, heavier: false, nearest: null, faint: false, over: null, moving: !!perMin };
+  const out: Reading = { here: null, ends: null, coming: null, heavier: false, heavierIn: null, strongIn: null, strongMay: false, nearest: null, faint: false, over: null, moving: !!perMin };
   /** Stronger rain than `s` passes close by within the next half hour of minute `i`. */
   const strongerFrom = (i: number, s: Strength) => from.slice(i, i + 30).some(([x, y]) => strengthAt(x, y, STRONGER_KM) > s);
+  /** When it gets heavier than `s`. */
+  const soon = (s: Strength) => {
+    const share = (i: number, dBZ: number, r: number) => {
+      let [n, all] = [0, 0];
+      around(...from[i]!, r, (j) => (all++, dbz[j]! >= dBZ && n++));
+      return [n, n / all] as const;
+    };
+    for (let i = 0; i < Math.min(from.length, MAY_MIN) && s < 3; i++) {
+      const timed = i < TIMED_MIN;
+      if (timed && s === 1 && out.heavierIn === null && share(i, STEPS[0], HERE_KM + 1)[0] >= HEAVIER_KM2) out.heavierIn = i + 1;
+      const [n, part] = share(i, STEPS[1], HERE_KM + 1 + OFF_KM_PER_MIN * (i + 1));
+      if (n >= MAY_KM2) out.strongMay = true;
+      if (timed && part >= STRONG_SHARE && out.strongIn === null) out.strongIn = i + 1;
+    }
+  };
   if (wetAt(cx, cy)) {
     out.here = strengthAt(cx, cy, HERE_KM + 1);
+    soon(out.here);
     out.heavier = strongerFrom(0, out.here);
     const end = later.findIndex((_, i) => i < AHEAD_MIN && i + DRY_MIN <= later.length && !later.slice(i, i + DRY_MIN).includes(true));
     if (end >= 0) out.ends = end + 1;
@@ -183,6 +215,7 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
   if (first >= 0) {
     out.coming = { ...echo(...from[first]!, 6), minutes: first + 1 };
     out.heavier = strongerFrom(first, out.coming.strength);
+    soon(out.coming.strength);
   }
 
   let best = -1;
