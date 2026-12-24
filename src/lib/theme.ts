@@ -101,21 +101,23 @@ export function computedToHex(css: string): string | null {
   return `#${nums.map((n) => Math.round(Math.min(255, Math.max(0, n * scale))).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** The colour a token has right now, whatever theme set it and however it is worked out in the stylesheet. */
-function tokenColor(token: string): string | null {
-  const probe = document.createElement("span");
-  probe.style.cssText = `position:absolute;visibility:hidden;forced-color-adjust:none;transition:none;color:var(${token})`;
-  document.documentElement.appendChild(probe);
-  const color = getComputedStyle(probe).color;
-  probe.remove();
-  return computedToHex(color);
+/** The colours tokens have right now, whatever theme set them and however they are worked out in the stylesheet. Read together: each reading makes the browser style the whole page. */
+function tokenColors(...tokens: string[]): (string | null)[] {
+  const probes = tokens.map((token) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = `position:absolute;visibility:hidden;forced-color-adjust:none;transition:none;color:var(${token})`;
+    return probe;
+  });
+  document.documentElement.append(...probes);
+  const colors = probes.map((probe) => computedToHex(getComputedStyle(probe).color));
+  for (const probe of probes) probe.remove();
+  return colors;
 }
 
 /** The browser's bar and, in the Android app, the clock and navigation icons take the colour that is really there. */
 function syncBars() {
   if (typeof document === "undefined") return;
-  const top = tokenColor(EDGE_TOKEN[edges.top]);
-  const bottom = tokenColor(EDGE_TOKEN[edges.bottom]);
+  const [top, bottom] = tokenColors(EDGE_TOKEN[edges.top], EDGE_TOKEN[edges.bottom]);
   if (top) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", top));
   if (top && bottom) setSystemBars(top, bottom);
   watchSystemBarInsets(syncBars);

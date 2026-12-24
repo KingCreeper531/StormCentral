@@ -44,4 +44,4 @@ jobs:
           path: ~/.cache/storm-central-android-test
           key: android-test-${{ hashFiles('scripts/test-android-java.sh') }}
       - run: bash scripts/test-android-java.sh
-      - run: for f in vps/*.sh stream/*.sh scripts/*.sh; do bash -n "$f"; done
+      - run: for f in vps/*.sh scripts/*.sh; do bash -n "$f"; done

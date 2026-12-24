@@ -53,11 +53,14 @@ function Swatch({ color, hatched }: { color?: string; hatched?: boolean }) {
 export function OutlookLegend({
   kind,
   features,
+  outside = false,
   variant = "card",
   className,
 }: {
   kind: OutlookKind;
   features: OutlookFeature[];
+  /** The place isn't in the lower 48 states, where the outlook ends. */
+  outside?: boolean;
   variant?: "card" | "plain";
   className?: string;
 }) {
@@ -129,6 +132,7 @@ export function OutlookLegend({
       )}
 
       {probabilistic && <p className="mt-1.5 text-[0.6875rem] text-ink-3">{t("Chance within {distance} of a point", { distance: fmt.distanceKm(OUTLOOK_RADIUS_KM) })}</p>}
+      {outside && <p className="mt-1.5 text-[0.6875rem] text-ink-2">{t("Covers the lower 48 states only.")}</p>}
     </div>
   );
 }

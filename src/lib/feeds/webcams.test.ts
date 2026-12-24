@@ -201,9 +201,4 @@ describe("cameras waiting for permission", () => {
     expect(asked.some((u) => u.includes("Traffic_Cameras_View"))).toBe(true);
     expect(res.cams.filter(([source]) => source === "wsdot")).toEqual([]);
   });
-
-  it("never reach the live stream without being allowed in the app first", () => {
-    for (const info of Object.values(WEBCAM_SOURCES)) if (info.onStream) expect(info.approved).toBe(true);
-    expect(WEBCAM_SOURCES.wsdot.onStream).toBe(false);
-  });
 });

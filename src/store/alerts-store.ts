@@ -61,6 +61,8 @@ function withRules(s: AlertsState, rules: AlertRule[], switchedOn: boolean): Par
   return switchedOn ? { rules, settings: changeWithNeeds(s.settings, { custom: true, enabled: true }, alertNeeds({ places: s.places, rules })).settings } : { rules };
 }
 
+export const ALERTS_STORE_KEY = "stormcentral:alerts:v1";
+
 export const useAlertsStore = create<AlertsState>()(
   persist(
     (set, get) => ({
@@ -85,7 +87,7 @@ export const useAlertsStore = create<AlertsState>()(
       removeRule: (id) => set((s) => ({ rules: s.rules.filter((r) => r.id !== id) })),
     }),
     sharedSettings({
-      name: "stormcentral:alerts:v1",
+      name: ALERTS_STORE_KEY,
       version: 1,
       // Rehydrated from a client effect (Providers) so SSR markup and first render match.
       skipHydration: true,

@@ -2,12 +2,12 @@
 
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
+import { useProSatellite } from "@/hooks/use-pro-satellite";
 import { useT } from "@/lib/i18n/use-t";
 import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
-import { useProStore } from "@/store/pro-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
 import { PhotoChoice } from "./photo-choice";
@@ -105,7 +105,7 @@ export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the 
   const reset = useMapStyleStore((s) => s.reset);
   // The satellite map hides the basemap's own land, water, parks and buildings.
   const onRadar = useAppStore((s) => s.radar.satelliteMap);
-  const onPanel = useProStore((s) => s.panes.some((p) => p.satelliteMap));
+  const onPanel = useProSatellite();
   const covered = onRadar || onPanel;
   const setRadar = useAppStore((s) => s.setRadar);
   const line = (key: "countries" | "states") => (patch: Partial<LineStyle>) => set({ [key]: { ...style[key], ...patch } } as Partial<MapStyle>);

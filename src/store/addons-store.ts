@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { FEATURED_PLUGINS } from "@/lib/addons/featured";
+import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { parseAddon, type Addon, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import { changeWithNeeds, type Need } from "@/lib/needs";
 import { sharedSettings } from "./shared-storage";

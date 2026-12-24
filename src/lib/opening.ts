@@ -11,9 +11,8 @@
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, calledEvent, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
-import { compassWord } from "./alerting/extras";
 import type { PlaceZone } from "./clock";
-import { destination, geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";

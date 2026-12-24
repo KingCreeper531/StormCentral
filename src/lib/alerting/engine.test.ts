@@ -3,7 +3,7 @@ import "../i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
-import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
+import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, forPhoneClock, keepLastGood, TOLD_KEYS, widgetSnapshot, type EngineIO } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { Told } from "./told";
@@ -436,6 +436,20 @@ describe("checkRules", () => {
 });
 
 describe("widget snapshot", () => {
+  it("keeps a warning in effect on a phone whose clock is fast, and drops it in time", () => {
+    const place = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const H = 3_600_000;
+    const s = forPhoneClock(widgetSnapshot(place, "F", null, [alert("tor", "Tornado Warning")], NOW), NOW, NOW + 2 * H);
+    expect(s).toMatchObject({ alert: { event: "Tornado Warning", fast: 2 * H }, updated: new Date(NOW + 2 * H).toISOString() });
+    const until = Date.parse(s.alert!.until);
+    // The next refresh couldn't ask for the warnings.
+    const none = widgetSnapshot(place, "F", null, null, NOW);
+    expect(keepLastGood(none, s, { forecast: true, alerts: false }, until - 60_000 + 2 * H).alert).toEqual(s.alert);
+    expect(keepLastGood(none, s, { forecast: true, alerts: false }, until + 2 * H).alert).toBeNull();
+    // Right, or behind: nothing to say.
+    for (const off of [0, -2 * H]) expect(forPhoneClock({ ...s, alert: { event: "x", until: s.alert!.until } }, NOW, NOW + off).alert).not.toHaveProperty("fast");
+  });
+
   it("carries the top unexpired alert without a forecast", () => {
     const s = widgetSnapshot({ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }, "F", null, [alert("svr", "Severe Thunderstorm Warning"), alert("tor", "Tornado Warning")], NOW);
     expect(s.now).toBeNull();
