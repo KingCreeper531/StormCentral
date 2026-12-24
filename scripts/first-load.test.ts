@@ -17,10 +17,10 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  // 113 since our own forecast can stand in for Open-Meteo (0.7 KB): it's needed just when something doesn't answer, so it can't wait to be fetched.
+  // News 113 and daily 191 since our own forecast can stand in for Open-Meteo (under 1 KB): it's needed just when something doesn't answer, so it can't wait to be fetched.
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 113 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 191 },
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
 } as const;
 type Page = keyof typeof PAGES;
