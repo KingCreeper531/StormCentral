@@ -85,3 +85,27 @@ Days: all 280 others, one version, once; the 140 days beside the exam stay untou
 - **The second step isn't learned again for each fold,** though I had written that before: try 4 doesn't learn from its chance, which only picks the rows (0.1 and more) the shift is learned from, and the chance that ranks the marks is the same in both versions.
 
 Rehearsal with these tools on the 140 days: `rehearsal-gain.txt`, to come +8, without the three biggest days +4.
+
+### The result (2026-12-24 22:14): no
+Counted once on the 280 days, 1,080 tornadoes, commit 095d5958 (`count.txt`). Today's rule comes out as in the keeper's own count (286 right: 139 to come, 116 on the ground, 31 over).
+
+| at 2.7 marks a day | today's place | learned place | difference | 99.5% | 90% | without the three biggest days |
+|---|---|---|---|---|---|---|
+| **right marks (the one number)** | 286 | 291 | **+5** | **-25 to 29** | -11 to 20 | +9 (90% -1 to 19) |
+| to come | 139 | 141 | +2 | -16 to 18 | -8 to 12 | +5 |
+| on the ground | 116 | 115 | -1 | -17 to 13 | -10 to 7 | +1 |
+| just over | 31 | 35 | +4 | -4 to 13 | -1 to 9 | +3 |
+| before a warning or without one | 42 | 42 | 0 | -11 to 10 | -6 to 6 | +2 |
+| tornadoes found | 297 | 307 | +10 | -2 to 26 | 2 to 18 | +9 |
+
+- **Not passed, and not a lead either:** the 90% range of the named number has zero in it. The +14 on the 140 days was mostly the luck of the best of five. Today's place and today's rule stay.
+- **Not named beforehand, so it decides nothing:** at 5 a day 399 to 378 right marks, +21 (99.5% -2 to 46, 90% 7 to 35), 16 of them still to come. The one number is the one that counts, and these days are used up for this idea.
+- **ProbTor's stand-in** gains as little from a learned place: 120 to 118 (99.5% -8 to 16). With both moved net-line has 291 to 120. ProbTor's whole numbers don't let it make exactly 2.7 a day (2.52), and it isn't the judge's "ProbTor, listed storms", so the lead isn't quotable from here.
+
+**What was learned about when to speak**
+- Ranges for step 0 are in `step0-ranges.txt` (added after the count, on the 140 days).
+- More than half of the wrong marks have no tornado within 25 km and 60 minutes. A rule for speaking can't mend them.
+- Most of the rest come when the tornado is over, not before it. Waiting makes that worse, and speaking sooner needs a chance that rises sooner: that is a matter of the model, not of the rule.
+- Learning from the course of the chance brought 8 or 9 more right marks of 177 on the choosing days (tries 1 to 3), none with its 90% range clearly above zero.
+
+**Not tested:** tries 1, 2, 3 and 5 on any other days; the course of the chance as an input of the second step itself; a rule of its own for 5 or 8 marks a day; the judge's own ProbTor with these rules; the days since ProbSevere 3 apart; more than one setting for each try.
