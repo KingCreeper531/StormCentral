@@ -2,23 +2,23 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import "../i18n/all";
 import { tvsClipNote } from "./clip-note";
-import { drawCaption, EXPORT_CREDIT, MAP_CREDIT } from "./export-loop";
+import { creditLines, drawCaption, EXPORT_CREDIT } from "./export-loop";
 
 const ZONE = "America/Chicago";
 const en = translator("en");
 
 /** A canvas that only remembers its words, and how tall the bar is. */
-function caption(note?: string) {
+function caption(note?: string, credits: string[] = []) {
   const said: { text: string; y: number }[] = [];
   let bar = 0;
   const ctx = {
     save() {},
     restore() {},
     measureText: (s: string) => ({ width: s.length * 5.6 }),
-    fillRect: (_x: number, _y: number, _w: number, h: number) => (bar = Math.max(bar, h)),
+    fillRect: (x: number, _y: number, _w: number, h: number) => (bar = x === 0 ? Math.max(bar, h) : bar),
     fillText: (text: string, _x: number, y: number) => said.push({ text, y }),
   };
-  drawCaption(ctx as unknown as CanvasRenderingContext2D, 480, 400, { time: "4:40 PM", date: "May 17, 2019", title: "NEXRAD mosaic, reflectivity", subtitle: "Culbertson, NE", note, position: 0.1, fontFamily: "sans-serif" });
+  drawCaption(ctx as unknown as CanvasRenderingContext2D, 480, 400, { time: "4:40 PM", date: "May 17, 2019", title: "NEXRAD mosaic, reflectivity", subtitle: "Culbertson, NE", note, credits, position: 0.1, fontFamily: "sans-serif" });
   return { said, bar };
 }
 
@@ -44,16 +44,32 @@ describe("a clip's words about its rotation triangles", () => {
 });
 
 describe("a clip's credits", () => {
-  it("name the radar's source in the bar and OpenStreetMap on the map just above it, with or without notes", () => {
-    for (const note of [undefined, "One line", "Two\nlines"]) {
-      const { said, bar } = caption(note);
-      const at = (text: string) => said.find((s) => s.text === text)!.y;
-      expect(at(EXPORT_CREDIT)).toBeGreaterThan(400 - bar);
-      expect(MAP_CREDIT).toContain("© OpenStreetMap");
-      expect(at(MAP_CREDIT)).toBeLessThan(400 - bar);
-      expect(at(MAP_CREDIT)).toBeGreaterThan(400 - bar - 16);
-      // The place keeps its room.
+  const IEM = "NEXRAD via Iowa Environmental Mesonet";
+  const ON_SCREEN: Record<string, string[]> = {
+    "CARTO's map": ["© OpenStreetMap contributors © CARTO"],
+    "MapTiler's map": ["© MapTiler © OpenStreetMap contributors"],
+    "our own map": ["© OpenStreetMap contributors", "© Overture Maps Foundation"],
+    "satellite pictures": [
+      "© OpenStreetMap contributors © CARTO",
+      "Imagery: Sentinel-2 cloudless 2016 by EOX (contains modified Copernicus Sentinel data 2016), CC BY 4.0",
+      "US, 2012-2021: USDA, USGS The National Map: Orthoimagery; U.S. Geological Survey, National Geospatial Program",
+    ],
+  };
+  it.each(Object.entries(ON_SCREEN))("name everyone the screen names, whole and on the map above the bar: %s", (_, credits) => {
+    for (const note of [undefined, "Two\nlines"]) {
+      const { said, bar } = caption(note, [IEM, ...credits]);
+      const top = 400 - bar;
+      const above = said.filter((s) => s.y < top);
+      expect(above.map((s) => s.text).join(" ")).toBe(credits.join(" | "));
+      for (const line of above) expect(line.text.length * 5.6).toBeLessThanOrEqual(470);
+      expect(Math.min(...above.map((s) => s.y))).toBeGreaterThan(top - 60);
+      // The radar's source and the place stay in the bar, and the source isn't said twice.
+      expect(said.find((s) => s.text === EXPORT_CREDIT)!.y).toBeGreaterThan(top);
       expect(said.some((s) => s.text === "Culbertson, NE")).toBe(true);
     }
+  });
+  it("draw nothing on a map without any", () => {
+    expect(creditLines([IEM], 470, (s) => s.length)).toEqual([]);
+    expect(caption(undefined, [IEM]).said).toHaveLength(caption().said.length);
   });
 });
