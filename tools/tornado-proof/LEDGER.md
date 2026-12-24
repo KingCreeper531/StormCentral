@@ -46,6 +46,7 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 ## Code read for leaks
 | When (UTC) | Branch and commit | Result |
 |---|---|---|
+| 2026-12-24 22:45 | tornado-ai-2, bb141730: the hand-over of net-line (`tools/tornado-ai/net-line`, prepared, not frozen), run here from the raw files | **Nothing found.** On its three free days all 11,541 rows are the same, score and place, as the builder's. For 60 scans the last ray and the upload times, read with a reader of my own, are the same to the second. None of 10,346 rows uses a look before it could have been there. One more small look ahead like `eligible`: a radar counts as working when its next volume comes within 20 minutes (`scan.py`, `day_jobs`); harmless for the same reason |
 | 2026-12-24 22:15 | tornado-when, 4daee2e5 | No leak found: the shift is learned in folds, 3 days clear, and both versions rank by the same chance. Rule and bar were pushed a minute before the count. Its base came out as in my own count (286) |
 | 2026-12-24 22:14 | tornado-lines, 3d55c931, and tornado-together, bfcd4b04 (`join.py`) | No leak found in either. The gate's fit finds a planted effect. The join learns in the paths' own folds, 3 days clear, from two chances and whether each path says anything |
 | 2026-12-24 22:09 | tornado-ai-2, `chains.py` (`eligible`), and version 1's `storms.py`, which the judge uses | **A small look ahead that I had overlooked, found by tornado-together:** a cell is dropped when a nearer radar scans up to 20 minutes *after* it. Measured on 40 of the 280 days: 124 of 140,023 cells (0.09 of 100), only when a radar comes back after a pause. It says nothing about tornadoes and hits path 1 and ProbTor at listed storms alike. The tables stay; a live run can't do it, and the next new tables shouldn't |
@@ -93,12 +94,12 @@ Right marks at the same number of marks (99% range of the difference in all):
 
 **Could anything on the 280 days have been known?**
 - *To the model:* the network was learned up to 2022, the first step from 2020 to 2022, the second step in folds with 3 days clear.
-- *A second step of my own,* learned from the 140 other days only: 253 right marks with the network, 211 without, ProbTor 143. So the lead isn't made by the folds. The network's part is smaller in mine (+42, 99% 2 to 86; +52 when it is also read beside the place). Two of path 1's inputs aren't in the shared table, so the last 23 to 33 marks aren't rebuilt.
+- *A second step of my own,* learned from the 140 other days only: 253 right marks with the network, 211 without, ProbTor 143. So the lead isn't made by the folds. The network's part is smaller in mine (+42, 99% 2 to 86; +52 when it is also read beside the place). Two of path 1's inputs aren't in the shared table, so the last 23 to 33 marks aren't rebuilt. **Rebuilt since (2026-12-24 22:45 UTC),** with the two missing inputs (`newer-days-extra.parquet`): learned again with my own code in my own folds 288 right marks, learned from the 140 other days only 290, the counted version 286.
 - *To its author:* version, number and days were written down at 19:00 and 19:30 UTC, before the network had looked at these days. Tables of 121 of the 280 days existed before, no count on them is in the log.
 - *The better place* (5 km behind, 3.7 right) was measured on 248 days, 30 of them among these. Without the 30: 37.4 right, 161 to 73.
 - **Only about half are forecasts:** of the 286 right marks 139 have a tornado still to come, 116 stand while it is on the ground, 31 when it is just over (`gain.py`).
 - *Late files:* from the real upload times in my own tables ProbTor comes out the same (143).
-- **Not checked:** the way from the raw scan to the network's value. I read that code but didn't run it. That happens when a candidate is handed over.
+- *The way from the raw scan to the network's value:* run here on three free days, see "Code read for leaks". The hand-over picks its scans with newer tables than the counted version, so it is being run on 40 of the 280 days, drawn by lot, as well.
 
 **ProbSevere's version 3** (since 2025-08-05) is on 37 of the days, with 38 tornadoes: 16 marks, 5 right. That says nothing yet, and all of 2026 is version 3.
 

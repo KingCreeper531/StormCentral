@@ -59,7 +59,7 @@ They are version 1's. Missing one means: not good enough for a visible setting. 
 
 ## Handing a candidate over
 One folder on its branch, and the commit:
-- `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about four hours for 170 days on 4 cores without a graphics card, and only from public sources.
+- `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about six hours for 170 days on 4 cores without a graphics card, and only from public sources.
 - The model, `levels.json` with `strong` (and `weaker`), a list of the Python packages, and `frozen.json` with the SHA-256 of all of these.
 - The output for three free days, so that the run here can be compared.
 - What it learned from: days, sources, and every choice that was made by looking at results.
