@@ -90,7 +90,7 @@ const warning = (lon: number, lat: number, d = 0.2): FeatureCollection => ({
 /** Tiles that wait for their `come`. */
 let asked: { url: string; come: (ok?: boolean) => void }[];
 const settle = async () => {
-  for (let i = 0; i < 12; i++) await Promise.resolve();
+  for (let i = 0; i < 24; i++) await Promise.resolve();
 };
 async function tiles(which: RegExp, ok = true) {
   for (const a of asked.filter((x) => which.test(x.url))) a.come(ok);
@@ -111,16 +111,18 @@ beforeEach(() => {
   asked = [];
   vi.stubGlobal("window", { devicePixelRatio: 1 });
   vi.stubGlobal("document", { createElement: canvas });
-  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, arrayBuffer: async () => new ArrayBuffer(0) }) })));
+  const named = (url: string) => url.split("/").slice(3).join("/");
+  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, blob: async () => named(url), arrayBuffer: async () => new ArrayBuffer(0) }) })));
+  vi.stubGlobal("URL", { createObjectURL: (name: string) => `blob:${name}`, revokeObjectURL: () => {} });
+  // On a slow line the browser doesn't even send an element's own request while others are on their way.
   vi.stubGlobal(
     "Image",
     class {
       name = "";
       onload = () => {};
-      onerror = () => {};
       set src(url: string) {
-        this.name = url.split("/").slice(3).join("/");
-        if (url) asked.push({ url, come: (good = true) => (good ? this.onload() : this.onerror()) });
+        this.name = url.replace("blob:", "");
+        if (url.startsWith("blob:")) void Promise.resolve().then(() => this.onload());
       }
     },
   );

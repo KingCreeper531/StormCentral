@@ -77,7 +77,7 @@ export class OpeningPicture {
   private readonly canvas = {} as Record<LayerOf, HTMLCanvasElement>;
   private readonly started = performance.now();
   private readonly stop = new AbortController();
-  private tiles: { land: Loaded<Map<string, Shape[]>>; scan: Loaded<ImageBitmap | HTMLImageElement> } = { land: nothing(), scan: nothing() };
+  private tiles: { land: Loaded<Map<string, Shape[]>>; scan: Loaded<HTMLImageElement | HTMLCanvasElement> } = { land: nothing(), scan: nothing() };
   private readonly gone = new Set<LayerOf>();
   /** The view each part was last drawn for. */
   private readonly at: Partial<Record<LayerOf, FlatView>> = {};
@@ -133,7 +133,6 @@ export class OpeningPicture {
   setScan(frame: RadarFrame | null, look: { opacity: number; crisp: boolean; /** The map's own name for it, and whether that is in the colour-blind safe colours (hooks/use-safe-loop). */ on: { id: string; safe: boolean } | null }) {
     if (this.gone.has("scan")) return;
     if (this.frame && (frame?.id !== this.frame.id || look.on?.id !== this.asMap?.id)) {
-      for (const t of this.tiles.scan.data.values()) if (t && "close" in t) t.close();
       this.tiles.scan = nothing();
       this.since.clear();
       this.shown.delete("scan");
@@ -177,7 +176,6 @@ export class OpeningPicture {
     this.map.off("moveend", this.load);
     this.map.off("resize", this.load);
     this.map.off("render", this.painted);
-    for (const t of this.tiles.scan.data.values()) if (t && "close" in t) t.close();
     for (const c of Object.values(this.canvas)) c.remove();
     this.fill();
     // Taken away before the map had its style: it gets its ground with it.
@@ -202,7 +200,7 @@ export class OpeningPicture {
     const v = this.view();
     if (this.style && !this.gone.has("land")) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, () => this.fetch(withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
     // Those the scan can't show without first (`needed`): a slow line brings one after the other.
-    if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, () => (this.asMap?.safe ? this.fetch(t.url).then(async (r) => r && repaint(await r.blob(), t.url)) : picture(t.url, this.stop.signal)), this.drawScan);
+    if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, () => this.scanTile(t.url, this.asMap?.safe), this.drawScan);
     this.drawLand();
     this.drawScan();
     this.drawWarnings();
@@ -223,6 +221,12 @@ export class OpeningPicture {
       into.failed.add(key);
     }
     draw();
+  }
+
+  private async scanTile(url: string, safe?: boolean) {
+    const r = await this.fetch(url);
+    const tile = r && (await picture(await r.blob()));
+    return tile && safe ? repaint(tile, url) : tile;
   }
 
   private async land(r: Response): Promise<Map<string, Shape[]>> {
@@ -491,29 +495,31 @@ const moved = (c: Pen, t: Tile): Pen => ({
 });
 
 /**
- * A scan's tile. As an element it's decoded where it's drawn: `createImageBitmap` hands its work to other threads and its
- * answer waited behind the map's setting up, for up to 0.7 s with the tile long there.
+ * A scan's tile, asked for like the map does (a slow line keeps an element's own request back until nothing else is on
+ * its way) and decoded where it's drawn: `createImageBitmap` hands its work to other threads, and its answer waited
+ * behind the map's setting up, for up to 0.7 s with the tile long there.
  */
-const picture = (url: string, stop: AbortSignal) =>
-  new Promise<HTMLImageElement>((ok, no) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous"; // the map finds it in the browser's cache, and asks like that
-    img.onload = () => ok(img);
+async function picture(tile: Blob): Promise<HTMLImageElement> {
+  const img = new Image();
+  const url = URL.createObjectURL(tile);
+  await new Promise((ok, no) => {
+    img.onload = ok;
     img.onerror = no;
     img.src = url;
-    stop.addEventListener("abort", () => (img.src = ""), { once: true });
-  });
+  }).finally(() => URL.revokeObjectURL(url));
+  return img;
+}
 
-/** A scan's tile in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
-async function repaint(tile: Blob, url: string): Promise<ImageBitmap> {
-  const [image, { recolor, scaleOf }] = await Promise.all([createImageBitmap(tile), import("@/lib/radar/recolor")]);
-  const c = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+/** One in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
+async function repaint(image: HTMLImageElement, url: string): Promise<HTMLCanvasElement> {
+  const { recolor, scaleOf } = await import("@/lib/radar/recolor");
+  const c = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0);
-  image.close();
   const pixels = ctx.getImageData(0, 0, c.width, c.height);
   recolor(pixels.data, scaleOf(url));
-  return createImageBitmap(pixels);
+  ctx.putImageData(pixels, 0, 0);
+  return c;
 }
 
 const TYPES = ["Point", "Point", "LineString", "Polygon"] as const;
