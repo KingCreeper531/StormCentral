@@ -47,6 +47,8 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 7 | ProbSevere's numbers alone, without the fields | 200 | 12.0 [9 to 16]; -7.4 [-10.4 to -4.9] | 7.2 [5 to 9]; -3.6 [-5.2 to -2.4] | dropped |
 | 8 | Smaller trees (7 leaves, 2,000 rows each) | 200 | 19.5 [15 to 26]; +0.2 [-1.5 to 2.0] | 10.3 [8 to 13]; -0.6 [-1.1 to -0.1] | dropped |
 | 8 | Fewer trees (120 for 400) | 200 | 19.5 [15 to 24]; +0.2 [-1.7 to 1.1] | 10.7 [8 to 14]; -0.1 [-0.7 to 0.3] | dropped |
+| 9 | Every tornado has the same say in learning, fully | 200 | 19.4 [15 to 25]; 0.0 [-1.0 to 1.4] | 10.7 [8 to 14]; -0.1 [-0.5 to 0.2] | dropped |
+| 9 | The same, half-way | 200 | 19.9 [15 to 25]; +0.6 [-0.9 to 1.4] | 10.7 [8 to 14]; -0.1 [-0.4 to 0.6] | dropped |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -93,4 +95,7 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 
 - **Round 8** (each the average of four runs, against the kept average of round 6). Simpler trees are a little less sure of themselves (places at 0.3 and more: said 0.45 and 0.43, came 0.32 and 0.31; before, said 0.48 and came 0.25), but choose no better places. The curve already makes the chances honest. The settings of the trees aren't what limits this; more days and other inputs are.
 
-Next: every tornado has the same say in learning, because one that lasts long fills many more rows than a short one. More days are being read.
+- **Round 9** (each the average of four runs, against the kept average of round 6). No difference, also not for weak tornadoes (18 of 100 found at 4 marks a day in both, half-way version) or before a warning (11 of 52 right marks at 3.5 a day, 12 of 54 for the kept one). Against ProbTor on listed storms, half-way: 51 to 24 right marks at 3.5 a day, +0.34 [0.12 to 0.59], without the biggest day +0.24 [0.06 to 0.45]; the same as the kept version.
+- **After rounds 7 to 9:** other numbers, other settings and other weights all give the same marks. What is in these columns seems used up. Only more days have clearly helped since round 1.
+
+Next: a small network on the pictures of rotation, rain and VIL around each place, because the shape isn't in the columns. More days are being read.
