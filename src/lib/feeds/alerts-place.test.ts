@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse } from "../api/types";
 import { alertsFeed } from "./alerts";
@@ -17,18 +17,21 @@ let place: () => object[] | number | "hangs";
 let all: () => object[] | number;
 /** Everything that is out, and the zones a place is in: not to be had, but for the tests about them. */
 let everything: () => object[] | number = () => 503;
-let zones: () => object | number = () => 503;
+let zones: () => object | number | "hangs" = () => 503;
 /** A place of its own for each test: the feed keeps answers. */
 let lat = 30;
 const load = (query = `lat=${lat}&lon=-97`) => alertsFeed.load(new URLSearchParams(query)) as Promise<AlertsResponse>;
 const events = (r: AlertsResponse) => r.alerts.map((a) => a.event);
 
+// The clock here runs faster than a file is read.
+beforeAll(async () => void (await import("./everything")));
 beforeEach(() => {
   lat += 1;
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 24) + lat * 60 * MIN });
   setUpstreamTransport(async (url) => {
     if (url.includes("/points/")) {
       const properties = zones();
+      if (properties === "hangs") return new Promise(() => {});
       if (typeof properties === "number") throw new HttpError("no", properties, url);
       return { properties };
     }
@@ -120,13 +123,16 @@ describe("a place the weather service gives no answer for", () => {
 
     it("gets its whole own list by the zones it's in, somebody who just opens the page too, and none of a neighbor's", async () => {
       zones = () => miami;
+      const start = Date.now();
       const got = await after(5_000, load());
       expect(ids(got)).toEqual(["hurricane", "tornado", "watch"]);
       expect(got).not.toHaveProperty("partial");
-      // The zones are known from now on.
-      zones = () => 503;
-      vi.setSystemTime(Date.now() + 5 * MIN);
-      expect(await after(5_000, load())).not.toHaveProperty("partial");
+      // The zones are known from now on: for a day, and while the service doesn't answer or is slow, for a week.
+      for (const [days, answer] of [[0.01, 503], [3, 503], [3.1, "hangs"], [8, 503]] as const) {
+        zones = () => answer;
+        vi.setSystemTime(start + days * 1440 * MIN);
+        expect((await after(5_000, load())).partial, `${days} days`).toBe(days === 8 ? true : undefined);
+      }
     });
 
     it("has a tornado warning that's newer than that list, and not one that's over since", async () => {
@@ -151,6 +157,16 @@ describe("a place the weather service gives no answer for", () => {
       everything = () => [...list(), feature("anywhere", "Blizzard Warning")];
       got = await after(5_000, load());
       expect(got.partial).toBe(true);
+    });
+
+    it("isn't asked for the zones of the same place more than once a minute while they can't be had", async () => {
+      let asked = 0;
+      zones = () => (asked++, { type: "land" });
+      for (let i = 0; i < 3; i++) await after(5_000, load());
+      expect(asked).toBe(1);
+      vi.setSystemTime(Date.now() + 1.1 * MIN);
+      await after(5_000, load());
+      expect(asked).toBe(2);
     });
 
     it("isn't asked for zones again for a minute once such a question was refused", async () => {

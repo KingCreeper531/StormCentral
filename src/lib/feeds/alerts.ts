@@ -1,24 +1,24 @@
 import { baseRank, clockOff, hazardColor, impactTags, inNationalList, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
-import { distanceToEdgeKm, geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
+import { geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { isAbroad } from "../abroad";
-import { nwsZones } from "../nws-point";
 import { cached } from "./cache";
 import { hearList } from "../device-clock";
+import type { Everything } from "./everything";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
 
-const NWS = "https://api.weather.gov/alerts/active";
-const HEADERS = { Accept: "application/geo+json" };
+export const NWS = "https://api.weather.gov/alerts/active";
+export const HEADERS = { Accept: "application/geo+json" };
 /**
  * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
  * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the
  * failure, and the screen keeps the last list marked as such.
  */
-const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
+export const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
 /** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
 const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
@@ -28,9 +28,9 @@ const OLD_STEP_MS = 30_000;
 /** When each list came, by our own clock: how old it is doesn't depend on that being right (true-time.ts). */
 const came = new WeakMap<AlertsResponse, number>();
 const said = new WeakMap<AlertsResponse, AlertsResponse>();
-const fresh = (list: AlertsResponse): AlertsResponse => (came.set(list, Date.now()), list);
+export const fresh = (list: AlertsResponse): AlertsResponse => (came.set(list, Date.now()), list);
 /** The list, saying how old it is when it stands in for one that didn't come. In steps, so that it's compressed once a step. */
-function withAge(list: AlertsResponse): AlertsResponse {
+export function withAge(list: AlertsResponse): AlertsResponse {
   const age = Date.now() - (came.get(list) ?? Infinity);
   if (!(age > OLD_MS)) return list;
   const old = (Math.floor(age / OLD_STEP_MS) * OLD_STEP_MS) / 1000;
@@ -42,7 +42,7 @@ function withAge(list: AlertsResponse): AlertsResponse {
 }
 
 /** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
-const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
+export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
 /** Everybody's storm-based warnings. */
 const national = async (): Promise<AlertsResponse> =>
@@ -53,40 +53,6 @@ const national = async (): Promise<AlertsResponse> =>
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
     return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, NATIONAL));
-
-/** Everything that is out: the list, and which alerts without an outline name a zone ("https://api.weather.gov/zones/county/WVC039"). */
-interface Everything {
-  list: AlertsResponse;
-  byZone: Map<string, WeatherAlert[]>;
-  /** Whether each of them says where it is. One that doesn't could be anywhere. */
-  placed: boolean;
-}
-/** Some 4 MB, so only loaded while places' own lists can't be had, for all of them at once; nobody waits for the next one (it's 90 seconds old at most then). */
-const everything = (): Promise<Everything> =>
-  cached("alerts:everything", 30_000, async () => {
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(`${NWS}?status=actual&message_type=alert,update`, { headers: HEADERS, timeoutMs: 20_000 });
-    if (raw.pagination?.next) throw new Error("not the whole list of alerts");
-    hearList(raw.updated);
-    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated));
-    const zones = new Map(featuresOf(raw).map((f) => [f.properties.id, f.properties.affectedZones]));
-    // Something is always out somewhere.
-    if (!alerts.length) throw new Error("not the whole list of alerts");
-    const byZone = new Map<string, WeatherAlert[]>();
-    for (const a of alerts) if (!a.geometry) for (const z of zones.get(a.id) ?? []) byZone.set(z, [...(byZone.get(z) ?? []), a]);
-    return { list: fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }), byZone, placed: alerts.every((a) => a.geometry || zones.get(a.id)?.length) };
-  }, { ...STALE, behindMs: 60_000 });
-
-/** The map's outlines are simplified, by some 400 m: this close to the edge one doesn't tell. */
-const EDGE_KM = 1;
-/** Of the alerts for whole counties and zones, those whose outline on our map surely holds the place. */
-async function surelyHere(alerts: readonly WeatherAlert[], p: LatLon): Promise<WeatherAlert[]> {
-  const { loadNws } = await import("./hazards");
-  const shapes = new Map((await loadNws()).alerts.map((a) => [a.id, a.geometry]));
-  return alerts.filter((a) => {
-    const shape = a.geometry ? null : shapes.get(a.id);
-    return shape && geometryContains(shape, p) && distanceToEdgeKm(shape, p) > EDGE_KM;
-  });
-}
 
 /** `q`, or null when it fails (`failed` may have more to say about that) or takes longer. */
 function within<T>(ms: number, q: Promise<T>, failed: (err: unknown) => void = () => {}): Promise<T | null> {
@@ -136,7 +102,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
   const own = ownList(p);
   /** What stands in, asked for once, when the place's own list is that late already or failed. */
   let others: Promise<[Everything | null, string[] | null]> | undefined;
-  const ask = () => void (others ??= warnsAt(p) ? Promise.all([within(restMs, everything()), within(restMs, nwsZones(p.lat, p.lon))]) : Promise.resolve([null, null]));
+  const ask = () => void (others ??= warnsAt(p) ? import("./everything").then((m) => Promise.all([within(restMs, m.everything()), within(restMs, m.nwsZones(p.lat, p.lon))])) : Promise.resolve([null, null]));
   const early = setTimeout(ask, ownMs - restMs);
   const mine = await within(ownMs, own, (err) => {
     // It doesn't warn for this place: that's an answer.
@@ -156,7 +122,7 @@ async function placeList(p: LatLon): Promise<AlertsResponse> {
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
   const { alerts, updated, listChanged, old } = all;
   const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), partial: true };
-  const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
+  const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, import("./everything").then((m) => m.surelyHere(whole.alerts, p))))) || []);
   return more.length ? { ...storm, alerts: [...storm.alerts, ...more].sort((a, b) => b.rank - a.rank) } : storm;
 }
 

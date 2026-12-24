@@ -32,6 +32,9 @@ export function nwsPoint(lat: number, lon: number): Promise<NwsPoint> {
 /** After the service refused such a question, none is asked for this long: each would make the refusing last longer. */
 const REFUSED_MS = 60_000;
 let refusedUntil = 0;
+/** One that failed otherwise isn't asked again for the same place either. When each was asked last. */
+const asked = new Map<string, number>();
+const DAY = 86_400_000;
 /** With this many in line, places' own lists come before their zones. */
 const LINE_FOR_ZONES = 20;
 
@@ -43,9 +46,12 @@ export function nwsZones(lat: number, lon: number): Promise<string[]> {
   const at = `${Number(lat.toFixed(3))},${Number(lon.toFixed(3))}`;
   return cached(
     `nws-zones:${at}`,
-    7 * 86_400_000,
+    DAY,
     async () => {
-      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES || Date.now() < refusedUntil) throw new Error("too many questions at the moment");
+      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES || Date.now() < Math.max(refusedUntil, (asked.get(at) ?? 0) + REFUSED_MS)) throw new Error("too many questions at the moment");
+      asked.delete(at);
+      asked.set(at, Date.now());
+      if (asked.size > 5_000) asked.delete(asked.keys().next().value!);
       const p = (await upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`).catch((err: unknown) => {
         if (err instanceof HttpError && (err.status === 429 || err.status === 403)) refusedUntil = Date.now() + REFUSED_MS;
         throw err;
@@ -55,6 +61,7 @@ export function nwsZones(lat: number, lon: number): Promise<string[]> {
       if (zones.length < (p?.type === "marine" ? 1 : 3)) throw new Error("zones not known");
       return zones;
     },
-    { persist: true },
+    // Older ones only while the service doesn't answer.
+    { staleMs: 6 * DAY, patienceMs: 300 },
   );
 }
