@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pieceName, writePiece, type JoinedList } from "@/lib/radar/joined";
 import { Bucket, keyOf } from "./bucket";
-import { KEEP_MS, Store } from "./store";
+import { KEEP_MS, NotWritten, Store } from "./store";
 
 const T = Date.UTC(2026, 11, 23, 20, 0, 0);
 const MIN = 60_000;
@@ -75,6 +75,43 @@ describe("the folder", () => {
     expect(full.at("LVX", T - 30 * MIN)).toBeUndefined();
     expect(full.at("LVX", T - 20 * MIN)).toBeDefined();
     expect(full.at("JKL", T)).toBeDefined();
+  });
+
+  it("leaves nothing half written, and says that it's the writing that failed", async () => {
+    const store = await open();
+    await store.put("JKL", T - 5 * MIN, 10, some(1));
+    // Something's in the way of the file's name.
+    await mkdir(path.join(dir, "JKL", pieceName(T, 10), "x"), { recursive: true });
+    await expect(store.put("JKL", T, 10, some(1))).rejects.toThrow(NotWritten);
+    expect(await files("JKL")).toEqual([pieceName(T - 5 * MIN, 10), pieceName(T, 10)].sort());
+    expect(store.newest("JKL")).toMatchObject({ time: T - 5 * MIN });
+    await mkdir(path.join(dir, "latest.json", "x"), { recursive: true });
+    await store.save(T).then(() => expect.fail("saved"), () => {});
+    expect(store.stale).toBe(true);
+    await rm(path.join(dir, "latest.json"), { recursive: true });
+    await store.save(T);
+    expect((await list()).radars.JKL!.scans).toHaveLength(1);
+  });
+
+  it("makes room on a full disk at once, but the last half hour stays", async () => {
+    const store = await open();
+    for (let m = 0; m < 100; m += 10) await store.put("JKL", T - m * MIN, 10, some(1));
+    await store.tidy(T, true);
+    expect(await files("JKL")).toHaveLength(8);
+    for (let k = 0; k < 9; k++) await store.tidy(T, true);
+    expect(await files("JKL")).toEqual([20, 10, 0].map((m) => pieceName(T - m * MIN, 10)).sort());
+  });
+
+  it("the list says for how long a slow radar's scans count", async () => {
+    const store = await open();
+    await store.put("JKL", T, 10, some(1));
+    await store.save(T);
+    store.slow("JKL", undefined);
+    expect(store.stale).toBe(false);
+    store.slow("JKL", 20 * MIN);
+    expect(store.stale).toBe(true);
+    await store.save(T);
+    expect((await list()).radars.JKL!.slow).toBe(20 * MIN);
   });
 
   it("goes on after it was killed at any moment", async () => {

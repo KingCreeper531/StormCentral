@@ -145,7 +145,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: string
   const { loop } = useLoop();
   const own = useOwnMap();
   const f = loop.frames[loop.index];
-  const ours = ownMapCaption(own.state, own.times, now, t);
+  const ours = ownMapCaption(own, now, t);
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;

@@ -107,7 +107,7 @@ describe("mountains", () => {
 describe("a piece", () => {
   const at = { site: "JKL", time: 1_766_520_611_000, area: 4_000_000_001 };
   const area = new Float32Array(DIRECTIONS).fill(100 + OVERLAP_KM);
-  const echo: Echo = (_, km) => (km < 60 ? levelOf(30) : km < 70 ? levelOf(3) : 0);
+  const echo: Echo = (_, km) => (km < 60 ? levelOf(30) : km < 70 ? levelOf(3) : km < 80 ? levelOf(-1) : 0);
   const scan = product(SCAN, echo);
   const end = gatesWithin(scan, area);
   const all = new Uint8Array(scan.data.length).fill(1);
@@ -119,8 +119,9 @@ describe("a piece", () => {
     expect(p.nGates * p.gateKm).toBeGreaterThanOrEqual(115);
     expect(p.nGates * p.gateKm).toBeLessThan(115.6);
     expect(levelDbz(value(p, 10, 40)!)).toBe(30);
-    // Under 5 dBZ isn't kept, but the radar did look.
-    expect(value(p, 10, 65)).toBe(NOTHING);
+    // Light snow is there, what's weaker isn't, but the radar did look.
+    expect(levelDbz(value(p, 10, 65)!)).toBe(3);
+    expect(value(p, 10, 75)).toBe(NOTHING);
     expect(value(p, 10, 90)).toBe(NOTHING);
   });
 

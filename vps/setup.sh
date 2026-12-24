@@ -566,14 +566,14 @@ EOF
 Description=Storm Central's own radar map
 After=network-online.target
 Wants=network-online.target
-# A version from before it was there doesn't have it.
-ConditionPathExists=$BASE/app/current/.mosaic.mjs
+# app-deploy.sh puts it there with the first version that has it.
+ConditionPathExists=$BASE/app/mosaic.mjs
 
 [Service]
 User=$SVC_USER
 # /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
 StateDirectory=stormcentral/mosaic
-ExecStart=$(command -v node) --max-old-space-size=160 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
+ExecStart=$(command -v node) --max-old-space-size=160 $BASE/app/mosaic.mjs /var/lib/stormcentral/mosaic
 Restart=always
 RestartSec=10
 Nice=5
@@ -596,7 +596,7 @@ EOF
     say "Turning our own radar map off"
     systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
     # Without its files the app is as if it had never been there.
-    rm -rf "$RADAR_UNIT" /var/lib/stormcentral/mosaic
+    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
   fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null

@@ -1,15 +1,29 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HIDDEN, pieceName, readPiece, type JoinedList, type Piece } from "@/lib/radar/joined";
+import { HIDDEN, maxAge, pieceName, readPiece, type JoinedList, type Piece } from "@/lib/radar/joined";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Site } from "./area";
 import { Bucket, keyOf } from "./bucket";
 import { CLASSES, file, levelOf, SCAN, TOPS } from "./fixtures/level3";
 import { Store } from "./store";
 import { Watch } from "./watch";
+
+/** A disk that's full, while it's set. */
+const disk = vi.hoisted(() => ({ full: false }));
+vi.mock(import("node:fs/promises"), async (real) => {
+  const fs = await real();
+  return {
+    ...fs,
+    open: (async (...of: Parameters<typeof fs.open>) => {
+      const f = await fs.open(...of);
+      if (disk.full) f.writeFile = () => Promise.reject(new Error("ENOSPC: no space left on device, write"));
+      return f;
+    }) as typeof fs.open,
+  };
+});
 
 const MIN = 60_000;
 const START = Date.UTC(2026, 11, 23, 20, 0, 0);
@@ -41,12 +55,15 @@ class World {
   /** How much later classes come. */
   later = 0;
   gets: string[] = [];
+  /** Radars that take longer for a scan than 5 minutes, and until it's in the bucket (ms). */
+  slow: Record<string, { step: number; put: number }> = {};
 
   private files(site: Site, product: string) {
     const out: { key: string; put: number }[] = [];
     const nth = sites.indexOf(site) * 20_000;
-    for (let t = START - 60 * MIN + nth; t < this.now; t += 5 * MIN) {
-      const put = t + 40_000 + (product === "N0H" ? 30_000 + this.later : product === "EET" ? 4 * MIN : 0);
+    const slow = this.slow[site.id];
+    for (let t = START - 60 * MIN + nth; t < this.now; t += slow?.step ?? 5 * MIN) {
+      const put = t + (slow?.put ?? 40_000) + (product === "N0H" ? 30_000 + this.later : product === "EET" ? 4 * MIN : 0);
       if (put <= this.now && !(this.silent.has(site.id) && t > this.silentFrom)) out.push({ key: keyOf(site.id, product, t), put });
     }
     return out;
@@ -133,6 +150,7 @@ describe("the process", { timeout: 60_000 }, () => {
   });
   afterEach(async () => {
     until = Infinity;
+    disk.full = false;
     await stop();
     vi.restoreAllMocks();
     await rm(dir, { recursive: true, force: true });
@@ -203,6 +221,49 @@ describe("the process", { timeout: 60_000 }, () => {
     expect(await reach("JKL")).toBeCloseTo(before.jkl, 5);
   });
 
+  it("a radar that scans slowly doesn't come and go", async () => {
+    // Springfield, Missouri, in clear weather.
+    world.slow.JKL = { step: 12.8 * MIN, put: 4.2 * MIN };
+    await start();
+    await minutes(5);
+    const lvx = await reach("LVX");
+    for (let n = 0; n < 40; n++) {
+      await minutes(1);
+      const { JKL, RLX } = (await list()).radars;
+      expect(world.now - JKL!.scans.at(-1)![0], `after ${n} minutes`).toBeLessThan(maxAge(JKL!));
+      expect(RLX!.slow).toBeUndefined();
+    }
+    expect((await list()).radars.JKL!.slow).toBe(20 * MIN);
+    expect(world.log.some((l) => l.includes("went off"))).toBe(false);
+    expect(await reach("LVX")).toBe(lvx);
+    // When it does go off that's still known, only later.
+    world.silence("JKL");
+    await minutes(27);
+    expect((await list()).radars.JKL!.state).toBe("off");
+  });
+
+  it("a full disk: the oldest scans go, it's said once an hour, and everything goes on when there's room", async () => {
+    await start();
+    await minutes(16);
+    const all = async () => (await Promise.all(sites.map((s) => readdir(path.join(dir, s.id))))).flat();
+    const had = (await all()).length;
+    const since = world.now;
+    disk.full = true;
+    await minutes(10);
+    expect((await list()).time).toBeLessThanOrEqual(since);
+    expect((await all()).filter((f) => f.endsWith(".new"))).toEqual([]);
+    await minutes(53);
+    // Of the last half hour there's nothing, and what was there before is gone.
+    expect(had).toBeGreaterThan(10);
+    expect(await all()).toEqual([]);
+    expect(world.log.filter((l) => !/^\d+ scans in/.test(l))).toEqual(["5 of 5 radars work.", ...Array(2).fill(expect.stringMatching(/^Couldn't write \(ENOSPC/))]);
+    disk.full = false;
+    await minutes(3);
+    const after = await list();
+    expect(world.now - after.time).toBeLessThan(2 * MIN);
+    for (const { id } of sites) expect(world.now - after.radars[id]!.scans.at(-1)![0]).toBeLessThan(7 * MIN);
+  });
+
   it("nobody takes over when many go silent at once: that's the bucket", async () => {
     await start();
     await minutes(11);
@@ -247,6 +308,22 @@ describe("the process", { timeout: 60_000 }, () => {
     expect(times).not.toContain(at(1));
     expect(times).toContain(at(2));
     expect(world.log.filter((l) => l.includes("can't be used"))).toHaveLength(2);
+  });
+
+  it("storm tops that are cut off don't take the place of the last good ones", async () => {
+    const at = (n: number) => keyOf("JKL", "EET", START + n * 5 * MIN);
+    const good = content(sites[0]!, "EET");
+    for (const n of [0, 1]) world.other.set(at(n), good.slice(0, 9_000));
+    // No classes: what's left of the rain shows whether the tops were there.
+    world.later = 60 * MIN;
+    await start();
+    await minutes(13);
+    const { time, piece: p } = await newest("JKL");
+    expect(time).toBeGreaterThanOrEqual(START + 5 * MIN);
+    expect(p.data[rainAt(p)]).toBe(levelOf(35));
+    // Each is looked at once.
+    expect(world.log.filter((l) => l.includes("JKL: the storm tops of"))).toHaveLength(2);
+    expect(world.gets.filter((k) => k === at(0))).toHaveLength(1);
   });
 
   it("goes by the bucket's clock, and picks up where it was after a restart", async () => {

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { translator } from "@/lib/i18n/core";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { DEFAULT_RADAR, normalizeRadar } from "@/store/app-store";
-import { clearOwnMap, setOwnMap, useOwnMap } from "@/store/own-map-store";
+import type { RadarFrame } from "@/lib/radar/frames";
+import { calledBy, clearOwnMap, frameOnScreen, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
+import { frameSays } from "./on-demand";
 import { joinedStatus, ownMapCaption } from "./own-map";
 
 const NOW = 1_747_453_800_000;
@@ -32,11 +34,56 @@ describe("what the loop waits for", () => {
 
 describe("whose map it says it is", () => {
   const t = translator("en");
+  const says = (state: OwnMapState, ago: number[], clock = 0) => ownMapCaption({ state, times: ago.map((m) => NOW - m * MIN), clock }, NOW - clock, t);
   it("is ours only while ours is shown, with the ages of its scans", () => {
-    expect(ownMapCaption("shown", [NOW - 2 * MIN, NOW - 7 * MIN], NOW, t)).toBe("Our map (Experiment), 2 to 7 min old");
-    expect(ownMapCaption("shown", [NOW - 3 * MIN], NOW, t)).toBe("Our map (Experiment), 3 min old");
-    expect(ownMapCaption("shown", [], NOW, t)).toBeNull();
-    for (const state of ["old", "far", "loading", "missing", "west"] as const) expect(ownMapCaption(state, [NOW], NOW, t)).toBeNull();
+    expect(says("shown", [2, 7])).toBe("Our map (Experiment), 2 to 7 min old");
+    expect(says("shown", [3])).toBe("Our map (Experiment), 3 min old");
+    expect(says("shown", [])).toBeNull();
+    for (const state of ["old", "far", "loading", "missing", "west", "partly", "little", "slow"] as const) expect(says(state, [0])).toBeNull();
+  });
+  it("gives the right ages on a device whose clock is wrong, and none when it can't know", () => {
+    for (const clock of [12, 5, -7, -60]) expect(says("shown", [9, 11], clock * MIN)).toBe("Our map (Experiment), 9 to 11 min old");
+    // A clock that's slow, and nobody said so.
+    expect(ownMapCaption({ state: "shown", times: [NOW + 3 * MIN], clock: 0 }, NOW, t)).toBe("Our map (Experiment)");
+  });
+  it("goes by how much of the screen is ours, without going back and forth", () => {
+    expect(calledBy(0, "shown")).toBe("little");
+    expect(calledBy(0.2, "shown")).toBe("partly");
+    expect(calledBy(0.36, "shown")).toBe("shown");
+    expect(calledBy(0.36, "partly")).toBe("partly");
+    expect(calledBy(0.5, "partly")).toBe("shown");
+    expect((["shown", "partly", "little", "old", "saving"] as const).filter(isUp)).toEqual(["shown", "partly", "little"]);
+  });
+});
+
+describe("a frame's own words", () => {
+  const t = translator("en");
+  const frame = (over: Partial<RadarFrame> = {}) => ({ id: "f", time: NOW, forecast: false, ...over }) as RadarFrame;
+  const product = { site: null, family: "reflectivity" } as unknown as Parameters<typeof frameSays>[1];
+  const says = (f: RadarFrame) => frameSays(f, product, t);
+
+  it("name the map that's in it, frame by frame", () => {
+    const noaa = says(frame()).title;
+    expect(noaa).toMatch(/^NEXRAD mosaic, /);
+    setOwnMap({ state: "shown", times: [NOW], frame: NOW, at: NOW + 2 * MIN });
+    expect(says(frame())).toMatchObject({ title: "Our own radar map (Experiment)", time: NOW + 2 * MIN });
+    expect(says(frame()).credit).toContain("NOAA");
+    // The next hour's are made from NOAA's map.
+    expect(says(frame({ time: NOW + 10 * MIN, forecast: true }))).toMatchObject({ title: noaa, time: NOW + 10 * MIN });
+    setOwnMap({ state: "partly" });
+    expect(says(frame())).toMatchObject({ title: "NOAA's map, partly our own (Experiment)", time: NOW });
+    for (const state of ["past", "saving", "old", "little"] as const) {
+      setOwnMap({ state });
+      expect(says(frame())).toEqual({ title: noaa, time: NOW });
+    }
+    clearOwnMap();
+  });
+  it("give the time of our scans on the frame that shows them, and on no other", () => {
+    const own = { state: "shown", frame: NOW, at: NOW + 3 * MIN } as const;
+    expect(frameOnScreen(frame(), own).time).toBe(NOW + 3 * MIN);
+    // For a moment the next frame is on while the state is still the last one's.
+    expect(frameOnScreen(frame({ time: NOW - 5 * MIN }), own).time).toBe(NOW - 5 * MIN);
+    expect(frameOnScreen(frame(), { ...own, state: "partly" }).time).toBe(NOW);
   });
 });
 

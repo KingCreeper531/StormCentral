@@ -8,7 +8,7 @@
 import { HttpError, withTimeout } from "../api/http";
 import { gunzipIfNeeded } from "../pro/nexrad/gzip";
 import { readPiece, type JoinedList } from "./joined";
-import { borderOf, type JoinedScan, type LoadedScan } from "./joined-view";
+import { loadedScan, type JoinedScan, type LoadedScan } from "./joined-view";
 
 const LIST_URL = "/api/radar/joined";
 /** A device's clock counts as right when it's this close to the server's. */
@@ -32,16 +32,23 @@ export async function fetchJoinedList(signal?: AbortSignal): Promise<FetchedList
   return { list, clock: Math.abs(off) > CLOCK_OFF_MS ? off : 0 };
 }
 
-async function fetchPiece(key: string, signal: AbortSignal): Promise<LoadedScan["piece"]> {
+async function fetchPiece(key: string, signal: AbortSignal, got: (bytes: number) => void): Promise<LoadedScan["piece"]> {
   const res = await fetch(`${LIST_URL}/${key}`, { signal: withTimeout(signal, 20_000) });
   if (!res.ok) throw new HttpError(`HTTP ${res.status}`, res.status, key);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  got(bytes.length);
   // 16 MB: more than any scan can have.
-  return readPiece(await gunzipIfNeeded(new Uint8Array(await res.arrayBuffer()), 16 << 20));
+  return readPiece(await gunzipIfNeeded(bytes, 16 << 20));
 }
 
 const AT_ONCE = 4;
 /** What didn't load is asked for again after this long, longer each time. After the last one it counts as missing. */
 const AGAIN_MS = [1_500, 5_000, 15_000];
+/** The scans of a whole loop are 2 to 4 MB. With less than this (bytes a millisecond, 2 Mbit a second) it would stand still for them. */
+const SLOW = 250;
+/** Settled by this many bytes, or this long after the first was asked for. */
+const ENOUGH_BYTES = 150_000;
+const ENOUGH_MS = 3_000;
 
 interface Entry {
   scan: JoinedScan;
@@ -56,11 +63,15 @@ export class JoinedPieces {
   private readonly entries = new Map<string, Entry>();
   private order: string[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** The files that came one after the other or together, from the first that was asked for on. */
+  private row = { from: 0, bytes: 0 };
+  /** They come too slowly for a whole loop. */
+  slow = false;
 
   constructor(
     /** A piece came in, or won't. */
     private readonly onChange: () => void,
-    private readonly load: (key: string, signal: AbortSignal) => Promise<LoadedScan["piece"]> = fetchPiece,
+    private readonly load: (key: string, signal: AbortSignal, got: (bytes: number) => void) => Promise<LoadedScan["piece"]> = fetchPiece,
   ) {}
 
   /**
@@ -129,11 +140,17 @@ export class JoinedPieces {
 
   private async start(key: string, e: Entry) {
     const control = new AbortController();
+    if (![...this.entries.values()].some((other) => other.loading)) this.row = { from: performance.now(), bytes: 0 };
     e.loading = control;
     try {
-      const piece = await this.load(key, control.signal);
+      const piece = await this.load(key, control.signal, (bytes) => {
+        const { row } = this;
+        row.bytes += bytes;
+        const ms = performance.now() - row.from;
+        if (row.bytes >= ENOUGH_BYTES || ms >= ENOUGH_MS) this.slow = row.bytes < SLOW * ms;
+      });
       if (control.signal.aborted) return;
-      e.loaded = { ...e.scan, piece, border: borderOf(piece) };
+      e.loaded = loadedScan(e.scan, piece);
     } catch {
       if (control.signal.aborted) return;
       // Not there, or not a piece: the next list may have another one in its place.

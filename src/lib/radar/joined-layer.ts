@@ -18,7 +18,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRender
 import { R_EARTH_KM } from "../pro/nexrad/sweep";
 import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
 import { HIDDEN, levelDbz, LOWEST_LEVEL } from "./joined";
-import { movedKm, SOFT_KM, type LoadedScan } from "./joined-view";
+import { movedKm, SOFT_KM, TELLS_CELL, type LoadedScan } from "./joined-view";
 import { safeColor } from "./safe-colors";
 
 /** The layer above NOAA's radar pictures: whoever adds more of those puts them under it. */
@@ -113,6 +113,7 @@ precision highp float;
 precision highp int;
 uniform highp usampler2D u_levels;
 uniform highp sampler2D u_radials;
+uniform sampler2D u_tells;
 uniform vec4 u_beam;
 uniform float u_first;
 uniform vec2 u_moved;
@@ -122,6 +123,8 @@ in vec2 v_km;
 out vec4 sum;
 const float KA = ${((4 / 3) * R_EARTH_KM).toFixed(4)};
 int radials;
+// How much a gate without echo counts here: less towards where the radar can't tell.
+float dry;
 
 // Gate (whole numbers are the middles) and radial (whole numbers are the edges) of a place.
 vec2 polar(vec2 km) {
@@ -139,7 +142,7 @@ vec3 look(int radial, int gate) {
   if (gate < 0 || float(gate) >= texelFetch(u_radials, ivec2(radial, 0), 0).z) return vec3(0.0);
   int level = int(texelFetch(u_levels, ivec2(gate, radial), 0).r);
   if (level == ${HIDDEN}) return vec3(0.0);
-  return level < ${LOWEST_LEVEL} ? vec3(0.0, 0.0, 1.0) : vec3(float(level) * 0.5 - 33.0, 1.0, 1.0);
+  return level < ${LOWEST_LEVEL} ? vec3(0.0, 0.0, dry) : vec3(float(level) * 0.5 - 33.0, 1.0, 1.0);
 }
 
 vec3 weighed(vec3 seen, float w) { return vec3(seen.x * w, seen.yz * w); }
@@ -152,6 +155,8 @@ void main() {
   float weight = clamp(0.5 + (border.x - length(v_km)) * border.y / ${(2 * SOFT_KM).toFixed(2)}, 0.0, 1.0) * u_weight;
   if (weight <= 0.0) discard;
   vec2 p = polar(v_km - u_moved);
+  float tells = max(0.0, 2.0 * texture(u_tells, vec2((p.x + 0.5) / float(${TELLS_CELL.gates} * textureSize(u_tells, 0).x), p.y / float(radials))).r - 1.0);
+  dry = tells * tells;
   vec3 seen;
   if (u_smooth) {
     vec2 f = vec2(p.x, p.y - 0.5);
@@ -203,6 +208,7 @@ interface Program {
 interface Uploaded {
   levels: WebGLTexture;
   radials: WebGLTexture;
+  tells: WebGLTexture;
   vao: WebGLVertexArrayObject;
   corners: WebGLBuffer;
 }
@@ -367,7 +373,7 @@ export class JoinedLayer {
   /** How many scans are on the graphics card, and how many bytes those and the pictures they're added up in take. */
   get held(): { scans: number; bytes: number } {
     let bytes = (this.sum ? this.sum.width * this.sum.height * 8 : 0) + (this.under ? this.under.width * this.under.height * 4 : 0);
-    for (const s of new Set([...this.keep, ...this.scans])) if (this.uploaded.has(s.key)) bytes += s.piece.data.length;
+    for (const s of new Set([...this.keep, ...this.scans])) if (this.uploaded.has(s.key)) bytes += s.piece.data.length + s.tells.share.length;
     return { scans: this.uploaded.size, bytes };
   }
 
@@ -493,6 +499,7 @@ export class JoinedLayer {
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniform1i(program.loc("u_levels"), 0);
     gl.uniform1i(program.loc("u_radials"), 1);
+    gl.uniform1i(program.loc("u_tells"), 2);
     gl.uniform1i(program.loc("u_smooth"), this.smooth ? 1 : 0);
     const now = performance.now();
     for (const { key, piece, site } of scans) {
@@ -505,6 +512,7 @@ export class JoinedLayer {
       gl.uniform1f(program.loc("u_weight"), this.terrain() ? 1 : Math.min(1, (now - (this.since.get(site.id) ?? 0)) / FADE_MS));
       bind(gl, 0, u.levels);
       bind(gl, 1, u.radials);
+      bind(gl, 2, u.tells);
       gl.bindVertexArray(u.vao);
       gl.drawElements(gl.TRIANGLES, this.triangles!.count, gl.UNSIGNED_SHORT, 0);
     }
@@ -561,7 +569,7 @@ export class JoinedLayer {
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STATIC_DRAW);
       this.triangles = { buffer, count: list.length };
     }
-    const { piece: p, border } = scan;
+    const { piece: p, border, tells } = scan;
     const radials = new Float32Array(p.nRadials * 4);
     for (let r = 0; r < p.nRadials; r++) radials.set([border.km[r]!, border.slope[r]!, p.ends[r]!, 0], r * 4);
     const vao = gl.createVertexArray()!;
@@ -575,7 +583,11 @@ export class JoinedLayer {
     gl.vertexAttribPointer(KM, 2, gl.FLOAT, false, 16, 8);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.triangles.buffer);
     gl.bindVertexArray(null);
+    const soft = texture(gl, tells.gates, tells.radials, gl.R8, gl.RED, gl.UNSIGNED_BYTE, tells.share, gl.LINEAR);
+    // All around: the last radial has the first beside it.
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     this.uploaded.set(scan.key, {
+      tells: soft,
       levels: texture(gl, p.nGates, p.nRadials, gl.R8UI, gl.RED_INTEGER, gl.UNSIGNED_BYTE, p.data, gl.NEAREST),
       radials: texture(gl, p.nRadials, 1, gl.RGBA32F, gl.RGBA, gl.FLOAT, radials, gl.NEAREST),
       vao,
@@ -645,6 +657,7 @@ export class JoinedLayer {
     if (gl) {
       gl.deleteTexture(u.levels);
       gl.deleteTexture(u.radials);
+      gl.deleteTexture(u.tells);
       gl.deleteVertexArray(u.vao);
       gl.deleteBuffer(u.corners);
     }

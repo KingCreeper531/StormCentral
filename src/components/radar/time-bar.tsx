@@ -6,16 +6,16 @@ import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMarkKind } from "@/lib/map-marks";
-import type { RadarFrame } from "@/lib/radar/frames";
+import { frameLabel, type RadarFrame } from "@/lib/radar/frames";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { frameAt, layoutBar, placeLabels, warningSpan, xOf, type AxisLabel, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
-import { useOwnMap } from "@/store/own-map-store";
+import { frameOnScreen, useOwnMap, type OwnMap } from "@/store/own-map-store";
 import { MarkGlyph } from "../map/layers/mark-icons";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
-import { frameTimeLabel, noTimeLabel } from "./radar-timeline";
+import { noTimeLabel } from "./radar-timeline";
 
 /** A storm's arrival, marked in the hour ahead. Our estimate. */
 export interface BarArrival {
@@ -120,21 +120,26 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 
 /* ---------- which frame ---------- */
 
+/** How old a frame on screen is, by the right time where our own map knows it. */
+const ageOnScreen = (f: RadarFrame, now: number, own: OwnMap, t: Translator) => agoLabel(frameOnScreen(f, own).time, own.state === "shown" ? now + own.clock : now, t);
+
 /** What the frame is, under or beside its time: how old a scan is, its day in the archive, or that it wasn't observed. */
-function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolean, zone: string | undefined): string {
+function frameNote(loop: RadarLoop, now: number, own: OwnMap, t: Translator, archived: boolean, zone: string | undefined): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
   if (f.forecast) return t("HRRR model");
-  return agoLabel(f.time, now, t);
+  return ageOnScreen(f, now, own, t);
 }
 
 /** The current frame's time, large, in the place's zone. Yellow for our estimate, like every estimated time. */
 function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: string; className?: string }) {
   const t = useT();
-  const f = loop.frames[loop.index];
-  if (!f) return <span className={cn("text-ink", className)}>{noTimeLabel(loop, t)}</span>;
+  const own = useOwnMap();
+  const frame = loop.frames[loop.index];
+  if (!frame) return <span className={cn("text-ink", className)}>{noTimeLabel(loop, t)}</span>;
+  const f = frameOnScreen(frame, own);
   const time = bareTime(f.time, timeZone, t);
   // Named when the place's clock isn't the device's, like every other time.
   const zone = clockIn(timeZone, f.time, t.locale).slice(time.length).trim();
@@ -322,7 +327,8 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const hour = newest != null && (arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
-  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
+  const own = useOwnMap();
+  const timeLabel = frame ? frameLabel(frameOnScreen(frame, own), timeZone, t) : noTimeLabel(loop, t);
   const loading = n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
@@ -351,7 +357,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
         aria-valuemin={1}
         aria-valuemax={n}
         aria-valuenow={index + 1}
-        aria-valuetext={frame ? `${timeLabel}, ${agoLabel(frame.time, now, t)}` : timeLabel}
+        aria-valuetext={frame ? `${timeLabel}, ${ageOnScreen(frame, now, own, t)}` : timeLabel}
         tabIndex={0}
         onKeyDown={(e) => {
           let handled = true;
@@ -413,6 +419,7 @@ export interface TimeBarProps {
 export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arrivals, warning, archived }: TimeBarProps & { /** Null while the column is hidden. */ columnWidth: string | null }) {
   const t = useT();
   const { loop } = useLoop();
+  const own = useOwnMap();
   return (
     <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 border-t border-line", BAR_UNIT)}>
       {/* "20.6em" is 330 px at the usual text size, and grows with everything in here. Four speeds for a finger need 358 px. */}
@@ -424,12 +431,12 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           <div className="ml-[calc(10*var(--u))] min-w-0 flex-1 text-[calc(13.5*var(--u))] leading-[calc(18*var(--u))] text-ink-2 @max-[20.6em]:ml-1">
             <p className="flex items-baseline gap-[calc(8*var(--u))] overflow-hidden whitespace-nowrap">
               <FrameTime loop={loop} timeZone={timeZone} className="text-[calc(21*var(--u))] leading-[calc(25*var(--u))] font-bold tracking-[-0.015em] @max-[20.6em]:text-[min(calc(21*var(--u)),23px)] @max-[20.6em]:whitespace-normal" />
-              <span className="truncate tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, t, archived, timeZone)}</span>
+              <span className="truncate tabular @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
             <SpeedRow speed={speed} onSpeed={onSpeed} className="mt-[calc(5*var(--u))] ml-[calc(-9*var(--u))] @max-[20.6em]:hidden pointer-coarse:@max-[22.4em]:hidden" />
             <p className="hidden items-center gap-2 @max-[20.6em]:flex pointer-coarse:@max-[22.4em]:flex">
               <SpeedButton speed={speed} onSpeed={onSpeed} className="h-[calc(32*var(--u))] shrink-0 rounded-[var(--radius-control)] bg-surface-3 px-[calc(8*var(--u))] font-[650] text-ink pointer-coarse:h-11 pointer-coarse:min-w-11" />
-              <span className="truncate tabular">{frameNote(loop, now, t, archived, timeZone)}</span>
+              <span className="truncate tabular">{frameNote(loop, now, own, t, archived, timeZone)}</span>
             </p>
           </div>
         </div>
@@ -447,14 +454,14 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
   const t = useT();
   const { loop } = useLoop();
   // While our own map is up, the line on the map says whose it is.
-  const ours = useOwnMap((s) => s.state === "shown");
-  const from = ours ? null : (source ?? loop.sourceLabel);
+  const own = useOwnMap();
+  const from = own.state === "shown" ? null : (source ?? loop.sourceLabel);
   const time = (
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
       {/* Beside the scale only the time sets the width, so the bar doesn't shift while the loop plays. */}
       <span className={cn("block truncate", row && "w-0 min-w-full")}>
-        {frameNote(loop, now, t, archived, timeZone)}
+        {frameNote(loop, now, own, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
         {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
       </span>

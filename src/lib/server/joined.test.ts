@@ -92,6 +92,11 @@ describe("our own radar map, handed out", () => {
   it("tells the health page the newest scan and how many radars are new enough", async () => {
     await put(listOf([2, 5, 10, 13, 60]));
     expect(routes.health()).toEqual({ newest: new Date(T - 2 * 60_000).toISOString(), radars: 3 });
+    // One that scans slowly counts for longer.
+    const list = listOf([2, 5, 10, 13, 60]);
+    list.radars.JK3!.slow = 20 * 60_000;
+    await put(list);
+    expect(routes.health()!.radars).toBe(4);
     // Stopped: the page still says since when.
     vi.setSystemTime(T + 3_600_000);
     expect(routes.health()).toEqual({ newest: new Date(T - 2 * 60_000).toISOString(), radars: 0 });

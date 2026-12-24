@@ -5,7 +5,7 @@
  */
 import { groundRange, polarOf, R_EARTH_KM, slantRange } from "../pro/nexrad/sweep";
 import { destination, type BBox, type LatLon } from "../geo";
-import { HIDDEN, LOWEST_LEVEL, levelDbz, NOTHING, OVERLAP_KM, PIECE_MAX_AGE_MS, pieceName, SEES_KM, type JoinedList, type Piece } from "./joined";
+import { HIDDEN, LOWEST_LEVEL, levelDbz, maxAge, OVERLAP_KM, pieceName, SEES_KM, type JoinedList, type Piece } from "./joined";
 import { getSite } from "./site-utils";
 import { NEXRAD_SITES } from "./sites";
 
@@ -34,6 +34,8 @@ export interface JoinedSite extends LatLon {
   /** Its name in the list. */
   id: string;
   heightKm: number;
+  /** How old its scans may get (ms). */
+  maxAge: number;
   /** Silent for a while: its neighbours have its area now, and what it scanned before is still in the loop. */
   off?: boolean;
 }
@@ -53,7 +55,7 @@ const HEIGHT = new Map(NEXRAD_SITES.map(([icao, , , , , m]) => [icao, m / 1000])
 export function drawnSites(list: JoinedList): JoinedSite[] {
   return Object.entries(list.radars).flatMap(([id, r]) => {
     const heightKm = HEIGHT.get(`K${id}`);
-    return heightKm === undefined || r.kind || r.lon < JOINED_WEST || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm, ...(r.state === "off" && { off: true }) }];
+    return heightKm === undefined || r.kind || r.lon < JOINED_WEST || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm, maxAge: maxAge(r), ...(r.state === "off" && { off: true }) }];
   });
 }
 
@@ -93,7 +95,7 @@ export function sitesInView(sites: readonly JoinedSite[], view: BBox): JoinedSit
 export function scansAt(list: JoinedList, sites: readonly JoinedSite[], at: number): JoinedScan[] {
   return sites.flatMap((site) => {
     const scan = list.radars[site.id]?.scans.findLast(([time]) => time <= at);
-    return scan && at - scan[0] <= PIECE_MAX_AGE_MS ? [{ site, time: scan[0], area: scan[1], key: `${site.id}/${pieceName(...scan)}` }] : [];
+    return scan && at - scan[0] <= site.maxAge ? [{ site, time: scan[0], area: scan[1], key: `${site.id}/${pieceName(...scan)}` }] : [];
   });
 }
 
@@ -131,18 +133,71 @@ export function borderOf(p: Piece): Border {
   return { km, slope };
 }
 
+/** Cells of a degree and a kilometre: in each, and SOFT_TELLS_KM around it, the share (0 to 255) of gates that can tell. */
+export interface Tells {
+  share: Uint8Array;
+  radials: number;
+  gates: number;
+}
+/** A cell of it: radials and gates of the scan. */
+export const TELLS_CELL = { radials: 2, gates: 4 };
+const SOFT_TELLS_KM = 1.5;
+
+/**
+ * How well a radar can tell what's going on around each place. Where it sees nothing beside a place where it can't tell,
+ * ours goes over into NOAA's map within a kilometre or so: the two never agree on where the weather ends, and a sharp
+ * edge between them looks like a hole in it. Echo of ours is drawn right up to the edge.
+ */
+export function tellsOf(p: Piece): Tells {
+  const A = Math.ceil(p.nRadials / TELLS_CELL.radials);
+  const B = Math.max(1, Math.ceil(p.nGates / TELLS_CELL.gates));
+  const can = new Float32Array(A * B).fill(1);
+  const each = 1 / (TELLS_CELL.radials * TELLS_CELL.gates);
+  for (let r = 0; r < p.nRadials; r++) {
+    const row = Math.floor(r / TELLS_CELL.radials) * B;
+    // Past its end it says nothing, but that's the border's business.
+    for (let g = 0, o = r * p.nGates; g < p.ends[r]!; g++) if (p.data[o + g] === HIDDEN) can[row + Math.floor(g / TELLS_CELL.gates)]! -= each;
+  }
+  const cellKm = TELLS_CELL.gates * p.gateKm;
+  const share = new Uint8Array(A * B);
+  const sums = new Float64Array(3 * A + 2);
+  const along = new Float32Array(A * B);
+  const k = Math.max(1, Math.round(SOFT_TELLS_KM / cellKm - 0.5));
+  for (let a = 0; a < A; a++) {
+    for (let b = 0; b < B; b++) {
+      let sum = 0;
+      for (let j = b - k; j <= b + k; j++) sum += can[a * B + Math.max(0, Math.min(B - 1, j))]!;
+      along[a * B + b] = sum / (2 * k + 1);
+    }
+  }
+  for (let b = 0; b < B; b++) {
+    for (let i = 0; i <= 3 * A; i++) sums[i + 1] = sums[i]! + along[(i % A) * B + b]!;
+    const wide = ((p.firstGateKm + b * cellKm) * 2 * Math.PI) / A;
+    const half = Math.min(A / 2, Math.max(0.5, SOFT_TELLS_KM / wide));
+    const upTo = (x: number) => sums[Math.floor(x)]! + (x % 1) * (sums[Math.floor(x) + 1]! - sums[Math.floor(x)]!);
+    for (let a = 0; a < A; a++) share[a * B + b] = Math.round((255 * (upTo(A + a + 0.5 + half) - upTo(A + a + 0.5 - half))) / (2 * half));
+  }
+  return { share, radials: A, gates: B };
+}
+
+/** How much a gate without echo counts there, 0 to 1. With 0.5 ours covers NOAA's map, with 0.25 half (joined-layer.ts does the same). */
+const dryWeight = ({ share, gates }: Tells, radial: number, gate: number) =>
+  Math.max(0, (2 * share[Math.floor(radial / TELLS_CELL.radials) * gates + Math.floor(gate / TELLS_CELL.gates)]!) / 255 - 1) ** 2;
+
 /** A scan with what it says, ready to draw or read. */
 export interface LoadedScan extends JoinedScan {
   piece: Piece;
   border: Border;
+  tells: Tells;
 }
+export const loadedScan = (scan: JoinedScan, piece: Piece): LoadedScan => ({ ...scan, piece, border: borderOf(piece), tells: tellsOf(piece) });
 
 /**
  * What a moment shows until its own scans are all in: a radar whose scan isn't there yet keeps the one it showed, if that
  * isn't too old for the moment, instead of leaving a hole for a second.
  */
 export function scansToShow(wanted: readonly JoinedScan[], at: number, before: readonly LoadedScan[], loaded: (key: string) => LoadedScan | null): LoadedScan[] {
-  return wanted.flatMap((s) => loaded(s.key) ?? before.find((b) => b.site.id === s.site.id && b.time <= at && at - b.time <= PIECE_MAX_AGE_MS) ?? []);
+  return wanted.flatMap((s) => loaded(s.key) ?? before.find((b) => b.site.id === s.site.id && b.time <= at && at - b.time <= s.site.maxAge) ?? []);
 }
 
 /** Which way and how far (km) the echo that is over a place at `at` was when the radar scanned. */
@@ -163,7 +218,7 @@ export interface JoinedReading {
 /** What the map shows of our scans at a place at `at`, or null where it shows NOAA's map. */
 export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon): JoinedReading | null {
   let best: { reading: JoinedReading; inside: number } | null = null;
-  for (const { piece: p, border, site } of scans) {
+  for (const { piece: p, border, tells, site } of scans) {
     const here = polarOf(site, place.lat, place.lon);
     const r = Math.floor(radialAt(p, here.az)) % p.nRadials;
     const inside = (border.km[r]! - here.km) * border.slope[r]!;
@@ -176,8 +231,9 @@ export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon):
     const gate = Math.floor(gateAt(p, there.km) + 0.5);
     if (gate < 0 || gate >= p.ends[q]!) continue;
     const level = p.data[q * p.nGates + gate]!;
-    if (level === HIDDEN) continue;
-    best = { inside, reading: { dbz: level === NOTHING || level < LOWEST_LEVEL ? null : levelDbz(level), radar: radarName(site.id), time: p.time } };
+    const echo = level >= LOWEST_LEVEL;
+    if (level === HIDDEN || (!echo && dryWeight(tells, q, gate) < 0.25)) continue;
+    best = { inside, reading: { dbz: echo ? levelDbz(level) : null, radar: radarName(site.id), time: p.time } };
   }
   return best?.reading ?? null;
 }
@@ -185,9 +241,26 @@ export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon):
 /** KJKL for JKL. */
 export const radarName = (id: string) => getSite(`K${id}`)?.icao ?? id;
 
-/** How old the scans are at `now`, in whole minutes: the newest's age and the oldest's. */
+/** How old a scan is at `now`, in whole minutes. Null when it comes out as from the future: then the clock is wrong. */
+export const ageOf = (time: number, now: number): number | null => (now - time < -30_000 ? null : Math.max(0, Math.round((now - time) / 60_000)));
+
+/** How old the scans are at `now`: the newest's age and the oldest's, or null when there's no telling. */
 export function agesOf(times: readonly number[], now: number): { from: number; to: number } | null {
-  if (!times.length) return null;
-  const min = (t: number) => Math.max(0, Math.round((now - t) / 60_000));
-  return { from: min(Math.max(...times)), to: min(Math.min(...times)) };
+  const from = times.length ? ageOf(Math.max(...times), now) : null;
+  return from === null ? null : { from, to: ageOf(Math.min(...times), now)! };
+}
+
+const SHARE_COLUMNS = 12;
+const SHARE_ROWS = 9;
+/** Of what's on screen (0 to 1), how much is ours and not NOAA's map. */
+export function shareOf(scans: readonly LoadedScan[], at: number, view: BBox): number {
+  let ours = 0;
+  for (let j = 0; j < SHARE_ROWS; j++) {
+    for (let i = 0; i < SHARE_COLUMNS; i++) {
+      const lat = view.south + ((view.north - view.south) * (j + 0.5)) / SHARE_ROWS;
+      const lon = view.west + ((view.east - view.west) * (i + 0.5)) / SHARE_COLUMNS;
+      if (readAt(scans, at, { lat, lon })) ours++;
+    }
+  }
+  return ours / (SHARE_COLUMNS * SHARE_ROWS);
 }

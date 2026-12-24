@@ -13,8 +13,8 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "@/lib/radar/joined-client";
 import { SEES_KM } from "@/lib/radar/joined";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
-import { drawnSites, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
-import { clearOwnMap, setOwnMap, type OwnMapState } from "@/store/own-map-store";
+import { drawnSites, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, shareOf, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
+import { calledBy, clearOwnMap, isUp, setOwnMap, useOwnMap, type OwnMapState } from "@/store/own-map-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
@@ -123,7 +123,8 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
 
   // ── What there is, and what's in view ─────────────────────────────────────
   const list = query.data?.list ?? null;
-  const old = !!list && now + (query.data?.clock ?? 0) - list.time > LIST_MAX_AGE_MS;
+  const clock = query.data?.clock ?? 0;
+  const old = !!list && now + clock - list.time > LIST_MAX_AGE_MS;
   const sites = useMemo(() => (list && !old ? drawnSites(list) : []), [list, old]);
   const bbox = view?.bbox;
   const inView = useMemo(() => (bbox && sites.length ? sitesInView(sites, bbox) : []), [sites, bbox]);
@@ -132,16 +133,19 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   const near = zoom >= (on ? STAY_ZOOM : JOINED_ZOOM);
   const soon = zoom >= JOINED_SOON_ZOOM;
 
+  // To save data, or because the loop would stand still for them, only the newest frame gets our scans.
+  const slow = tick >= 0 && pieces.slow;
+  const few = saves || slow;
   const newest = useMemo(() => frames.findLastIndex((f) => !f.forecast), [frames]);
   /** Per frame its scans and the moment they're shown for; none where NOAA's map (or a forecast) stays by itself. */
   const plan = useMemo(
     () =>
       frames.map((f, i) => {
-        if (!list || f.forecast || (saves && i !== newest)) return { at: f.time, scans: NONE };
+        if (!list || f.forecast || (few && i !== newest)) return { at: f.time, scans: NONE };
         const at = momentOf(f, i === newest, list, inView);
         return { at, scans: scansAt(list, inView, at) };
       }),
-    [frames, newest, list, inView, saves],
+    [frames, newest, list, inView, few],
   );
   const current = plan[index];
 
@@ -210,15 +214,21 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   else if (old || (!list && query.isError)) state = "old";
   else if (list && !inView.length) state = west ? "west" : "outside";
   else if (!near) state = "far";
-  else if (saves && index !== newest) state = "saving";
+  else if (few && index !== newest) state = saves ? "saving" : "slow";
   else if (list && !has) state = index === newest ? "old" : "past";
   else if (on) state = "shown";
   useEffect(() => {
-    setOwnMap({ state, times: state === "shown" ? shown.current.map((s) => s.time) : [] });
-  }, [state, tick, plan, index]);
+    const scans = state === "shown" ? shown.current : [];
+    // None of them could be loaded, or not yet: it's NOAA's map all the same.
+    const none = settled ? "old" : "loading";
+    // (Those of the place before stay up until the first for this one is in.)
+    const here = scans.some((s) => current?.scans.some((c) => c.site.id === s.site.id));
+    const told = state !== "shown" ? state : !here ? none : bbox ? calledBy(shareOf(scans, moment.current, bbox), useOwnMap.getState().state) : state;
+    setOwnMap({ state: told, times: scans.map((s) => s.time), frame: frames[index]?.time ?? 0, at: moment.current, clock });
+  }, [state, settled, tick, current, frames, index, bbox, clock]);
 
   // ── The value under the pointer, or where the map was tapped ──────────────
-  const showing = state === "shown";
+  const showing = useOwnMap((s) => isUp(s.state));
   useEffect(() => {
     if (!map || !showing) return;
     let place: LatLon | null = null;
