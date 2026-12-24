@@ -12,12 +12,13 @@ let up: Record<string, { status?: number; body: string }>;
 let place: string | null;
 
 /** Runs the page's script with a small stand-in for the browser. `web`: as the service worker shows it, else as the Android app does. */
-async function open({ web, search = "", byHand = false, slowly = false }: { /** The answers take a while: the tap comes while they're on their way. */ slowly?: boolean; web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
+async function open({ web, search = "", byHand = false, slowly = false, then = [] }: { /** What happens afterwards: a tap, or that many seconds go by. */ then?: ("tap" | number)[]; /** The answers take a while: the tap comes while they're on their way. */ slowly?: boolean; web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
   const taps: Record<string, () => void> = {};
   const element = (name = "") => ({ hidden: false, href: "", textContent: "", dataset: {}, addEventListener: (_: string, f: () => void) => void (taps[name] = f) });
   const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), retry: element("retry") };
   const went: string[] = [];
   const document = {
+    visibilityState: "visible",
     querySelector: (q: string) => (q.includes("sc-web") ? (web ? {} : null) : { content: q.includes("sc-app") ? APP : BACKUP }),
     querySelectorAll: () => [],
     getElementById: (id: string) => parts[id],
@@ -25,6 +26,13 @@ async function open({ web, search = "", byHand = false, slowly = false }: { /** 
     documentElement: {},
   };
   const store = new Map<string, string>();
+  let now = Date.now();
+  let timers: { id: number; at: number; run: () => void; every?: number }[] = [];
+  const timer = (every: boolean) => (run: () => void, ms: number) => {
+    const id = timers.reduce((most, t) => Math.max(most, t.id), 0) + 1;
+    timers.push({ id, at: now + ms, run, ...(every && { every: ms }) });
+    return id;
+  };
   runInNewContext(SCRIPT!, {
     document,
     location: { origin: APP, pathname: "/", search, hash: "", replace: (to: string) => went.push(to), reload: () => went.push("reload") },
@@ -32,7 +40,8 @@ async function open({ web, search = "", byHand = false, slowly = false }: { /** 
     sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
     localStorage: { getItem: () => place },
     window: { addEventListener: () => {} },
-    setInterval: () => {},
+    setInterval: timer(true),
+    clearTimeout: (id: number) => (timers = timers.filter((t) => t.id !== id)),
     performance: { now: () => 30_000 },
     AbortSignal: {},
     fetch: async (url: string) => {
@@ -41,13 +50,26 @@ async function open({ web, search = "", byHand = false, slowly = false }: { /** 
       if (!answer) throw new TypeError("Failed to fetch");
       return new Response(answer.body, { status: answer.status ?? 200 });
     },
-    Date, Number, Math, JSON, String, Promise, URLSearchParams,
-    setTimeout: () => {},
+    Date: { now: () => now }, Number, Math, JSON, String, Promise, URLSearchParams,
+    setTimeout: timer(false),
   });
   await new Promise((r) => setTimeout(r, 20));
   if (byHand) {
     taps.retry!();
     await new Promise((r) => setTimeout(r, slowly ? 120 : 20));
+  }
+  for (const step of then) {
+    if (step === "tap") taps.retry!();
+    else
+      for (const end = now + step * 1000; now < end; now += 1000) {
+        for (const t of timers.filter((t) => t.at <= now)) {
+          if (t.every) t.at += t.every;
+          else timers = timers.filter((other) => other !== t);
+          t.run();
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    await new Promise((r) => setTimeout(r, 5));
   }
   return { backup: !parts.backup!.hidden, status: parts.status!.textContent, nws: parts.nws!.href, went };
 }
@@ -126,4 +148,19 @@ it("opens the app from the Android app when somebody asks for that, though the c
   for (up of [{ [APP]: OK, [BACKUP]: OK }, { [BACKUP]: OK }]) expect((await open({ web: false, byHand: true, slowly: true })).went).toEqual([APP]);
   // On the website only the check tells: Cloudflare answers for a server that's down.
   expect((await open({ web: true, byHand: true })).went).toEqual([]);
+});
+
+it("leaves the app 20 seconds to come after the last tap in the Android app, not after the first", async () => {
+  // The main server is up but slow, so its check fails; the backup's doesn't.
+  const taps = async (...then: ("tap" | number)[]) => {
+    up = {};
+    const page = open({ web: false, then: [2, "tap", ...then] });
+    await new Promise((r) => setTimeout(r, 20));
+    up[BACKUP] = OK;
+    return (await page).went;
+  };
+  expect(await taps(12, "tap", 18)).toEqual([APP, APP]);
+  // It didn't come: the checks go on.
+  expect(await taps(12, "tap", 40)).toEqual([APP, APP, BACKUP]);
+  expect(await taps(40)).toEqual([APP, BACKUP]);
 });

@@ -220,7 +220,7 @@
         const onBackup = () => BACKUP + (WEB ? location.pathname + location.search + location.hash : "");
 
         let busy = false;
-        let tapped = false;
+        let tapped = 0; // the timer of the last tap
         const check = async (byHand) => {
           if (busy && (WEB || !byHand)) return;
           busy = true;
@@ -242,9 +242,9 @@
           // By hand it's tried whatever the check would say: a server from before its answer could be read from here (or gone
           // back to that) is well all the same. If it isn't, the app shows this page again.
           if (byHand) {
-            tapped = true;
-            // Still here by then: it doesn't come, and the checks go on.
-            setTimeout(() => (tapped = busy = false), 20000);
+            // Still here 20 seconds after the last tap: it doesn't come, and the checks go on.
+            clearTimeout(tapped);
+            tapped = setTimeout(() => (tapped = busy = false), 20000);
             return open(APP, "sc-opened-app");
           }
           const [appUp, backupUp] = await Promise.all([healthy(APP), BACKUP ? healthy(BACKUP) : false]);
