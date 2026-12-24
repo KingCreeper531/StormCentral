@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { TILE_FADE_MS } from "@/lib/map/opening-picture";
 import { JOINED_LAYER } from "@/lib/radar/joined-basics";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -43,6 +45,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       // Our own radar map lies over these pictures while it's on.
       beforeId: () => (map.getLayer(JOINED_LAYER) ? JOINED_LAYER : SLOTS.radar),
       attribution: 'NEXRAD via <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>',
+      tileFadeMs: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TILE_FADE_MS,
       onStatus: (s) => statusCb.current(s),
     });
     mgr.current = m;
@@ -51,6 +54,10 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
       mgr.current = null;
     };
   }, [map]);
+
+  // The first time the country's warnings are on their way (hooks/queries: useHazards), a slow line is theirs.
+  const waiting = useFirstAnswerComing(["hazards", "nws"]);
+  useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
 
   useEffect(() => {
     const m = mgr.current;

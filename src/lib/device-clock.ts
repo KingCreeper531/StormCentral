@@ -101,7 +101,8 @@ export function hearDate(written: string | null | undefined, sentAt: ReturnType<
   unsure = false;
   set(Math.abs(off) > OFF_MS && !tooFar(off) ? off : 0, true);
 }
-export const moment = () => ({ own: Date.now(), even: evenly() });
+/** Now, or that many milliseconds ago. */
+export const moment = (ago = 0) => ({ own: Date.now() - ago, even: evenly() - ago });
 
 /** When the weather service's list of alerts last changed, by its own clock. */
 export function hearList(changed: string | undefined): void {

@@ -30,6 +30,7 @@ export function TabBar() {
           return (
             <button
               key={id}
+              data-mode={id}
               type="button"
               // The finger is down for a tenth of a second before it counts as a press: what the mode asks for is on its way by then.
               onPointerDown={() => id !== active && warm(id)}

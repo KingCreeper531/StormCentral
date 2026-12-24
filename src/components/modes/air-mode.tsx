@@ -107,7 +107,7 @@ const MIN_HEAT_ZOOM = 3.5;
 function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: number; onClose: () => void }) {
   const t = useT();
   const q = useQuery({ queryKey: ["air-point", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => fetchAirQuality(lat, lon, signal), staleTime: 20 * 60_000 });
-  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal), staleTime: Infinity, retry: false });
+  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal, true), staleTime: Infinity, retry: false });
   const a = q.data;
   const i = a ? nowIndex(a, now) : 0;
   const aqi = a?.hourly.usAqi[i] ?? null;
@@ -341,7 +341,7 @@ export function AirMode() {
                 height={170}
                 timeZone={a.timezone}
                 yDomain={[0, Math.max(100, ...view.aqi.map((v) => v ?? 0))]}
-                thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
+                thresholds={[{ value: 100, label: t("Limit for sensitive groups"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
               <div className="mt-4 border-t border-line pt-3">

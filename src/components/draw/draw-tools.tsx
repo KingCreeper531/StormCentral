@@ -242,9 +242,9 @@ export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two 
         role="toolbar"
         aria-label={t("Drawing tools")}
         className={cn(
-          "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
-          // Small maps: at the top, clear of the zoom buttons.
-          wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
+          "absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-12px)] gap-0.5 overflow-y-auto py-1.5",
+          // Small maps: at the top (under a phone's alerts), clear of the zoom buttons.
+          wide ? "top-[calc(var(--slab-h,0px)+6px)]" : "top-1/2 -translate-y-1/2",
           "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col outline-none",
           wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
         )}

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
+// What the feed loads when it first needs it: that takes real time, and the clock in these tests would run on meanwhile.
+import "../abroad";
+import "../us-lakes";
+import "./everything";
+import "./hazards";
 import { FEWER_FOR_MS, FEWER_PLACE_SLOTS, MAX_WAIT_MS, MAX_WAITING, PICKED_SLOTS, PLACE_SLOTS, setUpstreamTransport, SLOTS, upstreamJson } from "./upstream";
 
 const NWS = "https://api.weather.gov/alerts/active";

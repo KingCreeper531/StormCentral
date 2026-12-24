@@ -186,6 +186,12 @@ export interface ModerationDto extends QueueDto {
 /** Placeholder names that say nothing about where a report is ("My location"). */
 export const isGenericPlace = (p: string | null | undefined) => !p || /^(my|current|your)( current)? location$/i.test(p.trim());
 
+/**
+ * "5 km al N de Norman, OK": how far from a town a phone puts itself, in its person's units and language. A report everybody
+ * reads doesn't take that; the server says it in miles and English, like every other report.
+ */
+export const isMeasuredPlace = (p: string) => /^\d+ (?:mi|km) (?:[NESWO]{1,2} of|al [NESO]{1,2} de) /.test(p.trim());
+
 /** Public URL of a profile picture stored in `media`. */
 export const avatarUrl = (mediaId: string | null | undefined) => (mediaId ? `/api/media/${mediaId}` : null);
 

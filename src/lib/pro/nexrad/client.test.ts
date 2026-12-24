@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, type DecodeJob } from "./client";
+import { decodedFrame, decodedValueAt, holdDecodes, jobKey, peekDecoded, requestDecode, subscribeDecoded, type DecodeJob } from "./client";
 import { parseLevel3 } from "./level3";
 import type { DecodeRequest } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
@@ -17,6 +17,13 @@ const failing = new Set<string>();
 const without = new Set<string>();
 const asked = new Map<string, number>();
 
+/** Sends a picture's second answer. */
+const folds = new Map<string, (r: object) => void>();
+/** The volumes nobody was looking at when they were asked for. */
+const patient = new Set<string>();
+/** Chunks that end their sweep. */
+const whole = new Set<string>();
+
 /** Which worker got what. */
 const jobsOf = new Map<FakeWorker, string[]>();
 
@@ -28,8 +35,12 @@ class FakeWorker {
     const url = req.kind === "l2chunks" ? req.urls.at(-1)! : "url" in req ? req.url : "";
     asked.set(url, (asked.get(url) ?? 0) + 1);
     jobsOf.set(this, [...(jobsOf.get(this) ?? []), req.kind === "l2chunks" ? req.urls[0]! : url]);
-    const result = without.has(url) ? { ok: false, error: "No such cut in this volume", empty: true, cuts: [0.5] } : failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" };
-    const answer = () => this.onmessage?.({ data: { id: req.id, ...result } } as MessageEvent);
+    const result = without.has(url) ? { ok: false, error: "No such cut in this volume", empty: true, cuts: [0.5] } : failing.has(url) ? { ok: false, error: "Download failed" } : { ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: req.kind !== "l2chunks" || whole.has(url) };
+    // Velocity pictures from "wind…" get the weather service's folds once the test sends them.
+    const more = result.ok && url.startsWith("wind");
+    if (more) folds.set(url, (r) => this.onmessage?.({ data: { id: req.id, later: true, ...r } } as MessageEvent));
+    if ("patient" in req && req.patient) patient.add(url);
+    const answer = () => this.onmessage?.({ data: { id: req.id, ...result, ...(more && { more }) } } as MessageEvent);
     if (url.startsWith("slow")) slow.set(url, answer);
     else queueMicrotask(answer);
   }
@@ -122,6 +133,28 @@ describe("decoded frame cache", () => {
     expect(decodedFrame({ ...next, angle: 1.5 } as DecodeJob)).toBeNull();
   });
 
+  it("keeps a live sweep's frame up until its finished volume is decoded", async () => {
+    const wind = { moment: "VEL", angle: 0.5, scale: "vel", dealias: true } as const;
+    const live: DecodeJob = { kind: "l2chunks", urls: ["https://chunks/KSRX/549/20261224-014113-001-S"], ...wind };
+    const file = (name: string): Extract<DecodeJob, { kind: "l2" }> => ({ kind: "l2", url: `slow://archive/2026/12/24/KSRX/${name}_V06`, ...wind });
+    whole.add(live.urls[0]!);
+    const release = holdDecodes([live]);
+    await settle();
+    const same = file("KSRX20261224_014113");
+    const releaseFile = holdDecodes([same]);
+    release();
+    expect(peekDecoded(jobKey(same))?.state).toBe("pending");
+    expect(decodedFrame(same)?.key).toBe(jobKey(live));
+    // Nobody waits for it, so it may wait for the weather service's folds.
+    expect(patient.has(same.url)).toBe(true);
+    slow.get(same.url)!();
+    await settle();
+    expect(decodedFrame(same)?.key).toBe(jobKey(same));
+    // Not for another scan, tilt or product.
+    for (const other of [file("KSRX20261224_014942"), { ...same, angle: 1.3 }, { ...same, dealias: false }]) expect(decodedFrame(other)).toBeNull();
+    releaseFile();
+  });
+
   it("keeps that last frame up when the newer chunks fail, until they decode", async () => {
     vi.useFakeTimers();
     const live = (...urls: string[]): DecodeJob => ({ kind: "l2chunks", urls, moment: "REF", angle: 0.9, scale: "ref" });
@@ -140,6 +173,42 @@ describe("decoded frame cache", () => {
     expect(decodedFrame(next)?.key).toBe(jobKey(next));
     releaseNext();
     vi.useRealTimers();
+  });
+
+  it("shows a velocity picture at once, and again under another name when the weather service's folds change it", async () => {
+    const wind = (url: string): DecodeJob => ({ kind: "l2", url, moment: "VEL", angle: 0.5, scale: "vel", dealias: true });
+    const release = holdDecodes([wind("wind-1"), wind("wind-2"), wind("wind-3")]);
+    await settle();
+    await settle();
+    // Only the newest one is looked at.
+    expect([...patient].filter((u) => u.startsWith("wind")).sort()).toEqual(["wind-1", "wind-2"]);
+    const first = decodedFrame(wind("wind-3"))!;
+    expect(first.id).toBe(jobKey(wind("wind-3")));
+    expect(first.windCheck).toBe("running");
+    let told = 0;
+    const stop = subscribeDecoded(() => told++);
+    const better = { ...sweep, elevation: 0.48 };
+    folds.get("wind-3")!({ ok: true, sweep: better, colors: new Uint8Array(4), cuts: [], complete: true });
+    const second = decodedFrame(wind("wind-3"))!;
+    expect(told).toBe(1);
+    expect(second.sweep).toBe(better);
+    expect(second.key).toBe(first.key);
+    expect(second.id).not.toBe(first.id);
+    expect(second.windCheck).toBeUndefined();
+    // Nothing to change: the same picture under the same name, but now it's certain.
+    const before = decodedFrame(wind("wind-2"))!;
+    folds.get("wind-2")!({ ok: false, error: "No other folds" });
+    expect(decodedFrame(wind("wind-2"))).toEqual({ ...before, windCheck: undefined });
+    expect(before.windCheck).toBe("running");
+    // There's nothing to compare them with, as it turns out.
+    folds.get("wind-1")!({ ok: false, error: "No other folds", unchecked: true });
+    expect(decodedFrame(wind("wind-1"))!.windCheck).toBe("none");
+    expect(told).toBe(3);
+    // A second answer that comes twice does nothing either.
+    folds.get("wind-3")!({ ok: true, sweep, colors: new Uint8Array(4), cuts: [], complete: true });
+    expect(decodedFrame(wind("wind-3"))).toBe(second);
+    stop();
+    release();
   });
 
   it("tries a failed frame again while a pane shows it, a few times at most", async () => {

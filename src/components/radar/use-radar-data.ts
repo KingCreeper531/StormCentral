@@ -23,7 +23,7 @@ import { MAX_VIEW_POSTS } from "@/lib/community";
 import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
-import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
+import { boxAround, holdsBox, LSR_HOURS, nearbyReports } from "@/lib/nearby-reports";
 import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
@@ -39,9 +39,6 @@ import { inTyphoonWaters } from "@/lib/radar/beyond";
 import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
-
-/** Hours of storm reports on the map and in the lists. */
-export const LSR_HOURS = 6;
 
 /** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
 const NOT_ARCHIVED = {

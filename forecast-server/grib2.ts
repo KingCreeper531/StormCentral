@@ -147,6 +147,8 @@ export function readGrib2(b: Uint8Array, into?: Int32Array): Packed {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (b.length < 20 || view.getUint32(0) !== 0x47524942 || b[7] !== 2) throw new Error("Not GRIB2");
   if (view.getUint32(12) > b.length) throw new Error("GRIB2: cut short");
+  // It ends with 7777.
+  if (view.getUint32(view.getUint32(12) - 4) !== 0x37373737) throw new Error("GRIB2: no end");
   const at: number[] = [];
   for (let pos = 16; at[7] === undefined; ) {
     const size = view.getUint32(pos);

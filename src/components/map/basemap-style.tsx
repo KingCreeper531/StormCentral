@@ -82,7 +82,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     if (!mapAlive(map)) return;
     const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark, satellite }, font);
     if (!own) return;
-    for (const layer of own.layers) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
+    // When the map opens they're in its style already (lib/map/dress).
+    for (const layer of own.layers) if (!map.getLayer(layer.id as string)) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
     return () => {
       if (mapAlive(map)) for (const layer of own.layers) removeLayer(map, layer.id as string);
     };
@@ -92,7 +93,8 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
   useEffect(() => {
     if (!mapAlive(map)) return;
     const early = earlyStreetNames(baseLayers, { ...DEFAULT_MAP_STYLE, roadLabels, streetLines, labelSize }, { dark, satellite });
-    for (const layer of early.layers) map.addLayer(layer as unknown as AddLayerObject, early.before && map.getLayer(early.before) ? early.before : undefined);
+    // As our own names: there already when the map opens.
+    for (const layer of early.layers) if (!map.getLayer(layer.id as string)) map.addLayer(layer as unknown as AddLayerObject, early.before && map.getLayer(early.before) ? early.before : undefined);
     return () => {
       if (mapAlive(map)) for (const layer of early.layers) removeLayer(map, layer.id as string);
     };

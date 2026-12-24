@@ -36,6 +36,7 @@ export const LAYERS: Record<string, string> = {
   "{n} scans of this loop couldn't be loaded.": "{n} barridos de este bucle no se pudieron cargar.",
   "No new scans right now. The last one: {time}": "No hay barridos nuevos por ahora. El último: {time}",
   "This scan is still coming in.": "Este barrido todavía está llegando.",
+  "Checking wind directions…": "Comprobando las direcciones del viento…",
   "Needs a place": "Necesita un lugar",
   "Needs the storm's movement": "Necesita el movimiento de la tormenta",
   // Why something isn't there

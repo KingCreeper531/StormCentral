@@ -1,15 +1,34 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { flushSync } from "react-dom";
 
-function watch(el: HTMLElement | null, set: (width: number, height: number) => void) {
+type Set = (width: number, height: number) => void;
+const watched = new WeakMap<Element, Set>();
+let observer: ResizeObserver | null = null;
+/**
+ * One observer for all of them, which draws the page anew at once and one time: the browser asks between laying a page out
+ * and painting it. What goes by a measured height (the map's middle, below what covers it) is then right in the very
+ * paint the thing itself shows in, and not a moment later.
+ */
+const watcher = () =>
+  (observer ??= new ResizeObserver((entries) =>
+    flushSync(() => {
+      for (const { target, borderBoxSize } of entries) {
+        const [box, el] = [borderBoxSize?.[0], target as HTMLElement];
+        watched.get(el)?.(Math.round(box?.inlineSize ?? el.offsetWidth), Math.round(box?.blockSize ?? el.offsetHeight));
+      }
+    }),
+  ));
+
+function watch(el: HTMLElement | null, set: Set) {
   if (!el) return;
-  const ro = new ResizeObserver(([entry]) => {
-    const box = entry?.borderBoxSize?.[0];
-    set(Math.round(box?.inlineSize ?? el.offsetWidth), Math.round(box?.blockSize ?? el.offsetHeight));
-  });
-  ro.observe(el);
-  return () => ro.disconnect();
+  watched.set(el, set);
+  watcher().observe(el);
+  return () => {
+    watched.delete(el);
+    watcher().unobserve(el);
+  };
 }
 
 /** Border-box height of an element that may mount late or move between parents. A new width alone doesn't render again. */
