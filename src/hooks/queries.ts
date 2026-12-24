@@ -205,7 +205,7 @@ export function useLocalAlerts() {
       hearList(answer.listChanged);
       const now = Date.now();
       const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
-      const data = withOthers(newest(answer, before, now), before, now);
+      const data = withOthers(newest(answer, before, now), before);
       lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
       return data;
     },
