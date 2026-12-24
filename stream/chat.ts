@@ -141,7 +141,7 @@ async function fetchMixed(lat: number, lon: number): Promise<Forecast> {
     us ? answer(blendUrl(lat, lon)).catch(() => null) : null,
     us ? answer(BLEND_RUN_URL).then(parseBlendRun, () => null) : null,
   ]);
-  const base = withDayChances(parseForecast(raw), null, { lat, lon });
+  const base = withDayChances({ ...parseForecast(raw), us });
   return blend && !runTooOld(began, Date.now()) ? mixUs(base, parseForecast(blend)) : base;
 }
 
@@ -165,7 +165,7 @@ function inWords(f: Forecast): ForecastData {
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);
-const sky = (code: number | undefined) => describeCode(code).label.toLowerCase();
+const sky = (code: number | null | undefined) => describeCode(code).label.toLowerCase();
 
 /** "Moore, OK: now 72°F, partly cloudy. Today: 78°F/60°F, thunderstorm, 70% rain, gusts 35 mph. Tomorrow: …" (≤ 200 characters). */
 export function forecastText(label: string, f: ForecastData): string {

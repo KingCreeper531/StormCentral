@@ -1,5 +1,5 @@
 import * as grpc from "@grpc/grpc-js";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import type { Place } from "./analysis";
 import { alertsText, ChatReader, chatService, Cooldowns, fetchForecast, findPlace, forecastText, parseCommand, type ChatMessage } from "./chat";
 
@@ -84,6 +84,41 @@ describe("answers", () => {
     const many = alertsText("Moore, OK", "OK", Array.from({ length: 12 }, (_, i) => ({ event: `Some Long Advisory Number ${i}`, ends: null })));
     expect(many.length).toBeLessThanOrEqual(200);
     expect(many).toMatch(/and \d+ more$/);
+  });
+});
+
+describe("fetchForecast", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  /** Open-Meteo's answer (°C) for Moore at 8 PM on June 9, 2026: as many days as asked for, `chance` and `code` for each hour's end from the first midnight on. */
+  const answer = (chance: (h: number) => number, code: (h: number) => number) => {
+    const midnight = Date.parse("2026-06-09T05:00:00Z") / 1000;
+    vi.useFakeTimers({ now: (midnight + 20 * 3600) * 1000 });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const n = Number(new URL(url).searchParams.get("forecast_days"));
+      const hours = Array.from({ length: n * 24 }, (_, h) => h);
+      const days = Array.from({ length: n }, (_, d) => d);
+      const of = (d: number, v: (h: number) => number) => Math.max(...hours.slice(d * 24, d * 24 + 24).map(v));
+      return Response.json({
+        latitude: 35.34, longitude: -97.49, elevation: 380, timezone: "America/Chicago", utc_offset_seconds: -18000,
+        current: { time: midnight + 20 * 3600, temperature_2m: 22, weather_code: 2 },
+        hourly: { time: hours.map((h) => midnight + h * 3600), precipitation_probability: hours.map(chance), weather_code: hours.map(code) },
+        daily: { time: days.map((d) => midnight + d * 86_400), weather_code: days.map((d) => of(d, code)), temperature_2m_max: days.map(() => 20 / 0.75), temperature_2m_min: days.map(() => 140 / 9), precipitation_probability_max: days.map((d) => of(d, chance)), wind_gusts_10m_max: days.map(() => 10) },
+      });
+    });
+  };
+
+  it("counts the last hour of tomorrow, like the app, and still speaks of two days", async () => {
+    answer((h) => (h === 48 ? 60 : 0), () => 1);
+    const f = await fetchForecast(35.34, -97.49);
+    expect(f.daily!.precipitation_probability_max![1]).toBe(60);
+    expect(forecastText("Moore, OK", f)).toMatch(/Tomorrow: 80°F\/60°F, mostly clear, 60% rain\.$/);
+  });
+  it("doesn't call today stormy once the storm has passed", async () => {
+    answer((h) => (h <= 16 ? 90 : 0), (h) => (h <= 16 ? 95 : 1));
+    expect(forecastText("Moore, OK", await fetchForecast(35.34, -97.49))).toMatch(/Today: 80°F\/60°F, mostly clear\. Tomorrow/);
   });
 });
 

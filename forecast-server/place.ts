@@ -4,10 +4,10 @@
  */
 import type { Forecast, Series } from "../src/lib/api/forecast-shape";
 import { sunCrossings, sunPosition } from "../src/lib/astro/sun";
-import { chancesByDay } from "../src/lib/day-chance";
+import { withDayChances } from "../src/lib/day-chance";
 import { offsetIn } from "../src/lib/nws-forecast";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";
-import { gustOf, highOf, lowOf, windOf } from "./correct";
+import { type Day, gustOf, highOf, lowOf, seasonOf, tempAt, windAtHour, windOf } from "./correct";
 import { amounts, chances, HOUR, onHours } from "./series";
 import type { Steps } from "./store";
 
@@ -49,6 +49,8 @@ const OZONE = 300;
 const SLIGHT = 20;
 const SURE = 60;
 
+/** Hours on either side of a day's top or bottom that are bent towards it. */
+const BEND = 3;
 /** Temperatures fall by this much (°C) for each metre up, as Open-Meteo has it too. */
 const LAPSE = 0.0065;
 
@@ -80,7 +82,7 @@ const firstOf = (all: readonly Series[]): Series => all[0]!.map((v, i) => v ?? a
 
 /**
  * `runs`: the newest first; older ones only fill the hours before it began. `sky`: the GFS's pressure (hPa), cloud
- * layers (%) and ozone. `now` in epoch ms.
+ * layers (%), ozone and temperature (°C) with the height of its ground. `now` in epoch ms.
  */
 export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null, now: number): Forecast {
   const { lat, lon, elevation, midnights } = at;
@@ -95,10 +97,12 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const chance = (one: string, six: string) => from((p) => chances(p.fields.get(one), p.fields.get(six), p.began, time));
 
   const warmer = (at.ground.blend - elevation) * LAPSE;
-  const temp = curve("temp", true).map((v) => (v == null ? v : v + warmer));
+  const plus = (s: Series, by: number) => s.map((v) => (v == null ? null : v + by));
+  const blend = { temp: plus(curve("temp", true), warmer), wind: curve("wind"), gust: curve("gust") };
   const dewPoint = curve("dew", true);
-  const wind10 = curve("wind");
-  const gust10 = curve("gust");
+  // The HRRR of the newest run only: an older one has nothing that the newest Blend doesn't know better.
+  const model = (id: string, smooth = false) => onHours(newest.fields.get(id), newest.began, time, smooth);
+  const hrrr = { temp: plus(model("hrrr-temp", true), (at.ground.hrrr - elevation) * LAPSE), wind: model("hrrr-wind"), gust: model("hrrr-gust") };
   const at80 = curve("wind80");
   const cloud = curve("cloud").map((v) => (v == null ? v : Math.min(100, Math.max(0, v))));
   const visibility = curve("vis");
@@ -130,38 +134,48 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
     }
     return null;
   };
-  const moveT = time.map(() => 0);
-  const timesW = time.map(() => 1);
-  const timesG = time.map(() => 1);
+  const gfsTemp = sky ? plus(onHours(sky.fields.get("temp"), sky.began, time, true), ((sky.fields.get("ground")?.values().next().value ?? elevation) - elevation) * LAPSE) : null;
+  const season = seasonOf(now);
+  const hoursTo = time.map((t) => (t - nowS) / HOUR);
+  const temp = blend.temp.map((v, i) => (v == null ? null : tempAt(hoursTo[i]!, v, hrrr.temp[i]!)));
+  const w2 = blend.wind.map((v, i) => (v == null ? null : windAtHour(hoursTo[i]!, v, hrrr.wind[i]!)));
+  const gust = blend.gust.map((v, i) => (v == null ? null : Math.max(v, hrrr.gust[i] == null ? v : (v + hrrr.gust[i]!) / 2)));
+  const t2 = [...temp];
+  const g2 = [...gust];
   days.forEach((_, k) => {
-    const hours = inDay[k]!.filter((i) => k > today || time[i]! >= nowS - HOUR);
-    if (k < today || !hours.length || known(temp, hours).length < hours.length) return;
+    // Of today only what is still to come.
+    const hours = inDay[k]!.filter((i) => time[i]! > nowS);
+    if (k < today || !hours.length || [blend.temp, blend.wind, blend.gust].some((s) => known(s, hours).length < hours.length)) return;
     const ahead = k - today;
-    const t = known(temp, hours);
-    const [top, bottom] = [Math.max(...t), Math.min(...t)];
-    // For today only what is still to come counts, and the hours know that best.
-    const high = highOf(ahead, k > today ? own("high", k) : null, top);
-    const low = lowOf(ahead, k > today ? own("low", k) : null, bottom);
-    const range = top - bottom;
-    // An hour is moved as far as its temperature is from the low to the high.
-    for (const i of hours) moveT[i] = range > 0.1 ? low - bottom + ((temp[i]! - bottom) / range) * (high - top - low + bottom) : (high - top + low - bottom) / 2;
-    const w = known(wind10, hours);
-    const g = known(gust10, hours);
-    if (!w.length || !g.length) return;
-    const wind = windOf(ahead, Math.max(...w));
-    const gust = Math.max(wind, gustOf(ahead, Math.max(...g)));
-    // Calm hours stay calm: the strongest hour moves all the way, a still one not at all.
-    for (const i of hours) {
-      if (wind10[i] != null) timesW[i] = 1 + (wind / Math.max(0.1, Math.max(...w)) - 1) * (wind10[i]! / Math.max(0.1, Math.max(...w)));
-      if (gust10[i] != null) timesG[i] = 1 + (gust / Math.max(0.1, Math.max(...g)) - 1) * (gust10[i]! / Math.max(0.1, Math.max(...g)));
+    const of = ({ temp: t, wind: w, gust: g }: typeof blend) => ({ high: Math.max(...known(t, hours)), low: Math.min(...known(t, hours)), wind: Math.max(...known(w, hours)), gust: Math.max(...known(g, hours)) });
+    const whole = [hrrr.temp, hrrr.wind, hrrr.gust].every((s) => known(s, hours).length >= 0.95 * hours.length);
+    const gfs = gfsTemp && known(gfsTemp, hours);
+    const day: Day = {
+      ...of(blend),
+      ownHigh: k > today ? own("high", k) : null,
+      ownLow: k > today ? own("low", k) : null,
+      hrrr: whole ? of(hrrr) : null,
+      gfsHigh: gfs && gfs.length >= 0.95 * hours.length ? Math.max(...gfs) : null,
+      season,
+    };
+    const [high, low] = [highOf(ahead, day), lowOf(ahead, day)];
+    const wind = windOf(ahead, day);
+    figure[k] = { high, low, wind, gust: Math.max(wind, gustOf(ahead, day)) };
+
+    // The hours around the warmest and the coldest one are bent towards the day's figures, so both say the same.
+    const top = hours.reduce((a, i) => (temp[i]! > temp[a]! ? i : a));
+    const bottom = hours.reduce((a, i) => (temp[i]! < temp[a]! ? i : a));
+    for (const [i0, by] of [[top, high - temp[top]!], [bottom, low - temp[bottom]!]] as const) {
+      for (const i of hours) t2[i] = t2[i]! + by * Math.max(0, 1 - Math.abs(i - i0) / BEND);
     }
-    figure[k] = { high, low, wind, gust };
+    for (const i of hours) t2[i] = i === top ? high : i === bottom ? low : Math.min(high, Math.max(low, t2[i]!));
+    // The strongest gust is the day's; the weaker an hour's, the less it's moved.
+    const strongest = Math.max(0.1, ...known(gust, hours));
+    for (const i of hours) g2[i] = gust[i]! * (1 + (figure[k]!.gust! / strongest - 1) * (gust[i]! / strongest));
   });
   const move = (s: Series, by: (v: number, i: number) => number): Series => s.map((v, i) => (v == null ? null : by(v, i)));
-  const t2 = move(temp, (v, i) => v + moveT[i]!);
+  g2.forEach((v, i) => (g2[i] = v == null ? null : Math.max(v, w2[i] ?? 0)));
   const dew2 = move(dewPoint, (v, i) => Math.min(v, t2[i] ?? v));
-  const w2 = move(wind10, (v, i) => Math.max(0, v * timesW[i]!));
-  const g2 = move(gust10, (v, i) => Math.max(w2[i] ?? 0, v * timesG[i]!));
   const rh = move(dew2, (d, i) => (t2[i] == null ? NaN : Math.round(humidity(t2[i]!, d)))).map((v) => (isNum(v) ? v : null));
   const w80 = move(at80, (v, i) => Math.max(v, w2[i] ?? 0));
   const higher = (m: number) => move(w80, (v, i) => windAt(m, w2[i] ?? 0, v));
@@ -250,9 +264,8 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
     windDir: days.map((_, k) => mainDirection(w2, dir10, inDay[k]!)),
     daylight: suns.map(([a, b]) => (a != null && b != null && b > a ? b - a : null)),
   };
-  daily.precipProbMax = chancesByDay(daily, time, precipProb, nowS);
-
-  return { lat, lon, elevation, timezone: at.timezone, utcOffsetSeconds: at.utcOffsetSeconds, fetchedAt: now, current, hourly, daily, minutely15: null, source: "own", dayChances: true };
+  // The days' chances come from the hours by the app's own rule, so the page says the same as they pass.
+  return withDayChances({ lat, lon, us: true, elevation, timezone: at.timezone, utcOffsetSeconds: at.utcOffsetSeconds, fetchedAt: now, current, hourly, daily, minutely15: null, source: "own" });
 }
 
 /** A day's weather: what falls, if anything does in at least an hour of it, or else its usual sky. */

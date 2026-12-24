@@ -303,7 +303,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       const t0 = performance.now();
       const jobs: Omit<Job, "step">[] = [];
       const hours: number[] = [];
-      for (const hour of allHours) {
+      for (const hour of field.hrrr ? [...hrrrIndexes.keys()].sort((a, b) => a - b) : allHours) {
         if (hour > field.until || !onThe(began, hour, field.every)) continue;
         const range = (field.hrrr ? hrrrIndexes : indexes).get(hour)?.get(lineFor(field, hour));
         if (!range) continue;

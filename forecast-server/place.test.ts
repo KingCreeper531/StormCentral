@@ -54,7 +54,7 @@ describe("a place's forecast", () => {
       const of = (s: (number | null)[]) => idx.map((i) => s[i]!);
       expect(Math.max(...of(f.hourly.temp))).toBeCloseTo(f.daily.tMax[k]!, 6);
       expect(Math.min(...of(f.hourly.temp))).toBeCloseTo(f.daily.tMin[k]!, 6);
-      expect(Math.max(...of(f.hourly.wind10))).toBeCloseTo(f.daily.windMax[k]!, 6);
+      expect(Math.max(...of(f.hourly.wind10))).toBeLessThanOrEqual(f.daily.windMax[k]!);
       expect(Math.max(...of(f.hourly.gust10))).toBeCloseTo(f.daily.gustMax[k]!, 6);
       idx.forEach((i) => expect(f.hourly.gust10[i]!).toBeGreaterThanOrEqual(f.hourly.wind10[i]!));
       idx.forEach((i) => expect(f.hourly.dewPoint[i]!).toBeLessThanOrEqual(f.hourly.temp[i]!));

@@ -295,7 +295,6 @@ export const PRO: Record<string, string> = {
   "{what}, {view}": "{what}, {view}",
   Table: "Tabla",
   "10–90%": "10–90 %",
-  "Model data: Open-Meteo (CC BY 4.0).": "Datos de modelos: Open-Meteo (CC BY 4.0).",
   "Middle 80% of runs": "80 % central de las corridas",
   "Average of {n} runs": "Promedio de {n} corridas",
   "Dew point": "Punto de rocío",
@@ -450,6 +449,9 @@ export const PRO: Record<string, string> = {
   "The wind is ready.": "El viento está listo.",
   "Arrows at": "Flechas a",
   "Arrows show the wind": "Las flechas muestran el viento",
+  "Not clear from the echo here.": "Aquí no se ve claro en el eco.",
+  "The arrows show the wind over the ground. To take the storm's motion out of them, mark it with the Storm vector tool.":
+    "Las flechas muestran el viento respecto al suelo. Para quitarles el movimiento de la tormenta, márcalo con la herramienta Vector de tormenta.",
   "Without the storm's motion": "Sin el movimiento de la tormenta",
   "Over the ground": "Sobre el suelo",
   "An arrow of {km} is {speed}.": "Una flecha de {km} equivale a {speed}.",

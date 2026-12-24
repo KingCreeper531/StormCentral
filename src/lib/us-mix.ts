@@ -2,15 +2,15 @@
  * The best match for the contiguous US: NOAA's National Blend of Models mixed with what Open-Meteo's best match gives
  * there (HRRR for two days, then GFS), and each day's high, low and strongest wind corrected for the errors both share.
  *
- * The weights of the days ahead (`STEPS`) were fitted on 82 days from December 2024 to December 2026 at 168 airports and checked
- * on 41 others: closer than the best match alone on every day tested, up to a week ahead. Days 8 and 9 use the
- * seventh's and weren't tested. The hours' weights were chosen on the same 82 days.
+ * The weights of the days ahead (`STEPS`) were fitted on 82 days from December 2024 to December 2026 at 168 airports and
+ * checked on 41 others: highs, lows and hourly temperatures came closer than the best match alone on every day tested, up
+ * to a week ahead. Days 8 and 9 use the seventh's and weren't tested. The hours' weights were chosen on the same 82 days.
  *
  * Everything here has to agree: a day's low and high are the lowest and highest of its hours, and icons go with the
  * chance of rain. Runs in the Android background runner too.
  */
 import type { Forecast } from "./api/forecast-shape";
-import { chancesByDay } from "./day-chance";
+import { withDayChances } from "./day-chance";
 
 type Series = (number | null)[];
 
@@ -22,8 +22,12 @@ interface Mix {
   base: number;
   add: number;
 }
+interface HighMix extends Mix {
+  /** The part of `add` that fades in the cold. */
+  warmer: number;
+}
 interface Step {
-  high: Mix;
+  high: HighMix;
   low: Mix;
   wind: Mix;
   gust: Mix;
@@ -34,15 +38,16 @@ const F = 5 / 9;
 const MPH = 0.44704;
 /** a·°F + b, as fitted, in °C: the scale's own 32° comes along. */
 const temp = (nbm: number, base: number, addF: number): Mix => ({ nbm, base, add: ((nbm + base - 1) * 32 + addF) * F });
+const highOf = (nbm: number, base: number, addF: number): HighMix => ({ ...temp(nbm, base, addF), warmer: addF * F });
 const speed = (nbm: number, base: number, addMph: number): Mix => ({ nbm, base, add: addMph * MPH });
 
 /** By days ahead: today and 1, 2, 3, 4 and 5, 6 on. Fitted in °F and mph. */
 const STEPS: readonly Step[] = [
-  { high: temp(0.776, 0.223, 1.706), low: temp(1.02, 0, -2.567), wind: speed(0.657, 0.37, 2.647), gust: speed(0.802, 0.462, -2.506) },
-  { high: temp(0.844, 0.156, 1.715), low: temp(1.021, 0, -2.694), wind: speed(0.708, 0.299, 3.153), gust: speed(1.013, 0.28, -2.141) },
-  { high: temp(0.871, 0.125, 2.103), low: temp(1.02, 0, -2.729), wind: speed(0.748, 0.246, 3.681), gust: speed(1.071, 0.224, -1.267) },
-  { high: temp(0.863, 0.129, 2.365), low: temp(1.03, 0, -3.441), wind: speed(0.778, 0.228, 3.68), gust: speed(1.104, 0.22, -1.399) },
-  { high: temp(0.918, 0.072, 2.677), low: temp(1.033, 0, -3.721), wind: speed(0.82, 0.149, 4.368), gust: speed(1.149, 0.167, -0.319) },
+  { high: highOf(0.776, 0.223, 1.706), low: temp(1.02, 0, -2.567), wind: speed(0.657, 0.37, 2.647), gust: speed(0.802, 0.462, -2.506) },
+  { high: highOf(0.844, 0.156, 1.715), low: temp(1.021, 0, -2.694), wind: speed(0.708, 0.299, 3.153), gust: speed(1.013, 0.28, -2.141) },
+  { high: highOf(0.871, 0.125, 2.103), low: temp(1.02, 0, -2.729), wind: speed(0.748, 0.246, 3.681), gust: speed(1.071, 0.224, -1.267) },
+  { high: highOf(0.863, 0.129, 2.365), low: temp(1.03, 0, -3.441), wind: speed(0.778, 0.228, 3.68), gust: speed(1.104, 0.22, -1.399) },
+  { high: highOf(0.918, 0.072, 2.677), low: temp(1.033, 0, -3.721), wind: speed(0.82, 0.149, 4.368), gust: speed(1.149, 0.167, -0.319) },
 ];
 const stepFor = (ahead: number) => STEPS[ahead <= 1 ? 0 : ahead <= 3 ? ahead - 1 : ahead <= 5 ? 3 : 4]!;
 
@@ -52,15 +57,25 @@ const stepFor = (ahead: number) => STEPS[ahead <= 1 ? 0 : ahead <= 3 ? ahead - 1
  * at 6 AM, noon and 6 PM Central, and checked on 42 days nothing else had used.
  */
 const TODAY = {
-  high: { been: temp(0.416, 0.587, 1.136), ahead: temp(0.755, 0.249, 1.161) },
+  high: { been: highOf(0.416, 0.587, 1.136), ahead: highOf(0.755, 0.249, 1.161) },
   low: { been: temp(0.576, 0.45, -2.25), ahead: temp(0.895, 0.106, -1.808) },
 };
 
 /**
- * A gust from here on (58 mph) is a severe one. For today the mix wasn't shown to be nearer than the best match there
- * (66 cases on 26 days), so it doesn't take one back; for the days ahead it was, clearly.
+ * A gust from here on (40 mph) that the best match has for today is never shown weaker: its newest run sees storms the
+ * Blend misses. On 83 days that caught 43 instead of 32 of 240 gusts of 58 mph and more, with 80 false alarms instead
+ * of 50, and the average miss stayed the same. Below it, taking the larger one made the average worse. For the days
+ * ahead the mix was nearer in strong gusts too.
  */
-const SEVERE_GUST = 58 * MPH;
+const STRONG_GUST = 40 * MPH;
+
+/**
+ * What is added to a high up to two days ahead fades out in the cold, from whole at 38 °F to nothing at 0 °F: there
+ * both sources run less too cool. Chosen on the 82 days (1,352 highs under 32 °F, on 33 of them). Further ahead the
+ * cold needs it too.
+ */
+const COLD_DAYS = 2;
+const inCold = (c: number) => Math.min(1, Math.max(0, (c * 1.8 + 32) / 38));
 
 /** How much the best match counts in an hour's temperature: half now, as its newest run knows the weather best, and nothing after a day. */
 function baseShare(hoursAhead: number): number {
@@ -177,16 +192,20 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     /** The day's figure from both sources' own, never inside what its hours have. */
     const figure = (which: "high" | "low", i: number, best: (...v: number[]) => number) => {
       const [a, b] = [extreme(nTemp, hours, best), extreme(h.temp, hours, best)];
-      if (k > today) return best(apply(s[which], a, b), hourly.temp[i]!);
+      const of = (m: Mix | HighMix) => {
+        const whole = apply(m, a, b);
+        return "warmer" in m && k - today <= COLD_DAYS ? whole - m.warmer * (1 - inCold(whole - m.warmer)) : whole;
+      };
+      if (k > today) return best(of(s[which]), hourly.temp[i]!);
       const ahead = Math.min(1, Math.max(0, (time[i]! - now) / (4 * HOUR)));
-      return best((1 - ahead) * apply(TODAY[which].been, a, b) + ahead * apply(TODAY[which].ahead, a, b), hourly.temp[i]!);
+      return best((1 - ahead) * of(TODAY[which].been) + ahead * of(TODAY[which].ahead), hourly.temp[i]!);
     };
     const high = figure("high", top, Math.max);
     const low = figure("low", bottom, Math.min);
     const wind = Math.max(0, apply(s.wind, extreme(nWind, hours, Math.max), extreme(h.wind10, hours, Math.max)), hourly.wind10[windy]!);
     const ownGust = extreme(h.gust10, hours, Math.max);
-    const severe = k === today && ownGust >= SEVERE_GUST ? ownGust : 0;
-    const gust = Math.max(wind, apply(s.gust, extreme(nGust, hours, Math.max), ownGust), hourly.gust10[gusty]!, severe);
+    const strong = k === today && ownGust >= STRONG_GUST ? ownGust : 0;
+    const gust = Math.max(wind, apply(s.gust, extreme(nGust, hours, Math.max), ownGust), hourly.gust10[gusty]!, strong);
     pull("temp", top, high - hourly.temp[top]!);
     pull("temp", bottom, low - hourly.temp[bottom]!);
     pull("wind10", windy, wind - hourly.wind10[windy]!);
@@ -256,7 +275,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   cover("windMax", current.windSpeed, Math.max);
   cover("gustMax", current.windGust, Math.max);
 
-  const f: Forecast = { ...base, current, hourly, daily: { ...daily, precipProbMax: chancesByDay(daily, time, hourly.precipProb, now) }, mixed: true, dayChances: true };
+  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true }, null, now * 1000);
   for (const { k, start, end, hours } of days) {
     // Rain is for the hour that ends: from the one after midnight up to the next midnight.
     const rainy = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));

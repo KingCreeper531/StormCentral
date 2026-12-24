@@ -58,7 +58,7 @@ export const LIB: Record<string, string> = {
   // ─── alerting/metrics.ts ───────────────────────────────────────────────────
   Temperature: "Temperatura",
   "Wind gusts": "Ráfagas de viento",
-  "Chance of rain": "Probabilidad de lluvia",
+  "Hourly chance of rain": "Probabilidad de lluvia por hora",
   "UV index": "Índice UV",
   "Wind at flight altitude": "Viento a altitud de vuelo",
   "Flyability score": "Índice de vuelo",

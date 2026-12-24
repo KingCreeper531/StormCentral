@@ -91,10 +91,11 @@ const io: EngineIO = {
 };
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
+  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
   try {
-    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "full", model))), model, { lat, lon });
+    return loaded(await getJson(forecastUrl(lat, lon, "full", model)));
   } catch {
-    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "core", model))), model, { lat, lon });
+    return loaded(await getJson(forecastUrl(lat, lon, "core", model)));
   }
 }
 

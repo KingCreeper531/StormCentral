@@ -67,8 +67,8 @@ describe("the wind inside a storm from two radars", () => {
 
     lists({ KMXX: [volume("KMXX", -12), volume("KMXX", -6, 16e6), volume("KMXX", -2), volume("KMXX", 0)], KEOX: [volume("KEOX", -7), volume("KEOX", -2), volume("KEOX", 3), volume("KEOX", 9)], KFFC: [volume("KFFC", 1)] });
     const got = run();
-    // KMXX's is on screen already; an eighth of the one before from each radar tells the storm's motion.
-    expect(got).toMatchObject({ state: "loading", bytes: 8e6 + 2e6 + 1e6, radars: [{ icao: "KMXX", time: start }, { icao: "KEOX", time: start - 2 * minute }] });
+    // KMXX's is on screen already; an eighth of the one before from each radar tells the storm's motion, and of the one before that whether it's clear.
+    expect(got).toMatchObject({ state: "loading", bytes: 8e6 + 2e6 + 1e6 + 1e6, radars: [{ icao: "KMXX", time: start }, { icao: "KEOX", time: start - 2 * minute }] });
     expect(wanted()).toEqual(["vol3d KEOX@-2", "vol3d KMXX@0", "vol3d-vel KEOX@-2", "vol3d-vel KMXX@0"]);
     // Once their echo is there, how it moved since the volume before, each on its own.
     for (const name of ["KEOX@-2", "KMXX@0"]) client.setQueryData(["vol3d", name], { sweeps: [sweep], complete: true });
