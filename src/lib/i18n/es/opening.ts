@@ -89,6 +89,7 @@ export const OPENING: Record<string, string> = {
   min: "min",
   "{distance} {side}.": "A {distance} {side}.",
   "About {distance} {side}.": "A unas {distance} {side}.",
+  "Show this storm": "Ver esta tormenta",
   "Storm tracking": "Seguimiento de tormentas",
   "Storm tracking, our estimate": "Seguimiento de tormentas, estimación nuestra",
   "Our estimate from radar": "Estimación nuestra según el radar",

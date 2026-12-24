@@ -6,6 +6,7 @@
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellHeading, cellSeverity, type CellLevel } from "./feeds/storm-parse";
 import { bearingDeg, destination, haversineKm, type LatLon } from "./geo";
+import { asTold, type StormWarned } from "./rotation-rule";
 
 /** A cell this strong (dBZ) counts as a thunderstorm worth knowing about even without hail or rotation. */
 export const STRONG_DBZ = 50;
@@ -83,10 +84,11 @@ export interface StormEtaResponse {
 export const isNotableCell = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb" | "maxDbz">) =>
   cellSeverity(c) >= 1 || (c.maxDbz ?? 0) >= STRONG_DBZ;
 
-/** Notable cells arriving within the hour, soonest first (strongest first on ties). */
-export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, limit = 5): IncomingStorm[] {
+/** Notable cells arriving within the hour, soonest first (strongest first on ties). `warned`: see lib/rotation-rule. */
+export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 5): IncomingStorm[] {
   const out: IncomingStorm[] = [];
-  for (const c of cells) {
+  for (const seen of cells) {
+    const c = asTold(seen, now, warned);
     if (!c.motion || !isNotableCell(c)) continue;
     const eta = cellEta(c, p, { now, corridorKm: CORRIDOR_KM });
     if (eta == null) continue;
@@ -114,9 +116,10 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
 }
 
 /** Rotating cells that miss the place but pass within PASS_KM in the next hour, soonest first (most serious first on ties). */
-export function passingStorms(cells: readonly StormCell[], p: LatLon, now: number, limit = 3): PassingStorm[] {
+export function passingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 3): PassingStorm[] {
   const out: PassingStorm[] = [];
-  for (const c of cells) {
+  for (const seen of cells) {
+    const c = asTold(seen, now, warned);
     if (!c.motion || cellSeverity(c) < 3) continue;
     // One that reaches the corridor is an arriving storm, and is only that.
     if (cellEta(c, p, { now, corridorKm: CORRIDOR_KM }) != null) continue;

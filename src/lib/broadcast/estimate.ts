@@ -51,7 +51,7 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
   const own = cells.filter((c) => c.motion && (geometryContains(area, c) || distanceToGeometryKm(area, c) <= CELL_KM));
   if (own.length) {
     const found = targets.flatMap((p) => {
-      const s = incomingStorms(own, p, now, 1)[0];
+      const s = incomingStorms(own, p, now, () => true, 1)[0];
       return s && ahead(s.arrivesAt) ? [{ p, s }] : [];
     });
     // The place on air, else the town reached first.

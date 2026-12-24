@@ -513,7 +513,7 @@ export interface OpeningInput {
  * What leads:
  * - `red`, `orange`: `warning` says it.
  * - `unknown`: warnings can't be checked; `notice` says so.
- * - `storm`: no warning here, but one is coming; `storm` says when.
+ * - `storm`: no warning of any kind here, but a storm is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
  * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
  * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
@@ -648,7 +648,10 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
   const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
-  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : known);
+  // Our estimate never stands above an official warning for the place, whatever it's for (a Flood Warning, high wind):
+  // the storm is in the tracking list then. One that has a warning itself, and is coming, is official too.
+  const under = storm != null && storm.from !== "warning" && alerts.some(isWarning);
+  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm && !under ? "storm" : known);
 
   const rest = level ? alerts.slice(1) : alerts;
   const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
@@ -689,7 +692,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    calm: kind === "quiet" && covered,
+    calm: kind === "quiet" && covered && !storm,
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,
