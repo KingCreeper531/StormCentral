@@ -2,13 +2,13 @@
 
 import { ChevronDown, CloudRain } from "lucide-react";
 import { useMemo } from "react";
-import { useFloodGauges, useLocalAlerts, useRecentPrecip } from "@/hooks/queries";
+import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
-import { tagLabel } from "@/lib/alerts";
+import { inEffect, tagLabel } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
@@ -108,8 +108,8 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const fmt = useFormat();
   const recent = useRecentPrecip();
   const gauges = useFloodGauges();
-  const alerts = useLocalAlerts();
-  const floodAlerts = useMemo(() => (alerts.data?.alerts ?? []).filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts.data]);
+  const alerts = useAlertsHere();
+  const floodAlerts = useMemo(() => inEffect(alerts, now).filter((a) => FLOOD_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts, now]);
   const r = recent.data;
   const totals = r ? rainTotals(r, now) : null;
   const bars = r ? dailyBars(r, now, 13, 3) : [];
