@@ -34,7 +34,8 @@ export const POST = unlessBusy(async (req) => {
     .where(or(eq(users.username, identifier), eq(users.email, identifier.toLowerCase())))
     .limit(1);
 
-  const ok = user ? await verifyPassword(password, user.passwordHash) : await verifyAgainstDummy(password);
+  const turn = { tries: FAILED_PER_IP - ip.remaining };
+  const ok = user ? await verifyPassword(password, user.passwordHash, turn) : await verifyAgainstDummy(password, turn);
   if (!user || !ok) {
     // Private (Vercel logs only) and without the identifier or password: tells a wrong
     // password apart from an account this server doesn't have.

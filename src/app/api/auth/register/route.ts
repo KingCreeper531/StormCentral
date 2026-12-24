@@ -12,7 +12,7 @@ import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 const HOUR = 60 * 60_000;
 /** From one address, which can be a whole school or a phone network's. */
-const ACCOUNTS_PER_HOUR = 20;
+const ACCOUNTS_PER_HOUR = 10;
 const TRIES_PER_HOUR = 100;
 
 const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
@@ -55,7 +55,7 @@ export const POST = unlessBusy(async (req) => {
       id,
       username,
       email,
-      passwordHash: await hashPassword(password),
+      passwordHash: await hashPassword(password, { tries: TRIES_PER_HOUR - tries.remaining }),
       displayName: displayName || username,
       avatarHue: Math.floor(Math.random() * 360),
       createdAt: Date.now(),

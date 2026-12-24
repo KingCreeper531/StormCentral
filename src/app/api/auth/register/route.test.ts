@@ -30,12 +30,12 @@ describe("/api/auth/register", () => {
     expect((await register("203.0.113.1", "tulsa")).status).toBe(201);
   });
 
-  it("makes twenty accounts an hour from one address, then says how long to wait", async () => {
-    for (let i = 0; i < 20; i++) expect((await register("203.0.113.2", `many${i}`)).status).toBe(201);
-    const res = await register("203.0.113.2", "many20");
+  it("makes ten accounts an hour from one address, then says how long to wait", async () => {
+    for (let i = 0; i < 10; i++) expect((await register("203.0.113.2", `many${i}`)).status).toBe(201);
+    const res = await register("203.0.113.2", "many10");
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "Too many tries from this connection. Try again in 60 min." });
-    expect((await register("203.0.113.3", "many20")).status).toBe(201);
+    expect((await register("203.0.113.3", "many10")).status).toBe(201);
   });
 
   it("still stops someone trying out which names are taken", async () => {
