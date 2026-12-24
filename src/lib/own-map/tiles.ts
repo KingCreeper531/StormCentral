@@ -58,6 +58,12 @@ class Gone extends Error {}
 const aborted = (signal?: AbortSignal) => signal?.aborted === true;
 const later = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** A tile starts with a layer (0x1a) or is empty. A Wi-Fi's login page or an error page that says 200 does neither. */
+function whole(data: ArrayBuffer, what: string): ArrayBuffer {
+  if (data.byteLength && new Uint8Array(data, 0, 1)[0] !== 0x1a) throw new Error(`${what} isn't a tile`);
+  return data;
+}
+
 async function unpack(data: ArrayBuffer): Promise<ArrayBuffer> {
   const b = new Uint8Array(data, 0, Math.min(2, data.byteLength));
   if (b[0] !== 0x1f || b[1] !== 0x8b) return data;
@@ -158,7 +164,12 @@ export class OwnTiles {
       return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
     } catch (err) {
       // A month that was in use when the app was opened, a week ago or more: see which one is now.
-      if (err instanceof Gone) this.current = { at: this.now(), value: this.askMonth() };
+      if (err instanceof Gone) {
+        const asked = { at: this.now(), value: this.askMonth() };
+        this.current = asked;
+        // No answer: again in a minute, not in six hours.
+        void asked.value.then((c) => !c && (asked.at = this.now() - CURRENT_MS + REST_MS));
+      }
       throw err;
     }
   }
@@ -167,13 +178,17 @@ export class OwnTiles {
     const res = await this.setup.fetch(`${this.setup.base}/${path}`, { signal });
     if (res.status === 404) throw new Gone(path);
     if (!res.ok) throw new Error(`${res.status} for ${path}`);
-    return unpack(await res.arrayBuffer());
+    return whole(await unpack(await res.arrayBuffer()), path);
   }
 
-  private async range(path: string, from: number, length: number, signal?: AbortSignal): Promise<ArrayBuffer> {
+  /** A piece of a file, read by `read`. Only what it could read is kept on the device: anything else would stay broken for the whole month. */
+  private async range<T>(path: string, from: number, length: number, read: (data: ArrayBuffer) => Promise<T>, signal?: AbortSignal): Promise<T> {
     const key = `${path}?${from}-${length}`;
     const kept = await this.setup.shelf?.get(key).catch(() => null);
-    if (kept) return kept;
+    if (kept) {
+      const good = await read(kept).catch(() => null);
+      if (good) return good;
+    }
     // Browsers make requests for pieces of the same file wait for each other if they are to keep them.
     const res = await this.setup.fetch(`${this.setup.base}/${path}`, { headers: { Range: `bytes=${from}-${from + length - 1}` }, cache: "no-store", ...(signal && { signal }) });
     if (res.status === 404) throw new Gone(path);
@@ -181,8 +196,9 @@ export class OwnTiles {
     let data = await res.arrayBuffer();
     if (res.status === 200) data = data.slice(from, from + length);
     if (from > 0 && data.byteLength !== length) throw new Error(`${path} is cut off`);
+    const good = await read(data);
     this.setup.shelf?.put(key, data);
-    return data;
+    return good;
   }
 
   /** Tiles of a square share its list, so nobody's leaving stops it. */
@@ -193,7 +209,7 @@ export class OwnTiles {
       this.squares.set(path, kept);
       return kept;
     }
-    const asked = this.range(path, 0, START_BYTES).then(async (start): Promise<Square> => {
+    const asked = this.range(path, 0, START_BYTES, async (start): Promise<Square> => {
       const h = readHeader(new Uint8Array(start));
       const list = await unpack(start.slice(h.rootOffset, h.rootOffset + h.rootLength));
       return { entries: readEntries(new Uint8Array(list)), dataOffset: h.dataOffset, start };
@@ -210,7 +226,8 @@ export class OwnTiles {
     const e = findEntry(entries, id);
     if (!e) return null;
     const from = dataOffset + e.offset;
-    return unpack(from + e.length <= start.byteLength ? start.slice(from, from + e.length) : await this.range(path, from, e.length, signal));
+    const read = async (data: ArrayBuffer) => whole(await unpack(data), path);
+    return from + e.length <= start.byteLength ? read(start.slice(from, from + e.length)) : this.range(path, from, e.length, read, signal);
   }
 
   private async carto(z: number, x: number, y: number, signal?: AbortSignal): Promise<Tile> {

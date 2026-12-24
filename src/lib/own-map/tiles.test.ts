@@ -8,10 +8,10 @@ import { HEDGE_MS, OwnTiles, type Setup } from "./tiles";
 const BASE = "https://map.example";
 const CELL = [233, 403] as const;
 const CURRENT: Current = { version: 1, month: "2026-12", cover: coverOf([CELL, [234, 403]]), houses: coverOf([CELL]) };
-const words = (s: string) => new TextEncoder().encode(s);
-const read = (b: ArrayBuffer) => new TextDecoder().decode(b);
+const words = (s: string) => new TextEncoder().encode(s.startsWith("{") ? s : `\x1a${s}`);
+const read = (b: ArrayBuffer) => new TextDecoder().decode(b).replace(/^\x1a/, "");
 /** Noise doesn't pack, so this square is longer than its first 16 KB. */
-const noise = Uint8Array.from({ length: 30_000 }, (_, i) => (i * 7919 + ((i * i) % 251)) % 256);
+const noise = Uint8Array.from({ length: 30_000 }, (_, i) => i === 0 ? 0x1a : (i * 7919 + ((i * i) % 251)) % 256);
 const INFO = { minZoom: 11, maxZoom: 15, bounds: [-98, 35, -97, 36] as const, metadata: {} };
 let made = 0;
 const file = (tiles: [number, number, number, Uint8Array][]) => writeFile(tiles.map(([z, x, y, d]) => ({ id: tileId(z, x, y), data: gzipSync(d) })).sort((a, b) => a.id - b.id), INFO, gzipSync, () => `${made++}`);
@@ -42,6 +42,19 @@ function world(how: { own?: (url: string) => Promise<Response> | undefined; cart
 const street = [15, 233 * 32, 403 * 32] as const;
 
 describe("tiles of our own map", () => {
+  it("takes CARTO's for a web page in a tile's place, and doesn't keep it", async () => {
+    let page = true;
+    const { setup } = world({ own: (u) => (page && !u.endsWith("current.json") ? Promise.resolve(new Response("<!DOCTYPE html>".repeat(2000))) : undefined) });
+    const kept = new Map<string, ArrayBuffer>();
+    const shelf = { get: async (k: string) => kept.get(k) ?? null, put: (k: string, d: ArrayBuffer) => void kept.set(k, d) };
+    const tiles = new OwnTiles({ ...setup, shelf });
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    expect((await tiles.get("map", ...street)).from).toBe("carto");
+    expect(kept.size).toBe(0);
+    page = false;
+    expect((await new OwnTiles({ ...setup, shelf }).get("map", ...street)).from).toBe("own");
+  });
+
   it("takes one request far out, and one for a square's list and tile where both fit in its start", async () => {
     const { asked, setup } = world();
     const tiles = new OwnTiles(setup);

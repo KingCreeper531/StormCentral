@@ -19,6 +19,8 @@ import type { Put, Store } from "./store";
 const DAY = 86_400_000;
 /** How long the old month stays. An open app looks for a new one every six hours, and when a file is gone. */
 export const KEEP_OLD_MS = 2 * DAY;
+/** All of the bucket's months together, in bytes. More costs the owner money, so it needs their yes. */
+export const MOST_BYTES = 14e9;
 /** A month this much smaller or bigger than the last isn't put in use by itself. */
 export const SMALLEST = 0.93;
 export const BIGGEST = 1.2;
@@ -248,6 +250,8 @@ export interface Order {
   trial?: boolean;
   /** Somebody looked and says a size that differs this much from last month's is right. */
   accept?: boolean;
+  /** Instead of MOST_BYTES. */
+  most?: number;
 }
 
 export type Result = "in use" | "not finished" | "not good";
@@ -270,7 +274,16 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
   log(`${order.month}: ${left.length} of ${all.length} squares to do`);
   const failed: string[] = [];
   let slowest = 0;
+  const others = (await store.list("")).filter((f) => !f.path.startsWith(`${order.month}/`)).reduce((n, f) => n + f.size, 0);
+  const full = () => !order.accept && others + Object.values(progress.done).reduce((n, c) => n + c.bytes, 0) > (order.most ?? MOST_BYTES);
   for (const [i, step] of left.entries()) {
+    if (full()) {
+      progress.troubles++;
+      progress.trouble = "The storage would get bigger than agreed: somebody has to say yes";
+      await save();
+      log(progress.trouble);
+      return "not finished";
+    }
     const began = now();
     if (began + slowest > order.until) {
       log(`Time is up with ${left.length - i} squares to go`);
@@ -301,10 +314,14 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
     if (failed.length) await trouble(`Not done: ${failed.join(", ")}`);
     return "not finished";
   }
+  // Another run may have finished this month in the meantime: then nothing of it may be deleted or written over.
+  const inUse = async () => readCurrent(await readJson(store, "current.json"))?.month === order.month;
+  if (await inUse()) return "in use";
   const last = was ? await readJson<Progress>(store, `${was.month}/build.json`) : null;
   const wrong = await check(progress, all, order.known, order.accept || last?.trial ? null : last, store);
   if (wrong.length) {
     // Files that aren't what was counted are made again; a size nobody expected needs somebody to look.
+    if (await inUse()) return "in use";
     if (wrong.some((w) => w.startsWith("the storage"))) {
       await store.remove((await store.list(`${order.month}/`)).map((f) => f.path).filter((f) => !f.endsWith(".json")));
       progress.done = {};
@@ -327,6 +344,11 @@ export async function clean({ store, log, now }: Pick<Tools, "store" | "log" | "
   const current = readCurrent(await readJson(store, "current.json"));
   if (!current) return [];
   const gone: string[] = [];
+  // A month that was never finished, and is older than the one in use, is of no use to anybody.
+  for (const { path } of await store.list("")) {
+    const month = path.split("/")[0]!;
+    if (/^\d{4}-\d{2}$/.test(month) && month < current.month) retired[month] ??= now();
+  }
   for (const [month, since] of Object.entries(retired)) {
     if (month === current.month) delete retired[month];
     else if (now() - since >= KEEP_OLD_MS && /^\d{4}-\d{2}$/.test(month)) {
