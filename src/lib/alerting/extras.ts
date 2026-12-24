@@ -350,20 +350,21 @@ type StormSeen = number | [at: number, danger: number];
 const seenAt = (v: StormSeen | undefined) => (Array.isArray(v) ? v[0] : (v ?? 0));
 
 /**
- * The storm to tell a place about: the soonest, unless it was announced
- * already. Then only a more dangerous one than what was announced: an ordinary
- * storm on its way must not keep a tornado signature behind it quiet, nor one
- * it develops itself. `told` is how dangerous a storm looked when it was
+ * The storm to tell a place about: of the soonest and those more dangerous than
+ * what was announced, the most dangerous, of equal ones the first to come. The
+ * next check may be 15 minutes off: an ordinary storm on its way must not keep
+ * a tornado signature behind it quiet that long, nor one it develops itself. `told` is how dangerous a storm looked when it was
  * announced, null when it wasn't.
  */
 export function stormToAnnounce(storms: readonly IncomingStorm[], told: (s: IncomingStorm) => number | null): IncomingStorm | undefined {
   const before = storms.map(told);
   const most = Math.max(...before.map((d) => d ?? -1));
-  return storms.find((s, i) => {
+  const news = storms.filter((s, i) => {
     const was = before[i];
     if (was != null) return was < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE;
     return i === 0 || stormDanger(s) > most;
   });
+  return news.sort((a, b) => stormDanger(b) - stormDanger(a))[0];
 }
 
 /** For each watched place, a strong storm arriving within the hour (see stormToAnnounce), each announced once. */

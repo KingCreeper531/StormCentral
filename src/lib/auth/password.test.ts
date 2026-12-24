@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
+import type { ScryptOptions } from "node:crypto";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hashPassword, MAX_WAITING, PasswordsBusy, verifyAgainstDummy, verifyPassword } from "./password";
+
+/** The line's order is the same with work that takes no time. With the real one it took up to 7 seconds, and beside other work more than a test may. */
+const light = vi.hoisted(() => ({ on: false }));
+vi.mock(import("node:crypto"), async (real) => {
+  const crypto = await real();
+  const scrypt = (pw: string, salt: Buffer, length: number, opts: ScryptOptions, done: (err: Error | null, key: Buffer) => void) => crypto.scrypt(pw, salt, length, light.on ? { ...opts, N: 2 } : opts, done);
+  return { ...crypto, scrypt: scrypt as typeof crypto.scrypt };
+});
 
 describe("password hashing", () => {
   it("verifies correct passwords and rejects wrong ones", async () => {
@@ -14,6 +23,11 @@ describe("password hashing", () => {
   it("salts every hash", async () => {
     expect(await hashPassword("same")).not.toBe(await hashPassword("same"));
   });
+
+});
+
+describe("the line for it", () => {
+  beforeAll(() => void (light.on = true));
 
   it("gives whoever tried least the next turn, however many are waiting", async () => {
     const done: string[] = [];
@@ -42,6 +56,7 @@ describe("password hashing", () => {
     const one = hashPassword("right", { tries: 1 });
     await expect(one).resolves.toMatch(/^scrypt/);
     expect(busy).toBe(1);
-    void flood; // the rest gives up by itself
+    await Promise.all(flood);
+    expect(busy).toBe(1);
   });
 });

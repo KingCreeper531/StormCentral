@@ -93,6 +93,12 @@ export interface StormEtaResponse {
 export const isNotableCell = (c: Pick<StormCell, "tvs" | "meso" | "maxHailIn" | "severeHailProb" | "maxDbz">) =>
   cellSeverity(c) >= 1 || (c.maxDbz ?? 0) >= STRONG_DBZ;
 
+/** The next one, then the most dangerous, in order of time: behind five ordinary storms a tornado signature was cut off, from the page and the notifications. */
+function worth<T extends { level: CellLevel }>(soonest: readonly T[], limit: number): T[] {
+  const kept = new Set([...soonest.slice(0, 1), ...soonest.slice(1).sort((a, b) => b.level - a.level)].slice(0, limit));
+  return soonest.filter((s) => kept.has(s));
+}
+
 /** Notable cells arriving within the hour, soonest first (strongest first on ties). `warned`: see lib/rotation-rule. */
 export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned, limit = 5): IncomingStorm[] {
   const out: IncomingStorm[] = [];
@@ -123,7 +129,7 @@ export function incomingStorms(cells: readonly StormCell[], p: LatLon, now: numb
       ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
-  return out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level).slice(0, limit);
+  return worth(out.sort((a, b) => a.etaMin - b.etaMin || b.level - a.level), limit);
 }
 
 /** Rotating cells that miss the place but pass within PASS_KM in the next hour, soonest first (most serious first on ties). */
@@ -160,7 +166,7 @@ export function passingStorms(cells: readonly StormCell[], p: LatLon, now: numbe
       ...(isRotating(c) && isClear(c, now, warned) && { unwarned: true }),
     });
   }
-  return out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level).slice(0, limit);
+  return worth(out.sort((a, b) => a.passesInMin - b.passesInMin || b.level - a.level), limit);
 }
 
 /** The rotating cells that only get a line (lib/rotation-rule), arriving or passing, with their rotation. The same storm can be among the arriving ones too, for its rain and hail. */
