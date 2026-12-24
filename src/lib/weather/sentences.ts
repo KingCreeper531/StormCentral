@@ -9,6 +9,7 @@
  * person's clock settings (lib/clock), like every other time in the app.
  */
 import type { AirQuality, Forecast } from "../api/open-meteo";
+import { chanceIn, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
@@ -195,7 +196,28 @@ function wetNow(f: Forecast, now: number, list: readonly Hour[]): boolean | null
 
 /** Whether every hour is dry, and every 15 minutes of them the forecast has. */
 const allDry = (f: Forecast, now: number, list: readonly Hour[] | null, end: number): boolean =>
-  !!list?.length && list.every((h) => h.state === "dry") && !wetQuarter(f, now, end);
+  !!list?.length && list.every((h) => h.state === "dry") && !wetQuarter(f, now, end) && (chanceBy(f, now, list, end) ?? 0) < SOME_CHANCE;
+
+/**
+ * The chance of anything from now to `end`. Up to midnight it's the figure the day has everywhere else (lib/day-chance);
+ * a night that goes on after it has at least that. Many hours with a small chance each can add up to a real one.
+ */
+function chanceBy(f: Forecast, now: number, list: readonly Hour[], end: number): number | null {
+  const ahead = list.filter((h) => h.to > now);
+  const own = chanceIn(f, ahead.map((h) => h.i), now);
+  const midnight = nextMidnight(f, now);
+  const day = f.daily.time.findLastIndex((x) => x * 1000 <= now);
+  const whole = f.daily.precipProbMax[day];
+  if (end < midnight || own == null || !finite(whole) || !worksOutDays(f)) return own;
+  return end === midnight ? whole : Math.max(own, whole);
+}
+
+/** The hours to name what may fall after: those that aren't dry, else the likeliest. */
+function riskyOf(list: readonly Hour[]): Hour[] {
+  const risky = list.filter((h) => h.state !== "dry");
+  const top = Math.max(...list.map((h) => h.chance ?? 0));
+  return risky.length ? risky : list.filter((h) => (h.chance ?? 0) === top);
+}
 
 /* ---------- Temperatures ---------- */
 
@@ -303,8 +325,7 @@ function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number)
     if (h.state !== "wet" || h.from !== run.at(-1)!.to) break;
     run.push(h);
   }
-  const chances = run.map((h) => h.chance).filter(finite);
-  return { at: hour.from, kind: kindOf(f, run), chance: chances.length ? Math.max(...chances) : null };
+  return { at: hour.from, kind: kindOf(f, run), chance: chanceIn(f, run.map((h) => h.i), now) };
 }
 
 /** The heading of a day without a warning: "Dry and sunny all day. 72° by 3 PM.", "Rain from about 4 PM, 70% chance. 72° by 3 PM." */
@@ -329,9 +350,8 @@ export function quietHeading(f: Forecast, say: Say): string | null {
       const vars = { what: t(TITLE[rain.kind]), time: atHour(f.timezone, rain.at, t) };
       first = rain.chance == null ? t("{what} from about {time}.", vars) : t("{what} from about {time}, {p}% chance.", { ...vars, p: Math.round(rain.chance) });
     } else if (list.every((h) => h.state !== "unknown")) {
-      const chance = Math.max(...list.map((h) => h.chance ?? 0));
-      const risky = list.filter((h) => h.state !== "dry");
-      if (risky.length && chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, risky)]), night, morning, t);
+      const chance = chanceBy(f, now, list, end) ?? 0;
+      if (chance >= SOME_CHANCE) first = chanceSentence(chance, t(NOUN[kindOf(f, riskyOf(list))]), night, morning, t);
     }
   }
   if (!first) return null;
@@ -354,6 +374,7 @@ function dryAgain(f: Forecast, now: number, list: readonly Hour[], end: number):
   const over = q.length && q.at(-1)!.to >= hour ? quarter : Math.max(hour, quarter);
   // A later wet hour whose quarters are all dry: the figures disagree.
   if (k > 0 && over <= list[k - 1]!.from) return null;
+  if ((chanceIn(f, list.filter((h) => h.from >= over).map((h) => h.i), now) ?? 0) >= SOME_CHANCE) return null;
   return over > now && over < end && !wetQuarter(f, over, end) ? over : null;
 }
 
@@ -586,10 +607,9 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
       const detail = rain.chance == null ? null : t("{p}% chance", { p: Math.round(rain.chance) });
       return { title, detail, line: detail ? `${title}, ${detail}` : title };
     }
-    const chance = Math.max(...rest.map((h) => h.chance ?? 0));
-    const risky = rest.filter((h) => h.state !== "dry");
-    if (!risky.length || chance < SOME_CHANCE || rest.some((h) => h.state === "unknown")) return null;
-    const title = t("{p}% chance of {what} later today", { p: Math.round(chance), what: t(NOUN[kindOf(f, risky)]) });
+    const chance = chanceBy(f, now, rest, end) ?? 0;
+    if (chance < SOME_CHANCE || rest.some((h) => h.state === "unknown")) return null;
+    const title = t("{p}% chance of {what} later today", { p: Math.round(chance), what: t(NOUN[kindOf(f, riskyOf(rest))]) });
     return { title, detail: null, line: title };
   }
 

@@ -17,6 +17,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
+import { parseForecast } from "../src/lib/api/open-meteo";
+import { withDayChances } from "../src/lib/day-chance";
 import { describeCode } from "../src/lib/weather/wmo";
 import { clockText, zoneFor } from "../shorts/kinds/breaking";
 import type { Place } from "./analysis";
@@ -113,7 +115,7 @@ const MAX_CHARS = 200;
 
 export interface ForecastData {
   current?: { temperature_2m?: number; weather_code?: number; wind_gusts_10m?: number };
-  daily?: { time?: string[]; weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
+  daily?: { time?: number[]; weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
 }
 
 export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
@@ -124,12 +126,16 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max",
     temperature_unit: "fahrenheit",
     wind_speed_unit: "mph",
+    // For each day's own chance, as in the app (src/lib/day-chance).
+    hourly: "precipitation_probability",
+    timeformat: "unixtime",
     timezone: "auto",
     forecast_days: "2",
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
-  return (await res.json()) as ForecastData;
+  const raw = (await res.json()) as ForecastData;
+  return { ...raw, daily: { ...raw.daily, precipitation_probability_max: withDayChances(parseForecast(raw)).daily.precipProbMax } };
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);
