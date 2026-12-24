@@ -31,7 +31,8 @@ def load(name):
     """The day's storm rows and its tornadoes, each with the storm it began in (or -1)."""
     if not allowed(name):
         raise SystemExit("closed days stay closed until the final rules are read")
-    o = pd.read_parquet(f"{HERE}/data/trk/{name}.parquet")
+    p = f"{HERE}/data/trk/{name}.parquet"
+    o = pd.read_parquet(p) if os.path.exists(p) else pd.DataFrame({k: np.zeros(0) for k in ("t", "judged", "wkb")})  # a day without a single outline, see days()
     a = dt.datetime.strptime(name, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() + 43200
     ts = np.unique(o.t.values)
     tor = []
@@ -154,4 +155,18 @@ def fakes(gs, tor, level, par):
 
 
 def days(part):
-    return [d for d in json.load(open(f"{HERE}/days.json"))["days"] if d["part"] == part and os.path.exists(f"{HERE}/data/trk/{d['day']}.parquet")]
+    """The part's days with their weights. No day may drop out silently: each needs its storms, or the proof that NOAA's files came and held none,
+    or a line in missing.json saying why it's gone. Then the weights of its stratum are worked out again."""
+    ds = [d for d in json.load(open(f"{HERE}/days.json"))["days"] if d["part"] == part]
+    log = {r["day"]: r for r in map(json.loads, open(f"{HERE}/data/log-{part}.jsonl"))}
+    named = json.load(open(f"{HERE}/missing.json")) if os.path.exists(f"{HERE}/missing.json") else {}
+    have = lambda d: os.path.exists(f"{HERE}/data/trk/{d}.parquet") or (d in log and log[d]["ps_files"] >= 600 and not log[d]["ps_bad"] and not len(pd.read_parquet(f"{HERE}/data/obj/{d}.parquet").query("id >= 0")))
+    gone = [d["day"] for d in ds if d["day"] in named or not have(d["day"])]
+    if set(gone) - set(named):
+        raise SystemExit(f"days without data and without a reason in missing.json: {sorted(set(gone) - set(named))}")
+    for s in {d["stratum"] for d in ds}:
+        a, b = [d for d in ds if d["stratum"] == s], [d for d in ds if d["stratum"] == s and d["day"] not in gone]
+        for d in b:
+            d["weight"] *= len(a) / len(b)
+    print(part, "days:", len(ds) - len(gone), "of", len(ds), "missing:", {d: named[d] for d in gone})
+    return [d for d in ds if d["day"] not in gone]

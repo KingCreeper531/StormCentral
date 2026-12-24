@@ -58,6 +58,20 @@ def count(o, f, shapes, reach=REACH):
     return n
 
 
+def gaps(ts, ft):
+    """Which two-minute steps lack a satellite file. A file covers 20 seconds. If none of its flashes is there, anywhere over the lower 48,
+    while the files of the 10 minutes around bring 5 or more on average, the file is missing (or can't be read)."""
+    if not len(ft):
+        return np.ones(len(ts), bool)
+    a = int(ts.min() // 20) - 60
+    n = np.bincount(np.clip((ft // 20).astype(int) - a, 0, None), minlength=int(ts.max() // 20) - a + 60).astype(float)
+    n[0] = 0
+    around = np.convolve(n, np.ones(31), "same") / 30
+    lost = np.r_[0, np.cumsum((n == 0) & (around >= 5))]
+    i, j = ((ts - STEP) // 20).astype(int) - a, np.ceil(ts / 20).astype(int) - a
+    return lost[j] > lost[i]
+
+
 def parents(o, shapes):
     """The tracker often gives a storm a new number. A new one that lies at least half on a storm of the file before goes on with that storm's past."""
     st, ids = o.step.values, o.id.values
@@ -139,6 +153,9 @@ def day(name):
     # Hours without a download have no count at all, not a zero.
     have = np.unique(f.t.values // 600).astype(int)
     o.loc[~np.isin(((o.t.values - 60) // 600).astype(int), have), "n"] = np.nan
+    # A step with a satellite file missing would show too few flashes, and the next one a false jump: no count either.
+    o["lost"] = gaps(o.t.values.astype(float), f.t.values)
+    o.loc[o.lost, "n"] = np.nan
     c = shapely.centroid(shapes)
     o["cx"], o["cy"], o["area"] = shapely.get_x(c), shapely.get_y(c), shapely.area(shapes)
     o["lat"] = [float(np.mean(y)) for y in o.y]

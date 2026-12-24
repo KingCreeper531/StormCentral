@@ -16,7 +16,7 @@ import stats
 import whole
 
 ROT = ["rot", "trend", "mid", "beam", "size", "age"]
-LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if os.path.exists(f"{S.HERE}/frozen.json") else 0.012
+LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"]
 
 
 AIR = ["shear", "srh", "mlcape"]
@@ -155,11 +155,10 @@ def ratio(real, fake, covs, boots, seed=4):
 def checks(real, boots):
     """Beside the main number, never instead of it."""
     c = lambda s, first="jump": (keep(s), [first] + ROT, boots)
-    top = real[real.case == 1].day.value_counts().index[0]
     case = real[real.case == 1].set_index(["day", "set"])
     by = lambda k: real[real.set_index(["day", "set"]).index.isin(case.index[k])]
     hour = (case["T"] / 3600 + case.lon / 15) % 24
-    return {"without the biggest day": c(real[real.day != top]), "EF1 and stronger": c(by(case.ef >= 1)), "sun up (7 to 19 local)": c(by((hour >= 7) & (hour < 19))),
+    return {"EF1 and stronger": c(by(case.ef >= 1)), "sun up (7 to 19 local)": c(by((hour >= 7) & (hour < 19))),
             "dark": c(by((hour < 7) | (hour >= 19))), "east of 95 W": c(by(case.lon > -95)), "west of 95 W": c(by(case.lon <= -95)),
             "at least 10 minutes ahead": c(real, "jump_early"), "without storms that grew by half": c(real, "jump_clean"), "sudden drop": c(real, "dive"),
             "ground network's jump": c(real.assign(ground=real.lja >= 2), "ground"), "size of the change (per sigma)": c(real.assign(sigma=real.sig.clip(-5, 10).fillna(0)), "sigma"),
@@ -196,12 +195,15 @@ def job(x):
 
 def result(part, boots=1000):
     D = pickle.load(open(f"{S.HERE}/data/sets-{part}.pkl", "rb"))
-    r = {"days": len(D["days"]), "tornadoes": len(D["tor"]), "on a storm": int((D["tor"].id >= 0).sum())}
+    k = D["real"].case == 1
+    r = {"jump before the tornado, of 100": 100 * D["real"].jump[k].mean(), "jump in the other rotating storms, of 100": 100 * D["real"].jump[~k].groupby([D["real"].day[~k], D["real"].set[~k]]).mean().mean(),
+         "days": len(D["days"]), "tornadoes": len(D["tor"]), "on a storm": int((D["tor"].id >= 0).sum())}
     J, c = {}, lambda s, x: (stats.clogit, (s, ["jump"] + x, boots))
     top = D["tor"][D["tor"].id >= 0].day.value_counts().index[0]
     J["C", None] = gap, (D["whole"], D["days"], boots)
-    J["C, without the biggest day", None] = gap, (D["whole"][D["whole"].day != top].reset_index(drop=True), D["days"][D["days"].day != top], boots // 4)
+    J["C, without the biggest day", None] = gap, (D["whole"][D["whole"].day != top].reset_index(drop=True), D["days"][D["days"].day != top], boots)
     J["A", "beside rotation"] = c(D["real"], ROT)
+    J["A", "without the biggest day"] = c(keep(D["real"][D["real"].day != top]), ROT)
     J["A", "alone"] = c(D["real"], [])
     J["A", "beside rotation and flash rate"] = c(D["real"], ROT + ["rate"])
     J["A", "fake tornadoes"] = c(D["fake"], ROT)

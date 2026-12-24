@@ -4,7 +4,7 @@
 
 1,161 tornadoes, 1,015 of them on a storm outline, 343 usable for A and D (on 53 days, in 38 blocks), 286 for B.
 
-**Before 57 of 100 tornadoes there was a jump, before 43 there was none.** Other rotating storms at the same minutes: 45 of 100. So a missing jump says nothing good.
+**Before 57 of 100 tornadoes there was a jump, before 43 there was none.** Other rotating storms at the same minutes: 41 of 100 (each tornado's set counts once; all storms thrown together it was 45, as first reported). So a missing jump says nothing good.
 
 ## The four numbers
 
@@ -14,7 +14,7 @@
 | B, against the storm's own earlier half hours | 1.42 (1.03 to 2.03) | 0.87 (0.59 to 1.18) | 1.64 (1.08 to 2.67) |
 | D, beside ProbTor | 1.49 (1.06 to 2.05) | 0.91 (0.77 to 1.06) | 1.64 (1.11 to 2.49) |
 
-1 means no difference. Jumps dealt out again at random: A 0.95 (0.76 to 1.21), B 0.81 (0.61 to 1.15). Without the biggest day: A 1.78 (1.32 to 2.30), B 1.40 (0.98 to 2.07), D 1.55 (1.09 to 2.10).
+1 means no difference. Jumps dealt out again at random: A 0.95 (0.76 to 1.21), B 0.81 (0.61 to 1.15). Without the biggest day (the one with the most tornadoes on a storm): A 1.82 (1.32 to 2.45), B 1.41 (0.98 to 2.07), D 1.55 (1.09 to 2.10).
 
 **C, whole days.** Right means a tornado of that storm began within 30 minutes. All at the same number of marks, about 19 a day (14 to 26), where they're compared:
 
@@ -32,6 +32,15 @@ Rotation and jump minus stronger rotation: 0.3 of 100 (-0.6 to 1.3). Minus ProbT
 - The first fake tornadoes were too easy: their storms have much less lightning (49 of 100 pass 10 flashes a minute, tornado storms 80). So a stricter fake was added: from each set the storm most like the tornado storm in rotation, flash rate, size and age.
 - **Look-alikes:** 1.30 (0.91 to 1.78). So part of the 1.77 is the kind of storm, not the tornado. Real over look-alikes: 1.37 (1.13 to 1.73).
 - **With the flash rate accounted for:** real 1.41 (1.04 to 1.99), look-alikes 0.99 (0.67 to 1.38), real over look-alikes 1.43 (1.13 to 1.85). B falls to 1.19 (0.82 to 1.77).
+
+## What the rules would say
+`verdict.py result-open.json`: A yes, B undecided (p after Holm and the biggest day fail), C undecided, D yes, "the jump itself" may be said. The open days don't decide anything. This was only to try the program.
+
+## Days with fewer than 15 tornadoes
+55 tornado storms (B 45), far too few: A 1.33 (0.43 to 4.37), B 1.42 (0.50 to 6.88), D 1.45 (0.47 to 3.62).
+
+## Missing satellite files
+36 of 61,698 two-minute steps, on 12 of the 78 days, lacked a file of 20 seconds. They now have no count instead of too low a one. No main number changed by more than 0.01.
 
 ## Checks of A
 
