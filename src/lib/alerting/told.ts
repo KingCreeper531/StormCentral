@@ -141,8 +141,21 @@ export function remember(told: Told, { a, event, place, ends, level }: News) {
   }
 }
 
+/**
+ * Where a place was when its warning's notification was shown, by event and place, as `Told`. The notification's id has
+ * that spot in it: "My location" moves on, and by its new spot the notification couldn't be found again.
+ */
+export type Spots = Record<string, string>;
+export const spotTold = (spots: Spots, event: string, place: string, here: string) => spots[`${event}@${place}`] ?? here;
+
+/** Whether the notification is another place's by now: the spot was saved, told about under the same id, and `place` has moved on (`here`). */
+export const isAnothers = (spots: Spots, event: string, place: string, here: string) => {
+  const spot = spotTold(spots, event, place, here);
+  return spot !== here && Object.keys(spots).some((k) => k !== `${event}@${place}` && k.startsWith(`${event}@`) && spots[k] === spot);
+};
+
 /** Drops what ended long enough ago. */
-export function forget(told: Told, now: number) {
+export function forget(told: Told, now: number, spots: Spots = {}) {
   for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
-  for (const k of Object.keys(told.levels)) if (!(k in told.ends)) delete told.levels[k];
+  for (const noted of [told.levels, spots]) for (const k of Object.keys(noted)) if (!(k in told.ends)) delete noted[k];
 }

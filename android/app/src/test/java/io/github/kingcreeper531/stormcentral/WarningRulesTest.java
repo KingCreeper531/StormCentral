@@ -249,6 +249,25 @@ public class WarningRulesTest {
         assertEquals(1, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 2 * HOUR).size());
     }
 
+    /** As on the page (engine.test.ts): "My location" moves on, its notification keeps its id. */
+    @Test
+    public void findsANotificationAfterAMove() throws Exception {
+        String event = "2026.KOUN.TO.W.0045";
+        JSONObject spots = new JSONObject();
+        assertEquals("35.34,-97.49", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
+        spots.put(event + "@current", "35.22,-97.44");
+        assertEquals("35.22,-97.44", WarningRules.spotTold(spots, event, "current", "35.34,-97.49"));
+        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
+        // The first spot was saved since, and is told about under the same id.
+        spots.put(event + "@saved", "35.22,-97.44");
+        assertTrue(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
+        assertFalse(WarningRules.isAnothers(spots, event, "current", "35.22,-97.44"));
+        assertFalse(WarningRules.isAnothers(spots, event, "saved", "35.22,-97.44"));
+        WarningRules.forgetSpots(spots, new JSONObject().put(event + "@saved", 1));
+        assertFalse(spots.has(event + "@current"));
+        assertTrue(spots.has(event + "@saved"));
+    }
+
     @Test
     public void readsTimes() {
         assertEquals(1779139560000L, IsoTime.parse("2026-05-18T16:26:00-05:00"));

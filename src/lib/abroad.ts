@@ -7,6 +7,7 @@ import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
 import { in48States } from "./us-outline";
+import { isTornadoNow } from "./warning-advice";
 
 /** Land south of the US. Not the Gulf's or the Pacific's water, where the NWS warns ships. */
 const inMexico = ({ lat, lon }: LatLon) => lat > 14 && lat < 32.72 && lon > -117.13 && lon < -97.15 && !(lat > 25.9 && lon > -97.4) && !in48States(lat, lon);
@@ -21,7 +22,12 @@ const ISLANDS = [
 const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
 /** Neighbours whose warnings nobody reads here. */
 const silent = (p: LatLon) => inMexico(p) || inIslands(p);
-const inCanada = (p: LatLon) => warnedByCanada(p, null) && !in48States(p.lat, p.lon);
+/** Alaska's panhandle with its water, roughly along the border: Juneau, Sitka and Ketchikan are in, Whitehorse, Atlin and Prince Rupert aren't. */
+const PANHANDLE = {
+  type: "Polygon" as const,
+  coordinates: [[[-141.1, 60.3], [-139.1, 60.3], [-137.5, 59], [-136.5, 59.5], [-135.5, 59.8], [-135, 59.7], [-134.95, 59.3], [-133.8, 58.8], [-133.4, 58.4], [-132, 57], [-131.8, 56.6], [-130.1, 56.1], [-130, 55.3], [-130.6, 54.7], [-134, 54.6], [-139, 58], [-141.1, 59.4], [-141.1, 60.3]]],
+};
+const inCanada = (p: LatLon) => warnedByCanada(p, null) && !in48States(p.lat, p.lon) && !geometryContains(PANHANDLE, p);
 
 /** Whether a place is where a neighbour warns, not the NWS. */
 export const isAbroad = (p: LatLon): boolean => inCanada(p) || silent(p);
@@ -46,7 +52,7 @@ export interface NearAlert {
   inside: boolean;
 }
 
-/** The alerts over a place or within `radiusKm` of it, what's over it first, then the most serious. `here`: those the place's own answer names, also without a shape. */
+/** The alerts over a place or within `radiusKm` of it, what's over it first, then a tornado that is there, then the most serious. `here`: those the place's own answer names, also without a shape. */
 export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly WeatherAlert[], at: LatLon, radiusKm: number): NearAlert[] {
   const out = new Map<string, NearAlert>();
   for (const a of alerts) {
@@ -56,7 +62,7 @@ export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly Weath
     if (distanceKm <= radiusKm) out.set(a.id, { alert: a, distanceKm, inside });
   }
   for (const a of here) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
-  return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
+  return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || Number(isTornadoNow(y.alert)) - Number(isTornadoNow(x.alert)) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
 }
 
 /** Whether an empty list of nearby warnings covers all there is around: every neighbour in reach has a list, and it's here. */
