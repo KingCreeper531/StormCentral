@@ -71,11 +71,12 @@ import { weeklyKind } from "./kinds/weekly";
 import { narration, type Cue } from "./narration";
 import { isAnother, outcome, replaces, shortDay, upToday } from "./post";
 import { renderShort, renderStill } from "./render";
+import { stillNews } from "./retry";
 import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
 import { chooseVariety, freshTitle, readMemory, repeatOf, varietyData, writeMemory } from "./variety";
 import { addVoice, BREAKING, DEFAULT_VOICE, readyOffline, seconds, USUAL } from "./voice";
-import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
+import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, passing, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
 
 const env = process.env;
 const KINDS: Record<string, Kind> = { outlook: outlookKind, recap: recapKind, weekly: weeklyKind, tropical: tropicalKind, fire: fireKind, breaking: breakingKind, lesson: lessonKind, seasonal: seasonalKind, snow: snowKind, review: reviewKind, history: historyKind };
@@ -142,6 +143,12 @@ async function main() {
     if (!again) failed = err;
   };
 
+  // GitHub starts some runs ten hours late. Today's risk isn't news at night: the run would wait an hour for tomorrow's
+  // outlook, and then count as a video that never went up, also on a day that had none.
+  if (ran.scheduled && (kind === "outlook" || kind === "weekly") && !stillNews(kind, itsDay, Date.now())) {
+    return console.log(`Too late for the ${kind} of ${itsDay}: nothing is made.`);
+  }
+
   let made: Video[];
   try {
     made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
@@ -180,7 +187,16 @@ async function main() {
   );
 
   // Asked for now, so a login that no longer works stops the run before the rendering.
-  if (upload) await accessToken(creds!);
+  if (upload) {
+    try {
+      await accessToken(creds!);
+    } catch (err) {
+      if (!passing(err)) throw err;
+      miss("Google didn't answer the login", err);
+      if (failed) throw failed;
+      return;
+    }
+  }
 
   for (const v of videos) {
     const out = join(outDir, `${v.key}.mp4`);
