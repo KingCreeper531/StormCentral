@@ -418,7 +418,7 @@ describe("the volume's method on one tilt of a real volume", () => {
   });
 });
 
-describe("a tornado in one tilt alone", () => {
+describe("a tornado in one tilt alone (another one: tornado.test.ts)", () => {
   /** The unfolded winds (m/s) between two azimuths and two ranges (km). */
   function winds(name: string, az: [number, number], km: [number, number]) {
     const raw = readVolume(name)[0]!;
@@ -431,18 +431,6 @@ describe("a tornado in one tilt alone", () => {
     }
     return got;
   }
-
-  it("keeps the side that blows toward the radar beside one that's really folded (Pilger, Nebraska, June 16, 2014)", () => {
-    // The mean wind blows away from the radar there, so the fast gates of that side start a fold up. In the
-    // middle of the tornado they touch gates of the other side that belong there, and went along with them.
-    const toward = winds("pilger", [318.6, 319.9], [95.3, 96.4]);
-    expect(toward.length).toBeGreaterThan(12);
-    expect(Math.max(...toward)).toBeLessThan(0);
-    expect(Math.min(...toward)).toBeLessThan(-30);
-    const away = winds("pilger", [320.6, 321.9], [95.3, 96.4]);
-    expect(Math.min(...away)).toBeGreaterThan(0);
-    expect(Math.max(...away)).toBeGreaterThan(33);
-  });
 
   it("moves a whole side that's folded, however wide (Bassfield, Mississippi, April 12, 2020)", () => {
     const toward = winds("bassfield", [152.9, 154.4], [87.9, 88.6]);
@@ -480,6 +468,8 @@ describe("a picture that's still torn", () => {
   it("has long steps of a fold between radials, a tornado doesn't", () => {
     expect(isTorn(sweep(wind))).toBe(false);
     expect(isTorn(sweep((az, km) => wind(az, km) + (az > 40 && az < 90 && km > 30 && km < 100 ? 2 * vn : 0)))).toBe(true);
+    // Also where it's only one place, as beside a tornado.
+    expect(isTorn(sweep((az, km) => wind(az, km) + (az > 40 && az < 45 && km > 30 && km < 35 ? 2 * vn : 0)))).toBe(true);
     // A few gates of noise aren't worth waiting for.
     expect(isTorn(sweep((az, km) => wind(az, km) + (az > 40 && az < 45 && km > 30 && km < 31 ? 2 * vn : 0)))).toBe(false);
     expect(isTorn({ ...sweep(wind), nyquist: undefined })).toBe(false);

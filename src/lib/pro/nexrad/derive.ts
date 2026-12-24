@@ -125,6 +125,8 @@ const guides = new WeakMap<RadarVolume, Map<number, Sweep | null>>();
 const coming = new WeakMap<RadarVolume, Later<boolean>>();
 /** Part of the keys of what's made with one. */
 const guided = (volume: RadarVolume, angle: number) => (guides.get(volume)?.get(angle) ? "|guided" : "");
+/** The same for what's made from several tilts. */
+const guidedTilts = (volume: RadarVolume) => [...(guides.get(volume) ?? [])].flatMap(([angle, guide]) => (guide ? [`|guided${angle}`] : [])).sort().join("");
 
 /** Whether a picture of this tilt may still change when its guide comes. `sweep`: the picture, or null when its scan isn't over. */
 export const guideComes = (volume: RadarVolume, url: string, angle: number, sweep: Pick<Sweep, "time" | "elevation"> | null) =>
@@ -144,15 +146,18 @@ export async function guideHelps(volume: RadarVolume, url: string, angle: number
 }
 
 /**
- * Gets the guide for a tilt, once. True when that changes its velocity. `url`: the volume's address, or its first
- * chunk's. `live`: it's still being scanned, and fails until the tilt is complete. `ahead`: what's known of the tilt
- * already, to ask for the guide while the tilt itself is still on its way.
+ * Gets the guide for a tilt, once. True when that changes its velocity. When it couldn't be asked for (no signal), this
+ * fails, and the next one who needs it asks again. `url`: the volume's address, or its first chunk's. `live`: it's
+ * still being scanned, and fails until the tilt is complete. `ahead`: what's known of the tilt already, to ask for the
+ * guide while the tilt itself is still on its way.
  */
 export function bringGuide(volume: RadarVolume, url: string, angle: number, { site, live = false, ahead, load = loadGuide }: { site?: Site; live?: boolean; ahead?: Pick<Sweep, "time" | "elevation"> | null; load?: typeof loadGuide } = {}): Promise<boolean> {
   let mine = coming.get(volume);
   if (!mine) coming.set(volume, (mine = new Map()));
   return once(mine, `${angle}`, async () => {
-    const early = ahead && { urls: `${guideUrls(url, ahead)}`, guide: load(url, ahead).catch(() => null) };
+    const early = ahead && { urls: `${guideUrls(url, ahead)}`, guide: load(url, ahead) };
+    // It may fail before the scan is there and anyone looks at it.
+    early?.guide.catch(() => {});
     const raw = await volume.use(() => moment(volume, cacheOf(volume), "VEL", angle, site));
     if (!raw.sweep || (live && !raw.complete)) throw new Error("The scan isn't over");
     const guide = await (early?.urls === `${guideUrls(url, raw.sweep)}` ? early.guide : load(url, raw.sweep));
@@ -260,7 +265,8 @@ export function markTilts(elevation: number, areas: readonly TdsArea[], above: r
  * far). The sweep is the caller's to move to another thread.
  */
 export async function deriveLevel2(volume: RadarVolume, name: string, angle: number, spec: DeriveSpec, opts: { site?: Site; dealias?: boolean } = {}): Promise<DeriveResult> {
-  const key = `${angle}|${deriveKey(spec)}${opts.dealias ? "|da" : ""}${guided(volume, angle)}`;
+  // Debris also says on which tilts above there's some.
+  const key = `${angle}|${deriveKey(spec)}${opts.dealias ? "|da" : ""}${spec.kind === "tds" ? guidedTilts(volume) : guided(volume, angle)}`;
   let r = products.get(name)?.get(key);
   if (!r) {
     r = await volume.use(() => compute(volume, angle, spec, opts));

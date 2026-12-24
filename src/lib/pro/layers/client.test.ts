@@ -11,14 +11,18 @@ const broken = new Set<string>();
 const unfinished = new Set<string>();
 /** Scans whose wind hasn't come yet. */
 const calm = new Set<string>();
-const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, angle: number, parts: CutPart[]): Promise<PartsResponse> => {
+/** Scans whose wind may still change, and how to say what became of it: other winds (m/s), or none. */
+const open = new Map<string, ((wind: number | null) => void) | null>();
+const decodeParts = vi.fn(async (files: { url: string } | { urls: string[] }, angle: number, parts: CutPart[], _site?: object, changed?: { wanted: () => boolean; tell: (r: PartsResponse) => void }): Promise<PartsResponse> => {
   const url = "url" in files ? files.url : files.urls.at(-1)!;
   decoded.push({ url, angle, parts });
   if (broken.has(url)) return { id: 1, ok: false, error: "HTTP 500" };
   if (angle > 5) return { id: 1, ok: true, cut: null, cuts: [0.5, 1.3], complete: true };
   const cut: CutParts = { REF: { ...polarSweep(() => 40, -32, 94.5, 0.5, O), time: Number(/\d+/.exec(url)![0]) * 60_000 } };
   if (parts.includes("VEL") && !calm.has(url)) cut.VEL = polarSweep((az) => (az < 180 || !unfinished.has(url) ? 30 : null), -100, 100, 1, O);
-  return { id: 1, ok: true, cut, cuts: [0.5, 1.3], complete: !unfinished.has(url) };
+  const more = open.has(url) && !!cut.VEL;
+  if (more) open.set(url, (wind) => changed!.tell(wind == null ? { id: 1, ok: false, error: "No other folds", later: true } : { id: 1, ok: true, cut: { ...cut, REF: { ...polarSweep(() => 40, -32, 94.5, 0.5, O), time: cut.REF.time }, VEL: polarSweep(() => wind, -100, 100, 1, O) }, cuts: [0.5, 1.3], complete: true, later: true }));
+  return { id: 1, ok: true, cut, cuts: [0.5, 1.3], complete: !unfinished.has(url), ...(more && { more }) };
 });
 vi.mock("../nexrad/client", () => ({ decodeParts }));
 
@@ -60,6 +64,7 @@ beforeEach(async () => {
   broken.clear();
   unfinished.clear();
   calm.clear();
+  open.clear();
   stuck = "";
   client = await import("./client");
 });
@@ -217,6 +222,30 @@ describe("a layer on a map", () => {
     alone.show({ code: code("wind > 20 kt"), volumes: [{ ...live(2)[1]!, id: "c3" }], count: 1, angle: 0.5 });
     await settle();
     expect(alone.getState()).toMatchObject({ frames: [], waiting: 1, problem: null });
+  });
+
+  it("paints a scan again when the weather service has other winds for it, and says that they're being checked", async () => {
+    open.set("v2", null).set("v3", null);
+    const FAST = code("wind > 40 kt");
+    const [view, rain] = [new client.LayerView(), new client.LayerView()];
+    view.show({ code: FAST, volumes: volumes(3), count: 3, angle: 0.5 });
+    await settle();
+    rain.show({ code: RAIN, volumes: volumes(3), count: 3, angle: 0.5 });
+    await settle();
+    const state = () => view.getState().frames.map((f) => [f.id, f.checking, f.picture.gates[0]! > 0]);
+    expect(state()).toEqual([["v1", false, false], ["v2", true, false], ["v3", true, false]]);
+    // One without wind has nothing to wait for.
+    expect(rain.getState().frames.map((f) => f.checking)).toEqual([false, false, false]);
+    const before = view.getState().frames.map((f) => f.picture);
+    const paintedBefore = painted().length;
+    open.get("v3")!(60);
+    open.get("v2")!(null);
+    await settle();
+    expect(state()).toEqual([["v1", false, false], ["v2", false, false], ["v3", false, true]]);
+    // Only that one is a new picture.
+    expect(view.getState().frames.map((f, i) => f.picture === before[i])).toEqual([true, true, false]);
+    expect(painted().slice(paintedBefore)).toEqual(["v3|0.5"]);
+    expect(decoded).toHaveLength(3);
   });
 
   it("leaves a scan out that can't be loaded for new code, says so, and asks for it until it's here", async () => {

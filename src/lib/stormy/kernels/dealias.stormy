@@ -1154,12 +1154,36 @@ fn add_below(v: [f32 kt?], w: [f32 kt?], region: [i32?], other: [i32?], gate: [i
 }
 
 # A flow through the borders finds the regions to move. What a region still wants
-# to send is in `excess`, or below zero what it can take. `room` is what goes
-# through border e from its low region to its high one (2e) and back (2e + 1).
+# to send is in `excess`, or below zero what it can take. Every border is two ways,
+# one from each of its regions: those from region i are `first[i]` to `first[i + 1]`,
+# each to region `into`, with `room` for so much and the way `back` beside it.
 
-# How many borders each region is from one that wants to send. Gives back whether
-# there's a way to one that can take something.
-fn count_steps(lows: [i32], highs: [i32], first: [i32], list: [i32], room: [f64], excess: [f64], out level: [i32], out queue: [i32]) -> bool {
+# Finds the ways. `out_of` is each border's way from its low region.
+fn list_ways(lows: [i32], highs: [i32], borders: i32, out first: [i32], out into: [i32], out back: [i32], out out_of: [i32]) {
+  let regions = first.length - 1
+  for e in 0..borders {
+    first[lows[e] + 1] += 1
+    first[highs[e] + 1] += 1
+  }
+  for i in 0..regions { first[i + 1] += first[i] }
+  let at = new i32[regions]
+  copy(at, first[0..regions])
+  for e in 0..borders {
+    let a = lows[e]
+    let b = highs[e]
+    out_of[e] = at[a]
+    into[at[a]] = b
+    into[at[b]] = a
+    back[at[a]] = at[b]
+    back[at[b]] = at[a]
+    at[a] += 1
+    at[b] += 1
+  }
+}
+
+# How many borders each region is from one that wants to send, as far as a little
+# past the first one that can take something. Gives back whether there's one.
+fn count_steps(first: [i32], into: [i32], room: [f64], excess: [f64], out level: [i32], out queue: [i32]) -> bool {
   fill(level, -1)
   var n = 0
   for i in 0..level.length {
@@ -1170,18 +1194,22 @@ fn count_steps(lows: [i32], highs: [i32], first: [i32], list: [i32], room: [f64]
     }
   }
   var at = 0
+  var last = level.length
   var found = false
   while at < n {
     let i = queue[at]
+    let l = level[i]
     at += 1
-    if excess[i] < -TINY { found = true }
+    if excess[i] < -TINY and not found {
+      found = true
+      last = l + (l >> 1) + 2
+    }
+    if l >= last { stop }
     for k in first[i]..first[i + 1] {
-      let e = list[k]
-      let up = lows[e] == i
-      let other = if up { highs[e] } else { lows[e] }
+      if room[k] <= TINY { skip }
+      let other = into[k]
       if level[other] >= 0 { skip }
-      if room[if up { 2 * e } else { 2 * e + 1 }] <= TINY { skip }
-      level[other] = level[i] + 1
+      level[other] = l + 1
       queue[n] = other
       n += 1
     }
@@ -1191,7 +1219,7 @@ fn count_steps(lows: [i32], highs: [i32], first: [i32], list: [i32], room: [f64]
 
 # Sends all it can from region `s`, always a step further away from the senders.
 # Gives back how many of its `looks` at borders are left.
-fn send(s: i32, lows: [i32], highs: [i32], first: [i32], list: [i32], looks: i32, out room: [f64], out excess: [f64], out level: [i32], out turn: [i32], out path: [i32]) -> i32 {
+fn send(s: i32, first: [i32], into: [i32], back: [i32], looks: i32, out room: [f64], out excess: [f64], out level: [i32], out turn: [i32], out path: [i32]) -> i32 {
   var i = s
   var depth = 0
   var left = looks
@@ -1201,48 +1229,43 @@ fn send(s: i32, lows: [i32], highs: [i32], first: [i32], list: [i32], looks: i32
       left -= depth
       var most = min(excess[s], -excess[i])
       for k in 0..depth { most = min(most, room[path[k]]) }
+      # Then back to where the way is full now.
+      var full = depth
       for k in 0..depth {
-        room[path[k]] -= most
-        room[path[k] ^ 1] += most
+        let a = path[k]
+        room[a] -= most
+        room[back[a]] += most
+        if room[a] <= TINY and full == depth { full = k }
       }
       excess[s] -= most
       excess[i] += most
       if excess[s] <= TINY { return left }
-      # Back to where the way is full now.
-      var at = 0
-      i = s
-      while at < depth {
-        let a = path[at]
-        if room[a] <= TINY { stop }
-        i = if a & 1 == 0 { highs[a >> 1] } else { lows[a >> 1] }
-        at += 1
-      }
-      depth = at
+      if full < depth { i = into[back[path[full]]] }
+      depth = full
       skip
     }
-    var went = false
-    while turn[i] < first[i + 1] {
-      left -= 1
-      let e = list[turn[i]]
-      let up = lows[e] == i
-      let a = if up { 2 * e } else { 2 * e + 1 }
-      let other = if up { highs[e] } else { lows[e] }
-      if room[a] > TINY and level[other] == level[i] + 1 {
-        path[depth] = a
-        depth += 1
-        i = other
-        went = true
-        stop
+    let further = level[i] + 1
+    let end = first[i + 1]
+    var k = turn[i]
+    while k < end {
+      if room[k] > TINY {
+        if level[into[k]] == further { stop }
       }
-      turn[i] += 1
+      k += 1
     }
-    if went { skip }
+    left -= k - turn[i] + 1
+    turn[i] = k
+    if k < end {
+      path[depth] = k
+      depth += 1
+      i = into[k]
+      skip
+    }
     # A dead end.
     level[i] = -1
     if depth == 0 { return left }
     depth -= 1
-    let a = path[depth]
-    i = if a & 1 == 0 { lows[a >> 1] } else { highs[a >> 1] }
+    i = into[back[path[depth]]]
     turn[i] += 1
   }
 }
@@ -1256,19 +1279,27 @@ fn send(s: i32, lows: [i32], highs: [i32], first: [i32], list: [i32], looks: i32
 fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32, apart: [f64], worth: [f64], vn: [f64], out fold: [i32]) -> bool {
   let regions = fold.length
   let first = new i32[regions + 1]
-  let list = new i32[2 * borders]
-  let queue = new i32[regions]
-  list_borders(lows, highs, borders, first, queue, list)
+  let into = new i32[2 * borders]
+  let back = new i32[2 * borders]
+  let out_of = new i32[borders]
+  list_ways(lows, highs, borders, first, into, back, out_of)
   let room = new f64[2 * borders]
   let excess = new f64[regions]
   let level = new i32[regions]
+  let queue = new i32[regions]
   let turn = new i32[regions]
   let path = new i32[regions]
+  # The last step up and the last one down: what flowed through each border then,
+  # and the folds. Between regions that haven't moved since, it still flows.
+  let flow = new f64[2 * borders]
+  let was = new i32[2 * regions]
+  fill(was, 1000)
   var quiet = 0
   var looks = MOST_LOOKS
   for step in 0..MOST_STEPS {
     if quiet == 2 { return true }
-    let way = if step % 2 == 0 { 1 } else { -1 }
+    let down = step % 2
+    let way = 1 - 2 * down
     # What's won by moving a region alone, and through the borders what's lost
     # when only one side of them moves.
     each i in 0..regions {
@@ -1285,19 +1316,24 @@ fn best_folds(lows: [i32], highs: [i32], off: [f64], weight: [f64], borders: i32
       let low = weight[e] * abs(now + da)
       let high = weight[e] * abs(now - db)
       let both = weight[e] * abs(now + da - db)
-      excess[a] += stay - low
-      excess[b] += low - both
-      room[2 * e] = 0
-      room[2 * e + 1] = max(0, low + high - stay - both)
+      let same = was[down * regions + a] == fold[a] and was[down * regions + b] == fold[b]
+      let flows = if same { flow[down * borders + e] } else { 0.0 }
+      excess[a] += stay - low + flows
+      excess[b] += low - both - flows
+      let k = out_of[e]
+      room[k] = flows
+      room[back[k]] = max(0, low + high - stay - both) - flows
     }
-    while count_steps(lows, highs, first, list, room, excess, level, queue) {
+    while count_steps(first, into, room, excess, level, queue) {
       copy(turn, first[0..regions])
       looks -= 2 * borders
       for i in 0..regions {
-        if excess[i] > TINY { looks = send(i, lows, highs, first, list, looks, room, excess, level, turn, path) }
+        if excess[i] > TINY { looks = send(i, first, into, back, looks, room, excess, level, turn, path) }
       }
       if looks <= 0 { return false }
     }
+    for e in 0..borders { flow[down * borders + e] = room[out_of[e]] }
+    copy(was[down * regions..(down + 1) * regions], fold)
     var moved = false
     for i in 0..regions {
       if level[i] < 0 { skip }
@@ -1624,7 +1660,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
       copy(first_north, north)
       copy(first_trust, trust)
       let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
-      mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, if tilts == 1 { SLOW } else { 0.0 }, east, north, trust)
+      mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, SLOW, east, north, trust)
       wind_at(east, north, layer, flat, to_east, to_north)
       for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
       fill(marks, 0)

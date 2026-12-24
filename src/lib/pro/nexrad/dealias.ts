@@ -3,21 +3,24 @@
  * velocity only modulo twice the Nyquist velocity Vn: a gate moving at v
  * shows as v − 2nVn for whichever whole n brings it inside ±Vn, so a strong
  * inbound wind can show as a band of outbound colour. This puts the folds
- * back, in the decode worker, before the sweep is coloured:
+ * back, in the decode worker, before the sweep is coloured. All tilts of a
+ * volume are unfolded together (`unfoldVolume`):
  *
- *  1. Regions. Neighbouring gates (along the radial, and across to the next
+ *  1. Mean wind. A uniform wind for every km of height, from all beams of all
+ *     tilts. It's found from the raw values: a fold is one full turn of the
+ *     phase the radar measures, so a wind can be compared with folded gates
+ *     without knowing their folds. Every gate gets the fold nearest to it,
+ *     except the ground's: a small echo of its own that mostly stands still (a
+ *     hill, towers, a wind farm) keeps its raw values.
+ *  2. Regions. Neighbouring gates (along the radial, and across to the next
  *     radial by azimuth, through 0°/360°) whose raw values differ by under
- *     0.4 Vn are joined, so each region is one fold throughout.
- *  2. Region folds. From a seed per connected area (its largest region with a
- *     mean near zero), each region gets the fold that best matches the
- *     regions already done along their shared boundary, longest boundaries
- *     first. A region whose best match is still poor (over 0.7 Vn off on
- *     average) is ambiguous and keeps its raw values.
- *  3. Anchoring. A VAD-style fit (a + b cos az + c sin az) per range band
- *     gives the environmental wind; its constant term is near zero for real
- *     winds, so an area whose fit has |a| over Vn is a whole fold off and is
- *     shifted. Areas too small or too one-sided for a fit of their own are
- *     compared with the fit of the rest.
+ *     0.4 Vn are joined, unless that fold changes between them. All regions of
+ *     all tilts get their folds at once: those with the shortest walls between
+ *     regions, the least difference from the tilt below at the same place, and
+ *     (weakly) from the mean wind. That's a minimum cut, so the best answer
+ *     doesn't depend on where it starts.
+ *  3. Once more, with regions that also break where the tilts above and below
+ *     have another fold.
  *  4. Streaks. A gate over Vn from the median of its neighbourhood (3 radials
  *     × 5 gates) is unfolded towards it, when a whole fold brings it within
  *     0.5 Vn.
@@ -28,27 +31,21 @@
  * The result is re-encoded on the sweep's own value scale, on 16-bit levels
  * when the unfolded values reach past the 8-bit ones.
  *
- * One sweep alone can't always tell. In a tornado's rotation the wind can
- * change by almost two Vn from one gate to the next, which looks like no change
- * at all, and through that hole a folded area counts as part of its
- * surroundings. So a whole volume (`unfoldVolume`, for the 3D view) unfolds its
- * tilts together:
+ * One tilt alone (`unfoldSweep`, for a velocity picture) goes the same way,
+ * with less to go by. In a tornado the wind can change by almost two Vn from
+ * one gate to the next, which looks like no change at all, and through that
+ * hole a folded area counts as part of its surroundings. In a volume, step 3
+ * mends that. In one tilt, every gate near a jump that's left becomes a region
+ * of its own for another round. It also prefers slower winds a little, and
+ * tries the opposite wind when many gates are far from the one it found: with
+ * echo on one side only, both can look the same. The weather service unfolds
+ * the same tilt with a forecast at hand; once that's there, its folds count
+ * (`guidedSweep`).
  *
- *  1. Mean wind. A uniform wind for every km of height, from all beams of all
- *     tilts. It's found from the raw values: a fold is one full turn of the
- *     phase the radar measures, so a wind can be compared with folded gates
- *     without knowing their folds. Every gate gets the fold nearest to it,
- *     except the ground's: a small echo of its own that mostly stands still (a
- *     hill, towers, a wind farm) keeps its raw values.
- *  2. Regions as above, but broken where that fold changes too. All regions of
- *     all tilts get their folds at once: those with the shortest walls between
- *     regions, the least difference from the tilt below at the same place, and
- *     (weakly) from the mean wind. That's a minimum cut, so the best answer
- *     doesn't depend on where it starts. With so many regions that it would
- *     take many seconds, every tilt is unfolded alone after all.
- *  3. Once more, with regions that also break where the tilts above and below
- *     have another fold.
- *  4. Streaks, as above.
+ * `dealiasSweep` is an older, quicker way for one sweep: it spreads the folds
+ * from the largest region of each connected area over the longest borders, then
+ * shifts whole areas so that a wind fits them. Only volumes with so many
+ * regions that the cut would take many seconds still use it.
  *
  * All steps are written in Stormy: `stormy/kernels/dealias.stormy`.
  */
@@ -134,7 +131,7 @@ function withFolds(stormy: Dealias, s: Sweep, per: Float64Array, levels: Input<U
 }
 
 /**
- * The sweep with its velocities unfolded (see the top of this file). Sweeps
+ * The sweep unfolded the older way (see the top of this file). Sweeps
  * without Nyquist velocities, or with nothing folded, come back as they are.
  */
 export function dealiasSweep(s: Sweep): Sweep {
@@ -260,24 +257,33 @@ export const unfoldSweep = (s: Sweep): Sweep => unfoldVolume([s])[0]!;
 
 /** A step between two radials counts when it goes on for so many gates (a tornado's two sides are shorter). */
 const LONG_STEP = 3;
-/** And that many of them in 1,000 gates with an echo make a sweep torn. */
+/** A sweep is torn when so many of 1,000 gates with an echo are at one, */
 const TORN = 0.5;
+/** or so many in one place: 12 radials by 24 gates. */
+const TORN_PLACE = 12;
+const PLACE = { radials: 12, gates: 24 };
 
 /**
  * Whether an unfolded sweep still has long steps of about a fold between
- * neighbouring radials. The wind doesn't do that, so an area is probably a
- * fold off: around a hurricane's eye, say, where the mean wind is no help.
+ * neighbouring radials, all over or in one place. The wind doesn't do that, so
+ * an area is probably a fold off: around a hurricane's eye, say, where the mean
+ * wind is no help, or a patch beside a tornado.
  */
 export function isTorn(s: Sweep): boolean {
   const per = foldSteps(s);
   if (!per) return false;
   const { next } = clockwise(s);
-  const { data, nGates } = s;
+  const { data, nRadials, nGates } = s;
+  // Counted in quarters of a place: any two by two of them side by side are one, so that no edge cuts a patch in half.
+  const rows = Math.ceil((2 * nRadials) / PLACE.radials);
+  const cols = Math.ceil((2 * nGates) / PLACE.gates) + 1;
+  const places = new Int32Array(rows * cols);
   let steps = 0;
   let echo = 0;
-  for (let r = 0; r < s.nRadials; r++) {
+  for (let r = 0; r < nRadials; r++) {
     const far = per[r]! / 2;
     const at = r * nGates;
+    const row = Math.floor((2 * r) / PLACE.radials) * cols;
     const beside = next[r]! < 0 ? -1 : next[r]! * nGates;
     let run = 0;
     for (let g = 0; g < nGates; g++) {
@@ -289,10 +295,20 @@ export function isTorn(s: Sweep): boolean {
       echo++;
       const b = beside < 0 ? 0 : data[beside + g]!;
       if (b < 2 || Math.abs(a - b) <= far) run = 0;
-      else if (++run >= LONG_STEP) steps += run === LONG_STEP ? LONG_STEP : 1;
+      else if (++run >= LONG_STEP) {
+        const more = run === LONG_STEP ? LONG_STEP : 1;
+        steps += more;
+        places[row + Math.floor((2 * g) / PLACE.gates)]! += more;
+      }
     }
   }
-  return steps * 1000 > TORN * echo;
+  if (steps * 1000 > TORN * echo) return true;
+  for (let r = 0; r < rows; r++) {
+    const a = r * cols;
+    const b = ((r + 1) % rows) * cols;
+    for (let c = 0; c + 1 < cols; c++) if (places[a + c]! + places[a + c + 1]! + places[b + c]! + places[b + c + 1]! >= TORN_PLACE) return true;
+  }
+  return false;
 }
 
 /** The guide is the same scan when so much of what both have is the same wind but for whole folds. */

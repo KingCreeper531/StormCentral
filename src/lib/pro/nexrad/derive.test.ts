@@ -286,6 +286,37 @@ describe("the weather service's folds, once they're there", () => {
     expect(await guideHelps(RadarVolume.of(file), url, 0.5)).toBe(false);
   });
 
+  it("are asked for again by the next one when that failed", async () => {
+    for (const ahead of [null, { time: (await RadarVolume.of(file).tilt("VEL", null)).time, elevation: 0.5 }]) {
+      const volume = RadarVolume.of(file);
+      const before = (await unfoldedVelocity(volume, 0.5)).sweep!;
+      const lost = () => Promise.reject(new TypeError("Failed to fetch"));
+      await expect(bringGuide(volume, url, 0.5, { ahead, load: lost })).rejects.toThrow("Failed to fetch");
+      expect(guideComes(volume, url, 0.5, before)).toBe(true);
+      expect(await bringGuide(volume, url, 0.5, { load: async () => guide(true) })).toBe(true);
+    }
+  });
+
+  it("change the debris of a tilt when they come for one above it", async () => {
+    // The tilt above has the debris, but its wind turns only in the weather service's velocity.
+    const s = storm();
+    const [tx, ty] = xyOf(210.25, 40);
+    const above = (side: boolean) => polarSweep((a, km) => {
+      const [x, y] = xyOf(a, km);
+      return km < 150 ? (15 * Math.cos((a - 60) * DEG) + (side && a > 210.25 && Math.hypot(x - tx, y - ty) < 1 ? 70 : 0)) * KT : null;
+    }, -250, 250, 0.97, { gates: 1192, start: 0.25, elevation: 1.3 });
+    const tilts = { VEL: [{ ...s.vel, nyquist: new Float32Array(720).fill(90 * KT) }, { ...above(false), nyquist: new Float32Array(720).fill(35 * KT) }], REF: s.ref, RHO: s.rho, ZDR: s.zdr, SW: s.sw } as Record<string, Sweep | Sweep[]>;
+    const volume = {
+      version: 1,
+      use: <T>(work: () => Promise<T>) => work(),
+      tilt: async (m: string, angle: number) => ({ sweep: m === "VEL" ? (tilts.VEL as Sweep[])[Number(angle > 1)] : { ...(tilts[m] as Sweep), elevation: angle }, cuts: [{ angle: 0.5 }, { angle: 1.3 }], complete: true, over: true }),
+    } as unknown as RadarVolume;
+    const seen = async () => (await deriveLevel2(volume, "two tilts", 0.5, { kind: "tds" })).marks!.map((m) => m.tilts);
+    expect(await seen()).toEqual([[0.5]]);
+    expect(await bringGuide(volume, url, 1.3, { load: async () => above(true) })).toBe(true);
+    expect(await seen()).toEqual([[0.5, 1.3]]);
+  });
+
   it("waits for the end of a scan that's still being made", async () => {
     const volume = RadarVolume.of(file);
     let asked = 0;

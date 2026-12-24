@@ -24,6 +24,8 @@ export interface DecodedFrame {
   complete: boolean;
   /** Debris signatures (the derived "tds" product). */
   marks?: TdsMark[];
+  /** Its winds may still change: the weather service's own aren't there yet (guide.ts). */
+  checking?: boolean;
 }
 
 export type DecodeJob =
@@ -137,8 +139,13 @@ let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
 const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse) => void>();
-/** Pictures that are there, and may change once more when the weather service's folds come. */
-const changing = new Map<number, (r: DecodeResponse) => void>();
+/** Whoever has a wind that may change once more when the weather service's folds come: whether it's still wanted, and how to say it. */
+interface Changing<R> {
+  wanted: () => boolean;
+  /** Not `ok`: it stays as it is. */
+  tell: (r: R) => void;
+}
+const changing = new Map<number, Changing<DecodeResponse & PartsResponse>>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -148,7 +155,7 @@ function restSoon() {
   if (held.size) return;
   rest = setTimeout(() => {
     if (held.size) return;
-    if (waiting.size) return restSoon();
+    if (waiting.size || [...changing.values()].some((c) => c.wanted())) return restSoon();
     resetPool("Unused");
     entries.clear();
     trails.clear();
@@ -162,6 +169,7 @@ function restSoon() {
 function resetPool(error: string) {
   for (const [id, resolve] of waiting) resolve({ id, ok: false, error });
   waiting.clear();
+  for (const [id, c] of changing) c.tell({ id, ok: false, error, later: true });
   changing.clear();
   for (const x of pool ?? []) x.terminate();
   pool = null;
@@ -177,7 +185,7 @@ function workers(): Worker[] {
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
     w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse>) => {
       const { id } = e.data;
-      if ("later" in e.data && e.data.later) changing.get(id)?.(e.data);
+      if ("later" in e.data && e.data.later) changing.get(id)?.tell(e.data as DecodeResponse & PartsResponse);
       else waiting.get(id)?.(e.data);
       waiting.delete(id);
       if (!("more" in e.data && e.data.more)) changing.delete(id);
@@ -223,7 +231,7 @@ function post<R>(req: DecodeRequest, volume?: string, moved: Transferable[] = []
 const volumeOf = (job: DecodeJob) => (job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
 
 /** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
-function run(job: DecodeJob, patient: boolean, changed: (r: DecodeResponse) => void) {
+function run(job: DecodeJob, patient: boolean, changed: Changing<DecodeResponse>) {
   const id = nextId++;
   changing.set(id, changed);
   return post<DecodeResponse>({ ...job, id, ...(patient && { patient }) } as DecodeRequest, volumeOf(job));
@@ -258,13 +266,14 @@ export function requestDecode(job: DecodeJob, patient = false): void {
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
   else if (hit) return touch(key);
-  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) });
+  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }), ...(r.more && { checking: true }) });
   const changed = (r: DecodeResponse) => {
-    if (!r.ok || entries.get(key)?.state !== "done") return;
-    entries.set(key, { state: "done", frame: frameOf(r, `${key}|guided`) });
+    const e = entries.get(key);
+    if (e?.state !== "done") return;
+    entries.set(key, { state: "done", frame: r.ok ? frameOf(r, `${key}|guided`) : { ...e.frame, checking: undefined } });
     notify();
   };
-  const landed = run(job, patient, changed).then((r) => {
+  const landed = run(job, patient, { wanted: () => held.has(key), tell: changed }).then((r) => {
     // A scan under way that hasn't got to this tilt yet has no picture: the one before it is the newest then.
     letGo(key, job.kind === "l2chunks" && !r.ok && !!r.cuts?.length);
     if (!entries.has(key)) return;
@@ -522,11 +531,16 @@ const nextTask = () =>
 
 // ── Several parts of one cut (radar layers) ─────────────────────────────────
 
-/** Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. */
-export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }): Promise<PartsResponse> {
+/**
+ * Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. With `more` in the answer,
+ * the wind in it may still change: `changed` then gets all of them once more, or hears that they stay as they are.
+ */
+export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }, changed?: Changing<PartsResponse>): Promise<PartsResponse> {
   const live = "urls" in files;
   const urls = live ? files.urls : [files.url];
-  return post<PartsResponse>({ id: nextId++, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
+  const id = nextId++;
+  if (changed) changing.set(id, changed);
+  return post<PartsResponse>({ id, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
 }
 
 /** The number of the pattern a volume is scanned in (null: it doesn't say). Loads only its beginning, which `decodeVolume` then goes on from. */

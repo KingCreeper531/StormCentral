@@ -38,6 +38,8 @@ export interface RadarFrame {
   image?: { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] };
   /** Decoded radar, drawn from its gates on the GPU (lib/pro/nexrad/sweep-layer). */
   sweep?: SweepImageData;
+  /** Its winds may still change (`DecodedFrame.checking`). */
+  checking?: boolean;
 }
 
 export const MOSAIC_SITE = "USCOMP";

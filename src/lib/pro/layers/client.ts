@@ -17,7 +17,7 @@
  */
 import type { VolumeFiles } from "../nexrad/aws";
 import { decodeParts } from "../nexrad/client";
-import type { CutPart } from "../nexrad/protocol";
+import type { CutPart, CutParts, PartsResponse } from "../nexrad/protocol";
 import type { SrvMotion } from "../nexrad/srv";
 import { azimuthIndex, levelAt } from "../nexrad/sweep";
 import { pictureLevel, type LayerInfo, type LayerPicture, type Mistake } from "./model";
@@ -60,6 +60,8 @@ export interface LayerFrame {
   complete: boolean;
   /** Still from the code before: its new picture is on the way. */
   old: boolean;
+  /** The wind it reads may still change (`DecodedFrame.checking`). */
+  checking: boolean;
 }
 
 export type LayerProblem =
@@ -262,19 +264,32 @@ interface Kept {
   there: boolean;
   /** Of `parts`, something that hasn't come yet, or never does. */
   lacks: ReadonlySet<CutPart>;
+  /** The wind may still change when the weather service's own comes (guide.ts), */
+  checking: boolean;
+  /** as it did so many times. */
+  winds: number;
 }
 interface Scan {
   kept: Kept | null;
   /** The last thing being done about it: one after the other. */
   doing: Promise<Kept | null>;
+  /** The decode its parts are from, or will be. */
+  from?: object;
 }
 const scans = new Map<string, Scan>();
 /** How many views show each. */
 const held = new Map<string, number>();
-const views = new Set<object>();
+const views = new Set<LayerView>();
 
 const keyOf = (v: LayerVolume, angle: number) => `${v.id}|${angle}`;
 const sizeOf = (v: LayerVolume) => ("urls" in v.files ? v.files.urls.length : 1);
+
+/** Gives the worker the parts of a scan. */
+async function keep(scan: string, cut: CutParts): Promise<boolean> {
+  const sweeps = [cut.REF, cut.VEL, cut.RHO, cut.ZDR].filter((x) => !!x);
+  const buffers = [...sweeps.flatMap((x) => [x.data.buffer, x.azStart.buffer, x.azWidth.buffer, x.table.buffer, ...(x.nyquist ? [x.nyquist.buffer] : [])]), ...(cut.ROT ? [cut.ROT.buffer] : [])];
+  return (await ask({ kind: "keep", scan, cut }, buffers as Transferable[])).kind === "done";
+}
 
 /** Sees to it that the worker has these parts of a scan, as much of it as there is. Null when it couldn't be loaded. */
 function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: { lat: number; lon: number }): Promise<Kept | null> {
@@ -288,18 +303,30 @@ function bring(v: LayerVolume, angle: number, parts: readonly CutPart[], site?: 
     const enough = !!have && (!have.there || parts.every((p) => have.parts.has(p)));
     if (enough && !grown) return have;
     const wanted = [...new Set([...(have?.parts ?? []), ...parts])];
-    const r = await decodeParts(v.files, angle, wanted, site);
+    const from = (s.from = {});
+    const mine = () => scans.get(key) === s && s.from === from;
+    // The wind once more, from the weather service, or word that it stays as it is.
+    const again = async (later: PartsResponse) => {
+      if (!mine() || !s.kept) return s.kept;
+      if (later.ok && later.cut && !(await keep(key, later.cut))) return s.kept;
+      return (s.kept = { ...s.kept, checking: false, winds: s.kept.winds + Number(later.ok) });
+    };
+    const show = () => void s.doing.then(() => views.forEach((view) => view.changed(key)));
+    const tell = (later: PartsResponse) => {
+      if (!mine()) return;
+      s.doing = s.doing.then(() => again(later)).catch(() => s.kept);
+      show();
+    };
+    const r = await decodeParts(v.files, angle, wanted, site, { wanted: mine, tell });
     // Gone with its worker, or let go, in the meantime.
     if (!r.ok || scans.get(key) !== s) return enough ? have : null;
+    // The one before won't be told anymore: this may have the other wind already.
+    if (have?.checking) show();
     const { cut } = r;
-    if (cut) {
-      const sweeps = [cut.REF, cut.VEL, cut.RHO, cut.ZDR].filter((x) => !!x);
-      const buffers = [...sweeps.flatMap((x) => [x.data.buffer, x.azStart.buffer, x.azWidth.buffer, x.table.buffer, ...(x.nyquist ? [x.nyquist.buffer] : [])]), ...(cut.ROT ? [cut.ROT.buffer] : [])];
-      if ((await ask({ kind: "keep", scan: key, cut }, buffers as Transferable[])).kind !== "done") return null;
-    }
+    if (cut && !(await keep(key, cut))) return null;
     // Rotation is worked out from the wind.
     const lacks = new Set(wanted.filter((p) => !cut?.[p === "ROT" ? "VEL" : p]));
-    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut, lacks });
+    return (s.kept = { parts: new Set(wanted), size: sizeOf(v), complete: r.complete, tilts: r.cuts, there: !!cut, lacks, checking: !!r.more, winds: (have?.winds ?? 0) + Number(!!have?.checking) });
   }).catch(() => null));
 }
 
@@ -345,6 +372,8 @@ export class LayerView {
   private failing = new Set<string>();
   private again: ReturnType<typeof setTimeout> | undefined;
   private tries = 0;
+  /** Paints what shows a scan again. */
+  private repaint: ((scan: string) => void) | null = null;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -366,8 +395,14 @@ export class LayerView {
     void this.work();
   }
 
+  /** The wind of a scan is another one now, or certain. */
+  changed(scan: string) {
+    this.repaint?.(scan);
+  }
+
   close() {
     this.turn++;
+    this.repaint = null;
     clearTimeout(this.again);
     this.input = null;
     this.pictures.clear();
@@ -405,6 +440,7 @@ export class LayerView {
     const stale = () => turn !== this.turn;
     clearTimeout(this.again);
     this.again = undefined;
+    this.repaint = null;
     const input = this.input!;
     if (!layersSupported()) return this.tell({ problem: "unsupported", waiting: 0 });
 
@@ -433,6 +469,7 @@ export class LayerView {
     const tilts = new Set<number>();
     const place = info.place ? (input.place ?? null) : null;
     const motion = info.motion || info.before ? (input.motion ?? null) : null;
+    const wind = info.parts.includes("VEL") || info.parts.includes("ROT");
     const report = () => {
       const pictures = shown.flatMap(({ v }) => this.pictures.get(keyOf(v, angle)) ?? []);
       this.tell({
@@ -471,8 +508,12 @@ export class LayerView {
       }
       const lost = !!before && !then;
       if (lost) again ??= "later";
-      const made = `${input.code}\n${JSON.stringify([scan.size, before && then?.there ? [keyOf(before, angle), then.size] : null, lost, place, motion])}`;
-      if (have?.from === made) return;
+      const made = `${input.code}\n${JSON.stringify([scan.size, wind && scan.winds, before && then?.there ? [keyOf(before, angle), then.size, wind && then.winds] : null, lost, place, motion])}`;
+      const checking = wind && scan.checking;
+      if (have?.from === made) {
+        if (have.frame.checking !== checking) have.frame = { ...have.frame, checking };
+        return;
+      }
       const rank = v.id === this.input?.first ? 0 : shown.length - i;
       const r = await inTurn(rank, async () => {
         if (stale() || problem) return null;
@@ -486,8 +527,11 @@ export class LayerView {
         const { picture } = r;
         const notes = picture.notes.map((n) => (n === "no-before" && lost ? "lost-before" : n));
         if (!scan.complete && picture.untold) notes.push("coming");
-        this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: { ...picture, notes }, info, complete: scan.complete, old: false }, from: made });
+        this.pictures.set(key, { frame: { id: v.id, time: v.time, picture: { ...picture, notes }, info, complete: scan.complete, old: false, checking }, from: made });
       } else if (r.kind === "no" && r.why === "gone") again = "now";
+    };
+    this.repaint = (scan) => {
+      for (const [i, x] of shown.entries()) if (keyOf(x.v, angle) === scan || (x.before && keyOf(x.before, angle) === scan)) void paint(x, i).then(() => stale() || report());
     };
     // The newest first: its download starts first too.
     await Promise.all(shown.map((x, i) => [x, i] as const).reverse().map(async ([x, i]) => {

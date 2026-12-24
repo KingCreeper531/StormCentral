@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { guideIsUp, guideUrls, loadGuide, type Web } from "./guide";
 
 const archive = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/12/23/KVAX/KVAX20261223_220547_V06";
@@ -10,6 +10,9 @@ const names = (volume: string, elevation: number, at = time) => guideUrls(volume
 describe("where the weather service's velocity of a scan is", () => {
   it("is named after the radar, the tilt and the volume's start", () => {
     expect(names(archive, 0.48)).toEqual(["VAX_N0G_2026_12_23_22_05_47"]);
+    // Some radars look lower.
+    expect(names(archive.replaceAll("KVAX", "KBUF"), 0.31)).toEqual(["BUF_NZG_2026_12_23_22_05_47"]);
+    expect(names(archive.replaceAll("KVAX", "KBMX"), 0.4)).toEqual(["BMX_NZG_2026_12_23_22_05_47"]);
     expect(names(archive, 0.88)).toEqual(["VAX_NAG_2026_12_23_22_05_47"]);
     expect(names(archive, 1.32)).toEqual(["VAX_N1G_2026_12_23_22_05_47"]);
     expect(names(archive, 1.8)).toEqual(["VAX_NBU_2026_12_23_22_05_47"]);
@@ -71,17 +74,40 @@ describe("getting it", () => {
     expect(live.asked).toEqual([50, 60, 75]);
     const never = web(time + 30_000, Infinity);
     expect(await loadGuide(archive, tilt, never.w)).toBeNull();
-    expect(never.asked).toEqual([50, 60, 75, 100, 140, 200]);
+    expect(never.asked).toEqual([50, 60, 75, 100, 140, 200, 260]);
     // A clock an hour slow doesn't make it wait an hour.
     const slow = web(time - 3_600_000, -Infinity);
     expect(await loadGuide(archive, tilt, slow.w)).not.toBeNull();
     expect(slow.asked[0]).toBeLessThan(-3600 + 211);
+    const slower = web(time - 3_600_000, Infinity);
+    expect(await loadGuide(archive, tilt, slower.w)).toBeNull();
+    expect(slower.asked).toHaveLength(7);
   });
 
-  it("does without when there's no signal or the file is damaged", async () => {
-    const { w } = web(time + 86_400_000, 0);
-    expect(await loadGuide(archive, tilt, { ...w, get: () => Promise.reject(new TypeError("Failed to fetch")) })).toBeNull();
-    expect(await loadGuide(archive, tilt, { ...w, get: async () => new Response(file.slice(0, 200)) })).toBeNull();
-    expect(await loadGuide(archive, { time, elevation: 6 }, w)).toBeNull();
+  it("waits longer for a high tilt, which a slow scan pattern only gets to after minutes", async () => {
+    const high = web(time + 30_000, 590);
+    expect(await loadGuide(archive, { time, elevation: 3.1 }, high.w)).not.toBeNull();
+    expect(high.asked[0]).toBe(210);
+    expect(high.asked.at(-1)).toBeLessThan(660);
+  });
+
+  it("asks a few times without a signal or for a damaged file, and then says that it couldn't find out", async () => {
+    for (const get of [() => Promise.reject(new TypeError("Failed to fetch")), async () => new Response(file.slice(0, 200)), async () => new Response("", { status: 503 })]) {
+      const { w } = web(time + 86_400_000, 0);
+      let asked = 0;
+      await expect(loadGuide(archive, tilt, { ...w, get: () => (asked++, get()) })).rejects.toThrow();
+      expect(asked).toBe(4);
+      // The signal is back.
+      expect(await loadGuide(archive, tilt, { ...w, get: (url) => (asked++ < 6 ? get() : w.get(url)) })).not.toBeNull();
+    }
+    expect(await loadGuide(archive, { time, elevation: 6 }, web(time, 0).w)).toBeNull();
+  });
+
+  it("gives up a request that hangs", async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    vi.stubGlobal("fetch", async (_: string, o?: RequestInit) => (signals.push(o?.signal), new Response(file)));
+    await loadGuide(archive, { time: Date.UTC(2024, 4, 7), elevation: 0.5 });
+    expect(signals).toEqual([expect.any(AbortSignal)]);
+    vi.unstubAllGlobals();
   });
 });

@@ -4,8 +4,8 @@
  * sweep (Level II velocity dealiased when asked), plus a colour per raw level. The map draws it on the GPU
  * (sweep-layer.ts) and the cursor readout reads exact gate values from it. Products worked out from a
  * volume (storm-relative velocity, NROT, debris: derive.ts) and max value trails (trail.ts) are made
- * here too, so the page never waits on them. A velocity picture is sent as soon as it's there; when the
- * weather service's folds (guide.ts) then change it, it's sent once more.
+ * here too, so the page never waits on them. A velocity picture is sent as soon as it's there, and so are the
+ * parts of a cut for a radar layer; when the weather service's folds (guide.ts) then change them, once more.
  */
 import { DECODED_SCALES } from "../scales";
 import { bringGuide, cutParts, deriveLevel2, guideComes, guideDecides, guideHelps, unfoldedVelocity, type TdsMark } from "./derive";
@@ -13,7 +13,7 @@ import { parseLevel3 } from "./level3";
 import type { DecodeRequest, DecodeResponse, PartsResponse, PatternResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
 import { maxTrails } from "./trail";
-import { VolumeShelf } from "./volume";
+import { VolumeShelf, type RadarVolume, type Site } from "./volume";
 import { WARM_UP, WhenIdle } from "./warm-up";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -49,7 +49,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
   }
 };
 
-/** Does what's asked and answers. True once a picture is out; what may still change it later goes on by itself. */
+/** Does what's asked and answers. True once a Level II picture is out (velocity may come next); what may still change it later goes on by itself. */
 async function work(req: DecodeRequest): Promise<boolean> {
   if (req.kind === "l2volume") {
     try {
@@ -62,13 +62,22 @@ async function work(req: DecodeRequest): Promise<boolean> {
     return false;
   }
   if (req.kind === "l2parts") {
-    try {
-      const { cut, cuts, complete } = await cutParts(req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!), req.angle, req.parts, req.site);
+    const volume = req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!);
+    const parts = async (): Promise<PartsResponse> => {
+      try {
+        const { cut, cuts, complete } = await cutParts(volume, req.angle, req.parts, req.site);
+        return { id: req.id, ok: true, cut, cuts, complete: complete || !req.live };
+      } catch (err) {
+        return { id: req.id, ok: false, error: String((err as Error)?.message ?? err) };
+      }
+    };
+    const post = (r: PartsResponse) => {
+      const cut = r.ok ? r.cut : null;
       const sweeps = cut ? [cut.REF, cut.VEL, cut.RHO, cut.ZDR].filter((s) => !!s) : [];
-      self.postMessage({ id: req.id, ok: true, cut, cuts, complete: complete || !req.live } satisfies PartsResponse, [...sweeps.flatMap(buffersOf), ...(cut?.ROT ? [cut.ROT.buffer] : [])] as Transferable[]);
-    } catch (err) {
-      self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PartsResponse);
-    }
+      self.postMessage(r, [...sweeps.flatMap(buffersOf), ...(cut?.ROT ? [cut.ROT.buffer] : [])] as Transferable[]);
+    };
+    const wind = req.parts.includes("VEL") || req.parts.includes("ROT") ? { volume, url: req.urls[0]!, angle: req.angle, at: { site: req.site, live: req.live } } : null;
+    await twice(wind, false, parts, (r) => r.cut?.VEL, post);
     return false;
   }
   if (req.kind === "l2pattern") {
@@ -90,25 +99,48 @@ async function work(req: DecodeRequest): Promise<boolean> {
     }
     return false;
   }
-  // Whose folds the weather service may know better, once its file is there.
-  const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
-  if (wind) idle.drop();
-  const picture = async () => {
-    if (wind && req.kind !== "l3") {
-      const ahead = await guideDecides(wind.volume, wind.url, req.angle).catch(() => null);
-      if (ahead || req.patient || (await guideHelps(wind.volume, wind.url, req.angle, wind.at.site).catch(() => false))) await patience(bringGuide(wind.volume, wind.url, req.angle, { ...wind.at, ahead }), unfoldedVelocity(wind.volume, req.angle, wind.at.site));
-    }
-    return answer(req);
-  };
-  const first = await (wind ? wind.volume.use(picture) : picture());
-  const more = !!wind && req.kind !== "l3" && first.ok && guideComes(wind.volume, wind.url, req.angle, first.complete || !wind.at.live ? first.sweep : null);
-  send(more ? { ...first, more } : first);
-  if (more) void bringGuide(wind.volume, wind.url, req.angle, wind.at).catch(() => false).then(async (changes) => {
-    const second = changes ? await answer(req) : null;
-    send(second?.ok ? { ...second, later: true } : { id: req.id, ok: false, error: "No other folds", later: true });
-  });
-  return first.ok;
+  const wind = req.kind !== "l3" && (req.moment === "VEL" || req.derive) && (req.dealias || (req.derive && req.derive.kind !== "srv")) ? { volume: volumeOf(req), url: req.kind === "l2" ? req.url : req.urls[0]!, angle: req.angle, at: { site: siteOf(req), live: req.kind === "l2chunks" } } : null;
+  const first = await twice(wind, req.kind !== "l3" && !!req.patient, () => answer(req), (r) => r.sweep, send);
+  return first.ok && req.kind !== "l3";
 }
+
+/** An unfolded wind, whose folds the weather service may know better once its file is there. */
+interface Wind {
+  volume: RadarVolume;
+  /** The volume's address, or its first chunk's. */
+  url: string;
+  angle: number;
+  at: { site?: Site; live: boolean };
+}
+
+/**
+ * Makes an answer and posts it; once more, when there's a wind in it and the weather service's folds change that. An
+ * answer that nobody looks at yet (`patient`) waits a moment for them, and so does one that needs them.
+ */
+async function twice<R extends DecodeResponse | PartsResponse>(wind: Wind | null, patient: boolean, make: () => Promise<R>, sweepOf: (r: Extract<R, { ok: true }>) => Sweep | undefined, post: (r: R | Nothing) => void): Promise<R> {
+  if (!wind) {
+    const only = await make();
+    post(only);
+    return only;
+  }
+  idle.drop();
+  const { volume, url, angle, at } = wind;
+  const first = await volume.use(async () => {
+    const ahead = await guideDecides(volume, url, angle).catch(() => null);
+    if (ahead || patient || (await guideHelps(volume, url, angle, at.site).catch(() => false))) await patience(bringGuide(volume, url, angle, { ...at, ahead }), unfoldedVelocity(volume, angle, at.site));
+    return make();
+  });
+  const seen = first.ok && (first.complete || !at.live) ? sweepOf(first as Extract<R, { ok: true }>) : undefined;
+  const more = guideComes(volume, url, angle, seen ?? null);
+  post(more ? { ...first, more } : first);
+  if (more)
+    void bringGuide(volume, url, angle, at).catch(() => false).then(async (changes) => {
+      const second = changes ? await make() : null;
+      post(second?.ok ? { ...second, later: true } : { id: first.id, ok: false, error: "No other folds", later: true });
+    });
+  return first;
+}
+type Nothing = { id: number; ok: false; error: string; later: true };
 
 type PictureRequest = Extract<DecodeRequest, { kind: "l3" | "l2" | "l2chunks" }>;
 type VolumeRequest = Exclude<PictureRequest, { kind: "l3" }>;
