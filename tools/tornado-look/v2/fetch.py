@@ -19,8 +19,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tornado-proof"))
 import radar  # noqa: E402
-from probsevere import BUCKET, files  # noqa: E402
+from prepare import probsevere_files as files  # noqa: E402  a late file counts when it came
+from probsevere import BUCKET  # noqa: E402
 
 # Column → names in the file. VIL_DENSITY (g/m³) and VIL (g/m²) are different things and stay apart.
 NUMBERS = {

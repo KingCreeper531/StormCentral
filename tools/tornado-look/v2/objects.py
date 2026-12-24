@@ -60,14 +60,19 @@ def outlines(ring):
 class Day:
     """All rows of a day's storms, sorted by storm and time. d: column → array; first/last: each storm's first and last row."""
 
-    def __init__(self, folder, day):
+    def __init__(self, folder, day, most_late=None):
+        """most_late: files that came later than so many seconds after their time are left out, as nobody would still have read them."""
         self.day, b = day, begins(day)
         self.b = b
-        parts, self.files = [], []
+        parts, self.files, there = [], [], 0
         for k in (0, 1):
             t = pq.read_table(f"{folder}/{dt.date.fromisoformat(day) + dt.timedelta(days=k)}.parquet")
-            self.files += [f for f in orjson.loads(t.schema.metadata[b"files"]) if f[2] or True]
-            parts.append(t.to_pandas())
+            files, t = orjson.loads(t.schema.metadata[b"files"]), t.to_pandas()
+            there += sum(b <= f[0] < b + 86400 for f in files)
+            if most_late is not None:
+                files, t = [f for f in files if f[1] - f[0] <= most_late], t[t.up - t.t <= most_late]
+            self.files += files
+            parts.append(t)
         import pandas as pd
 
         d = pd.concat(parts, ignore_index=True)
@@ -83,7 +88,7 @@ class Day:
         self.track = np.cumsum(new) - 1
         if len(t):
             self.d |= dict(zip(("lat", "lon", "area", "long", "wide", "turn"), outlines(ring)))
-        self.there = sum(b <= f[0] < b + 86400 for f in self.files) / 720
+        self.there = there / 720
 
     def place(self, k, times):
         """Where storm k is at each time, as version 1 does it."""
