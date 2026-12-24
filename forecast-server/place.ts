@@ -28,7 +28,7 @@ export interface Place {
 
 /** The sun's upper edge at the horizon, refraction included. */
 const HORIZON = -0.833;
-/** Standard ozone (Dobson units) and what the GFS adds: only while it's there. */
+/** Ozone (Dobson units) while the GFS's isn't there: about the usual. */
 const OZONE = 300;
 
 /** Under this chance (%) nothing falls in an icon, and from `SURE` on something does; between them it goes by the amount. */

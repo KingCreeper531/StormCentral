@@ -139,7 +139,10 @@ function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits:
   return out;
 }
 
-/** The first field in `b`. `into` is used for its numbers when it has the right size, so a loader needs only one of them. */
+/**
+ * The first field in `b`, each row from west to east. The first row is the southernmost for the Blend, the northernmost
+ * for the GFS. `into` is used for its numbers when it has the right size, so a loader needs only one of them.
+ */
 export function readGrib2(b: Uint8Array, into?: Int32Array): Packed {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (b.length < 20 || view.getUint32(0) !== 0x47524942 || b[7] !== 2) throw new Error("Not GRIB2");
@@ -175,5 +178,13 @@ export function readGrib2(b: Uint8Array, into?: Int32Array): Packed {
     numbers = all;
   } else if (b[s6 + 5] !== 255) throw new Error("GRIB2: a bitmap from elsewhere");
   if (numbers.length !== nx * ny) throw new Error("GRIB2: another number of points than the grid's");
+
+  // How the points are laid out: on a latitude and longitude grid (template 0) or a Lambert one (30).
+  const grid = view.getUint16(s3 + 12);
+  if (grid !== 0 && grid !== 30) throw new Error(`GRIB2: grid ${grid}`);
+  const scan = b[s3 + (grid === 0 ? 71 : 64)]!;
+  if (scan & 0b10101111) throw new Error(`GRIB2: points in the order ${scan}`);
+  // The Blend sends every second row from east to west.
+  if (scan & 0b00010000) for (let j = 1; j < ny; j += 2) numbers.subarray(j * nx, (j + 1) * nx).reverse();
   return { nx, ny, numbers, base, step, scale };
 }
