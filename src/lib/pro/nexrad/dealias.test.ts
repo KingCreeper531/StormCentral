@@ -6,7 +6,7 @@ import { dealiasSweep, guidedSweep, isTorn, unfoldSweep } from "./dealias";
 import { gunzipIfNeeded } from "./gzip";
 import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
-import { KT, polarSweep, rankine } from "./test-sweeps";
+import { polarSweep, rankine } from "./test-sweeps";
 import { readVolume } from "./test-volumes";
 
 const KT = 1.943844;
