@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setClock } from "./feeds/true-time";
 import { AGAIN_MS, BLEND_WAIT_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
@@ -171,6 +172,28 @@ describe("the National Blend beside the best match", () => {
     expect(await load(14, -101.5)).toBeUndefined();
     expect(await load(2, -102.5)).toBe(true);
     vi.useRealTimers();
+  });
+
+  it("on a device whose clock is wrong, the right time counts", async () => {
+    vi.useFakeTimers({ now: Date.now() + 9 * 3_600_000 });
+    const FAST = 14 * 3_600_000;
+    const right = Date.now() - FAST;
+    // Four days, from the right time's hour on.
+    const long = (temp: number) => {
+      const b = full(temp);
+      const time = Array.from({ length: 96 }, (_, i) => Math.floor(right / 3_600_000) * 3600 + i * 3600);
+      return { ...b, current: { ...b.current, time: time[0] }, hourly: Object.fromEntries(Object.entries(b.hourly).map(([k, v]) => [k, k === "time" ? time : time.map(() => v[0])])), daily: { time: [time[0]], temperature_2m_max: [25] } };
+    };
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => new Response(JSON.stringify(u.includes("meta.json") ? { last_run_initialisation_time: right / 1000 - 7200 } : long(isBlend(u) ? 10 : 20)))));
+    setClock(-FAST, true);
+    try {
+      const f = loadForecast(40.5, -103.5, "auto", "");
+      await vi.advanceTimersByTimeAsync(3000);
+      expect((await f).mixed).toBe(true);
+    } finally {
+      setClock(0, false);
+      vi.useRealTimers();
+    }
   });
 });
 

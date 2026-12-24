@@ -129,8 +129,36 @@ public class StoredForecastTest {
         assertEquals(61, t.code);
         assertEquals(5.5, t.hiC, 0);
         assertEquals(-6.2, t.loC, 0);
-        assertEquals(65, t.pop);
+        assertEquals(89, t.pop);
         assertEquals(63, t.gustKmh, 1e-9);
         assertEquals(1.4, t.uv, 0);
+    }
+
+    /** Heavy rain this morning, which the store of 6:15 AM still has ahead: at 10 AM it's over. */
+    @Test
+    public void theBriefingLeavesOutRainThatIsOver() throws Exception {
+        JSONObject f = new JSONObject(raw);
+        f.getJSONArray("days").getJSONObject(0).put("pop", 95).put("code", 65);
+        for (int i = 0; i < f.getJSONArray("hours").length(); i++) {
+            f.getJSONArray("hours").getJSONObject(i).put("rest", i < 3 ? 95 : 6).put("pop", i < 3 ? 90 : 1).put("code", i < 3 ? 65 : 2);
+        }
+        StoredForecast.Today early = StoredForecast.briefing(f, NOW);
+        assertEquals(95, early.pop);
+        assertEquals(65, early.code);
+        StoredForecast.Today late = StoredForecast.briefing(f, NOW + 4 * HOUR);
+        assertEquals(6, late.pop);
+        assertEquals(2, late.code);
+        // A store from before the hours had it: the day's.
+        for (int i = 0; i < f.getJSONArray("hours").length(); i++) f.getJSONArray("hours").getJSONObject(i).remove("rest");
+        late = StoredForecast.briefing(f, NOW + 4 * HOUR);
+        assertEquals(95, late.pop);
+        assertEquals(65, late.code);
+    }
+
+    @Test
+    public void noLikeliestHourInTheWeatherServicesBlocks() throws Exception {
+        StoredForecast.Today t = StoredForecast.briefing(new JSONObject(raw).put("nws", true), NOW);
+        assertEquals(-1, t.rainHour);
+        assertEquals(89, t.pop);
     }
 }

@@ -20,17 +20,18 @@ const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
+  // 2 KB of it are where our own radar map plugs in (the time bar, the legend, the loop). The map itself comes when it's on.
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 582 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of a page's first load on purpose; with what they would bring along. */
 const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
-  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
-  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/],
-  radar: [/node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/],
+  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
+  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
+  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");

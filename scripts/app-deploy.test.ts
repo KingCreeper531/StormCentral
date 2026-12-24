@@ -13,11 +13,19 @@ const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as
 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
-/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up, "mapless" has no radar map that builds. */
-function commit(version: string, extra?: "broken" | "sick" | "mapless") {
+/**
+ * A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up, "mapless" has no radar map
+ * that builds. `places`: a new list.
+ */
+function commit(version: string, extra?: "broken" | "sick" | "mapless", places?: string) {
   for (const f of ["broken", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
+  if (places) {
+    rmSync(path.join(repo, "public/places"), { recursive: true, force: true });
+    mkdirSync(path.join(repo, "public/places"), { recursive: true });
+    for (const name of ["same", places]) writeFileSync(path.join(repo, "public/places", `${name}.bin`), name);
+  }
   git("add", "-A");
   git("commit", "-qm", version);
   return git("rev-parse", "HEAD");
@@ -31,10 +39,11 @@ const filesOf = (folder: string) =>
     .map((f) => f.replace(".js", ""))
     .sort();
 const served = (sha = running()) => filesOf(path.join(app, "releases", sha, ".next/static"));
-const daysAgo = (sha: string, days: number) => {
+const daysAgo = (kept: string, days: number, folder = "static") => {
   const at = Date.now() / 1000 - days * 86_400;
-  utimesSync(path.join(app, "static", sha), at, at);
+  utimesSync(path.join(app, folder, kept), at, at);
 };
+const placesOf = (sha = running()) => readdirSync(path.join(app, "releases", sha, "public/places")).sort();
 
 describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", () => {
   const sha: Record<string, string> = {};
@@ -148,6 +157,37 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(existsSync(path.join(app, "static", sha.v1!))).toBe(false);
   });
 
+  it("keeps the place files of an open page as long, one set for all versions with the same lists", () => {
+    const sets = () => readdirSync(path.join(app, "places"));
+    // The versions until now had none.
+    expect(sets()).toEqual([]);
+    commit("v7", undefined, "old");
+    expect(deploy().status).toBe(0);
+    const [old] = sets() as [string];
+    commit("v8");
+    expect(deploy().status).toBe(0);
+    expect([sets(), placesOf()]).toEqual([[old], ["old.bin", "same.bin"]]);
+    // New lists, four days after the old ones were deployed: they were in use until now.
+    daysAgo(old, 4, "places");
+    sha.v9 = commit("v9", undefined, "new");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    expect(sets()).toHaveLength(2);
+    // Only its own are kept as its own.
+    expect(sets().map((set) => readdirSync(path.join(app, "places", set)).sort())).toEqual(expect.arrayContaining([["new.bin", "same.bin"], ["old.bin", "same.bin"]]));
+    // Three more versions, and none is left that had the old ones.
+    for (const version of ["v10", "v11", "v12"]) {
+      commit(version);
+      expect(deploy().status).toBe(0);
+    }
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    daysAgo(old, 4, "places");
+    commit("v13");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "same.bin"]);
+    expect(sets()).toHaveLength(1);
+  });
+
   const map = (s = running()) => path.join(app, "releases", s, ".mosaic.mjs");
   /** What systemd was told to restart since the last look, with the version that was in place. */
   const restarted = () => {
@@ -159,10 +199,10 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
 
   it("builds our own radar map with every version, and leaves it alone where it isn't installed", () => {
     restarted();
-    commit("v7");
+    commit("v27");
     expect(deploy().status).toBe(0);
-    expect(readFileSync(map(), "utf8")).toBe("v7");
-    expect(restarted()).toEqual(["stormcentral-app v7"]);
+    expect(readFileSync(map(), "utf8")).toBe("v27");
+    expect(restarted()).toEqual(["stormcentral-app v27"]);
   });
 
   /** What the radar map's process is started from. */
@@ -171,31 +211,31 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("restarts the radar map after the app, and only once the app is up", () => {
     expect(existsSync(program)).toBe(false);
     writeFileSync(path.join(dir, "map-installed"), "");
-    commit("v8");
+    commit("v28");
     expect(deploy().status).toBe(0);
-    expect(readFileSync(program, "utf8")).toBe("v8");
-    expect(restarted()).toEqual(["stormcentral-app v8", "stormcentral-mosaic v8"]);
-    commit("v9", "sick");
+    expect(readFileSync(program, "utf8")).toBe("v28");
+    expect(restarted()).toEqual(["stormcentral-app v28", "stormcentral-mosaic v28"]);
+    commit("v29", "sick");
     expect(deploy().status).toBe(1);
     // The one before goes on: the version that didn't come up never got it.
-    expect(restarted()).toEqual(["stormcentral-app v9", "stormcentral-app v8"]);
-    expect(readFileSync(program, "utf8")).toBe("v8");
+    expect(restarted()).toEqual(["stormcentral-app v29", "stormcentral-app v28"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
   });
 
   it("goes over to a version whose radar map doesn't build while the old one runs on, and gives one that was built without it its own", () => {
-    commit("v10", "mapless");
+    commit("v30", "mapless");
     const { status, stdout } = deploy();
     expect(status).toBe(0);
     expect(stdout).toContain("the one that runs stays");
     expect(existsSync(map())).toBe(false);
     // Not restarted, and also after the server starts anew it has its program, however many versions come and go.
-    expect(restarted()).toEqual(["stormcentral-app v10"]);
-    expect(readFileSync(program, "utf8")).toBe("v8");
+    expect(restarted()).toEqual(["stormcentral-app v30"]);
+    expect(readFileSync(program, "utf8")).toBe("v28");
     rmSync(path.join(app, "releases", running(), "mapless"));
     expect(deploy("--force").status).toBe(0);
-    expect(readFileSync(map(), "utf8")).toBe("v10");
-    expect(readFileSync(program, "utf8")).toBe("v10");
-    expect(restarted()).toEqual(["stormcentral-app v10", "stormcentral-mosaic v10"]);
+    expect(readFileSync(map(), "utf8")).toBe("v30");
+    expect(readFileSync(program, "utf8")).toBe("v30");
+    expect(restarted()).toEqual(["stormcentral-app v30", "stormcentral-mosaic v30"]);
   });
 
   it("stops our own radar map while it builds, and lets it go on however that ends", () => {

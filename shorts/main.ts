@@ -165,6 +165,8 @@ async function main() {
   if (!videos.length) {
     // The other storm went up and this one is gone: nothing left to do today.
     if (upload && made.length && made.every((v) => upToday(v, kind, memory, itsDay))) setOutput("posted", "true");
+    // Loaded, and no news: what an earlier try today couldn't find out is known now, so nothing is made again (retry.ts).
+    else if (ran.scheduled) setOutput("quiet", "true");
     return console.log(`No ${kind} video this time.`);
   }
   const day = new Date().toISOString().slice(0, 10);

@@ -3,6 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
 import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
@@ -57,6 +58,9 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
+  // Where the browser can't repaint pictures, the layer leaves Canada's out (intl-radar-layer).
+  const canRecolor = useCanRecolor();
+  const unpainted = !canRecolor && d.layers.intlRadar && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]).filter((r) => r.beyondNoaa) : [];
   const ahead = loop.frames[loop.index];
   // The model ends near the border; our estimate goes as far as NOAA's radar.
   const inCanada = !ahead?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
@@ -74,6 +78,8 @@ function CoverageNote({ data: d }: { data: RadarData }) {
             ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
           : abroadFailed
             ? t("The radar for {places} couldn't be loaded.", { places: list(abroad.map((r) => r.country)) })
+          : unpainted.length
+            ? t("The radar for {places} couldn't be loaded.", { places: list(unpainted.map((r) => r.country)) })
           : loop.missing.length
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : others.length
@@ -146,7 +152,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; onPickDate: () => void; className?: string }) {
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -170,8 +176,8 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
         </div>
       )}
       <LoopNotes data={d} legends={legends} />
-      {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
-      {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
+      {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
+      {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
     </div>
   );

@@ -120,7 +120,7 @@ export interface RadarSettings {
   /** Aviation weather: airports by flight category, SIGMETs and AIRMETs (lib/aviation). Off unless turned on. */
   showAviation: boolean;
   /** Which places get a sign on the radar map close in (lib/places). Airports and schools unless changed. */
-  signs: PlaceKind[];
+  placeSigns: PlaceKind[];
   /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
   showFlood: boolean;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
@@ -275,7 +275,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showBuoys: false,
   showWaves: false,
   showAviation: false,
-  signs: ["airport", "school"],
+  placeSigns: ["hospital", "airport", "school"],
   showFlood: false,
   modelField: "off",
   modelParticles: true,
@@ -293,7 +293,7 @@ function cleanLocation(v: unknown): AppLocation | null {
 }
 
 /** The signs one can choose. Not only those there are lists for now: a choice is kept until there are. */
-const SIGN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
+const SIGN_KINDS: readonly PlaceKind[] = ["hospital", "airport", "school", "care", "mobileHomes"];
 
 /** Saved radar settings made whole: defaults for anything a previous version didn't store. */
 export function normalizeRadar(r: RadarSettings): RadarSettings {
@@ -329,7 +329,8 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showBuoys: r.showBuoys === true,
     showWaves: r.showWaves === true,
     showAviation: r.showAviation === true,
-    signs: Array.isArray(r.signs) ? SIGN_KINDS.filter((k) => r.signs.includes(k)) : [...DEFAULT_RADAR.signs],
+    // Not `signs`, its first name: that was saved with airports and schools before anybody could choose.
+    placeSigns: Array.isArray(r.placeSigns) ? SIGN_KINDS.filter((k) => r.placeSigns.includes(k)) : [...DEFAULT_RADAR.placeSigns],
     showFlood: r.showFlood === true,
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,

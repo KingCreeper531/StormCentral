@@ -106,8 +106,8 @@ export const RADAR: Record<string, string> = {
   "Color-blind safe colors": "Colores para daltonismo",
   "Viewers see the usual colors.": "La audiencia ve los colores habituales.",
   "This browser doesn't let the app change the colors.": "Este navegador no permite que la app cambie los colores.",
-  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.":
-    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de otros países mantiene sus propios colores.",
+  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.":
+    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de Alemania, Finlandia, los Países Bajos y Japón mantiene sus propios colores.",
   "Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.":
     "Mezcla los píxeles al acercar el mapa para una imagen más limpia. La velocidad y la polarización dual se mantienen nítidas.",
   "Smooth cross-fade": "Transición suave",
