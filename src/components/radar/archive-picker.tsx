@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { useState } from "react";
 import { useNow } from "@/hooks/use-now";
@@ -15,7 +16,7 @@ const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
 /** "May 20, 2013, 3:00 PM CDT": an archive time, always with its date and zone. */
-export function archiveLabel(at: number, timeZone: string | undefined, locale?: string): string {
+export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): string {
   const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
   try {
     return fmtIn(timeZone, opts, locale).format(at);
@@ -37,7 +38,7 @@ function shiftArchive(ms: number) {
  * like every other time on screen), or one of the storms worth seeing again.
  * `onEvent` frames the storm on the map.
  */
-export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: string; onEvent?: (e: ArchiveEvent) => void; className?: string }) {
+export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: PlaceZone; onEvent?: (e: ArchiveEvent) => void; className?: string }) {
   const t = useT();
   const archiveAt = useAppStore((s) => s.archiveAt);
   const setArchiveAt = useAppStore((s) => s.setArchiveAt);
@@ -136,7 +137,7 @@ export function ArchiveStrip({
   variant = "overlay",
   className,
 }: {
-  timeZone?: string;
+  timeZone?: PlaceZone;
   onPick?: () => void;
   /** "inline": in a toolbar rather than over the map. */
   variant?: "overlay" | "inline";

@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -44,7 +45,7 @@ export interface ExportLoopProps {
   /** Caption last line, asked for as the export starts. */
   note?: ExportLoopOptions["note"];
   /** Zone the frame times read in (the selected location's). */
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Loop speed multiplier (1 = normal); the export's frame delay follows it. */
   speed?: number;
   /** Broadcast mode's graphics, drawn over every frame in place of the caption bar. */

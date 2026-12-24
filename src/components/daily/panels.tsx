@@ -69,7 +69,7 @@ function RadarPanel({ now, estimate, spotters }: PanelContext) {
     <div className="page-section">
       <div className="relative h-[21rem] overflow-hidden rounded-[var(--radius-panel)] border border-line">
         <div className="absolute inset-0">
-          <RadarStage model={m} now={now} timeZone={m.say.timeZone ?? undefined} storm={leads(m)} spotters={spotters} />
+          <RadarStage model={m} now={now} timeZone={m.say.timeZone} storm={leads(m)} spotters={spotters} />
         </div>
       </div>
     </div>

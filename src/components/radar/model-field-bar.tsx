@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { CircleAlert, Pause, Play } from "lucide-react";
 import type { ModelFieldState } from "@/hooks/use-model-field";
 import { useFormat } from "@/hooks/use-format";
@@ -18,7 +19,7 @@ import { useOpenMeteoLinks } from "../ui/open-meteo-links";
  * Its own hours (the next 48, from Open-Meteo) run independently of the
  * radar loop.
  */
-export function ModelFieldBar({ field, model, timeZone, className }: { field: ModelFieldId; model: ModelFieldState; timeZone?: string; className?: string }) {
+export function ModelFieldBar({ field, model, timeZone, className }: { field: ModelFieldId; model: ModelFieldState; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
   const links = useOpenMeteoLinks();
   const { units } = useFormat();
