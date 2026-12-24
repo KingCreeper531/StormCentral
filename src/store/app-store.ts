@@ -5,8 +5,8 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import type { ProductFamily, TiltPrefix } from "@/lib/radar/products";
-import type { Speed } from "@/lib/radar/playback";
+import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
+import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
@@ -18,7 +18,7 @@ import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { ThemePref } from "@/lib/theme";
-import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
+import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
@@ -251,11 +251,35 @@ export const DEFAULT_RADAR: RadarSettings = {
   modelParticles: true,
 };
 
+/** A saved choice, or `fallback` when it isn't one of `choices`: another version of the app wrote it, here or on a synced device. */
+const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices.includes(v as T) ? (v as T) : fallback);
+const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
+
+/** A saved place, or null when it can't be one: every page needs its name and its position. */
+function cleanLocation(v: unknown): AppLocation | null {
+  const l = v as Partial<AppLocation> | null | undefined;
+  if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
+  return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
+}
+
 /** Saved radar settings made whole: defaults for anything a previous version didn't store. */
 export function normalizeRadar(r: RadarSettings): RadarSettings {
   const kinds = Array.isArray(r.alertKinds) ? r.alertKinds.filter((k): k is AlertCategory => (ALERT_CATEGORIES as readonly string[]).includes(k)) : DEFAULT_RADAR.alertKinds;
+  const d = DEFAULT_RADAR;
   return {
     ...r,
+    source: oneOf(r.source, ["mosaic", "site"], d.source),
+    site: typeof r.site === "string" ? r.site : null,
+    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
+    frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
+    speed: oneOf(r.speed, SPEEDS, d.speed),
+    opacity: inRange(r.opacity, 0, 1) ? r.opacity : d.opacity,
+    history: oneOf(r.history, ["latest", "2h", "4h"], d.history),
+    satellite: oneOf(r.satellite, ["off", "infrared", "visible"], d.satellite),
+    outlookKind: oneOf(r.outlookKind, ["categorical", "tornado", "hail", "wind"], d.outlookKind),
+    warningsView: oneOf(r.warningsView, ["squares", "list"], d.warningsView),
+    warningsScope: oneOf(r.warningsScope, ["nearby", "all"], d.warningsScope),
     alertKinds: [...new Set(kinds)],
     intlAlerts: r.intlAlerts !== false,
     intlRadar: r.intlRadar !== false,
@@ -360,8 +384,13 @@ export const useAppStore = create<AppState>()(
           ...p,
           mode: isModeId(p.mode) ? p.mode : current.mode,
           radar: normalizeRadar({ ...current.radar, ...p.radar }),
-          drone: { ...current.drone, ...p.drone },
-          units: { ...current.units, ...p.units },
+          location: cleanLocation(p.location) ?? current.location,
+          drone: {
+            profileId: typeof p.drone?.profileId === "string" ? p.drone.profileId : current.drone.profileId,
+            altitudeM: inRange(p.drone?.altitudeM, 0, 10_000) ? p.drone.altitudeM : current.drone.altitudeM,
+          },
+          airLayer: oneOf(p.airLayer, ["us_aqi", "pm2_5"], current.airLayer),
+          units: cleanUnits(p.units, current.units),
           radiusKm: typeof p.radiusKm === "number" && p.radiusKm > 0 ? Math.min(MAX_RADIUS_KM, p.radiusKm) : current.radiusKm,
           theme: p.theme === "light" || p.theme === "dark" || p.theme === "system" ? p.theme : current.theme,
           clock: isValidClock(p.clock) ? p.clock : current.clock,
