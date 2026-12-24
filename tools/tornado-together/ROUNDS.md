@@ -124,3 +124,8 @@ The keeper looked for the cause (`../tornado-proof/place.py`): whatever the stor
 **Settled with the keeper (19:18 UTC).** The offset doesn't count among the ten ideas. The comparison of look 1 may be repeated with path 2's version 2 as part of the same look: same days, same three lists, same numbers of marks, places as they were (`AS_LISTED=1 python differ.py …`), nothing chosen by it. All other counts use the judge's version 4.
 
 **The times in this log** had been estimates and ran up to 50 minutes ahead. They are now those of the commits. The order was right all along: every idea was committed before its answer.
+
+## Shared days so far: 42 (2026-12-24, 19:51 UTC)
+Path 1 has added 30 days with its network (`storms/shared-days.parquet`). With the 12 from before that makes 42; the join still starts at 60 and with path 2's version 2. Only the shape was checked: all 30 are allowed days, none is a compare day, no gaps. No result was counted on them, also because path 1's own named test includes them; none goes to that session before it has reported.
+- **Fixed now, before any count:** the join's input from path 1 stays its second step's chance. That step was learned anew for the 30 days, so its scale differs a little between the two files. If path 1 delivers all newer days from one second step, that file is used.
+- Path 1's first chance and its network's values straight into one line, in place of its second step, would be an idea of its own.
