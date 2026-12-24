@@ -16,14 +16,30 @@ const address = (request: string | { url: string }) => new URL(typeof request ==
 /** What's after the # doesn't count for finding an answer, but a kept one still has it. */
 const key = (request: string | { url: string }) => address(request).replace(/#.*/, "");
 let keptUnder: Map<string, string>;
+/** When our server gave out what's kept. */
+let cameAt: number | null = null;
+/** In a page that's made for whoever is signed in: the server says that nobody may keep it. */
+const FOR_ONE = "signed in as";
 /** What the server says its answers are. */
 let kind: string;
-const answer = (body: string, url = "", type = kind) => ({ ok: true, type: "basic", body, url, headers: new Headers({ "Content-Type": type }), blob: async () => new Blob([body]), clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }), ...(body.includes(FOR_ONE) && { "Cache-Control": "private, no-cache, no-store, max-age=0" }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+/** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
+let gone: { status: number } | "hangs" | null;
+let comes: () => void;
+/** How long the worker has waited for it, ms (here a second takes 5). */
+let waits: number[] = [];
+/** Something else than `server` for some addresses, and how each was asked for. */
+let special: Record<string, string>;
+let askedHow: [url: string, cache: string | undefined][];
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
+  askedHow.push([address(request), typeof request === "string" ? undefined : request.cache]);
+  if (gone === "hangs") await new Promise<void>((r) => (comes = r));
+  else if (gone) return { ...answer("Web server is down", address(request), "text/html"), ok: false, status: gone.status };
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
   if (mode === "reload" || mode === "no-cache") browser = server;
-  return answer(browser, address(request));
+  const { pathname } = new URL(address(request));
+  return answer(special[pathname] ?? browser, address(request), "/" in special && /\.(js|css)$/.test(pathname) ? (pathname.endsWith("js") ? "application/javascript" : "text/css") : kind);
 }
 const cache = (kept: Kept) => ({
   match: async (r: string) => (kept.has(key(r)) ? answer(kept.get(key(r))!, keptUnder.get(key(r))) : undefined),
@@ -64,6 +80,10 @@ beforeEach(() => {
   keptUnder = new Map();
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
+  gone = null;
+  special = {};
+  askedHow = [];
+  cameAt = Date.now();
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, f: (event: unknown) => void) => (listeners[type] = f),
@@ -72,9 +92,12 @@ beforeEach(() => {
   };
   class Request {
     constructor(
-      public url: string,
+      from: string | { url: string },
       public init: { cache?: string } = {},
-    ) {}
+    ) {
+      this.url = typeof from === "string" ? from : from.url;
+    }
+    url: string;
     get cache() {
       return this.init.cache;
     }
@@ -83,8 +106,13 @@ beforeEach(() => {
   class Response {
     url = "";
     constructor(public body: string) {}
+    static redirect = (to: string) => new Response(`go to ${to}`);
+    clone() {
+      return this;
+    }
   }
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math, setTimeout: (f: () => void, ms: number) => (waits.push(ms), setTimeout(f, ms / 200)) });
+  waits = [];
 });
 
 describe("warnings from our server", () => {
@@ -119,6 +147,182 @@ describe("the app's icon in the service worker", () => {
     expect(await icon()).toBe("second");
     server = null;
     expect(await icon()).toBe("second");
+  });
+});
+
+describe("the app without its server", () => {
+  const open = async (path = "/") => (await send("fetch", { request: { method: "GET", mode: "navigate", url: ORIGIN + path } }))!.body;
+  beforeEach(() => {
+    stores = new Map([["fallback-v1", new Map([[`${ORIGIN}/offline.html`, "<head></head>the server isn't answering"]])]]);
+    kind = "text/html; charset=utf-8";
+    server = browser = "monday's app";
+  });
+
+  it.each([502, 503, 521, 524])("opens as it was kept when a %i comes in its place", async (status) => {
+    await open();
+    gone = { status };
+    expect(await open()).toBe("monday's app");
+    expect(await open("/?mode=severe")).toBe("monday's app");
+    // The error was never kept, and the server's next page is shown again.
+    gone = null;
+    server = browser = "tuesday's app";
+    expect(await open()).toBe("tuesday's app");
+  });
+
+  it("opens the newest it was seen in, whatever place its address had", async () => {
+    await open("/?lat=35.22&lon=-97.44");
+    server = browser = "tuesday's app";
+    await open("/?lat=25.76&lon=-80.19");
+    gone = { status: 521 };
+    for (const path of ["/", "/?lat=35.22&lon=-97.44", "/?mode=severe"]) expect(await open(path)).toBe("tuesday's app");
+  });
+
+  /** Opens a page while nothing comes from our server, until `comes` is called. */
+  function openSlowly(cache = "default", path = "/") {
+    gone = "hangs";
+    waits = [];
+    const work: Promise<unknown>[] = [];
+    let shown: Promise<{ body: string }>;
+    listeners.fetch!({ request: { method: "GET", mode: "navigate", url: ORIGIN + path, cache }, waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string }>) => (shown = p) });
+    return { shown: shown!.then((r) => r.body), done: () => Promise.all(work) };
+  }
+  const DAY = 86_400_000;
+  /** The server is slow: its page comes after the first wait, before the second is over. */
+  const late = async () => {
+    await vi.waitFor(() => expect(waits).toHaveLength(2), { interval: 1 });
+    comes();
+  };
+
+  it("opens as it was kept on a slow line, and doesn't keep what comes too late: its files were never loaded", async () => {
+    await open();
+    cameAt = Date.now() - DAY;
+    server = browser = "tuesday's app";
+    const { shown, done } = openSlowly();
+    expect([await shown, waits]).toEqual(["monday's app", [4000]]);
+    comes();
+    await done();
+    [gone, server] = [null, null];
+    expect(await open()).toBe("monday's app");
+  });
+
+  it.each([
+    ["one kept eight days ago, whose other files our server no longer has", 8, "default", "/"],
+    ["one that's loaded anew", 0, "no-cache", "/"],
+    ["one that was never opened here", 0, "default", "/settings"],
+  ])("waits for the server on a slow line in place of %s", async (_, days, cache, path) => {
+    await open();
+    cameAt = Date.now() - days * DAY;
+    server = browser = "tuesday's app";
+    const { shown } = openSlowly(cache, path);
+    await late();
+    expect([await shown, waits]).toEqual(["tuesday's app", [4000, 11_000]]);
+  });
+
+  it("opens as it was kept, however old, when the server says nothing at all or an error", async () => {
+    await open();
+    cameAt = Date.now() - 8 * DAY;
+    for (const cache of ["default", "no-cache"]) {
+      expect([await openSlowly(cache).shown, waits]).toEqual(["monday's app", [4000, 11_000]]);
+    }
+    gone = { status: 521 };
+    waits = [];
+    expect([await open(), waits]).toEqual(["monday's app", [4000]]);
+  });
+
+  const START = `${ORIGIN}/_next/static/chunks/start.js`;
+  const STYLE = `${ORIGIN}/_next/static/chunks/look.css`;
+  const PAGE = `<link rel="preload" as="font" href="/_next/static/media/a.woff2"/><link rel="stylesheet" href="/_next/static/chunks/look.css?dpl=1" data-precedence="next"/><script src="/_next/static/chunks/old-browsers.js?dpl=1" noModule=""></script><script src="/_next/static/chunks/start.js?dpl=1" async=""></script>the app`;
+
+  it.each([
+    ["all of its files", [START, STYLE], "the app"],
+    ["a script missing", [STYLE], "the server isn't answering"],
+    ["its look missing", [START], "the server isn't answering"],
+  ])("opens a kept page only when it has all of its files (%s)", async (_, files, shown) => {
+    stores.set("app-shell-v1", new Map([[`${ORIGIN}/`, PAGE], ...files.map((f) => [f, "code"] as const)]));
+    gone = { status: 502 };
+    expect(await open()).toContain(shown);
+    // Without any connection it's the same.
+    [gone, server] = [null, null];
+    expect(await open()).toContain(shown);
+  });
+
+  it("goes to the front page, under its own address, for one that was never opened here", async () => {
+    await open();
+    gone = { status: 502 };
+    expect(await open("/settings")).toBe(`go to ${ORIGIN}/`);
+  });
+
+  it("doesn't throw away what the kept pages need, also when the worker was stopped since", async () => {
+    const file = (n: number) => `${ORIGIN}/_next/static/chunks/${n}.js`;
+    stores.set("app-shell-v1", new Map([[START, "code"], [STYLE, "code"], [`${ORIGIN}/`, PAGE], ...Array.from({ length: 460 }, (_, n) => [file(n), "code"] as const)]));
+    kind = "application/javascript";
+    server = browser = "code";
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    await send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: file(1000) } });
+    random.mockRestore();
+    expect(stores.get("app-shell-v1")!.size).toBe(400);
+    gone = { status: 502 };
+    expect(await open()).toBe(PAGE);
+  });
+
+  it("says that the server isn't answering where nothing was kept", async () => {
+    gone = { status: 502 };
+    expect(await open()).toContain("the server isn't answering");
+  });
+
+  it("doesn't throw away the oldest files while they're in use", async () => {
+    kind = "application/javascript";
+    server = browser = "code";
+    const file = (n: number) => `${ORIGIN}/_next/static/chunks/${n}.js`;
+    stores = new Map([["app-shell-v1", new Map(Array.from({ length: 500 }, (_, n) => [file(n), "code"]))]]);
+    const ask = (n: number) => send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: file(n) } });
+    await ask(0);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    await ask(1000);
+    random.mockRestore();
+    const left = stores.get("app-shell-v1")!;
+    expect([left.size, left.has(file(0)), left.has(file(1)), left.has(file(1000))]).toEqual([400, true, false, true]);
+  });
+
+  it("keeps what a first visit had loaded before the worker was there", async () => {
+    kind = "application/javascript";
+    server = browser = "the radar";
+    const file = `${ORIGIN}/_next/static/chunks/radar.js`;
+    await send("message", { data: { keep: [`${file}?dpl=monday`, "https://elsewhere.example.com/_next/static/x.js", `${ORIGIN}/api/alerts`, 7] } });
+    expect([...stores.get("app-shell-v1")!.keys()].sort()).toEqual([`${ORIGIN}/`, file]);
+    server = null;
+    expect(await open()).toBe("the radar");
+    for (const data of [null, {}, { keep: "all" }]) await send("message", { data });
+  });
+
+  it("keeps the front page with its own files, when an update came since or the visit began on another page, and never without them", async () => {
+    special = { "/": PAGE };
+    const tell = () => send("message", { data: { keep: [`${ORIGIN}/_next/static/chunks/monday.js`] } });
+    special["/_next/static/chunks/start.js"] = ""; // it doesn't come as it should
+    await tell();
+    expect([...stores.get("app-shell-v1")!.keys()]).not.toContain(`${ORIGIN}/`);
+    delete special["/_next/static/chunks/start.js"];
+    await tell();
+    gone = { status: 502 };
+    expect(await open()).toBe(PAGE);
+  });
+
+  it("never keeps a page that's made for one person, and drops those that were kept", async () => {
+    special = { "/u/somebody": `a profile, ${FOR_ONE} me` };
+    expect(await open("/u/somebody")).toContain(FOR_ONE);
+    await open();
+    expect([...stores.get("app-shell-v1")!.keys()]).toEqual([`${ORIGIN}/`]);
+    stores.get("app-shell-v1")!.set(`${ORIGIN}/moderation`, `${FOR_ONE} a moderator`).set(`${ORIGIN}/news`, "the news");
+    await send("activate");
+    expect([...stores.get("app-shell-v1")!.keys()]).toEqual([`${ORIGIN}/`, `${ORIGIN}/news`]);
+  });
+
+  it("asks the server when the browser brings back a tab it had put away, so its old copy doesn't take a newer one's place", async () => {
+    for (const [sent, asked] of [["force-cache", "no-cache"], ["default", "default"], ["no-cache", "no-cache"]]) {
+      askedHow = [];
+      await send("fetch", { request: { method: "GET", mode: "navigate", url: `${ORIGIN}/`, cache: sent } });
+      expect(askedHow).toEqual([[`${ORIGIN}/`, asked]]);
+    }
   });
 });
 

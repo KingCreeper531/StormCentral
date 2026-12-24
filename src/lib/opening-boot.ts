@@ -58,7 +58,7 @@ window.__ownMap=O==="on"||O!=="off"&&${ownMap.forAll};`;
   const askWarnings = `
 var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
 var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // lib/early: placeAlertsPath
-var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
+var a=function(u,i,f){var c=new AbortController(),g=function(){return fetch(u,Object.assign({signal:c.signal},i))};E[u]={answer:f?f.then(g):g(),at:performance.now(),clock:Date.now(),stop:function(y){c.abort(y)}};E[u].answer.catch(function(){})}; // f: what it waits for
 if(!q.get("at"))a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 `;
   const ask = `
@@ -76,9 +76,8 @@ if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l
 window.__earlyRest=function(){
 L.forEach(function(u){if(u===W)fetch(u,{priority:"low"}).catch(function(){}); // for the browser's cache
 else if(u in E){ // not what the app has asked for by now
-var c=u===H&&E[${JSON.stringify(STORM_CELLS_PATH)}],n=function(){};
-if(!c)a(u);
-else{E[u]={answer:Promise.race([c.answer.catch(n),new Promise(function(k){setTimeout(k,${STORMS_FIRST_MS})})]).then(function(){return fetch(u)}),at:performance.now()};E[u].answer.catch(n)}
+var c=u===H&&E[${JSON.stringify(STORM_CELLS_PATH)}];
+a(u,{},c&&Promise.race([c.answer.catch(function(){}),new Promise(function(k){setTimeout(k,${STORMS_FIRST_MS})})]));
 }});
 };
 if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;

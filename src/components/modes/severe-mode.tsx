@@ -34,6 +34,7 @@ import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { keepView, takeView } from "@/lib/keep-view";
 import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
@@ -80,6 +81,21 @@ const MAP_MIN = "min(200px, 32vh)";
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
+/** What the page wants back when it loads itself again (lib/keep-view). */
+interface RadarView {
+  open: boolean;
+  tab: PanelTab | null;
+  detent: Detent;
+  map: { center: [number, number]; zoom: number; bearing: number; pitch: number } | null;
+}
+
+/** Where the map was moved to, or null while it's as it opened: then it opens like that again, and still goes to a warning by itself. */
+function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number): RadarView["map"] {
+  const c = map.getCenter();
+  if (Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(map.getZoom() - zoom) < 0.05) return null;
+  return { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+}
+
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
 
@@ -107,9 +123,11 @@ export function SevereMode() {
   useEffect(() => {
     useAppStore.setState({ cellAsked: null });
   }, []);
-  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => !!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
-  const [picked, setPicked] = useState<PanelTab | null>(null);
-  const [detent, setDetent] = useState<Detent>(asked ? "half" : "peek");
+  // The page has loaded itself again: as it was.
+  const [back] = useState(() => (asked ? null : takeView<RadarView>()));
+  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => back?.open ?? (!!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches));
+  const [picked, setPicked] = useState<PanelTab | null>(back?.tab ?? null);
+  const [detent, setDetent] = useState<Detent>(back?.detent ?? (asked ? "half" : "peek"));
   const [sheet, setSheet] = useState<Record<Detent, number> | null>(null);
   const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: true } : null);
   /** Phones: the tabs were asked for while something is selected. */
@@ -187,7 +205,23 @@ export function SevereMode() {
     enabled: !archived,
   });
   const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
-  const { touched } = frame;
+  const { touched, opens } = frame;
+  const given = useRef(back?.map);
+  const onMapMade = useCallback(
+    (map: MlMap) => {
+      opens(map);
+      const view = given.current;
+      if (!view) return;
+      given.current = null;
+      touched();
+      map.jumpTo(view);
+    },
+    [opens, touched],
+  );
+  // What was picked may be over by now: then its details are closed, and only `active` says so.
+  const busy = !!active || archived || tools.archive || tools.menu || tools.key || tools.exporting || tools.measuring || tools.drawing;
+  const { view: framed } = frame;
+  useEffect(() => keepView(() => (busy ? null : ({ open: panelOpen, tab: picked, detent, map: map && !framed ? movedView(map, loc, product.isSite ? 7.5 : 6) : null } satisfies RadarView))), [busy, panelOpen, picked, detent, map, framed, loc, product.isSite]);
   const { showArea, showPoint } = camera;
   const { setArchive } = tools;
   const actions = useMemo<PanelActions>(
@@ -309,7 +343,7 @@ export function SevereMode() {
               selection={onMap}
               onSelect={select}
               onReady={setMap}
-              onMap={frame.opens}
+              onMap={onMapMade}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}
@@ -355,7 +389,7 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.warning} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
