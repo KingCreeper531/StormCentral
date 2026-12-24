@@ -106,8 +106,8 @@ def batch(x, at, side, km, looks, rng=None):
 
 
 def weight(m):
-    """Every tornado and every ordinary storm once; both sides together the same."""
-    key = np.where(m.y == 1, m.who.astype(str), m.day + "/" + m.storm.astype(str))
+    """Every tornado once, every ordinary storm and half hour once, as in the gate; both sides together the same."""
+    key = np.where(m.y == 1, m.who.astype(str), m.day + "/" + m.storm.astype(str) + "/" + (m.t // 1800).astype(int).astype(str))
     w = 1 / pd.Series(key).groupby(key).transform("size").to_numpy()
     y = (m.y == 1).to_numpy()
     return np.where(y, w / w[y].sum(), w / w[~y].sum()) * len(m) / 2
