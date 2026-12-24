@@ -295,7 +295,6 @@ export const PRO: Record<string, string> = {
   "{what}, {view}": "{what}, {view}",
   Table: "Tabla",
   "10–90%": "10–90 %",
-  "Model data: Open-Meteo (CC BY 4.0).": "Datos de modelos: Open-Meteo (CC BY 4.0).",
   "Middle 80% of runs": "80 % central de las corridas",
   "Average of {n} runs": "Promedio de {n} corridas",
   "Dew point": "Punto de rocío",

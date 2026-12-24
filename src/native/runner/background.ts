@@ -9,19 +9,25 @@
  * The runner has fetch, timers, console and Capacitor's KV/notification APIs,
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
- * lib/forecast-sources, lib/google-weather, lib/nws-forecast).
+ * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix,
+ * lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
 import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
-import { airQualityUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
+import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
+import { homePlace } from "../../lib/alerting/watch";
+import { BLEND_RUN_URL, parseBlendRun, type Forecast } from "../../lib/api/forecast-shape";
 import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
+import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
+import { mixUs, runTooOld } from "../../lib/us-mix";
+import { in48States } from "../../lib/us-outline";
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -84,11 +90,27 @@ const io: EngineIO = {
 };
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
+  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
   try {
-    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "full", model))), model);
+    return loaded(await getJson(forecastUrl(lat, lon, "full", model)));
   } catch {
-    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "core", model))), model);
+    return loaded(await getJson(forecastUrl(lat, lon, "core", model)));
   }
+}
+
+/** How long the National Blend may take: Android gives a run little time, and the forecast is worth more without it than not at all. */
+const BLEND_MS = 8_000;
+/** `p`, or null when it fails or takes longer. (No AbortSignal in here.) */
+const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
+/** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
+async function fetchMixed(lat: number, lon: number) {
+  if (!in48States(lat, lon)) return fetchSteady(lat, lon);
+  const blend = within(BLEND_MS, getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)));
+  const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
+  const base = await fetchSteady(lat, lon);
+  const nbm = await blend;
+  return nbm && base.source !== "nws" && !runTooOld(await began, Date.now()) ? mixUs(base, nbm) : base;
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
@@ -113,7 +135,7 @@ async function fetchChosen(lat: number, lon: number) {
       /* the best match below */
     }
   }
-  return fetchSteady(lat, lon);
+  return kvGet("forecastSource") === "google" ? fetchSteady(lat, lon) : fetchMixed(lat, lon);
 }
 
 /** Google's free tier is per key: while the app is closed, refresh the widget from Google at most hourly. */
@@ -127,6 +149,35 @@ function readConfig(): WatchConfig | null {
     return null;
   }
 }
+
+/** Android's own code reads these (StoredForecast.java), so the widgets and the briefing say what the app says. */
+function store(key: string, at: { lat: number; lon: number }, f: Forecast) {
+  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, Date.now())));
+}
+
+/** The briefing's place gets a new forecast this often when it isn't the selected one, which every check loads anyway. */
+const HOME_EVERY_MS = 60 * 60_000;
+
+/** The briefing can be about another place than the one the widgets show. */
+async function storeHome(cfg: WatchConfig, shown: { lat: number; lon: number }, loaded: Map<string, Forecast>) {
+  const home = cfg.settings.enabled && cfg.settings.briefing?.enabled ? homePlace(cfg) : null;
+  if (!home || samePlace(home, shown)) return;
+  const last = readStored(STORED_HOME_KEY);
+  const ready = loaded.get(home.id);
+  if (!ready && last && samePlace(last, home) && Math.abs(Date.now() - Date.parse(last.made)) < HOME_EVERY_MS) return;
+  const f = ready ?? (await io.fetchForecast(home.lat, home.lon).catch(() => null));
+  if (f) store(STORED_HOME_KEY, home, f);
+}
+
+function readStored(key: string): StoredForecast | null {
+  try {
+    return JSON.parse(kvGet(key) ?? "null") as StoredForecast | null;
+  } catch {
+    return null;
+  }
+}
+
+const samePlace = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lon - b.lon) < 1e-4;
 
 /** Warnings for every watched place, custom alerts, then the widget's snapshot. */
 async function check() {
@@ -155,11 +206,11 @@ async function check() {
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;
   if (key) {
-    const samePlace = prev && Math.abs(prev.place.lat - place.lat) < 1e-4 && Math.abs(prev.place.lon - place.lon) < 1e-4;
     const last = Number(kvGet("widgetGoogleAt") ?? 0);
-    if (samePlace && prev?.now && now - last < GOOGLE_EVERY_MS) {
+    if (prev?.now && samePlace(prev.place, place) && now - last < GOOGLE_EVERY_MS) {
       const fresh = widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en");
       CapacitorKV.set("widget", JSON.stringify(keepLastGood(fresh, prev, { forecast: false, alerts: placeAlerts != null }, now)));
+      await storeHome(cfg, place, cache.forecasts);
       return;
     }
     if (f) {
@@ -172,14 +223,17 @@ async function check() {
     }
   }
 
+  if (f) store(STORED_KEY, place, f);
   const snapshot = widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en");
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
   CapacitorKV.set("widget", JSON.stringify(keepLastGood(snapshot, prev, { forecast: f != null, alerts: placeAlerts != null }, now)));
+  await storeHome(cfg, place, cache.forecasts);
 }
 
 addEventListener("sync", (resolve, reject, args) => {
   try {
     if (args?.config) CapacitorKV.set("config", JSON.stringify(args.config));
+    if (args?.forecast) CapacitorKV.set(STORED_KEY, JSON.stringify(args.forecast));
     if (args?.widget) CapacitorKV.set("widget", JSON.stringify(args.widget));
     resolve();
   } catch (err) {
