@@ -2,7 +2,7 @@ import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
 import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
-import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
+import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed, aviationNowFeed } from "./aviation";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
 import { forecastRecordFeed } from "./forecast-record";
@@ -54,6 +54,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     webcamsFeed,
     buoysFeed,
     aviationMetarsFeed,
+    aviationNowFeed,
     aviationAirportFeed,
     aviationAdvisoriesFeed,
     newsFeed,
