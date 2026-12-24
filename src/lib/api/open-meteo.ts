@@ -14,12 +14,13 @@ import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
-import { ownName, ownPlaces } from "../place-search/client";
 import type { NamingWords } from "../place-search/naming";
 
 export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
 
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
+/** Our own place search and names. Only who searches or shares a position needs them. */
+const ours = () => import("../place-search/client");
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
 /** What picking a new place talks to besides our own server: its forecast. Not with URL, which Android's background runner lacks. */
@@ -218,7 +219,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal, near?: L
   if (q.length < 2) return [];
   let own: Place[] | null = null;
   try {
-    own = await ownPlaces(q, near, signal);
+    own = await (await ours()).ownPlaces(q, near, signal);
     if (own.length) return own;
   } catch {
     signal?.throwIfAborted();
@@ -260,7 +261,7 @@ async function searchOpenMeteo(q: string, signal?: AbortSignal): Promise<Place[]
  * where it is; only when those can't be had, from BigDataCloud's free client endpoint.
  */
 export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal, words?: NamingWords): Promise<string> {
-  const own = await ownName({ lat, lon }, words).catch(() => null);
+  const own = await ours().then((o) => o.ownName({ lat, lon }, words)).catch(() => null);
   signal?.throwIfAborted();
   if (own) return own;
   const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat, longitude: lon, localityLanguage: "en" })}`, {

@@ -462,8 +462,9 @@ export function placeSearch(list: PlaceList) {
       if (twin) {
         const same = roughKm(p, twin.lat, twin.lon) < SAME_TOWN_KM;
         // Bodega Bay is a town on a bay of the name: the town is meant, never a point out on the water. But Denali is the
-        // mountain, not a spot on the map by that name 180 km away where nobody lives.
-        if (town(place) && !town(twin.place) && weight[place]! >= TOWN) {
+        // mountain, not a spot on the map by that name 180 km away where nobody lives. The Census's towns always are: the
+        // lake called Mormon Lake is 370 km from the town in Arizona.
+        if (town(place) && !town(twin.place) && (kind[place] === KIND.place || weight[place]! >= TOWN)) {
           out[out.indexOf(twin)] = found;
           continue;
         }

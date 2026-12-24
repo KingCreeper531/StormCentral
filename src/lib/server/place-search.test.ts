@@ -85,6 +85,9 @@ describe("our own place search", () => {
     expect(new Set(fairviews.map((p) => p.beside)).size).toBe(fairviews.length);
     // A famous mountain before a spot on the map where nobody lives.
     expect((await all("Denali"))[0]!.at(63.069, -151.006)).toBe(true);
+    // But a town, however small, before the lake and the islands called like it elsewhere in the state.
+    expect((await all("Mormon Lake, AZ"))[0]!.at(34.909, -111.463)).toBe(true);
+    expect((await all("Pine Island, FL"))[0]!.at(28.576, -82.653)).toBe(true);
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {
