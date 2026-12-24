@@ -153,3 +153,15 @@ Made-up data, about 215 sets, 100 rounds for each line, the same error on rotati
 | 1.0 SD | 38 | 53 |
 
 The correction (SIMEX) removes the false finds at small errors only. **The rule:** once the errors of rotation and trend are measured, this test is repeated with exactly those sizes, at the high end of what the scans allow, with at least 400 rounds. The correction is trusted only if a sign that does nothing reaches p below 0.0125 in at most 3 of 100 rounds. Otherwise the signs are "not decidable" by this calculation, unless a better measurement of the rotation is found before any sign is computed.
+
+## 100 pictures with the outcome hidden
+Verdicts written and pushed (51e206b6) before the key was read:
+
+| | 50 tornado storms | 50 quiet storms |
+|---|---|---|
+| Rotation in a storm of its own | 21 | 8 |
+| Long wind-shift line that only looks like it | 18 | 13 |
+| Hardly any rotation, or none | 9 | 25 |
+| No usable scan | 2 | 4 |
+
+False rotation is 32 points more common among quiet storms, far above the 10 at which the study stops. So the storms have to be cleaned first. A rule chosen on the verdicts alone, not on the outcome: measured rotation of at least 10 m/s keeps 57 of the 60 storms with rotation or a line, and 4 of the 33 without. It is not used until it has been checked on 100 new pictures, again with the outcome hidden.

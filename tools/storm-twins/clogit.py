@@ -4,6 +4,7 @@ made-up data (PLAN.md).
 
   python clogit.py test <sets.parquet> <spells.txt> [rounds]      made-up signs on the real sets' sizes and spells
   python clogit.py correction <sets.parquet> <spells.txt> [rounds]      the same for the correction of the rotation's error
+  python clogit.py measured <sets.parquet> <spells.txt> <rounds> <error of rotation> <error of trend>      with the sizes found
 """
 import sys
 from multiprocessing import Pool
@@ -125,12 +126,14 @@ def made_up(a):
     swap = d.set.map({k: rnd.random() < wrong for k in d.set.unique()})
     any_ = d.set.groupby(d.set).transform(lambda g: rnd.random(len(g))).astype(float)
     d["tor"] = np.where(swap, any_ == any_.groupby(d.set).transform("max"), d.tor)
-    e = u.assign(e1=rnd.normal(0, noise, len(u)) * u.rot.std(), e2=rnd.normal(0, noise, len(u)) * u.trend.std(), near=rnd.random(len(u)) < seen)[["name", "e1", "e2", "near"]]
+    n1, n2 = noise if isinstance(noise, tuple) else (noise, noise)  # as shares of the measured SD: errors of rotation and trend
+    n1, n2 = (n / np.sqrt(1 - n * n) if isinstance(noise, tuple) else n for n in (n1, n2))
+    e = u.assign(e1=rnd.normal(0, n1, len(u)) * u.rot.std(), e2=rnd.normal(0, n2, len(u)) * u.trend.std(), near=rnd.random(len(u)) < seen)[["name", "e1", "e2", "near"]]
     d = d.merge(e, on="name")
     d["rot"], d["trend"] = d.rot + d.e1, d.trend + d.e2
     d = d[d.near]
     if known:  # corrected with an error that is itself known only roughly (known: its size against the true one)
-        full = simex(d, "sign", ["trend"], ["rot"], dict(rot=known[0] * noise * u.rot.std(), trend=known[0] * noise * u.trend.std()), seed)
+        full = simex(d, "sign", ["trend"], ["rot"], dict(rot=known[0] * n1 * u.rot.std(), trend=known[0] * n2 * u.trend.std()), seed)
     else:
         full = odds(d, "sign", ["trend"], ["rot"])
     bare = odds(d, "sign")
@@ -157,6 +160,12 @@ if __name__ == "__main__":
     rounds = int(sys.argv[4]) if len(sys.argv) > 4 else 300
     print("sets", m.set.nunique(), "spells", m.spell.nunique())
     with Pool(4) as p:
+        if sys.argv[1] == "measured":  # the plan's rule: the sizes found, each as a share of the SD between storms as measured
+            n = (float(sys.argv[5]), float(sys.argv[6]))
+            for true in (1.0, 1.4):
+                r = np.array(p.map(made_up, [(m, np.log(true), k, 215 / m.set.nunique(), n, 0, 1, 1.0) for k in range(rounds)], chunksize=5))
+                print(f"errors {n}, true {true}: {np.exp(np.median(r[:, 0]) / np.median(r[:, 5])):.2f}, p<.05 {100 * ((r[:, 2] < .05) & (r[:, 0] > 0)).mean():.1f}%, p<.0125 {100 * ((r[:, 2] < .0125) & (r[:, 0] > 0)).mean():.1f}%", flush=True)
+            sys.exit()
         if sys.argv[1] == "correction":
             correction(p, m, rounds)
             sys.exit()
