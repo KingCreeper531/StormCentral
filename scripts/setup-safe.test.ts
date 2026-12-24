@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -117,6 +117,55 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(run('say "Web app"\nCHANGED=yes\nx=$(false)').stderr).toContain("Run the same command again to finish it.");
     expect(run('say "Done"').stderr).toBe("");
     expect(run("exit 1").stderr).toBe("");
+  });
+
+  it("lets Ubuntu install its security updates, nothing else, and never in the middle of a build", () => {
+    const part = between('UPDATES="" ETC=', "# Room for memory spikes");
+    for (const d of ["apt/apt.conf.d", "needrestart", "systemd/system"]) mkdirSync(path.join(dir, d), { recursive: true });
+    const said = path.join(dir, "asked");
+    const run = (id: string, enable = "return 0") =>
+      bash(`say() { :; }\nwarn() { echo "!! $*"; }\napt-get() { echo "apt-get $*" >>"${said}"; }\nsystemctl() { echo "systemctl $*" >>"${said}"; case $1 in enable) ${enable} ;; esac; }\n${part}\necho "[$UPDATES]"`, { ETC: dir, ID: id });
+    expect(run("debian").stdout).toBe("[]\n");
+    expect(existsSync(said)).toBe(false);
+    expect(run("ubuntu")).toMatchObject({ status: 0, stdout: "[yes]\n", stderr: "" });
+    expect(run("ubuntu", "return 1").stdout).toBe("!! Couldn't switch on Ubuntu's own security updates.\n[]\n");
+    const conf = readFileSync(path.join(dir, "apt/apt.conf.d/90stormcentral"), "utf8");
+    // Where apt is: what comes out of it, whatever Ubuntu's own files say.
+    if (spawnSync("apt-config", ["--version"]).status === 0) {
+      writeFileSync(path.join(dir, "50"), 'APT::Periodic::Unattended-Upgrade "0";\nUnattended-Upgrade::Allowed-Origins { "Ubuntu:noble-updates"; };\nUnattended-Upgrade::Origins-Pattern { "site=deb.nodesource.com"; };\nUnattended-Upgrade::Automatic-Reboot "true";\n');
+      writeFileSync(path.join(dir, "all"), `#include "${dir}/50";\n#include "${dir}/apt/apt.conf.d/90stormcentral";\n`);
+      const dump = spawnSync("apt-config", ["dump"], { encoding: "utf8", env: { ...process.env, APT_CONFIG: path.join(dir, "all") } }).stdout;
+      const of = (name: string) => dump.split("\n").filter((l) => l.startsWith(`${name}:: "`) || l.startsWith(`${name} "`)).map((l) => /"(.*)"/.exec(l)![1]).filter(Boolean);
+      expect(of("APT::Periodic::Unattended-Upgrade")).toEqual(["1"]);
+      expect(of("Unattended-Upgrade::Automatic-Reboot")).toEqual(["false"]);
+      expect(of("Unattended-Upgrade::Origins-Pattern")).toEqual([]);
+      expect(of("Unattended-Upgrade::Allowed-Origins")).toEqual(["${distro_id}:${distro_codename}", "${distro_id}:${distro_codename}-security", "${distro_id}ESMApps:${distro_codename}-apps-security", "${distro_id}ESM:${distro_codename}-infra-security"]);
+    }
+    expect(conf).not.toMatch(/-updates|nodesource|caddy/);
+    // The units that needrestart leaves alone are all of ours that end by themselves; the rest it may restart.
+    const left = new RegExp(/qr\((.*?)\)\} = 0;/.exec(readFileSync(path.join(dir, "needrestart/conf.d/stormcentral.conf"), "utf8"))![1]!);
+    const ours = [...setup.matchAll(/\/etc\/systemd\/system\/(stormcentral-[a-z-]+\.service)/g)].map((m) => m[1]!);
+    expect([...new Set(ours.filter((u) => left.test(u)))].sort()).toEqual(["stormcentral-app-deploy.service", "stormcentral-failover.service", "stormcentral-trouble.service"]);
+    expect(ours).toContain("stormcentral-app.service");
+  });
+
+  it("says in one sentence whether the server needs a restart", () => {
+    const part = between("restart_needed() {", "# However it stops halfway");
+    const [boot, run] = [path.join(dir, "boot"), path.join(dir, "run")];
+    for (const d of [boot, run]) mkdirSync(d);
+    const says = () => bash(`warn() { echo "!! $*"; }\nuname() { echo 6.8.0-49-generic; }\n${part}\nrestart_needed`, { BOOT: boot, RUN: run }).stdout;
+    const no = "This server doesn't need a restart.\n";
+    // A rented server may have its kernel from outside.
+    expect(says()).toBe(no);
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-101-generic"), "");
+    expect(says()).toBe(no);
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-49-generic"), "");
+    expect(says()).toMatch(/^!! This server needs a restart .*sudo reboot\./);
+    rmSync(path.join(boot, "vmlinuz-6.8.0-101-generic"));
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-9-generic"), "");
+    expect(says()).toBe(no);
+    writeFileSync(path.join(run, "reboot-required"), "");
+    expect(says()).toMatch(/^!! This server needs a restart/);
   });
 
   it("asks the app as a visitor gets to it, and says Done only when it is", () => {

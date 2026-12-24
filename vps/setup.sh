@@ -11,6 +11,7 @@
 # It installs the packages those parts need, opens the firewall for SSH and web traffic only, puts the code and
 # builds in /opt/stormcentral and the answers and settings in /etc/stormcentral (readable by root and the service
 # only), and runs each part as a systemd service or a Docker container. Settings changed by hand in app.env are kept.
+# Ubuntu's own security updates install themselves from then on.
 #
 # Install, or run it again to update (the answers are kept; Enter keeps each one):
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/setup.sh | sudo bash
@@ -37,6 +38,18 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Run it as root: curl -fsSL … | sudo bash"; exit 1; }
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-unknown}. Carrying on."
+
+# Whether Ubuntu waits for a restart of the server: it says so itself, or a newer kernel is there than the one running.
+restart_needed() {
+  local boot=${BOOT:-/boot} running newest
+  running=$(uname -r)
+  newest=$(cd "$boot" 2>/dev/null && ls vmlinuz-* 2>/dev/null | sort -V | tail -n 1) || newest=""
+  if [ -e "${RUN:-/run}/reboot-required" ] || { [ -e "$boot/vmlinuz-$running" ] && [ "$newest" != "vmlinuz-$running" ]; }; then
+    warn "This server needs a restart to finish Ubuntu's updates: sudo reboot. Everything here comes back by itself, within a few minutes."
+  else
+    echo "This server doesn't need a restart."
+  fi
+}
 
 # However it stops halfway (a download that fails, say, without a word of its own), the last line tells what to do.
 stopped() {
@@ -286,6 +299,40 @@ if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'proce
   apt-get install -y -qq nodejs >/dev/null
 fi
 
+# Ubuntu's security updates install themselves once a day, and nothing else does: no other updates, nothing from the
+# sources of Node and Caddy, and no restart of the server. Written again each time, so an answer Ubuntu's own dialog left
+# behind doesn't count. (The first two are the release as it came out and its security updates; the last two come with Ubuntu Pro.)
+UPDATES="" ETC=${ETC:-/etc}
+if [ "${ID:-}" = ubuntu ]; then
+  say "Ubuntu's security updates, by themselves"
+  apt-get install -y -qq unattended-upgrades >/dev/null
+  cat >"$ETC/apt/apt.conf.d/90stormcentral" <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+#clear Unattended-Upgrade::Allowed-Origins;
+#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Allowed-Origins {
+  "${distro_id}:${distro_codename}";
+  "${distro_id}:${distro_codename}-security";
+  "${distro_id}ESMApps:${distro_codename}-apps-security";
+  "${distro_id}ESM:${distro_codename}-infra-security";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+EOF
+  # An update of a library restarts the services that use it (needrestart, which comes with Ubuntu's servers). The app is
+  # back within Caddy's 15 seconds. But these run for a moment or for minutes and end by themselves: a restart would only
+  # stop a new version of the app halfway through its build.
+  mkdir -p "$ETC/needrestart/conf.d"
+  echo '$nrconf{override_rc}{qr(^stormcentral-(app-deploy|trouble|failover)\.service$)} = 0;' >"$ETC/needrestart/conf.d/stormcentral.conf"
+  # And the updates wait for a build that is under way. (The other way round app-deploy.sh does.)
+  mkdir -p "$ETC/systemd/system/apt-daily-upgrade.service.d"
+  printf '[Unit]\nAfter=stormcentral-app-deploy.service\n' >"$ETC/systemd/system/apt-daily-upgrade.service.d/stormcentral.conf"
+  systemctl daemon-reload
+  systemctl unmask apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service >/dev/null 2>&1 || true
+  # Started at the very end: the first round of updates isn't to meet the build below.
+  if systemctl enable apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1; then UPDATES=yes; else warn "Couldn't switch on Ubuntu's own security updates."; fi
+fi
+
 # Room for memory spikes (the app being built while a GOES scan is processed).
 if ! swapon --show | grep -q .; then
   say "Adding a 4 GB swap file"
@@ -519,6 +566,10 @@ EOF
   # Nobody gets to the app without Caddy: it comes back by itself, and is the last to go when memory runs out.
   mkdir -p /etc/systemd/system/caddy.service.d
   cat >/etc/systemd/system/caddy.service.d/stormcentral.conf <<'EOF'
+[Unit]
+# However often it fails, say while the network comes up after a restart of the server: it's tried again.
+StartLimitIntervalSec=0
+
 [Service]
 Restart=always
 RestartSec=1
@@ -552,6 +603,8 @@ EOF
 Description=Storm Central web app
 After=network-online.target
 Wants=network-online.target
+# However often it fails, it's tried again.
+StartLimitIntervalSec=0
 
 [Service]
 User=$SVC_USER
@@ -939,6 +992,11 @@ Failover watcher:  checks $WATCH_DOMAIN on $WATCH_IP every minute; after 3 failu
   Logs:  journalctl -t stormcentral-failover -f
 EOF
 fi
+if [ -n "$UPDATES" ]; then
+  systemctl start apt-daily.timer apt-daily-upgrade.timer || true
+  echo "Ubuntu's security updates install themselves once a day."
+fi
+restart_needed
 echo "Update everything later: run the same command again."
 }
 

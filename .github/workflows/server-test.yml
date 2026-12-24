@@ -33,6 +33,19 @@ jobs:
           grep -q '==> Done' /tmp/first.txt
           # Nobody can get to app.test from outside, and it says so.
           grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
+      - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
+        run: |
+          grep -E "needs a restart|doesn't need a restart" /tmp/first.txt
+          sudo unattended-upgrade --dry-run -v 2>&1 | tee /tmp/updates.txt | grep 'Allowed origins'
+          grep 'Allowed origins' /tmp/updates.txt | grep -q 'a=noble-security'
+          if grep 'Allowed origins' /tmp/updates.txt | grep -E 'noble-updates|nodesource|cloudsmith'; then echo "::error::More than security updates"; exit 1; fi
+          for u in caddy stormcentral-app stormcentral-mosaic stormcentral-app-deploy.timer stormcentral-trouble.timer apt-daily.timer apt-daily-upgrade.timer; do
+            echo "$u: $(systemctl is-enabled $u)"
+            test "$(systemctl is-enabled $u)" = enabled
+          done
+          # The updates wait for a build that is under way, and however often these fail, they're tried again.
+          systemctl show -p After --value apt-daily-upgrade.service | grep -qw stormcentral-app-deploy.service
+          for u in caddy stormcentral-app; do test "$(systemctl show -p StartLimitIntervalUSec --value $u)" = 0; done
       - name: Running it again updates the server, and takes away the live stream older versions installed
         # Before Caddy keeps to 127.0.0.1 (below): setup.sh writes its settings again. The stream's parts are stand-ins.
         run: |
