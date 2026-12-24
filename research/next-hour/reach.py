@@ -19,7 +19,8 @@ def pairs(R, name, t):
         if (m["arrive"] == 255).all((1, 2)).any(): continue
         ok = (m["start"] < 2 * t) & (m["arrive"] != 255).all(0)
         came = (m["arrive"] >= 2 * t).any(0)
-        u = r[f"reach_{t}"]
+        # A picture of yes and no has two values: its chances are those of "it says so" and "it does not".
+        u = r[f"reach_{t}"] if f"reach_{t}" in r else r[f"arrive_{t}"].any(0) * 1000
         out[i] += [np.bincount(u[ok], minlength=1001), np.bincount(u[ok & came], minlength=1001)]
     return out
 

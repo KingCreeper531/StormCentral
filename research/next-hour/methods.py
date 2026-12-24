@@ -84,7 +84,7 @@ def build():
 def app(s, factor=2):
     with tempfile.TemporaryDirectory() as d:
         for n, b in (("a", 16), ("b", 0)): s.past[b].tofile(f"{d}/{n}")
-        subprocess.run(["node", BUILD, f"{d}/a", f"{d}/b", "16", str(factor), f"{d}/o"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["node", BUILD, f"{d}/a", f"{d}/b", str(getattr(s, "gap", 16)), str(factor), f"{d}/o"], check=True, stdout=subprocess.DEVNULL)
         out = np.fromfile(f"{d}/o", np.uint8).reshape(len(LEADS), H, W)
     return dict(zip(LEADS, out))
 def app_fine(s): return app(s, 1)

@@ -59,6 +59,36 @@ On the proof days, with bias near 1 (0.8 to 1.25), against the best of 1 to 3 **
 
 Anything less isn't "clearly beats", and the report says so.
 
+## Win, tie, loss, and what follows
+
+Written on 24 December 2026, after the simple methods and the blurred motion were scored on the choose days, before any score of the network and before the proof days were opened.
+
+A **win** is a difference whose whole range (95 %, days drawn 2000 times) lies on the good side of zero. A **loss** lies wholly on the bad side. Anything else is a **tie**. Nothing is called a win because its middle value is better.
+
+| | Question | Measured by | Win | Loss |
+| --- | --- | --- | --- | --- |
+| A | Is a method clearly better than today's app, optical flow and persistence? | the section above, unchanged | every point of it | any point missed |
+| B | Are the chances of rain (20 dBZ) and storms (35 dBZ) within the hour honest? | said against came, each step holding at least 1 % of the places with a chance of 5 % or more | every step within 5 points | any step off by more than 5 points |
+| C | Does the chance map know more than today's picture? | Brier score within the hour, against today's app turned into two honest chances (one where it says yes, one where it says no, counted on training days), 20 and 35 dBZ | win at both | loss at either |
+| D | Does it catch more at the same share of false alarms as today's app? | within the hour, 20 and 35 dBZ, cut-off fixed on the choose days | win at both | loss at either |
+| E | Is the network better than the blurred motion overall? | Brier skill at 20 and 35 dBZ, 30 and 60 minutes | win at all four | loss at any |
+| F | Does it know new storms? | CSI of new storms, 35 dBZ, at 60 minutes, network against blurred motion | win | loss |
+| G | Does it know growth and decay? | CSI in growing and in dying blocks, 35 dBZ, at 30 and at 60 minutes, network against blurred motion | win at three of four, no loss | loss at two or more |
+
+What follows, in this order:
+
+1. **B lost** for a method: its percentages aren't shown to anyone. It may be counted anew on more days, but then it needs new proof days.
+2. **E and at least one of F and G won**, B and C won, F and G not lost: the network is what's worth building.
+3. **E won, F and G not**: the network only blurs better. That is said so, and the blurred motion is built instead.
+4. **Network not better**: the blurred motion, if it wins B and C. D is reported either way; if D is lost, there is no claim that it catches more.
+5. **C not won** by either: nothing is built.
+6. **A** decides only one thing: whether anything may be said to beat today's picture, or take its place. Without A it stands next to today's picture as a chance of rain within the hour, and today's picture stays as it is. On the choose days the blurred motion misses A, so this is expected.
+
+Which of the two blurred versions (optical flow or the app's own motion) goes to the proof as the candidate: the app's own motion, because it is as good and needs nothing new. The other is scored too.
+
+Always reported, whatever they show: small showers in quiet blocks, new storms missed, each region and season, and what wasn't tested.
+
 ## Changes
 
 - After scoring the simple methods on the choose days: the app's own formula picks 4 km for measuring motion on this grid, where the app on a real screen would use about 2.6 km. Both 2 km (`app_fine`) and 4 km (`app`) were run. 2 km is a little better at every lead, so it stands for today's app from here on, which makes the bar higher, not lower.
+- The first measure asks for a yes-or-no picture. For a map of chances that isn't the use, so the table "Win, tie, loss" was added for it before the proof days. The rules for "clearly better" were not changed, though the blurred motion misses them on the choose days.
