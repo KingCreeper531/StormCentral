@@ -63,7 +63,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       )}
       {radar.showStormReports && (
         <Section title="Storm reports, last {n} h" pending={d.lsr.isLoading} error={d.lsr.error} what="the NWS storm reports">
-          <StormReportsList reports={d.lsrList} hours={LSR_HOURS} now={now} timeZone={timeZone} selectedId={picked("lsr")} onSelect={(r) => onFocus("lsr", r.id, r.lon, r.lat)} />
+          <StormReportsList reports={d.lsrList} hours={LSR_HOURS} now={now} timeZone={timeZone} location={loc} selectedId={picked("lsr")} onSelect={(r) => onFocus("lsr", r.id, r.lon, r.lat)} />
         </Section>
       )}
     </div>
