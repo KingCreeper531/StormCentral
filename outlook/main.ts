@@ -4,6 +4,7 @@
  * (research/auto-discussions on the research branch), and writes the numbers as one small JSON file. No AI, no key.
  *
  *   OUTLOOK_FILE   the published outlook.json: nothing happens when it's from the newest run already
+ *   OUTLOOK_RECORD where to put what's kept of it for the record (record.ts)
  *   OUTLOOK_RUN    a past run to write instead, "2024-05-06T21" (UTC), with the radar and balloons of 70 minutes later
  */
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -13,7 +14,8 @@ import type { AutoOutlook } from "../src/lib/auto-outlook/types";
 import { balloons, CHECKED, hrrr, loaded, modelLayers, radarLayer, runIsIn, stations, Unavailable } from "./load";
 import { MAX_AREAS, readAutoOutlook } from "../src/lib/auto-outlook/check";
 import BALLOONS from "../src/lib/auto-outlook/balloons.json";
-import { balloonNear, stationsIn, writeAreas, type Fixed } from "./write";
+import { fileFor, formulaName, toKeep, type Missing } from "./record";
+import { balloonNear, stationsIn, writeAreas, type Fixed, type Written } from "./write";
 
 const HOUR = 3_600_000;
 
@@ -37,12 +39,13 @@ async function optional<T>(what: string, load: () => Promise<T>): Promise<T | nu
   }
 }
 
-export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: Fixed): Promise<AutoOutlook> {
+export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: Fixed): Promise<{ outlook: AutoOutlook; written: Written }> {
   const layers = await modelLayers(run);
   // One mosaic after the other: each takes some 300 MB while it's unpacked.
   const seen = await radarLayer("MergedReflectivityQCComposite_00.50", now);
   const mesh = await radarLayer("MESH_Max_60min_00.50", now);
-  const { areas, squares } = writeAreas(run, new Map([...layers, ["seen", seen.values], ["mesh", mesh.values]]), fixed);
+  const written = writeAreas(run, new Map([...layers, ["seen", seen.values], ["mesh", mesh.values]]), fixed);
+  const { areas, squares } = written;
   if (areas.length) {
     await optional("the balloons", async () => {
       const list = await balloons(now);
@@ -60,7 +63,7 @@ export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: F
       });
     }
   }
-  return {
+  const outlook: AutoOutlook = {
     v: 1,
     run: run.toISOString(),
     made: now.toISOString(),
@@ -68,7 +71,7 @@ export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: F
     from: new Date(run.getTime() + 2 * HOUR).toISOString(),
     to: new Date(run.getTime() + 7 * HOUR).toISOString(),
     areas: areas.slice(0, MAX_AREAS),
-  };
+  };  return { outlook, written };
 }
 
 const FILE = process.env.OUTLOOK_FILE || "outlook/out/outlook.json";
@@ -115,6 +118,32 @@ export function afterFailure(err: unknown, last: AutoOutlook | null, told: unkno
   return { fail: !same, trouble };
 }
 
+const newestRun = (now: number) => new Date((Math.floor(now / HOUR) - 1) * HOUR);
+
+/** An hour without an outlook, for the record: whose fault it was. One nobody noted is ours: the job didn't run or couldn't save. */
+export function note(folder: string | undefined, run: Date, why: Missing["why"]) {
+  if (!folder) return;
+  try {
+    const file = join(folder, fileFor(run.toISOString(), true));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify({ v: 1, run: run.toISOString(), why } satisfies Missing)}\n`);
+  } catch (err) {
+    console.log(`::warning::The missing hour isn't noted: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+/** For the record (RECORD.md). Whatever goes wrong here, the outlook itself is out: that hour is a gap. */
+function keep(folder: string, data: string, outlook: AutoOutlook, written: Written) {
+  try {
+    const file = join(folder, fileFor(outlook.run));
+    const formula = formulaName(...["formula.json", "climate.bin.gz", "states.bin.gz"].map((f) => readFileSync(join(data, f))));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(toKeep(outlook, written, formula))}\n`);
+  } catch (err) {
+    console.log(`::warning::This outlook isn't kept for the record: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
 async function main() {
   const past = process.env.OUTLOOK_RUN;
   const started = Date.now();
@@ -125,7 +154,7 @@ async function main() {
     now = new Date(run.getTime() + 70 * 60_000);
   } else {
     const last = published(read(FILE), now.getTime());
-    const newest = new Date((Math.floor(now.getTime() / HOUR) - 1) * HOUR);
+    const newest = newestRun(now.getTime());
     if (last && Date.parse(last.run) >= newest.getTime()) return console.log(`The run of ${last.run} is out already.`);
     // A run is complete a little over an hour after its time. Started before that, wait for it.
     const waitUntil = newest.getTime() + 88 * 60_000;
@@ -135,6 +164,8 @@ async function main() {
       there = await runIsIn(newest);
     }
     now = new Date();
+    // An older run may stand in for it: its own hour is missing all the same.
+    if (!there) note(process.env.OUTLOOK_RECORD, newest, "data");
     for (let back = 0; back < 3 && !run; back++) {
       const t = new Date(newest.getTime() - back * HOUR);
       if (last && Date.parse(last.run) >= t.getTime()) return console.log(`Nothing newer than the run of ${last.run} yet.`);
@@ -142,23 +173,27 @@ async function main() {
     }
     if (!run) throw new Unavailable("None of the last three runs is complete");
   }
-  const outlook = await writeOutlook(run, now, !past, readFixed(process.env.OUTLOOK_DATA || "outlook/data"));
+  const data = process.env.OUTLOOK_DATA || "outlook/data";
+  const { outlook, written } = await writeOutlook(run, now, !past, readFixed(data));
   // What the app would refuse isn't published.
   readAutoOutlook(JSON.parse(JSON.stringify(outlook)));
   mkdirSync(dirname(FILE), { recursive: true });
   writeFileSync(`${FILE}.new`, JSON.stringify(outlook));
   renameSync(`${FILE}.new`, FILE);
   rmSync(TROUBLE, { force: true });
+  if (process.env.OUTLOOK_RECORD) keep(process.env.OUTLOOK_RECORD, data, outlook, written);
   console.log(
     `Run ${outlook.run}: ${outlook.areas.length} areas. ${(loaded.bytes / 1e6).toFixed(0)} MB in ${loaded.requests} requests, ${((Date.now() - started) / 1000).toFixed(0)} s, ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB of memory at most.`,
   );
 }
 
 if (!process.env.VITEST) {
+  const newest = newestRun(Date.now());
   try {
     await main();
   } catch (err) {
     if (process.env.OUTLOOK_RUN) throw err;
+    note(process.env.OUTLOOK_RECORD, newest, err instanceof Unavailable ? "data" : "code");
     const { fail, trouble } = afterFailure(err, published(read(FILE), Date.now()), read(TROUBLE), Date.now());
     if (trouble) {
       mkdirSync(dirname(TROUBLE), { recursive: true });
