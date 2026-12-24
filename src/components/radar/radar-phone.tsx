@@ -9,6 +9,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
+import { FIXED_WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
@@ -82,7 +83,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
   const showDetail = detail && !tabsInFront;
   const peek = (
-    <div ref={measure} className="flex items-center gap-1 pr-2">
+    <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}

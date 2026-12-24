@@ -384,6 +384,11 @@ describe("report presentation", () => {
     expect(sourceLabel("COCORAHS")).toBe("CoCoRaHS");
     expect(sourceLabel("FIRE DEPT/RESCUE")).toBe("Fire department/rescue");
   });
+
+  it("writes out the NWS's short forms as they come today, and leaves what it doesn't know", () => {
+    expect(["Emergency Mngr", "Trained Spotter", "Law Enforcement", "Mesonet", "Cocorahs", "Dept of Highways", "Department of Hig", "Official NWS Obs", "ASOS/AWOS"].map(sourceLabel)).toEqual(["Emergency manager", "Trained spotter", "Law enforcement", "Mesonet", "CoCoRaHS", "Department of highways", "Department of highways", "Official NWS observation", "ASOS/AWOS"]);
+    expect(["MT Mesonet", "KWTV Storm Team", ""].map(sourceLabel)).toEqual(["MT Mesonet", "KWTV Storm Team", ""]);
+  });
 });
 
 // ─── NEXRAD storm cells ─────────────────────────────────────────────────────

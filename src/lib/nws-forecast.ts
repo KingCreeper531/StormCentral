@@ -9,6 +9,7 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import { getJson as fetchJson, HttpError } from "./api/http";
+import type { NwsPoint } from "./nws-point";
 import { sunCrossings, sunPosition } from "./astro/sun";
 
 const NWS = "https://api.weather.gov";
@@ -33,11 +34,6 @@ interface GridProperties {
   elevation?: { value?: number | null };
   weather?: Layer<WeatherItem[]>;
   [layer: string]: unknown;
-}
-
-export interface NwsPoint {
-  forecastGridData: string;
-  timeZone: string;
 }
 
 type GetJson = (url: string, opts: { signal?: AbortSignal; timeoutMs?: number }) => Promise<unknown>;
@@ -228,12 +224,15 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     const inDay = time.flatMap((t, i) => (t >= start && t < next ? [i] : []));
     const values = (s: readonly (number | null)[]) => inDay.map((i) => s[i]).filter((v): v is number => v != null);
     const most = (s: readonly (number | null)[]) => (values(s).length ? Math.max(...values(s)) : null);
-    // A high is its afternoon's, and a low the morning's it ends on.
+    // A high is its afternoon's, and a low the morning's it ends on. The day's own hours may go past both: an evening
+    // that gets colder than the morning was, a warm front at midnight.
     const high = layer("maxTemperature").find((s) => (s.start + s.end) / 2 >= start && (s.start + s.end) / 2 < next && s.value != null);
     const low = layer("minTemperature").find((s) => s.end > start && s.end <= next && s.value != null);
     const day = values(hourly.temp);
-    daily.tMax[d] = num(high?.value) ?? (day.length ? Math.max(...day) : null);
-    daily.tMin[d] = num(low?.value) ?? (day.length ? Math.min(...day) : null);
+    const highs = [num(high?.value), ...day].filter((v): v is number => v != null);
+    const lows = [num(low?.value), ...day].filter((v): v is number => v != null);
+    daily.tMax[d] = highs.length ? Math.max(...highs) : null;
+    daily.tMin[d] = lows.length ? Math.min(...lows) : null;
     daily.code[d] = most(code);
     // Totals and chances are for the hour that ends: midnight's belong to the day before.
     const over = time.flatMap((t, i) => (t > start && t <= next ? [i] : []));
@@ -268,6 +267,12 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     const b = s[i + 1] ?? null;
     return a != null && b != null ? a + ((b - a) * (now - time[i]!)) / HOUR : a;
   };
+  // In a day's last hour, now is already on its way to tomorrow's first.
+  const temp = between(hourly.temp);
+  if (temp != null) {
+    daily.tMax[0] = Math.max(daily.tMax[0] ?? temp, temp);
+    daily.tMin[0] = Math.min(daily.tMin[0] ?? temp, temp);
+  }
   return {
     lat,
     lon,
@@ -277,7 +282,7 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
     fetchedAt,
     current: {
       time: now,
-      temp: between(hourly.temp),
+      temp,
       rh: between(hourly.rh),
       feelsLike: between(hourly.feelsLike),
       isDay: sunPosition(new Date(fetchedAt), lat, lon).altitude > HORIZON ? 1 : 0,
@@ -297,23 +302,26 @@ export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; 
   };
 }
 
-/** Which grid square a place is in never changes while the app is open. */
-const points = new Map<string, NwsPoint>();
-
 /** The service redirects "39.7000": coordinates go without trailing zeros. */
-const coord = (v: number) => String(Number(v.toFixed(4)));
+const coord = (v: number) => String(Number(v.toFixed(2)));
 
-/** The NWS forecast for a US place. Rejects outside the US (404), and when it has no temperatures for the next hours. */
-export async function fetchNwsForecast(lat: number, lon: number, signal?: AbortSignal, getJson: GetJson = fetchJson): Promise<Forecast> {
-  const at = `${coord(lat)},${coord(lon)}`;
-  let point = points.get(at);
-  if (!point) {
-    const p = ((await getJson(`${NWS}/points/${at}`, { signal, timeoutMs: 12_000 })) as { properties?: Partial<NwsPoint> }).properties;
-    if (!p?.forecastGridData?.startsWith(`${NWS}/`) || !p.timeZone) throw new HttpError("No NWS forecast for this location", 404);
-    point = { forecastGridData: p.forecastGridData, timeZone: p.timeZone };
-    points.set(at, point);
-  }
-  const f = parseNwsGrid(await getJson(point.forecastGridData, { signal, timeoutMs: 15_000 }), { lat, lon, timezone: point.timeZone });
+/** Asks for a place's grid square itself: the background runner's way, which keeps nothing between runs. */
+const askPoint = (getJson: GetJson) => async (lat: number, lon: number) =>
+  ((await getJson(`${NWS}/points/${coord(lat)},${coord(lon)}`, { timeoutMs: 12_000 })) as { properties?: NwsPoint }).properties ?? {};
+
+/**
+ * The NWS forecast for a US place. Rejects outside the US (404), and when it has no temperatures for the next hours.
+ * `point`: where the grid square comes from (the page has it kept, lib/nws-point).
+ */
+export async function fetchNwsForecast(
+  lat: number,
+  lon: number,
+  signal?: AbortSignal,
+  { getJson = fetchJson, point = askPoint(getJson) }: { getJson?: GetJson; point?: (lat: number, lon: number) => Promise<NwsPoint> } = {},
+): Promise<Forecast> {
+  const { forecastGridData, timeZone } = await point(lat, lon);
+  if (!forecastGridData?.startsWith(`${NWS}/`) || !timeZone) throw new HttpError("No NWS forecast for this location", 404);
+  const f = parseNwsGrid(await getJson(forecastGridData, { signal, timeoutMs: 15_000 }), { lat, lon, timezone: timeZone });
   const now = f.fetchedAt / 1000;
   if (f.hourly.time.filter((t, i) => t >= now && t < now + DAY && f.hourly.temp[i] != null).length < 12) throw new HttpError("The NWS forecast is empty", 502);
   return f;
