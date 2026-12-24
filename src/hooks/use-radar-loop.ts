@@ -11,9 +11,10 @@ import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
 import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
-import type { MosaicAreaId } from "@/lib/radar/areas";
+import { SEES_KM, type MosaicAreaId } from "@/lib/radar/areas";
+import { RADAR_SITES } from "@/lib/radar/site-utils";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
-import type { NowcastGap } from "@/lib/radar/nowcast-view";
+import type { Eye, NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
 import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
@@ -220,7 +221,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     ],
     [near, areas.abroad, canadaListed, canadaFailed],
   );
-  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, areas.seen);
+  const sees = useMemo<Eye | null>(() => {
+    const at = site && RADAR_SITES.find((s) => s.icao === site);
+    return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
+  }, [site, areas.seen, areas.area]);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
