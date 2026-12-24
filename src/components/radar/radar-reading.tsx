@@ -23,7 +23,8 @@ export function Reading({ archived, warned }: { archived: boolean; warned: boole
     setReading(said);
   }, [said]);
   useEffect(() => () => setReading(null), []);
-  const meaning = (!warned && said?.meaning) || "";
+  // Told once it's complete: not first without the airport's report and then again with it.
+  const meaning = (!warned && !said?.waiting && said?.meaning) || "";
   useEffect(() => {
     const el = live.current;
     if (!el || !meaning) return;

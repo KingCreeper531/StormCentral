@@ -40,6 +40,9 @@ const SLOW_KMH = 8;
 /** Side of the picture it's read from: what gets here within the hour at 100 mph is on it. */
 export const READING_KM = 320;
 
+/** 5 to 10 dBZ, 10 to 15, 15 to 20. */
+export type Faint = 5 | 10 | 15;
+
 /** 1 light, 2 moderate, 3 heavy, 4 hail likely. */
 export type Strength = 1 | 2 | 3 | 4;
 
@@ -63,6 +66,8 @@ export interface Reading {
   nearest: (Echo & { going: "here" | "away" | "past" | "nowhere" | null }) | null;
   /** Echoes too faint to be sure they reach the ground, and no others. */
   faint: boolean;
+  /** Such a one over the place, when nothing stronger is: from how many dBZ (reading-words.ts has how often something falls from it). */
+  over: Faint | null;
   /** Whether there was enough to measure motion by. */
   moving: boolean;
 }
@@ -149,7 +154,7 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
   }
   const later = from.map(([x, y]) => wetAt(x, y));
-  const out: Reading = { here: null, ends: null, coming: null, heavier: false, nearest: null, faint: false, moving: !!perMin };
+  const out: Reading = { here: null, ends: null, coming: null, heavier: false, nearest: null, faint: false, over: null, moving: !!perMin };
   /** Stronger rain than `s` passes close by within the next half hour of minute `i`. */
   const strongerFrom = (i: number, s: Strength) => from.slice(i, i + 30).some(([x, y]) => strengthAt(x, y, STRONGER_KM) > s);
   if (wetAt(cx, cy)) {
@@ -159,6 +164,11 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     if (end >= 0) out.ends = end + 1;
     return out;
   }
+  const faint = echoes(dbz, w, MIN_ECHO_KM2, (v) => v >= FAINT_DBZ);
+  let most = -Infinity;
+  around(cx, cy, HERE_KM, (i) => faint[i] && (most = Math.max(most, dbz[i]!)));
+  // (A speck of 20 dBZ and more that's too small for rain counts as the step below.)
+  if (most >= FAINT_DBZ) out.over = most >= 15 ? 15 : most >= 10 ? 10 : 5;
   /** Whether rain `i` minutes away is wide enough to get here even when it goes a little off its track. */
   const sure = (i: number) => {
     let most = 0;
@@ -194,7 +204,6 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
     out.nearest = { ...echo(x, y, 6), going };
   } else {
-    const faint = echoes(dbz, w, MIN_ECHO_KM2, (v) => v >= FAINT_DBZ);
     for (let i = 0; i < faint.length && !out.faint; i++) out.faint = faint[i] === 1 && ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2 <= AROUND_KM ** 2;
   }
   return out;
