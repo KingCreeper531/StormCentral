@@ -26,7 +26,7 @@ import train as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 days_of = lambda f: open(os.path.join(HERE, "../tornado-proof", f)).read().split()
-PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 400, "feature_fraction": 0.3, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1}
+PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 400, "feature_fraction": 0.3, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1, "seed": int(os.environ.get("SEED", 0))}
 SHARE = 0.08  # of the rows without a tornado
 ONLY = set(open(os.environ["DAYS"]).read().split()) if "DAYS" in os.environ else None  # compare ideas on the same days while more are read
 AIR = lambda c: c.startswith("e_")

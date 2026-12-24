@@ -36,6 +36,12 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 4 | Eight, and more of them or of rotation can only raise the chance | 100 | 19.8 [12 to 26]; +1.2 [-1.1 to 4.2] | 11.0 [7 to 15]; +0.1 [-0.7 to 1.1] | for now, not proven |
 | 4 | That one, learned from half of the days | 100 | 17.4 [11 to 22] | 9.8 [6 to 14] | learning curve |
 | 4 | That one, learned from a quarter | 100 | 13.8 [9 to 19] | 7.3 [5 to 11] | learning curve |
+| 5 | The base again: no air | 200 | 17.9 [14 to 23] | 9.3 [7 to 12] | |
+| 5 | Eight measures of the air | 200 | 18.1 [14 to 23]; +0.3 [-1.7 to 2.1] | 10.1 [8 to 13]; +0.8 [0.3 to 1.3] | kept |
+| 5 | Eight, and more can only raise the chance | 200 | 16.8 [13 to 22]; -1.0 [-2.7 to 1.2] | 10.2 [8 to 13]; +0.9 [0.2 to 1.5] | dropped: no gain over the plain eight |
+| 5 | The air, 55 columns | 200 | 17.8 [14 to 23]; -0.1 [-2.1 to 2.0] | 10.0 [8 to 13]; +0.6 [-0.1 to 1.3] | dropped |
+| 6 | Average of those four models | 200 | 19.6 [15 to 25]; +1.5 [0.2 to 2.7] over the eight | 10.7 [8 to 14]; +0.6 [0.2 to 1.1] | |
+| 6 | Average of four runs of the eight, other random draws | 200 | 19.4 [15 to 25]; -0.3 [-1.1 to 1.3] to the row above | 10.8 [8 to 14]; +0.1 [-0.5 to 0.5] | kept: as good and simpler |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -45,4 +51,21 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **Round 4 against ProbTor on listed storms** (common judge version 2, 40 compare days, 130 tornadoes): right marks 18 to 15 of 79, 31 to 21 of 144, 38 to 33 of 270, 45 to 43 of 450. A day at 144 marks: +0.25 [-0.06 to 0.58], without the biggest day +0.08 [-0.18 to 0.36]. Not a clear lead anywhere. Right marks before a warning or without one: 8 of 32 and 9 of 41 at the middle two.
 - **Corrected 2026-12-24:** this comparison and the one of round 1 were first made with the judge's version 1, which let the listed storms count before their list could be read. Round 4 is done again above. Round 1's isn't, so its numbers stay as version 1 gave them.
 
-Next: the same at 200 days.
+- **Round 5.** With 200 days the air helps, but only at 13 and more marks a day. The small gain of "more can only raise the chance" in round 4 was luck.
+- **Round 6.** One model's marks depend on chance. Averaging four smooths that; mixing different ideas adds nothing over it.
+- **Learning curve at 200 days** (eight measures, middle of three draws of days, right of 100 at 4, 7 and 13 marks a day): a quarter 14.8, 11.4, 8.8; half 17.6, 13.4, 9.2; all 18.1, 14.6, 10.1. Still rising, by less each time. One draw alone looked flat: draws differ by 2 of 100 and more.
+- **Against ProbTor on listed storms, 80 compare days, 237 tornadoes** (average of the four models of round 6; the kept average wasn't judged):
+
+| Marks a day | Right marks, this and ProbTor | Difference a day | Without the biggest day |
+|---|---|---|---|
+| 2.0 | 39 to 15.5 of 153 | +0.30 [0.05 to 0.61] | +0.18 [0.01 to 0.41] |
+| 3.6 | 53 to 25 of 279 | +0.35 [0.14 to 0.61] | +0.24 [0.07 to 0.45] |
+| 7.0 | 71 to 38 of 541 | +0.42 [0.15 to 0.73] | +0.31 [0.07 to 0.59] |
+| 13.4 | 99 to 61 of 1044 | +0.48 [0.24 to 0.75] | +0.44 [0.21 to 0.71] |
+
+- **Trying to break that lead:** on the 40 days already looked at in round 4 it isn't clear (33 to 21 at 3.4 a day, +0.32 [-0.03 to 0.77]; without the biggest day +0.09 [-0.11 to 0.34]). On the 40 new days it is (24 to 8 at 4.5 a day, +0.41 [0.13 to 0.74]; without the biggest day +0.36 [0.09 to 0.71]). In 2020 to 2022 (28 days) it isn't clear, in 2023 to 2025 it is. The version of round 4, fixed before the new days were read, shows the same: 25 to 9 at 5 a day, +0.40 [0.14 to 0.70].
+- **What is still missing for a candidate:** at 2.0 marks a day 24.8 of 100 are right, range 13.5 to 42.2 (needed: 25, low end 18), 19 of 100 found (needed: 20), EF2 and stronger 16 of 31. At 3.6 a day 18.9 right, 27 found. Right marks before a warning or without one: 4 of 39 and 9 of 54, and the goal is a quarter. That last one is the weakest point.
+- **False marks at about 4 a day** (round 4's version, 100 days): right 20.5 of 100; a tornado near, but too far off, too early or too late 34; nothing near 46. Marks before 2023 are right less often (13 of 100 in 2021 and 12 in 2022, against 20 to 28 in 2023 to 2025, 200 days). The cause isn't known: mix of days, chance or older data.
+- **Misses at about 4 a day** (200 days, 25.6 of 100 found): under 60 km from a radar 33 of 100, by the strongest low rotation in the 30 minutes before: under 0.006/s 7 of 100, 0.006 to 0.010/s 17, stronger 50. Outline's middle 10 to 25 km away: 10 of 100.
+
+Next: ProbSevere's numbers at the nearest storm up to 10 km away, to see whether they add to the fields. More days are being read.
