@@ -99,6 +99,8 @@ def rotation(c, x0, y0, reach, ax=None, ay=None):
     near = (np.hypot(q.x - q.x[i, j], q.y - q.y[i, j]) <= 2) & (s >= z[i, j] / 2)
     w = np.where(near, s, 0)
     xc, yc = float((w * q.x).sum() / w.sum()), float((w * q.y).sum() / w.sum())
+    if L.jumps(v, c["nyq"], np.hypot(q.x - xc, q.y - yc) <= 4):
+        return None  # wrongly unfolded: missing, not rotation
     rc, ac = np.hypot(xc, yc), np.arctan2(xc, yc)
     across, along = ((q.az - ac + np.pi) % (2 * np.pi) - np.pi)[:, None] * q.r, np.broadcast_to(q.r - rc, v.shape)
     f = _three(v)

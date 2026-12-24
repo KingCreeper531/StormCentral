@@ -148,8 +148,32 @@ def fetch(key):
     return None if r is None else r.content
 
 
+def noisy(v, nyq):
+    """Gates that don't agree with their neighbours along the beam (5 gates), folds aside. Along the beam only, so that a
+    couplet, which lies across it, is never taken for noise."""
+    z = np.where(np.isfinite(v), np.exp(1j * np.nan_to_num(v) * np.pi / nyq), 0)
+    n = np.isfinite(v).astype(float)
+    S = lambda a: sum(np.roll(a, k, 1) for k in range(-2, 3))
+    c = S(n)
+    return (c < 3) | (np.abs(S(z)) / np.maximum(c, 1) < 0.7)
+
+
+def jumps(v, nyq, near):
+    """Are the unfolded velocities near the rotation impossible: neighbours almost a whole fold apart, or two folds in all?"""
+    a, b = np.abs(np.diff(v, axis=0)), np.abs(np.diff(v, axis=1))
+    a, b = a[near[1:] & near[:-1]], b[near[:, 1:] & near[:, :-1]]
+    big = 1.8 * nyq
+    w = v[near & np.isfinite(v)]
+    return bool(np.nansum(a > big) + np.nansum(b > big) >= 2 or (len(w) and np.ptp(w) > 4 * nyq))
+
+
 def dealias(v, nyq):
-    """Unfolds velocities by reliability-ordered phase unwrapping; each separate patch is put nearest to zero in its middle."""
+    """
+    Unfolds velocities by reliability-ordered phase unwrapping, without noisy gates; each separate patch is put nearest to the
+    middle of the largest one, and single gates a fold away from the 5 x 5 around them are put back.
+    """
+    if nyq > 5:
+        v = np.where(noisy(v, nyq), np.nan, v)
     ok = np.isfinite(v)
     if ok.sum() < 20 or not nyq > 5:
         return v
@@ -170,4 +194,10 @@ def dealias(v, nyq):
         out[m] = u[m] - shift
         if big is None:
             big = float(np.median(out[m]))
-    return out
+    for _ in range(2):
+        a = np.stack([np.roll(np.roll(out, i, 0), j, 1) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            k = np.round((out - np.nanmedian(a, 0)) / (2 * nyq))
+        out = out - np.nan_to_num(k) * 2 * nyq
+    return out.astype(np.float32)

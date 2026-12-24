@@ -93,6 +93,8 @@ On the open days from October 2020 to 2022, with the matching above. All 213 tor
 
 "Closeness" here is the root mean square of the differences in rotation, trend, beam height and age, in standard deviations.
 
+**Being counted again.** On 2026-12-24, still before any sign, a mistake was found in the unfolding of velocities: in weak or noisy echo it could jump several folds, up to impossible 119 m/s (about 3 of 100 scans in one sample, mostly from a few radars). Noisy gates are now left out first, single gates are put back to their neighbours, and a scan with impossible jumps near the rotation counts as missing. The counts above are from before that.
+
 ## The main run: risk sets
 Exact twins are too rare, so every tornado storm is compared with all quiet storms that could have made one, and what differs between them is accounted for by calculation (conditional logistic regression).
 
