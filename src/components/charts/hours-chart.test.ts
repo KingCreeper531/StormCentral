@@ -118,6 +118,20 @@ it("the page scrolls for a tap only: not for another source's hours, a new hour 
   await c.close();
 });
 
+it("words that come long after the tap don't move the page: somebody may be back at a warning on top", async () => {
+  const c = await open();
+  const late = performance.now() - 5000;
+  await act(async () => {
+    vi.spyOn(performance, "now").mockReturnValueOnce(late);
+    c.hours()[1]!.p.onClick();
+  });
+  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+  expect(c.shown()).toBe(1);
+  expect(scrolled).not.toHaveBeenCalled();
+  await c.close();
+  vi.restoreAllMocks();
+});
+
 it("at the full hour the open Now goes on with the new one, and the keyboard with it; another hour stays the same hour", async () => {
   const c = await open();
   await act(async () => c.hours()[0]!.p.onFocus());

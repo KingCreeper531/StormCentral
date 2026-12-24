@@ -30,10 +30,13 @@ jobs:
       - name: Get the record so far
         run: |
           branch=forecast-record-data
-          if git fetch --depth=1 origin "$branch"; then
+          # 2 means there's no such branch yet; anything else is GitHub not answering, which isn't the same.
+          found=0; bash scripts/try-again.sh git ls-remote --exit-code --heads origin "$branch" > /dev/null || found=$?
+          if [ "$found" = 0 ]; then
+            bash scripts/try-again.sh git fetch --depth=1 origin "$branch"
             git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
             git -C "$RUNNER_TEMP/data" switch -c "$branch"
-          elif [ -z "$(git ls-remote --heads origin "$branch")" ]; then
+          elif [ "$found" = 2 ]; then
             git worktree add --orphan -b "$branch" "$RUNNER_TEMP/data"
           else
             echo "::error::Couldn't get the $branch branch."; exit 1

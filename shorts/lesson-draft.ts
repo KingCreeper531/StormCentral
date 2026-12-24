@@ -87,7 +87,7 @@ export function closedSchema(schema: unknown): unknown {
 
 /** The writer's reply from Claude, as JSON matching `schema` (structured outputs). */
 async function askClaude<T>(system: string, prompt: string, schema: object): Promise<T> {
-  const res = await fetch(`${ANTHROPIC_API}/messages`, {
+  const ask = () => fetch(`${ANTHROPIC_API}/messages`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -106,6 +106,14 @@ async function askClaude<T>(system: string, prompt: string, schema: object): Pro
     }),
     signal: AbortSignal.timeout(5 * 60_000),
   });
+  let res = await ask();
+  // Busy (429, 529) or down for a moment: another try costs nothing, and the next draft is a week away.
+  for (const wait of [15, 60]) {
+    if (res.status !== 429 && res.status < 500) break;
+    console.log(`Anthropic API answered ${res.status}. Trying again in ${wait} seconds.`);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await ask();
+  }
   if (!res.ok) throw new Error(`Anthropic API answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const r = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
   // A refusal or a reply cut off at max_tokens isn't JSON to trust.
