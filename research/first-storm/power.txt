@@ -1,0 +1,11 @@
+1.25 blocks 36 err 0 runs 200 storms 1238 | real 1.25 found 0.86 | other years 1.05 | week before 1.09 | real/other years 1.19 found 0.56 | real/week before 1.15 found 0.41 | yes (real and both divided) 0.33
+1.25 blocks 36 err 1 runs 200 storms 1240 | real 1.17 found 0.57 | other years 1.07 | week before 1.10 | real/other years 1.10 found 0.26 | real/week before 1.07 found 0.16 | yes (real and both divided) 0.09
+nothing blocks 36 err 1 runs 200 storms 1240 | real 1.05 found 0.11 | other years 1.05 | week before 1.06 | real/other years 1.01 found 0.04 | real/week before 1.00 found 0.02 | yes (real and both divided) 0.01
+weather blocks 36 err 1 runs 200 storms 1240 | real 1.20 found 0.70 | other years 1.06 | week before 1.07 | real/other years 1.14 found 0.34 | real/week before 1.12 found 0.28 | yes (real and both divided) 0.15
+1.25 blocks 66 err 1 runs 100 storms 2279 | real 1.17 found 0.81 | other years 1.07 | week before 1.11 | real/other years 1.09 found 0.30 | real/week before 1.06 found 0.17 | yes (real and both divided) 0.11
+1.25+weather blocks 36 err 1 runs 200 storms 1240 | real 1.33 found 0.97 | other years 1.08 | week before 1.11 | real/other years 1.24 found 0.70 | real/week before 1.20 found 0.60 | yes (real and both divided) 0.48
+1.25 blocks 102 err 1 runs 100 storms 3504 | real 1.18 found 0.96 | other years 1.07 | week before 1.09 | real/other years 1.10 found 0.47 | real/week before 1.08 found 0.33 | yes (real and both divided) 0.24
+1.25 blocks 204 err 1 runs 60 storms 7016 | real 1.18 found 1.00 | other years 1.08 | week before 1.11 | real/other years 1.10 found 0.83 | real/week before 1.07 found 0.45 | yes (real and both divided) 0.42
+1.25 blocks 102 err 0 runs 100 storms 3502 | real 1.25 found 1.00 | other years 1.04 | week before 1.08 | real/other years 1.20 found 0.94 | real/week before 1.16 found 0.90 | yes (real and both divided) 0.86
+weather blocks 102 err 1 runs 100 storms 3504 | real 1.21 found 0.98 | other years 1.07 | week before 1.07 | real/other years 1.13 found 0.73 | real/week before 1.13 found 0.74 | yes (real and both divided) 0.59
+1.25 blocks 408 err 1 runs 40 storms 14005 | real 1.18 found 1.00 | other years 1.08 | week before 1.10 | real/other years 1.09 found 0.95 | real/week before 1.07 found 0.80 | yes (real and both divided) 0.80

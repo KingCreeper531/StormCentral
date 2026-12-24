@@ -76,3 +76,4 @@ What this says:
 - Front maps repaired, the unknown ones left out: shown beside the first numbers, no verdict changes.
 - The number for all 918 days is dropped, since the closed days stay closed.
 - Every script now refuses closed days without `OPEN_CLOSED_DAYS.txt`, and no numbers come from a part of them.
+- The better question was tried on made-up storms only: too few days, and the fakes miss a weather pattern (`RESULT.md`, last section). Stopped there. A first draft of the trial ranked equal soil values with a fixed random series, which would have favored the storm's place; fixed before any run that counts, one timing run was made with the fixed version.

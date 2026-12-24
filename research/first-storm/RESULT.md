@@ -70,7 +70,22 @@ Soil moisture itself (only rain), the ground west of 105°W, places by water, Oc
 ## Why the closed days stayed closed
 With 324 days a "no" can't come out for ideas 1 to 3, and a "yes" needs an effect far bigger than anything seen here. The verdict was known before opening: undecided three times. So the days are kept for a better question.
 
-## A better question, not started
-- HRRR's own soil moisture against its surroundings, instead of one day's rain. The download already holds it; nothing here uses it.
-- A fake that today's storm can't touch: the map of the same date in other years, or of a week or more before.
-- First on made-up storms that wet the ground themselves. Only go on if a true 1.25 is found 8 times in 10.
+## A better question, tried on made-up storms: no, stop here
+The idea: HRRR's own soil moisture against its surroundings, instead of one day's rain, with fakes that today's storm can't touch: the soil map of the same date in other years, and of 8 to 24 days before. Goal, set beforehand: a true 1.25 (wettest against driest quarter around the storm) is found at least 8 times in 10.
+
+Tried with real soil maps of the open days and made-up storms that wet the ground themselves (`scripts/soil.py`, `scripts/power.py`, all runs in `power.txt`). "Found" means: the plain number leaves out 1, and so does the number divided by each fake. In brackets the 95% range from the number of runs.
+
+| Days | True 1.25, usual errors | True 1.25, perfect soil map and storm place | **Only a weather pattern, no effect of the ground: false "yes"** |
+|---|---|---|---|
+| **324 (the closed days)** | **9 in 100** (6 to 14) | 33 in 100 (27 to 40) | **15 in 100** (11 to 21) |
+| 594 | 11 in 100 (6 to 19) | not run | not run |
+| 918 | 24 in 100 (17 to 33) | 86 in 100 (78 to 91) | **59 in 100** (49 to 68) |
+| 1,836 | 42 in 100 (30 to 54) | not run | not run |
+| 3,672 | 80 in 100 (65 to 90) | not run | not run |
+
+- **The closed days are far too few.** With usual errors it would take about 3,700 days, 24 summers of May to September. HRRR's version 4 has existed for six.
+- **More days wouldn't save it.** If stormy weather just stays in a region for days, these fakes don't notice, and the more days, the surer the wrong "yes". Nothing planted at all gives a false "yes" only 1 time in 100.
+- That's the trap in short: a fake close in time gets touched by today's storm, a fake far in time misses the weather pattern. The soil also forgets slowly. Its map is still 0.69 alike after 1 day, 0.42 after 7 and 0.32 after 14 (1 would be the same map), so the earlier map carries part of the real effect too.
+- "Usual errors" are assumptions: HRRR's soil about 0.7 like the real one, the storm's place about 10 km off, soil drying by a quarter a day. How much rain a storm leaves was measured only roughly.
+
+**So this isn't pursued. No soil map of a closed day was loaded, and the closed days stay free.** Comparing places on the same day can't answer it with these fakes. It would take something that wets the ground without the weather having a hand in it.
