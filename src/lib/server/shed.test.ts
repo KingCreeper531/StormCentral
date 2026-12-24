@@ -5,8 +5,8 @@ import { answerFirst, isExtra, noRoom } from "./shed";
 
 describe("what gives way when the server is full", () => {
   it("is what nobody's safety depends on", () => {
-    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/u/somebody", "/api/gis?url=x", "/api/flood-zones/13/1/2"]) expect(isExtra(url), url).toBe(true);
-    for (const url of ["/", "/?mode=severe", "/api/alerts?scope=national", "/api/hazards?sources=nws", "/api/storm-cells", "/api/storm-eta?lat=1", "/api/lightning?lat=1", "/api/radar/noaa", "/api/tropical", "/api/health", "/_next/static/x.js", "/api/something-new", "/api/auth/login"])
+    for (const url of ["/api/posts?sort=nearby", "/api/auth/me", "/api/news", "/api/gis?url=x", "/api/flood-zones/13/1/2"]) expect(isExtra(url), url).toBe(true);
+    for (const url of ["/", "/?mode=severe", "/api/alerts?scope=national", "/api/hazards?sources=nws", "/api/storm-cells", "/api/storm-eta?lat=1", "/api/lightning?lat=1", "/api/radar/noaa", "/api/tropical", "/api/health", "/_next/static/x.js", "/api/something-new", "/u/somebody", "/news", "/settings?x=1", "/community", "/moderation", "/api/spotter-warnings", "/api/auth/login"])
       expect(isExtra(url), url).toBe(false);
     expect(isExtra("/", true)).toBe(true);
   });
@@ -33,6 +33,20 @@ describe("what gives way when the server is full", () => {
       base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
     afterAll(() => void server.close());
+
+    it("never turns away what somebody sends us", async () => {
+      const until = Date.now() + 800;
+      const seen: number[] = [];
+      const ask = async (method: string) => {
+        while (Date.now() < until) {
+          const res = await fetch(`${base}/api/posts`, { method });
+          await res.arrayBuffer();
+          if (method !== "GET") seen.push(res.status);
+        }
+      };
+      await Promise.all([...Array.from({ length: 60 }, () => ask("GET")), ask("POST"), ask("DELETE")]);
+      expect(new Set(seen)).toEqual(new Set([200]));
+    });
 
     it("answers every warning in a rush of extras", async () => {
       const seen = { posts: [] as number[], alerts: [] as number[] };

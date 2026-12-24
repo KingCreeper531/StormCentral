@@ -6,9 +6,10 @@ import { questionOf, remember, repeat } from "./pages";
  * What gives way when more people come than this server can answer. Every request takes a turn of one processor, so with
  * too many of them all wait, the warnings behind the rest. Then the extras below are turned away at once ("try again in a
  * few seconds", which the app does), beyond the few there is room for. Everything else is never turned away here:
- * the page, warnings, storm cells, radar, whatever a new route is about.
+ * warnings, storm cells, radar, whatever a new route is about, a page somebody goes to, and anything somebody sends us
+ * (a storm report, taking a false one down).
  */
-const EXTRAS = /^\/(api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|spotter-warnings|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate|flood-zones)|u|community|news|settings|moderation)(\/|\?|$)/;
+const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate|flood-zones)(\/|\?|$)/;
 
 // Signing in has limits and a queue of its own (lib/auth/password.ts).
 
@@ -19,6 +20,9 @@ const FULL = 0.95;
 const LOOK_EVERY_MS = 250;
 
 const RETRY_AFTER_SEC = 5;
+
+/** What next.config.ts sends with every answer, for the ones Next.js doesn't give. (The rest of it is about pages.) */
+export const SAFE = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Strict-Transport-Security": "max-age=63072000" } as const;
 
 /** `ahead`: a page's data asked for before anybody clicked. */
 export const isExtra = (url: string, ahead = false) => ahead || EXTRAS.test(url);
@@ -57,11 +61,9 @@ export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRout
     }
     const question = event === "request" ? questionOf(req) : null;
     if (question && repeat(question, res)) return true;
-    if (event === "request" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
+    if (event === "request" && req.method === "GET" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
       if (noRoom(extras, busy)) {
-        // An upload nobody reads would hold the connection.
-        const close = req.method === "GET" ? {} : { Connection: "close" };
-        res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": RETRY_AFTER_SEC, ...close });
+        res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": RETRY_AFTER_SEC, ...SAFE });
         res.end('{"error":"Too many requests — slow down."}');
         return true;
       }

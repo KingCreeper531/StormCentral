@@ -40,6 +40,7 @@ describe("visitors who aren't signed in", () => {
 
   it("leave the route a request now and then, a bad one, and one that failed", async () => {
     shared.postsForVisitors.mockResolvedValue({ posts: [], nextCursor: null });
+    expect(await ask("/api/posts?sort=bbox", 99_999)).toBe(false); // a bad question isn't the one it gets
     expect(await ask("/api/posts", 100_000)).toBe(false);
     expect(await ask("/api/posts", 119_999)).toBeTruthy();
     expect(await ask("/api/posts", 120_000)).toBe(false);

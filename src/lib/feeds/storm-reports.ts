@@ -70,6 +70,7 @@ export const stormReportsFeed: Feed<StormReportsResponse> = {
       const raw = await upstreamJson(`${IEM_LSR}?sts=${sts}&ets=${ets}`, {
         headers: { Accept: "application/geo+json, application/json" },
         timeoutMs: 20_000,
+        picked: archive != null,
       });
       return { reports: parseLsrGeoJson(raw), hours, updated: new Date().toISOString() };
     });

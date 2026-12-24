@@ -18,7 +18,8 @@ export class PasswordsBusy extends Error {}
 const AT_ONCE = 2;
 const MAX_WAITING = 500;
 const LONG_LINE = 30;
-const MAX_WAIT_MS = 20_000;
+/** Long enough for a couple of hundred people signing in within seconds; Cloudflare gives up at 100. */
+const MAX_WAIT_MS = 45_000;
 
 interface Waiting {
   tries: number;

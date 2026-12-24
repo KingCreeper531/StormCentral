@@ -56,7 +56,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
 
       const [cells, reports, warnings, timeZone] = await Promise.all([
         radars.length
-          ? upstreamText(`${IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&radar=${radars.join(",")}&sts=${iso(day.start)}&ets=${iso(day.end)}&min_hail_size=0.25`, { timeoutMs: 30_000 }).then(
+          ? upstreamText(`${IEM}/cgi-bin/request/gis/nexrad_storm_attrs.py?fmt=csv&radar=${radars.join(",")}&sts=${iso(day.start)}&ets=${iso(day.end)}&min_hail_size=0.25`, { timeoutMs: 30_000, picked: true }).then(
               parseStormAttrsCsv,
               () => null,
             )
@@ -64,14 +64,16 @@ export const stormHistoryFeed: Feed<StormHistory> = {
         upstreamJson<unknown>(`${IEM}/api/1/nws/lsrs_by_point.geojson?lat=${place.lat}&lon=${place.lon}&radius_miles=${REPORT_RADIUS_MI}&begints=${iso(day.start)}&endts=${iso(day.end)}`, {
           headers: { Accept: "application/geo+json, application/json" },
           timeoutMs: 20_000,
+          picked: true,
         }).then(parseLsrGeoJson, () => null),
-        upstreamJson<unknown>(`${IEM}/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${dateOf(day.start)}&edate=${dateOf(day.end)}`, { timeoutMs: 20_000 }).then(
+        upstreamJson<unknown>(`${IEM}/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${dateOf(day.start)}&edate=${dateOf(day.end)}`, { timeoutMs: 20_000, picked: true }).then(
           (raw) => parsePointWarnings(raw, day.start, day.end),
           () => null,
         ),
         // The place's time zone, so the report reads in its local time.
         upstreamJson<{ timezone?: unknown }>(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&timezone=auto&forecast_days=1&current=temperature_2m`, {
           timeoutMs: 10_000,
+          picked: true,
         }).then(
           (r) => validZone(r.timezone),
           () => null,

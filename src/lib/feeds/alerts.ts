@@ -32,7 +32,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       if (at == null) throw badParams("at must be a time from 1995 to now");
       const ts = isoMinute(at);
       return cached(`alerts:at:${ts}`, archiveMaxAge(ts, 60) * 1000, async () => {
-        const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000 });
+        const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000, picked: true });
         return { alerts: parseIemWarnings(featuresOf(raw)), updated: ts };
       });
     }
@@ -41,14 +41,14 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       // NWS CAP identifiers only ("urn:oid:2.49.0.1.840.0.<hash>.<seq>.<n>").
       if (!/^urn:oid:[0-9a-f.]+$/i.test(id) || id.length > 120) throw badParams("invalid alert id");
       return cached(`alert:${id}`, 120_000, async () => {
-        const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS });
+        const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS, picked: true });
         return { alert: normalizeAlert(raw), text: null };
       });
     }
     const product = sp.get("product");
     if (product) {
       if (!/^\d{12}-[A-Z]{4}-[A-Z0-9]{6}-[A-Z0-9]{3,8}(?:-[A-Z0-9]{3})?$/.test(product)) throw badParams("invalid product id");
-      return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`)).trim() }));
+      return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`, { picked: true })).trim() }));
     }
     if (sp.get("scope") === "national") {
       return cached("alerts:national", 45_000, async () => {

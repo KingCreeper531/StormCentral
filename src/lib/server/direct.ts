@@ -3,6 +3,7 @@ import { GET as alerts } from "@/app/api/alerts/route";
 import { GET as hazards } from "@/app/api/hazards/route";
 import { GET as stormCells } from "@/app/api/storm-cells/route";
 import { GET as stormEta } from "@/app/api/storm-eta/route";
+import { SAFE } from "./shed";
 
 /**
  * The warnings and the storms on their way: what people come for on the day everybody comes. Their routes are the same for
@@ -29,12 +30,12 @@ export async function answerDirectly(route: (req: Request) => Promise<Response>,
     const body = Buffer.from(await answer.arrayBuffer());
     res.statusCode = answer.status;
     answer.headers.forEach((value, name) => void res.setHeader(name, value)); // one at a time: see packed.ts
-    res.setHeader("X-Content-Type-Options", "nosniff");
+    for (const [name, value] of Object.entries(SAFE)) res.setHeader(name, value);
     if (answer.status !== 304) res.setHeader("Content-Length", body.length);
     res.end(body);
   } catch (err) {
     console.error("[api]", err instanceof Error ? err.message : err);
-    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json", "Cache-Control": "no-store", ...SAFE });
     res.end('{"error":"Internal server error"}');
   }
 }

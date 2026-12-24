@@ -488,8 +488,9 @@ if [ -n "$APP_DOMAIN" ]; then
 
 (app) {
 	# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
-	lb_try_duration 15s
-	lb_try_interval 250ms
+	# (Not longer or more often: thousands may be waiting, and each one's tries cost memory and processor time.)
+	lb_try_duration 10s
+	lb_try_interval 1s
 	# Connections to the app are kept for the next visitor, and the next one waits here when all are in use. By default
 	# only 32 are kept, and in a rush more new ones came than the app can have waiting (511): thousands were dropped,
 	# and those visitors waited seconds for nothing.
@@ -524,7 +525,18 @@ EOF
     # everything else as its own Caddy answers it (CORS, caching), from the local port it moved to.
     printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>/etc/caddy/Caddyfile
   fi
+  # Nobody gets to the app without Caddy: it comes back by itself, and is the last to go when memory runs out.
+  mkdir -p /etc/systemd/system/caddy.service.d
+  cat >/etc/systemd/system/caddy.service.d/stormcentral.conf <<'EOF'
+[Service]
+Restart=always
+RestartSec=1
+OOMScoreAdjust=-700
+EOF
+  systemctl daemon-reload
   systemctl enable caddy >/dev/null
+  # The first time, a restart: a reload leaves the running one as it was started.
+  [ "$(cat /proc/"$(systemctl show -p MainPID --value caddy)"/oom_score_adj 2>/dev/null)" = -700 ] || systemctl restart caddy
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
   mkdir -p "$BASE/app"
@@ -545,8 +557,9 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
-# An update mustn't wait long for the last visitors of the old version: nobody else is answered meanwhile.
-TimeoutStopSec=8
+# Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
+# 10,365 at 250 a second), and leaves the new one half of the 10 seconds Caddy keeps visitors waiting.
+TimeoutStopSec=5
 # When memory runs out, anything else on this server goes first.
 OOMScoreAdjust=-600
 
@@ -564,6 +577,8 @@ ExecStart=/usr/local/bin/stormcentral-app-deploy
 CPUWeight=10
 IOWeight=10
 OOMScoreAdjust=800
+# A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
+OOMPolicy=continue
 EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]

@@ -72,10 +72,10 @@ There are four cache tiers, from the user outward:
 **On a storm day** everybody opens the app within the same few minutes, and the server is two processors. What keeps it up (`src/lib/server/`, set up by `src/instrumentation.ts`):
 
 - **Answers ahead of Next.js** (`shed.ts`): finding and running a route costs several times what most answers do. Warnings, the hazard map, storm cells and arrival times (`direct.ts`), and what visitors without an account ask first (`visitors.ts`), are answered before it, by the same code as the routes. Not on Vercel.
-- **Extras give way:** with the processor full, reports, news, accounts and pages asked for ahead of a click get a 503 once 24 are under way. Warnings, radar and the page never do.
+- **Extras give way:** with the processor full, reports, news, accounts and pages fetched ahead of a click get a 503 once 24 are under way. Warnings, radar, a page somebody goes to and anything somebody sends never do.
 - **Compressed once** (`respond.ts`, `packed.ts`): a feed is compressed when it changes, not for each visitor.
 - **One list of reports** (`shared-posts.ts`): visitors share the latest reports for 10 seconds. Who is signed in gets their own.
-- **A slow source** keeps nobody longer than 4 seconds while an older copy may stand in (`feeds/cache.ts`), and each service gets at most 30 requests at a time, 6 of them kept for what everybody shares (`feeds/upstream.ts`).
+- **A slow source** keeps nobody longer than 12 seconds while an older copy may stand in (`feeds/cache.ts`), and each service gets our requests in three lines: what everybody shares, places, and what one visitor picked, which comes last (`feeds/upstream.ts`).
 - **Links** (`components/ui/link.tsx`) get a page ready when somebody reaches for them, not when they come into view; the main screens right away, which the server repeats from memory (`pages.ts`).
 
 On Vercel, only `main` deploys (`vercel.json` `git.deploymentEnabled`), and a commit that only touches the Shorts, live stream, server setup, website, docs, workflows or native-app folders skips the app's build (`scripts/vercel-ignore.sh`).

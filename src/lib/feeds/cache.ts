@@ -34,7 +34,7 @@ export interface CacheOptions {
   behindMs?: number;
   /**
    * Server only: how long to wait for a slow source before the entry stands in as it does for one that failed
-   * (never past `staleMs`). 4 seconds, or with `behindMs`, which says how old is too old, for as long as it takes.
+   * (never past `staleMs`). 12 seconds, or with `behindMs`, which says how old is too old, for as long as it takes.
    */
   patienceMs?: number;
 }
@@ -43,8 +43,11 @@ const STALE_MIN_MS = 15 * 60_000;
 /** After a failed refresh, requests get the old entry for this long before the upstream is tried again. */
 const RETRY_MS = 15_000;
 
-/** `patienceMs` by default: a source that hangs is no better than one that fails, and a storm is when they hang. */
-const PATIENCE_MS = 4_000;
+/**
+ * `patienceMs` by default: a source that hangs is no better than one that fails. Not much less, though: a source that
+ * takes 5 seconds has new warnings, and giving out the last ones instead made each reach people a minute later.
+ */
+const PATIENCE_MS = 12_000;
 
 const onServer = () => typeof window === "undefined";
 
