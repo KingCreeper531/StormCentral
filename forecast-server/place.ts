@@ -5,7 +5,7 @@
 import type { Forecast, Series } from "../src/lib/api/forecast-shape";
 import { sunCrossings, sunPosition } from "../src/lib/astro/sun";
 import { withDayChances } from "../src/lib/day-chance";
-import { offsetIn } from "../src/lib/nws-forecast";
+import { offsetIn } from "../src/lib/nws-grid";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";
 import { type Day, gustOf, highMoved, highOf, LAPSE, lowOf, seasonOf, tempAt, windAtHour, windOf } from "./correct";
 import { amounts, chances, HOUR, onHours } from "./series";
