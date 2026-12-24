@@ -64,7 +64,7 @@ All modes read the same normalised forecast (a columnar struct-of-arrays, stored
 
 - **Dialogs** (place search, report form, the warning sheets, Customize) and Settings' other tabs come through `hooks/use-dialog-part.ts` and `hooks/use-part.ts`: once the page has been quiet for a while (`hooks/use-soon.ts`), with the first press, or when they open. With an alert out for the place, the warning sheets' code comes at once.
 - **Settings sync** (`lib/sync/client.ts`) brings all nine synced stores with it, so it loads where sync is on; `lib/sync/on.ts` says whether it is.
-- **The notification checks** (`alerts/alert-checks.tsx`) load where notifications are on, with the page's own code, and are asked for again until they're there. `alerts/alert-watcher.tsx` is on every page either way: it keeps the place's warnings up to date each minute.
+- **The notification checks** (`alerts/alert-checks.tsx`) load where notifications are on, with the page's own code, and everywhere else once the page is quiet. A file that doesn't come is asked for again until it's there (`lib/until-there.ts`). `alerts/alert-watcher.tsx` is on every page either way: it keeps the place's warnings up to date each minute.
 - **What one kind of app needs** (the Windows tray, the Android update notice) goes through `usePartOnlyIn`.
 - **Other pages** are fetched ahead by `ui/nav-link.tsx` when the page is quiet or the pointer is on the link, not while the page starts.
 - **The motion library** is only for Radar's sheet and cards and the live sky. A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).

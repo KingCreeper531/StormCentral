@@ -1,13 +1,14 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useAlertsHere } from "@/hooks/queries";
-import { preloadPart } from "@/hooks/use-part";
-import { usePersistentPart } from "@/hooks/use-persistent-part";
+import { preloadPart, usePart } from "@/hooks/use-part";
+import { useSoon } from "@/hooks/use-soon";
 import { isNativeApp } from "@/lib/platform";
+import { untilThere } from "@/lib/until-there";
 import { ALERTS_STORE_KEY, useAlertsStore } from "@/store/alerts-store";
 
-const loadChecks = () => import("./alert-checks").then((m) => m.AlertChecks);
+const loadChecks = untilThere(() => import("./alert-checks").then((m) => m.AlertChecks));
 
 /** Notifications are on, going by the saved settings as they lie in storage. */
 function savedOn(): boolean {
@@ -34,6 +35,13 @@ export function AlertWatcher() {
     isNativeApp,
     () => false,
   );
-  const { Part: Checks } = usePersistentPart(loadChecks, on || native);
-  return Checks ? <Checks /> : null;
+  const wanted = on || native;
+  // Everyone else gets the code once the page is quiet: switched on days later, the checks don't depend on whether the
+  // server still has this version's files.
+  const soon = useSoon();
+  useEffect(() => {
+    if (soon) void preloadPart(loadChecks);
+  }, [soon]);
+  const { Part: Checks } = usePart(loadChecks, wanted);
+  return wanted && Checks ? <Checks /> : null;
 }

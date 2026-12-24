@@ -1,9 +1,10 @@
 "use client";
 
-import { usePartOnlyIn } from "@/hooks/use-persistent-part";
+import { usePartOnlyIn } from "@/hooks/use-part-only-in";
 import { isNativeApp } from "@/lib/platform";
+import { untilThere } from "@/lib/until-there";
 
-const loadUpdate = () => import("./app-update").then((m) => m.AppUpdate);
+const loadUpdate = untilThere(() => import("./app-update").then((m) => m.AppUpdate));
 
 /** The Android app's "a new version is out" (./app-update). */
 export function AppUpdateNotice() {
