@@ -642,7 +642,7 @@ if [ -n "$WATCH_DOMAIN" ]; then
     {rules: ([$r[] | select(.description != $feeds and .description != $page and .description != $ahead)]
       + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
       + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end
-      + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
+      + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and any(http.request.headers[\"rsc\"][*] eq \"1\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
     warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
 

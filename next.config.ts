@@ -91,6 +91,7 @@ const csp = [
  * page, that answer would break it for everyone, so it's marked private and the cache rule leaves it out.
  * Errors lose the header that lets Cloudflare keep them (src/lib/server/edge-errors.ts).
  */
+const MAIN_SCREENS = "/:screen(news|settings|community|alerts|history)?";
 const PAGE = [
   {
     source: "/",
@@ -107,12 +108,18 @@ const PAGE = [
   },
   /**
    * What the app asks for ahead so that switching to a main screen is instant (components/ui/link.tsx): kept like the
-   * page. The `_rsc` in its address stands for the headers the answer depends on, so each has an address of its own.
-   * Without this header, Next.js's own would have Cloudflare keep it for a year.
+   * page. The `_rsc` in its address stands for the headers the answer depends on, which Next.js checks when `rsc` is 1,
+   * and only then may it be kept (src/lib/server/pages.ts). For everything else, and for browsers, it's private: Next.js
+   * itself would say a year.
    */
   {
-    source: "/:screen(news|settings|community|alerts|history)?",
+    source: MAIN_SCREENS,
     has: [{ type: "header" as const, key: "next-router-prefetch" }],
+    headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  },
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }, { type: "header" as const, key: "rsc", value: "1" }],
     headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" }],
   },
 ];

@@ -1,5 +1,6 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import { ServerResponse, type IncomingMessage } from "node:http";
 import { LruCache } from "../lru";
+import { EDGE_HEADER } from "./edge-cache";
 
 /**
  * The main screens' data, which every open app asks for once so that switching to them is instant (components/ui/link.tsx).
@@ -11,6 +12,29 @@ const PAGE = /^\/(news|settings|community|alerts|history)?\?_rsc=[\w-]{1,64}(&dp
 const VARIES = ["rsc", "next-router-prefetch", "next-router-segment-prefetch"] as const;
 const MAX_BYTES = 300_000;
 
+const isPiece = (res: ServerResponse) => String(res.getHeader("content-type") ?? "").startsWith("text/x-component");
+
+/**
+ * Cloudflare may keep these answers under their address (next.config.ts, vps/setup.sh), and Next.js only checks that the
+ * address fits the question when the question says `rsc: 1`. Without it, it sends the whole page there, or a "not found"
+ * that may be kept for a year, and that would be all anybody got. So of what is asked for ahead, only a piece of data
+ * that was properly asked for may be kept by anyone. Called once, when the server starts (instrumentation.ts).
+ */
+export function onlyKeepPieces() {
+  const writeHead = ServerResponse.prototype.writeHead as (this: ServerResponse, status: number, ...rest: unknown[]) => ServerResponse;
+  ServerResponse.prototype.writeHead = function (this: ServerResponse, status: number, ...rest: unknown[]) {
+    const asked = this.req?.headers;
+    if (!this.headersSent && asked?.["next-router-prefetch"] !== undefined) {
+      const good = asked.rsc === "1" && ((status === 200 && isPiece(this)) || status === 304);
+      if (!good) {
+        this.removeHeader(EDGE_HEADER);
+        this.setHeader("Cache-Control", "private, no-store");
+      }
+    }
+    return writeHead.call(this, status, ...rest);
+  } as typeof ServerResponse.prototype.writeHead;
+}
+
 interface Answer {
   headers: [string, number | string | string[]][];
   body: Buffer;
@@ -19,7 +43,7 @@ const answers = new LruCache<Answer>({ maxEntries: 200, maxBytes: 8_000_000, siz
 
 /** The question's name in the memory, or null when it isn't one of these. A page somebody really goes to isn't. */
 export function questionOf(req: Pick<IncomingMessage, "method" | "url" | "headers">): string | null {
-  if (req.method !== "GET" || !PAGE.test(req.url ?? "") || !req.headers["next-router-prefetch"] || req.headers["next-router-state-tree"]) return null;
+  if (req.method !== "GET" || !PAGE.test(req.url ?? "") || req.headers.rsc !== "1" || !req.headers["next-router-prefetch"] || req.headers["next-router-state-tree"]) return null;
   return JSON.stringify([req.url, ...VARIES.map((h) => req.headers[h] ?? ""), /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))]);
 }
 
@@ -53,7 +77,7 @@ export function remember(question: string, res: ServerResponse): void {
     return Reflect.apply(end, this, args) as ServerResponse;
   } as typeof end;
   res.once("finish", () => {
-    if (res.statusCode !== 200 || size > MAX_BYTES || !size || res.hasHeader("set-cookie")) return;
+    if (res.statusCode !== 200 || size > MAX_BYTES || !size || res.hasHeader("set-cookie") || !isPiece(res)) return;
     const headers = Object.entries(res.getHeaders()).filter(([name, v]) => v !== undefined && !/^(date|connection|keep-alive|transfer-encoding|content-length)$/.test(name)) as Answer["headers"];
     answers.set(question, { headers, body: Buffer.concat(parts) });
   });
