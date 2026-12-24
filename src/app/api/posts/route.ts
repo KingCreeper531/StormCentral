@@ -11,6 +11,7 @@ import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/s
 import { imageSize, sniffImage, stripMetadata } from "@/lib/server/image";
 import { maybeSyncNwsConfirmations } from "@/lib/server/nws-sync";
 import { rateLimit } from "@/lib/server/rate-limit";
+import { postsForVisitors } from "@/lib/server/shared-posts";
 import { checkNewPost, maybeRecheckReports } from "@/lib/server/report-check";
 import { badRequest } from "@/lib/server/respond";
 
@@ -45,7 +46,7 @@ export async function GET(req: Request) {
   // Now and then, after answering: match recent reports to the NWS's storm reports, and look again at what nothing backed up yet.
   after(maybeSyncNwsConfirmations);
   after(maybeRecheckReports);
-  const feed = await listPosts(q, viewer?.id ?? null, !!viewer?.moderator);
+  const feed = viewer ? await listPosts(q, viewer.id, viewer.moderator) : await postsForVisitors(q);
   // The Android app's background check notifies about every severe report it is given: it gets the ones people may be told about.
   if (sort === "nearby" && req.headers.get("user-agent")?.startsWith("StormCentral/")) feed.posts = feed.posts.filter((p) => mayAlert(p, Date.now()));
   return Response.json(feed, { headers: noStore });
