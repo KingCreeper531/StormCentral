@@ -30,11 +30,12 @@ import { LoopExport } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
-import { PhoneSheet } from "../radar/radar-phone";
+import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar, type BarWarning } from "../radar/time-bar";
 import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
-import { useRadarCamera, type Padding } from "../radar/use-radar-camera";
+import type { Padding } from "@/lib/map/padding";
+import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import type { Detent } from "../ui/sheet";
@@ -76,8 +77,8 @@ function LoopKeys() {
   return null;
 }
 
-/** The least the map keeps on a phone, where the page scrolls instead (`barCovered` counts with the same). */
-const MAP_MIN = "min-h-[min(200px,32vh)]";
+/** The least of the map that stays free on a phone, where the page scrolls instead (`barCovered` counts with the same). */
+const MAP_MIN = "min(200px, 32vh)";
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
@@ -87,7 +88,8 @@ const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[ope
  * - Desktop: the column on the left (the place, what leads, the storms on their way, the tabs), the map with its
  *   legend and tools beside it, the time bar across the bottom. The column can be hidden; the place and a small slab
  *   then stay on the map. A phone on its side has the same page, with the column hidden and a one-row time bar.
- * - Phones: the slab, the map, the scale and the time bar, and a sheet (peek, half, full) with the tabs and details.
+ * - Phones: the map with the slab along its top, the scale and the time bar, and a sheet (peek, half, full) with the
+ *   tabs and details. The slab lies on the map: it comes a moment later, and would push the map down.
  *
  * The map takes the room the rest leaves, so little covers it; its camera padding is what still does.
  */
@@ -99,6 +101,7 @@ export function SevereMode() {
   const medium = useMediaQuery("(min-width: 1024px)");
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
+  const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
   const [asked] = useState(() => useAppStore.getState().cellAsked);
@@ -157,14 +160,14 @@ export function SevereMode() {
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
   const barCovered = !desktop && !!sheet && pageH > 0 && slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek > pageH + 1;
   const padding = useMemo<Padding>(() => {
-    if (!desktop) return { top: 8, left: 8, right: 8, bottom: 8 + sheetOver };
+    if (!desktop) return { top: 8 + slabH, left: 8, right: 8, bottom: 8 + sheetOver };
     // On a short screen the hidden column's card fills the left; elsewhere cards lie along the top.
     if (short) return { top: 12, left: hidden ? 384 : 12, right: 12, bottom: 12 };
     // Beside the column on a tall, narrow window the storm goes above the tools: beside them it would be half as large.
     // (With enlarged text the cards leave too little height for that.)
     if (tall && !hidden && strip.height && legendH + strip.height < 560) return { top: legendH + 28, left: 16, right: 16, bottom: strip.height + 28 };
     return { top: legendH ? legendH + 28 : 16, left: 16, right: (strip.width || 74) + 28 + (hasFloat ? DETAIL_W + 12 : 0), bottom: 12 };
-  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver]);
+  }, [desktop, short, tall, hidden, legendH, strip, hasFloat, sheetOver, slabH]);
 
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
   const storms = mapped && !opening.lead && opening.marks.length > 0;
@@ -179,7 +182,7 @@ export function SevereMode() {
     openingZoom: product.isSite ? 7.5 : 6,
     enabled: !archived,
   });
-  const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning);
+  const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
   const { touched } = frame;
   const { showArea, showPoint } = camera;
   const { setArchive } = tools;
@@ -272,11 +275,12 @@ export function SevereMode() {
         )}
       >
         {!desktop && (
-          <div ref={slabRef} data-off-air className="relative z-10 shrink-0">
+          // Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
+          <div ref={slabRef} data-off-air className="absolute inset-x-0 top-0 z-10 opacity-[0.999]">
             <OpeningLead model={opening} size="bar" mapped={mapped} />
           </div>
         )}
-        <div className={cn("relative flex flex-1", !desktop ? MAP_MIN : "min-h-0")}>
+        <div className="relative flex min-h-0 flex-1" style={!desktop ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}
@@ -295,8 +299,8 @@ export function SevereMode() {
           )}
           <div
             className={cn("relative isolate min-w-0 flex-1 overflow-hidden", desktop && !short ? "[--map-tools-right:102px]" : "[--map-tools-right:10px]")}
-            // Where the measuring line and the drawing tools go, clear of the cards.
-            style={desktop && legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
+            // Where the measuring line and the drawing tools go, clear of the cards and of a phone's slab.
+            style={!desktop ? ({ "--slab-h": `${slabH}px`, "--map-tools-top": `${slabH + 12}px` } as React.CSSProperties) : legendH ? ({ "--map-tools-top": `${(short ? 43 : legendH) + 28}px`, "--map-tools-left": short && hidden ? "384px" : "16px", "--map-tools-shift": "0px" } as React.CSSProperties) : undefined}
           >
             <RadarMap
               data={data}
@@ -353,7 +357,7 @@ export function SevereMode() {
                 timeZone={timeZone}
                 onEvent={actions.showEvent}
                 onClose={() => tools.setArchive(false)}
-                className={cn("absolute z-40 max-h-[calc(100%-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+                className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
               />
             )}
             {tools.key && (
@@ -363,7 +367,7 @@ export function SevereMode() {
                 phone={!desktop || short}
                 onClose={closeKey}
                 extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
-                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}
+                className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />
             )}
@@ -396,7 +400,7 @@ export function SevereMode() {
         {!desktop && (
           <>
             {/* The sheet's place at rest: the frame shows behind its round corners. */}
-            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? 96 }} />
+            <div aria-hidden data-off-air className="on-frame shrink-0" style={{ height: sheet?.peek ?? sheetAtRest(coarse) }} />
             <PhoneSheet
               data={data}
               opening={opening}

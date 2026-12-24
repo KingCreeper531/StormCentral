@@ -1,0 +1,69 @@
+import maplibre from "maplibre-gl/package.json";
+import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
+import { withBasemapKey } from "@/lib/map/basemap-key";
+import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
+import { LSR_HOURS } from "@/lib/nearby-reports";
+import { IS_STATIC_BUNDLE } from "@/lib/platform";
+import { noaaCheckUrl, noaaLayerFor, noaaTimesPath } from "@/lib/radar/noaa";
+import { MODE_IDS } from "@/modes/registry";
+
+/** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
+export const LOWER_48 = [-125, 24, -66, 50] as const;
+
+/**
+ * The page is the same file for everybody: Daily's, for a town in Oklahoma. Which mode and place it's really about to
+ * show stands in the address and in the settings saved on the device, so a script in the <head> looks there before the
+ * first paint:
+ * - `data-opening` on <html> names the mode, `--opening-place` holds the place's name. With them globals.css shows the
+ *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`), until the page
+ *   has read its settings itself (app-shell).
+ * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
+ *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
+ *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
+ *   code with it: on a slow line it held that code up, and with it the place's own warnings. The small lists of
+ *   reports and storms wait too, except where the panel they pick the first tab of is open right away.
+ *
+ * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
+ */
+export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string }): string {
+  const mosaic = noaaLayerFor(null, "")!;
+  const [west, south, east, north] = LOWER_48;
+  const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
+  const ask = `
+if(m!=="severe"||q.get("at"))return;
+var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
+var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
+var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
+var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
+var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
+p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
+a(U[b]);
+if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
+a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
+var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
+o(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});
+addEventListener("load",function(){
+fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
+L.forEach(function(u){if(u in E)a(u)}); // not what the app has asked for by now
+});
+if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
+  return `(function(){try{
+if(location.pathname!=="/")return;
+var J=function(k){try{return JSON.parse(localStorage.getItem(k)||"{}").state||{}}catch(e){return{}}};
+var d=document.documentElement,q=new URLSearchParams(location.search),s=J("stormcentral:v1"),M=${JSON.stringify(MODE_IDS)},m=q.get("mode");
+if(M.indexOf(m)<0)m=M.indexOf(s.mode)<0?"daily":s.mode;
+if(m==="professional"&&s.professional!==true)m="severe";
+d.dataset.opening=m;
+var w=s.location||{lat:35.2226,lon:-97.4395,name:"Norman, OK"},x=q.get("lat")?+q.get("lat"):NaN,y=q.get("lon")?+q.get("lon"):NaN;
+if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
+if(w.name==="My location")w.name=" "; // its words come with the language
+d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
+if(m!=="severe"&&m!=="professional")return;
+var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
+d.style.setProperty("--map-ground",S.land||G[b]);
+${o.ask ? ask : ""}
+}catch(e){}})();`;
+}
+
+export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY, basemapKey: process.env.NEXT_PUBLIC_CARTO_KEY });

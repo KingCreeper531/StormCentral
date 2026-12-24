@@ -10,6 +10,7 @@
  * Served as WMS with a time dimension; anything NOAA doesn't carry (higher
  * tilts, dual-pol, storm-relative velocity) stays on the IEM tiles.
  */
+import { takeEarly } from "../early";
 import { MOSAIC_AREAS, type MosaicAreaId } from "./areas";
 import { loopTimes, type RadarFrame } from "./frames";
 
@@ -139,16 +140,24 @@ export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number
   return loopTimes([...iso.keys()], count, spanMs).map((ms) => noaaFrame(l, iso.get(ms)!));
 }
 
+/** Whether it can be reached is asked with a tiny picture. The small format unless told otherwise. */
+export const noaaCheckUrl = (format = SMALL) =>
+  noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
+    .replace("time=current", "")
+    .replace(/format=[^&]*/, `format=${format}`)
+    .replace(`width=${NOAA_TILE}`, "width=8")
+    .replace(`height=${NOAA_TILE}`, "height=8")
+    .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
+
+/** Our list of a layer's scans over the last `minutes`. */
+export const noaaTimesPath = (l: Pick<NoaaLayer, "workspace" | "layer">, minutes: number) => `/api/radar/noaa?workspace=${l.workspace}&layer=${l.layer}&minutes=${minutes}`;
+
 /** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
 async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {
   try {
-    const url = noaaTileUrl({ workspace: "conus", layer: "conus_bref_qcd" }, "current")
-      .replace("time=current", "")
-      .replace(/format=[^&]*/, `format=${format}`)
-      .replace(`width=${NOAA_TILE}`, "width=8")
-      .replace(`height=${NOAA_TILE}`, "height=8")
-      .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
-    const res = await fetch(url, { mode: "cors", credentials: "omit", signal: AbortSignal.timeout(8000) });
+    const url = noaaCheckUrl(format);
+    const signal = AbortSignal.timeout(8000);
+    const res = (await takeEarly(url, signal)) ?? (await fetch(url, { mode: "cors", credentials: "omit", signal }));
     return res.ok && (res.headers.get("content-type") ?? "").startsWith("image/") ? "picture" : "refused";
   } catch {
     return "unreachable";

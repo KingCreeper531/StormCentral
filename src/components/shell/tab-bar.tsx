@@ -30,6 +30,7 @@ export function TabBar() {
           return (
             <button
               key={id}
+              data-mode={id}
               type="button"
               onClick={() => select(id)}
               aria-current={on ? "page" : undefined}

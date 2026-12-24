@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
@@ -28,7 +28,7 @@ import { OpenInApp } from "./open-in-app";
 import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
-import { loadOpeningCode, MODE_CODE, useModesAhead } from "./mode-parts";
+import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
@@ -49,12 +49,12 @@ const FullLoading = () => (
   </div>
 );
 
-/** Map-first modes load into the full area between the bars. */
+/** Map-first modes load into the full area between the bars. It says so only when it takes long: usually the map is there in a moment. */
 function MapLoading() {
   const t = useT();
   return (
-    <div className="absolute inset-0 grid place-items-center bg-canvas">
-      <p className="label">{t("Loading map")}</p>
+    <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
+      <p className="label rounded-md bg-surface-2 px-2.5 py-1.5 animate-[air-in_0.3s_1.5s_both]">{t("Loading map")}</p>
     </div>
   );
 }
@@ -136,10 +136,15 @@ export function AppShell() {
   useSettingsSync();
   useBootBroadcast();
   const hydrated = useAppStore((s) => s.hydrated);
+  // What the head's script showed of the opening (lib/opening-boot) gives way in the same paint as the real thing comes.
+  useLayoutEffect(() => {
+    if (hydrated) delete document.documentElement.dataset.opening;
+  }, [hydrated]);
   const storeMode = useAppStore((s) => s.mode);
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
   const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
+  useEarlyStorms();
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
@@ -194,7 +199,8 @@ export function AppShell() {
             <AlertBanner />
           </div>
         )}
-        <AnimatePresence mode="popLayout" initial={false}>
+        {/* From the server's page to the real one nothing fades: it's the same screen. */}
+        <AnimatePresence key={hydrated ? "app" : "start"} mode="popLayout" initial={false}>
           <motion.div
             key={mode}
             className={immersive ? "absolute inset-0" : undefined}

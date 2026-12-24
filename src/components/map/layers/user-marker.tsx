@@ -5,8 +5,7 @@ import { useEffect, useMemo } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { nameRule, nameSpot, placeLabel, type StormMark } from "@/lib/map-marks";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
-import { withoutTown } from "@/lib/map-place-label";
-import { layerGroup } from "@/lib/map/style";
+import { townFilters } from "@/lib/map/dress";
 import { useAppStore } from "@/store/app-store";
 import { mapAlive, useMapContext } from "../map-view";
 import { halo, isSmallMap, nameBlockers } from "./mark-dom";
@@ -117,18 +116,12 @@ export function UserMarker({
   const [nearLat, nearLon] = [Math.round(lat * 20) / 20, Math.round(lon * 20) / 20];
   useEffect(() => {
     if (!mapAlive(map) || !label) return;
-    const town = (full ?? "").split(",")[0]!.trim();
-    const changed: { id: string; filter: unknown }[] = [];
-    for (const l of baseLayers) {
-      if (layerGroup(l) !== "placeLabels" || !map.getLayer(l.id)) continue;
-      const filter = withoutTown(l.filter, town, { lat: nearLat, lon: nearLon });
-      if (!filter) continue;
-      map.setFilter(l.id, filter as Parameters<typeof map.setFilter>[1]);
-      changed.push({ id: l.id, filter: l.filter });
-    }
+    // When the map opens they're set already (lib/map/dress).
+    const changed = townFilters(baseLayers, { name: full ?? "", lat: nearLat, lon: nearLon }).filter((t) => map.getLayer(t.id));
+    for (const { id, filter } of changed) map.setFilter(id, filter as Parameters<typeof map.setFilter>[1]);
     return () => {
       if (!mapAlive(map)) return;
-      for (const { id, filter } of changed) if (map.getLayer(id)) map.setFilter(id, filter as Parameters<typeof map.setFilter>[1]);
+      for (const { id } of changed) if (map.getLayer(id)) map.setFilter(id, baseLayers.find((l) => l.id === id)?.filter as Parameters<typeof map.setFilter>[1]);
     };
   }, [map, baseLayers, label, full, nearLat, nearLon]);
   return null;

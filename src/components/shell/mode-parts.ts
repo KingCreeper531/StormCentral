@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { readEarlyStorms } from "@/hooks/queries";
 import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
-import { modesAhead, openingMode, type Connection } from "@/modes/ahead";
+import type { Connection } from "@/lib/connection";
+import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
@@ -37,6 +39,12 @@ export function loadOpeningCode() {
   void preloadPart(MODE_CODE[mode]);
   warmBrowserFeeds();
   if (mode !== "daily") loadFiguresFont();
+}
+
+/** What decides the radar's first tab is read while the radar's code comes in. */
+export function useEarlyStorms() {
+  const qc = useQueryClient();
+  useEffect(() => readEarlyStorms(qc), [qc]);
 }
 
 /** The screen in front has this long to itself before other modes' code is asked for. */

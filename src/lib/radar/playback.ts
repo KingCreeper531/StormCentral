@@ -2,6 +2,9 @@
  * Pure playback rules for the radar loop (the React hook just drives a clock).
  */
 
+import type { RadarFrame } from "./frames";
+import { pictureCovers } from "./nowcast-view";
+
 export const SPEEDS = [0.5, 1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
@@ -20,9 +23,10 @@ export function frameDelayMs(index: number, total: number, speed: number): numbe
  * past the frame we're waiting on at the loop tail, which would make the
  * loop appear to "skip" in time. Frames whose pictures `failed` are passed
  * over: there's nothing to wait for, and empty they'd look like clear sky.
+ * The first `live` frames are scans; what's forecast after them isn't waited for.
  * Returns `current` if nothing ahead is ready (i.e. buffering).
  */
-export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = []): number {
+export function nextPlayableIndex(current: number, ready: readonly boolean[], failed: readonly boolean[] = [], live = ready.length): number {
   const n = ready.length;
   const newestReady = ready.lastIndexOf(true);
   const pending = ready.filter((_, i) => i > newestReady && !failed[i]).length;
@@ -31,7 +35,7 @@ export function nextPlayableIndex(current: number, ready: readonly boolean[], fa
     if (ready[i]) return i;
     // The newest scan has just arrived: wait for it rather than wrap past it. With more than that still to come
     // (a loop that's only starting to load, or its forecast), play what's there.
-    if (i > newestReady && !failed[i] && pending === 1) return current;
+    if (i < live && i > newestReady && !failed[i] && pending === 1) return current;
   }
   return current;
 }
@@ -64,15 +68,28 @@ export interface LoopPlace {
  * loop paused on an older scan that has been `left` alone: that scan can stay
  * in the list for an hour or two, and it mustn't stay on the map as long.
  * One that `stays` has others watching: it goes on when the presenter says so.
+ * From a forecast that is made anew with a new scan it goes by way of the
+ * newest scan there was: the new one's pictures have yet to come.
  */
 export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: LoopFrames, { playing, left, stays = false }: { playing: boolean; left: boolean; stays?: boolean }): LoopPlace {
   const newest = Math.max(0, after.live - 1);
   const key = before.keys[place.index];
   const same = key === undefined ? -1 : after.keys.indexOf(key);
-  if (same < 0) return { index: newest, next: false };
+  if (same < 0) {
+    const had = place.index < before.live ? -1 : after.keys.slice(0, after.live).findLastIndex((k) => before.keys.includes(k));
+    return had < 0 || had === newest ? { index: newest, next: false } : { index: had, next: !playing };
+  }
   if (playing || stays || same >= newest) return { index: same, next: false };
   const newer = after.keys[newest] !== before.keys[before.live - 1];
   return { index: same, next: place.next || place.index === before.live - 1 || (left && newer) };
+}
+
+/** Where a playing loop goes on when the map has moved past the edge of the picture it shows (future radar): the newest scan. Otherwise where it is. */
+export function placeOffPicture(frames: readonly Pick<RadarFrame, "image" | "forecast">[], index: number, view: () => readonly [number, number, number, number]): number {
+  const image = frames[index]?.image;
+  if (!image || !frames[index]!.forecast || pictureCovers(image.coordinates, view())) return index;
+  const newest = frames.findLastIndex((f) => !f.forecast);
+  return newest < 0 ? index : newest;
 }
 
 /** Whether the newest scan's pictures are in, so that a place waiting for them (`next`) can go on to it. */

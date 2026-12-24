@@ -15,7 +15,7 @@ import {
   uniformMotion,
   type Motion,
 } from "./nowcast";
-import { gridCorners, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsUrl } from "./nowcast-view";
+import { gridCorners, gridOnTiles, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, pictureCovers, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl, WORLD_M } from "./nowcast-view";
 import { sampleMotion } from "../stormy/kernels/reference/frames";
 
 const W = 160;
@@ -208,12 +208,47 @@ describe("grid", () => {
 describe("view tracking", () => {
   const v = (bounds: [number, number, number, number], zoom: number) => ({ bounds, zoom });
 
+  it("asks for a tile with the very address the map asks for it", async () => {
+    // MapLibre's own function, from its source: the browser's cache only knows the tile by the same address.
+    const path = "../../../node_modules/maplibre-gl/src/tile/tile_id.ts";
+    const { CanonicalTileID } = (await import(/* @vite-ignore */ path)) as { CanonicalTileID: new (z: number, x: number, y: number) => { url: (urls: string[], ratio: number, scheme?: string) => string } };
+    const template = "https://n/ows?width=512&height=512&bbox={bbox-epsg-3857}";
+    for (const [z, x, y] of [[0, 0, 0], [3, 1, 2], [6, 16, 25], [7, 33, 52], [8, 67, 105], [9, 134, 210], [10, 271, 422]] as const)
+      expect(wmsTileUrl(template, { z, x, y })).toBe(new CanonicalTileID(z, x, y).url([template], 1));
+  });
+
+  it("covers the view with the tiles the map has, and takes more only where they end too close by", () => {
+    /** The tiles a flat map shows: those the view touches. */
+    const shown = ([w, s, e, n]: readonly number[], z: number) => {
+      const t = WORLD_M / 2 ** z, at = (m: number) => Math.floor(m / t);
+      return { x: [at(lonToX(w!) + WORLD_M / 2), at(lonToX(e!) + WORLD_M / 2)], y: [at(WORLD_M / 2 - latToY(n!)), at(WORLD_M / 2 - latToY(s!))] };
+    };
+    let more = 0;
+    // A phone's map over Tallahassee and around it.
+    for (let i = 0; i < 40; i++) {
+      const lon = -84.3 + i * 0.37, lat = 30.4 + i * 0.21, zoom = 6 + (i % 5) * 0.2;
+      const deg = 360 / (512 * 2 ** zoom), k = Math.cos((lat * Math.PI) / 180);
+      const view = [lon - 195 * deg, lat - 236 * deg * k, lon + 195 * deg, lat + 236 * deg * k] as [number, number, number, number];
+      const grid = gridOnTiles(view, zoom);
+      expect(pictureCovers(gridCorners(grid), view)).toBe(true);
+      const have = shown(view, Math.round(zoom));
+      const { tiles } = tilesFor(grid, Math.round(zoom), 512);
+      const extra = tiles.filter((t) => t.x < have.x[0]! || t.x > have.x[1]! || t.y < have.y[0]! || t.y > have.y[1]!).length;
+      if (extra) more++;
+      // Never less than a sliver of what's around the view, where the storms come from.
+      expect(lonToX(view[0]) - grid.west).toBeGreaterThan((lonToX(view[2]) - lonToX(view[0])) * 0.039);
+    }
+    expect(more).toBeLessThan(10);
+  });
+
   it("extrapolates again only after a real move", () => {
     const base = v([-100, 30, -90, 40], 5);
     expect(viewMoved(null, base)).toBe(true);
     expect(viewMoved(base, v([-99.5, 30.2, -89.5, 40.2], 5.2))).toBe(false);
     expect(viewMoved(base, v([-97, 30, -87, 40], 5))).toBe(true);
     expect(viewMoved(base, v([-100, 30, -90, 40], 6))).toBe(true);
+    // Hardly further out, but the pictures of the future end on the map: before, they stayed like that until the next scan.
+    expect(viewMoved(base, v([-102, 28, -88, 42], 4.6))).toBe(true);
   });
 });
 

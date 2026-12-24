@@ -1,4 +1,5 @@
 import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
+import { takeEarly } from "../early";
 import { compareClock } from "./true-time";
 
 /**
@@ -19,11 +20,14 @@ export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<u
 
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
   const sentAt = Date.now();
-  const res = await fetch(url, {
-    cache: "no-store", // feeds manage caching themselves (see cache.ts)
-    headers,
-    signal: withTimeout(undefined, timeoutMs),
-  });
+  const signal = withTimeout(undefined, timeoutMs);
+  const res =
+    (await takeEarly(url, signal)) ??
+    (await fetch(url, {
+      cache: "no-store", // feeds manage caching themselves (see cache.ts)
+      headers,
+      signal,
+    }));
   if (typeof window === "undefined") compareClock(new URL(url).host, res.headers, sentAt);
   if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
   return res.json();
