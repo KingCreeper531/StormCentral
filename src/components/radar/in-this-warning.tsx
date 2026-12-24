@@ -67,7 +67,7 @@ export function Figures({ counted: { people, places, missing } }: { counted: Cou
   const n = { n: aboutPeople(people).toLocaleString(t.locale), year: PEOPLE_YEAR };
   const few = people < 100;
   const notes = [
-    t("From public lists: some may have closed or be missing."),
+    t("From public lists, not a count of who is there now: some places may have closed or be missing."),
     missing.includes("assistedLiving") && t("Assisted living homes aren't all on our lists here."),
     missing.includes("privateSchools") && t("Private schools aren't on our lists here."),
     t("Not every emergency room is listed."),

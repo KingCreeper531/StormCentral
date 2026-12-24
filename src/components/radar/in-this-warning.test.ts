@@ -22,7 +22,7 @@ describe("what's in this warning", () => {
     expect(text).toContain("Mobile home parks none mapped");
     expect(text).toContain("Not every emergency room is listed.");
     expect(text).toContain("Many mobile homes are not in a park.");
-    expect(text).toContain("some may have closed or be missing");
+    expect(text).toContain("not a count of who is there now: some places may have closed or be missing");
     expect(text).not.toMatch(/\b0 mapped|helter/);
   });
   it("has a line for emergency hospitals only where there is one", () => {
