@@ -45,6 +45,8 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 7 | ProbSevere's numbers for the nearest storm up to 10 km away, beside the fields | 200 | 19.5 [15 to 25]; +0.1 [-1.3 to 1.9] | 10.6 [8 to 14]; -0.2 [-0.9 to 0.4] | dropped |
 | 7 | Only its chance of a tornado and how near it is, beside the fields | 200 | 20.0 [15 to 25]; +0.7 [-1.2 to 1.5] | 10.8 [8 to 14]; -0.1 [-0.6 to 0.4] | dropped |
 | 7 | ProbSevere's numbers alone, without the fields | 200 | 12.0 [9 to 16]; -7.4 [-10.4 to -4.9] | 7.2 [5 to 9]; -3.6 [-5.2 to -2.4] | dropped |
+| 8 | Smaller trees (7 leaves, 2,000 rows each) | 200 | 19.5 [15 to 26]; +0.2 [-1.5 to 2.0] | 10.3 [8 to 13]; -0.6 [-1.1 to -0.1] | dropped |
+| 8 | Fewer trees (120 for 400) | 200 | 19.5 [15 to 24]; +0.2 [-1.7 to 1.1] | 10.7 [8 to 14]; -0.1 [-0.7 to 0.3] | dropped |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -89,4 +91,6 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **One curve for the chances** (`calibrate.py`, fitted on whole held-out days, measured on other days; the kept average of round 6). Said and came true, before: 0.24 and 0.14 [0.11 to 0.16], 0.38 and 0.19 [0.15 to 0.23], 0.64 and 0.37 [0.30 to 0.43]. After: 0.24 and 0.22 [0.17 to 0.27], 0.37 and 0.38 [0.30 to 0.45], 0.60 and 0.52 [0.38 to 0.63]. Kept for whatever number is shown one day. It makes the chances honest, but not the order of places better.
 - **From now on** every table against ProbTor also says how many right marks came before the first warning or without one.
 
-Next: simpler trees, because the model is too sure. More days are being read.
+- **Round 8** (each the average of four runs, against the kept average of round 6). Simpler trees are a little less sure of themselves (places at 0.3 and more: said 0.45 and 0.43, came 0.32 and 0.31; before, said 0.48 and came 0.25), but choose no better places. The curve already makes the chances honest. The settings of the trees aren't what limits this; more days and other inputs are.
+
+Next: every tornado has the same say in learning, because one that lasts long fills many more rows than a short one. More days are being read.

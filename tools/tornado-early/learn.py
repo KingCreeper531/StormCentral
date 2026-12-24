@@ -74,14 +74,24 @@ def load(folder, day, names=None):
     return t.select(names)
 
 
-def read(folder, day, names, share, ahead=None):
-    """ahead: a right row only teaches when its tornado begins at least so many minutes later; the other right rows are left out."""
-    t = load(folder, day, [*names, "_y", "_lead"])
+def read(folder, day, names, share, ahead=None, even=0.0):
+    """even: how far the right rows of one tornado (told apart by the minute it begins) share one weight: 0 not at all, 1 fully.
+    ahead: a right row only teaches when its tornado begins at least so many minutes later; the other right rows are left out."""
+    t = load(folder, day, [*names, "_y", "_lead", "_seen"])
     y = t.column("_y").to_numpy()
     use = ~y | (np.nan_to_num(t.column("_lead").to_numpy(), nan=-99) >= ahead) if ahead is not None else np.ones(len(y), bool)
     r = np.random.default_rng(dt.date.fromisoformat(day).toordinal())
     k = np.flatnonzero(use & (y | (r.random(len(y)) < share)))
-    return np.stack([t.column(c).to_numpy()[k] for c in names], 1).astype(np.float32), y[k], np.where(y[k], 1, 1 / share)
+    return np.stack([t.column(c).to_numpy()[k] for c in names], 1).astype(np.float32), y[k], np.where(y[k], one(t, y, even)[k], 1 / share)
+
+
+def one(t, y, even):
+    w = np.ones(len(y))
+    if even and y.any():
+        begins = np.round(t.column("_seen").to_numpy()[y] / 60 + t.column("_lead").to_numpy()[y])
+        _, which, rows = np.unique(begins, return_inverse=True, return_counts=True)
+        w[y] = 1 / rows[which] ** even
+    return w
 
 
 def said(t, day, score, weight):
@@ -101,7 +111,7 @@ def rule(folder, out, work, how):
     pd.Series(w, name="weight").to_json(out.replace(".parquet", ".days.json"))
 
 
-def main(folder, out, work, choose, part=1.0, ahead=None, near=lambda c: False, rounds=400, threads=4, **more):
+def main(folder, out, work, choose, part=1.0, ahead=None, near=lambda c: False, even=0.0, rounds=400, threads=4, **more):
     ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
     if ONLY:
         ds = [d for d in ds if d in ONLY]
@@ -111,9 +121,11 @@ def main(folder, out, work, choose, part=1.0, ahead=None, near=lambda c: False, 
     w = weights(ds, work)
     some = set(np.random.default_rng(int(os.environ.get("HALF", 3))).permutation(ds)[: round(part * len(ds))])
     with ThreadPoolExecutor(4) as ex:
-        got = list(ex.map(lambda d: read(folder, d, names, SHARE, ahead), ds))
+        got = list(ex.map(lambda d: read(folder, d, names, SHARE, ahead, even), ds))
     x, y = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
     z = np.concatenate([g[2] * w[d] for d, g in zip(ds, got)])
+    if even:
+        z[y] *= sum(w[d] * g[1].sum() for d, g in zip(ds, got)) / z[y].sum()  # all right rows together weigh as much as before
     who = np.repeat(ds, [len(g[1]) for g in got])
     print(len(ds), "days", x.shape, int(y.sum()), "right rows", flush=True)
     parts, gain = [], 0
@@ -139,8 +151,8 @@ UP = {**{c: 1 for c in FEW}, "e_lcl": -1, **{c: 1 for c in ("ll_top", "ll_n4", "
 NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
 # "&near": ProbSevere's numbers for the nearest storm as well; "&ptor": only its chance of a tornado and how near it is.
 NEARS = {"near": lambda c: True, "ptor": lambda c: c.startswith("p_ptor") or c in ("p_km", "p_mid")}
-# "/small", "/short": simpler trees, which can learn less of a single day by heart.
-TREES = {"small": {"num_leaves": 7, "min_child_samples": 2000}, "short": {"rounds": 120}}
+# "/small", "/short": simpler trees, which can learn less of a single day by heart. "/each", "/half": every tornado has the same say, fully or half-way.
+TREES = {"small": {"num_leaves": 7, "min_child_samples": 2000}, "short": {"rounds": 120}, "each": {"even": 1.0}, "half": {"even": 0.5}}
 IDEAS = {
     "none": lambda n: [],
     "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
