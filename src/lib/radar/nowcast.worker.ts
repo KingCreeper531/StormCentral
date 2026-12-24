@@ -156,7 +156,7 @@ interface Layer {
 
 /** So long the estimate waits for its wider pictures. Without them it's striped where they'd be needed. */
 const WIDE_WAIT_MS = 6_000;
-/** And so long before that for putting them together from the map's tiles. */
+/** Of that, so long at most for putting them together from the map's tiles: the rest is for one picture of it all. */
 const RING_WAIT_MS = 3_000;
 /** With more km to a pixel than this the small cores of storms get lost between two of them, and the map's own scans tell their motion better. */
 const FINE_KM = 2.1;
@@ -167,8 +167,9 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
     // A tile of the map's that hangs must leave time for one picture of it all.
+    const began = performance.now();
     await within(RING_WAIT_MS, signal, (s) => ringAround(src, wide, s));
-    return within(WIDE_WAIT_MS, signal, (s) => draw(src, wide, null, s, true));
+    return within(Math.max(WIDE_WAIT_MS - RING_WAIT_MS, WIDE_WAIT_MS - (performance.now() - began)), signal, (s) => draw(src, wide, null, s, true));
   };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
@@ -328,7 +329,8 @@ async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSi
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", stop);
-  }}
+  }
+}
 
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;

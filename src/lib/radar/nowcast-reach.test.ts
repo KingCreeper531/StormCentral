@@ -182,15 +182,17 @@ it("never draws as dry what comes from beyond all it loaded", async () => {
   expect(striped(frames.at(-1)!)).toEqual(striped(frames.at(-2)!));
 });
 
-it("doesn't wait forever for the wider pictures", async () => {
+it("waits six seconds for the wider pictures, the ring and the whole one together", async () => {
   toward = [1, 0];
   rains = () => true;
   const box = view(NORFOLK, 100);
   hangs = (url) => !isTile(url);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance", "Date"] });
+  const began = Date.now();
   try {
     const { grid, answer } = await estimate(box);
     expect(answer.ok).toBe(true);
+    expect(Date.now() - began).toBeLessThan(6_500);
     const last = shares(frames.at(-1)!, grid);
     expect(last.dry).toBe(0);
     expect(last.unknown).toBeGreaterThan(0.4);
