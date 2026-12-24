@@ -199,8 +199,16 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       });
   }
 
+  /**
+   * Shapes a server had before it was started anew, so they needn't be loaded again. They only count as shapes: whether
+   * an alert is out is for the list to say, and those it doesn't name are dropped with it.
+   */
+  const restore = (alerts: readonly WeatherAlert[]) => {
+    for (const a of alerts) if (!shapes.has(a.id)) shapes.set(a.id, a);
+  };
+
   /** What's out, with what's missing of it. Never fails, and takes 3 seconds at most when there's nothing (current) to show. */
-  return async function load(): Promise<SourceAlerts> {
+  async function load(): Promise<SourceAlerts> {
     wantedAt = Date.now();
     if (wantedAt >= due) start();
     const { missing, asOf } = answer();
@@ -211,5 +219,6 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       clearTimeout(enough);
     }
     return answer();
-  };
+  }
+  return Object.assign(load, { restore });
 }
