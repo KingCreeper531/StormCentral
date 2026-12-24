@@ -6,6 +6,7 @@ import bz2
 import struct
 import warnings
 
+import bottleneck as bn
 import numpy as np
 from skimage.restoration import unwrap_phase
 
@@ -213,7 +214,7 @@ def dealias(v, nyq):
         a = np.stack([np.roll(np.roll(out, i, 0), j, 1) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)])
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            k = np.round((out - np.nanmedian(a, 0)) / (2 * nyq))
+            k = np.round((out - bn.nanmedian(a, 0)) / (2 * nyq))
         out = out - np.nan_to_num(k) * 2 * nyq
     return out.astype(np.float32)
 
