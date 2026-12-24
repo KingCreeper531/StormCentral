@@ -2,7 +2,8 @@
 Idea 5: path 1's network on the volumes of the second-nearest weather radar. The looking itself is tornado-look/v2/scan.py run.
 
   python second.py jobs <work> <days.txt> <folder of low.py> <out.json>
-  python second.py join <work> <days.txt> <folder of scan.py's looks> <out.parquet>
+  python second.py join <work> <days.txt> <folder of scan.py's looks>,<jobs.json> <out.parquet>      only looks of the list count
+  python second.py join-extra …                                                                  the same for extra.py's looks (idea 6)
 """
 import base64
 import glob
@@ -26,15 +27,19 @@ from jobs import KDP, VELOCITY
 from count import UTC, dt
 
 
+LOWEST = 0.03  # as in extra.py
+
+
 def day_jobs(a):
     """The volumes of the second-nearest radar among those with a look in the 12 minutes around, from low.py's looks."""
-    day, f = a
+    day, f, g = a
     x = pd.read_parquet(f)
+    x = x.assign(sure=g.second.reindex(x.row).to_numpy() >= LOWEST)
     x = x[(x.kind == "w") & (x.seen > 0) & (x.km <= scan.MOST_KM)].sort_values("start")
     fs, js = scan.Files(), {}
     for storm, g in x.groupby("storm"):
         start, km, site = g.start.to_numpy(float), g.km.to_numpy(float), g.site.to_numpy()
-        for i in range(len(g)):
+        for i in np.flatnonzero(g.sure.to_numpy()):
             near = (start >= start[i] - 720) & (start <= start[i])
             closest = {s: km[near & (site == s)][-1] for s in set(site[near])}
             if sorted(closest, key=closest.get).index(site[i]) != 1:
@@ -56,14 +61,18 @@ def day_jobs(a):
     return [j for j in js.values() if all(j["vel"])]
 
 
-def join(work, days, folder, o):
+def join(work, days, folder, o, p="s"):
     """The maps read at each row's place, as netjoin.py does; a look counts from its files and its last ray plus 15 seconds, the row's own 40 seconds are the calculation."""
     d, _ = B.storms(work)
     ls = {}
+    folder, _, listed = folder.partition(",")
+    on = {(j["key"], c[0], c[1]) for f in listed.split("+") for j in json.load(open(f)) for c in j["cells"]}
     for f in glob.glob(f"{folder}/*.jsonl"):
         for l in open(f):
             r = json.loads(l)
             for q in r.get("looks", []):
+                if (r["key"], q[0], q[1]) not in on:
+                    continue
                 ls.setdefault(r["day"], []).append((max(r["up"], r["end"] + netjoin.PIECE_S), r["start"], re.search(r"/K(\w{3})/", r["key"])[1], q[1], q[2] / 1000, q[3], np.frombuffer(base64.b64decode(q[7]), "<f2").reshape(8, 15), None, None))
     out = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -75,9 +84,9 @@ def join(work, days, folder, o):
             pq.write_table(pa.table(cols).replace_schema_metadata({b"hits": b"\x80\x04}\x94.", b"there": b"1"}), f"{tmp}/{day}.parquet")
             netjoin.one((day, ls[day], tmp, tmp))
             z = np.load(f"{tmp}/{day}.npz")
-            out.append(pd.DataFrame({"s_net": z["n_here"], "s_net30": z["n_max30"], "s_netmean": z["n_mean30"], "s_netage": z["n_age"], "s_netkm": z["n_km"]}, index=g.index))
+            out.append(pd.DataFrame({f"{p}_net": z["n_here"], f"{p}_net30": z["n_max30"], f"{p}_netmean": z["n_mean30"], f"{p}_netage": z["n_age"], f"{p}_netkm": z["n_km"]}, index=g.index))
     pd.concat(out).astype("float32").to_parquet(o, compression="zstd")
-    print(len(out), "days,", sum(x.s_net.notna().sum() for x in out), "rows with a look")
+    print(len(out), "days,", sum(x[f"{p}_net"].notna().sum() for x in out), "rows with a look")
 
 
 if __name__ == "__main__":
@@ -85,10 +94,11 @@ if __name__ == "__main__":
     days = B.words(listed)
     if set(days) - B.open_days():
         raise SystemExit("days that aren't open")
-    if what == "join":
-        join(work, days, folder, o)
+    if what in ("join", "join-extra"):
+        join(work, days, folder, o, "e" if what == "join-extra" else "s")
     else:
+        d, _ = B.storms(work)
         with ThreadPoolExecutor(8) as ex:
-            js = [j for g in ex.map(day_jobs, [(x, f"{folder}/{x}.parquet") for x in days if os.path.exists(f"{folder}/{x}.parquet")]) for j in g]
+            js = [j for g in ex.map(day_jobs, [(x, f"{folder}/{x}.parquet", d[d.day == x]) for x in days if os.path.exists(f"{folder}/{x}.parquet")]) for j in g]
         json.dump(js, open(o, "w"))
         print(len(js), "volumes,", sum(len(j["cells"]) for j in js), "looks")
