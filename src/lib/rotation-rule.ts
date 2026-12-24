@@ -9,6 +9,7 @@
  * and nowhere else.
  */
 import type { WeatherAlert } from "./api/types";
+import { warnedByCanada } from "./canada";
 import type { StormCell } from "./feeds/storm-cells";
 import { cellHeading, cellSeverity } from "./feeds/storm-parse";
 import { destination, distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
@@ -25,15 +26,22 @@ export interface StormWarned {
   inside: (at: LatLon) => boolean;
   /** It's known that none does, nor right beside it: only then may a rotating storm be spoken of calmly. */
   clear: (at: LatLon) => boolean;
+  /** The list for there should be here and isn't: a warning may hold all the same. */
+  late?: (at: LatLon) => boolean;
 }
 /** The list's place for a storm is some kilometers ahead of its strongest rain, and the outline is drawn by hand: this near a warning, the storm is probably its own. */
 const BESIDE_KM = 10;
 
 const FOR_STORMS = /^(tornado|severe thunderstorm|extreme wind) warning/i;
-/** From the warnings on the national map. `known`: the list is here and recent; an old one can still say that a warning holds, but not that none does. */
-export function stormWarned(alerts: readonly Pick<WeatherAlert, "event" | "geometry" | "source" | "ends" | "expires">[], now: number, known: boolean): StormWarned {
+/** From the warnings on the national map. `known`: the list is here and recent; an old one can still say that a warning holds, but not that none does. `late`: it should be here and isn't. */
+export function stormWarned(alerts: readonly Pick<WeatherAlert, "event" | "geometry" | "source" | "ends" | "expires">[], now: number, known: boolean, late = !known): StormWarned {
   const areas = alerts.filter((a) => a.geometry && a.source !== "spotter" && FOR_STORMS.test(a.event) && Date.parse(a.ends ?? a.expires) > now);
-  return { inside: (at) => areas.some((a) => geometryContains(a.geometry, at)), clear: (at) => known && !areas.some((a) => distanceToGeometryKm(a.geometry!, at) <= BESIDE_KM) };
+  return { inside: (at) => areas.some((a) => geometryContains(a.geometry, at)), clear: (at) => known && !areas.some((a) => distanceToGeometryKm(a.geometry!, at) <= BESIDE_KM), late: () => late };
+}
+/** With Canada's list beside the US one, on the pages that load them apart. South of all of Canada only the US one counts. */
+export function withCanada(us: StormWarned, canada: StormWarned): StormWarned {
+  const there = (at: LatLon) => warnedByCanada(at, null);
+  return { inside: (at) => us.inside(at) || canada.inside(at), clear: (at) => us.clear(at) && (canada.clear(at) || !there(at)), late: (at) => !!us.late?.(at) || (there(at) && !!canada.late?.(at)) };
 }
 
 type Rotating = Pick<StormCell, "tvs" | "meso">;
@@ -49,10 +57,12 @@ export const isClear = (c: StormCell, now: number, warned: StormWarned) => warne
 
 /**
  * How a cell's rotation is told: "leads", as a "line" further down, or not at all (null, also without any). A warning
- * counts where the storm is now, not where the radar saw it. An echo that isn't known isn't called weak.
+ * counts where the storm is now, not where the radar saw it. An echo that isn't known isn't called weak, and while the
+ * warnings are late a weak one has its line too: it may be inside one.
  */
 export function rotationTold(c: StormCell, now: number, warned: StormWarned): "leads" | "line" | null {
   if (!isRotating(c)) return null;
-  if (isStrong(c) || warned.inside(placeNow(c, now))) return "leads";
-  return c.maxDbz == null || c.maxDbz >= TOLD_DBZ ? "line" : null;
+  const at = placeNow(c, now);
+  if (isStrong(c) || warned.inside(at)) return "leads";
+  return warned.late?.(at) || c.maxDbz == null || c.maxDbz >= TOLD_DBZ ? "line" : null;
 }

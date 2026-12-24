@@ -3,6 +3,7 @@ import { HAZARD_COLORS } from "../../alerts";
 import { UNITS } from "../../stormy/compiler/units";
 import { CODE_READS, LAYER_COLORS, NO_DATA_RGBA, READS, readOf, READ_NAMES, stripeOver } from "./model";
 import { hiddenAt, nameIn, soundsOfficial, textProblem, tidyCode } from "./text";
+import { workedMs } from "@/lib/test-speed";
 
 /** How far apart two colors look (CIEDE2000): 1 is barely seen, 10 is seen at a glance. */
 function apart(p: string, q: string): number {
@@ -147,8 +148,8 @@ describe("text that may come from anyone", () => {
     expect(nameIn('layer "a\nb"')).toBe("");
   });
   it("finds a name fast in the worst text", () => {
-    const t = performance.now();
+    const t = workedMs();
     for (const s of [" ".repeat(100_000), "#".repeat(100_000), " \n".repeat(50_000), "# \n ".repeat(30_000), 'layer "' + "a".repeat(100_000)]) nameIn(s);
-    expect(performance.now() - t).toBeLessThan(200);
+    expect(workedMs() - t).toBeLessThan(200);
   });
 });

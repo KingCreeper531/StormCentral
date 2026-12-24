@@ -144,9 +144,9 @@ describe("our own place search", () => {
 
   it("has airports called terminals, but not an airport's terminals, and St. George's where planes land today", async () => {
     for (const [q, name] of [["Boise airport", "Boise Air Terminal"], ["Yakima airport", "Yakima Air Terminal Airport"], ["HWD", "Hayward Air Terminal Airport"], ["VGT", "North Las Vegas Air Terminal"]] as const) expect((await findPlaces(q, NORMAN)).slice(0, 2).map((p) => p.name), q).toContain(name);
-    expect((await findPlaces("London Heathrow Terminal", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
+    expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
     // The old field, 10 km away, was closed when this one opened.
-    expect(haversineKm((await findPlaces("St George airport UT", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
+    expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {

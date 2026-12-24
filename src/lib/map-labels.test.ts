@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mercatorY, type LatLon } from "./geo";
 import { freeRect, inRing, placeLabels, rectHitsArea, rectsOverlap, sceneKey, segmentHitsRect, segmentsCross, type LabelScene, type LabelSpot, type Pt } from "./map-labels";
 import { kmPerPx, stormArrow, type StormMark } from "./map-marks";
+import { workedMs } from "@/lib/test-speed";
 
 const NOW = Date.UTC(2023, 3, 20, 0, 35);
 const NORMAN = { lat: 35.2226, lon: -97.4395 };
@@ -158,9 +159,9 @@ describe("placeLabels", () => {
       const r = 260 + 40 * Math.sin(i * 2.3);
       return { x: c.x + r * Math.cos((i / 800) * 2 * Math.PI), y: c.y + r * Math.sin((i / 800) * 2 * Math.PI) };
     });
-    const t0 = performance.now();
+    const t0 = workedMs();
     placeLabels({ ...s, area: [ring] });
-    expect(performance.now() - t0).toBeLessThan(400);
+    expect(workedMs() - t0).toBeLessThan(400);
   });
 
   it("doesn't work through the signs of the whole country for a map of one county", () => {
@@ -168,9 +169,9 @@ describe("placeLabels", () => {
     // A day's storm reports, thousands of pixels off the map.
     const away = Array.from({ length: 20_000 }, (_, i) => ({ x: 6000 + 2500 * Math.cos(i), y: -5000 + 2500 * Math.sin(i * 1.7) }));
     const alone = placeLabels(s);
-    const t0 = performance.now();
+    const t0 = workedMs();
     expect(placeLabels({ ...s, soft: away })).toEqual(alone);
-    expect(performance.now() - t0).toBeLessThan(400);
+    expect(workedMs() - t0).toBeLessThan(400);
   });
 
   it("still sees a sign at the very edge of the map", () => {
