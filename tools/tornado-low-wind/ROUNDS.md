@@ -56,3 +56,16 @@ Written down before the next count: the angle comes nearest (53.1 [49.8 to 56.7]
 - Without matching, over all places with rotation, it points the right way: shear 0-500 m 60.9 [56.2 to 64.6], helicity 55.3 [51.3 to 59.7]. At the same chance that is gone: path 2 has it already, from the rotation itself and from HRRR.
 
 **Traps.** Only radars more than 30 km away (angle 52.6 [49.1 to 56.5]) and only tornadoes 10 to 30 minutes ahead (53.3 [49.8 to 57.1]) say the same. Late files are rare: 74 of 1.49 million came more than 30 minutes after the scan, and they count from when they came.
+
+## The angle on the 34 unseen days, and the end (2026-12-24)
+52.5 [46.9 to 57.9] from any day, 49.6 [44.4 to 54.4] without the biggest day (614 places with a tornado ahead, on 27 days). **Not above 50: stopped, as written down before.** None of the six ideas was run with trees, so there are no numbers for marks a day or marks before a warning, and no columns are handed on.
+
+**What this does and doesn't say**
+- It says: the nearest measured profile, joined to the nearest station and seen from the moving place, adds nothing clear to path 2's chance.
+- The ranges are 4 to 6 wide on each side. A small use can't be ruled out, only a large one.
+- Not tried, because the gate came first: stations alone, a profile chosen on the side the storm draws its air from, HRRR's lowest 500 m. The motion of a place comes from matching rain pictures and is rough, which blurs helicity and the angle. The shear doesn't hang on it, and says nothing new either.
+- The station archive doesn't store when a report arrived, so 10 minutes are assumed. More delay could only make the result weaker.
+
+**What it would cost,** worked out from the time for whole days, not measured on a server: about 140 small files of 9 KB (1.3 MB) an update and one list of station reports, about a second of one core and well under 500 MB of memory. The cost isn't the reason to leave it out.
+
+**To run it again:** `profiles.py`, `stations.py`, `columns.py`, `gate.py`, each with a list of days.
