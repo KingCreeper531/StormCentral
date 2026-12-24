@@ -51,8 +51,6 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "Quiet version": "Versión tranquila",
   "No voice and no countdown.": "Sin voz y sin cuenta regresiva.",
   "Start the practice": "Empezar el simulacro",
-  "If there is a real warning for one of your places, the practice stops and you see the real one. The storm keeps its size and direction; hills and coasts near you don't change it here. Nothing about your practice is saved or sent.":
-    "Si hay un aviso real para uno de tus lugares, el simulacro se detiene y ves el real. La tormenta conserva su tamaño y dirección; los cerros y las costas cercanas no la cambian aquí. Nada de tu simulacro se guarda ni se envía.",
   "Tornado warning for your town.": "Aviso de tornado para tu ciudad.",
   "The tornado has passed.": "El tornado ya pasó.",
   "The tornado would be here now.": "El tornado estaría aquí ahora.",
@@ -75,22 +73,13 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "Finish the practice": "Terminar el simulacro",
   "What to do in a tornado warning": "Qué hacer en un aviso de tornado",
   "Look around you while you wait": "Mira a tu alrededor mientras esperas",
-  "Practice: radar of April 29, 2022, moved here from Andover, Kansas": "Simulacro: radar del 29 de abril de 2022, trasladado aquí desde Andover, Kansas",
   "Is there a window or a glass door? Another room may be safer.": "¿Hay una ventana o una puerta de vidrio? Otro cuarto puede ser más seguro.",
   "Is something very heavy on the floor above you, like a piano or a refrigerator? Move away from under it.":
     "¿Hay algo muy pesado en el piso de arriba, como un piano o un refrigerador? No te quedes debajo.",
   "Can you cover your head and body? A mattress, thick blankets or a helmet protect you from flying debris.":
     "¿Puedes cubrirte la cabeza y el cuerpo? Un colchón, mantas gruesas o un casco protegen de los escombros que vuelan.",
   "Is everyone here, and your pets?": "¿Están todos aquí, también tus mascotas?",
-  "You didn't tap “I'm in my safe place”, so there's no time. Try walking there the next time: that's what makes it quick on a real day.":
-    "No tocaste “Estoy en mi lugar seguro”, así que no hay un tiempo. La próxima vez camina hasta ahí: eso es lo que lo hace rápido en un día real.",
   "It took you {time} to get to your safe place.": "Tardaste {time} en llegar a tu lugar seguro.",
-  "In Andover, about 9 minutes passed at this spot between the warning and the tornado. You would have been there in time.":
-    "En Andover, en este punto pasaron unos 9 minutos entre el aviso y el tornado. Habrías llegado a tiempo.",
-  "In Andover, about 9 minutes passed at this spot between the warning and the tornado. You would have needed to be faster: think about what held you up, and practice again.":
-    "En Andover, en este punto pasaron unos 9 minutos entre el aviso y el tornado. Tendrías que haber sido más rápido: piensa qué te demoró y vuelve a practicar.",
-  "Don't count on that much time. The first forecast there was 5 minutes too late, and some tornadoes come without any warning. When a real warning comes, go right away.":
-    "No cuentes con tanto tiempo. Allí el primer pronóstico se equivocó por 5 minutos: el tornado llegó antes. Y algunos tornados llegan sin ningún aviso. Cuando llegue un aviso real, ve de inmediato.",
   "Have this ready in your safe place": "Ten esto listo en tu lugar seguro",
   "Sturdy shoes for everyone": "Zapatos resistentes para todos",
   "A flashlight and extra batteries": "Una linterna y pilas de repuesto",
@@ -112,4 +101,24 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "In effect for {place}: {warning}": "Vigente para {place}: {warning}",
   "In effect where you are: {warning}": "Vigente donde estás: {warning}",
   "You can practice when no warning is in effect for your places.": "Puedes hacer un simulacro cuando no haya avisos vigentes para tus lugares.",
+  "If there is a real warning for one of your places, the practice stops and you see the real one. Nothing about your practice is saved or sent.":
+    "Si hay un aviso real para uno de tus lugares, el simulacro se detiene y ves el real. Nada de tu simulacro se guarda ni se envía.",
+  "The storm keeps the size and direction it had in Kansas. Near a coast, a border or mountains it can look out of place: a real one would look different there.":
+    "La tormenta conserva el tamaño y la dirección que tuvo en Kansas. Cerca de una costa, una frontera o montañas puede verse fuera de lugar: una real se vería distinta allí.",
+  "Practice: the radar of a storm in 2022, moved here from Andover, Kansas": "Simulacro: el radar de una tormenta de 2022, trasladado aquí desde Andover, Kansas",
+  "Where do you live?": "¿Dónde vives?",
+  "A house, or a ground floor": "En una casa o en planta baja",
+  "An upper floor, or stairs are hard for me": "En un piso alto, o las escaleras me cuestan",
+  "A mobile home": "En una casa móvil",
+  "How far down can you get?": "¿Hasta dónde puedes bajar?",
+  "Go to the lowest floor you can reach, into a small inside room without windows. Stay off the elevator: you could be trapped if the power goes out. If you need help on the stairs, agree now on who comes to you.":
+    "Ve al piso más bajo al que puedas llegar, a un cuarto interior pequeño y sin ventanas. No uses el ascensor: podrías quedar atrapado si se va la luz. Si necesitas ayuda en las escaleras, acuerda desde ahora quién irá por ti.",
+  "Where would you go?": "¿A dónde irías?",
+  "A mobile home isn't safe in a tornado, not even one that is tied down. The right answer is to leave early: when tornadoes are forecast or a tornado watch comes, be in a sturdy building already, or with someone who has one. Decide now which one, and how you get there.":
+    "Una casa móvil no es segura en un tornado, ni siquiera si está anclada. La respuesta correcta es salir temprano: cuando se pronostiquen tornados o haya una vigilancia de tornado, quédate ya en un edificio sólido, o con alguien que tenga uno. Decide desde ahora cuál, y cómo llegar.",
+  "There is no time: “I'm in my safe place” wasn't tapped.": "No hay un tiempo: no se tocó “Estoy en mi lugar seguro”.",
+  "Under 2 minutes is a good aim. A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.":
+    "Menos de 2 minutos es una buena meta. Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",
+  "In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning, and 5 minutes earlier than first forecast.":
+    "En Andover, el 29 de abril de 2022, el tornado llegó a este punto unos 9 minutos después del aviso, y 5 minutos antes de lo que se pronosticó al principio.",
 };

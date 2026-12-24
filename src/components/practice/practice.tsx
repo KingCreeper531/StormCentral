@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import { HOMES, shortFor, stepsFor, type Home } from "@/lib/practice/homes";
 import { FRAMES, frameUrl } from "@/lib/practice/storm";
-import { duration, frameAt, isConfirmed, isOver, minutesLeft, passed, resultOf, sayAt, SPEED, stageAt, type Length, type Moment } from "@/lib/practice/timeline";
+import { duration, frameAt, isConfirmed, isOver, minutesLeft, passed, sayAt, SPEED, stageAt, type Length, type Moment } from "@/lib/practice/timeline";
 import { ADVICE } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { button, PracticeFrame } from "./frame";
@@ -46,7 +47,7 @@ function usePictures(safeColors: boolean) {
   return { pictures: got, again };
 }
 
-function Choice<T extends string>({ title, value, options, onPick }: { title: string; value: T; options: { value: T; label: string; note: string }[]; onPick: (v: T) => void }) {
+function Choice<T extends string>({ title, value, options, onPick }: { title: string; value: T; options: { value: T; label: string; note?: string }[]; onPick: (v: T) => void }) {
   return (
     <fieldset className="mt-5">
       <legend className="text-base font-[650]">{title}</legend>
@@ -56,7 +57,7 @@ function Choice<T extends string>({ title, value, options, onPick }: { title: st
             <input type="radio" name={title} checked={o.value === value} onChange={() => onPick(o.value)} className="mt-1 size-4 shrink-0 accent-practice" />
             <span className="min-w-0">
               <b className="block font-[650]">{o.label}</b>
-              <span className="block text-sm text-ink-2">{o.note}</span>
+              {o.note && <span className="block text-sm text-ink-2">{o.note}</span>}
             </span>
           </label>
         ))}
@@ -71,6 +72,7 @@ const TITLE = "text-xl leading-tight font-[700]";
 interface Run {
   length: Length;
   quiet: boolean;
+  home: Home;
   started: Moment;
   /** Where the storm goes: the place as it was at the start. */
   place: LatLon;
@@ -108,6 +110,7 @@ export function Practice({
   const { pictures, again } = usePictures(safeColors);
   const [length, setLength] = useState<Length>("short");
   const [quiet, setQuiet] = useState(false);
+  const [home, setHome] = useState<Home>("house");
   const [starting, setStarting] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState<Moment>(moment);
@@ -163,7 +166,7 @@ export function Practice({
     setNow(at);
     setTook(null);
     setEnded(null);
-    setRun({ length, quiet, started: at, place: { lat: place.lat, lon: place.lon }, name: place.name, town });
+    setRun({ length, quiet, home, started: at, place: { lat: place.lat, lon: place.lon }, name: place.name, town });
   };
   const safeNow = useCallback(() => {
     const at = moment();
@@ -222,6 +225,18 @@ export function Practice({
           {t("If you have lived through a tornado, this may bring it back. You don't have to do this. The quiet version has no voice and no countdown, and you can stop at any time at the top of the screen.")}
         </p>
         <p className="mt-3 font-[650]">{t("Tell the people around you first that this is practice.")}</p>
+        <p className="mt-3">{t("The storm keeps the size and direction it had in Kansas. Near a coast, a border or mountains it can look out of place: a real one would look different there.")}</p>
+        <Choice title={t("Where do you live?")} value={home} onPick={setHome} options={HOMES.map((h) => ({ value: h.id, label: t(h.label) }))} />
+        {HOMES.map(
+          (h) =>
+            h.id === home &&
+            h.title && (
+              <div key={h.id} role="status" className="mt-3 border-l-4 border-practice pl-3">
+                <h3 className="font-[650]">{t(h.title)}</h3>
+                <p>{t(h.text!)}</p>
+              </div>
+            ),
+        )}
         <Choice
           title={t("How long")}
           value={length}
@@ -253,7 +268,7 @@ export function Practice({
           </button>
         )}
         <p className="mt-4 text-sm text-ink-2">
-          {t("If there is a real warning for one of your places, the practice stops and you see the real one. The storm keeps its size and direction; hills and coasts near you don't change it here. Nothing about your practice is saved or sent.")}
+          {t("If there is a real warning for one of your places, the practice stops and you see the real one. Nothing about your practice is saved or sent.")}
         </p>
       </div>
     );
@@ -276,14 +291,15 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
   return (
     <div className="min-h-full md:grid md:h-full md:grid-cols-[minmax(22rem,30rem)_1fr]">
       <div className="min-w-0 md:overflow-y-auto">
-        <section aria-label={t("Practice tornado warning")} className="m-3 rounded-[var(--radius-panel)] border-4 border-dashed border-practice bg-surface-1 px-3.5 py-3">
+        <section aria-label={t("Practice tornado warning")} className="relative isolate m-3 overflow-hidden rounded-[var(--radius-panel)] border-4 border-dashed border-practice bg-surface-1 px-3.5 py-3">
+          <Behind />
           <h2 className="text-base leading-snug font-[650]">{run.town ? t("Practice tornado warning for {place}", { place: run.town }) : t("Practice tornado warning")}</h2>
           {took == null ? (
             <>
               <p className="mt-1 font-bold tracking-[-0.02em] break-words" style={{ fontSize: "min(2rem, 10vw)", lineHeight: 1.1 }}>
                 {t(ADVICE.tornado.action)}
               </p>
-              <p className="mt-1.5 text-[0.9375rem] leading-snug">{t(ADVICE.tornado.short)}</p>
+              <p className="mt-1.5 text-[0.9375rem] leading-snug">{t(shortFor(run.home))}</p>
             </>
           ) : (
             <>
@@ -314,7 +330,7 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
           <h2 className="text-base font-[650]">{took == null ? t("What to do in a tornado warning") : t("Look around you while you wait")}</h2>
           <ul className="mt-1">
             {took == null
-              ? ADVICE.tornado.steps.map((s) => (
+              ? stepsFor(run.home).map((s) => (
                   <li key={s.id} className="border-t border-line py-2.5 text-[0.9375rem] leading-snug text-pretty">
                     <b className="block font-[650]">{t(s.title)}</b>
                     {t(s.text)}
@@ -335,6 +351,16 @@ function Warning({ run, storm, took, picture, onSafe, onFinish }: { run: Run; st
   );
 }
 
+/** The word again behind the warning's text, all over: also a cut-out piece of the screen says what it is. */
+function Behind() {
+  const t = useT();
+  return (
+    <div aria-hidden data-behind="" className="pointer-events-none absolute -inset-8 -z-10 -rotate-12 overflow-hidden text-center text-[1.75rem] leading-[1.6] font-[800] tracking-[0.08em] break-words text-practice opacity-25 select-none">
+      {Array.from({ length: 80 }, () => t("PRACTICE")).join(" ")}
+    </div>
+  );
+}
+
 function MapWithNote({ run, picture }: { run: Run; picture: HTMLImageElement }) {
   const t = useT();
   const desktop = useSyncExternalStore(onWidth, isWide, () => false);
@@ -345,7 +371,7 @@ function MapWithNote({ run, picture }: { run: Run; picture: HTMLImageElement }) 
   return (
     <figure ref={box} className="flex h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border-4 border-dashed border-practice">
       <div className="relative min-h-0 flex-1">{shown && <PracticeMap place={run.place} name={run.name} picture={picture} />}</div>
-      <figcaption className="on-practice px-2.5 py-1 text-[0.8125rem] leading-snug">{t("Practice: radar of April 29, 2022, moved here from Andover, Kansas")}</figcaption>
+      <figcaption className="on-practice px-2.5 py-1 text-[0.8125rem] leading-snug">{t("Practice: the radar of a storm in 2022, moved here from Andover, Kansas")}</figcaption>
     </figure>
   );
 }
@@ -380,23 +406,13 @@ export const HAVE_READY: readonly string[] = [
 
 function Results({ run, took, onAgain, onClose }: { run: Run; took: number | null; onAgain: () => void; onClose: () => void }) {
   const t = useT();
-  const { inTime } = resultOf(took);
   return (
     <div className={PAGE}>
       <h2 className={TITLE}>{t("The practice is over")}</h2>
-      {took == null ? (
-        <p className="mt-3 text-lg leading-snug font-[650]">{t("You didn't tap “I'm in my safe place”, so there's no time. Try walking there the next time: that's what makes it quick on a real day.")}</p>
-      ) : (
-        <>
-          <p className="mt-3 text-lg leading-snug font-[650]">{t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
-          <p className="mt-2">
-            {inTime
-              ? t("In Andover, about 9 minutes passed at this spot between the warning and the tornado. You would have been there in time.")
-              : t("In Andover, about 9 minutes passed at this spot between the warning and the tornado. You would have needed to be faster: think about what held you up, and practice again.")}
-          </p>
-        </>
-      )}
-      <p className="mt-2">{t("Don't count on that much time. The first forecast there was 5 minutes too late, and some tornadoes come without any warning. When a real warning comes, go right away.")}</p>
+      {/* The time, and what matters. No praise and no blame: neither for three seconds nor for none. */}
+      <p className="mt-3 text-lg leading-snug font-[650]">{took == null ? t("There is no time: “I'm in my safe place” wasn't tapped.") : t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
+      <p className="mt-2">{t("Under 2 minutes is a good aim. A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.")}</p>
+      <p className="mt-2">{t("In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning, and 5 minutes earlier than first forecast.")}</p>
       <h3 className="mt-5 text-base font-[650]">{t("Have this ready in your safe place")}</h3>
       <ul className="mt-1 list-disc pl-5">
         {HAVE_READY.map((line) => (

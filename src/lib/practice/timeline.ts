@@ -72,13 +72,3 @@ export function sayAt(storm: number, { safe, quiet, t }: { safe: boolean; quiet:
   if (isConfirmed(storm)) return { id: "confirmed", line: t("Update: radar shows a tornado on the ground. Take cover now.") };
   return { id: "start", line: `${t("Tornado warning for your town.")} ${t("Take cover now")}.` };
 }
-
-export interface Result {
-  /** Real milliseconds from the warning to "I'm in my safe place"; null when it wasn't tapped. */
-  took: number | null;
-  /** Before the tornado would have been there, had it come at its real speed. */
-  inTime: boolean;
-}
-
-/** The person's time against the real storm's, also after the short version. */
-export const resultOf = (took: number | null): Result => ({ took, inTime: took != null && took < HERE_FROM_MS });

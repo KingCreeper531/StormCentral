@@ -16,6 +16,8 @@ import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import { translator } from "../i18n/core";
 import { PRACTICE } from "../i18n/es/practice";
+import { ADVICE } from "../warning-advice";
+import { shortFor, stepsFor } from "./homes";
 import { sayAt, spoken } from "./timeline";
 
 const src = path.resolve(import.meta.dirname, "../..");
@@ -152,8 +154,25 @@ describe("5 and 6. it says what it is, and lets people out", () => {
   it("names the storm and says that it's moved, before and during", () => {
     expect(practice).toContain("The tornado crossed Andover, Kansas, on April 29, 2022.");
     expect(practice).toContain("This is not a forecast, and none of it is happening now.");
-    expect(practice).toContain("Practice: radar of April 29, 2022, moved here from Andover, Kansas");
-    expect(practice).toContain("Don't count on that much time.");
+    expect(practice).toContain("Practice: the radar of a storm in 2022, moved here from Andover, Kansas");
+    expect(practice).toContain("A real warning can leave you a few minutes, or no time at all");
+  });
+  it("shows no clock time or date while the storm comes: they'd stand beside the word now", () => {
+    const warning = practice.slice(practice.indexOf("function Warning("), practice.indexOf("export const LOOK_AROUND"));
+    expect(warning).not.toMatch(/April|\d{1,2}:\d\d|toLocale|Intl|new Date|\.at\b/);
+    expect(code("lib/practice/timeline.ts")).not.toMatch(/April|toLocale|Intl|new Date/);
+  });
+  it("neither praises nor blames, whatever the time", () => {
+    for (const word of [/well done|great|good job|too slow|faster next|in time\b|should have|needed to/i]) expect(practice.slice(practice.indexOf("function Results("))).not.toMatch(word);
+  });
+  it("has the steps of a real warning, word for word, and the one for a mobile home first there", () => {
+    expect(stepsFor("house")).toBe(ADVICE.tornado.steps);
+    expect(stepsFor("mobile")[0]!.id).toBe("outside");
+    expect(new Set(stepsFor("mobile"))).toEqual(new Set(ADVICE.tornado.steps));
+    expect(shortFor("house")).toBe(ADVICE.tornado.short);
+    expect(shortFor("mobile")).not.toMatch(/inside room|basement/);
+    expect(practice).toContain("t(ADVICE.tornado.action)");
+    expect(practice).toContain("stepsFor(run.home).map(");
   });
   it("tells no numbers of dead or hurt", () => {
     for (const text of Object.entries(PRACTICE).flat()) expect(text).not.toMatch(/\d+ (people|persons|dead|deaths|killed|injur|personas|muert|herid)/i);

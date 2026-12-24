@@ -5,7 +5,7 @@ import { haversineKm } from "../geo";
 import { translator } from "../i18n/core";
 import { corners, fromOffset, moved, toOffset } from "./move";
 import { ANCHOR, ARRIVES_MS, END_MS, FRAMES, frameUrl, HERE_FROM_MS, OUTLINE, RADIUS_KM } from "./storm";
-import { duration, frameAt, isOver, minutesLeft, passed, resultOf, sayAt, SPEED, stageAt } from "./timeline";
+import { duration, frameAt, isOver, minutesLeft, passed, sayAt, SPEED, stageAt } from "./timeline";
 
 const t = translator("en");
 const MIN = 60_000;
@@ -70,15 +70,10 @@ describe("the person's time", () => {
   it("is said in minutes and seconds", () => {
     expect([48_000, 112_000, 120_000, 59_700].map((ms) => duration(ms, t))).toEqual(["48 s", "1 min 52 s", "2 min", "1 min"]);
   });
-  it("is measured against the real storm, also after the short version", () => {
-    expect(resultOf(2 * MIN)).toEqual({ took: 2 * MIN, inTime: true });
-    expect(resultOf(HERE_FROM_MS).inTime).toBe(false);
-    expect(resultOf(null).inTime).toBe(false);
-  });
 });
 
 describe("moving the storm", () => {
-  const towns = { Miami: { lat: 25.77, lon: -80.19 }, Minneapolis: { lat: 44.98, lon: -93.27 }, Seattle: { lat: 47.61, lon: -122.33 }, Honolulu: { lat: 21.31, lon: -157.86 } };
+  const towns = { Miami: { lat: 25.77, lon: -80.19 }, Minneapolis: { lat: 44.98, lon: -93.27 }, "Miami Beach": { lat: 25.79, lon: -80.13 }, Leadville: { lat: 39.25, lon: -106.29 }, "International Falls": { lat: 48.6, lon: -93.41 }, Seattle: { lat: 47.61, lon: -122.33 }, Honolulu: { lat: 21.31, lon: -157.86 } };
 
   it("goes there and back", () => {
     const o = toOffset(towns.Miami, fromOffset(towns.Miami, { east: 31, north: -12 }));
