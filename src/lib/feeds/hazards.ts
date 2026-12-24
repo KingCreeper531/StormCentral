@@ -615,7 +615,8 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
       },
       hurry ? LATE_PATIENCE_MS : PATIENCE_MS,
     );
-    cached(`hazards:${s.id}`, s.ttl, load, STALE)
+    // How long to wait is decided here, not there.
+    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity })
       .then(resolve, reject)
       .finally(() => clearTimeout(timer));
   });

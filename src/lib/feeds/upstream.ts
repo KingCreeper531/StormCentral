@@ -26,6 +26,62 @@ const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) =>
   return res.json();
 };
 
+/**
+ * How many requests our server has open to one service at a time. When the National Weather Service doesn't answer
+ * browsers, thousands of them ask our server for their own place instead, and passing all of that on would get the
+ * server refused, with the warnings it loads for everybody. So the last SLOTS - PLACE_SLOTS are for what everybody
+ * shares, which also goes first; and a place that can't have its turn soon is told so at once.
+ */
+export const SLOTS = 16;
+export const PLACE_SLOTS = 12;
+const MAX_WAITING = 200;
+const MAX_WAIT_MS = 8_000;
+/** Asked for one place, address or map section, not for everybody. */
+const FOR_ONE_PLACE = /[?&](point|bbox|bbox\.xmin|geometry|lat|latitude|address|params)=|\/points\//i;
+
+interface Turns {
+  open: number;
+  shared: (() => void)[];
+  places: (() => void)[];
+}
+const turns = new Map<string, Turns>();
+
+export async function inTurn<T>(url: string, run: () => Promise<T>): Promise<T> {
+  if (typeof window !== "undefined") return run();
+  const { host } = new URL(url);
+  let t = turns.get(host);
+  if (!t) turns.set(host, (t = { open: 0, shared: [], places: [] }));
+  const { shared, places } = t;
+  const place = FOR_ONE_PLACE.test(url);
+  if (t.open >= (place ? PLACE_SLOTS : SLOTS)) {
+    const busy = () => new HttpError(`Too many requests to ${host} at the moment`, 503, url);
+    if (place && places.length >= MAX_WAITING) throw busy();
+    // Whoever hands over the turn has counted it already.
+    await new Promise<void>((resolve, reject) => {
+      const queue = place ? places : shared;
+      const go = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        queue.splice(queue.indexOf(go), 1);
+        reject(busy());
+      }, MAX_WAIT_MS);
+      queue.push(go);
+    });
+  } else t.open++;
+  try {
+    return await run();
+  } finally {
+    t.open--;
+    const next = shared.shift() ?? (t.open < PLACE_SLOTS ? places.shift() : undefined);
+    if (next) {
+      t.open++;
+      next();
+    } else if (!t.open) turns.delete(host);
+  }
+}
+
 let transport: UpstreamTransport = fetchTransport;
 
 export function setUpstreamTransport(next: UpstreamTransport) {
@@ -50,7 +106,7 @@ export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000, mayP
     headers: { ...(typeof window === "undefined" && { "User-Agent": USER_AGENT }), Accept: "application/json", ...headers },
     timeoutMs,
   };
-  return retryOnce(() => transport(url, req), undefined, mayPass) as Promise<T>;
+  return retryOnce(() => inTurn(url, () => transport(url, req)), undefined, mayPass) as Promise<T>;
 }
 
 /** Resolves with the body as text; rejects with `HttpError` on a non-2xx status. */
@@ -71,15 +127,17 @@ export function setUpstreamTextTransport(next: UpstreamTextTransport) {
 export function upstreamText(url: string, { timeoutMs = 12_000, noCors = false }: { timeoutMs?: number; noCors?: boolean } = {}): Promise<string> {
   const native = noCors ? nativeText : null;
   if (native) return retryOnce(() => native(url, { headers: { "User-Agent": USER_AGENT }, timeoutMs }));
-  return retryOnce(async () => {
-    const res = await fetch(url, {
-      cache: "no-store",
-      headers: typeof window === "undefined" ? { "User-Agent": USER_AGENT } : {},
-      signal: withTimeout(undefined, timeoutMs),
-    });
-    if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
-    return res.text();
-  });
+  return retryOnce(() =>
+    inTurn(url, async () => {
+      const res = await fetch(url, {
+        cache: "no-store",
+        headers: typeof window === "undefined" ? { "User-Agent": USER_AGENT } : {},
+        signal: withTimeout(undefined, timeoutMs),
+      });
+      if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
+      return res.text();
+    }),
+  );
 }
 
 export function parseLatLon(sp: URLSearchParams): { lat: number; lon: number } | null {
