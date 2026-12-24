@@ -63,6 +63,57 @@ def power():
         print(f"  true lead {shift}: middle {np.median(got):.1f}, 99% range reaches {np.median(got - low):.1f} below, passes 55 and range {np.mean((got >= 55) & (low > 50)) * 100:.0f} of 100")
 
 
+def count(folder):
+    a = pd.read_parquet(f"{folder}/scores.parquet")
+    q = a[a.y != -1].reset_index(drop=True)
+    print(f"{len(q)} rows, {(q.y == 1).sum()} with a tornado to come: {q[q.y == 1].who.nunique()} tornadoes on {q[q.y == 1].day.nunique()} days")
+    small, big = without_big(q)
+
+    def part(name, r, ways=("A", "B", "control")):
+        print(f"\n{name}: {(r.y == 1).sum()} yes, {(r.y == 0).sum()} no")
+        got = {w: say(f"  {w}", r, r[w]) for w in ways}
+        d = got["A"][1] - got["control"][1]
+        v = np.percentile(d, [0.5, 5, 95, 99.5])
+        print(f"  A minus control: {got['A'][0] - got['control'][0]:+.1f}  90% {v[1]:.1f} to {v[2]:.1f}  99% {v[0]:.1f} to {v[3]:.1f}")
+        return got
+
+    all_, rest = part("ALL (decides)", q), part(f"without {', '.join(big)}", small)
+    three = part("only rows with all three looks", q[q.looks == 3].reset_index(drop=True))
+    A, C = all_["A"], all_["control"]
+    met = {
+        "55 or more": A[0] >= 55,
+        "99% range above 50": np.percentile(A[1], 0.5) > 50,
+        "above 50 without the three biggest days": rest["A"][0] > 50,
+        "above the control": A[0] > C[0],
+        "above the control without the three biggest days": rest["A"][0] > rest["control"][0],
+        "above the control with all three looks": three["A"][0] > three["control"][0],
+    }
+    print()
+    for k, v in met.items():
+        print("met   " if v else "MISSED", k)
+    print("GATE", "PASSED" if all(met.values()) else "NOT PASSED")
+    print("\n--- shown beside it, decides nothing")
+    no = q.y == 0
+    level = np.nanpercentile(q.vrot_place[no], 80)
+    for name, k in (
+        ("tornado 3 to 15 minutes ahead", no | (q.ahead < 15)),
+        ("15 to 30 minutes ahead", no | (q.ahead >= 15)),
+        ("no rows only from storms that never had a tornado", (q.y == 1) | ~q.had),
+        (f"clear sign: rotation of {level:.0f} m/s and more (1 in 5 of the ordinary rows)", q.vrot_place >= level),
+        ("radar within 100 km", q.km <= 100),
+        ("farther", q.km > 100),
+    ):
+        part(name, q[k].reset_index(drop=True))
+    for w in ("A", "control"):
+        one, many = number(q, q[w], same_day=True)
+        print(f"\nonly pairs of the same day, {w}: {one:.1f}  99% {np.percentile(many, 0.5):.1f} to {np.percentile(many, 99.5):.1f}")
+    down = a[a.y != 1].reset_index(drop=True)
+    down = down.assign(y=(down.y == -1).astype(int))
+    part("tornado on the ground, just over or under 3 minutes away, against the no rows", down)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "power":
         power()
+    else:
+        count(sys.argv[2])
