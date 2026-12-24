@@ -107,25 +107,24 @@ export function sunlight(sunHeight: number, cloud: number): number {
 /* ---------- The hours of a forecast ---------- */
 
 /**
- * °F of WBGT from which the US military flies its red and its black flag (Navy and Marine Corps, NAVMED P-5010; the Army
- * and Air Force have the same). The NWS writes of 90 and more: "dangerous for strenuous outdoor activities".
+ * °F of WBGT from which the US military flies its black flag. The NWS writes of 90 and more: "dangerous for strenuous
+ * outdoor activities". At the red flag, 88, it would speak on 91 of 152 summer mornings in Miami, and nobody would read it.
  */
-const FLAGS = { red: 88, black: 90 };
-/** Below this (75 °F) it was never reached in the hours looked at, 77 °F being the coolest. */
-const WARM_C = 24;
+const DANGEROUS_F = 90;
+/** Below this (79 °F) it was never reached in the hours looked at, 80 °F being the coolest. */
+const WARM_C = 26;
 /** Heat Advisory, Extreme Heat and Excessive Heat alerts. */
 export const HEAT_ALERT = /\bheat\b/i;
 
 export interface HeatSpell {
   from: number;
   to: number;
-  flag: keyof typeof FLAGS;
   /** °C of WBGT at the worst hour, in the sun and in the shade. */
   sun: number;
   shade: number;
 }
 
-/** When hard work or sport in the sun is a risk today. */
+/** When hard work or sport in the sun is dangerous today. */
 export function heatSpell(f: Forecast, now: number): HeatSpell | null {
   const { time, temp, rh, wind10, cloud, surfacePressure } = f.hourly;
   const hour = (i: number, shade = false): number | null => {
@@ -134,7 +133,7 @@ export function heatSpell(f: Forecast, now: number): HeatSpell | null {
     const pressure = surfacePressure[i] ?? 1013.25 * Math.exp(-(f.elevation || 0) / 8434);
     return wbgt({ tempC: temp[i]!, humidity: rh[i]!, wind: wind10[i]!, pressure, sun: shade ? 0 : sunlight(sunHeight, cloud[i]!), sunHeight });
   };
-  const least = fToC(FLAGS.red);
+  const least = fToC(DANGEROUS_F);
   const spell = spellOf(f, now, (i) => {
     // No hour cooler than this reaches it.
     const v = (temp[i] ?? -99) < WARM_C ? null : hour(i);
@@ -143,5 +142,5 @@ export function heatSpell(f: Forecast, now: number): HeatSpell | null {
   const today = f.daily.time[todayIndex(f, now) + 1];
   if (!spell || (today != null && spell.from >= today * 1000)) return null;
   const shade = time.flatMap((t, i) => (t * 1000 >= spell.from && t * 1000 < spell.to ? [hour(i, true) ?? -99] : []));
-  return { from: spell.from, to: spell.to, flag: spell.worst >= fToC(FLAGS.black) ? "black" : "red", sun: spell.worst, shade: Math.max(...shade) };
+  return { from: spell.from, to: spell.to, sun: spell.worst, shade: Math.max(...shade) };
 }

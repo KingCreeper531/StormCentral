@@ -39,7 +39,8 @@ describe("cold", () => {
     expect(say(forecast(NOW, MORNING.map((v) => Math.min(v, -25)).slice(0, 3).concat(12, 12, 12), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 10 AM.");
     expect(say(forecast(NOW, MORNING, 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in as little as 10 minutes, until about 11 AM.");
     expect(say(forecast(NOW, [20, 10, 5, -5, -5, 10, 10, 10], 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 10 AM to noon.");
-    expect(say(forecast(NOW, Array(34).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 5 PM on Friday.");
+    expect(say(forecast(NOW, Array(34).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 5 PM tomorrow.");
+    expect(say(forecast(NOW, Array(60).fill(-25).concat(10, 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, until about 7 PM on Saturday.");
     expect(say(forecast(NOW, [20, 10, 5, 5].concat(Array(14).fill(-5), 10, 10), 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 30 minutes, from 11 AM until about 1 AM.");
     expect(say(forecast(NOW, [20, 10, -5, 5, 10, 10], 15), NOW, [], en, imperial)).toBeUndefined();
     expect(say(forecast(NOW, [20, 15, 12, 12], 15), NOW, [], en, imperial)).toBeUndefined();
@@ -58,8 +59,9 @@ describe("heat", () => {
   it("when, the flag, and sun and shade in the person's unit", () => {
     const f = outsideText(hot, JULY, [], en, imperial)!;
     expect(plain(f.title)).toMatch(/^Hard work and sport in the sun are dangerous from 1?\d(?: AM)? to \d PM\.$/);
-    expect(f.detail).toMatch(/^The military's black flag for heat\. Wet-bulb globe temperature up to 9\d° in the sun, [78]\d° in the shade\.$/);
-    expect(outsideText(hot, JULY, [], es, metric)!.detail).toMatch(/hasta 3\d° al sol y [23]\d° a la sombra\.$/);
+    expect(f.detail).toBe("Drink, rest in the shade, start early or late.");
+    expect(f.more).toMatch(/^Military black flag: wet-bulb globe temperature up to 9\d° in the sun, [78]\d° in the shade\.$/);
+    expect(outsideText(hot, JULY, [], es, metric)!.more).toMatch(/hasta 3\d° al sol y [23]\d° a la sombra\.$/);
   });
   it("steps back behind an official alert", () => {
     expect(outsideText(hot, JULY, [alert("Extreme Heat Warning", JULY)], en, imperial)).toBeNull();

@@ -40,9 +40,8 @@ describe("the heat of the day", () => {
     return { lat: 29.98, lon: -95.36, elevation: 30, timezone: "America/Chicago", fetchedAt: MIDNIGHT * 1000, hourly: { time, temp, rh: temp.map((c) => 52 + (fToC(high) - c) * 4), wind10: time.map(() => 3), cloud: time.map(() => 20), surfacePressure: time.map(() => null) }, daily: { time: [0, 1, 2].map((d) => MIDNIGHT + d * 86_400) } } as unknown as Forecast;
   };
   const at = (h: number) => (MIDNIGHT + h * 3600) * 1000;
-  it("the hours of the red or black flag, in sun and shade", () => {
+  it("the hours of the black flag, in sun and shade", () => {
     const spell = heatSpell(forecast(97), at(8))!;
-    expect(spell.flag).toBe("black");
     expect(cToF(spell.sun)).toBeGreaterThanOrEqual(90);
     expect(cToF(spell.shade)).toBeLessThan(cToF(spell.sun) - 4);
     expect(spell.from).toBeGreaterThan(at(8));

@@ -10,9 +10,9 @@ export interface OutsideProps {
 }
 
 const load = () => import("./outside-line").then((m) => m.OutsideLine);
-/** Milder than 12 °F and cooler than 75 °F nothing is said: the chart's 30 minutes begin at 10 °F in a gale. */
+/** Milder than 12 °F and cooler than 79 °F nothing is said: the chart's 30 minutes begin at 10 °F in a gale. */
 const COLD_C = -11;
-const WARM_C = 24;
+const WARM_C = 26;
 const SOON_S = 24 * 3600;
 
 /** Danger from cold or heat in the hours to come. Its code loads only for a place that is cold or warm enough. */
