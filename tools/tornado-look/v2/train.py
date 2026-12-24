@@ -51,6 +51,14 @@ def allowed(ds):
     return [d for d in ds if d not in closed]
 
 
+def beside_exam(day, days=2):
+    """Within two days of a closed day of 2023 or later: the final model doesn't learn from it."""
+    with open(CLOSED) as f:
+        closed = {d for d in f.read().split() if d >= "2023"}
+    d = dt.date.fromisoformat(day)
+    return any(str(d + dt.timedelta(days=k)) in closed for k in range(-days, days + 1))
+
+
 def fold(day, n=5, block=14):
     return dt.date.fromisoformat(day).toordinal() // block % n
 

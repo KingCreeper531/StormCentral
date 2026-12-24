@@ -3,13 +3,15 @@ The TorNet network (network.py, MIT license) on the storms that a first model pi
 
   python scan.py jobs <table folder> <list of days> <first model's scores> <way> <lowest chance> <out.json>
   python scan.py run  <out.json> <folder> <decode.cjs> <tornet-more.onnx> [processes]
+  python scan.py turn <out.json> <folder> <decode.cjs> [processes]                    only the measured rotation (turn.py), no network
   python scan.py build <tornet.onnx> <tornet-more.onnx>       the same network, its map and last inner layer as outputs too
 
 A storm is looked at in every volume of the nearest radar within 150 km that begins at most 4 minutes after a file with the
 lowest chance or above. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
-layer at the map's highest place near the storm's middle. No warning, no report, nothing from later volumes.
+layer at the map's highest place near the storm's middle, and the rotation measured in the same input (turn.py). No warning, no report, nothing from later volumes.
 """
 import datetime as dt
+import glob
 import json
 import os
 import sys
@@ -186,18 +188,19 @@ def near(maps, inner, cells):
     return out
 
 
-def work(js, out, decoder_js, model, ahead=10):
+def work(js, out, decoder_js, model, done, ahead=10):
     import base64
-    import onnxruntime as ort
 
-    from network import coordinates, scale
+    from turn import turning
 
-    o = ort.SessionOptions()
-    o.intra_op_num_threads = o.inter_op_num_threads = 1
-    net, dec = ort.InferenceSession(model, o, providers=["CPUExecutionProvider"]), radar.Decoder(decoder_js)
-    done = set()
-    if os.path.exists(out):
-        done = {json.loads(l)["key"] for l in open(out) if l.endswith("\n")}
+    if model:
+        import onnxruntime as ort
+        from network import coordinates, scale
+
+        o = ort.SessionOptions()
+        o.intra_op_num_threads = o.inter_op_num_threads = 1
+        net = ort.InferenceSession(model, o, providers=["CPUExecutionProvider"])
+    dec = radar.Decoder(decoder_js)
     js = [j for j in js if j["key"] not in done]
     code = lambda a: base64.b64encode(np.asarray(a, "<f2").tobytes()).decode()
     with ThreadPoolExecutor(ahead) as ex, open(out, "a") as f:
@@ -220,8 +223,10 @@ def work(js, out, decoder_js, model, ahead=10):
                 info, data, row["end"] = decode(dec, j["key"], buf, kdp, [(c[1], c[2]) for c in cells], vel)
                 if data is None or not all(info.get("guided") or [0]):
                     raise ValueError(info.get("why") or "no velocity guide")
-                row["looks"] = []
-                for i in range(0, len(cells), 8):
+                row["turn"] = [[c[0], c[1], c[2], code(turning(d, c[2]))] for c, d in zip(cells, data)]
+                if model:
+                    row["looks"] = []
+                for i in range(0, len(cells) if model else 0, 8):
                     c = cells[i : i + 8]
                     logit, maps, inner = net.run(["logit", "heatmap", "head1_r"], {"x": scale(data[i : i + 8]), "coordinates": np.stack([coordinates(q[2] - 30000) for q in c])})
                     for q, z, m, (v, a, b, h) in zip(c, logit[:, 0], maps[:, 0], near(maps[:, 0], inner, c)):
@@ -248,9 +253,12 @@ if __name__ == "__main__":
         json.dump(js, open(out, "w"))
         print(len(ds), "days,", len(js), "volumes with both velocity files of", sum(n for _, n in got), ",", sum(len(j["cells"]) for j in js), "looks")
     else:
-        src, folder, script, model, *n = a
+        src, folder, script, *n = a
+        model = n.pop(0) if what == "run" else None
         os.makedirs(folder, exist_ok=True)
         js, n = json.load(open(src)), int(n[0]) if n else 4
-        ps = [Process(target=work, args=(js[i::n], f"{folder}/{i}.jsonl", script, model)) for i in range(n)]
+        # All files count, not only a process's own: the jobs may be split differently after a restart.
+        done = {json.loads(l)["key"] for f in glob.glob(f"{folder}/*.jsonl") for l in open(f) if l.endswith("\n")}
+        ps = [Process(target=work, args=(js[i::n], f"{folder}/{i}.jsonl", script, model, done)) for i in range(n)]
         [p.start() for p in ps]
         [p.join() for p in ps]
