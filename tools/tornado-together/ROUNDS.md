@@ -87,3 +87,22 @@ The one test, path 1 with its network on the 140 newer days, against its places 
 **By the bar: a lead, not yet a gain.** The 99% range just touches zero. It is tried once more, unchanged (240 seconds, full motion), on the newer days that the network hasn't looked at yet. The share of right marks before a warning doesn't rise (5.5 to 7.5 of 100).
 
 **To keep in mind:** ProbTor at the listed storms, which every candidate is measured against, stands at the same cells and would gain from the same move. A lead over it that comes from the place alone has to be called that.
+
+**A second look at it without any tornado** (`distance.py`, 19:45 UTC). How far is path 1's place from the nearest rotation that path 2 sees (chance of 0.05 or more, within 20 km), when it is moved back? No truth is needed for this, so no luck with tornadoes can make it:
+
+| Moved back by | 0 s | 120 s | 240 s | 360 s | 480 s | 600 s |
+|---|---|---|---|---|---|---|
+| 59 open days up to 2022: middle distance, km | 7.8 | 7.0 | 6.4 | 6.2 | 6.6 | 7.3 |
+| within 5 km, of 100 rows | 10.2 | 13.9 | 16.8 | 17.6 | 16.1 | 13.9 |
+| 12 open days since 2023: middle distance, km | 9.1 | 8.2 | 7.6 | 7.3 | 7.4 | 8.1 |
+| within 5 km, of 100 rows | 11.7 | 14.3 | 17.0 | 17.4 | 16.8 | 14.0 |
+
+So path 1's places really lie some 4 to 6 minutes of motion ahead of the rotation. That supports idea 1. It doesn't replace its second test, and 240 seconds stays.
+
+It may also matter further back: path 1 reads its network's map at the same place. Read where the rotation is, the network might say more. Only path 1's session can try that.
+
+## Ideas 2 and 3: the join itself (written 19:50 UTC, before there are days for it)
+Counted once there are at least 60 shared open days with the network's looks; if both sessions' new days come within a day, on all of them at once.
+- **Idea 2, `line`:** as described at the top: both chances, whether each path says anything, one line, all days in folds. Against the better path alone (by its own count on the same days). Path 1's places as they are; if idea 1 passes its second test before, moved back.
+- **Idea 3, `trees`:** the same columns, small trees, against the line, two draws.
+- `either` is shown beside them and decides nothing.
