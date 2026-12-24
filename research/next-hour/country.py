@@ -3,8 +3,9 @@
 The same steps as methods.py, net.py and learned.py, but without torch and
 pySTEPS and in pieces. It needs requirements.txt and nothing else.
 Scans are kept in <folder>/scans, so a run fetches only what's new (an empty
-folder works too). It ends by itself after MOST_SECONDS or above MOST_MB, with
-exit code 3, and never leaves half a file behind.
+folder works too). It ends by itself after MOST_SECONDS, above MOST_MB or when
+the computer has less than 300 MB left, with exit code 3, and never leaves half
+a file behind. With little memory or disk free it doesn't start (exit code 0).
 
 What it leaves in the folder (read by src/lib/next-hour in the app):
 - <time>.bin, gzipped, a byte for each cell of 0.02 degrees from 55 N, 130 W,
@@ -14,13 +15,18 @@ What it leaves in the folder (read by src/lib/next-hour in the app):
 - latest.json, with the time of the newest scan (ms) and the name of its file.
 A name never gets other content, so it can be kept for good wherever it passes.
 """
-import gzip, json, os, sys, time
+import gzip, json, os, shutil, sys, time
 import cv2, numpy as np
 
 H, W, SQUARE = 1750, 3500, 8
 LEADS, LEVELS = (10, 20, 30, 44, 60), 7
 KEPT = {20: 1, 35: 3}  # rain and storms: their place among the network's thresholds
 PH, PW, PIECE, ROOM = 1792, 3584, 256, 64  # a grid of whole pieces, and what the network sees around each
+
+def free_mb():
+    """The memory other programs could still have. Without swap of its own, this one would push them out to the disk."""
+    try: return int(next(line for line in open("/proc/meminfo") if line.startswith("MemAvailable")).split()[1]) / 1024
+    except (OSError, StopIteration): return 1e9
 
 def guard():
     """Ends the run, from a thread of its own, when it takes too long or too much memory."""
@@ -29,7 +35,7 @@ def guard():
     def watch():
         while True:
             used = int(open("/proc/self/statm").read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2 ** 20
-            why = f"{used:.0f} MB in use" if used > most else f"{seconds:.0f} seconds are over" if time.time() - start > seconds else None
+            why = f"{used:.0f} MB in use" if used > most else f"{seconds:.0f} seconds are over" if time.time() - start > seconds else "the computer has less than 300 MB left" if free_mb() < 300 else None
             if why: print("stopped:", why, file=sys.stderr, flush=True); os._exit(3)
             time.sleep(0.05)
     threading.Thread(target=watch, daemon=True).start()
@@ -217,7 +223,11 @@ if __name__ == "__main__":
     import calendar, resource
     cv2.setNumThreads(1); guard(); clock = time.time()
     when, folder = sys.argv[1:3]; here = os.path.dirname(os.path.abspath(__file__))
+    if (left := free_mb()) < 900: print(f"left out: {left:.0f} MB of memory free, and it starts from 900"); sys.exit()
     os.makedirs(f"{folder}/scans", exist_ok=True)
+    if (left := shutil.disk_usage(folder).free / 2 ** 20) < 300: print(f"left out: {left:.0f} MB of disk free, and it starts from 300"); sys.exit()
+    for f in os.listdir(f"{folder}/scans"):
+        if ".part" in f: os.remove(f"{folder}/scans/{f}")  # of a run that was stopped
     last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), f"{folder}/scans")
     if os.path.exists(f"{folder}/{int(last) * 1000}.bin"): print("nothing new"); sys.exit()
     if np.array_equal(scans[3], scans[2]): raise SystemExit("the newest scan is the one from 10 minutes before: the pictures stand still")

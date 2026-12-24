@@ -69,6 +69,9 @@ describe.skipIf(process.platform !== "linux")("the chance for the next hour on a
     run("APP_DOMAIN=app.test\nNEXT_HOUR=yes\n");
     const service = readFileSync(path.join(dir, "units/stormcentral-next-hour.service"), "utf8");
     for (const line of ["Type=oneshot", "MemoryMax=700M", "TimeoutStartSec=200", "Nice=19", "CPUQuota=100%", "OOMScoreAdjust=900"]) expect(service.split("\n")).toContain(line);
+    // What the end of the installation tells to stop it with lasts: after every look for an update, what is enabled goes on.
+    expect(setup).toContain("Stop: sudo systemctl disable --now stormcentral-next-hour.timer");
+    expect(setup).toMatch(/apt-get install -y -qq python3-venv >\/dev\/null \|\| warn/);
     // The build of an update goes after it when memory runs out.
     expect(setup).toContain("OOMScoreAdjust=800");
   });

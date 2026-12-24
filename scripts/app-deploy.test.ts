@@ -78,7 +78,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const stubs = {
       // As the real one, it stays while what it started runs.
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
-      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
+      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran; if [ -f ${dir}/switch-off ]; then rm -f ${dir}/next-hour-installed; fi`,
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
@@ -374,21 +374,51 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(path.join(dir, "paused"), { force: true });
     commit("something else");
     expect(deploy().status).toBe(0);
-    expect(existsSync(path.join(dir, "pip"))).toBe(false);
+    expect(readFileSync(path.join(dir, "pip"), "utf8")).not.toContain("install");
     expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\nstormcentral-next-hour.timer goes on\n");
 
     writeFileSync(path.join(dir, "no-pip"), "");
     version("two");
     const failed = deploy();
     expect([failed.status, current()]).toEqual([0, "one"]);
-    expect(failed.stdout).toContain("the one that runs stays");
+    expect(failed.stdout).toContain("the one that was there stays");
     expect(readdirSync(folder)).toHaveLength(2);
 
     rmSync(path.join(dir, "no-pip"));
     expect(deploy("--force").status).toBe(0);
     expect(current()).toBe("two");
     expect(readdirSync(folder)).toHaveLength(2);
-    rmSync(path.join(dir, "next-hour-installed"));
+
+    // Its Python is gone (a newer Ubuntu): the same content is installed again.
+    rmSync(path.join(folder, "current/venv/bin/python"));
+    expect(deploy("--force").status).toBe(0);
+    expect(existsSync(path.join(folder, "current/venv/bin/python"))).toBe(true);
+
+    // Too little disk, or a disk that fills up under it: the update goes through to its end all the same.
+    version("three");
+    writeFileSync(path.join(bin, "df"), "#!/bin/bash\necho Avail; echo 120M\n", { mode: 0o755 });
+    const small = deploy();
+    expect([small.status, current()]).toEqual([0, "two"]);
+    expect(small.stdout).toContain("Less than 1 GB of disk is free");
+    rmSync(path.join(bin, "df"));
+    writeFileSync(path.join(bin, "cp"), `#!/bin/bash\ncase "$*" in *next-hour*) echo "cp: No space left on device" >&2; exit 1 ;; esac; exec /bin/cp "$@"\n`, { mode: 0o755 });
+    mkdirSync(path.join(app, "releases/half-built"));
+    const full = deploy("--force");
+    expect([full.status, current(), readdirSync(folder).length]).toEqual([0, "two", 2]);
+    expect(full.stdout).toContain("Couldn't install the chance of rain in the next hour");
+    expect(existsSync(path.join(app, "releases/half-built"))).toBe(false);
+    // And when there was none before, it says so.
+    rmSync(folder, { recursive: true });
+    expect(deploy("--force").stdout).toContain("it isn't installed.");
+    rmSync(path.join(bin, "cp"));
+
+    // Switched off while an update is built: it isn't started again.
+    rmSync(path.join(dir, "paused"), { force: true });
+    writeFileSync(path.join(dir, "switch-off"), "");
+    commit("built meanwhile");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(path.join(dir, "paused"), "utf8")).toBe("stormcentral-next-hour.timer stops\n");
+    rmSync(path.join(dir, "switch-off"));
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

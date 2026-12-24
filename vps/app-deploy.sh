@@ -70,7 +70,8 @@ if [ ! -f "$rel/.built" ]; then
     if systemctl is-active -q "$unit" 2>/dev/null; then paused+=("$unit"); fi
   done
   if [ "${#paused[@]}" -gt 0 ]; then
-    trap 'systemctl start --no-block "${paused[@]}" || true' EXIT
+    # (Not what somebody switched off meanwhile.)
+    trap 'for unit in "${paused[@]}"; do if systemctl is-enabled -q "$unit" 2>/dev/null; then systemctl start --no-block "$unit" || true; fi; done' EXIT
     systemctl stop "${paused[@]}" stormcentral-next-hour.service 2>/dev/null || true
   fi
   rm -rf "$rel"
@@ -224,33 +225,6 @@ if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
   fi
 fi
 
-# The chance of rain in the next hour (research/next-hour/), only where setup.sh installed it. A folder for each content,
-# with its own Python packages (fixed to their checksums), and a link that moves once a new one is complete and starts.
-# With the same content as before there's nothing to do.
-if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
-  from=$rel/research/next-hour
-  parts=(country.py mrms.py chosen.json within.json requirements.txt weights/net_a.onnx)
-  if ! id=$(cd "$from" 2>/dev/null && cat "${parts[@]}" 2>/dev/null | sha256sum | cut -c1-16); then
-    echo "This version has no chance of rain in the next hour; the one that runs stays."
-  elif [ "$(readlink "$APP/next-hour/current" 2>/dev/null)" != "$id" ]; then
-    to=$APP/next-hour/$id
-    rm -rf "$to"
-    mkdir -p "$to/weights"
-    for f in "${parts[@]}"; do cp "$from/$f" "$to/$f"; done
-    chown -R "$SVC_USER:" "$APP/next-hour"
-    if nice -n 10 runuser -u "$SVC_USER" -- python3 -m venv "$to/venv" \
-      && nice -n 10 runuser -u "$SVC_USER" -- "$to/venv/bin/pip" install -q --no-cache-dir --no-deps --require-hashes --only-binary :all: -r "$to/requirements.txt" \
-      && runuser -u "$SVC_USER" -- "$to/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial'; then
-      ln -sfn "$id" "$APP/next-hour/current.new" && mv -Tf "$APP/next-hour/current.new" "$APP/next-hour/current"
-      find "$APP/next-hour" -mindepth 1 -maxdepth 1 -type d ! -name "$id" -exec rm -rf {} +
-      systemctl start --no-block stormcentral-next-hour.service || true
-    else
-      rm -rf "$to"
-      echo "Couldn't install the chance of rain in the next hour of $sha; the one that runs stays."
-    fi
-  fi
-fi
-
 # Keep the newest three releases that finished building (the running one is always among them), so failed builds
 # never push out one to roll back to; whatever is left of a build that didn't finish goes.
 cur=$(readlink -f "$APP/current")
@@ -266,3 +240,39 @@ for r in "$APP"/releases/*/; do
   r=${r%/}
   if [ "$r" != "$cur" ]; then with_kept_files "$r"; fi
 done
+
+# The chance of rain in the next hour (research/next-hour/), only where setup.sh installed it. A folder for each content,
+# with its own Python packages (fixed to their checksums), and a link that moves once a new one is complete and starts.
+# With the same content as before, and a Python that still works, there's nothing to do. Last of all, and nothing of it
+# ends this script: it's an experiment, and takes twice its 440 MB while one follows the other.
+if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
+  from=$rel/research/next-hour own=$APP/next-hour
+  parts=(country.py mrms.py chosen.json within.json requirements.txt weights/net_a.onnx)
+  works() { runuser -u "$SVC_USER" -- "$1/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; }
+  stays() { if [ -f "$own/current/country.py" ]; then echo "the one that was there stays."; else echo "it isn't installed."; fi; }
+  room() { [ "$(df --output=avail -BM "$APP" | tail -n 1 | tr -dc 0-9)" -ge 1000 ]; }
+  copy() {
+    local f
+    mkdir -p "$1/weights" || return
+    for f in "${parts[@]}"; do cp "$from/$f" "$1/$f" || return; done
+    chown -R "$SVC_USER:" "$own"
+  }
+  if ! id=$(cd "$from" 2>/dev/null && cat "${parts[@]}" 2>/dev/null | sha256sum | cut -c1-16); then
+    echo "This version has no chance of rain in the next hour; $(stays)"
+  elif [ "$(readlink "$own/current" 2>/dev/null)" != "$id" ] || ! works "$own/current"; then
+    to=$own/$id
+    rm -rf "$to"
+    if ! room; then
+      echo "Less than 1 GB of disk is free, too little for the chance of rain in the next hour; $(stays)"
+    elif copy "$to" \
+      && nice -n 10 runuser -u "$SVC_USER" -- python3 -m venv "$to/venv" \
+      && nice -n 10 runuser -u "$SVC_USER" -- "$to/venv/bin/pip" install -q --no-cache-dir --no-deps --require-hashes --only-binary :all: -r "$to/requirements.txt" \
+      && works "$to" && ln -sfn "$id" "$own/current.new" && mv -Tf "$own/current.new" "$own/current"; then
+      find "$own" -mindepth 1 -maxdepth 1 -type d ! -name "$id" -exec rm -rf {} + || true
+      systemctl start --no-block stormcentral-next-hour.service || true
+    else
+      rm -rf "$to" "$own/current.new" || true
+      echo "Couldn't install the chance of rain in the next hour of $sha; $(stays)"
+    fi
+  fi
+fi

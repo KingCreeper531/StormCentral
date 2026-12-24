@@ -131,7 +131,7 @@ if [ -n "$APP_DOMAIN" ]; then
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
   ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
-  ask NEXT_HOUR "The chance of rain in the next hour, an experiment, on this server (one processor core for about 20 seconds every 10 minutes, up to 700 MB of memory while it runs, 1 GB of disk, 0.2 GB of downloads a day)? yes/no"
+  ask NEXT_HOUR "The chance of rain in the next hour, an experiment, on this server (one processor core for about 20 seconds every 10 minutes, up to 700 MB of memory while it runs, 1 GB of disk, 0.2 to 0.5 GB of downloads a day)? yes/no"
 fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 case "${NEXT_HOUR,,}" in y | yes) NEXT_HOUR=yes ;; *) NEXT_HOUR=no ;; esac
@@ -303,7 +303,9 @@ if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'proce
   apt-get install -y -qq nodejs >/dev/null
 fi
 
-if [ -n "$APP_DOMAIN" ] && [ "$NEXT_HOUR" = yes ]; then apt-get install -y -qq python3-venv >/dev/null; fi
+if [ -n "$APP_DOMAIN" ] && [ "$NEXT_HOUR" = yes ]; then
+  apt-get install -y -qq python3-venv >/dev/null || warn "Couldn't install python3-venv, which the chance of rain in the next hour needs. Everything else goes on."
+fi
 
 # Node and Caddy have sources of their own, which Ubuntu's daily updates leave alone. Each run of this brings them up to
 # date, never to another main number. Whatever goes wrong with one, it stays as it is and everything else goes on; what
@@ -819,6 +821,8 @@ Environment=MALLOC_ARENA_MAX=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDO
 ExecStart=$BASE/app/next-hour/current/venv/bin/python $BASE/app/next-hour/current/country.py now /var/lib/stormcentral/next-hour
 # It ends by itself after 3 minutes or above 500 MB and leaves nothing half done. These are for when it can't.
 TimeoutStartSec=200
+# Stopped for an update's build: that's no fault.
+SuccessExitStatus=SIGTERM
 MemoryMax=700M
 MemorySwapMax=0
 OOMScoreAdjust=900
@@ -860,6 +864,15 @@ EOF
   # When memory runs out, the build goes first, as when the timer starts it.
   UPDATED=yes
   choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || UPDATED=""
+  # Whether it's really there: it's installed last, and what goes wrong with it stops nothing else.
+  NEXT_HOUR_FAULT=""
+  if [ "$NEXT_HOUR" = yes ]; then
+    if [ ! -f "$BASE/app/next-hour/current/country.py" ]; then
+      NEXT_HOUR_FAULT="it isn't installed (a line above says why)"
+    elif ! "$BASE/app/next-hour/current/venv/bin/python" -c 'import cv2, numpy, onnxruntime, scipy.spatial' 2>/dev/null; then
+      NEXT_HOUR_FAULT="its Python doesn't start"
+    fi
+  fi
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
 fi
@@ -1105,10 +1118,17 @@ Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "
   Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
 EOF
   fi
-  if [ "$NEXT_HOUR" = yes ]; then
+  if [ "$NEXT_HOUR" = yes ] && [ -n "$NEXT_HOUR_FAULT" ]; then
+    warn "The chance of rain in the next hour doesn't run: $NEXT_HOUR_FAULT. Everything else does. To try again: the same command as now."
+  elif [ "$NEXT_HOUR" = yes ]; then
+    if [ "$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)" -lt 900 ]; then
+      warn "Little memory is free right now. The chance of rain in the next hour leaves out a run whenever it's under 900 MB."
+    fi
+    if [ "$(df --output=avail -BM "$BASE" | tail -n 1 | tr -dc 0-9)" -lt 2000 ]; then warn "Less than 2 GB of disk is free: the next version of the chance of rain in the next hour may not fit."; fi
     cat <<EOF
 Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/stormcentral/next-hour; "nextHour" at https://$APP_DOMAIN/api/health says how new it is.
-  Logs:     journalctl -u stormcentral-next-hour     Stop: sudo systemctl stop stormcentral-next-hour.timer (it's gone from the map 15 minutes after its last scan)
+  Logs:     journalctl -u stormcentral-next-hour     Stop: sudo systemctl disable --now stormcentral-next-hour.timer (gone from the map 15 minutes after its last scan)
+  To take it away for good: run this again and answer no.
 EOF
   fi
 fi

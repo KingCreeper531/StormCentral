@@ -17,8 +17,9 @@ export function nextHourList(): NextHourList | null {
 
 /** For the health page: the newest scan it has a chance from. Nothing where it isn't installed. */
 export const nextHourHealth = () => {
-  const list = nextHourList();
-  return list ? { newest: new Date(list.time).toISOString() } : undefined;
+  const newest = new Date(nextHourList()?.time ?? NaN);
+  // A number that is no time mustn't take the health page down: an update would count as broken.
+  return Number.isNaN(newest.getTime()) ? undefined : { newest: newest.toISOString() };
 };
 
 /** A file, gzipped as it is on the disk. Null: no such file, or not a name one can have. */

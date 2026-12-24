@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Segmented } from "../ui/segmented";
 import type { RadarData } from "./use-radar-data";
 
-const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
+const INSTEAD = { loading: "Loading", missing: "It isn't running on this server yet.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
 
 /** `all`: it's likely nearly everywhere, and the map marks where it's less likely. `far`: too much on the map for storms' lines. */
 type LineState = "all" | "some" | "far";

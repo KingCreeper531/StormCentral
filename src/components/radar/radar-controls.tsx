@@ -25,6 +25,7 @@ import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
+import { useHasNextHour } from "@/hooks/use-next-hour";
 import { NEXT_HOUR_LIMITS } from "@/lib/next-hour/words";
 import { OwnMapToggle } from "./own-map-parts";
 import { RingOptions } from "./ring-options";
@@ -86,6 +87,7 @@ export function RadarControls({
   const fmt = useFormat();
   const canRecolor = useCanRecolor();
   const t = useT();
+  const hasNextHour = useHasNextHour();
   const isSite = settings.source === "site";
   // Only products the radar actually has: the rest would load an empty loop.
   const families = familiesAvailable(available);
@@ -247,7 +249,7 @@ export function RadarControls({
         </div>
         {!onAir && (
           <div>
-            <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
+            <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (!hasNextHour && t("It isn't running on this server yet.")) || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
             <p className="label">{t("A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.", { limits: t(NEXT_HOUR_LIMITS) })}</p>
             {settings.showNextHour && nextHour}
           </div>

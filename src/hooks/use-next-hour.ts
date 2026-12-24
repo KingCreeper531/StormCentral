@@ -31,6 +31,9 @@ export function nextHourState(enabled: boolean, list: { time: number } | null | 
   return failed ? NOTHING.failed : NOTHING.loading;
 }
 
+/** Whether this server makes it, for the switch; true until it's known. */
+export const useHasNextHour = (): boolean => useQuery({ queryKey: ["next-hour"] as const, queryFn: async ({ signal }) => (await loader()).loadList(signal), staleTime: 60_000 }).data !== null;
+
 /** The chance for the next hour while its layer is on. `now`: the time of day, ticking. */
 export function useNextHour(enabled: boolean, now: number): NextHourState {
   const on = useAppStore((s) => s.hydrated) && enabled;
