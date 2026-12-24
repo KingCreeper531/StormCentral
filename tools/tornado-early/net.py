@@ -9,6 +9,7 @@ learn: folds, thinning and the days' weights are learn.py's. Every batch holds a
 the chances right again. The number of steps is fixed beforehand, never picked by the held-out days.
 blend: chance = curve(a + b * trees + c * network), all as log odds, fitted for each fold on the other folds' days, 3 days apart.
 Places without a picture get a curve of their own from the trees alone. ONLY_TREES=1: the same curves without the network, to compare with.
+EVERYTHING=1: writes every place, with the trees' chance and the network's log odds beside the blend.
 """
 import datetime as dt
 import os, shutil, sys, time
@@ -147,7 +148,10 @@ def blend(tables, base, out, nets):
                 new[here & g] = 1 / (1 + np.exp(-(x[here & g, :cols] @ c)))
                 print("fold", f, "with a picture" if g is has else "without one", c.round(2))
     q["score"] = new
-    q[q.score > 0.002].drop(columns="net").to_parquet(out)
+    if os.environ.get("EVERYTHING"):  # every place with all three chances, for share.py
+        q.assign(trees=p).to_parquet(out)
+    else:
+        q[q.score > 0.002].drop(columns="net").to_parquet(out)
     shutil.copy(base.replace(".parquet", ".days.json"), out.replace(".parquet", ".days.json"))
 
 
