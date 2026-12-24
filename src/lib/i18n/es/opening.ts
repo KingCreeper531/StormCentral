@@ -263,6 +263,8 @@ export const OPENING: Record<string, string> = {
     "Ve rápido a un lugar seguro fuera de la zona de evacuación. Si no tienes uno, ve lo más alto o lo más tierra adentro que puedas.",
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
+  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
+  "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
     "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",

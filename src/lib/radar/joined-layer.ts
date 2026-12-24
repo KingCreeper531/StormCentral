@@ -17,12 +17,10 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRenderInput, Map as MlMap } from "maplibre-gl";
 import { R_EARTH_KM } from "../pro/nexrad/sweep";
 import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
-import { HIDDEN, levelDbz, LOWEST_LEVEL } from "./joined";
+import { HIDDEN, JOINED_LAYER, levelDbz, LOWEST_LEVEL } from "./joined";
 import { movedKm, SOFT_KM, TELLS_CELL, type LoadedScan } from "./joined-view";
 import { safeColor } from "./safe-colors";
 
-/** The layer above NOAA's radar pictures: whoever adds more of those puts them under it. */
-export const JOINED_LAYER = "joined-radar";
 const UNDER_LAYER = "joined-radar-under";
 /** What NOAA's pictures are called on the map (layer-manager.ts). */
 const RADAR_PICTURE = /^radar-(lyr|sweeps)-/;

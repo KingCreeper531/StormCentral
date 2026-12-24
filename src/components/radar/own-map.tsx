@@ -5,7 +5,8 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/hooks/use-format";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { ageOf, agesOf, MOVED_KM, OLDER_MS, type JoinedReading } from "@/lib/radar/joined-view";
+import { ageOf, agesOf, MOVED_KM, OLDER_MS } from "@/lib/radar/joined";
+import type { JoinedReading } from "@/lib/radar/joined-view";
 import { useOwnMap, type OwnMap, type OwnMapState } from "@/store/own-map-store";
 import { Toggle } from "../ui/misc";
 

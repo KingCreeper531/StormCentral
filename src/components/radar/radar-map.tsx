@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { useFormat } from "@/hooks/use-format";
+import { usePart } from "@/hooks/use-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
@@ -23,6 +24,7 @@ import { satelliteTimes } from "@/lib/radar/satellite";
 import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
+import { clearOwnMap, setOwnMap } from "@/store/own-map-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
@@ -30,7 +32,6 @@ import { ChasersLayer } from "../map/layers/chasers-layer";
 import { FloodLayer } from "../map/layers/flood-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
-import { JoinedRadarLayer } from "../map/layers/joined-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -74,6 +75,19 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
+const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
+
+/** Our own radar map. Its code comes when somebody switches it on; until then the map says it's loading. */
+function OwnRadarMap(props: React.ComponentProps<Awaited<ReturnType<typeof ownRadarMap>>>) {
+  const { Part } = usePart(ownRadarMap);
+  useEffect(() => {
+    if (Part) return;
+    setOwnMap({ state: "loading" });
+    return clearOwnMap;
+  }, [Part]);
+  return Part ? <Part {...props} /> : null;
+}
+
 function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: boolean }) {
   const { loop } = useLoop();
   const { radar, product, layers, bbox, archived } = data;
@@ -98,7 +112,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
         onStatus={onPictures}
       />
       {/* Not in Broadcast mode yet, and there's no archive of it. */}
-      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <JoinedRadarLayer frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
+      {radar.ownMap && !OWN_MAP_HIDDEN && !product.isSite && !archived && !broadcasting && <OwnRadarMap frames={frames} index={index} opacity={radar.opacity} smooth={radar.smooth} move={radar.ownMapMove} onReady={onScans} />}
     </>
   );
 }
@@ -182,7 +196,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
         </PanelBoundary>
       )}
-      {layers.showTropical && <TropicalLayer storms={d.storms} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
+      {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
       {!calm && <GisLayers />}

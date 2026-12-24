@@ -17,7 +17,7 @@ export class Unavailable extends Error {}
 export const loaded = { bytes: 0, requests: 0 };
 
 /** Null when it isn't there (yet). Tries three times. */
-async function get(url: string, range?: string): Promise<Uint8Array | null> {
+export async function get(url: string, range?: string): Promise<Uint8Array | null> {
   for (let i = 0; ; i++) {
     try {
       const res = await fetch(url, { headers: { "User-Agent": AGENT, ...(range ? { Range: `bytes=${range}` } : {}) }, signal: AbortSignal.timeout(45_000) });

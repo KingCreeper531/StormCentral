@@ -23,10 +23,6 @@ export const JOINED_WEST = -105;
 export const LIST_MAX_AGE_MS = 5 * 60_000;
 /** Two radars share a border softly, over this many kilometres to each side. */
 export const SOFT_KM = 2.5;
-/** Echo that was moved by less than this is as good as where the radar saw it: half a mile. */
-export const MOVED_KM = 0.8;
-/** From this age on a scan may well be wrong about small storms: a third of them grew, shrank or died by then. */
-export const OLDER_MS = 6 * 60_000;
 
 const DEG = Math.PI / 180;
 const KA = (4 / 3) * R_EARTH_KM;
@@ -255,15 +251,6 @@ export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon, 
 
 /** KJKL for JKL. */
 export const radarName = (id: string) => getSite(`K${id}`)?.icao ?? id;
-
-/** How old a scan is at `now`, in whole minutes. Null when it comes out as from the future: then the clock is wrong. */
-export const ageOf = (time: number, now: number): number | null => (now - time < -30_000 ? null : Math.max(0, Math.round((now - time) / 60_000)));
-
-/** How old the scans are at `now`: the newest's age and the oldest's, or null when there's no telling. */
-export function agesOf(times: readonly number[], now: number): { from: number; to: number } | null {
-  const from = times.length ? ageOf(Math.max(...times), now) : null;
-  return from === null ? null : { from, to: ageOf(Math.min(...times), now)! };
-}
 
 const SHARE_COLUMNS = 12;
 const SHARE_ROWS = 9;

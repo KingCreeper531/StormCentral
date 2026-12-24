@@ -233,13 +233,13 @@ describe.skipIf(!has("ffmpeg") || !has("ffprobe"))("the finished video", () => {
     vi.stubEnv("OFFLINE_VOICE_FILES", `file://${dir}`);
     vi.stubEnv("OFFLINE_VOICE_DIR", path.join(dir, "offline"));
     const before = make();
-    // Audio of the right length with nothing in it.
-    tool(`case "$*" in *83*) in="anullsrc=d=2" ;; *) in="sine=300:d=2" ;; esac\nexec ffmpeg -v error -y -f lavfi -i "$in" -t 2 "$out"`);
+    // Audio of the right length with nothing in it. By the words, not "83" alone: the random folder in "$*" can have that too.
+    tool(`case "$*" in *"83 got"*) in="anullsrc=d=2" ;; *) in="sine=300:d=2" ;; esac\nexec ffmpeg -v error -y -f lavfi -i "$in" -t 2 "$out"`);
     await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
     tool("echo 'edge_tts.exceptions.NoAudioReceived: No audio was received.' >&2; exit 1");
     await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
     // Far softer than a voice ever is; and just loud enough by itself, but not beside the other line.
-    const soft = (one: number, other: number) => tool(`case "$*" in *83*) v=${one} ;; *) v=${other} ;; esac\nexec ffmpeg -v error -y -f lavfi -i "sine=300:d=2,volume=$v" "$out"`);
+    const soft = (one: number, other: number) => tool(`case "$*" in *"83 got"*) v=${one} ;; *) v=${other} ;; esac\nexec ffmpeg -v error -y -f lavfi -i "sine=300:d=2,volume=$v" "$out"`);
     soft(0.06, 1);
     await expect(addVoice(video, cues, "andrew", once)).rejects.toThrow("No voice could read it");
     soft(0.35, 5);
