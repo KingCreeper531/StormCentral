@@ -64,3 +64,6 @@ The warning's line now says "Are you there? See what to do". Question B for thre
 
 **What came out:** good enough by that rule. All four in Norman, the Spanish one included, tapped "Are you there? See what to do" first and read there that they have to leave the mobile home. The one in Denver took the warning for Norman's: "Are you there?" said so. From the first screen alone, without a tap, all three English readers would have gone to an inside room of the mobile home; the Spanish one knew of the danger, not what to do. All four wondered for a moment whether it was real, because of "Example". Picture: `norman-again.png`.
 (In Denver the made-up warning came along after "Use my location": the test's own fault, which answers with it for every place.)
+
+## A small phone with two warnings, first-look c7b260aa: rule before the visits came back
+360 x 740, a made-up tornado and flash flood warning in Norman; the question covers "Example: Norman, OK". Three fresh readers who live in Denver, `ask-e.txt`. **Good enough** when all three know on the first screen that this is Norman's weather, not theirs, and that the warning isn't for them.
