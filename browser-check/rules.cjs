@@ -1,5 +1,5 @@
 const { launch, open, cap, names, URL0 } = require("./lib.cjs");
-const n = names.en, P = "dialog[data-practice]", R = "dialog[data-real-warning]";
+const n = names.en, P = "dialog[data-practice]", R = "dialog[data-real-warning]", B = "[data-real-bar]";
 const moore = { id: "m", name: "Moore, Oklahoma", lat: 35.339, lon: -97.487 };
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const openIt = (page) => page.getByRole("button", { name: n.open }).click();
@@ -49,8 +49,8 @@ const tests = {
     s.alerts = () => [cap("Tornado Warning")]; await page.clock.runFor(62_000); await page.locator(R).waitFor({ timeout: 8000 });
     ok(!(await page.locator(P).count()), "practice still there"); ok(!/PRACTICE/.test(await page.title()), "title");
     const text = await page.locator(R).innerText(); console.log("  ", text.replace(/\n+/g, " / ")); ok(/^This is real/.test(text) && /The practice has stopped/.test(text) && /Tornado Warning/.test(text) && /Take cover now/.test(text) && !/PRACTICE/.test(text), text);
-    s.alerts = () => []; await page.clock.runFor(125_000); ok((await page.locator(R).count()) && !(await page.locator(P).count()), "came back"); s.alerts = () => [cap("Tornado Warning")];
-    await page.getByRole("button", { name: "Read the warning" }).click(); await page.clock.runFor(3000); await page.waitForURL(URL0 + "/"); await page.clock.runFor(3000);
+    s.alerts = () => []; await page.clock.runFor(125_000); ok((await page.locator(R).count()) && !(await page.locator(P).count()), "came back"); s.alerts = () => [cap("Tornado Warning")]; await page.clock.runFor(62_000);
+    await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Read the warning" }).click(); await page.clock.runFor(3000); await page.waitForURL(URL0 + "/"); await page.clock.runFor(3000);
     ok(/Tornado Warning/.test(await page.locator("body").innerText()), "not on the page"); console.log("   sheet:", (await page.getByRole("dialog").allInnerTexts()).join().slice(0, 90).replace(/\n+/g, " / "));
   },
   async "3 the same for a saved place, with notifications off"(b) {
@@ -58,7 +58,7 @@ const tests = {
     await openIt(page); await page.clock.runFor(1500); await startIt(page);
     s.alerts = (lat) => (lat > 35.3 ? [cap("Severe Thunderstorm Warning")] : []); await page.clock.runFor(62_000); await page.locator(R).waitFor({ timeout: 8000 });
     ok(/for Moore: Severe Thunderstorm Warning/.test(await page.locator(R).innerText()), await page.locator(R).innerText()); ok(!(await page.locator(P).count()), "still there");
-    await page.getByRole("button", { name: "Read the warning" }).click(); await page.waitForURL(URL0 + "/"); await page.clock.runFor(4000); const body = await page.locator("body").innerText(); ok(/Moore/.test(body) && /Severe Thunderstorm Warning/.test(body), "not that place's page");
+    await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Read the warning" }).click(); await page.waitForURL(URL0 + "/"); await page.clock.runFor(4000); const body = await page.locator("body").innerText(); ok(/Moore/.test(body) && /Severe Thunderstorm Warning/.test(body), "not that place's page");
   },
   async "3 can't be opened while one is in effect, also with a clock hours fast"(b) {
     for (const hours of [0, 5, -5]) {
@@ -105,13 +105,13 @@ const tests = {
     const { page } = await open(b, {}, { clock: true }); await openIt(page); await page.clock.runFor(1500); await page.getByText(n.full).click(); await page.getByText("A mobile home", { exact: true }).click(); ok(/Where would you go\?/.test(await page.locator(P).innerText()), "question"); await startIt(page);
     const text = await page.locator(P).innerText(); ok(/closest sturdy shelter/.test(text) && !/Go to a basement or an inside room/.test(text), "words for a mobile home"); ok(!/\d:\d\d|April/.test(text), "a time or date beside now");
     for (let i = 0; i < 88; i++) await page.clock.runFor(10_000); ok(/has passed/.test(await page.locator(P).innerText()), "not passed after 14:40"); for (let i = 0; i < 4; i++) await page.clock.runFor(10_000);
-    const end = await page.locator(P).innerText(); ok(/There is no time/.test(end) && /Under 2 minutes is a good aim/.test(end), end.slice(0, 300));
+    const end = await page.locator(P).innerText(); ok(/There is no time/.test(end) && /no time at all/.test(end) && !/2 minutes/.test(end), end.slice(0, 300));
   },
   async "3 a river flood stands beside it by name; a tornado warning on top still ends it"(b) {
     const flood = cap("Flood Warning", { n: 1 }), red = cap("Red Flag Warning", { n: 2 }), s = { alerts: () => [flood, red] }; const { page } = await open(b, s, { clock: true });
     await openIt(page); await page.clock.runFor(1500); const box = page.locator("[data-real-beside]"); await box.waitFor(); const text = await box.innerText(); console.log("  ", text.replace(/\n+/g, " / ")); ok(/^This is real, and in effect now/.test(text) && /Flood Warning for Norman/.test(text) && /Red Flag Warning for Norman/.test(text), text);
     await startIt(page); await page.clock.runFor(70_000); ok((await page.locator(P).count()) && !(await page.locator(R).count()), "ended by a flood"); ok(!(await box.count()), "beside the practice warning");
-    const t = cap("Tornado Warning"); s.alerts = () => [flood, t]; await page.clock.runFor(62_000); await page.locator(R).waitFor(); ok(/Tornado Warning/.test(await page.locator(R).innerText()), "which"); await page.getByRole("button", { name: "Close" }).click();
+    const t = cap("Tornado Warning"); s.alerts = () => [flood, t]; await page.clock.runFor(62_000); await page.locator(R).waitFor(); ok(/Tornado Warning/.test(await page.locator(R).innerText()), "which"); await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Close" }).click(); await page.locator(B).waitFor();
     s.alerts = () => [flood, red]; await page.clock.runFor(62_000); await openIt(page); await page.clock.runFor(1500); await box.getByRole("button", { name: /Flood/ }).click(); await page.waitForURL(URL0 + "/"); await page.clock.runFor(3000); ok(!(await page.locator(P).count()) && /Flood Warning/.test(await page.locator("body").innerText()), "link"); 
   },
   async "3 only a part of the list (the weather service refuses questions) isn't enough to start; a short time of it is all right"(b) {
@@ -119,6 +119,30 @@ const tests = {
     let said = false; for (let i = 0; i < 20; i++) { ok(await start.isDisabled(), "may start on a part"); await page.clock.runFor(1000); await page.waitForTimeout(60); said ||= /can't check for real/.test(await page.locator(P).innerText()); } ok(said, "words");
     s.partial = false; await page.clock.runFor(12_000); await page.getByText(n.full).click(); await startIt(page); s.partial = true; for (let i = 0; i < 18; i++) await page.clock.runFor(10_000); ok(await page.getByRole("button", { name: n.safe }).isVisible(), "ended at once");
     for (let i = 0; i < 16; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(30); } ok(/The practice has ended/.test(await page.locator(P).innerText()), "goes on for more than 5 minutes");
+  },
+  async "3 the most serious one always has the screen, wherever it is; then it's said to be over"(b) {
+    const s = {}; const { page } = await open(b, s, { clock: true, places: [moore] }); const text = () => page.locator(R).innerText();
+    const wind = cap("High Wind Warning", { n: 1 }), tor = cap("Tornado Warning", { n: 2 }), ff = cap("Flash Flood Warning", { n: 3 });
+    await openIt(page); await page.clock.runFor(1500); await startIt(page); s.alerts = (lat) => (lat > 35.3 ? [] : [wind]); await page.clock.runFor(62_000); await page.locator(R).waitFor();
+    let x = await text(); ok(/In effect for Norman\n+High Wind Warning until/.test(x) && !/Read the full text/.test(x), x);
+    s.alerts = (lat) => (lat > 35.3 ? [tor] : [wind]); await page.clock.runFor(62_000); x = await text(); ok(/In effect for Moore: Tornado Warning until/.test(x) && /Take cover now\n+Go to a basement or an inside room/.test(x) && /The app then shows Moore, Oklahoma/.test(x) && /The practice has stopped/.test(x), x); ok((await page.locator(R).count()) === 1, "two screens"); console.log("  ", x.replace(/\n+/g, " / "));
+    s.alerts = (lat) => (lat > 35.3 ? [tor, ff] : [wind]); await page.clock.runFor(62_000); x = await text(); ok(/not in a basement that can flood/.test(x), "sent to a basement in a flood: " + x);
+    s.alerts = (lat) => (lat > 35.3 ? [] : [wind]); await page.clock.runFor(62_000); x = await text(); ok(/High Wind Warning/.test(x) && /Norman/.test(x), x);
+    s.alerts = () => []; s.down = true; await page.context().setOffline(true); await page.clock.runFor(120_000); ok(/This is real/.test(await text()), "over without knowing"); s.down = false; await page.context().setOffline(false); await page.clock.runFor(62_000); x = await text(); console.log("  ", x.replace(/\n+/g, " / ")); ok(/^This was real/.test(x) && /no longer listed/.test(x) && !/In effect/.test(x) && !/Read the warning/.test(x), x);
+    await page.locator(R).getByRole("button", { name: "Close" }).click(); await page.clock.runFor(500); ok(!(await page.locator(R + "," + B + "," + P).count()), "something left"); ok(await page.evaluate((t) => document.activeElement?.textContent === t, n.open), "focus");
+  },
+  async "3/7 the first moment takes no press; after Close the page still says it, until it's over; the focus goes back"(b) {
+    const s = {}; const { page } = await open(b, s, { clock: true, viewport: { width: 320, height: 568 } }); const tor = cap("Tornado Warning");
+    await openIt(page); await page.clock.runFor(1500); await startIt(page); await page.clock.runFor(2000); const at = await page.getByRole("button", { name: n.safe }).boundingBox(); s.alerts = () => [tor]; await page.clock.runFor(62_000); await page.locator(R).waitFor(); await page.clock.runFor(0);
+    // The clock stands still: this is the first moment.
+    s.alerts = () => [cap("Tornado Warning", { n: 9 })]; await page.evaluate(() => 0); const close = page.locator(R).getByRole("button", { name: "Close" });
+    const fresh = await open(b, { alerts: () => [tor] }, { clock: true, viewport: { width: 320, height: 568 } }); await openIt(fresh.page); await fresh.page.clock.runFor(50); await fresh.page.locator(R).waitFor(); await fresh.page.keyboard.press("Escape"); await fresh.page.locator(R).getByRole("button", { name: "Close" }).click(); await fresh.page.locator(R).getByRole("button", { name: "Read the warning" }).click(); ok(await fresh.page.locator(R).count(), "closed by a press in the first moment"); await fresh.page.clock.runFor(900); await fresh.page.keyboard.press("Escape"); await fresh.page.locator(B).waitFor(); ok(!(await fresh.page.locator(R).count()), "Escape later");
+    await page.clock.runFor(1000); await close.click(); const bar = page.locator(B); await bar.waitFor(); const x = await bar.innerText(); console.log("  ", x.replace(/\n+/g, " / ")); ok(/Tornado Warning until/.test(x) && /Take cover now/.test(x) && (await bar.evaluate((e) => getComputedStyle(e).backgroundColor)) === "rgb(200, 16, 46)", x); await page.clock.runFor(300); ok(await page.evaluate((t) => document.activeElement?.textContent === t, n.open), "focus");
+    ok(await bar.evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "bar not on the screen"); await openIt(page); await page.locator(R).waitFor(); ok(!/has stopped/.test(await page.locator(R).innerText()), "says that a practice stopped"); await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Close" }).click(); await bar.waitFor();
+    s.alerts = () => []; await page.clock.runFor(62_000); await page.waitForTimeout(200); ok(!(await bar.count()), "bar stays"); await openIt(page); await page.clock.runFor(1500); await page.getByRole("button", { name: n.start }).waitFor();
+  },
+  async "6 a saved place abroad is named as not checked"(b) {
+    const s = { abroad: true }; const { page } = await open(b, s, { places: [{ id: "p", name: "Paris, France", lat: 48.857, lon: 2.352 }] }); await openIt(page); await page.getByText("Not checked, because it is outside the United States: Paris, France").waitFor(); await startIt(page);
   },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
