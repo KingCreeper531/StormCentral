@@ -11,7 +11,9 @@ import { bearingLabel, greatCircleLine, measure, minutesToCover } from "@/lib/ra
 import { useFormat } from "@/hooks/use-format";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { IconButton } from "../ui/button";
+import { Told } from "../ui/told";
 import { claimClicks } from "./layers/use-layer-click";
 import { useGeoJsonLayers } from "./layers/use-geojson-source";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
@@ -42,6 +44,8 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   const [ends, setEnds] = useState<Ends>({ a: null, b: null });
   /** With a mouse, the line follows the pointer until the end is placed. */
   const [hover, setHover] = useState<LatLon | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  usePanelFocus(card, "measure");
   const drag = useRef<{ start: LatLon; x: number; y: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -127,6 +131,8 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   const minutes = m && cell?.motion ? minutesToCover(m.km, cell.motion.speedKt) : null;
   const speed = cell?.motion ? fmt.wind(cell.motion.speedKt / KT_PER_MS) : "";
 
+  const hint = mouse ? t("Click two points or drag to measure") : t("Tap two points to measure");
+
   const line = dark ? "#ffd60a" : "#b45309";
   useGeoJsonLayers(
     SRC,
@@ -160,12 +166,13 @@ export function MeasureTool({ cells = [], onClose }: { cells?: readonly StormCel
   );
 
   return (
-    <div role="status" className="on-frame map-card pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3">
+    <div ref={card} tabIndex={-1} role="group" aria-label={t("Measure distance and bearing")} className="on-frame map-card pointer-events-none outline-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] z-[35] flex w-max max-w-[calc(100%-24px)] translate-x-[var(--map-tools-shift,-50%)] items-center gap-2 py-1 pr-1 pl-3">
+      <Told>{(!ends.b ? null : text) ?? hint}</Told>
       <div className="min-w-0 text-[13px]">
         {text ? (
-          <p className="font-semibold text-ink tabular">{text}</p>
+          <p aria-hidden className="font-semibold text-ink tabular">{text}</p>
         ) : (
-          <p className="text-ink-2">{mouse ? t("Click two points or drag to measure") : t("Tap two points to measure")}</p>
+          <p aria-hidden className="text-ink-2">{hint}</p>
         )}
         {minutes != null && (
           <p className="text-xs text-ink-3 tabular">
