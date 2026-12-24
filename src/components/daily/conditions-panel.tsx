@@ -7,9 +7,10 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { usAqiCategory } from "@/lib/science/air";
 import { tendencyAt } from "@/lib/science/pressure";
+import { snowIn } from "@/lib/snow";
 import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
-import { currentHourIndex, dayFmtIn, todayIndex } from "@/lib/weather/view";
+import { currentHourIndex, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { WindCompass } from "../ui/dials";
 import { Fact, FACTS, Unit } from "./chapter";
 import { SECTION_TITLE } from "../ui/section";
@@ -60,9 +61,8 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const d = todayIndex(f, now);
   const c = f.current;
   const tendency = tendencyAt(f.hourly.pressureMsl, i);
-  const uv = f.hourly.uv[i] ?? 0;
+  const uv = f.hourly.uv[i] ?? null;
   const uvMax = f.daily.uvMax[d];
-  const uvCat = uvCategory(uv);
   const ai = air ? air.hourly.time.findIndex((s) => s * 1000 > now - 3_600_000) : -1;
   const aqi = ai >= 0 ? air!.hourly.usAqi[ai] : null;
   const cat = usAqiCategory(aqi);
@@ -72,8 +72,12 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const gusts = c.windGust == null ? null : fmt.wind(c.windGust);
   const toCome = rainToCome(f, now);
   const total = f.daily.precipSum[d];
+  const chance = f.daily.precipProbMax[d];
   const nextDay = f.daily.time[d + 1];
-  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(nextDay * 1000)}` : null;
+  // "0.40 in" of melted snow reads like less than half an inch of snow. Said once: with today's figure, or with tomorrow's when only that one is snow.
+  const snowy = nextDay != null && snowIn(f, now, nextDay * 1000);
+  const snowNext = nextDay != null && !snowy && snowIn(f, nextDay * 1000, (f.daily.time[d + 2] ?? nextDay + 86_400) * 1000);
+  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)}${snowNext ? ` ${t("as water")}` : ""} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
   const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
@@ -104,18 +108,20 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             className={cell}
             label={t("Pressure")}
             value={<Unit>{fmt.pressure(c.pressureMsl)}</Unit>}
-            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h).split(/\s/)[0]! })}` : "—"}
+            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h) })}` : "—"}
           />
           <Fact
             className={cell}
             label={t("UV index")}
-            value={`${Math.round(uv)} ${uvLabel(uvCat.label, t)}`}
+            value={uv != null ? `${Math.round(uv)} ${uvLabel(uvCategory(uv).label, t)}` : "—"}
             sub={
               uvMax != null ? (
                 <>
                   <Swatch color={uvCategory(uvMax).color} />
                   {t("Max {n} today", { n: Math.round(uvMax) })}
                 </>
+              ) : uv == null ? (
+                t("No data")
               ) : undefined
             }
           />
@@ -138,9 +144,9 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
             label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={fmt.precip(toCome ?? total)}
+            value={snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
-              t("{pct} chance", { pct: fmt.percent(f.daily.precipProbMax[d]) }),
+              chance != null ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
               tomorrow,
             ]

@@ -3,11 +3,14 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
-import type { WeatherAlert } from "./api/types";
+import { isPast, trueNow, trueTime } from "./feeds/true-time";
+import { eventLine } from "./alerting/told";
+import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
-import type { PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
+import { knownAt } from "./warnings-age";
 
 /**
  * NWS hazard map colours (weather.gov's watch/warning/advisory legend) for
@@ -200,6 +203,12 @@ export const TAG_LABEL: Record<string, string> = {
 
 export const tagLabel = (tag: string) => TAG_LABEL[tag] ?? tag;
 
+/** The name an alert goes by, in English: an emergency by that name, though it's sent as a warning. On Android `WarningText.event`. */
+export function calledEvent(a: Pick<WeatherAlert, "event" | "tags">): string {
+  if (a.tags.includes("TORNADO EMERGENCY")) return "Tornado Emergency";
+  return a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event) ? "Flash Flood Emergency" : a.event;
+}
+
 /** Storm-based (polygon) products worth drawing on the national map. */
 export const POLYGON_EVENTS = [
   "Tornado Warning",
@@ -211,6 +220,9 @@ export const POLYGON_EVENTS = [
   "Dust Storm Warning",
   "Special Weather Statement",
 ] as const;
+
+/** Whether an alert is of those the national list has, all of them: one that isn't in it is over. */
+export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
 const BASE_RANK: Record<string, number> = {
   "Tornado Warning": 90,
@@ -267,6 +279,9 @@ interface RawAlertFeature {
     description?: string | null;
     instruction?: string | null;
     messageType?: string;
+    /** Only when asked for by id: the message that updated or cancelled this one, and when. */
+    replacedBy?: string;
+    replacedAt?: string;
     references?: { identifier?: string; sent?: string }[] | null;
     parameters?: Record<string, string[] | undefined>;
   };
@@ -333,17 +348,19 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
+  // The text is sent in lines of 69 letters: any of these can be split over two.
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO EMERGENCY/i.test(description),
-    ffEmergency: /FLASH FLOOD EMERGENCY/i.test(description),
-    pds: /PARTICULARLY DANGEROUS SITUATION/i.test(description),
+    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
+    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
+  const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])
     .map((r) => r?.sent)
@@ -386,13 +403,29 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     geometry,
     ...(refs.length ? { references: refs } : {}),
     ...(firstSent ? { issued: firstSent } : {}),
+    ...(vtec ? { vtec } : {}),
   };
 }
 
-export function normalizeAlerts(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
+/** Longer than the NWS goes without a new message somewhere (7 minutes at most on a quiet evening). */
+const LIST_PAUSE_MS = 20 * 60_000;
+
+/**
+ * How far this device's clock is ahead, in ms (below 0), by when the NWS's list of alerts last changed; 0 while that
+ * can't be told from a pause. Such a device takes a warning that's in effect for one that has ended.
+ *
+ * Never the other way: a time from the NWS that's wrong would then end warnings that are in effect, and a device whose
+ * clock is behind needs no help, for the NWS lists none that has ended.
+ */
+export function clockOff(listChanged: string | undefined, now: number): number {
+  const off = Date.parse(listChanged ?? "") - now;
+  return off < -LIST_PAUSE_MS ? off : 0;
+}
+
+export function normalizeAlerts(features: RawAlertFeature[], now = trueNow()): WeatherAlert[] {
   return features
     // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
-    .filter((f) => f?.properties?.event && f.properties.messageType !== "Cancel" && Date.parse(f.properties.ends ?? f.properties.expires) > now)
+    .filter((f) => f?.properties?.event && f.properties.messageType !== "Cancel" && !hasEnded(f.properties, now))
     .map(normalizeAlert)
     .sort((a, b) => b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent));
 }
@@ -430,7 +463,7 @@ const KEEP_MS = 15 * 60_000;
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
   if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
   if (!next.failed.length || !before) return next;
-  const on = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
+  const on = (a: WeatherAlert) => !hasEnded(a, trueTime(now));
   const lacking = next.missing && new Set(next.missing);
   const held = lacking ? before.alerts.filter((a) => on(a) && lacking.delete(a.id)) : [];
   // It isn't known what's out, and the last answer lacked some shapes itself: what it lacked is still missing.
@@ -482,13 +515,100 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
 export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
   const kept = data?.kept ?? {};
   // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
-  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - at > STALE_MS);
+  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - trueTime(at) > STALE_MS);
 }
+
+/** Whether an alert has ended, by every clock there is (`isPast`). */
+export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => isPast(Date.parse(a.ends ?? a.expires), now);
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
 export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
-  const over = (a: T) => Date.parse(a.ends ?? a.expires) <= now;
+  const over = (a: T) => hasEnded(a, now);
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
+}
+
+/**
+ * The alerts in effect at a moment in the archive (`at`), or now (null). For a moment long ago no clock has a say
+ * (`isPast`): by any of them every one of its warnings has ended.
+ */
+export function inEffectAt<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], at: number | null, now: number): T[] {
+  return at == null ? inEffect(alerts, now) : alerts.filter((a) => Date.parse(a.ends ?? a.expires) > at);
+}
+
+/** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
+const SAME_SPOT_KM = 0.3;
+const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
+
+/**
+ * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
+ * county or zone comes without, and the county line may run between the two: only on the same spot.
+ */
+const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
+
+/** What the NWS answered for a spot, and when. */
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial"> {
+  asked: LatLon;
+  at: number;
+}
+
+export interface KnownAlerts {
+  /** The place's alerts. An empty list says nothing unless it's `answered`. */
+  here: WeatherAlert[];
+  /** The other alerts of the last answers, while the place's own isn't the newest: the storm of one may be on its way to it. */
+  around: WeatherAlert[];
+  /** The place has an answer of its own, and no newer one takes back a warning that is in it. */
+  answered: boolean;
+  /** The newest answer for this spot: the place's own, or one a few steps away. */
+  latest: SpotAnswer | undefined;
+}
+
+/** An answer this much older than the newest one says nothing of now any more. */
+const OUTDATED_MS = 30 * 60_000;
+
+/**
+ * What the last answers say of a place: its own (`own`) alone when it's the newest. Otherwise all of them, because
+ * after a look at another town the newest one says nothing of home, and after a few steps and back it knows more than
+ * the place's own. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
+ */
+export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: SpotAnswer): KnownAlerts {
+  if (own && !answers.some((x) => x.at > own.at)) return { here: own.alerts, around: [], answered: true, latest: own };
+  const all = own ? [...answers, own] : answers;
+  const newest = Math.max(...all.map((x) => x.at));
+  const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
+  const here = new Map<string, WeatherAlert>();
+  const around = new Map<string, WeatherAlert>();
+  recent.forEach((x, i) => {
+    const newer = recent.slice(0, i);
+    // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
+    // and the county line can run between the place and one a step away.
+    const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
+    for (const a of x.alerts) {
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
+    }
+  });
+  return {
+    here: [...here.values()],
+    around: [...around.values()].filter((a) => !here.has(a.id)),
+    answered: !!own && own.alerts.every((a) => here.has(a.id)),
+    latest: recent.find((x) => sameSpot(x.asked, place)),
+  };
+}
+
+/**
+ * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, as long
+ * as that isn't too old to go by. Nobody loses a watch because the weather service refused a question.
+ */
+export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined, now: number): AlertsResponse {
+  const last = before?.data;
+  if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
+  // It said itself that it doesn't warn for this place.
+  if (last.covered === false) return last;
+  const othersAt = last.partial ? last.othersAt : knownAt(before);
+  if (othersAt == null || now - othersAt > STALE_MS) return answer;
+  const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
+  const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
+  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), othersAt };
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */
@@ -502,9 +622,10 @@ export function alertsUnknown(
   q: { data?: unknown; error: unknown; errorUpdateCount: number; failureCount?: number; fetchStatus: string; dataUpdatedAt: number },
   now: number,
 ): boolean {
-  if (q.fetchStatus === "paused") return !q.data || now - q.dataUpdatedAt > STALE_MS; // no connection
+  const loadedAt = trueTime(q.dataUpdatedAt);
+  if (q.fetchStatus === "paused") return !q.data || now - loadedAt > STALE_MS; // no connection
   // With nothing loaded yet, a new try clears `error` while it runs: it still has only failed so far.
   // And after the second failed try there's no telling how long the rest take.
   if (!q.data) return q.error != null || q.errorUpdateCount > 0 || (q.failureCount ?? 0) > 1;
-  return q.error != null && now - q.dataUpdatedAt > STALE_MS;
+  return q.error != null && now - loadedAt > STALE_MS;
 }

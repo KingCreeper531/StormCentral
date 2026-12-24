@@ -13,6 +13,15 @@ export const SETTINGS: Record<string, string> = {
   "System follows your device's light or dark setting.": "Sistema sigue la configuración de modo claro u oscuro de tu dispositivo.",
   "Color theme": "Tema de color",
 
+  // ─── settings-search.tsx ─────────────────────────────────────────
+  "Search settings": "Buscar en la configuración",
+  "Clear the search": "Borrar la búsqueda",
+  "1 setting found": "1 opción encontrada",
+  "{n} settings found": "{n} opciones encontradas",
+  "{tab}, {section}": "{tab}, {section}",
+  "No setting matches “{term}”.": "Ninguna opción coincide con “{term}”.",
+  "What the radar map shows is chosen on the Radar page, under Layers.": "Lo que muestra el mapa del radar se elige en la página Radar, en Capas.",
+
   // ─── app-settings.tsx: units ───────────────────────────────────────────────
   "Custom mix": "Combinación personalizada",
   "Unit system": "Sistema de unidades",
@@ -216,6 +225,9 @@ export const SETTINGS: Record<string, string> = {
     "Guardado: {snapshot} (aún no se cargó el pronóstico; abre Hoy primero). Ve a la pantalla de inicio para ver el widget.",
   "saved, but reading it back returned nothing": "se guardó, pero al volver a leerlo no devolvió nada",
   "Couldn't save widget data: {error}": "No se pudieron guardar los datos del widget: {error}",
+  "Weather data by Open-Meteo.com": "Datos de Open-Meteo.com",
+  "The widgets' forecast: {openMeteo}, {licence}. In the US combined and adjusted by Storm Central.":
+    "El pronóstico de los widgets: {openMeteo}, {licence}. En EE. UU., combinado y adaptado por Storm Central.",
   "Six styles: Weather, Clock and weather, Temperature, Hourly forecast, 5-day forecast and Dot (dot-matrix type, in the style of Nothing OS). Long-press your home screen, tap Widgets, then Storm Central. They follow your theme and clock settings and update when you leave the app.":
     "Seis estilos: Tiempo, Reloj y tiempo, Temperatura, Pronóstico por hora, Pronóstico de 5 días y Puntos (texto en puntos, al estilo de Nothing OS). Mantén presionada la pantalla de inicio, toca Widgets y luego Storm Central. Siguen tu tema y tu configuración de reloj, y se actualizan cuando sales de la app.",
   "Nothing phones: on Phone (3), pick Storm Central weather in Settings → Glyph Interface → Glyph Toys to show the weather on the back. On other Nothing phones the Glyph lights flash for a warning while the app is open; for warnings while it's closed, turn on Glyph notifications for Storm Central there.":

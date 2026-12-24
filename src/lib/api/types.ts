@@ -56,6 +56,8 @@ export interface WeatherAlert {
   references?: string[];
   /** When the first of those was sent, for an update: how long this warning has been out. */
   issued?: string;
+  /** The NWS's own line on what this message does to which event: "/O.EXT.KTAE.FF.W.0062.000000T0000Z-261223T2015Z/". */
+  vtec?: string;
 }
 
 /** Spotter: an unofficial warning from the spotter network (Professional mode's WarnGen). */
@@ -64,8 +66,19 @@ export type AlertSource = "nws" | "spc" | "wpc" | "eccc" | "dwd" | "spotter";
 export interface AlertsResponse {
   alerts: WeatherAlert[];
   updated: string;
+  /** How many seconds old this list already was when our server gave it out, while the NWS doesn't answer. Else left out. */
+  old?: number;
+  /**
+   * For a place whose own list couldn't be had: only the warnings of the national list that hold it (`inNationalList`).
+   * Watches and what is out for a whole county or zone may be missing, so an empty one never says there are no warnings.
+   */
+  partial?: true;
+  /** With `partial`, on a page: the alerts of other kinds in it are from the place's last own list, of this time (epoch ms). */
+  othersAt?: number;
   /** False when the NWS doesn't cover the place (it answers 400 there): the empty list then says nothing about warnings. */
   covered?: false;
+  /** When the NWS's own list last changed, by its clock (`clockOff`). */
+  listChanged?: string;
 }
 
 export interface ScansResponse {

@@ -11,6 +11,7 @@ import { Tabs } from "../../ui/tabs";
 import { KeyCap } from "../control-bits";
 import { keysToPage, toggleHeld, useDeskUi } from "../desk-ui";
 import { canOpenPicture, fullScreenPicture, isThere, showPictureWindow, usePicture } from "../picture-window";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useGoOnAir } from "./go-on-air";
 
 /** One of the buttons along the top. */
@@ -43,7 +44,7 @@ function GoButton() {
   );
 }
 
-const minutes = (since: number, now: number) => Math.max(0, Math.floor((now - since) / 60_000));
+const minutes = (since: number, now: number) => Math.max(0, Math.floor((now - trueTime(since)) / 60_000));
 
 /** "18 min", "1 h 05 min". */
 export function howLong(since: number, now: number, t: ReturnType<typeof useT>): string {
@@ -60,7 +61,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
   const own = canOpenPicture();
   const icon = "size-[17px] shrink-0";
   return (
-    <header onClick={keysToPage} className="on-frame flex min-h-[60px] flex-wrap items-stretch gap-x-[18px] bg-frame pr-[max(24px,env(safe-area-inset-right))] pl-[max(24px,env(safe-area-inset-left))] text-ink max-lg:px-3.5">
+    <header onClick={keysToPage} className="on-frame flex min-h-[calc(60px+env(safe-area-inset-top))] flex-wrap items-stretch gap-x-[18px] bg-frame pt-[env(safe-area-inset-top)] pr-[max(24px,env(safe-area-inset-right))] pl-[max(24px,env(safe-area-inset-left))] text-ink max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))]">
       <button type="button" onClick={onLeave} className="-ml-1 flex min-h-[52px] items-center gap-2 border-r border-line pr-[18px] pl-1 text-[15px] font-semibold text-ink-2 hover:text-ink">
         <ArrowLeft className="size-[18px]" aria-hidden />
         {t("Leave")}
@@ -79,7 +80,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
             { value: "setup", label: t("Set up") },
             { value: "run", label: t("Run") },
           ]}
-          className="self-stretch gap-x-0 [&>button]:mb-0 [&>button]:h-auto [&>button]:border-t-[3px] [&>button]:border-t-transparent [&>button]:border-b-[3px] [&>button]:px-[18px] [&>button]:text-[15.5px] [&>button]:font-semibold [&>button[aria-selected=true]]:border-b-frame-mark"
+          className="self-stretch gap-x-0 [&>button]:mb-0 [&>button]:h-auto [&>button]:min-h-11 [&>button]:border-t-[3px] [&>button]:border-t-transparent [&>button]:border-b-[3px] [&>button]:px-[18px] [&>button]:text-[15.5px] [&>button]:font-semibold [&>button[aria-selected=true]]:border-b-frame-mark"
         />
       )}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2 py-2">
@@ -119,7 +120,7 @@ export function DeskBar({ onLeave }: { onLeave: () => void }) {
 
 function Strip({ children, action, onAction, bad = false }: { children: React.ReactNode; action?: string; onAction?: () => void; bad?: boolean }) {
   return (
-    <div role="status" className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-6 py-1.5 text-[15px] leading-5 font-semibold text-ink max-lg:px-3.5", bad ? "border-nogo bg-[color-mix(in_srgb,var(--color-nogo)_14%,var(--color-surface-1))]" : "border-caution bg-[color-mix(in_srgb,var(--color-caution)_20%,var(--color-surface-1))]")}>
+    <div role="status" className={cn("flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-6 py-1.5 text-[15px] leading-5 font-semibold text-ink max-lg:pr-[max(14px,env(safe-area-inset-right))] max-lg:pl-[max(14px,env(safe-area-inset-left))]", bad ? "border-nogo bg-[color-mix(in_srgb,var(--color-nogo)_14%,var(--color-surface-1))]" : "border-caution bg-[color-mix(in_srgb,var(--color-caution)_20%,var(--color-surface-1))]")}>
       <p className="min-w-0 flex-1">{children}</p>
       {action && (
         <button type="button" onClick={onAction} className="min-h-9 shrink-0 rounded-[var(--radius-control)] border border-line-strong bg-surface-1 px-3.5 text-[14.5px] font-semibold text-ink hover:bg-surface-2 pointer-coarse:min-h-11">

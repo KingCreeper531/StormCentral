@@ -1,14 +1,16 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { useFormat } from "@/hooks/use-format";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";
+import { GUAM_URL } from "@/lib/feeds/typhoons-parse";
 import { compassPoint } from "@/lib/geo";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS, type Formatters } from "@/lib/weather/units";
-import { clockIn } from "@/lib/weather/view";
+import { clockIn, issuedIn } from "@/lib/weather/view";
 import { EmptyState } from "../ui/misc";
 
 /**
@@ -19,6 +21,7 @@ import { EmptyState } from "../ui/misc";
 const INTENSITY_COLORS: Record<string, string> = {
   TD: "#5aa9ff",
   SD: "#5aa9ff",
+  DB: "#9aa0a8",
   TS: "#2fc7a5",
   SS: "#2fc7a5",
   H1: "#f2d43d",
@@ -26,6 +29,8 @@ const INTENSITY_COLORS: Record<string, string> = {
   H3: "#f2652d",
   H4: "#e8304d",
   H5: "#e04fd0",
+  TY: "#f7a234",
+  STY: "#e8304d",
 };
 const OTHER_COLOR = "#9aa0a8";
 
@@ -33,6 +38,8 @@ export const intensityColor = (label: string | null | undefined) => (label && IN
 
 const STAGE_NAMES: Record<string, string> = {
   TD: "Tropical depression",
+  TY: "Typhoon",
+  STY: "Super typhoon",
   TS: "Tropical storm",
   SD: "Subtropical depression",
   SS: "Subtropical storm",
@@ -73,26 +80,55 @@ export function IntensitySwatch({ label, className }: { label: string | null | u
 
 /** Small outlined chip ("Cat 4"). */
 export function TropicalTag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex shrink-0 items-center rounded-[4px] border border-line px-1.5 py-px text-[11px] leading-4 font-medium text-ink-2">{children}</span>;
+  return <span className="inline-flex shrink-0 items-center rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] leading-4 font-medium text-ink-2">{children}</span>;
 }
 
 /** Dense rows of active tropical cyclones: intensity, wind, pressure, motion and update time. */
 export function TropicalList({
   storms,
+  west,
+  guamFailed = false,
+  unread = 0,
+  warned,
   timeZone,
+  now,
   selectedId,
   onSelect,
 }: {
   storms: TropicalStorm[];
+  /** The place is in the western Pacific: the list has the storms the National Weather Service in Guam is writing about, not all there are. */
+  west: boolean;
+  /** Guam's advisories couldn't be loaded. */
+  guamFailed?: boolean;
+  /** How many of Guam's advisories couldn't be read. */
+  unread?: number;
+  /** The National Weather Service warns there (Guam). */
+  warned: boolean;
   /** IANA zone of the selected location; times use the device's zone when omitted. */
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
+  now: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
   const fmt = useFormat();
   const t = useT();
+  const some = storms.some((s) => s.guam);
+  const note = west && (
+    <>
+      {unread > 0 && <span className="mb-1.5 block font-medium text-ink">{t.plural(unread, "One advisory from Guam couldn't be read, so a storm may be missing or out of date. Look on Guam's own page.", "{n} advisories from Guam couldn't be read, so storms may be missing or out of date. Look on Guam's own page.")}</span>}
+      {guamFailed && !some
+        ? t("There may be typhoons in the western Pacific that aren't listed here.")
+        : t("The National Weather Service in Guam only writes about storms that matter to its islands. There may be other typhoons in the western Pacific.")}{" "}
+      {warned && t("Typhoon warnings for your place are under Warnings.")}{" "}
+      <a href={GUAM_URL} target="_blank" rel="noreferrer" className="font-medium whitespace-nowrap underline underline-offset-2">
+        {t("National Weather Service, Guam")}
+      </a>
+    </>
+  );
   if (!storms.length) {
-    return (
+    return note ? (
+      <EmptyState title={guamFailed ? t("Guam's typhoon advisories couldn't be loaded") : t(unread > 0 ? "A typhoon advisory from Guam couldn't be read" : "No typhoon advisory from Guam right now")}>{note}</EmptyState>
+    ) : (
       <EmptyState title={t("No active tropical cyclones")}>{t("The National Hurricane Center monitors the Atlantic and the eastern and central Pacific.")}</EmptyState>
     );
   }
@@ -114,7 +150,7 @@ export function TropicalList({
               <IntensitySwatch label={s.label} className="mt-1.5" />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="min-w-0 text-[13px] leading-5 font-semibold text-ink">{stormTitle(s.classification, s.name, t)}</span>
+                  <span className="min-w-0 text-[0.8125rem] leading-5 font-semibold text-ink">{stormTitle(s.classification, s.name, t)}</span>
                   {s.category != null && <TropicalTag>{t("Cat {n}", { n: s.category })}</TropicalTag>}
                 </span>
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-ink-2 tabular">
@@ -123,14 +159,15 @@ export function TropicalList({
                   <span>{movementText(s.movement, fmt, t)}</span>
                 </span>
                 <span className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-ink-3 tabular">
-                  <span className="min-w-0 truncate">{s.basin ? t(s.basin) : ""}</span>
-                  {s.updated && <span className="shrink-0">{t("Updated {time}", { time: clockIn(timeZone, s.updated, t.locale) })}</span>}
+                  <span className="min-w-0 truncate">{s.guam ? t(s.guam.last ? "Guam's last advisory on it" : "NWS Guam") : s.basin ? t(s.basin) : ""}</span>
+                  {s.updated && <span className="shrink-0">{t(s.guam ? "Position from {time}" : "Updated {time}", { time: s.guam ? issuedIn(timeZone, s.updated, now, t) : clockIn(timeZone, s.updated, t.locale) })}</span>}
                 </span>
               </span>
             </button>
           </li>
         );
       })}
+      {note && <li className="px-4 py-2.5 text-xs leading-[1.125rem] text-ink-2">{note}</li>}
     </ul>
   );
 }

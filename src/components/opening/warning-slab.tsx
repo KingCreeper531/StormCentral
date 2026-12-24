@@ -1,6 +1,7 @@
 "use client";
 
 import { Siren } from "lucide-react";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence, type Place, type WarningWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -105,7 +106,7 @@ export function WarningSlab({
   if (bar) {
     const where = w.coverage === "inside" ? (name ? t("{place} is inside it.", { place: name }) : t("Your area is inside it.")) : w.inside;
     return (
-      <section aria-label={label} className={cn("@container relative", surface, className)}>
+      <section {...WARNING_LINE} aria-label={label} className={cn("@container relative", surface, className)}>
         <div className="flex flex-wrap items-center gap-x-6 pt-[9px] pr-3 pb-[11px] pl-[var(--bar-pl,1rem)] md:pl-[var(--bar-pl,1.5rem)] @xl:pr-6">
           <div className="min-w-0 flex-1">
             {onPress ? (
@@ -126,10 +127,18 @@ export function WarningSlab({
               </PlainHeading>
               <span className="@xl:hidden">{what(true)}</span>
             </div>
-            <p className="mt-[3px] text-[0.90625rem] leading-[1.1875rem]">
-              {[says(w) ? w.threat : null, where, `${w.agency}.`].filter(Boolean).join(" ")}
-              {old && <> {old}</>}
-            </p>
+            {/* With two dangers at once only where to go: the rest is in "What to do". */}
+            {w.both ? (
+              <p className="mt-1 text-[0.90625rem] leading-[1.1875rem] font-semibold text-pretty">
+                {w.both.short}
+                {old && <> {old}</>}
+              </p>
+            ) : (
+              <p className="mt-[3px] text-[0.90625rem] leading-[1.1875rem]">
+                {[says(w) ? w.threat : null, where, `${w.agency}.`].filter(Boolean).join(" ")}
+                {old && <> {old}</>}
+              </p>
+            )}
           </div>
           <div className="hidden shrink-0 gap-2.5 @xl:flex">
             {what(false)}
@@ -142,7 +151,7 @@ export function WarningSlab({
   }
 
   return (
-    <section aria-label={label} className={cn(surface, PAD, "pt-2.5 pb-3 md:py-3.5", className)}>
+    <section {...WARNING_LINE} aria-label={label} className={cn(surface, PAD, "pt-2.5 pb-3 md:py-3.5", className)}>
       <div className="@container">
         <div className={rowClass}>{title}</div>
         <PlainHeading
@@ -153,7 +162,7 @@ export function WarningSlab({
           {w.action}
         </PlainHeading>
         {w.inside && <p className="text-[0.96875rem] leading-[1.3125rem] font-semibold">{w.inside}</p>}
-        <p className="mt-0.5 text-[0.90625rem] leading-[1.1875rem] text-pretty md:mt-[3px] md:leading-5">{w.instructionLine}</p>
+        <p className="mt-0.5 text-[0.90625rem] leading-[1.1875rem] text-pretty md:mt-[3px] md:leading-5">{w.both ? <b className="font-semibold">{w.both.text}</b> : w.instructionLine}</p>
         <div className="mt-2.5 flex max-w-[30rem] flex-wrap gap-2.5 md:mt-[13px]">
           {what(false)}
           {read}

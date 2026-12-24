@@ -9,7 +9,7 @@
  */
 import { readFileSync, statSync } from "node:fs";
 
-export interface YouTubeCredentials {
+interface YouTubeCredentials {
   clientId: string;
   clientSecret: string;
   refreshToken: string;
@@ -60,6 +60,23 @@ export async function accessToken(c: YouTubeCredentials): Promise<string> {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
+type Uploaded = { id?: string };
+
+/**
+ * The video an upload ended in although its answer got lost (a dropped connection, a 5xx), or null when it isn't all
+ * there: taken for a failure, it would go up a second time with the next run.
+ */
+async function uploadedAfterAll(location: string, size: number): Promise<Uploaded | null> {
+  for (const wait of [2, 10, 30]) {
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    const res = await fetch(location, { method: "PUT", headers: { "Content-Range": `bytes */${size}` }, redirect: "manual", signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    if (res?.ok) return (await res.json()) as Uploaded;
+    // 308: YouTube is still waiting for the rest.
+    if (res && res.status < 500) return null;
+  }
+  return null;
+}
+
 /** Uploads the MP4; returns the video id. */
 export async function uploadVideo(file: string, meta: VideoMeta, token: string): Promise<string> {
   const size = statSync(file).size;
@@ -89,9 +106,11 @@ export async function uploadVideo(file: string, meta: VideoMeta, token: string):
     body: readFileSync(file),
     // Full-length lessons run to a few hundred megabytes.
     signal: AbortSignal.timeout(1_800_000),
-  });
-  if (!put.ok) throw await failure(put, "Uploading the video");
-  const video = (await put.json()) as { id?: string; status?: { privacyStatus?: string } };
+  }).catch((err: unknown) => err as Error);
+  let video: Uploaded | null = null;
+  if (put instanceof Response && put.ok) video = (await put.json().catch(() => null)) as Uploaded | null;
+  if (!video && (!(put instanceof Response) || put.ok || put.status >= 500)) video = await uploadedAfterAll(location, size);
+  if (!video) throw put instanceof Response ? await failure(put, "Uploading the video") : put;
   if (!video.id) throw new YouTubeError("The upload gave no video id", 500);
   return video.id;
 }
@@ -165,45 +184,22 @@ export async function addToPlaylist(videoId: string, title: string, description:
   }
 }
 
-/**
- * The channel's live broadcast on air now (its video id and live chat id), or null (needs the youtube scope;
- * 1 quota unit a request). With `streamKey`, the broadcast fed by that key, never another stream's: with two on air
- * at once (the main stream and the vertical one for the Shorts feed), each must find its own. The key is only
- * compared here, never sent.
- */
-export async function liveBroadcast(token: string, streamKey?: string): Promise<{ id: string; chatId: string | null } | null> {
-  const get = async <T>(path: string, what: string): Promise<T> => {
-    const res = await fetch(`${API}/${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw await failure(res, what);
-    return (await res.json()) as T;
-  };
-  let streamId: string | undefined;
-  if (streamKey) {
-    const streams = await get<{ items?: { id: string; cdn?: { ingestionInfo?: { streamName?: string } } }[] }>("liveStreams?part=cdn&mine=true&maxResults=50", "Finding the live stream");
-    streamId = streams.items?.find((s) => s.cdn?.ingestionInfo?.streamName === streamKey)?.id;
-  }
-  const { items = [] } = await get<{ items?: { id: string; snippet?: { liveChatId?: string }; contentDetails?: { boundStreamId?: string } }[] }>(
-    "liveBroadcasts?part=snippet,contentDetails&broadcastStatus=active&broadcastType=all&maxResults=50",
-    "Finding the live broadcast",
-  );
-  // A key YouTube doesn't list (it should) can still take the broadcast when it's the only one on air.
-  const b = !streamKey ? items[0] : streamId ? items.find((i) => i.contentDetails?.boundStreamId === streamId) : items.length === 1 ? items[0] : undefined;
-  return b ? { id: b.id, chatId: b.snippet?.liveChatId ?? null } : null;
+/** The video id in a YouTube link (youtu.be/…, /shorts/…, watch?v=…), or the id itself; null for anything else. */
+export function videoId(link: string): string | null {
+  return /^(?:https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|watch\?(?:[^#]*&)?v=)|youtu\.be\/))?([\w-]{11})(?:[?&#].*)?$/.exec(link.trim())?.[1] ?? null;
 }
 
-/** Changes a video's (or live broadcast's) title, keeping its description and category. Costs 51 quota units. */
-export async function setVideoTitle(videoId: string, title: string, token: string): Promise<void> {
-  const got = await fetch(`${API}/videos?part=snippet&id=${encodeURIComponent(videoId)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
-  if (!got.ok) throw await failure(got, "Reading the video");
-  const snippet = ((await got.json()) as { items?: { snippet: { title: string; description?: string; categoryId: string; tags?: string[]; defaultLanguage?: string; defaultAudioLanguage?: string } }[] }).items?.[0]?.snippet;
-  if (!snippet) throw new YouTubeError(`No video ${videoId}`, 404);
-  if (snippet.title === title) return;
-  const res = await fetch(`${API}/videos?part=snippet`, {
+/** Makes one of the channel's videos private: nobody else sees it, and it can be made public again. Costs 51 quota units. */
+export async function makePrivate(id: string, token: string): Promise<void> {
+  type Status = { privacyStatus: string; embeddable?: boolean; license?: string; publicStatsViewable?: boolean; selfDeclaredMadeForKids?: boolean };
+  const got = await api<{ items?: { status: Status }[] }>(token, `videos?part=status&id=${encodeURIComponent(id)}`, "Reading the video");
+  const old = got.items?.[0]?.status;
+  if (!old) throw new YouTubeError(`No video ${id}`, 404);
+  if (old.privacyStatus === "private") return;
+  // An update replaces the whole status: the settings that can be sent back are.
+  const { embeddable, license, publicStatsViewable, selfDeclaredMadeForKids } = old;
+  await api(token, "videos?part=status", "Making the video private", {
     method: "PUT",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    // An update replaces the whole snippet: everything else is sent back as it was.
-    body: JSON.stringify({ id: videoId, snippet: { ...snippet, title, description: snippet.description ?? "" } }),
-    signal: AbortSignal.timeout(30_000),
+    body: { id, status: { embeddable, license, publicStatsViewable, selfDeclaredMadeForKids, privacyStatus: "private" } },
   });
-  if (!res.ok) throw await failure(res, "Changing the title");
 }

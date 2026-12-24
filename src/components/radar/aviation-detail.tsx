@@ -1,9 +1,10 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useAirport } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
-import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, KIND_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
+import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
 import {
   COVER_NAMES,
   decodeMetar,
@@ -25,6 +26,7 @@ import { clockIn, fmtIn } from "@/lib/weather/view";
 import { buttonClass, IconButton } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
 import { HazardSwatch } from "./alert-list";
+import { advisoryTitle } from "./aviation-words";
 
 const AWC_SITE = "https://aviationweather.gov/";
 
@@ -60,7 +62,7 @@ export function CategoryChip({ category, className }: { category: FlightCategory
   const color = category ? CATEGORY_COLORS[category] : UNKNOWN_CATEGORY_COLOR;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center rounded-[4px] px-1.5 py-px font-mono text-[11px] leading-4 font-semibold text-black", className)}
+      className={cn("inline-flex shrink-0 items-center rounded-[4px] px-1.5 py-px font-mono text-[0.6875rem] leading-4 font-semibold text-black", className)}
       style={{ background: color }}
     >
       {category ?? t("No category")}
@@ -70,7 +72,7 @@ export function CategoryChip({ category, className }: { category: FlightCategory
 
 /** A report as sent, in a monospaced block. */
 function Raw({ text }: { text: string }) {
-  return <p className="rounded-[var(--radius-control)] bg-surface-2 px-2.5 py-2 font-mono text-[12px] leading-snug break-words whitespace-pre-line text-ink-2">{text}</p>;
+  return <p className="rounded-[var(--radius-control)] bg-surface-2 px-2.5 py-2 font-mono text-[0.75rem] leading-snug break-words whitespace-pre-line text-ink-2">{text}</p>;
 }
 
 // ── Words for the decoded groups (aviation units: kt, SM, ft) ────────────────
@@ -107,7 +109,7 @@ function cloudWords(c: Pick<Conditions, "clouds" | "skyClear" | "cavok">, t: Tra
 const weatherWords = (c: Pick<Conditions, "weather">, t: Translator) => c.weather.map((w) => weatherText(w, t)).join(", ");
 
 /** "Tue 3:00 PM": TAF times run over a day, so they carry the weekday. */
-function dayClock(zone: string | undefined, ms: number, locale: string): string {
+function dayClock(zone: PlaceZone, ms: number, locale: string): string {
   try {
     return fmtIn(zone, { weekday: "short", hour: "numeric", minute: "2-digit" }, locale).format(ms);
   } catch {
@@ -154,7 +156,7 @@ export function AirportDetail({
 }: {
   id: string;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -192,7 +194,7 @@ export function AirportDetail({
       {a?.metar && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <h4 className="text-[13px] font-semibold text-ink">METAR</h4>
+            <h4 className="text-[0.8125rem] font-semibold text-ink">METAR</h4>
             <CategoryChip category={category} />
           </div>
           {metar && (
@@ -219,7 +221,7 @@ export function AirportDetail({
       {a?.taf && (
         <section className="space-y-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h4 className="text-[13px] font-semibold text-ink">TAF{taf?.amended ? ` ${t("(amended)")}` : ""}</h4>
+            <h4 className="text-[0.8125rem] font-semibold text-ink">TAF{taf?.amended ? ` ${t("(amended)")}` : ""}</h4>
             {taf && (
               <span className="text-xs text-ink-3 tabular">
                 {t("Valid {from} to {to}", { from: dayClock(timeZone, taf.from, t.locale), to: dayClock(timeZone, taf.to, t.locale) })}
@@ -236,7 +238,7 @@ export function AirportDetail({
                     </span>
                     <CategoryChip category={p.category} />
                   </div>
-                  <p className="mt-1 text-[13px] leading-snug text-ink-2">{periodWords(p, t) || "—"}</p>
+                  <p className="mt-1 text-[0.8125rem] leading-snug text-ink-2">{periodWords(p, t) || "—"}</p>
                 </li>
               ))}
             </ol>
@@ -275,9 +277,6 @@ function altitudes(a: Pick<AviationAdvisory, "baseFt" | "topFt">, t: Translator)
   return null;
 }
 
-/** Title of an advisory: "Convective SIGMET · Thunderstorms". */
-export const advisoryTitle = (a: Pick<AviationAdvisory, "kind" | "hazard">, t: Translator) => `${t(KIND_LABELS[a.kind])} · ${t(HAZARD_LABELS[a.hazard])}`;
-
 /** A SIGMET or AIRMET tapped on the map: its hazard, times, altitudes and text. */
 export function AdvisoryDetail({
   advisory: a,
@@ -289,7 +288,7 @@ export function AdvisoryDetail({
 }: {
   advisory: AviationAdvisory;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;

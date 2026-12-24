@@ -53,11 +53,14 @@ function Swatch({ color, hatched }: { color?: string; hatched?: boolean }) {
 export function OutlookLegend({
   kind,
   features,
+  outside = false,
   variant = "card",
   className,
 }: {
   kind: OutlookKind;
   features: OutlookFeature[];
+  /** The place isn't in the lower 48 states, where the outlook ends. */
+  outside?: boolean;
   variant?: "card" | "plain";
   className?: string;
 }) {
@@ -87,7 +90,7 @@ export function OutlookLegend({
     <div className={cn(variant === "card" && "overlay w-52 px-2.5 py-2 md:w-56", className)}>
       <p className="flex items-baseline justify-between gap-2 text-xs">
         <span className="truncate font-medium text-ink">{t(TITLE[kind])}</span>
-        <span className="shrink-0 text-[11px] text-ink-3">{t("SPC Day 1")}</span>
+        <span className="shrink-0 text-[0.6875rem] text-ink-3">{t("SPC Day 1")}</span>
       </p>
 
       {!probabilistic ? (
@@ -96,7 +99,7 @@ export function OutlookLegend({
             const def = SPC_CATEGORICAL[code];
             const level = def.rank - 1;
             return (
-              <li key={code} className="flex min-w-0 items-center gap-1.5 text-[11px] text-ink-2" title={t(def.name)}>
+              <li key={code} className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-ink-2" title={t(def.name)}>
                 <Swatch color={catFill.get(code) ?? def.fill} />
                 <span className="truncate">{categoryLabel(code)}</span>
                 {level > 0 && (
@@ -110,7 +113,7 @@ export function OutlookLegend({
           })}
         </ul>
       ) : probItems.length || significant ? (
-        <ul className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-2 tabular">
+        <ul className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.6875rem] text-ink-2 tabular">
           {probItems.map((s) => (
             <li key={s.pct} className="flex items-center gap-1">
               <Swatch color={s.fill} />
@@ -125,10 +128,11 @@ export function OutlookLegend({
           )}
         </ul>
       ) : (
-        <p className="mt-1 text-[11px] text-ink-3">{t("No risk areas today")}</p>
+        <p className="mt-1 text-[0.6875rem] text-ink-3">{t("No risk areas today")}</p>
       )}
 
-      {probabilistic && <p className="mt-1.5 text-[11px] text-ink-3">{t("Chance within {distance} of a point", { distance: fmt.distanceKm(OUTLOOK_RADIUS_KM) })}</p>}
+      {probabilistic && <p className="mt-1.5 text-[0.6875rem] text-ink-3">{t("Chance within {distance} of a point", { distance: fmt.distanceKm(OUTLOOK_RADIUS_KM) })}</p>}
+      {outside && <p className="mt-1.5 text-[0.6875rem] text-ink-2">{t("Covers the lower 48 states only.")}</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { useWarningSheet } from "./sheet-store";
 import { WarningSheets } from "./warning-sheets";
 
 /** For the whole visit, so changing pages or places doesn't say the same warning again. */
-const said: Said = new Map();
+const said: Said = { ends: {}, levels: {} };
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 20_000;
 
@@ -45,6 +45,14 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
       }, CLEAR_MS);
     }, 300);
   }, [o.alerts, place, say]);
+
+  // Over, or not known any more: nobody comes across its words then.
+  const leads = o.warning != null;
+  useEffect(() => {
+    if (leads) return;
+    clearTimeout(timer.current);
+    if (alarm.current) alarm.current.textContent = "";
+  }, [leads]);
 
   const unknown = o.kind === "unknown" ? o.notice!.title : "";
   useEffect(() => {

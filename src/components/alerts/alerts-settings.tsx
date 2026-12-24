@@ -26,6 +26,7 @@ import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
+import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
 
 const INPUT =
@@ -100,7 +101,7 @@ function useNativeStatus() {
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const now = useNow(15_000);
   const t = useT();
-  const ago = status.lastRun ? timeAgo(status.lastRun, now, t) : "";
+  const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
@@ -156,9 +157,8 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       // Android 0.4.3+: through the same native path real alerts use.
       if (nativeChecks.available) setTested((await nativeAlerts.test()).shown ? "sent" : "failed");
       else {
-        if (native) await showNativeNotification(n);
-        else showWebNotification(n);
-        setTested("sent");
+        const shown = native ? (await showNativeNotification(n), true) : await showWebNotification(n);
+        setTested(shown ? "sent" : "failed");
       }
     } catch {
       setTested("failed");
@@ -203,6 +203,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
+      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
@@ -247,7 +248,7 @@ function distanceOptions(imperial: boolean, km: readonly number[]) {
 }
 
 const SELECT =
-  "h-9 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
+  "h-9 min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2 text-sm text-ink outline-none focus:border-accent disabled:opacity-40 pointer-coarse:h-11";
 
 /** The switches another one can turn on with it (store/alerts-store `alertNeeds`). */
 const NEEDED = [
@@ -278,7 +279,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
   const id = useId();
   const notes = on ? [also, waiting].filter(Boolean) : [];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+    <div data-row className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm text-ink">{label}</p>
         <p className="note">{hint}</p>
@@ -288,7 +289,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
           ))}
         </div>
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex max-w-full items-center gap-2">
         {children}
         <Toggle hideLabel label={label} checked={on} onChange={onChange} waiting={waiting} blocked={blocked} noteId={id} />
       </div>
@@ -513,7 +514,7 @@ function PlacesPanel() {
   );
 }
 
-/** Why an alert could never, or would always, go off ("Chance of rain: never above 150%"), or null. */
+/** Why an alert could never, or would always, go off ("Hourly chance of rain: never above 150%"), or null. */
 function reachText(metric: RuleMetric, op: RuleOp, value: number, units: UnitPrefs, t: Translator): string | null {
   const reach = ruleReach(metric, op, value);
   if (!reach) return null;

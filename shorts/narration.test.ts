@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { narration, outlookHook, spoken } from "./narration";
-import { layout } from "./voice";
+import { fireTiming, narration, outlookHook, readSeconds, spoken, summarySeconds } from "./narration";
+import { layout, tempos } from "./voice";
 
 describe("spoken", () => {
   it("spells out units, states, days and compass points", () => {
@@ -10,6 +12,14 @@ describe("spoken", () => {
     expect(spoken(`Strongest gust: 1" and 80 mph`)).toBe("Strongest gust: 1 inch and 80 miles per hour");
     expect(spoken("moving NNW at 12 mph, then NE at 5 mph")).toBe("moving north-northwest at 12 miles per hour, then northeast at 5 miles per hour");
     expect(spoken("By Thu 2 PM, a 15% chance")).toBe("By Thursday 2 PM, a 15 percent chance");
+  });
+
+  it("reads the signs in SPC's summaries as the words they stand for", () => {
+    expect(spoken("severe/damaging winds from the southern/central Plains into the Ozarks")).toBe("severe and damaging winds from the southern and central Plains into the Ozarks");
+    expect(spoken("a potential for 60-80 mph winds")).toBe("a potential for 60 to 80 miles per hour winds");
+    expect(spoken("Lines and/or clusters into AL/GA")).toBe("Lines or clusters into Alabama and Georgia");
+    // Not every dash is a range.
+    expect(spoken("the Mid-Atlantic, tornadoes (EF-3+), an EF-4 with 2.5-inch hail")).toBe("the Mid-Atlantic, tornadoes (EF-3+), an EF-4 with 2.5-inch hail");
   });
 });
 
@@ -68,6 +78,25 @@ describe("narration", () => {
     expect(outlookHook({ risk: null, level: 0, region: "" }, 0).lines).toEqual(["No severe storms", "expected today"]);
   });
 
+  // Two real ones, which ran past the end of the video and lost their last words.
+  const LONG = {
+    "Dec 22, 2026":
+      "Severe thunderstorms capable of producing large hail, damaging winds, and a few tornadoes, a couple of which could be strong, will be possible from parts of the southern/central Plains into the lower Mississippi Valley and central Gulf Coast states this afternoon through tonight.",
+    "Jun 10, 2026":
+      "Scattered to numerous severe thunderstorms with potential for large hail in excess of two inches in diameter, a few strong tornadoes and damaging winds with gusts over 75 mph are expected this afternoon and evening across parts of the Upper Mississippi Valley and Midwest.",
+  };
+  it.each(Object.entries(LONG))("reads all of the long summary of %s before the outlook's end card", (_, summary) => {
+    const fc = { features: [{ properties: { LABEL: "0.15" } }] };
+    const cues = narration({ template: "outlook.html", data: { outlook: { risk: "Slight", level: 2, region: "Ozarks", summary, date: "" }, torn: fc, wind: fc, hail: fc } });
+    const last = cues.at(-1)!;
+    expect(last.text).toBe(spoken(summary));
+    // The page's own time for it (outlook.html: the summary from 19.1 s).
+    expect(readFileSync(path.resolve(import.meta.dirname, "outlook.html"), "utf8")).toContain("END = SUM0 + (D.outlook.summarySeconds || 9.4)");
+    // Dec 22's took Brian 15.3 s.
+    expect(19.1 + summarySeconds(summary)).toBeGreaterThan(last.at + 15.3);
+    expect(summarySeconds("A few storms may be severe today.")).toBe(9.4);
+  });
+
   it("opens the tropical update on the storm and asks where it's headed", () => {
     const storm = { title: "Hurricane Rafael", stage: "Category 2 hurricane", windMph: 105, moving: "NW at 12 mph", ahead: null, forecast: [{ stage: "Category 3 hurricane", windMph: 115, when: "Thu 2 PM" }] };
     expect(narration({ template: "tropical.html", data: { storm } }).map((c) => c.text)).toEqual([
@@ -85,7 +114,7 @@ describe("narration", () => {
 
 describe("layout", () => {
   it("starts each line at its cue unless the one before is still talking", () => {
-    expect(layout([{ at: 0.4, text: "a" }, { at: 3, text: "b" }, { at: 4, text: "c" }], [2, 3, 1])).toEqual([0.4, 3, 6.25]);
+    expect(layout([{ at: 0.4, text: "a" }, { at: 3, text: "b" }, { at: 4, text: "c" }], [2, 3, 1])).toEqual([0.4, 3, 6.4]);
   });
 });
 
@@ -101,5 +130,25 @@ describe("fire narration", () => {
       "About 29 firefighters and support crew are working on it.",
       "If you're nearby, follow evacuation orders from local officials.",
     ]);
+  });
+
+  it("waits with each scene until the line before it has been read", () => {
+    const d = { count: 23, fire: { name: "Cottonwood Peak Fire", state: "New Mexico", acres: 128_450, contained: 12, growth: 24_310, personnel: 1482, days: 17 } };
+    const cues = narration({ template: "fire.html", data: d });
+    const t = fireTiming(d);
+    // As long as Brian took for them on Dec 24, 2026.
+    const lengths = [5.6, 3.4, 1.0, 4.1, 1.9, 4.5, 3.2];
+    expect(tempos(cues, lengths, t.end)).toEqual(lengths.map(() => 1));
+    const starts = layout(cues, lengths);
+    starts.forEach((s, i) => expect(s - cues[i]!.at).toBeLessThan(0.1));
+    // The question and the numbers come up with their lines, and the advice is over before the end card.
+    expect(cues[2]!.at - t.question).toBeCloseTo(0.1);
+    expect(cues[3]!.at - t.stats).toBeCloseTo(0.1);
+    expect(starts.at(-1)! + lengths.at(-1)!).toBeLessThan(t.end);
+  });
+
+  it("estimates a line with numbers as they're read out", () => {
+    // 4.1 s with Brian; by its letters alone it would be 2.2.
+    expect(readSeconds("128,450 acres, 12 percent contained.")).toBeCloseTo(4.1, 1);
   });
 });

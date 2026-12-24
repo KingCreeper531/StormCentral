@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { BBox } from "@/lib/geo";
 import { fetchModelGrid, hourIndex, planGrid, planServes, type GridPlan } from "@/lib/model-fields/grid";
 import type { ModelFieldSetting } from "@/lib/model-fields/scales";
+import { trueNow } from "@/lib/feeds/true-time";
 import { useNow } from "./use-now";
 
 /** Milliseconds per hour step while the model map plays. */
@@ -58,7 +59,7 @@ export function useModelField(field: ModelFieldSetting, view: BBox | null) {
       // Hidden (a background tab, the desktop app in the tray): hold the hour, nobody's watching.
       if (document.hidden) return;
       setAt((cur) => {
-        const i = hourIndex(times, cur ?? Date.now());
+        const i = hourIndex(times, cur ?? trueNow());
         return times[(i + 1) % count]!;
       });
     }, PLAY_MS);

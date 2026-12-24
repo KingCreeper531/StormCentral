@@ -1,12 +1,12 @@
 "use client";
 
 import { Megaphone, Search, Settings } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import Link from "../ui/link";
 import { fitName } from "./fit";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
 import { PlaceHeader, usePlaceName } from "./place-header";
@@ -49,6 +49,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
         </Link>
         <button
           type="button"
+          data-place-search
           onClick={() => setPaletteOpen(true)}
           aria-label={t("Location: {name}. Search places", { name: placeName })}
           className="@container flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-0.5 text-left leading-[1.2] font-[650] tracking-[-0.01em]"

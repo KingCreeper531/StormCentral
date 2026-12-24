@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ExternalLink, Layers, Palette, Puzzle, Star, Trash2 } from "lucide-react";
+import { Check, ExternalLink, Layers, Puzzle, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ADDON_TOPICS, fetchAddon, MANIFEST_FILE, searchAddons } from "@/lib/addons/github";
 import { addonText, FEATURED_PLUGINS, FEATURED_THEMES } from "@/lib/addons/featured";
@@ -11,63 +11,14 @@ import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { nothingChosen, useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
-import { Button, IconButton, TEXT_LINK } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
+import { Swatch } from "./theme-picker";
 
 const GUIDE = `https://github.com/${GITHUB_REPO}/tree/main/examples/addons#readme`;
 const errText = (e: unknown, t: Translator) => (e instanceof AddonError ? t(e.text, e.vars) : t("Something went wrong. Try again."));
-
-/** Four colour chips that preview a theme. */
-function Swatch({ theme, className }: { theme: Pick<ThemeAddon, "colors" | "base">; className?: string }) {
-  const c = theme.colors;
-  const fallback = theme.base === "light" ? ["#f3f4f6", "#ffffff", "#111316", "#2563d4"] : ["#000000", "#0e0f11", "#ececed", "#5b9cf6"];
-  const chips = [c.canvas ?? fallback[0], c["surface-1"] ?? fallback[1], c.ink ?? fallback[2], c.accent ?? fallback[3]];
-  return (
-    <span className={cn("inline-flex overflow-hidden rounded-[4px] border border-line", className)} aria-hidden>
-      {chips.map((bg, i) => (
-        <span key={i} className="h-5 w-3" style={{ background: bg }} />
-      ))}
-    </span>
-  );
-}
-
-/** Appearance tab: pick a custom theme (or none). */
-export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
-  const themes = useAddonsStore((s) => s.themes);
-  const active = useAddonsStore((s) => s.activeTheme);
-  const setActive = useAddonsStore((s) => s.setActiveTheme);
-  const t = useT();
-  const option = (id: string | null, label: string, swatch: React.ReactNode) => (
-    <button
-      key={id ?? "none"}
-      type="button"
-      role="radio"
-      aria-checked={active === id}
-      onClick={() => setActive(id)}
-      className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-[13px] transition-colors",
-        active === id ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
-      )}
-    >
-      {swatch}
-      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
-      {active === id && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
-    </button>
-  );
-  return (
-    <div>
-      <div role="radiogroup" aria-label={t("Color theme")} className="grid gap-2 sm:grid-cols-2">
-        {option(null, "Storm Central", <Palette className="size-4 text-ink-2" aria-hidden />)}
-        {themes.map((th) => option(th.id, th.name, <Swatch theme={th} />))}
-      </div>
-      <button type="button" onClick={onBrowse} className={cn(TEXT_LINK, "mt-1")}>
-        {t("Get themes from GitHub")}
-      </button>
-    </div>
-  );
-}
 
 function InstallForm() {
   const install = useAddonsStore((s) => s.install);
@@ -141,7 +92,7 @@ function BrowseList({ onInstall, busy }: { onInstall: (repo: string) => void; bu
   const t = useT();
   if (!open) {
     return (
-      <Button size="sm" className="mt-3" onClick={() => setOpen(true)}>
+      <Button size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => setOpen(true)}>
         <Puzzle className="size-4" aria-hidden /> {t("Browse community add-ons")}
       </Button>
     );
@@ -372,12 +323,12 @@ function FeaturedPanel() {
               onClick={() => (on ? setActive(null) : wearTheme(th))}
               title={th.description ? t(th.description) : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[13px] transition-colors",
+                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[0.8125rem] transition-colors",
                 on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
               )}
             >
               <Swatch theme={th} />
-              <span className="min-w-0 flex-1 truncate font-medium">{th.name}</span>
+              <span className="min-w-0 flex-1 font-medium break-words">{th.name}</span>
               {on && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
             </button>
           );

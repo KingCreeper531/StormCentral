@@ -1,3 +1,5 @@
+import { numberFormat } from "../intl";
+
 /**
  * All weather data is stored in SI (°C, m/s, hPa, mm, m). Conversion happens
  * only at the presentation edge, so switching units never refetches data.
@@ -22,6 +24,22 @@ export const UNIT_PRESETS = {
   imperial: { temp: "F", wind: "mph", pressure: "inHg", distance: "mi", precip: "in", height: "ft" },
   metric: { temp: "C", wind: "kmh", pressure: "hPa", distance: "km", precip: "mm", height: "m" },
 } as const satisfies Record<string, UnitPrefs>;
+
+const UNIT_CHOICES: { [K in keyof UnitPrefs]: readonly UnitPrefs[K][] } = {
+  temp: ["F", "C"],
+  wind: ["mph", "kmh", "ms", "kn"],
+  pressure: ["inHg", "hPa"],
+  distance: ["mi", "km"],
+  precip: ["in", "mm"],
+  height: ["ft", "m"],
+};
+
+/** Saved units with `fallback`'s for any that aren't there or that this version doesn't know. */
+export function cleanUnits(saved: unknown, fallback: UnitPrefs): UnitPrefs {
+  const s = (saved ?? {}) as Partial<Record<keyof UnitPrefs, unknown>>;
+  const known = <K extends keyof UnitPrefs>(k: K): UnitPrefs[K] => UNIT_CHOICES[k].find((v) => v === s[k]) ?? fallback[k];
+  return { temp: known("temp"), wind: known("wind"), pressure: known("pressure"), distance: known("distance"), precip: known("precip"), height: known("height") };
+}
 
 const IMPERIAL_REGIONS = new Set(["US", "LR", "MM", "PR", "GU", "VI", "AS", "MP", "UM"]);
 /** US time zones, for browsers that report a language without a region ("en"). */
@@ -91,17 +109,11 @@ export function convertHeight(m: number, unit: HeightUnit) {
 
 export const WIND_LABEL: Record<WindUnit, string> = { mph: "mph", kmh: "km/h", ms: "m/s", kn: "kn" };
 
-const nf = (digits: number) =>
-  new Intl.NumberFormat(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const NF0 = nf(0);
-const NF1 = nf(1);
-const NF2 = nf(2);
-
 function fmt(v: number, digits: 0 | 1 | 2) {
   if (!Number.isFinite(v)) return "—";
   // Avoid "-0" for tiny negatives after rounding.
   const r = Math.round(v * 10 ** digits) / 10 ** digits;
-  return (digits === 0 ? NF0 : digits === 1 ? NF1 : NF2).format(Object.is(r, -0) ? 0 : r);
+  return numberFormat(digits).format(Object.is(r, -0) ? 0 : r);
 }
 
 // Number and unit are joined with a no-break space so "43 mph" never wraps apart.
@@ -123,6 +135,8 @@ export const formatters = (u: UnitPrefs) => ({
     km == null ? "—" : `${fmt(convertDistanceKm(km, u.distance), km < 10 ? 1 : 0)}${withUnit ? `\u00a0${u.distance}` : ""}`,
   precip: (mm: number | null | undefined, withUnit = true) =>
     mm == null ? "—" : `${fmt(convertPrecip(mm, u.precip), u.precip === "in" ? 2 : 1)}${withUnit ? `\u00a0${u.precip}` : ""}`,
+  /** Snow (cm) in whole inches or centimeters, by the unit of the rain. The unit is in the sentence around it. */
+  snow: (cm: number) => Math.round(u.precip === "in" ? cm / 2.54 : cm),
   height: (m: number | null | undefined, withUnit = true) =>
     m == null ? "—" : `${fmt(convertHeight(m, u.height), 0)}${withUnit ? `\u00a0${u.height}` : ""}`,
   visibility: (m: number | null | undefined) => {

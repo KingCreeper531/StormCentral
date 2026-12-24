@@ -16,6 +16,7 @@
 import type { LatLon } from "../geo";
 import { surfaces } from "../stormy/kernels/surfaces";
 import type { Held } from "../stormy/runtime";
+import type { KeepingReply, KeptVolume } from "./keeping-worker";
 import { azimuthIndex, type Sweep } from "./nexrad/sweep";
 import { MS_TO_KT, surfaceBox, type SurfaceBox } from "./surface-look";
 import { focusFromRadar, type VolumeOptions, type VolumePoints } from "./volume3d";
@@ -298,22 +299,25 @@ export function buildSurfaces(ref: readonly Sweep[], vel: readonly Sweep[] | nul
   return { box, levels: [...req.levels], ...made, ms: performance.now() - t0 };
 }
 
-/** The meshes' buffers, to hand over from the worker without copying. */
-export function surfaceBuffers(s: SurfaceSet): ArrayBuffer[] {
-  const meshes = [...s.ref, ...(s.vel ? [s.vel.inbound, s.vel.outbound] : [])];
-  return meshes.flatMap((m) => [m.positions.buffer, m.normals.buffer, m.indices.buffer] as ArrayBuffer[]);
-}
+/** Meshes' buffers, to hand over from the worker without copying. */
+export const meshBuffers = (meshes: readonly Mesh[]) => meshes.flatMap((m) => [m.positions.buffer, m.normals.buffer, m.indices.buffer] as ArrayBuffer[]);
+export const surfaceBuffers = (s: SurfaceSet): ArrayBuffer[] => meshBuffers([...s.ref, ...(s.vel ? [s.vel.inbound, s.vel.outbound] : [])]);
 
 // ── Worker messages ─────────────────────────────────────────────────────────
 
-export type SurfaceMessage = {
-  id: number;
-  /** The volumes the worker should keep from now on (it keeps a few, by key). */
-  volumes: { key: string; sweeps: Sweep[] }[];
+export interface SurfaceJob {
+  /** The volumes' keys (keeping-worker.ts). */
   ref: string;
   vel: string | null;
   /** What to make of them: the shells, or every gate as a point. */
-  job: { surfaces: SurfaceRequest } | { points: VolumeOptions };
-};
+  make: { surfaces: SurfaceRequest } | { points: VolumeOptions };
+}
 
-export type SurfaceReply = { id: number; ok: true; made: SurfaceSet | VolumePoints } | { id: number; ok: false; error: string; missing?: boolean };
+export interface SurfaceMessage {
+  id: number;
+  /** The volumes the worker should keep from now on (it keeps a few, by key). */
+  volumes: KeptVolume[];
+  job: SurfaceJob;
+}
+
+export type SurfaceReply = KeepingReply<SurfaceSet | VolumePoints>;

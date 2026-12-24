@@ -20,11 +20,14 @@ const DAY: Record<Exclude<SnowMap, "off" | "depth">, number> = { day1: 1, day2: 
 export function SnowLegend({
   map,
   threshold,
+  outside = false,
   variant = "card",
   className,
 }: {
   map: SnowMap;
   threshold: SnowThreshold;
+  /** The place isn't in the lower 48 states, where these maps end. */
+  outside?: boolean;
   variant?: "card" | "plain";
   className?: string;
 }) {
@@ -49,11 +52,11 @@ export function SnowLegend({
     <div className={cn(variant === "card" && "overlay w-52 px-2.5 py-2 md:w-56", className)}>
       <p className="flex items-baseline justify-between gap-2 text-xs">
         <span className="min-w-0 font-medium text-ink">{title}</span>
-        <span className="shrink-0 text-[11px] text-ink-3">{depth ? "NWS / NOHRSC" : "NWS / WPC"}</span>
+        <span className="shrink-0 text-[0.6875rem] text-ink-3">{depth ? "NWS / NOHRSC" : "NWS / WPC"}</span>
       </p>
 
       {items.length ? (
-        <ul className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-ink-2 tabular">
+        <ul className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.6875rem] text-ink-2 tabular">
           {items.map((it, i) => (
             <li key={`${i}-${it.label}`} className="flex items-center gap-1">
               <span aria-hidden className="size-2.5 shrink-0 rounded-[2px] border border-line-strong bg-cover bg-center" style={{ backgroundImage: `url(${it.image})` }} />
@@ -62,14 +65,15 @@ export function SnowLegend({
           ))}
         </ul>
       ) : (
-        legend.isError && <p className="mt-1 text-[11px] text-ink-3">{t("Key unavailable right now")}</p>
+        legend.isError && <p className="mt-1 text-[0.6875rem] text-ink-3">{t("Key unavailable right now")}</p>
       )}
 
-      <p className="mt-1.5 text-[11px] text-ink-3">
+      <p className="mt-1.5 text-[0.6875rem] text-ink-3">
         {depth
           ? t("Modelled depth on the ground, updated daily")
           : t("In the 24 hours of WPC's Day {n}", { n: DAY[map] })}
       </p>
+      {outside && <p className="mt-1.5 text-[0.6875rem] text-ink-2">{t("Covers the lower 48 states only.")}</p>}
     </div>
   );
 }

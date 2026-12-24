@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
+import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
@@ -15,16 +16,20 @@ const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-wa
  * advisory (the frame's colour). A press opens its own text.
  *
  * With `onPress` the row does that instead (it opens Radar on the other
- * pages) and gets a "Read it" button for the text.
+ * pages) and gets a "Read it" button for the text. `more` is a button at its
+ * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, inline = false, onPress, pressLabel, className }: { row: Row; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; className?: string }) {
+export function AlertRow({ row, inline = false, onPress, pressLabel, more, className }: { row: Row; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
     <div
+      {...WARNING_LINE}
       className={cn(
         "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
         PAD, inline && "min-h-11 py-1.5",
+        // With very large text the name takes the width, and what's beside it goes under it.
+        more && "flex-wrap",
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
         row.level && "border-warn-ink/25",
@@ -32,7 +37,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
       )}
     >
       <AlertIcon event={row.alert.event} className="size-5 shrink-0" />
-      <button type="button" onClick={onPress ?? read} className={cn("min-w-0 flex-1 text-left", COVER)}>
+      <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
         </span>
@@ -43,7 +48,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, className }
           {t("Read it")}
         </button>
       ) : (
-        <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />
+        (more ?? <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />)
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>
@@ -60,7 +65,7 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
   const t = useT();
   if (!alert) return null;
   return (
-    <div className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
+    <div {...WARNING_LINE} className={cn("on-frame relative flex min-h-11 items-center gap-[9px] border-t border-line py-2.5 transition-[filter] [--focus-offset:-3px] hover:brightness-110", PAD)}>
       <Siren className="size-5 shrink-0 text-est" aria-hidden />
       <button type="button" onClick={() => openWarningText(alert)} className={cn("min-w-0 flex-1 text-left text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2", COVER)}>
         <b className="font-semibold text-ink">{title}.</b> {detail} {note}
@@ -71,9 +76,13 @@ export function ApproachingRow({ storm: { title, detail, note, alert } }: { stor
   );
 }
 
+/** Never behind a "+1": another tornado warning, or anything called an emergency. */
+const ownRow = ({ alert: a }: Row) => a.event === "Tornado Warning" || [a.event, ...a.tags].some((x) => /emergency/i.test(x));
+
 /**
  * The place's alerts under the one that leads: `show` rows, then "2 more",
- * which opens the rest right there. Nothing without any.
+ * which opens the rest right there. In the low bar under a warning that's a
+ * "+2" at the end of the last row, so the map gets the line. Nothing without any.
  */
 export function OtherAlerts({
   opening: o,
@@ -96,24 +105,40 @@ export function OtherAlerts({
   const id = useId();
   const rows = (o.warning ? o.alerts.slice(1) : o.alerts).map((a) => alertRow(a, say));
   if (!rows.length) return null;
-  const rest = rows.slice(show);
+  const inRow = inline && !!o.warning;
+  const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
+  const rest = rows.slice(shown);
+  const names = rest.map((r) => r.name).join(", ");
+  const toggle = { type: "button" as const, "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) };
+  const plus = inRow && rest.length > 0 && (
+    <button
+      {...toggle}
+      aria-label={rest.every((r) => /Warning$/.test(r.alert.event)) ? t.plural(rest.length, "{n} more warning here: {names}", "{n} more warnings here: {names}", { names }) : t.plural(rest.length, "{n} more alert here: {names}", "{n} more alerts here: {names}", { names })}
+      // 44 px for a finger, in a row that gets no taller for it.
+      className="relative z-[1] -my-1.5 -mr-1.5 ml-auto flex min-h-11 min-w-11 shrink-0 items-center justify-center print:hidden"
+    >
+      <span className="flex items-center gap-0.5 rounded-[var(--radius-control)] border border-current/45 py-1 pr-1 pl-2 text-sm leading-[1.125rem] font-[650] tabular">
+        +{rest.length}
+        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+      </span>
+    </button>
+  );
   return (
     <div className="[--focus-offset:-3px]">
-      {rows.slice(0, show).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} inline={inline} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
+      {rows.slice(0, shown).map((r, i) => (
+        <AlertRow key={r.alert.id} row={r} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
       ))}
       {rest.length > 0 && (
         <>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={id}
-            onClick={() => setOpen(!open)}
-            className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", PAD)}
-          >
-            <ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
-            {open ? t("Show fewer") : t("{n} more", { n: rest.length })}
-          </button>
+          {!plus && (
+            <button
+              {...toggle}
+              className={cn("on-frame flex min-h-11 w-full items-center gap-[9px] border-t border-line text-left text-sm font-medium transition-[filter] hover:brightness-110 print:hidden", PAD)}
+            >
+              <ChevronDown className={cn("size-5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
+              {open ? t("Show fewer") : t("{n} more", { n: rest.length })}
+            </button>
+          )}
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
             {rest.map((r) => (

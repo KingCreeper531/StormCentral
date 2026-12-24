@@ -1,10 +1,8 @@
 /**
  * Drawing on the map (a telestrator): freehand pen strokes, lines, arrows,
  * circles and text labels, pinned to map coordinates so they stay on the
- * storm when the map moves. The same shapes travel to the live stream
- * (/api/live-drawing) and come from its own annotations (stream/plan.ts),
- * so everything here is pure and checked: anything from outside goes
- * through `cleanShapes` first.
+ * storm when the map moves. Everything here is pure and checked: anything
+ * from outside goes through `cleanShapes` first.
  */
 import type { Feature, FeatureCollection } from "geojson";
 import { destination, haversineKm, mercatorY } from "../geo";
@@ -102,7 +100,7 @@ export function shapesToGeoJSON(shapes: readonly Shape[]): FeatureCollection {
 const isLonLat = (p: unknown): p is LonLat => Array.isArray(p) && p.length === 2 && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
 const COLORS = new Set<string>(DRAW_COLORS);
 
-/** Shapes from anywhere (storage, the network) made safe: known kinds and colours, bounded sizes, plain text. Invalid ones are dropped. */
+/** Shapes from storage or another window made safe: known kinds and colours, bounded sizes, plain text. Invalid ones are dropped. */
 export function cleanShapes(input: unknown): Shape[] {
   if (!Array.isArray(input)) return [];
   const out: Shape[] = [];

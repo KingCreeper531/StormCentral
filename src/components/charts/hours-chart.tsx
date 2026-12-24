@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
+import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
@@ -17,8 +18,8 @@ const HOURS = 25;
 /** How wide an hour is at least, in the strip's own text size: "12 PM", and longer clock times ("12 p.m."). */
 const HOUR_EM = 3.0375;
 const LONG_HOUR_EM = 3.375;
-/** Chances from here on are worth a figure. */
-const SOME_CHANCE = 20;
+/** Where small chances add up to a real one and no hour has more, they get a figure from here on. */
+const SMALL_CHANCE = 10;
 
 /** Tracks whether a horizontal scroller is at either end (for the paging buttons), and hands it `--fit`: the width at which only whole hours are seen. */
 function useScrollEdges<T extends HTMLElement>(hourEm: number) {
@@ -104,7 +105,9 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   /** 0 at the top of the curve's space, 1 at its bottom. */
   const y = (v: number) => (max - v) / span;
   const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
-  const wet = idx.some((i) => (f.hourly.precipProb[i] ?? 0) >= SOME_CHANCE);
+  const top = Math.max(...idx.map((i) => f.hourly.precipProb[i] ?? 0));
+  const least = top < SOME_CHANCE && (chanceIn(f, idx) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
+  const wet = top >= least;
   /** How far a figure moves aside, in rem, so a steep curve doesn't run through it: away from the higher neighbour. */
   const aside = (k: number) => {
     const higher = (n: number) => Math.max(0, ((temps[n] ?? -Infinity) - temps[k]!) / span);
@@ -180,7 +183,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
               const temp = f.hourly.temp[i];
               const sky = t(describeCode(f.hourly.code[i]).label);
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
-              const chance = pop >= SOME_CHANCE ? `${pop}% ${t("chance of precipitation")}` : null;
+              const chance = pop >= least ? `${pop}% ${t("chance of precipitation")}` : null;
               const plotted = look !== "flat" && temp != null;
               return (
                 <li key={i} title={[time, fmt.temp(temp), sky, chance].filter(Boolean).join(", ")} className="relative flex h-full w-(--hw) shrink-0 grow snap-start flex-col items-center text-center whitespace-nowrap">
@@ -203,7 +206,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                     </span>
                   </span>
                   <span className="order-2 text-[0.8125rem] leading-4 font-semibold text-(--rain-text) tabular">
-                    {pop >= SOME_CHANCE ? (
+                    {pop >= least ? (
                       <>
                         {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
                       </>

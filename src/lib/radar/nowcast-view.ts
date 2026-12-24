@@ -5,6 +5,8 @@
  * Stormy programs.
  */
 
+import type { Reading } from "./reading";
+
 /** Minutes between future frames, and how far ahead they go. */
 export const NOWCAST_STEP_MIN = 10;
 export const NOWCAST_MAX_MIN = 60;
@@ -169,20 +171,49 @@ export interface NowcastSource {
   maxzoom: number;
 }
 
-export interface NowcastJob {
-  type: "run";
-  id: number;
+/** One radar mosaic of those on the map: two of its scans. */
+export interface NowcastLayer {
+  id: string;
   older: NowcastSource;
   newer: NowcastSource;
   /** Minutes between the two scans. */
   gapMin: number;
+  /** How much older its newest scan is than the one the lead times count from, in minutes. */
+  behindMin: number;
+}
+
+/**
+ * Why there's no estimate: `dry`, the radar sees no echoes here; `few`, too few or too unclear to follow;
+ * `blind`, no radar sees the middle of the map, whatever it may see at its edges; `failed`, the scans didn't load; `none`, there's no estimate for this radar, or on this device.
+ */
+export type NowcastGap = "dry" | "few" | "failed" | "none" | "blind";
+
+export interface NowcastJob {
+  type: "run";
+  id: number;
+  /** The one that leads first: where two have an echo, the earlier one's shows. */
+  layers: NowcastLayer[];
   grid: Grid;
   leads: number[];
 }
 
-export type NowcastRequest = NowcastJob | { type: "cancel"; id: number };
+/** Reads what the picture shows around a place (reading.ts). On its own: an estimate and a reading don't stop each other. */
+export interface ReadingJob {
+  type: "read";
+  id: number;
+  lat: number;
+  lon: number;
+  older: NowcastSource;
+  newer: NowcastSource;
+  gapMin: number;
+}
+
+export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: number };
+/** Null: a picture didn't load. */
+export type ReadingResponse = { id: number; reading: Reading | null };
 
 export type NowcastResponse =
-  | { id: number; ok: true; frames: { lead: number; image: Blob }[] }
-  /** `skipped`: nothing to extrapolate (too little echo, no clear motion, scans that didn't load). */
-  | { id: number; ok: false; skipped: boolean; error?: string };
+  /** `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
+  | { id: number; ok: true; frames: { lead: number; image: Blob }[]; without: string[] }
+  /** Without `gap` it was given up for a newer job. */
+  | { id: number; ok: false; gap?: NowcastGap; error?: string };

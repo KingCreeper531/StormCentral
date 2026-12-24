@@ -6,6 +6,7 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { dailySections, panelInfo, type DailyItem, type DailyPanelId } from "@/lib/daily-layout";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { todayIndex } from "@/lib/weather/view";
 import { NearbyReports } from "../community/nearby-reports";
 import { StormLead, StormTracking } from "../opening";
 import { Skeleton } from "../ui/misc";
@@ -14,6 +15,7 @@ import { SECTION_TITLE } from "../ui/section";
 import { ClimatePanel } from "./climate-panel";
 import { ConditionsPanel } from "./conditions-panel";
 import { FireSmokePanel } from "./fire-smoke-panel";
+import { ForecastCredit } from "./forecast-credit";
 import { ForecastSource } from "./forecast-source";
 import { ForecasterNotesPanel } from "./forecaster-notes-panel";
 import { NowBlock } from "./now";
@@ -67,7 +69,7 @@ function RadarPanel({ now, estimate, spotters }: PanelContext) {
     <div className="page-section">
       <div className="relative h-[21rem] overflow-hidden rounded-[var(--radius-panel)] border border-line">
         <div className="absolute inset-0">
-          <RadarStage model={m} now={now} timeZone={m.say.timeZone ?? undefined} storm={leads(m)} spotters={spotters} />
+          <RadarStage model={m} now={now} timeZone={m.say.timeZone} storm={leads(m)} spotters={spotters} />
         </div>
       </div>
     </div>
@@ -76,9 +78,11 @@ function RadarPanel({ now, estimate, spotters }: PanelContext) {
 
 export function DaysPanel({ f, now, stern, source, className }: { f: Forecast; now: number; stern?: boolean; /** The forecast's source under the days: a phone's quiet page has it here. */ source?: boolean; className?: string }) {
   const t = useT();
+  // The National Weather Service, standing in for Open-Meteo, has seven or eight.
+  const count = Math.min(10, f.daily.time.length - todayIndex(f, now));
   return (
-    <section aria-label={t("10-day forecast")} className={cn("page-section", className)}>
-      <h2 className={cn(SECTION_TITLE, "mb-2")}>{t("10 days")}</h2>
+    <section aria-label={count < 10 ? t("{n} days", { n: count }) : t("10-day forecast")} className={cn("page-section", className)}>
+      <h2 className={cn(SECTION_TITLE, "mb-2")}>{count < 10 ? t("{n} days", { n: count }) : t("10 days")}</h2>
       <TenDays f={f} now={now} stern={stern} />
       {source && <ForecastSource f={f} now={now} className="mt-1.5" />}
     </section>
@@ -252,6 +256,7 @@ export function PageFoot({ onCustomize, f, now, source, narrow }: { onCustomize:
         {t("Customize this page")}
       </button>
       {source && f && <ForecastSource f={f} now={now} className="vivid:rounded-[var(--radius-control)] vivid:bg-surface-1 vivid:px-3 vivid:py-1.5" />}
+      {f && <ForecastCredit f={f} className="w-full vivid:rounded-[var(--radius-control)] vivid:bg-surface-1 vivid:px-3 vivid:py-1.5" />}
     </div>
   );
 }

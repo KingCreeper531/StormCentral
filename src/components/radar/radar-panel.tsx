@@ -5,16 +5,17 @@ import { useEffect, useId, useRef } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { useT } from "@/lib/i18n/use-t";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { cn } from "@/lib/utils";
 import { IconButton } from "../ui/button";
+import { Skeleton } from "../ui/misc";
+import { PartFailed } from "../ui/part-failed";
 import { onRovingKey } from "../ui/roving";
 import { HazardSwatch } from "./alert-list";
 import { ChaserStreams } from "./chaser-streams";
-import { LayersTab } from "./layers-tab";
 import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
 import { ReportsTab } from "./reports-tab";
-import { StormsTab } from "./storms-tab";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
 import { WarningsTab } from "./warnings-tab";
@@ -26,17 +27,28 @@ import { WarningsTab } from "./warnings-tab";
 /** The names fade out at both ends of the row: there are more to that side. */
 const FADE = "[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]";
 
+/** Where a row must be scrolled to so that one of its items is in sight whole; where it is when it already is. */
+export function scrollToShow(left: number, width: number, scrolled: number, room: number): number {
+  if (left < scrolled) return left - 16;
+  return left + width > scrolled + room ? left + width - room + 16 : scrolled;
+}
+
 export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
   // The chosen one in sight, moving only this row (scrollIntoView would scroll the panel too).
+  // Again when the row gets narrower: the frame's time comes in beside it once the loop plays.
   useEffect(() => {
     const el = row.current;
-    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
-    if (!el || !on) return;
-    const left = on.offsetLeft;
-    if (left < el.scrollLeft) el.scrollLeft = left - 16;
-    else if (left + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + on.offsetWidth - el.clientWidth + 16;
+    if (!el) return;
+    const show = () => {
+      const on = el.querySelector<HTMLElement>("[aria-selected=true]");
+      if (on) el.scrollLeft = scrollToShow(on.offsetLeft, on.offsetWidth, el.scrollLeft, el.clientWidth);
+    };
+    show();
+    const ro = new ResizeObserver(show);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [value]);
   return (
     <div
@@ -80,17 +92,24 @@ export interface PanelActions {
   showEvent: (e: ArchiveEvent) => void;
 }
 
+const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
+const loadStorms = () => import("./storms-tab").then((m) => m.StormsTab);
+
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
-export function TabBody({ tab, data: d, uncovered = false, selection, actions }: { tab: PanelTab; data: RadarData; /** No agency we ask warns for this place. */ uncovered?: boolean; selection: Selection | null; actions: PanelActions }) {
+export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; data: RadarData; selection: Selection | null; actions: PanelActions }) {
+  const t = useT();
+  const { Part: Layers, ...layers } = useDialogPart(loadLayers, tab === "radar");
+  const { Part: Storms, ...storms } = useDialogPart(loadStorms, tab === "storms");
+  const waits = ({ failed, gone, retry }: typeof layers) => (failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />);
   switch (tab) {
     case "reports":
       return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "alerts":
-      return <WarningsTab data={d} uncovered={uncovered} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
+      return <WarningsTab data={d} selectedId={selection?.kind === "alert" ? selection.id : null} onFocus={actions.focusAlert} />;
     case "storms":
-      return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
+      return Storms ? <Storms data={d} selection={selection} onFocus={actions.focusPoint} /> : waits(storms);
     case "radar":
-      return <LayersTab data={d} onEvent={actions.showEvent} />;
+      return Layers ? <Layers data={d} onEvent={actions.showEvent} onFocus={actions.focusPoint} /> : waits(layers);
     case "chasers":
       return (
         <div className="md:px-2">
@@ -110,17 +129,17 @@ export function TabBody({ tab, data: d, uncovered = false, selection, actions }:
   }
 }
 
-/** Over a detail that takes the list's place: the way back, and what it is. */
+/** Over a detail that takes the list's place: the way back, and what it is. With large text the buttons keep their size and the rest goes under the title, so its words stay whole. */
 export function DetailHeader({ active, onBack, children }: { active: ActiveSelection; onBack: () => void; children?: React.ReactNode }) {
   const t = useT();
   const id = useId();
   return (
-    <div className="flex min-h-11 items-center gap-2 py-0.5 pr-1.5 pl-1 md:pl-2.5">
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 [--spacing:4px] py-0.5 pr-1.5 pl-1 md:pl-2.5">
       <IconButton label={t("Back to list")} onClick={onBack} className="pointer-fine:size-10">
         <ChevronLeft className="size-5" aria-hidden />
       </IconButton>
       {active.kind === "alert" && <HazardSwatch color={active.alert.color} />}
-      <h2 id={id} className="min-w-0 flex-1 text-sm leading-tight font-semibold break-words text-ink">
+      <h2 id={id} className="min-w-0 flex-1 basis-[6.5rem] text-sm leading-tight font-semibold break-words text-ink">
         {selectionTitle(active, t)}
       </h2>
       {children}

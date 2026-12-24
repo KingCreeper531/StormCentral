@@ -114,9 +114,17 @@ export const COMMUNITY: Record<string, string> = {
   "Spotter network · within {radius}": "Red de observadores · a menos de {radius}",
   "All reports": "Todos los reportes",
   "Loading reports…": "Cargando reportes…",
-  "Spotter network, {radius}": "Red de observadores, {radius}",
-  "No reports within {radius} recently": "No hay reportes recientes a menos de {radius}",
-  "Reports posted near this location appear here and on the radar map.": "Los reportes publicados cerca de este lugar aparecen aquí y en el mapa del radar.",
+  "Last {n} hours, {radius}": "Últimas {n} horas, {radius}",
+  "Official report: {what}": "Reporte oficial: {what}",
+  "Official NWS report": "Reporte oficial del NWS",
+  "Show more reports": "Ver más reportes",
+  "The radar map has every official report of the last hours.": "El mapa del radar tiene todos los reportes oficiales de las últimas horas.",
+  "Neither the National Weather Service nor our spotters. Checked {ago}.": "Ni el Servicio Nacional de Meteorología ni nuestros observadores. Comprobado {ago}.",
+  "The National Weather Service has none. Checked {ago}.": "El Servicio Nacional de Meteorología no tiene ninguno. Comprobado {ago}.",
+  "Report what you see": "Reporta lo que ves",
+  "The last one here": "El último de aquí",
+  "The nearest one right now": "El más cercano ahora mismo",
+  "No reports within {radius} in the last {n} hours": "No hay reportes a menos de {radius} en las últimas {n} horas",
 
   // ─── Report card and comments ──────────────────────────────────────────────
   "{category} report by {name}": "{category}: reporte de {name}",
@@ -199,7 +207,7 @@ export const COMMUNITY: Record<string, string> = {
   "half a mile": "media milla",
   "By posting, you agree to follow the {guidelines}.": "Al publicar, aceptas seguir las {guidelines}.",
   "community guidelines": "normas de la comunidad",
-  "Couldn't post your report": "No se pudo publicar tu reporte",
+  "Couldn't post your report. Try again.": "No se pudo publicar tu reporte. Inténtalo de nuevo.",
 
   // ─── Moderation queue ──────────────────────────────────────────────────────
   "Weather report": "Reporte del tiempo",

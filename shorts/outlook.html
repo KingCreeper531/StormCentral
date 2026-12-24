@@ -12,9 +12,9 @@
 <script src="common.js"></script>
 <script>
 /*
- * The daily outlook Short (about 29 s). DATA:
+ * The daily outlook Short (about 32 s, more when SPC's summary is long). DATA:
  *   { states, cat, torn, wind, hail, logo,
- *     outlook: { risk: "Slight" | null, code: "SLGT" | null, level: 0-5, region, summary, date, hook: [line, line] } }
+ *     outlook: { risk: "Slight" | null, code: "SLGT" | null, level: 0-5, region, summary, summarySeconds, date, hook: [line, line] } }
  * The first frame is the story: the hook over the risk map, the risk level under it.
  * Then the camera goes to the risk area ("Is your town in it?"), the three hazards, and SPC's summary.
  */
@@ -25,9 +25,9 @@ const zoomed = topRisk.length ? map.fit({ type: "FeatureCollection", features: t
 const RISK_COLOR = RISK_COLORS[(D.outlook.risk ?? "").toUpperCase()] ?? C.ink;
 
 // Scenes: the risk 0-7.6, the zoom 5.4-7.4, the question 7.6-9.4, the hazards from 9.4, SPC's summary, the end card.
-// The hook takes about 6-7 s to say (the risk level and the region), so the question waits for it.
+// The hook takes about 6-7 s to say (the risk level and the region), so the question waits for it. The summary stays up until it's read.
 const ZOOM0 = 5.4, Q0 = 7.6, HZ0 = 9.4, HZ_EACH = 3.2;
-const SUM0 = HZ0 + 3 * HZ_EACH + 0.1, END = SUM0 + 9.4;
+const SUM0 = HZ0 + 3 * HZ_EACH + 0.1, END = SUM0 + (D.outlook.summarySeconds || 9.4);
 
 const catLayer = (alpha) => ({
   features: D.cat.features, alpha, featureAlpha: () => 0.9,

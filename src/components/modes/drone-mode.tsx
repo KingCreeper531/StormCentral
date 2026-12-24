@@ -20,6 +20,7 @@ import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
+import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
@@ -50,6 +51,7 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 export function DroneMode() {
   const t = useT();
   const forecast = useForecast();
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const kp = useSpaceWeather();
   const gnss = useGnss();
   const now = useNow(60_000);
@@ -110,7 +112,7 @@ export function DroneMode() {
     });
   }, [f, now, altitudeM, profile, kpSeries, kpCurrent, skyTimeline, loc.lat, loc.lon, fmt, t]);
 
-  if (forecast.error && !f) return <ErrorNote error={forecast.error} what="the forecast" />;
+  if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
     return (
       <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12" aria-busy="true">
@@ -273,7 +275,7 @@ export function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)_minmax(4.5rem,max-content)_minmax(3.5rem,max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
                 <span className="relative h-2 rounded-[2px] bg-surface-3">
                   <span
@@ -304,7 +306,7 @@ export function DroneMode() {
               ) : (
                 <Figure label={t("Per 100 m")} value={fmt.wind(shear.per100m)} sub={sentence(t(shear.classification))} />
               )}
-              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={shear.veerDeg >= 0 ? t("Veering") : t("Backing")} />
+              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={Math.round(shear.veerDeg) === 0 ? t("Steady") : shear.veerDeg > 0 ? t("Veering") : t("Backing")} />
             </div>
           )}
         </Section>

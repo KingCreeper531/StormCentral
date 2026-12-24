@@ -34,6 +34,8 @@ interface SheetProps {
   onLayout?: (heights: Record<Detent, number>) => void;
   /** Phones: "frame" puts the sheet in the frame's raised colour (`on-frame-2`), with everything in it. */
   tone?: "surface" | "frame";
+  /** Touch: how far (px) above the sheet a press still counts for its handle. Less where something else to press ends close above. */
+  handleReach?: number;
 }
 
 function readPx(name: string) {
@@ -71,7 +73,7 @@ function useViewportLayout() {
  * a plain side panel positioned by `desktopClassName`; it sizes to its
  * content and scrolls once it reaches its max height.
  */
-export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight = 76, desktopClassName, accessory, onLayout, tone = "surface" }: SheetProps) {
+export function Sheet({ detent, onDetentChange, header, children, ariaLabel, peekHeight = 76, desktopClassName, accessory, onLayout, tone = "surface", handleReach = 16 }: SheetProps) {
   const t = useT();
   const desktop = useIsDesktop();
   const { vh, top, bottom } = useViewportLayout();
@@ -122,7 +124,6 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
 
   return (
     <motion.div
-      data-off-air
       className="fixed right-0 left-[var(--rail-w)] z-30"
       style={{ y, height: full, bottom }}
       drag="y"
@@ -137,6 +138,8 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
         snap(info.velocity.y);
       }}
     >
+      {/* The handle is 28 px high under a finger; the unseen strip above its middle makes that 44. */}
+      <div aria-hidden className="absolute bottom-full left-1/2 hidden w-40 -translate-x-1/2 touch-none select-none pointer-coarse:block" style={{ height: handleReach }} onPointerDown={(e) => controls.start(e)} onClick={cycle} />
       {accessory && (
         <div
           className={cn(

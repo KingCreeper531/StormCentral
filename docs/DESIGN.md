@@ -87,7 +87,7 @@ Rules:
 | `icon-mono.svg` | One colour, from about 32 px (Android's themed icon) |
 | `icon-mono-small.svg` | One colour, smaller (status bar, Mac menu bar) |
 
-`public/icon.svg` has the two small ones on the rounded tile and picks by size. The app, the website, the live stream and the Shorts' header bars show it. `src/app/icon.svg` and `website/assets/icon.svg` are the same file. It picks by the size in the page, not by the screen's pixels: an `<img>` of 20 px or less needs `srcset` with the small drawing for sharp screens, as in the website's example alerts (`website/assets/icon-small.svg`).
+`public/icon.svg` has the two small ones on the rounded tile and picks by size. The app, the website and the Shorts' header bars show it. `src/app/icon.svg` and `website/assets/icon.svg` are the same file. It picks by the size in the page, not by the screen's pixels: an `<img>` of 20 px or less needs `srcset` with the small drawing for sharp screens, as in the website's example alerts (`website/assets/icon-small.svg`).
 
 ### 3.2 Layout variables
 
@@ -112,7 +112,7 @@ Utilities: `surface`, `overlay`, `label` (12 px caption, ink-3), `note` (13.5/19
 | Section title | Comes from `<Section title>` (`SECTION_TITLE`, 18/24) |
 | Panel title | Comes from `<Panel title>` (`text-sm font-semibold`) |
 | Lead figure of a page / other figures | `LEAD_FIGURE` / `<Figure label value sub>` |
-| Body | `text-sm` (14 px) / `text-[13px]` in dense lists |
+| Body | `text-sm` (14 px) / `text-[0.8125rem]` in dense lists |
 | Caption / stat label | `label` utility (12 px, ink-3, sentence case) |
 | Stat value | `text-lg font-medium tabular` (`<Stat>`), larger readouts `text-3xl font-light tabular` |
 | Technical codes (N0B, KTLX, timestamps) | `font-mono text-xs` |
@@ -142,7 +142,7 @@ Recipes:
 - **List of things**: rows separated by `divide-y divide-line`, not a card per item.
 - **Inputs**: `h-9 w-full rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm outline-none placeholder:text-ink-3 focus:border-accent pointer-coarse:h-11`.
 - **Selected list row**: `bg-surface-2` plus a 2 px left border in accent (`border-l-2 border-accent`).
-- **Tags/chips** (e.g. "PDS", report category): `rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2`. A hazard colour may appear as a 6–8 px square swatch beside the text, not as the chip fill.
+- **Tags/chips** (e.g. "PDS", report category): `rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] font-medium text-ink-2`. A hazard colour may appear as a 6–8 px square swatch beside the text, not as the chip fill.
 
 ## 6. Mobile (< 768 px)
 

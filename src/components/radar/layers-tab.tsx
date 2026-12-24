@@ -1,21 +1,53 @@
 "use client";
 
 import { memo } from "react";
+import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
 import type { ArchiveEvent } from "@/lib/radar/archive";
+import { issuedIn } from "@/lib/weather/view";
+import { PanelBoundary } from "../ui/panel-boundary";
 import { MapStyleControls } from "../map/map-style-controls";
 import { ArchivePicker } from "./archive-picker";
 import { RadarControls } from "./radar-controls";
+import type { SelectionKind } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
 
+type Focus = (kind: SelectionKind, id: string, lon: number, lat: number) => void;
+
+/** The automatic outlook's areas by name, each a way to its text. */
+function AutoAreas({ data: d, onFocus }: { data: RadarData; onFocus: Focus }) {
+  const t = useT();
+  const { status, outlook, areas } = d.autoOutlook;
+  if (status === "off" || status === "loading") return null;
+  if (!areas.length) return <p className="mt-1.5 text-sm leading-6 text-ink">{t(status === "ready" ? "No area drawn right now. Severe storms can still happen." : "Not available right now.")}</p>;
+  return (
+    <>
+    <p className="label mt-1.5">{t("Updated {time}", { time: issuedIn(d.timeZone, outlook!.made, d.now, t) })}</p>
+    <ul className="mt-1 space-y-1">
+      {areas.map((a) => {
+        const middle = (i: 0 | 1) => a.ring.reduce((sum, p) => sum + p[i], 0) / a.ring.length;
+        const place = placeOf(a, t);
+        return (
+          <li key={a.id}>
+            <button type="button" onClick={() => onFocus("auto-outlook", a.id, middle(0), middle(1))} className="text-left text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+              {place.charAt(0).toUpperCase() + place.slice(1)}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+    </>
+  );
+}
+
 /** The radar's layers and the map style: the Layers tab, and Broadcast mode's layers menu. */
-export const LayerControls = memo(function LayerControls({ data: d, onAir = false }: { data: RadarData; /** Broadcast mode's map. */ onAir?: boolean }) {
+export const LayerControls = memo(function LayerControls({ data: d, onAir = false, onFocus }: { data: RadarData; /** Broadcast mode's map. */ onAir?: boolean; onFocus?: Focus }) {
   const t = useT();
   return (
     <>
-      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} />
+      <RadarControls settings={d.radar} onChange={d.setRadar} site={d.product.site} available={d.product.available} location={d.loc} archived={d.archived} onAir={onAir} autoAreas={onFocus && <PanelBoundary name="auto-outlook-list"><AutoAreas data={d} onFocus={onFocus} /></PanelBoundary>} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
-        <h3 className="text-[13px] font-semibold text-ink">{t("Map style")}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Map style")}</h3>
         <MapStyleControls zoom={d.zoom} onAir={onAir} />
       </section>
     </>
@@ -23,14 +55,14 @@ export const LayerControls = memo(function LayerControls({ data: d, onAir = fals
 });
 
 /** Everything the map can show, how it looks, and a past date to look back at. */
-export function LayersTab({ data: d, onEvent }: { data: RadarData; onEvent: (e: ArchiveEvent) => void }) {
+export function LayersTab({ data: d, onEvent, onFocus }: { data: RadarData; onEvent: (e: ArchiveEvent) => void; onFocus: Focus }) {
   const t = useT();
   return (
     <div className="p-4 md:px-6">
       {d.archived && d.radar.source === "site" && <p className="mb-4 text-xs text-ink-3">{t("Looking back shows the national mosaic. Professional mode has each radar's own scans.")}</p>}
-      <LayerControls data={d} />
+      <LayerControls data={d} onFocus={onFocus} />
       <section className="mt-5 space-y-4 border-t border-line pt-4">
-        <h3 className="text-[13px] font-semibold text-ink">{t("Radar archive")}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-ink">{t("Radar archive")}</h3>
         <ArchivePicker timeZone={d.timeZone} onEvent={onEvent} />
       </section>
     </div>

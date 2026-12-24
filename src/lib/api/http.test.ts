@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { HttpError, isTransient, retryDelay, retryOnce } from "./http";
+import { HttpError, isTransient, retryDelay, retryOnce, whyFailed } from "./http";
+import { SHELL } from "../i18n/es/shell";
 
 describe("isTransient", () => {
   it("retries busy servers, rate limits and dropped connections", () => {
@@ -52,5 +53,28 @@ describe("retryOnce", () => {
     const missing = vi.fn().mockRejectedValue(new HttpError("Upstream 404", 404));
     await expect(retryOnce(missing, 0)).rejects.toThrow("404");
     expect(missing).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("whyFailed", () => {
+  it("never shows what the browser or another service said, and has Spanish words for all it says", () => {
+    const said = [
+      new TypeError("Failed to fetch"),
+      Object.assign(new Error("signal timed out"), { name: "TimeoutError" }),
+      new HttpError("Upstream 403 for services.swpc.noaa.gov", 403),
+      new HttpError("502 Bad Gateway", 502),
+      new HttpError("Daily API request limit exceeded. Please try again tomorrow.", 429),
+      new HttpError("Minutely API request limit exceeded. Please try again in one minute.", 429),
+      "nothing",
+    ].map(whyFailed);
+    expect(said.join(" ")).not.toMatch(/fetch|signal|Upstream|502|API/);
+    expect(said[0]).toMatch(/connection/);
+    expect(said[5]).toMatch(/in a minute/);
+    for (const s of said) expect(SHELL, s).toHaveProperty([s]);
+  });
+
+  it("keeps a sentence of our own", () => {
+    const busy = "The river gauge service is busy. Try again in a few minutes.";
+    expect(whyFailed(new HttpError(busy, 429))).toBe(busy);
   });
 });

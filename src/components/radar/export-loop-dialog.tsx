@@ -1,8 +1,9 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -44,7 +45,7 @@ export interface ExportLoopProps {
   /** Caption last line, asked for as the export starts. */
   note?: ExportLoopOptions["note"];
   /** Zone the frame times read in (the selected location's). */
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Loop speed multiplier (1 = normal); the export's frame delay follows it. */
   speed?: number;
   /** Broadcast mode's graphics, drawn over every frame in place of the caption bar. */
@@ -57,7 +58,7 @@ type Status =
   | { kind: "done"; result: LoopExport; url: string; shareable: boolean }
   | { kind: "error"; message: string };
 
-const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
+const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const noSubscribe = () => () => {};
 
 /**
@@ -69,6 +70,7 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
   const client = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!client) return null;
   return createPortal(
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {open && (
         <motion.div
@@ -83,7 +85,8 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
           <ExportPanel onClose={onClose} {...props} />
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </MotionConfig>,
     document.body,
   );
 }
@@ -218,7 +221,7 @@ function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, ov
         </Button>
       </div>
       <div className="min-w-0 text-center md:text-left">
-        <h2 id="export-loop-title" className="truncate text-[15px] font-semibold text-ink">
+        <h2 id="export-loop-title" className="truncate text-[0.9375rem] font-semibold text-ink">
           {t("Export radar loop")}
         </h2>
         <p className="hidden truncate text-xs text-ink-3 md:block">{t("Save the loop as an animated GIF or a video.")}</p>

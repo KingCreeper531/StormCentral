@@ -8,6 +8,7 @@
  */
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
+import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
@@ -15,7 +16,7 @@ import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
-import type { AppNotification, SavedPlace, WatchConfig } from "./types";
+import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
 import { homePlace, spotOf, watchedPlaces } from "./watch";
 
@@ -35,7 +36,7 @@ export interface ExtrasIO {
   fetchActivity?(since: number): Promise<ActivityItem[]>;
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
-  notify(n: AppNotification): void | Promise<void>;
+  notify(n: AppNotification): Shown | Promise<Shown>;
 }
 
 const LIGHTNING_KEY = "lightning-at";
@@ -304,9 +305,6 @@ export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<App
 }
 
 /* ---------- Storms heading your way ---------- */
-
-const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
-export const compassWord = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;
 
 /** Title by what the radar sees; body with arrival time, hail and motion. */
 export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm): AppNotification {

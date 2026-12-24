@@ -36,8 +36,10 @@ export type DecodeRequest =
   | { id: number; kind: "l2chunks"; urls: string[]; moment: Moment; angle: number; scale: DecodedScaleId; dealias?: boolean; derive?: DeriveSpec }
   /** Several parts of one cut, of a finished volume (one address) or one still being scanned (its chunks). */
   | { id: number; kind: "l2parts"; urls: string[]; live: boolean; angle: number; parts: CutPart[]; site?: { lat: number; lon: number } }
-  /** Every cut of one moment in a volume (the 3D view). */
-  | { id: number; kind: "l2volume"; url: string; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
+  /** Every cut of one moment in a finished volume (the 3D view): one address, or `live`, its chunks. */
+  | { id: number; kind: "l2volume"; urls: string[]; live: boolean; moment: Moment; site?: { lat: number; lon: number; heightM?: number } }
+  /** How a volume is scanned, from its first record alone. */
+  | { id: number; kind: "l2pattern"; urls: string[]; live: boolean }
   /** Max value trails over a loop's sweeps, oldest first (trail.ts), coloured on `scale`. */
   | { id: number; kind: "trail"; sweeps: Sweep[]; signed: boolean; scale: ValueScale & { clearBelow?: boolean } };
 
@@ -62,6 +64,9 @@ export type PartsResponse = { id: number; ok: true; cut: CutParts | null; cuts: 
 
 /** The answer to an "l2volume" request: one sweep per elevation angle, lowest first. */
 export type VolumeResponse = { id: number; ok: true; sweeps: Sweep[]; complete: boolean } | { id: number; ok: false; error: string };
+
+/** The answer to an "l2pattern" request: the scan pattern's number, null when the volume doesn't say. */
+export type PatternResponse = { id: number; ok: true; vcp: number | null } | { id: number; ok: false; error: string };
 
 /** The answer to a "trail" request: each volume's trail so far, and its colours. */
 export type TrailResponse = { id: number; ok: true; sweeps: Sweep[]; colors: Uint8Array[] } | { id: number; ok: false; error: string };

@@ -1,6 +1,7 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
-import { deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { deviceZone, deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { dateFormat } from "../intl";
 import type { Translator } from "../i18n/core";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
@@ -61,7 +62,7 @@ export function dailyTempRange(f: Forecast, idx: readonly number[]): { min: numb
  * `locale` is the display language's ("es-US": pass `t.locale`); the device's when omitted.
  */
 export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: string) =>
-  new Intl.DateTimeFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
+  dateFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
 
 /**
  * A date formatter for the place's days (daily rows, "today" there). Daily
@@ -71,11 +72,17 @@ export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: 
  */
 export function dayFmtIn(tz: string | undefined, opts: Intl.DateTimeFormatOptions, locale?: string) {
   try {
-    return new Intl.DateTimeFormat(locale, { ...opts, timeZone: tz });
+    return dateFormat(locale, { ...opts, timeZone: tz });
   } catch {
     return new Intl.DateTimeFormat(locale, opts); // unknown zone name: the device's
   }
 }
+
+/**
+ * The middle (epoch ms) of a forecast's day, to name it by. Open-Meteo cuts every day by the clock of today, so in the
+ * week before the clocks go back the later ones begin at 11 PM the evening before.
+ */
+export const middayOf = (day: number) => (day + 12 * 3600) * 1000;
 
 /** Clock formatters by zone and locale (`""` = the device's); lists render many rows per tick. */
 const clocks = new Map<string, Intl.DateTimeFormat>();
@@ -93,21 +100,35 @@ function clockFmt(tz: string | undefined, withZone: boolean, locale: string | un
   return f;
 }
 
+const HOUR = 3_600_000;
+
 /**
  * Clock time ("5:45 PM") in the selected location's zone, so it agrees with
  * the forecast and every other time on screen. When that zone's clock reads
  * differently from the device's at that instant (viewing a place elsewhere),
  * the zone is named ("5:45 PM CDT"), so the time can't be misread. A null zone
- * is a place whose zone isn't known yet: the device's, always named.
+ * is a place whose zone isn't known yet: the device's, always named. So is the
+ * zone in the hour that comes twice when daylight saving ends: a warning sent
+ * at 1:18 AM CDT until 1:15 AM CST would otherwise end before it began.
  * `locale`: the display language's (`t.locale`, "5:45 p. m."); the device's when omitted.
  */
 export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: string): string {
   const d = at instanceof Date ? at : new Date(at);
   const tz = zoneFor(zone);
-  const there = clockFmt(tz, false, locale).format(d);
-  if (!deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
-  return clockFmt(tz, true, locale).format(d);
+  const fmt = clockFmt(tz, false, locale);
+  const there = fmt.format(d);
+  const twice = [-HOUR, HOUR].some((ms) => fmt.format(d.getTime() + ms) === there);
+  if (!twice && !deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
+  return shortZone(clockFmt(tz, true, locale).format(d), tz ?? deviceZone());
 }
+
+/** Names their people use for zones that browsers write as an offset: Chamorro time, and Newfoundland's, where clocks also change. */
+const NAMES: Record<string, Record<string, string>> = {
+  "Pacific/Guam": { "+10": "ChST" },
+  "Pacific/Saipan": { "+10": "ChST" },
+  "America/St_Johns": { "-3:30": "NST", "-2:30": "NDT" },
+};
+const shortZone = (clock: string, zone: string | null | undefined) => clock.replace(/(?:GMT|UTC)([+\-−]\d+(?::\d+)?)/, (all, offset: string) => NAMES[zone ?? ""]?.[offset.replace("−", "-")] ?? all);
 
 /** Day formatters by zone, locale and kind. */
 const days = new Map<string, Intl.DateTimeFormat>();
@@ -124,7 +145,7 @@ function dayFmt(tz: string | undefined, kind: "date" | "weekday" | "short", loca
 }
 
 /** The day `at` falls on in the zone ("Wed", or "Jan 4" from a week away on), or null when it's today there. */
-function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
+export function dayUnlessToday(zone: PlaceZone, at: Date, now: number, locale: string | undefined): string | null {
   const tz = zoneFor(zone);
   const date = dayFmt(tz, "date", undefined);
   if (date.format(at) === date.format(now)) return null;

@@ -2,13 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { listLevel2, liveVolumes } from "@/lib/pro/nexrad/aws";
-
-/** One Level II volume: its file, or the chunks so far of one that the archive doesn't have yet. */
-export interface ListedVolume {
-  time: number;
-  files: { url: string } | { urls: string[] };
-}
+import { trueNow } from "@/lib/feeds/true-time";
+import { joinVolumes, listLevel2, liveVolumes } from "@/lib/pro/nexrad/aws";
 
 type Asked = { isError: boolean; isPaused: boolean };
 const fails = (q: Asked) => q.isError || q.isPaused;
@@ -23,7 +18,7 @@ export function useVolumeList(site: string, count: number, until: number | null)
   const spanMin = count * 7 + 30;
   const list = useQuery({
     queryKey: ["pro-l2", site, spanMin, until],
-    queryFn: ({ signal }) => listLevel2(site, (until ?? Date.now()) - spanMin * 60_000, signal, until ?? undefined),
+    queryFn: ({ signal }) => listLevel2(site, (until ?? trueNow()) - spanMin * 60_000, signal, until ?? undefined),
     refetchInterval: until != null ? false : 90_000,
     staleTime: until != null ? Infinity : 45_000,
     retry: 1,
@@ -38,11 +33,6 @@ export function useVolumeList(site: string, count: number, until: number | null)
     staleTime: 10_000,
     retry: 1,
   });
-  const volumes = useMemo(() => {
-    const files = list.data ?? [];
-    const lastFile = files.at(-1)?.time ?? 0;
-    const live = (until == null ? (chunked.data ?? []) : []).filter((v) => v.time > lastFile + 30_000);
-    return [...files.map((f): ListedVolume => ({ time: f.time, files: { url: f.url } })), ...live.map((v): ListedVolume => ({ time: v.time, files: { urls: v.urls } }))];
-  }, [list.data, chunked.data, until]);
+  const volumes = useMemo(() => joinVolumes(list.data ?? [], until == null ? (chunked.data ?? []) : []), [list.data, chunked.data, until]);
   return { volumes, isLoading: list.isLoading, isError: list.isError, isSuccess: list.isSuccess, stopped: noNewScans(list, until == null ? chunked : null) };
 }

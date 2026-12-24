@@ -5,6 +5,8 @@ import type { FrameTone } from "@/components/shell/frame-tone";
 import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
+import { warnedByCanada } from "@/lib/canada";
+import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, noArrivalLine, openingState, trackingRows, type Opening, type Place, type Speaking } from "@/lib/opening";
@@ -12,15 +14,22 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
+import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { usePageMode } from "./poll-as";
+import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
+import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
 const TRACK_MS = 20 * 60_000;
+/** This near a warned area counts as in it when it's about saying there's no warning. */
+const EDGE_KM = 2;
+/** A page that shows the national list asks for it every minute: one this much older than the place's own answer was left behind by another. */
+const LEFT_BEHIND_MS = 2 * 60_000;
 /** The server answers for the place rounded like this; so must anything worked out here, or the times would differ. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -55,7 +64,7 @@ export interface OpeningModel {
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
 function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
-  const mode = useAppStore((s) => s.mode);
+  const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
   // Radar loads every storm cell for its map already: the same sums as the server's, on the same data. Where it
@@ -65,20 +74,20 @@ function useTracks(place: Place, wanted: boolean, now: number): { storms?: Incom
   const cells = useStormCells(false);
   const lat = r2(place.lat);
   const lon = r2(place.lon);
-  const cellsAt = cells.dataUpdatedAt;
+  const cellsAt = trueTime(cells.dataUpdatedAt);
   const own = useMemo(
     () => (from === "cells" && cells.data ? { storms: incomingStorms(cells.data.cells, { lat, lon }, cellsAt), passing: passingStorms(cells.data.cells, { lat, lon }, cellsAt) } : undefined),
     [from, cells.data, cellsAt, lat, lon],
   );
   const q = from === "cells" ? cells : eta;
-  const old = q.dataUpdatedAt > 0 && now - q.dataUpdatedAt > TRACK_MS;
+  const old = q.dataUpdatedAt > 0 && now - trueTime(q.dataUpdatedAt) > TRACK_MS;
   const answer = from === "cells" ? own : from === "server" ? eta.data : undefined;
   const status: TrackStatus = from === "none" ? "off" : answer && !old ? "ready" : q.isError || q.fetchStatus === "paused" || old ? "failed" : "loading";
   const refetch = eta.refetch;
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, tracksAt: q.dataUpdatedAt, failing: q.isError || q.fetchStatus === "paused", retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -104,40 +113,57 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const online = useOnline();
   const timeZone = usePlaceZone();
   const local = useLocalAlerts();
+  const { here, around, answered, latest } = useKnownAlerts(local);
   const national = useNationalAlerts();
+  const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
 
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
+  // In Canada its weather service's list answers, on every page.
+  const uncovered = local.data?.covered === false;
+  const partial = local.data?.partial;
+  const inCanada = uncovered && warnedByCanada(loc, timeZone);
+  const canadaList = useCanadaWarnings(inCanada);
+  const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now);
 
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
-  const unknown = alertsUnknown(local, now);
-  // On the road "My location" is a new place every other kilometre, and each asks anew: until its answer is here (or
-  // without a signal, for as long as that takes) the last one's warnings still say whose area holds it.
-  const [last, setLast] = useState(local.data);
-  if (local.data && last !== local.data) setLast(local.data);
-  const lastAlerts = local.data ? NO_ALERTS : (last?.alerts ?? NO_ALERTS);
+  const unknown = alertsUnknown(answered ? local : { ...local, data: undefined }, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
-  // when the place's own answer can't be had.
+  // when the place's own answer can't be had. Of the place itself a newer answer for it knows better.
   const elsewhere = useMemo(() => {
-    const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
+    const usable = (at: number) => at > 0 && (now - trueTime(at) <= FRESH_MS || unknown);
+    const left = !!latest && !!national.data && Date.parse(latest.updated) - Date.parse(national.data.updated) > LEFT_BEHIND_MS;
+    const over = (a: WeatherAlert) => left && geometryContains(a.geometry, place) && geometryContains(a.geometry, latest.asked) && !here.some((b) => b.id === a.id);
     return [
-      ...lastAlerts,
-      ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS) : NO_ALERTS),
-      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
+      ...around,
+      ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS).filter((a) => !over(a)) : NO_ALERTS),
+      ...own,
+      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "dwd" || (a.source === "eccc" && !own.some((b) => b.id === a.id))) : NO_ALERTS),
     ];
-  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, lastAlerts, now, unknown]);
+  }, [around, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, own, now, unknown]);
 
+  const canada = useMemo(() => {
+    if (!inCanada) return undefined;
+    const { data, dataUpdatedAt } = canadaList;
+    // Kept from before, late or left out: it can't say there's none.
+    if (!data || data.failed.length || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
+    // At the edge of a warned area, whose outline is rounded off: not for us to say.
+    return data.alerts.some((a) => a.geometry && distanceToGeometryKm(a.geometry, place) < EDGE_KM) ? "unknown" : "none";
+  }, [inCanada, canadaList, now, place]);
+
+  const checkedAt = trueTime(knownAt(local));
+  const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, canada, canadaAt, storms, passing, lookingBack },
         say,
       ),
-    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
+    [place, here, answered, uncovered, partial, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);
@@ -169,6 +195,6 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     say,
     retry,
     retrying: local.isFetching,
-    forecastFresh: online && !!forecast.data && !forecast.isError && now - forecast.dataUpdatedAt <= 30 * 60_000,
+    forecastFresh: online && !!forecast.data && !forecast.isError && now - trueTime(forecast.dataUpdatedAt) <= 30 * 60_000,
   };
 }

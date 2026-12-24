@@ -9,17 +9,16 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, inEffect, tagLabel } from "./alerts";
+import { alertCategory, calledEvent, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
-import { compassWord } from "./alerting/extras";
 import type { PlaceZone } from "./clock";
-import { destination, geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
-import { actionFor, agencyOf, creditLine, officialText, shortInstruction, slabLevel, stepsFor, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { clockIn, issuedIn, untilIn } from "./weather/view";
@@ -73,10 +72,11 @@ const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]
 const LEVEL_ORDER = { red: 2, orange: 1 } as const;
 const levelRank = (a: WeatherAlert) => {
   const level = slabLevel(a);
+  if (level && isTornadoNow(a)) return 3;
   return level ? LEVEL_ORDER[level] : 0;
 };
 
-/** Most urgent first: red, orange, the rest; then the app's usual rank; then the newest. */
+/** Most urgent first: a tornado that's there, red, orange, the rest; then the app's usual rank; then the newest. */
 export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
   levelRank(b) - levelRank(a) || b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent) || a.id.localeCompare(b.id);
 
@@ -203,9 +203,7 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
 
 /** The name on the slab or row: an emergency goes by that name. */
 export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
-  if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
-  if (a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event)) return eventName(t.lang, "Flash Flood Emergency");
-  return eventName(t.lang, a.event);
+  return eventName(t.lang, calledEvent(a));
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */
@@ -226,6 +224,8 @@ export interface WarningWords {
   coverage: Coverage;
   /** "Norman is inside the warning area."; null when there's no telling. */
   inside: string | null;
+  /** With a tornado warning and a flash flood warning at once: what to do about both, in place of `instruction`, and on one line for the bar. Our words. The other one has a row of its own. */
+  both: { text: string; short: string } | null;
   /** "Radar indicated tornado.", "Hail to 1.75 in and 60 mph wind." */
   threat: string | null;
   /** The short instruction, and whose words it is. */
@@ -240,12 +240,21 @@ export interface WarningWords {
   tags: string[];
 }
 
-/** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. */
-export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { applies = false } = {}): WarningWords {
+/** What to do about both a tornado warning and a flash flood warning, for one of the two; null when the place doesn't have both, or for any other alert. */
+export function bothAdvice(a: WeatherAlert, alerts: readonly WeatherAlert[], t: Translator): { other: WeatherAlert; text: string; short: string } | null {
+  const both = bothDangers(alerts);
+  const kind = warningKind(a);
+  if (!both || !slabLevel(a) || (kind !== "tornado" && kind !== "flashFlood")) return null;
+  return kind === "tornado" ? { other: both.flood, text: t(BOTH_ADVICE.tornadoLeads), short: t(BOTH_ADVICE.tornadoShort) } : { other: both.tornado, text: t(BOTH_ADVICE.floodLeads), short: t(BOTH_ADVICE.floodShort) };
+}
+
+/** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. `alerts`: all of the place's own. */
+export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { applies = false, alerts = [] as readonly WeatherAlert[] } = {}): WarningWords {
   const { t } = say;
   const name = warningName(a, t);
   const until = untilText(a, say);
   const instruction = shortInstruction(a, t);
+  const both = bothAdvice(a, alerts, t);
   return {
     alert: a,
     level: slabLevel(a),
@@ -255,6 +264,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     action: actionFor(a, t),
     coverage: coverageOf(a, place, applies),
     inside: insideLine(a, place, t, applies),
+    both: both && { text: both.text, short: both.short },
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),
@@ -270,6 +280,8 @@ export interface WhatToDo {
   alert: WeatherAlert;
   /** The sheet's title: the action. */
   title: string;
+  /** The place has a tornado warning and a flash flood warning, and this is one of them: the steps are for both, and these are the two in their own words. */
+  both: { line: string; texts: { name: string; agency: string; official: string[] }[] } | null;
   steps: WhatToDoStep[];
   /** Whether some steps are ours: show `ourNote` with them. */
   ours: boolean;
@@ -286,10 +298,17 @@ export interface WhatToDo {
 /** The "What to do" sheet for a warning; `others`: the rest of the place's alerts. */
 export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: Speaking): WhatToDo {
   const { t } = say;
-  const steps = stepsFor(a, t);
+  const alerts = [a, ...others.filter((o) => o.id !== a.id)].sort(byUrgency);
+  const both = bothAdvice(a, alerts, t);
+  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlashFlooding(alerts));
+  const words = (x: WeatherAlert) => officialText(x.instruction).map((p) => p.join(" "));
   return {
     alert: a,
     title: actionFor(a, t),
+    both: both && {
+      line: oneStop(t("Also in effect: {name}.", { name: [warningName(both.other, t), untilText(both.other, say)].filter(Boolean).join(" ") })),
+      texts: [a, both.other].map((x) => ({ name: warningName(x, t), agency: agencyOf(x, t), official: words(x) })).filter((x) => x.official.length > 0),
+    },
     steps,
     ours: steps.some((s) => !s.credit),
     ourNote: steps.some((s) => s.credit)
@@ -297,10 +316,10 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
       : t("This is general safety advice, not part of the warning."),
     ends: endsLine(a, say),
     also: others
-      .filter((o) => o.id !== a.id && slabLevel(o))
+      .filter((o) => o.id !== a.id && o.id !== both?.other.id && slabLevel(o))
       .sort(byUrgency)
-      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: creditLine(shortInstruction(o, t), t) })),
-    official: officialText(a.instruction).map((p) => p.join(" ")),
+      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: bothAdvice(o, alerts, t)?.text ?? creditLine(shortInstruction(o, t), t) })),
+    official: words(a),
     agency: agencyOf(a, t),
   };
 }
@@ -451,13 +470,26 @@ export interface OpeningInput {
   national?: readonly WeatherAlert[];
   /** `alertsUnknown(localAlerts, now)`. */
   unknown: boolean;
+  /** False when `local` isn't the place's own word, or a newer answer took back a warning of it: only asking again can say there are none. */
+  answered?: boolean;
   /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
   checkedAt: number;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
+  /**
+   * The place is in Canada: what Environment Canada's own list says of it. `none`: the whole list is here, recent, and
+   * nothing in it is at the place or beside it; `loading`; `unknown`: it can't be had, so nobody may say "none".
+   */
+  canada?: "none" | "loading" | "unknown";
+  /** When that list was loaded, epoch ms. */
+  canadaAt?: number;
+  /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
+  partial?: boolean;
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
+  /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
+  lookingBack?: boolean;
 }
 
 /**
@@ -466,10 +498,11 @@ export interface OpeningInput {
  * - `unknown`: warnings can't be checked; `notice` says so.
  * - `storm`: no warning here, but one is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
- * - `uncovered`: nobody we ask warns for this place; `notice` says so. Not calm.
+ * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
+ * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
  * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty.
  */
-export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "quiet";
+export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "partial" | "quiet";
 
 export interface AlertRow {
   alert: WeatherAlert;
@@ -493,7 +526,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered"; title: string; detail: string } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** A warning leads, and the place's list couldn't be refreshed: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
@@ -516,10 +549,29 @@ function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string 
 }
 
 /** "National Weather Service, checked just now" */
-function checkedLine(checkedAt: number, { t, now }: Speaking): string {
-  const agency = t("National Weather Service");
+function checkedLine(checkedAt: number, { t, now }: Speaking, by = "National Weather Service"): string {
+  const agency = t(by);
   const n = Math.floor(Math.max(0, now - checkedAt) / MIN);
   return n < 2 ? t("{agency}, checked just now", { agency }) : t("{agency}, checked {n} min ago", { agency, n });
+}
+
+/** For a place in Canada without a warning on its list: what Environment Canada says, or where to ask it. Never calm, never "no warnings" on a guess. */
+function canadaNotice(state: "none" | "loading" | "unknown", at: number, name: string | null, say: Speaking): NonNullable<Opening["notice"]> {
+  const { t } = say;
+  if (state === "loading") return { about: "uncovered", title: t("Checking warnings"), detail: t("This takes a few seconds.") };
+  if (state === "none")
+    return {
+      about: "uncovered",
+      title: name ? t("Environment Canada lists no warnings for {place}", { place: name }) : t("Environment Canada lists no warnings here"),
+      detail: `${checkedLine(at, say, "Environment Canada")}. ${t("Its own page is weather.gc.ca.")}`,
+    };
+  return {
+    about: "uncovered",
+    title: t("Check Environment Canada"),
+    detail: name
+      ? t("We can't tell you there are no warnings for {place}. They're at weather.gc.ca.", { place: name })
+      : t("We can't tell you there are no warnings here. They're at weather.gc.ca."),
+  };
 }
 
 /** Two warnings whose storms are this close together now are about one storm: forecasters mark its spot by eye, minutes apart. */
@@ -570,22 +622,23 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
 /** Decides what the page opens with, and words it. */
 export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { t, now } = say;
-  const { place, checkedAt, covered = true } = input;
+  const { place, checkedAt, answered = true, covered = true } = input;
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
   const level = alerts[0] ? slabLevel(alerts[0]) : null;
-  const fresh = !input.unknown && checkedAt > 0 && now - checkedAt <= FRESH_MS;
+  const fresh = !input.unknown && answered && checkedAt > 0 && now - checkedAt <= FRESH_MS;
   const storm = leadingStorm(input, alerts, say);
   const name = placeInSentence(place.name);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
-  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet");
+  const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
+  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : known);
 
   const rest = level ? alerts.slice(1) : alerts;
   const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
   const more = rest.length - rows.length;
 
   // What can be said about warnings when none leads: a storm on its way doesn't answer that.
-  const check: OpeningKind = kind !== "storm" ? kind : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet";
+  const check: OpeningKind = kind !== "storm" ? kind : known;
   const checked = lastChecked(checkedAt, say);
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
   const notice: Opening["notice"] =
@@ -593,20 +646,25 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
       ? { about: "unknown", title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
       : check === "checking"
         ? { about: "checking", title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
-        : check === "uncovered"
-          ? {
-              about: "uncovered",
-              title: t("Check your national weather service"),
-              detail: name
-                ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
-                : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
-            }
-          : null;
+        : check === "uncovered" && input.canada
+          ? canadaNotice(input.canada, input.canadaAt ?? 0, name, say)
+          : check === "uncovered"
+            ? {
+                about: "uncovered",
+                title: t("Check your national weather service"),
+                detail: name
+                  ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
+                  : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
+              }
+            : // Beside a warning that leads too: a watch may be missing.
+              input.partial && fresh
+              ? { about: "partial", title: t("Tornado, thunderstorm and flash flood warnings only"), detail: t("Watches and county-wide alerts couldn't be loaded.") }
+              : null;
 
   return {
     kind,
     calm: kind === "quiet" && covered,
-    warning: level ? describeWarning(alerts[0]!, place, say, { applies: true }) : null,
+    warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,
     moreText: more > 0 ? t("{n} more", { n: more }) : null,
@@ -614,7 +672,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     notice,
     noWarnings:
       check === "quiet" && !alerts.length
-        ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
+        ? input.lookingBack
+          ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
+          : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
     stale: input.unknown && level ? `${checked ?? `${t("We can't check warnings right now")}.`} ${t("There may be a newer warning we can't see.")}` : null,
     alerts,

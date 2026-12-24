@@ -1,20 +1,30 @@
 "use client";
 
-import { BadgeCheck, EyeOff } from "lucide-react";
-import Link from "next/link";
+import { BadgeCheck, Binoculars, EyeOff } from "lucide-react";
+import Link from "@/components/ui/link";
+import { useState } from "react";
 import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
+import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
+import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
+import type { StormReport } from "@/lib/feeds/storm-reports";
+import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import { nearbyReports, officialTitle, remarkText, withoutConfirmed, worthShowing, type NearbyReport } from "@/lib/nearby-reports";
+import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { describeCode } from "@/lib/weather/wmo";
 import { useAppStore } from "@/store/app-store";
 import { Chapter, HEAD_LINK } from "../daily/chapter";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
+import { trueTime } from "@/lib/feeds/true-time";
 import { nearbyFeed } from "./nearby-feed";
 
 /** One report: the sign it has on the map, who saw it, where, what, and what they wrote. */
@@ -78,49 +88,143 @@ function Report({ post: p, now }: { post: PostDto; now: number }) {
   );
 }
 
-/** The latest reports from the spotter network around the place. One under the other in a column, side by side across the page. */
+/** One official report, in the same shape: the square sign it has on the map, what, how long ago and where, and what the NWS wrote. */
+function Official({ report: r, km, now }: { report: StormReport; km: number; now: number }) {
+  const t = useT();
+  const fmt = useFormat();
+  const title = officialTitle(r, useMagnitude()(r), t);
+  const at = Date.parse(r.time);
+  const place = [placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const remark = remarkText(r.remark);
+  const exact = r.magnitude == null ? null : r.measured ? t("Measured") : r.measured === false ? t("Estimated") : null;
+  const by = [r.source && t(sourceLabel(r.source)), exact?.toLowerCase()].filter(Boolean).join(", ");
+  return (
+    <article aria-label={t("Official report: {what}", { what: title })}>
+      <header className="flex items-start gap-2.5 text-[0.84375rem] leading-[1.125rem] text-ink-2">
+        <ReportMarkIcon report={r.kind} size={36} className="shrink-0 text-ink" />
+        <span className="min-w-0">
+          <span className="block">
+            <b className="text-[0.90625rem] font-semibold text-ink">{title}</b>, <time dateTime={r.time}>{agoInText(at, now, t)}</time>
+          </span>
+          <span className="block">{[place, t("{distance} away", { distance: fmt.distanceKm(km) })].filter(Boolean).join(", ")}</span>
+        </span>
+      </header>
+      {remark && <p className="mt-[0.4375rem] line-clamp-3 text-[0.9375rem] leading-[1.3125rem] break-words text-ink">{remark}</p>}
+      <p className="note mt-1">
+        <span className="mr-1.5 font-semibold text-ink">
+          <BadgeCheck className="mr-1 inline size-4 align-[-0.2em] text-go" aria-hidden />
+          {t("Official NWS report")}
+        </span>
+        {by}
+      </p>
+    </article>
+  );
+}
+
+const Entry = ({ item, now }: { item: NearbyReport; now: number }) => (item.kind === "lsr" ? <Official report={item.report} km={item.km} now={now} /> : <Report post={item.post} now={now} />);
+
+/** At first, and after "Show more". */
+const FEW = 3;
+const MANY = 15;
+const NONE: PostDto[] = [];
+
+/**
+ * What people saw around the place in the last day: the National Weather Service's official storm reports with our
+ * own spotters' posts among them, each marked as what it is. One under the other in a column, side by side across the page.
+ */
 export function NearbyReports({ now, className }: { now: number; className?: string }) {
   const t = useT();
+  const fmt = useFormat();
   const loc = useAppStore((s) => s.location);
   const radiusKm = useAppStore((s) => s.radiusKm);
-  const radius = useFormat().distanceKm(Math.round(radiusKm));
+  const setComposerOpen = useAppStore((s) => s.setComposerOpen);
+  const radius = fmt.distanceKm(Math.round(radiusKm));
   const feed = useFeed(nearbyFeed(loc, radiusKm));
-  const posts = (feed.data?.pages[0]?.posts ?? []).slice(0, 3);
+  const official = useOfficialNear(loc, radiusKm);
+  // Another place starts with the few again.
+  const here = `${loc.lat},${loc.lon}`;
+  const [opened, setOpened] = useState<string | null>(null);
+  const open = opened === here;
+
+  const posts = feed.data?.pages[0]?.posts ?? NONE;
+  const all = nearbyReports(withoutConfirmed(official.data?.reports ?? [], posts), posts, loc, { radiusKm, now, hours: OFFICIAL_HOURS });
+  const shown = worthShowing(all, open ? MANY : FEW, now);
+  const waiting = official.isLoading || (COMMUNITY_ENABLED && feed.isLoading);
+  const failed = [official.error && { error: official.error, what: "the NWS storm reports" }, feed.error && { error: feed.error, what: "the spotter posts" }].filter((x) => !!x);
+
+  // With nothing from the last day: the latest there is, so that it can be seen that somebody looks, and when.
+  const nearest = official.data?.nearest;
+  const last: NearbyReport | undefined = posts[0]
+    ? { kind: "post", id: posts[0].id, at: posts[0].createdAt, km: posts[0].distanceKm ?? 0, post: posts[0] }
+    : nearest && { kind: "lsr", id: nearest.id, at: Date.parse(nearest.time), km: haversineKm(loc, nearest), report: nearest };
+
   return (
     <Chapter
       name={t("Reports near you")}
-      subtitle={t("Spotter network, {radius}", { radius })}
+      subtitle={t("Last {n} hours, {radius}", { n: OFFICIAL_HOURS, radius })}
       className={className}
       action={
-        <Link href="/community" className={HEAD_LINK}>
-          {t("All reports")}
-        </Link>
+        COMMUNITY_ENABLED && (
+          <Link href="/community" className={HEAD_LINK}>
+            {t("Spotter network")}
+          </Link>
+        )
       }
     >
-      {posts.length ? (
+      {all.length ? (
         <div className="@container">
-          <ul className={cn("grid", posts.length > 1 && "@min-[52rem]:grid-flow-col @min-[52rem]:auto-cols-fr @min-[52rem]:gap-x-12")}>
-            {posts.map((p) => (
-              <li key={p.id} className="min-w-0 border-t border-line py-3.5 first:border-t-0 first:pt-0 last:pb-0 @min-[52rem]:border-t-0 @min-[52rem]:py-0">
-                <Report post={p} now={now} />
+          <ul className={cn("grid", !open && shown.length > 1 && "@min-[52rem]:grid-flow-col @min-[52rem]:auto-cols-fr @min-[52rem]:gap-x-12")}>
+            {shown.map((r) => (
+              <li key={`${r.kind}-${r.id}`} className={cn("min-w-0 border-t border-line py-3.5 first:border-t-0 first:pt-0", !open && "last:pb-0 @min-[52rem]:border-t-0 @min-[52rem]:py-0")}>
+                <Entry item={r} now={now} />
               </li>
             ))}
           </ul>
+          {(all.length > FEW || open) && (
+            <button type="button" aria-expanded={open} onClick={() => setOpened(open ? null : here)} className={cn(TEXT_LINK, !open && "mt-2")}>
+              {open ? t("Show less") : t("Show more reports")}
+            </button>
+          )}
+          {open && all.length > MANY && <p className="note mt-1">{t("The radar map has every official report of the last hours.")}</p>}
         </div>
-      ) : feed.error ? (
-        <ErrorNote error={feed.error} what="reports" />
-      ) : feed.isLoading ? (
+      ) : waiting ? (
         <div role="status" aria-label={t("Loading reports…")} className="space-y-2">
           <Skeleton className="h-9 w-56 max-w-full" />
           <Skeleton className="h-5 w-full" />
           <Skeleton className="h-5 w-2/3" />
         </div>
       ) : (
-        <div>
-          <p className="text-sm font-semibold text-ink">{t("No reports within {radius} recently", { radius })}</p>
-          <p className="mt-1 text-[0.90625rem] leading-6 text-pretty text-ink-2">{t("Reports posted near this location appear here and on the radar map.")}</p>
-        </div>
+        // With one of the two missing it isn't known that there are none.
+        !failed.length && (
+          <div className="@container">
+            <div className={cn("grid gap-y-4", last && "@min-[52rem]:grid-cols-2 @min-[52rem]:gap-x-12")}>
+              <div className="flex items-start gap-3">
+                <Binoculars className="mt-0.5 size-[1.375rem] shrink-0 text-ink-2" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t("No reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
+                  <p className="note mt-1">
+                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(trueTime(official.dataUpdatedAt), now, t) })}
+                  </p>
+                  {COMMUNITY_ENABLED && (
+                    <button type="button" onClick={() => setComposerOpen(true)} className={TEXT_LINK}>
+                      {t("Report what you see")}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {last && (
+                <div className="min-w-0 border-t border-line pt-3.5 @min-[52rem]:border-t-0 @min-[52rem]:pt-0">
+                  <h3 className="label mb-2">{t(last.kind === "post" ? "The last one here" : "The nearest one right now")}</h3>
+                  <Entry item={last} now={now} />
+                </div>
+              )}
+            </div>
+          </div>
+        )
       )}
+      {failed.map((f) => (
+        <ErrorNote key={f.what} error={f.error} what={f.what} />
+      ))}
     </Chapter>
   );
 }

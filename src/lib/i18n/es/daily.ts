@@ -41,6 +41,8 @@ export const DAILY: Record<string, string> = {
   "{what} starting in about {n} min": "{what} en unos {n} min",
   "Inches every 15 min": "Pulgadas cada 15 min",
   "mm every 15 min": "mm cada 15 min",
+  "Inches of water every 15 min": "Pulgadas de agua cada 15 min",
+  "mm of water every 15 min": "mm de agua cada 15 min",
   "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 
@@ -63,6 +65,10 @@ export const DAILY: Record<string, string> = {
   "{who}, {distance} away, just now": "{who}, a {distance}, hace un momento",
   "{who}, {distance} away, {n} min ago": "{who}, a {distance}, hace {n} min",
   "Not an official warning.": "No es un aviso oficial.",
+
+  // ─── ten-days.tsx ──────────────────────────────────────────────────────────
+  "A day's chance is for any time that day, so it can be higher than any single hour's.":
+    "La probabilidad de un día cuenta cualquier momento de ese día, así que puede ser mayor que la de una sola hora.",
 
   // ─── conditions-panel.tsx, sun-moon-panel.tsx ──────────────────────────────
   "Conditions now": "Condiciones ahora",
@@ -117,6 +123,8 @@ export const DAILY: Record<string, string> = {
   "Size unknown, {pct}% contained": "Tamaño desconocido, {pct}% contenido",
   "Size unknown": "Tamaño desconocido",
   "and {n} more": "y {n} más",
+  "Guidance only. Official fire danger comes from your country's weather service and fire agencies.":
+    "Solo como orientación. El peligro de incendio oficial lo indican el servicio meteorológico y las agencias de bomberos de tu país.",
   "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.":
     "Solo como orientación. El peligro de incendio oficial lo indican los avisos de bandera roja de tu oficina local del NWS y las agencias de bomberos.",
 
@@ -223,4 +231,20 @@ export const DAILY: Record<string, string> = {
   "Always full width at the top": "Siempre a todo el ancho arriba",
   "The temperature, rain, hours and radar open the page as one piece: moving one of them lays the page out in two columns, and Reset puts it back.":
     "La temperatura, la lluvia, las horas y el radar abren la página como una sola pieza: si mueves uno, la página pasa a dos columnas, y Restablecer la deja como estaba.",
+  "Weather data by Open-Meteo.com": "Datos de Open-Meteo.com",
+  "{openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central.":
+    "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; adaptados por Storm Central.",
+  "{openMeteo}, {licence}, with NOAA's National Blend; adjusted by Storm Central.":
+    "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
+  "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
+  "{openMeteo}, {licence}": "{openMeteo}, {licence}",
+  "Snow amounts are hard to forecast: most of the time it ends up in this range.":
+    "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "About {n}\u00a0in of snow {when}": "Unas {n}\u00a0in de nieve {when}",
+  "About 1\u00a0in of snow {when}": "Alrededor de 1\u00a0in de nieve {when}",
+  "About {n}\u00a0cm of snow {when}": "Unos {n}\u00a0cm de nieve {when}",
+  "({from} to {to})": "(de {from} a {to})",
+  "(up to {to})": "(hasta {to})",
+  "on {day}": "el {day}",
+  "as water": "como agua",
 };

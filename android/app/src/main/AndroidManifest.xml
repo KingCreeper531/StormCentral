@@ -27,11 +27,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Links to the website open the app (verified by /.well-known/assetlinks.json on the site). -->
+            <!-- Links to the website and its backup open the app (verified by /.well-known/assetlinks.json on each).
+                 src/lib/native/app-links.ts goes to the linked page and has the same addresses. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app.stormcentralwx.com" />
                 <data android:scheme="https" android:host="storm-central-pi.vercel.app" />
             </intent-filter>
 

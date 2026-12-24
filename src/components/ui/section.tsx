@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 
 const COLS = {
@@ -46,7 +46,7 @@ export function Section({ title, subtitle, action, as: Tag = "section", classNam
             {title && <h2 className={SECTION_TITLE}>{title}</h2>}
             {subtitle && <p className="note min-w-0">{subtitle}</p>}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="max-w-full shrink-0">{action}</div>}
         </header>
       )}
       {children}
@@ -97,7 +97,7 @@ export function PageHead({
     </header>
   );
 }
-export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 font-[650] tracking-[-0.02em] text-ink";
+export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 max-[12rem]:text-[1.4375rem] font-[650] tracking-[-0.02em] text-ink";
 
 /** The one large figure a section opens with (the temperature on Daily, a score). */
 export const LEAD_FIGURE = "display-num text-[3.5rem] leading-[3.25rem] font-semibold tracking-[-0.045em] text-ink tabular";

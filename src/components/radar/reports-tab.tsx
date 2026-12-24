@@ -1,12 +1,13 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
 import { CATEGORIES } from "@/lib/community";
-import { placeName as stormPlace, reportTitle } from "@/lib/feeds/storm-parse";
-import type { StormReport } from "@/lib/feeds/storm-reports";
+import { placeName as stormPlace } from "@/lib/feeds/storm-parse";
 import { useT } from "@/lib/i18n/use-t";
-import { postTitle, type NearbyReport } from "@/lib/nearby-reports";
+import { officialTitle, postTitle, type NearbyReport } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -14,7 +15,6 @@ import { ReportMarkIcon } from "../map/layers/mark-icons";
 import { Button } from "../ui/button";
 import { EmptyState, ErrorNote, Skeleton } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
-import { useMagnitude } from "./storm-detail";
 import { agoLabel } from "./time-bar";
 import { LSR_HOURS, type RadarData } from "./use-radar-data";
 
@@ -22,12 +22,12 @@ import { LSR_HOURS, type RadarData } from "./use-radar-data";
 const SHOWN = 40;
 
 /** One report: its sign on the map, what happened, who says so and where, and how long ago. */
-function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: string; selected: boolean; onSelect: (r: NearbyReport) => void }) {
+function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: PlaceZone; selected: boolean; onSelect: (r: NearbyReport) => void }) {
   const t = useT();
   const fmt = useFormat();
   const magnitude = useMagnitude();
   const official = item.kind === "lsr";
-  const title = official ? lsrTitle(item.report, magnitude(item.report), t) : postTitle(item.post.body) || t((CATEGORIES[item.post.category] ?? CATEGORIES.observation).label);
+  const title = official ? officialTitle(item.report, magnitude(item.report), t) : postTitle(item.post.body) || t((CATEGORIES[item.post.category] ?? CATEGORIES.observation).label);
   const where = official ? stormPlace(item.report.place) : [item.post.place, fmt.distanceKm(item.km)].filter(Boolean).join(", ");
   return (
     <li>
@@ -52,13 +52,6 @@ function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; 
       </button>
     </li>
   );
-}
-
-/** "Hail 2.00 in", "Gust 63 mph", "Funnel cloud". */
-function lsrTitle(r: StormReport, magnitude: string | null, t: ReturnType<typeof useT>): string {
-  if (r.kind === "wind" && magnitude) return t("Gust {speed}", { speed: magnitude });
-  const title = t(reportTitle(r.typeText));
-  return magnitude ? `${title} ${magnitude}` : title;
 }
 
 /**
@@ -111,7 +104,15 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
         !failed &&
         (official || spotters) && (
           <EmptyState title={archived ? t("No storm reports nearby then") : t("No reports nearby")}>
-            {t("Nothing reported within {distance} of {place} in the last {n} hours.", within)}
+            {t(
+              // Whose: elsewhere other people may well have reported something.
+              official && spotters
+                ? "The US National Weather Service and our spotters have none within {distance} of {place} from the last {n} hours."
+                : official
+                  ? "The US National Weather Service has none within {distance} of {place} from the last {n} hours."
+                  : "Our spotters have none within {distance} of {place} from the last {n} hours.",
+              within,
+            )}
           </EmptyState>
         )
       )}

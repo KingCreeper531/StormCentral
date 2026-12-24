@@ -1,0 +1,148 @@
+/**
+ * Which warnings are news: each is told about once per place, and again only when it gets more dangerous. For
+ * notifications (engine.ts) and for what a screen reader says (opening-tracks.ts). Android has the same rules in
+ * WarningRules.java, and warning-checks.json holds both to the same answers: change them together.
+ *
+ * The NWS sends every update of a warning as a new message, which often doesn't name the earlier ones. What stays the
+ * same is the event's number, so a warning is remembered by that, and by the message's id.
+ */
+import { isPast } from "../feeds/true-time";
+import type { WeatherAlert } from "../api/types";
+
+/** Kept this long past the last end known: the message that extends a warning can be missed or late. */
+const KEEP_MS = 48 * 3_600_000;
+
+/** Cancelled, run out or replaced by another warning, or not a real one ("/T.…"). */
+const OVER = /^\/(?:[TE]|[A-Z]\.(?:CAN|EXP|UPG))\./;
+/** What it does ("NEW", "EXT"…) and the event: office, kind and number. 0000 numbers nothing, and an experimental one ("/X.…") can't be relied on. */
+const EVENT = /^\/O\.([A-Z]{3})\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.(?!0000)\d{4})\./;
+
+/** The event line of a message (VTEC, "/O.EXT.KTAE.FF.W.0062.…/"): of several, the first still going. */
+export const eventLine = (lines: readonly string[] | undefined) => lines?.find((l) => !OVER.test(l)) ?? lines?.[0];
+
+/** What was told about: when it ends and how dangerous it was, by event or message id and place ("2026.KTAE.FF.W.0062@home"). */
+export interface Told {
+  ends: Record<string, number>;
+  levels: Record<string, number>;
+}
+
+/** A warning to tell about, and what to note once it's been told. */
+export interface News {
+  a: WeatherAlert;
+  /** The event, or the message where it has no number. Without the place. */
+  event: string;
+  place: string;
+  ends: number;
+  level: number;
+}
+
+/**
+ * How bad a river flood is, 0 to 2 (major, or a record). Only its WHAT line says that ("Moderate flooding is occurring and
+ * major flooding is forecast."): what follows names floods of higher water too, that aren't coming.
+ */
+export function floodLevel(a: Pick<WeatherAlert, "event" | "description">): 0 | 1 | 2 {
+  const what = a.event === "Flood Warning" ? /\* WHAT\.\.\.(.*?)(?= \* |$)/.exec(a.description.toUpperCase().replace(/\s+/g, " "))?.[1] ?? "" : "";
+  return /\b(?:MAJOR|RECORD)(?: TO [A-Z]+)? FLOODING/.test(what) ? 2 : /\bMODERATE(?: TO [A-Z]+)? FLOODING/.test(what) ? 1 : 0;
+}
+
+/**
+ * 0 none, 1 tornado observed or a considerable thunderstorm or moderate flooding, 2 PDS or destructive or considerable or
+ * major flooding, 3 tornado or flash flood emergency. A thunderstorm that may bring a tornado is a half more: that's told
+ * about too when it's added later, whatever its wind and hail.
+ */
+export function dangerLevel(a: WeatherAlert): number {
+  const has = (tag: string) => a.tags.includes(tag);
+  if (has("TORNADO EMERGENCY") || has("FLASH FLOOD EMERGENCY")) return 3;
+  // A thunderstorm has "destructive" above "considerable", still to be told about.
+  const thunderstorm = /thunderstorm/i.test(a.event);
+  const level = has("PDS") || has("DESTRUCTIVE") || (has("CONSIDERABLE") && !thunderstorm) ? 2 : has("CONSIDERABLE") || has("OBSERVED") ? 1 : floodLevel(a);
+  return level + (has("TORNADO POSSIBLE") ? 0.5 : 0);
+}
+
+/** The levels there are, as the notifications' ids have them. */
+export const LEVELS = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+
+/** When it ends, or stops being repeated; without a time that can be read, six hours from now. */
+export function endOf(a: WeatherAlert, now: number): number {
+  const end = Date.parse(a.ends ?? a.expires);
+  return Number.isFinite(end) ? end : now + 6 * 3_600_000;
+}
+
+/** Whether it warns of nothing real, or no longer does. */
+export const isOver = (a: WeatherAlert, now: number) => isPast(endOf(a, now), now) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
+
+/**
+ * What a message's event goes by: year and number ("2026.KTAE.FF.W.0062"), or the message's id where it has no number.
+ * `endsAt`: when an event told about before ends.
+ */
+export function eventOf(a: WeatherAlert, endsAt: (event: string) => number | undefined): string {
+  const [, action, number] = EVENT.exec(a.vtec ?? "") ?? [];
+  if (!number) return a.id;
+  // Numbers start over every year. In January, one still going since last year has last year's.
+  const year = new Date(a.issued ?? a.sent).getUTCFullYear();
+  const [event, before] = [`${year}.${number}`, `${year - 1}.${number}`];
+  return action !== "NEW" && endsAt(event) == null && (endsAt(before) ?? 0) >= Date.parse(a.sent) ? before : event;
+}
+
+/** What a message is known by: its event, itself, and the messages it says it updates. */
+const namesOf = (a: WeatherAlert, told: Told, place: string) => [eventOf(a, (name) => told.ends[`${name}@${place}`]), a.id, ...(a.references ?? [])];
+
+/** Two messages of one event can be out at once: the more dangerous counts, then the newer. */
+const above = (a: WeatherAlert, b: WeatherAlert, levelOf: (a: WeatherAlert) => number) => levelOf(a) - levelOf(b) || Date.parse(a.sent) - Date.parse(b.sent);
+
+/**
+ * The alerts at a place that are news. For one told about before, its end and danger are brought up to date in `told`
+ * whatever comes of it. The news itself is noted with `remember`, once it has been shown.
+ */
+export function newsFor(told: Told, alerts: readonly WeatherAlert[], place: string, now: number, levelOf = dangerLevel): News[] {
+  const news = new Map<string, News>();
+  for (const a of alerts) {
+    if (isOver(a, now)) continue;
+    const names = namesOf(a, told, place);
+    const event = names[0]!;
+    const known = names.map((name) => `${name}@${place}`).filter((k) => told.ends[k] != null);
+    const was = Math.max(-1, ...known.map((k) => told.levels[k] ?? 0));
+    const item = { a, event, place, ends: Math.max(endOf(a, now), ...known.map((k) => told.ends[k]!)), level: levelOf(a) };
+    if (known.length) remember(told, { ...item, level: was });
+    if (item.level <= was) continue;
+    const other = news.get(event);
+    if (!other || above(a, other.a, levelOf) > 0) news.set(event, item);
+  }
+  return [...news.values()];
+}
+
+/** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
+const LISTED_TO_THE_END = /^\d+\.\w{4}\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
+
+/**
+ * What there is to say now about the events told about at a place, for notifications that are still showing: the event's
+ * message among all that are listed there (`alerts`), or null when it's over or has left the place. One that isn't listed
+ * and may still go on is left out.
+ */
+export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: string, now: number): { event: string; level: number; a: WeatherAlert | null }[] {
+  const listed = alerts.map((a) => ({ a, names: namesOf(a, told, place) }));
+  const here = `@${place}`;
+  return Object.keys(told.ends)
+    .filter((k) => k.endsWith(here))
+    .flatMap((k) => {
+      const event = k.slice(0, -here.length);
+      const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
+      const on = its.filter((a) => !isOver(a, now));
+      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
+      return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null }];
+    });
+}
+
+/** Notes that this was told. Its earlier end and danger give way to these. */
+export function remember(told: Told, { a, event, place, ends, level }: News) {
+  for (const name of [event, a.id]) {
+    told.ends[`${name}@${place}`] = ends;
+    told.levels[`${name}@${place}`] = level;
+  }
+}
+
+/** Drops what ended long enough ago. */
+export function forget(told: Told, now: number) {
+  for (const [k, ends] of Object.entries(told.ends)) if (ends + KEEP_MS < now) delete told.ends[k];
+  for (const k of Object.keys(told.levels)) if (!(k in told.ends)) delete told.levels[k];
+}

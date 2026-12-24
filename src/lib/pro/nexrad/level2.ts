@@ -74,6 +74,8 @@ function legacyCuts(file: Uint8Array): Level2Cut[] {
 
 interface Radial {
   az: number;
+  /** When it was measured, epoch ms. */
+  time: number;
   spacing: number;
   gates: number;
   first: number;
@@ -85,6 +87,9 @@ interface Radial {
   nyquist: number;
   data: Uint8Array;
 }
+
+/** The radar counts days from January 1, 1970 being the first, and milliseconds from midnight. */
+const radialTime = (day: number, ms: number) => (day - 1) * 86_400_000 + ms;
 
 /** Sanity limits: past these a header is corrupt, not a radar (super-res has 1832 gates and 720 radials a cut). */
 const MAX_GATES = 2048;
@@ -286,6 +291,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
         }
         found = {
           az: azAngle,
+          time: radialTime(dv.getUint16(o + 8), dv.getUint32(o + 4)),
           spacing,
           gates,
           first: dv.getUint16(p + 10) / 1000,
@@ -328,6 +334,7 @@ function level2Reader(start: Uint8Array, moment: Moment, angle: number | null | 
     vcp ||= dv.getUint16(o + 44) || null;
     const radial: Radial = {
       az: dv.getUint16(o + 8) * BAM,
+      time: radialTime(dv.getUint16(o + 4), dv.getUint32(o)),
       spacing: 1,
       gates,
       first: dv.getInt16(o + (def.doppler ? 20 : 18)) / 1000,
@@ -446,6 +453,17 @@ function messageAt(dv: DataView, p: number): { type: number; bytes: number } {
   return { type, bytes: Math.max(CTM + 16, bytes) };
 }
 
+/**
+ * Each radial's Nyquist velocity, times `k`. A few radials that don't give theirs have that of the one scanned before (or
+ * after) them: one damaged radial shouldn't leave a whole tilt folded. Null when most don't.
+ */
+function nyquistOf(radials: readonly Radial[], k: number): Float32Array | null {
+  const given = radials.filter((r) => r.nyquist > 0);
+  if (given.length <= radials.length / 2) return null;
+  let last = given[0]!.nyquist;
+  return Float32Array.from(radials, (r) => (last = r.nyquist > 0 ? r.nyquist : last) * k);
+}
+
 /** One cut's radials as a sweep. One gate geometry and scaling per sweep: a radial that disagrees with the first is damaged. */
 function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep; damaged: number } {
   const ref = cut.radials[0]!;
@@ -457,6 +475,7 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
   const data = wide ? new Uint16Array(nRadials * nGates) : new Uint8Array(nRadials * nGates);
   const azStart = new Float32Array(nRadials);
   const azWidth = new Float32Array(nRadials);
+  const seconds = Float32Array.from(radials, (r) => (r.time - d.time) / 1000);
   radials.forEach((r, i) => {
     azStart[i] = (r.az - r.spacing / 2 + 360) % 360;
     azWidth[i] = r.spacing;
@@ -469,8 +488,8 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
   const table = new Float32Array(levels).fill(NaN);
   const k = moment === "VEL" || moment === "SW" ? MS_TO_KT : 1;
   for (let i = 2; i < levels; i++) table[i] = ((i - ref.offset) / ref.scale) * k;
-  // Velocity: each radial's Nyquist velocity, for dealiasing (only when every radial gives one).
-  const nyquist = moment === "VEL" && radials.every((r) => r.nyquist > 0) ? Float32Array.from(radials, (r) => r.nyquist * k) : undefined;
+  // Velocity: each radial's Nyquist velocity, for dealiasing.
+  const nyquist = moment === "VEL" ? nyquistOf(radials, k) : null;
 
   return {
     damaged,
@@ -486,6 +505,7 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
       gateKm: ref.width,
       azStart,
       azWidth,
+      seconds,
       data,
       table,
       special: [{ level: 1, label: "RF" }],

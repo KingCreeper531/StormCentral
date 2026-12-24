@@ -8,6 +8,7 @@ import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSour
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
 import { rich } from "./rich";
 
@@ -102,7 +103,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const checking = loading && source === "google" && hasKey && f.source !== "google";
   const showKey = source === "google" && (!hasKey || keyOpen);
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
-  const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : "Open-Meteo";
+  const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
   const age = minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
 
@@ -115,7 +116,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
         >
           <span aria-hidden className="min-w-0">
             <b className="mr-1.5 font-semibold text-accent">{t(chosen.label)}</b>
-            {rich(age, { source: <span className="whitespace-nowrap">{from}</span> })}
+            {rich(age, { source: <span className="inline-block max-w-full">{from}</span> })}
           </span>
           <ChevronDown className="size-[0.9375rem] shrink-0" aria-hidden />
           <select
@@ -142,6 +143,8 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           </Button>
         )}
       </div>
+      {/* Only the mix is counted, not the other sources in the list. */}
+      {f.mixed && <RecordLine />}
       {showKey && <GoogleKeyForm onDone={() => setKeyOpen(false)} />}
       {checking && !showKey && (
         <p role="status" className="mb-2 note text-ink">

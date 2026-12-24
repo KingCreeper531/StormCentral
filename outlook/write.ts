@@ -1,7 +1,11 @@
 /** From loaded numbers to the outlook's areas (src/lib/auto-outlook/types.ts). */
 import { haversineKm } from "../src/lib/geo";
 import { groups, outline } from "../src/lib/auto-outlook/areas";
+<<<<<<< HEAD
 import { areaChance, chances, climateAt, fieldsOf, KINDS, STORM_HOURS, type Formula, type Kind, type Layer, type Layers } from "../src/lib/auto-outlook/fields";
+=======
+import { areaChance, chances, placeChance, climateAt, fieldsOf, KINDS, STORM_HOURS, type Formula, type Kind, type Layer, type Layers } from "../src/lib/auto-outlook/fields";
+>>>>>>> origin/main
 import { CELL_KM, middleOf, squareOf } from "../src/lib/auto-outlook/grid";
 import type { AutoArea, BalloonCheck, Spread, StatePart } from "../src/lib/auto-outlook/types";
 import type { Balloon, Station } from "./load";
@@ -47,7 +51,15 @@ export interface Written {
   squares: number[][];
   /** For the test of this code against the research. */
   chance: Record<Kind, Layer>;
+<<<<<<< HEAD
 }
+=======
+  /** What the best simple rule of the test would have drawn, for the record. */
+  simple: number[][];
+}
+/** Its setting in the test: the smoothed share of squares with updraft swaths of 25 m²/s² or more. */
+const SIMPLE = { field: "uh25_s4", from: Math.fround(0.12) };
+>>>>>>> origin/main
 
 export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
   const fields = fieldsOf(layers, climateAt(fixed.climate, run));
@@ -80,6 +92,13 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
       km2: Math.round(own.length * CELL_KM ** 2),
       states: states.slice(0, 5).map((x) => ({ code: fixed.codes[x.code]!, part: partOf(x.mine, x.all) })),
       chance: Object.fromEntries(KINDS.map((k) => [k, Math.round(areaChance(own, chance[k], fixed.formula, k) * 100) / 100])) as AutoArea["chance"],
+<<<<<<< HEAD
+=======
+      place: {
+        middle: Math.round(placeChance(middle(own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,
+        most: Math.round(placeChance(Math.max(...own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,
+      },
+>>>>>>> origin/main
       air: {
         cape: spread(values("mlcape"), 50),
         cin: spread(values("mlcin"), 5),
@@ -100,7 +119,13 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
       stations: null,
     };
   });
+<<<<<<< HEAD
   return { areas, squares, chance };
+=======
+  const swaths = of(SIMPLE.field);
+  const simple = groups((s) => fixed.states[s] !== 0 && swaths[s]! >= SIMPLE.from);
+  return { areas, squares, chance, simple };
+>>>>>>> origin/main
 }
 
 /** The balloon nearest an area, if within 200 km, against what the model had said for its place and hour. */
@@ -127,8 +152,13 @@ export function balloonNear(squares: readonly number[], list: readonly Balloon[]
     };
   }
   if (!best) return null;
+<<<<<<< HEAD
   const { away: _, ...check } = best;
   return check;
+=======
+  const { name, time, km, measured, model: said } = best;
+  return { name, time, km, measured, model: said };
+>>>>>>> origin/main
 }
 
 /** The stations inside an area against the model for this hour. Null with fewer than 5. */

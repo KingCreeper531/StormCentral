@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { Layers } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
@@ -9,6 +10,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
+import { FIXED_WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
@@ -22,18 +24,21 @@ import { frameTimeLabel } from "./radar-timeline";
 import { BAR_UNIT, PlayButton } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+import { ReadingLine, useReadingText } from "./reading-line";
 
 /**
  * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
  * tabs (`brief`) the time shows only while it says something: the newest scan, standing still, leaves its room to them.
+ * It has one width for "8:12 PM" and "Forecast 11:30 PM" (on two lines), or the tabs would shift with every loop.
+ * With large text the row is short of room for both, and the tabs have it.
  */
-function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
+function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; brief?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
-    <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
-      {!(brief && still) && <span className="hidden text-xs whitespace-nowrap text-ink-2 tabular min-[360px]:inline">{frameTimeLabel(loop, timeZone, t)}</span>}
+    <div className={cn("ml-auto flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
+      {!(brief && still) && <span className={cn("hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular", brief ? "@min-[22rem]:inline-block" : "min-[360px]:inline-block")}>{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
   );
@@ -81,8 +86,9 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
+  const storms = stormsLead(d, opening, detail);
   const peek = (
-    <div ref={measure} className="flex items-center gap-1 pr-2">
+    <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
       <div className="flex shrink-0 flex-col items-center gap-1 min-[480px]:flex-row min-[480px]:gap-2">
         {barCovered && <PlayButton loop={loop} className="size-11" iconClass="size-[21px]" />}
@@ -103,7 +109,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <HeaderTransport timeZone={d.timeZone} />
     </DetailHeader>
   ) : (
-    <div className="flex items-center gap-1">
+    <div className="@container flex items-center gap-1">
       <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
       <HeaderTransport timeZone={d.timeZone} brief />
     </div>
@@ -117,6 +123,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
+      // With the storm times the sheet rests 7 px under the time bar's slider, which keeps its whole height.
+      handleReach={detent === "peek" && storms && !barCovered ? 6 : undefined}
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
@@ -127,14 +135,19 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <div hidden={!!showDetail}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
-          <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-b border-line" />
+          <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
-        <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+        <ReadingLine model={opening} className="border-b border-line px-4 py-2.5" />
+        <TabBody tab={tab} data={d} selection={selection} actions={actions} />
       </div>
     </Sheet>
   );
 }
+
+/** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
+const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
+  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
 
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
@@ -146,39 +159,50 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
+  // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
+  const reading = useReadingText(opening);
   const top = ranked[0];
+  // A 360-pixel phone at twice the text size: even one storm would lie over "What to do". The open sheet has them.
+  const tiny = useMediaQuery("(max-width: 11.75rem)");
+  const storms = stormsLead(d, opening, detail);
+  const named = storms && tiny && !!opening.opening.warning;
 
-  // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
-  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
+  if (storms && !named) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
-        <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} />
+        <StormTracking model={opening} size="minutes" glance mapped={mapped && "keyed"} />
+        <ReadingLine model={opening} />
       </div>
     );
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
-  let line: { color?: string; title: string; sub: string; press: () => void };
-  if (detail) {
+  let line: { color?: string; title: string; sub?: string; press: () => void };
+  if (named) line = { title: t("Storm tracking"), press: () => onOpen("alerts") };
+  else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };
   // Nobody we ask warns for this place: then there's no "no warnings" either.
-  else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
+  else if ((notice?.about === "uncovered" || notice?.about === "partial") && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
-  else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
-    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left">
-      {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.9375rem] leading-5 font-semibold break-words text-ink">{line.title}</span>
-        <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>
-      </span>
-      {!detail && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
-    </button>
+    <>
+      <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
+        {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
+        {/* With large text the count goes under these lines, so their words stay whole. */}
+        <span className="min-w-0 flex-1 basis-[6.5rem]">
+          <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
+          {line.sub && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>}
+        </span>
+        {!detail && !named && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+      </button>
+      {!reading && <ReadingLine model={opening} />}
+    </>
   );
 }

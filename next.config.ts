@@ -37,9 +37,13 @@ const CONNECT = [
   "https://gibs.earthdata.nasa.gov",
   // The cloud-free satellite map (EOX Sentinel-2 cloudless).
   "https://tiles.maps.eox.at",
+  // The satellite map close in, over the US (USGS The National Map).
+  "https://basemap.nationalmap.gov",
   // Terrain shading and 3D terrain (Terrain Tiles on AWS Open Data).
   "https://s3.amazonaws.com",
   "https://*.cartocdn.com",
+  // Our own background map (lib/own-map), where it's built to.
+  ...(process.env.NEXT_PUBLIC_OWN_MAP_URL ? [new URL(process.env.NEXT_PUBLIC_OWN_MAP_URL).origin] : []),
   "https://api.maptiler.com",
   "https://api.bigdatacloud.net",
   // Android app: in-app update check against GitHub Releases; add-on search.
@@ -85,23 +89,45 @@ const csp = [
  * the page that says the server isn't answering (public/sw.js) nor the Android app's switch to the backup (its
  * offline.html) can come up.
  *
- * A request with the `rsc` header isn't for the page but for its data, and is sent on to another address. Kept as the
- * page, that answer would break it for everyone, so it's marked private and the cache rule leaves it out.
- * Errors lose the header that lets Cloudflare keep them (src/lib/server/edge-errors.ts).
+ * A request with one of these headers isn't for the page but for its data, or a piece of it. Kept as the page, that
+ * answer would break it for everyone: Next.js gives out a piece for the two prefetch headers alone, without `rsc`. So
+ * with any of them the answer is private, whatever Cloudflare's rule lets through.
+ * Errors, and pieces nobody asked for, lose the header that lets Cloudflare keep them (src/lib/server/edge-errors.ts).
  */
+const ASKS_FOR_DATA = [
+  "rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "next-url", "next-action", "next-hmr-refresh",
+  "x-nextjs-data",
+].map((key) => ({ type: "header" as const, key }));
+const MAIN_SCREENS = "/:screen(news|settings|community|alerts|history)?";
 const PAGE = [
   {
     source: "/",
-    missing: [{ type: "header" as const, key: "rsc" }],
+    missing: ASKS_FOR_DATA,
     headers: [
       { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
       { key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" },
     ],
   },
-  {
+  ...ASKS_FOR_DATA.map((header) => ({
     source: "/",
-    has: [{ type: "header" as const, key: "rsc" }],
+    has: [header],
     headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  })),
+  /**
+   * What the app asks for ahead so that switching to a main screen is instant (components/ui/link.tsx): kept like the
+   * page. The `_rsc` in its address stands for the headers the answer depends on, which Next.js checks when `rsc` is 1,
+   * and only then may it be kept (src/lib/server/pages.ts). For everything else, and for browsers, it's private: Next.js
+   * itself would say a year.
+   */
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }],
+    headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  },
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }, { type: "header" as const, key: "rsc", value: "1" }],
+    headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" }],
   },
 ];
 
@@ -120,6 +146,11 @@ async function headers() {
     },
     {
       source: "/icons/weather/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+    },
+    {
+      // Our own map's letters and marks.
+      source: "/fonts/map/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
     {

@@ -9,6 +9,8 @@
  *  - Japan: JMA's high-resolution precipitation nowcast (observed frames only).
  * The WMS sources take a TIME parameter; JMA publishes XYZ tiles per time.
  */
+import { haversineKm, type LatLon } from "../geo";
+import { MOSAIC_AREAS } from "./areas";
 import type { RadarFrame } from "./frames";
 
 export const INTL_RADAR_IDS = ["eccc", "dwd", "fmi", "knmi", "jma"] as const;
@@ -24,6 +26,8 @@ export interface IntlRadar {
   short: string;
   /** Coverage [w, s, e, n]. */
   bounds: [number, number, number, number];
+  /** On the radar map only where NOAA's mosaics end, in NOAA's colours: the radars that see something there, and how far. */
+  beyondNoaa?: { radars: readonly LatLon[]; reachKm: number };
   /** Minutes between frames. */
   stepMin: number;
   /** How long after its time a frame is reliably available (grid-timed sources). */
@@ -70,8 +74,22 @@ export const INTL_RADARS: Record<IntlRadarId, IntlRadar> = {
     country: "Canada",
     agency: "Environment and Climate Change Canada",
     short: "ECCC",
-    // The composite reaches into the US too; NOAA's radar is drawn over it there.
-    bounds: [-141, 41.5, -52, 70],
+    bounds: [-141, 41.5, -50, 70],
+    // NOAA's mosaic of the lower 48 has the same radars up to 55° north and 60° west, finer and more often.
+    beyondNoaa: {
+      reachKm: 240,
+      // Near Spirit River, Fort McMurray, Prince George, Jimmy Lake, Carvel, Marble Mountain and Holyrood: where the
+      // discs of ECCC's own coverage map (RADAR_COVERAGE_RRAI.INV) have their middles.
+      radars: [
+        { lat: 55.6, lon: -119.4 },
+        { lat: 56.2, lon: -111.3 },
+        { lat: 53.6, lon: -123 },
+        { lat: 54.4, lon: -110.1 },
+        { lat: 53.8, lon: -113.7 },
+        { lat: 48.9, lon: -57.8 },
+        { lat: 47.35, lon: -53.15 },
+      ],
+    },
     stepMin: 6,
     latencyMin: 8,
     times: "caps",
@@ -172,13 +190,34 @@ export function parseJmaTimes(list: readonly { basetime?: string; validtime?: st
 
 const intersects = (a: readonly number[], b: readonly number[]) => a[0]! < b[2]! && a[2]! > b[0]! && a[1]! < b[3]! && a[3]! > b[1]!;
 
-/** The sources whose coverage the view [w, s, e, n] touches. */
-export function intlRadarsInView(view: readonly number[] | null): IntlRadar[] {
-  if (!view) return [];
-  return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => intersects(r.bounds, view));
+/** How far back other countries' lists of scans are asked for, to go with a loop of these times. */
+export function intlMinutes(loopTimes: readonly number[]): number {
+  const observed = loopTimes.filter(Number.isFinite);
+  return Math.min(250, observed.length > 1 ? Math.ceil((Math.max(...observed) - Math.min(...observed)) / 60_000) + 20 : 60);
 }
 
-export function intlFrame(r: IntlRadar, iso: string): RadarFrame {
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** Whether a source has something to add to the view: its box touches it, and where NOAA leads, one of its radars sees a part of the view beyond NOAA's picture. */
+function adds(r: IntlRadar, view: readonly number[]): boolean {
+  if (!intersects(r.bounds, view)) return false;
+  if (!r.beyondNoaa) return true;
+  const [w, s, e, n] = view as [number, number, number, number];
+  const [, , noaaE, noaaN] = MOSAIC_AREAS.conus.bounds;
+  // North of the picture, and east of it.
+  const parts = [...(n > noaaN ? [[w, Math.max(s, noaaN), e, n]] : []), ...(e > noaaE ? [[Math.max(w, noaaE), s, e, n]] : [])] as [number, number, number, number][];
+  return parts.some(([pw, ps, pe, pn]) => r.beyondNoaa!.radars.some((x) => haversineKm(x, { lat: clamp(x.lat, ps, pn), lon: clamp(x.lon, pw, pe) }) <= r.beyondNoaa!.reachKm));
+}
+
+/** The sources that add something to the view [w, s, e, n]. */
+export function intlRadarsInView(view: readonly number[] | null): IntlRadar[] {
+  if (!view) return [];
+  return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => adds(r, view));
+}
+
+export function intlFrame(r: IntlRadar, time: string): RadarFrame {
+  // The services know their times to the second only: "…:00.000Z" gets an error in place of a picture.
+  const iso = new Date(time).toISOString().replace(".000Z", "Z");
   return {
     id: `intl-${r.id}-${iso}`,
     time: Date.parse(iso),
@@ -192,36 +231,40 @@ export function intlFrame(r: IntlRadar, iso: string): RadarFrame {
 }
 
 /**
- * Frames of a source matched to a loop's times (AWIPS-style time matching):
+ * Another source's frames matched to a loop's times (AWIPS-style time matching):
  * each loop time gets the source's latest time at or before it, within
- * `toleranceMin`, else nothing. `frames` holds each matched time once and
- * `index[i]` points loop frame i at one of them (or -1).
+ * `toleranceMin`, else nothing. `frames` holds each matched time once (made by
+ * `frame`) and `index[i]` points loop frame i at one of them (or -1).
  */
-export function matchFrames(r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12): { frames: RadarFrame[]; index: number[] } {
-  const ms = times.map((t) => Date.parse(t)).filter(Number.isFinite).sort((a, b) => a - b);
+export function matchTimes(times: readonly string[], loop: readonly number[], toleranceMin: number, frame: (iso: string) => RadarFrame): { frames: RadarFrame[]; index: number[] } {
+  const all = times.map((iso) => ({ iso, ms: Date.parse(iso) })).filter((t) => Number.isFinite(t.ms)).sort((a, b) => a.ms - b.ms);
   const frames: RadarFrame[] = [];
   const at = new Map<number, number>();
   const index = loop.map((t) => {
     // Latest source time not after the loop time (plus a minute of slack for clock skew).
     let lo = 0;
-    let hi = ms.length - 1;
+    let hi = all.length - 1;
     let best = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (ms[mid]! <= t + 60_000) {
+      if (all[mid]!.ms <= t + 60_000) {
         best = mid;
         lo = mid + 1;
       } else hi = mid - 1;
     }
-    if (best < 0 || t - ms[best]! > toleranceMin * 60_000) return -1;
-    const s = ms[best]!;
+    if (best < 0 || !(t - all[best]!.ms <= toleranceMin * 60_000)) return -1;
+    const { iso, ms: s } = all[best]!;
     let i = at.get(s);
     if (i == null) {
       i = frames.length;
       at.set(s, i);
-      frames.push(intlFrame(r, new Date(s).toISOString().replace(".000Z", "Z")));
+      frames.push(frame(iso));
     }
     return i;
   });
   return { frames, index };
 }
+
+/** Frames of another country's radar matched to a loop's times. */
+export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
+  matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));

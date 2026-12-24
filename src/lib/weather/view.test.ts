@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { clockIn, dailyTempRange, dayFmtIn, issuedIn, todayIndex, untilIn, withReading } from "./view";
+import { clockIn, dailyTempRange, dayFmtIn, issuedIn, middayOf, todayIndex, untilIn, withReading } from "./view";
 
 afterEach(() => setTimePrefs({ zone: "auto" }));
 
@@ -15,6 +15,17 @@ const at = Date.parse("2026-10-07T19:37:00Z");
 const plain = (tz: string) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: tz }).format(at);
 // A zone whose clock never matches the device's (offsets differ by 5:45 or 5:30).
 const elsewhere = plain("Asia/Kathmandu") === plain(device) ? "Asia/Kolkata" : "Asia/Kathmandu";
+
+describe("clockIn's zone names", () => {
+  it("are the ones people use on Guam and in Newfoundland, winter and summer", () => {
+    const at = (zone: string, iso: string) => clockIn(zone, iso, "en-US").replace(/\s/g, " ");
+    expect(at("Pacific/Guam", "2026-12-24T04:25:00Z")).toBe("2:25 PM ChST");
+    expect(at("America/St_Johns", "2026-12-24T04:25:00Z")).toBe("12:55 AM NST");
+    expect(at("America/St_Johns", "2026-07-24T04:25:00Z")).toBe("1:55 AM NDT");
+    // No short name in English: the offset stays whole.
+    expect(at("Europe/Berlin", "2026-12-24T04:25:00Z")).toBe("5:25 AM GMT+1");
+  });
+});
 
 describe("clockIn", () => {
   it("formats in the given zone and omits the zone when the device clock agrees", () => {
@@ -34,6 +45,16 @@ describe("clockIn", () => {
     expect(s.length).toBeGreaterThan(plain(device).length);
     setTimePrefs({ zone: "device" });
     expect(clockIn(null, at)).toBe(plain(device));
+  });
+
+  it("tells the two 1 o'clocks apart when daylight saving ends, and names no zone around them", () => {
+    setTimePrefs({ zone: "auto" });
+    const local = (iso: string) => clockIn("America/Chicago", iso, "en-US").replace(/\s/g, " ");
+    expect(local("2026-11-01T06:18:00Z")).toBe("1:18 AM CDT");
+    expect(local("2026-11-01T07:15:00Z")).toBe("1:15 AM CST");
+    const alike = new Date("2026-11-01T05:30:00Z").getTimezoneOffset() === 300;
+    expect(local("2026-11-01T05:30:00Z")).toBe(alike ? "12:30 AM" : "12:30 AM CDT");
+    expect(local("2026-11-01T08:15:00Z").startsWith("2:15 AM")).toBe(true);
   });
 
   it("accepts ISO strings and Dates, and survives an unknown zone", () => {
@@ -73,6 +94,17 @@ describe("todayIndex", () => {
     expect(todayIndex(spring, Date.parse("2027-03-15T04:30Z"))).toBe(1);
     // The last day still lasts 24 hours.
     expect(todayIndex(spring, Date.parse("2027-03-15T20:00Z"))).toBe(2);
+  });
+});
+
+describe("middayOf", () => {
+  it("names each day once in the week before the clocks go back", () => {
+    // Asked on Oct 30, 2026: every day cut at UTC-4, so Monday, Nov 2 begins on Sunday at 11 PM in New York.
+    const cut = ["2026-10-30T04:00Z", "2026-10-31T04:00Z", "2026-11-01T04:00Z", "2026-11-02T04:00Z", "2026-11-03T04:00Z"].map(s);
+    const names = dayFmtIn("America/New_York", { weekday: "short" }, "en-US");
+    expect(cut.map((d) => names.format(middayOf(d)))).toEqual(["Fri", "Sat", "Sun", "Mon", "Tue"]);
+    // The week after, the days before the change begin at 1 AM.
+    expect(names.format(middayOf(s("2026-10-31T05:00Z")))).toBe("Sat");
   });
 });
 

@@ -26,6 +26,8 @@ export interface AdviceStep {
   /** English text, also the translation key. */
   title: string;
   text: string;
+  /** Instead of `text` while a flash flood warning covers the place too: nobody is sent to a basement then. */
+  flooding?: string;
 }
 
 export interface Advice {
@@ -71,7 +73,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     action: "Move indoors now",
     short: "Go inside a sturdy building and stay away from windows.",
     steps: [
-      { id: "building", title: "In a building", text: "Go to an inside room or a basement, away from windows. Large open rooms such as gyms are not safe." },
+      { id: "building", title: "In a building", text: "Go to an inside room or a basement, away from windows. Large open rooms such as gyms are not safe.", flooding: "Go to an inside room, away from windows. Large open rooms such as gyms are not safe." },
       { id: "outside", title: "In a mobile home or outdoors", text: "Go to a sturdy building right away. High winds can blow a mobile home over, sheds are not safe, and sheltering under a tree can be deadly." },
       { id: "driving", title: "In a vehicle", text: "Drive to a sturdy building if there is time. A vehicle is safer than being outdoors." },
     ],
@@ -161,6 +163,34 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
   },
 };
 
+/**
+ * For a tornado warning and a flash flood warning at the same place, where
+ * "go to a basement" and "move to higher ground" contradict each other. No
+ * official text for both at once was found, so the joining is ours. Its parts:
+ * an inside room on the lowest floor (https://www.weather.gov/safety/tornado-ww),
+ * out of basements and flood water, and to the highest point when trapped
+ * (https://www.weather.gov/safety/flood-during), and up when the water rises
+ * but not into a closed attic (FEMA, Shelter-in-Place for Hurricane, 2021:
+ * https://www.fema.gov/sites/default/files/documents/fema_shelter-in-place_guidance-hurricane.pdf).
+ * No ditch here, which the tornado advice has: it can fill with water.
+ */
+export const BOTH_ADVICE = {
+  /** Under "Take cover now". */
+  tornadoLeads: "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.",
+  /** Under "Move to higher ground now". */
+  floodLeads: "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.",
+  /** The same for the low bar, on one line of a phone. The row under it names the other warning; the rest is in "What to do". Also in notifications: on Android `WarningText.also`. */
+  tornadoShort: "Lowest floor that stays dry, away from windows.",
+  floodShort: "Shelter on the lowest floor that stays dry.",
+  steps: [
+    { id: "building", title: "In a building", text: "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood." },
+    { id: "ground", title: "If water comes in", text: "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there." },
+    { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water." },
+    { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
+    { id: "trapped", title: "If water traps you", text: "Go to the highest point you can and call 911 or your local emergency number." },
+  ] satisfies readonly AdviceStep[],
+};
+
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
 type Named = Pick<WeatherAlert, "event" | "category" | "tags">;
@@ -225,6 +255,19 @@ export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, 
   const kind = warningKind(a);
   if (kind === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
   return t(ADVICE[kind].action);
+}
+
+/** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
+export const isTornadoNow = (a: Named) => warningKind(a) === "tornado" && a.tags.some((x) => x === "OBSERVED" || x === "PDS" || x === "TORNADO EMERGENCY");
+
+/** A flash flood warning or emergency is among these alerts. */
+export const isFlashFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && warningKind(a) === "flashFlood");
+
+/** The tornado warning and the flash flood warning among a place's alerts (most urgent first), when it has both. */
+export function bothDangers(alerts: readonly WeatherAlert[]): { tornado: WeatherAlert; flood: WeatherAlert } | null {
+  const first = (kind: WarningKind) => alerts.find((a) => slabLevel(a) && warningKind(a) === kind);
+  const [tornado, flood] = [first("tornado"), first("flashFlood")];
+  return tornado && flood ? { tornado, flood } : null;
 }
 
 /** Who issued it, by name. The NWS unless the alert says otherwise. */
@@ -388,7 +431,7 @@ export interface WhatToDoStep extends Instruction {
  * has some for that situation (credited), else the reviewed ones; each official
  * sentence appears once, in the most particular step it fits.
  */
-export function stepsFor(a: WeatherAlert, t: Translator): WhatToDoStep[] {
+export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): WhatToDoStep[] {
   const { steps } = ADVICE[warningKind(a)];
   const said = readable(a, t)
     ? officialText(a.instruction)
@@ -410,6 +453,6 @@ export function stepsFor(a: WeatherAlert, t: Translator): WhatToDoStep[] {
     const own = (mine.get(step.id) ?? []).filter((s) => bare(s) !== action && bare(s).length >= 12);
     // "Avoid windows." alone is no answer to "In a building".
     const enough = own.some((s) => !isBrief(s));
-    return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t(step.text), credit: null };
+    return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t((flooding && step.flooding) || step.text), credit: null };
   });
 }

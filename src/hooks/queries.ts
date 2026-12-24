@@ -2,20 +2,21 @@
 
 /**
  * Data hooks. Query keys round coordinates to ~1 km so tiny GPS jitter
- * doesn't bust the cache; refetch intervals come from the mode registry so
- * the active mode polls its feeds hard while everything else idles.
+ * doesn't bust the cache (the place's warnings to ~100 m: their edges are
+ * sharp); refetch intervals come from the mode registry so the active mode
+ * polls its feeds hard while everything else idles.
  */
-import { useContext } from "react";
-import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { useContext, useMemo } from "react";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
-import { PollAs } from "./poll-as";
+import { PollAs, usePageMode } from "./poll-as";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
-import type {
+import type { AlertSource,
   AlertsResponse,
   GnssResponse,
   OutlookKind,
@@ -37,22 +38,30 @@ import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
+import type { ForecastRecord } from "@/lib/forecast-record";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { joinHazards, keepFailedSources } from "@/lib/alerts";
+import { in48States } from "@/lib/us-outline";
+import { knownAt, newest } from "@/lib/warnings-age";
+import { joinHazards, keepFailedSources, lastKnown, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
+import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { hearList } from "@/lib/device-clock";
+import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
 const r2 = (v: number) => Math.round(v * 100) / 100;
+/** For warnings, as the notifications ask for them: r2 can be 700 m off, on the other side of a warning's edge. */
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const q4 = (v: number) => Math.round(v * 4) / 4;
 
@@ -68,13 +77,14 @@ export const qk = {
   },
   air: (p: LatLon) => ["air", r2(p.lat), r2(p.lon)] as const,
   airGrid: (b: BBox, v: GridVariable) => ["airGrid", v, b.west.toFixed(1), b.south.toFixed(1), b.east.toFixed(1), b.north.toFixed(1)] as const,
-  localAlerts: (p: LatLon) => ["alerts", "local", r2(p.lat), r2(p.lon)] as const,
+  localAlerts: (p: LatLon) => ["alerts", "local", r3(p.lat), r3(p.lon)] as const,
   nationalAlerts: ["alerts", "national"] as const,
   scans: (site: string, product: string, minutes: number, end: number | null = null) => ["scans", site, product, minutes, end] as const,
   products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
   newsStory: (id: string) => ["news", "story", id] as const,
+  pastWarnings: (lat: number, lon: number) => ["past-warnings", lat.toFixed(2), lon.toFixed(2)] as const,
   stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
@@ -82,9 +92,11 @@ export const qk = {
   stormReports: (hours: number, end: number | null = null) => ["stormReports", hours, end] as const,
   stormCells: ["stormCells"] as const,
   tropical: ["tropical"] as const,
+  typhoons: ["typhoons"] as const,
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
+  forecastRecord: (p: LatLon) => ["forecast-record", r1(p.lat), r1(p.lon)] as const,
   climate: (p: LatLon) => ["climate", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   wildfires: (p: LatLon) => ["wildfires", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   session: ["session"] as const,
@@ -107,7 +119,7 @@ function keepSameArea(loc: LatLon) {
 }
 
 function usePoll(feed: Feed) {
-  const open = useAppStore((s) => s.mode);
+  const open = usePageMode();
   const mode = useContext(PollAs) ?? open;
   const hydrated = useAppStore((s) => s.hydrated);
   const interval = pollFor(feed, mode);
@@ -126,9 +138,9 @@ export function useForecast() {
     queryFn: ({ signal }) => loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
     enabled,
     // After a failed load (the service busy, the connection gone), keep trying every minute
-    // instead of waiting for the next scheduled refresh.
+    // instead of waiting for the next scheduled refresh; while the NWS stands in, look for Open-Meteo every three.
     refetchInterval: (q) =>
-      !enabled ? false : q.state.status === "error" ? 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
+      !enabled ? false : q.state.status === "error" ? 60_000 : q.state.data?.source === "nws" ? 3 * 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
     staleTime: google ? 30 * 60_000 : 5 * 60_000,
     placeholderData: keepSameArea(loc),
   });
@@ -142,7 +154,8 @@ export function useAirQuality(force = false) {
     queryKey: qk.air(loc),
     queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal),
     enabled: hydrated && (enabled || force),
-    refetchInterval,
+    // As the forecast: after a failed load, again every minute.
+    refetchInterval: (q) => (q.state.status === "error" ? 60_000 : (refetchInterval ?? false)),
     staleTime: 15 * 60_000,
     placeholderData: keepSameArea(loc),
   });
@@ -172,20 +185,73 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
   });
 }
 
+/** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
+const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
+
+const PARTIAL_AGAIN_MS = 30_000;
+
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
+  const client = useQueryClient();
   return useQuery({
     queryKey: qk.localAlerts(loc),
-    queryFn: ({ signal }) =>
-      getJson<AlertsResponse>(`/api/alerts?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+    queryFn: async ({ signal }) => {
+      const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
-      }),
+      });
+      hearList(answer.listChanged);
+      const now = Date.now();
+      const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+      const data = withOthers(newest(answer, before, now), before, now);
+      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
+      return data;
+    },
     enabled,
-    refetchInterval,
-    staleTime: 60_000,
+    // One with something missing (`partial`) asks again sooner.
+    refetchInterval: ({ state }) => (state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
+    // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
+    staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
+  });
+}
+
+/** The place's answer from useLocalAlerts, as far as it has one. */
+type OwnAnswer = { data?: AlertsResponse; dataUpdatedAt: number };
+
+/** The place's alerts to show (`useKnownAlerts`). */
+export const useAlertsHere = (): WeatherAlert[] => useKnownAlerts(useLocalAlerts()).here;
+
+/**
+ * What's known of the place's alerts: its own answer, and until that is here, can't be had or is older than another
+ * spot's, what the last answers say of it (`lastKnown`). So nobody loses a warning while their position is refreshed.
+ */
+export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts {
+  const client = useQueryClient();
+  const loc = useAppStore((s) => s.location);
+  return useMemo(() => knownAlerts(client, loc, { data, dataUpdatedAt }), [client, loc, data, dataUpdatedAt]);
+}
+
+export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {
+  const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
+  const answers = cached.map(({ queryKey, state }): SpotAnswer => {
+    const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: knownAt(state as OwnAnswer) };
+  });
+  const last = lastAnswers.get(client);
+  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
+}
+
+/** Calls `tell` when a place's answer has an alert that its answer before didn't have: one just issued or updated. */
+export function onNewAlert(client: QueryClient, tell: () => void): () => void {
+  const before = new WeakMap<object, AlertsResponse | undefined>();
+  return client.getQueryCache().subscribe((e) => {
+    if (e.type !== "updated" || e.query.queryKey[0] !== "alerts" || e.query.queryKey[1] !== "local") return;
+    const data = e.query.state.data as AlertsResponse | undefined;
+    if (e.action.type === "fetch") before.set(e.query, data);
+    const had = before.get(e.query);
+    if (e.action.type === "success" && had && data?.alerts.some((a) => !had.alerts.some((b) => b.id === a.id))) tell();
   });
 }
 
@@ -203,9 +269,14 @@ export function useArchivedAlerts(at: number | null) {
 export function useNationalAlerts(force = false) {
   const hydrated = useAppStore((s) => s.hydrated);
   const { enabled, refetchInterval } = usePoll("nationalAlerts");
+  const client = useQueryClient();
   return useQuery({
     queryKey: qk.nationalAlerts,
-    queryFn: ({ signal }) => getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }),
+    queryFn: async ({ signal }) => {
+      const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
+      hearList(answer.listChanged);
+      return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+    },
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),
     staleTime: 40_000,
@@ -219,6 +290,23 @@ const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
 /** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
 const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
 
+/** One source's list of hazards. */
+const hazardsOf = (source: AlertSource) => ({
+  queryKey: ["hazards", source] as const,
+  queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
+    // A slow phone may need most of a minute for the US map.
+    const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
+    const last = client.getQueryState<HazardsResponse>(queryKey);
+    return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+  },
+});
+
+/** Environment Canada's warnings, for a place in Canada: on every page, not only with the radar's map. */
+export function useCanadaWarnings(enabled: boolean) {
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({ ...hazardsOf("eccc"), enabled: hydrated && enabled, refetchInterval: HAZARDS_MS, staleTime: 90_000 });
+}
+
 /**
  * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
  * discussions, other countries' warnings) for the radar maps. Each source is
@@ -231,13 +319,7 @@ export function useHazards(enabled: boolean, us = true) {
   const intl = useAppStore((s) => s.radar.intlAlerts);
   return useQueries({
     queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
-      queryKey: ["hazards", source] as const,
-      queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
-        // A slow phone may need most of a minute for the US map.
-        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
-        const last = client.getQueryState<HazardsResponse>(queryKey);
-        return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
-      },
+      ...hazardsOf(source),
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.
       refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
@@ -246,6 +328,12 @@ export function useHazards(enabled: boolean, us = true) {
     })),
     combine: joinHazards,
   });
+}
+
+/** The same for the US products alone: another country's service being down says nothing about warnings here. */
+export function usOnly(h: ReturnType<typeof joinHazards>): ReturnType<typeof joinHazards> {
+  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
+  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
 }
 
 /**
@@ -259,7 +347,9 @@ export function useAlertText(alert: WeatherAlert | null | undefined) {
     queryKey: ["alertText", id ?? product ?? "-"] as const,
     queryFn: ({ signal }) => getJson<AlertTextResponse>(id ? `/api/alerts?id=${encodeURIComponent(id)}` : `/api/alerts?product=${encodeURIComponent(product!)}`, { signal }),
     enabled: !!(id || product),
-    staleTime: 10 * 60_000,
+    // An alert can be updated or cancelled any minute, and its answer says so, also while it's open.
+    refetchInterval: ({ state }) => id != null && !state.data?.replaced && 60_000,
+    staleTime: id ? 60_000 : 10 * 60_000,
     retry: 1,
   });
 }
@@ -356,6 +446,17 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
   });
 }
 
+/** The days since 2008 with a storm warning that covered the place (/history). */
+export function usePastWarnings(place: { lat: number; lon: number } | null) {
+  return useQuery({
+    queryKey: place ? qk.pastWarnings(place.lat, place.lon) : ["past-warnings", "none"],
+    queryFn: ({ signal }) => getJson<PastWarnings>(`/api/past-warnings?lat=${place!.lat.toFixed(4)}&lon=${place!.lon.toFixed(4)}`, { signal, timeoutMs: 45_000 }),
+    enabled: place != null,
+    staleTime: 60 * 60_000,
+    retry: 1,
+  });
+}
+
 export function useSpaceWeather() {
   const { enabled, refetchInterval } = usePoll("kp");
   return useQuery({
@@ -441,6 +542,18 @@ export function useStormCells(enabled: boolean) {
   });
 }
 
+/** The storms the National Weather Service in Guam is writing about, for places and maps in the western Pacific. */
+export function useTyphoons(enabled: boolean) {
+  const { enabled: polling, refetchInterval } = usePoll("tropical");
+  return useQuery({
+    queryKey: qk.typhoons,
+    queryFn: ({ signal }) => getJson<TropicalResponse>("/api/typhoons", { signal, timeoutMs: 30_000 }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /** Active tropical cyclones (NHC). */
 export function useTropical(enabled: boolean) {
   const { enabled: polling, refetchInterval } = usePoll("tropical");
@@ -509,6 +622,21 @@ export function useClimate() {
     enabled,
     // Without normals (they couldn't be had just then) it's worth asking again soon.
     staleTime: (q) => (q.state.data && !hasNormals(q.state.data) ? 5 * 60_000 : 24 * 3_600_000),
+    gcTime: 24 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** How close the forecast was near the place, and in the whole country (record/). In the 48 states only: elsewhere nobody has counted. */
+export function useForecastRecord() {
+  const loc = useAppStore((s) => s.location);
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({
+    queryKey: qk.forecastRecord(loc),
+    queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
+    enabled: hydrated && in48States(loc.lat, loc.lon),
+    // It changes once a day.
+    staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
     retry: 1,
   });

@@ -1,10 +1,14 @@
-import { baseRank, hazardColor, impactTags, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
-import type { PolygonalGeometry } from "../geo";
+import { baseRank, clockOff, hazardColor, impactTags, inNationalList, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
+import { HttpError } from "../api/http-error";
+import { geometryContains, type LatLon, type PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
+import { isAbroad } from "../abroad";
 import { cached } from "./cache";
+import { hearList } from "../device-clock";
 import type { Feed } from "./types";
-import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const HEADERS = { Accept: "application/geo+json" };
@@ -14,6 +18,87 @@ const HEADERS = { Accept: "application/geo+json" };
  * failure, and the screen keeps the last list marked as such.
  */
 const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
+
+/** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
+const OLD_MS = 2 * 60_000;
+const OLD_STEP_MS = 30_000;
+/** When each list came, by our own clock: how old it is doesn't depend on that being right (true-time.ts). */
+const came = new WeakMap<AlertsResponse, number>();
+const said = new WeakMap<AlertsResponse, AlertsResponse>();
+const fresh = (list: AlertsResponse): AlertsResponse => (came.set(list, Date.now()), list);
+/** The list, saying how old it is when it stands in for one that didn't come. In steps, so that it's compressed once a step. */
+function withAge(list: AlertsResponse): AlertsResponse {
+  const age = Date.now() - (came.get(list) ?? Infinity);
+  if (!(age > OLD_MS)) return list;
+  const old = (Math.floor(age / OLD_STEP_MS) * OLD_STEP_MS) / 1000;
+  const before = said.get(list);
+  if (before?.old === old) return before;
+  const now = { ...list, old };
+  said.set(list, now);
+  return now;
+}
+
+/** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
+const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
+
+/** Everybody's storm-based warnings. */
+const national = async (): Promise<AlertsResponse> =>
+  withAge(await cached("alerts:national", 45_000, async () => {
+    const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+    hearList(raw.updated);
+    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
+    return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+  }, STALE));
+
+/** With this many in line, one more question wouldn't get its turn in time. */
+const LONG_LINE = 200;
+
+/** One place's own list: every alert for it. */
+async function ownList(p: LatLon): Promise<AlertsResponse> {
+  const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
+  return withAge(await cached(`alerts:${point}`, 60_000, async () => {
+    if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+    hearList(raw.updated);
+    return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+  }, STALE));
+}
+
+/** How long a place waits for its own list before the national one stands in. The next to ask may find it here then. */
+const OWN_WAIT_MS = 5_000;
+/** The same while the weather service refuses questions or they stand in line: waiting for it, thousands would wait for each other. */
+const CROWDED_WAIT_MS = 400;
+/** Roughly where the NWS warns: [south, north, west, east]. Elsewhere the national list says nothing. */
+const NWS_AREA = [[24, 49.6, -125.5, -66.5], [51, 72, -180, -129.5], [51, 54, 172, 180], [18, 23, -161, -154], [17, 19, -68, -64], [13, 21, 144, 147], [-15, -11, -172, -168]] as const;
+const warnsAt = (p: LatLon) => NWS_AREA.some(([s, n, w, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e) && !isAbroad(p);
+
+/**
+ * A place's list. On a storm day thousands ask our server at once, each for a spot of its own, and the weather service
+ * may refuse some of the questions. Then the national list, which we have anyway, says which storm-based warnings hold
+ * the place (`partial`). An own list that is old stands in only while the national one isn't newer.
+ */
+async function placeList(p: LatLon): Promise<AlertsResponse> {
+  // (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.)
+  if (typeof window !== "undefined") return ownList(p);
+  const { few, waiting } = crowded("api.weather.gov");
+  const own = ownList(p);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), few || waiting ? CROWDED_WAIT_MS : OWN_WAIT_MS)));
+  const mine = await Promise.race([own, late])
+    .catch((err: unknown) => {
+      // It doesn't warn for this place: that's an answer.
+      if (err instanceof HttpError && err.status === 400) throw err;
+      return null;
+    })
+    .finally(() => clearTimeout(timer));
+  if ((mine && !mine.old) || !warnsAt(p)) return own;
+  const all = await national().catch(() => null);
+  if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
+  const { alerts, updated, listChanged, old } = all;
+  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), partial: true };
+  return mine ? { ...storm, alerts: [...storm.alerts, ...mine.alerts.filter((a) => !inNationalList(a))].sort((a, b) => b.rank - a.rank) } : storm;
+}
 
 /**
  * `scope=national` → storm-based warning polygons (CONUS+).
@@ -25,14 +110,14 @@ const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 };
  */
 export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
   path: "/api/alerts",
-  maxAge: (sp) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 45 : sp.has("product") ? 3600 : 60),
+  maxAge: (sp, data) => (sp.has("at") ? archiveMaxAge(sp.get("at"), 60) : sp.get("scope") === "national" ? 45 : sp.has("product") ? 3600 : (data as AlertsResponse | undefined)?.partial ? 15 : 60),
   async load(sp) {
     if (sp.has("at")) {
       const at = archiveTime(sp.get("at"));
       if (at == null) throw badParams("at must be a time from 1995 to now");
       const ts = isoMinute(at);
       return cached(`alerts:at:${ts}`, archiveMaxAge(ts, 60) * 1000, async () => {
-        const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000 });
+        const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000, picked: true });
         return { alerts: parseIemWarnings(featuresOf(raw)), updated: ts };
       });
     }
@@ -40,32 +125,23 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     if (id) {
       // NWS CAP identifiers only ("urn:oid:2.49.0.1.840.0.<hash>.<seq>.<n>").
       if (!/^urn:oid:[0-9a-f.]+$/i.test(id) || id.length > 120) throw badParams("invalid alert id");
-      return cached(`alert:${id}`, 120_000, async () => {
-        const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS });
-        return { alert: normalizeAlert(raw), text: null };
+      // The page asks again every minute while it's open.
+      return cached(`alert:${id}`, 30_000, async () => {
+        const raw = await upstreamJson<RawAlertFeature>(`${NWS.replace(/\/active$/, "")}/${id}`, { headers: HEADERS, picked: true });
+        const { messageType, replacedBy, replacedAt } = raw.properties;
+        return { alert: normalizeAlert(raw), text: null, replaced: messageType === "Cancel" || !!(replacedBy || replacedAt) };
       });
     }
     const product = sp.get("product");
     if (product) {
       if (!/^\d{12}-[A-Z]{4}-[A-Z0-9]{6}-[A-Z0-9]{3,8}(?:-[A-Z0-9]{3})?$/.test(product)) throw badParams("invalid product id");
-      return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`)).trim() }));
+      return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`, { picked: true })).trim() }));
     }
-    if (sp.get("scope") === "national") {
-      return cached("alerts:national", 45_000, async () => {
-        const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-        const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
-        const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-        return { alerts, updated: new Date().toISOString() };
-      }, STALE);
-    }
+    if (sp.get("scope") === "national") return national();
 
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
-    const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
-    return cached(`alerts:${point}`, 60_000, async () => {
-      const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-      return { alerts: normalizeAlerts(featuresOf(raw)), updated: new Date().toISOString() };
-    }, STALE);
+    return placeList(p);
   },
 };
 
@@ -73,6 +149,8 @@ export interface AlertTextResponse {
   alert: WeatherAlert | null;
   /** Raw product text (SPC/WPC discussions). */
   text: string | null;
+  /** The NWS has updated or cancelled the alert since: its own end no longer says whether it's in effect. */
+  replaced?: boolean;
 }
 
 export interface IemSbwFeature {

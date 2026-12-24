@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
   else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
-  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor)\//.test(url.pathname)) {
+  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor|fonts\/map)\//.test(url.pathname)) {
     event.respondWith(shellAsset(request, event));
   }
 });
@@ -169,7 +169,10 @@ async function appIcon(event) {
 async function shellAsset(request, event) {
   const cache = await caches.open(SHELL);
   const hit = await cache.match(request);
-  if (hit) return hit;
+  // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
+  // one script and says there which code to run, so each of them would run the first one's (or an older release's).
+  // An answer without an address gets the one that's asked for now.
+  if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
   if (response.ok && response.type === "basic") {
     event.waitUntil(cache.put(request, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));

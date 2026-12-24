@@ -1,0 +1,41 @@
+# Every hour: makes again the YouTube videos that weren't posted because no
+# voice could read them, YouTube didn't take them or their data couldn't be loaded (shorts/retry.ts), until
+# they're up or their news is old. It fails only for one that never went up.
+# cron-job.org starts it on the hour's 25th minute (shorts/cron-job-org.ts);
+# GitHub's own schedule, often hours late, is the backup.
+name: YouTube Shorts retry
+
+on:
+  schedule:
+    - cron: "55 * * * *"
+  workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Set by cron-job.org; makes no difference here
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  # To read and clear the markers, and to start the Shorts workflow.
+  actions: write
+
+concurrency:
+  group: youtube-retry
+
+jobs:
+  retry:
+    if: vars.SHORTS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Make again what isn't up
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npx --yes esbuild@0.28.2 shorts/retry.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/retry.mjs" --log-level=warning
+          node "$RUNNER_TEMP/retry.mjs"
