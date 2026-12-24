@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Browser from "./browser";
 import type { HazardsResponse } from "./hazards";
 
-/** The browser's own way to the warning map hangs: its file never comes, and never fails either. */
-vi.mock("./hazards", () => new Promise(() => {}));
+/**
+ * The browser's own way to the warning map hangs: its file never comes, and never fails either. (What's in it hangs here, not the file: on a
+ * busy machine, vitest sometimes loaded the real one when this function gave no answer.)
+ */
+vi.mock("./hazards", () => ({ hazardsFeed: new Promise(() => {}) }));
 let browserFeed: typeof Browser.browserFeed;
 
 const held = { alerts: [{ id: "urn:held" }], failed: [] } as unknown as HazardsResponse;
