@@ -8,7 +8,7 @@ import { NEXRAD_SITES } from "@/lib/radar/sites";
 import type { Site } from "./area";
 import { Bucket, keyOf } from "./bucket";
 import type { Forecast } from "./forecast";
-import { CLASSES, file, levelOf, SCAN, TOPS } from "./fixtures/level3";
+import { ALIKE, CLASSES, file, levelOf, SCAN, TOPS } from "./fixtures/level3";
 import { Store } from "./store";
 import { CELLS, KMS, type Forest } from "./likely";
 import { writeTable } from "./tables";
@@ -43,7 +43,7 @@ const rainAt = (p: Piece) => Math.floor((p.nRadials * 50) / 360) * p.nGates + 16
 const made = new Map<string, Uint8Array>();
 const content = (site: Site, product: string) => {
   const key = `${site.id}${product}`;
-  if (!made.has(key)) made.set(key, product === "N0B" || product === "N1B" ? file(SCAN, site, rain(levelOf(35))) : product === "N0H" ? file(CLASSES, site, rain(60)) : file(TOPS, site, () => 32));
+  if (!made.has(key)) made.set(key, product === "N0B" || product === "N1B" ? file(SCAN, site, rain(levelOf(35))) : product === "N0H" ? file(CLASSES, site, rain(60)) : product === "N0C" ? file(ALIKE, site, () => 98) : file(TOPS, site, () => 32));
   return made.get(key)!;
 };
 
@@ -55,8 +55,9 @@ class World {
   silent = new Set<string>();
   /** What a file holds instead. */
   other = new Map<string, Uint8Array>();
-  /** How much later classes come. */
+  /** How much later classes come, and other products. */
   later = 0;
+  late: Record<string, number> = {};
   gets: string[] = [];
   /** Radars that take longer for a scan than 5 minutes, and until it's in the bucket (ms). */
   slow: Record<string, { step: number; put: number }> = {};
@@ -66,7 +67,7 @@ class World {
     const nth = sites.indexOf(site) * 20_000;
     const slow = this.slow[site.id];
     for (let t = START - 60 * MIN + nth; t < this.now; t += slow?.step ?? 5 * MIN) {
-      const put = t + (slow?.put ?? 40_000) + (product === "N0H" ? 30_000 + this.later : product === "EET" ? 4 * MIN : 0);
+      const put = t + (slow?.put ?? 40_000) + (product === "N0H" ? 30_000 + this.later : product === "EET" ? 4 * MIN : (this.late[product] ?? 0));
       if (put <= this.now && !(this.silent.has(site.id) && t > this.silentFrom)) out.push({ key: keyOf(site.id, product, t), put });
     }
     return out;
@@ -239,6 +240,37 @@ describe("the process", { timeout: 60_000 }, () => {
     const { piece: other } = await newest("LVX");
     expect(other.elevation).toBe(0.5);
     expect(other.data[rainAt(other)]).toBe(levelOf(35));
+  });
+
+  it("uses no higher beam of a round in which the radar showed the ground, nor of one that nobody can tell", async () => {
+    const plane = () => new Uint8Array(720 * KMS);
+    const tables = path.join(dir, "tables");
+    await mkdir(tables);
+    const hidden = plane();
+    for (let d = 500; d < 580; d++) hidden.fill(1, d * KMS + 30, d * KMS + 80);
+    for (const id of ["JKL", "LVX", "RLX"]) await writeFile(path.join(tables, `${id}.bin`), writeTable({ hidden, cut: plane(), often: plane(), strong: plane(), usual: plane(), oftenAbove: plane(), ground: new Int16Array(CELLS) }));
+    const tree: Forest = { features: ["m1"], base: 0, roots: [0], f: [0, -1, -1], t: [20, -9, 9], l: [1, 0, 0], r: [2, 0, 0], m: [0, 0, 0], from: 0.5, weak: 0.5, weakNearRain: 0.5, lift: new Array<number>(2001).fill(5) };
+    // The newest higher beam is always from the round before; its lowest scan showed hills at one radar, and has no correlation at another.
+    world.late.N1B = 4 * MIN;
+    const jkl = sites[0]!;
+    const hills = file(SCAN, jkl, (_, km) => (km > 20 && km < 90 ? levelOf(50) : 0));
+    for (let t = START - 60 * MIN; t < START; t += 5 * MIN) {
+      world.other.set(keyOf("JKL", "N0B", t), hills);
+      world.other.set(keyOf("JKL", "N0C", t), file(ALIKE, jkl, () => 60));
+      world.other.set(keyOf("RLX", "N0C", t + 40_000), new Uint8Array(20));
+    }
+    await start({ model: { withForecast: tree, without: tree }, tables, version: 7, forecast: null });
+    await minutes(4);
+    const west = async (id: string) => {
+      const { piece: p } = await newest(id);
+      return [p.data[100 * p.nGates + 160], p.data[540 * p.nGates + 160]];
+    };
+    expect(await west("JKL")).toEqual([levelOf(35), HIDDEN]);
+    expect(await west("LVX")).toEqual([levelOf(35), levelOf(35)]);
+    expect(await west("RLX")).toEqual([levelOf(35), HIDDEN]);
+    // The next round is well again, and so are its beams.
+    await minutes(8);
+    expect(await west("JKL")).toEqual([levelOf(35), levelOf(35)]);
   });
 
   it("neighbours take over from a radar that's off, and give back when it works again", async () => {

@@ -1,24 +1,49 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { compassWord } from "../geo";
+import { isIce, type NearestReport, type ReportsNear } from "../aviation/now";
+import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
+import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
-import type { PrecipKind } from "../weather/rain-outlook";
-import { roundMinutes } from "../weather/rain-outlook";
+import { precipKind, roundMinutes, type PrecipKind } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
-import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./reading";
+import { describeCode } from "../weather/wmo";
+import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
+import { nearestSites } from "./site-utils";
+import { AROUND_KM, TIMED_MIN, type Echo, type Faint, type Reading, type Strength } from "./reading";
 
 /** Older than this, in minutes, the picture doesn't say what's here now. */
 export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
-/** With no radar this near, "nothing" could just be too far away to see. */
-export const NEAR_RADAR_KM = 200;
+/** The US radar whose silence can leave rain at a place out of the picture: the nearest, up to 300 km away; from 200 km on only where none of Canada's sees the place as well. Winnipeg is 264 km from the nearest of these. */
+export function radarToMiss(p: LatLon): string | null {
+  const [site] = nearestSites(p, 1);
+  const km = site ? haversineKm(p, site) : Infinity;
+  return km <= FAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
+}
+
+/** "storm": strong, here or on its way; "ice": freezing rain; "soon": weaker rain, here within a quarter of an hour; "unknown": the picture can't tell. */
+export type Weather = "ice" | "storm" | PrecipKind | "soon" | "dry" | "unknown";
+
+/** How bad a strong storm or freezing rain is for the place: what makes a screen reader tell of it again (reading-told.ts). */
+export interface Danger {
+  /** Until it's here: 0 when it is, Infinity when nobody can tell. */
+  minutes: number;
+  hail: boolean;
+  ice: boolean;
+}
 
 export interface ReadingSaid {
   text: string;
-  /** Changes when it means something else, not with every scan: a screen reader is only told then. */
+  /** What it's made of. */
   meaning: string;
+  /** The kind of weather it tells of. A screen reader is only told when that changes, not with every scan. */
+  weather: Weather;
+  /** With "storm" and "ice". */
+  danger?: Danger;
   /** For screen readers only: whoever sees the map doesn't need it. */
   spoken?: boolean;
+  /** The nearest airport is still being asked, which may change it: it's shown, and announced once, with that. */
+  waiting?: boolean;
 }
 
 const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
@@ -29,18 +54,222 @@ const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
 };
 
 /**
- * `ageMin`: how old the picture is. `km`: a distance in the person's units. `kind`: from the temperature at the place,
- * the picture itself doesn't tell rain from snow. `silent`: the nearest radar, when it has stopped sending (`minutes`: for
- * how long, null for over an hour). A picture without it looks dry there.
+ * How sure it is that something falls from a faint echo over a place. Counted at 119 random moments from 2021 to 2026 at
+ * the 2,246 airports of the lower 48 that have a sensor for it, up to 200 km from a radar: so many of 100 reported rain
+ * or snow, by the temperature and the strongest echo within 2 km in NOAA's picture. (At 64 other moments the same within
+ * 5, in a few places 8.) Then by what the nearest airport reported, when that was within 40 km:
+ *
+ *   |              | no echo | 5 to 10 dBZ | 10 to 15 | 15 to 20 | 20 and more |
+ *   | 0 °C or less | 6       | 52          | 66       | 78       | 90          |
+ *   |   rain, snow | 54      | 81          | 89       | 92       | 95          |
+ *   |   nothing    | 3       | 23          | 27       | 44       | 71          |
+ *   | up to 2 °C   | 4       | 38          | 48       | 67       | 85          |
+ *   |   rain, snow | 47      | 74          | 81       | 90       | 94          |
+ *   |   nothing    | 2       | 19          | 19       | 24       | 47          |
+ *   | above        | 2       | 27          | 33       | 46       | 70          |
+ *   |   rain, snow | 27      | 62          | 66       | 71       | 87          |
+ *   |   nothing    | 1       | 15          | 18       | 26       | 45          |
+ *
+ * Told as sure from 75 on, as probable from 50, and as a maybe below: an echo over somebody is never passed over, but in the heat (HOT).
+ * Light snow has no echo at all half the time, and then only an airport tells (lib/aviation/now).
  */
-export function readingWords(r: Reading, how: Parameters<typeof first>[1]): ReadingSaid {
-  const said = first(r, how);
-  if (!r.heavier) return said;
-  return { text: `${said.text} ${how.t(how.kind === "snow" ? "Heavier snow follows." : "Heavier rain follows.")}`, meaning: `${said.meaning}-heavier` };
+type Sure = "here" | "probably" | "maybe";
+const FALLS: Record<"unknown" | "wet" | "dry", Record<PrecipKind, Record<Faint, Sure>>> = {
+  unknown: {
+    snow: { 5: "probably", 10: "probably", 15: "here" },
+    mix: { 5: "maybe", 10: "maybe", 15: "probably" },
+    rain: { 5: "maybe", 10: "maybe", 15: "maybe" },
+  },
+  wet: {
+    snow: { 5: "here", 10: "here", 15: "here" },
+    mix: { 5: "probably", 10: "here", 15: "here" },
+    rain: { 5: "probably", 10: "probably", 15: "probably" },
+  },
+  dry: {
+    snow: { 5: "maybe", 10: "maybe", 15: "maybe" },
+    mix: { 5: "maybe", 10: "maybe", 15: "maybe" },
+    rain: { 5: "maybe", 10: "maybe", 15: "maybe" },
+  },
+};
+
+/** From here on, in °C, hardly any faint echo reaches the ground: rain fell under 82 of 903 (at 15 to 20 dBZ 58 of 481). */
+const HOT = 25;
+
+/**
+ * `falls`: Daily says that something falls there now. With an echo that's true 83 times in 100, so where no airport
+ * tells, it makes it one step surer; an airport nearby that reports nothing weighs more. `far`: nothing was counted that
+ * far from a radar. Null: the echo alone isn't worth a word.
+ */
+function falling(over: Faint, kind: PrecipKind, airport: "unknown" | "wet" | "dry", { falls, far, temp }: Pick<How, "falls" | "far" | "temp">): Sure | null {
+  if (far) return airport === "wet" ? "probably" : falls ? "maybe" : null;
+  if (temp != null && temp >= HOT) return falls && airport !== "dry" ? "maybe" : null;
+  const sure = FALLS[airport][kind][over];
+  return !falls || airport !== "unknown" ? sure : sure === "maybe" ? "probably" : "here";
 }
 
-function first(r: Reading, { ageMin, kind, km, silent, t }: { ageMin: number; silent?: { icao: string; minutes: number | null } | null; kind: PrecipKind; km: (km: number) => string; t: Translator }): ReadingSaid {
-  const what = (s: Strength) => t(WHAT[kind][s - 1]!);
+/** What Daily says falls now, from its weather code; null when nothing does. */
+export function fallsNow(code: number | null | undefined): "rain" | "snow" | "ice" | null {
+  if (code == null || code < 51) return null;
+  return [56, 57, 66, 67].includes(code) ? "ice" : [71, 73, 75, 77, 85, 86].includes(code) ? "snow" : "rain";
+}
+
+const LIGHT: Record<PrecipKind, Record<Sure, string>> = {
+  rain: { here: "Light rain here now.", probably: "Light rain is probably falling here.", maybe: "Faint echoes here: maybe light rain, maybe nothing at the ground." },
+  snow: { here: "Light snow here now.", probably: "Light snow is probably falling here.", maybe: "Faint echoes here: maybe light snow, maybe nothing at the ground." },
+  mix: { here: "Light rain or snow here now.", probably: "Light rain or snow is probably falling here.", maybe: "Faint echoes here: maybe light rain or snow, maybe nothing at the ground." },
+};
+/** What's further off, after that: more than what's here. */
+const MORE: Record<PrecipKind, readonly [string, string, string, string]> = {
+  rain: ["More rain", "Moderate rain", "Heavy rain", "Heavy rain, hail likely"],
+  snow: ["Heavier snow", "Heavier snow", "Heavy snow", "Heavy snow"],
+  mix: ["Heavier rain or snow", "Heavier rain or snow", "Heavy rain or snow", "Heavy rain or snow"],
+};
+
+interface Around {
+  /** At the place, °C: the picture itself doesn't tell rain from snow. */
+  temp: number | null | undefined;
+  /** Daily's weather code. */
+  code?: number | null;
+  /** What the airports nearby report; nothing while that isn't known. */
+  airports?: ReportsNear;
+  /** A distance in the person's units. */
+  km: (km: number) => string;
+  t: Translator;
+}
+interface How extends Around {
+  /** How old the picture is. */
+  ageMin: number;
+  /** The nearest radar, when it has stopped sending (`minutes`: for how long, null for over an hour). A picture without it looks dry there. */
+  silent?: { icao: string; minutes: number | null } | null;
+  /** No radar is nearer than 200 km (`farFromRadar` in areas.ts). */
+  far?: boolean;
+  falls?: "rain" | "snow" | "ice" | null;
+}
+type Part = Pick<ReadingSaid, "text" | "meaning">;
+
+/**
+ * Freezing rain at an airport nearby, or by Daily's forecast: told whatever the radar shows. `unseen`: the radar shows
+ * nothing here. Where one of the three nearest airports reported some, it fell at 78 of 250 places, with an echo and at
+ * 0 °C or less at 63 of 139: "may".
+ */
+function iceWords(how: Around, unseen = false): Part | null {
+  const { airports, code, t } = how;
+  if (airports?.ice) return { text: airportWords(airports.ice, unseen, how), meaning: `airport-${airports.ice.falls!.code}` };
+  if (fallsNow(code) !== "ice") return null;
+  const weather = lower(t(describeCode(code).label));
+  // An airport nearby that measures something else, or nothing falling: then it isn't said that the ice is here.
+  const other = airports?.nearest;
+  if (other) return { text: `${t("The forecast has {weather}.", { weather })} ${airportWords(other, false, how)}`, meaning: `forecast-ice${other.falls ? `-airport-${other.falls.code}` : "-airport-dry"}` };
+  return { text: t("The forecast has {weather} here now.", { weather }), meaning: "forecast-ice" };
+}
+
+/** What is known of freezing rain, where there's no picture to tell of. */
+export function iceAlone(around: Around): ReadingSaid | null {
+  const ice = iceWords(around);
+  return ice && { ...ice, weather: "ice", danger: { minutes: Infinity, hail: false, ice: true } };
+}
+
+/** A sentence that says why the picture doesn't tell, behind what else is known of freezing rain. */
+export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
+  const ice = iceAlone(around);
+  return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: ice.weather, danger: ice.danger } : said;
+}
+
+/** What falls at the place by what's known besides the picture. */
+function kindAt({ temp, code, airports }: Around): PrecipKind {
+  const here = precipKind(temp);
+  const reported = airports?.nearest?.falls;
+  const daily = fallsNow(code);
+  // Where it's warmer than 2 °C an airport's snow, 40 km off or up a mountain, isn't the place's: counted, 22 times in 236.
+  const kind = (reported && (temp != null && here === "rain" ? "rain" : kindOf(reported))) ?? (daily === "ice" ? "mix" : daily) ?? here;
+  // And below freezing nobody is told of plain rain: where the nearest airport had some, it was snow 66 times, rain 29, freezing rain 4.
+  return kind === "rain" && (here === "snow" || (here === "mix" && (airports?.ice || daily === "ice"))) ? "mix" : kind;
+}
+
+export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid {
+  const how: How = { ...about, falls: fallsNow(about.code) };
+  const { airports, silent, far, t } = how;
+  const nearest = airports?.nearest ?? null;
+  const reported = nearest?.falls ?? null;
+  const kind = kindAt(how);
+  const parts: Part[] = [];
+  let saysFar = false;
+  const own = (names = WHAT) => {
+    saysFar = !r.here && !r.coming && !r.nearest;
+    parts.push(first(r, how, kind, names));
+    if (r.heavier) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
+  };
+
+  const strong = (r.here ?? Math.max(r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0)) >= 3;
+  // A strong storm on its way comes before anything an airport says.
+  const storm = strong && !r.here;
+  if (storm) own();
+  const nothing = !r.here && !r.over && !silent && !storm;
+  const ice = iceWords(how, nothing);
+  if (ice) parts.push(ice);
+  /** What falls here is that, as far as anybody knows; not where it's warm, or only an airport behind the nearest has it. */
+  const same = ice && !(how.temp != null && precipKind(how.temp) === "rain") && (!airports?.ice || !nearest || airports.ice.airport.id === nearest.airport.id) && !(reported && !isIce(reported));
+  let light: Sure | null = null;
+  if (same) {
+    if (r.here && strong) own();
+    else if (r.here) parts.push({ text: t("Radar shows precipitation here too."), meaning: "ice-here" });
+    else if (r.over) parts.push({ text: airports?.ice ? t("It may be falling here too.") : t("Radar shows faint echoes here."), meaning: "ice-maybe" });
+    if (silent) own();
+  } else {
+    if (r.here || silent) own();
+    if (r.over) light = falling(r.over, kind, !nearest ? "unknown" : reported ? "wet" : "dry", how);
+    if (light) parts.push({ text: t(LIGHT[kind][light]), meaning: `light-${light}` });
+    // The nearest airport's word where the radar sees nothing, or where it reports more than the radar shows (whose weakest snow is "Snow").
+    const shown = r.here ? Math.max(r.here, kind === "rain" ? 1 : 2) : light ? 1 : 0;
+    if (nearest && reported && !isIce(reported) && strength(reported) > shown && !(ice && !airports?.ice)) parts.push({ text: airportWords(nearest, nothing && !ice, how), meaning: `airport-${reported.code}` });
+  }
+  // What's near, or that there's nothing. After "nothing here, but" and "light snow here now" that's more than what was told.
+  if (!storm && !silent && !r.here) {
+    if (r.coming || r.nearest) own(light || (parts.length && !ice && (!reported || strength(reported) === 1)) ? MORE : WHAT);
+    else if (!parts.length || (ice && !airports?.ice && !r.over)) own();
+  } else if (same && r.here && !strong && r.heavier) parts.push({ text: t("It gets heavier."), meaning: "heavier" });
+  // With nothing to show, the sentence itself has it.
+  if (far && !saysFar) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
+
+  // The front edge of a storm is weaker than its middle, but it's the same storm.
+  const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
+  const danger: Danger | null = strong
+    ? { minutes: r.here ? 0 : ahead, hail: kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4, ice: !!ice }
+    : ice
+      ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
+      : null;
+  const weather: Weather = strong ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
+  return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather, ...(danger && { danger }) };
+}
+
+/** Rain or snow, as an airport reports it; null for what its sensor couldn't tell ("UP"). Small hail from a thunderstorm isn't snow. */
+function kindOf({ phenomena, descriptor }: WxGroup): PrecipKind | null {
+  const [snow, rain] = [phenomena.some((p) => /SN|SG|IC/.test(p) || (p === "GS" && descriptor !== "TS")), phenomena.some((p) => /RA|DZ/.test(p))];
+  return phenomena.includes("PL") || (snow && rain) ? "mix" : snow ? "snow" : rain ? "rain" : null;
+}
+/** On the radar's scale: 1 light, 2, 3 heavy. */
+const strength = (w: WxGroup) => (w.intensity === "heavy" ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */
+const NAMES = { ...WX_NAMES, UP: "Precipitation" };
+/** From so many minutes on a report's age is told. */
+const AGED_MIN = 30;
+/** "The airport at Duluth, 12 mi north, reports light snow." */
+function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
+  const { t } = how;
+  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: falls ? lower(weatherText(falls, t, NAMES)) : t("nothing falling"), n: Math.round(minutes / 5) * 5 };
+  const town = airport.town !== null;
+  if (minutes >= AGED_MIN) {
+    if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);
+    return town ? t("The airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("The airport {distance} {side} reported {weather} {n} minutes ago.", v);
+  }
+  if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reports {weather}.", v) : t("Radar shows nothing here, but the airport {distance} {side} reports {weather}.", v);
+  return town ? t("The airport at {town}, {distance} {side}, reports {weather}.", v) : t("The airport {distance} {side} reports {weather}.", v);
+}
+
+function first(r: Reading, { ageMin, km, silent, far, t }: How, kind: PrecipKind, names: typeof WHAT): Part {
+  const what = (s: Strength) => t(names[kind][s - 1]!);
   const where = (e: Echo) => ({ what: what(e.strength), distance: km(Math.max(1, Math.round(e.km))), side: atSide(t(compassWord(e.deg)), t) });
   const left = (minutes: number) => minutes - ageMin;
   if (r.here) {
@@ -70,6 +299,10 @@ function first(r: Reading, { ageMin, kind, km, silent, t }: { ageMin: number; si
     const quiet = silent.minutes == null ? t("The nearest radar, {site}, hasn't sent a picture for over an hour.", { site: silent.icao }) : t("The nearest radar, {site}, hasn't sent a picture for {n} minutes.", { site: silent.icao, n: Math.round(silent.minutes) });
     return { text: `${quiet} ${t("Rain near you could be missing here.")}`, meaning: "silent" };
   }
+  if (far)
+    return r.faint
+      ? { text: t("Radar shows only faint echoes within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "faint-far" }
+      : { text: t("Radar shows nothing within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "nothing-far" };
   return r.faint
     ? { text: t("Radar shows only faint echoes within {distance}. They may not reach the ground.", around), meaning: "faint" }
     : { text: t("Radar shows nothing within {distance}.", around), meaning: "nothing" };

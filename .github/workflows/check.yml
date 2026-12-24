@@ -6,7 +6,8 @@ on:
     branches: [main]
     paths-ignore: ["**.md", "branding/**", "store-assets/**", "website/**"]
 concurrency:
-  group: check-${{ github.ref }}
+  # A newer push to a pull request stops the older run. On main each version keeps its own result, and nobody gets a "cancelled" mail.
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 permissions:
   contents: read

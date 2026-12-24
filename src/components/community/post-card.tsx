@@ -387,7 +387,7 @@ function NwsMatch({ report: r }: { report: NwsReportRef }) {
   const magnitude = useMagnitude();
   const timeZone = useForecast().data?.timezone;
   const size = magnitude(r);
-  const where = [placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const where = [placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ");
   const when = clockIn(timeZone, r.time, t.locale);
   return (
     <p className="mt-3 note">

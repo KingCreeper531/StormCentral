@@ -29,13 +29,21 @@ ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
+if ! flock -n 9; then
+  [ "${1:-}" = --force ] || exit 0
+  echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
+  flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
+fi
 mkdir -p "$APP/releases" "$KEPT" "$PLACES"
 chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
-[ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
 force=${1:-}
+if [ -z "$sha" ]; then
+  echo "Couldn't reach GitHub; trying again next time."
+  # Somebody who asked for it is told that nothing was done.
+  if [ "$force" = --force ]; then exit 1; else exit 0; fi
+fi
 [ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
 # A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
 again=""
@@ -49,7 +57,7 @@ fi
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
-  # Building takes up to 2.6 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
   # run by hand).
   if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
@@ -71,17 +79,38 @@ if [ ! -f "$rel/.built" ]; then
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
-  # so NEXT_PUBLIC_* values built into the pages match.
+  # so NEXT_PUBLIC_* values built into the pages match. The build has no use for the key that signs push messages.
   settings=()
   while IFS= read -r line || [ -n "$line" ]; do
     [[ $line =~ ^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
     k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+    [ "$k" != PUSH_PRIVATE_KEY ] || continue
     if [[ $v =~ ^\"(.*)\"$ || $v =~ ^\'(.*)\'$ ]]; then v=${BASH_REMATCH[1]}; fi
     settings+=("$k=$v")
   done <"$ENV_FILE"
-  if ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- env "${settings[@]}" SHA="$sha" bash -c '
-      export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 NEXT_DEPLOYMENT_ID="$SHA"
-      npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
+  as_app() { nice -n 10 runuser -u "$SVC_USER" -- env "$@"; }
+  # The same with what "build" has (below). Every user here can read the command lines of all processes, and there are keys
+  # among the settings: they go through a pipe, so nothing is left lying about either, however the build ends.
+  build_as_app() {
+    # shellcheck disable=SC2016 # expanded by the inner bash
+    nice -n 10 runuser -u "$SVC_USER" -- bash -c '
+      n=$1; shift
+      while IFS= read -r -d "" setting; do export "$setting"; n=$((n - 1)); done <&3
+      exec 3<&-
+      [ "$n" = 0 ] || { echo "The settings for the build got lost on the way." >&2; exit 1; }
+      exec "$@"' bash "${#build[@]}" "$@" 3< <(printf '%s\0' "${build[@]}")
+  }
+  # No outside package runs a script of its own while it's installed: this user can read the app's keys. None of those
+  # the web app uses needs to. The app's own (postinstall in package.json) runs after it.
+  # The types are checked before the build, in a process of its own: inside the build, the compiler keeps its memory
+  # meanwhile, and the two take 2.7 GB together. One after the other they take 2 GB. A type error stops the update either way.
+  build=("${settings[@]}" NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 NEXT_DEPLOYMENT_ID="$sha")
+  if ! (cd "$rel" &&
+    as_app NODE_ENV=production npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error &&
+    as_app NODE_ENV=production npm run --silent postinstall &&
+    build_as_app npx next typegen &&
+    as_app NODE_ENV=production NODE_OPTIONS=--max-old-space-size=1500 npx tsc -p tsconfig.build.json --noEmit --incremental false &&
+    build_as_app env TYPES_CHECKED=1 npx next build); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     echo "$sha$again" >"$APP/failed"

@@ -5,6 +5,9 @@
  * Stormy programs.
  */
 
+import type { LatLon } from "../geo";
+import type { MosaicAreaId } from "./areas";
+import type { IntlRadarId } from "./intl";
 import type { Reading } from "./reading";
 
 /** Minutes between future frames, and how far ahead they go. */
@@ -50,7 +53,7 @@ export function motionPair<T extends { time: number }>(frames: readonly T[], tar
 const R = 6378137;
 /** Web Mercator's world width in metres. */
 export const WORLD_M = 2 * Math.PI * R;
-const MAX_LAT = 85.05;
+export const MAX_LAT = 85.05;
 const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
 export const lonToX = (lon: number) => (R * lon * Math.PI) / 180;
 export const latToY = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (clampLat(lat) * Math.PI) / 360));
@@ -67,12 +70,15 @@ export interface Grid {
   height: number;
 }
 
+/** How much of a view its pictures go past it on each side: the map can move a little before they're made anew. */
+export const VIEW_MARGIN = 0.15;
+
 /**
  * The grid for a map view (`[west, south, east, north]` in degrees): the view
- * plus `margin` on each side, so echoes about to move in are tracked too, at
+ * plus `margin` on each side, at
  * most `maxPx` on its longer side.
  */
-export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = 0.15): Grid {
+export function viewGrid([w, s, e, n]: readonly [number, number, number, number], maxPx = 768, margin = VIEW_MARGIN): Grid {
   let west = lonToX(Math.max(-180, w));
   let east = lonToX(Math.min(180, e));
   let south = latToY(s);
@@ -89,8 +95,21 @@ export function viewGrid([w, s, e, n]: readonly [number, number, number, number]
   return { west, south, east, north, width, height };
 }
 
-/** Corners for a MapLibre image source: top-left, top-right, bottom-right, bottom-left. */
-export function gridCorners(g: Grid): [[number, number], [number, number], [number, number], [number, number]] {
+/** The zoom of the 512 px tiles a flat map shows at `zoom` (MapLibre rounds, and scales what lies between). */
+export const mapTileZoom = (zoom: number) => Math.round(zoom);
+
+/** A picture's place on the map, as MapLibre wants it: top-left, top-right, bottom-right, bottom-left. */
+export type PictureCorners = [[number, number], [number, number], [number, number], [number, number]];
+
+/** Whether a picture reaches all sides of a view (`[west, south, east, north]`), give or take a sliver. */
+export function pictureCovers([nw, , se]: PictureCorners, [w, s, e, n]: readonly [number, number, number, number]): boolean {
+  const x = (e - w) * 0.02;
+  const y = (n - s) * 0.02;
+  // Where the picture ends because the world does, there's nothing missing.
+  return nw[0] <= Math.max(-180, w) + x && se[0] >= Math.min(180, e) - x && nw[1] >= Math.min(MAX_LAT, n) - y && se[1] <= Math.max(-MAX_LAT, s) + y;
+}
+
+export function gridCorners(g: Grid): PictureCorners {
   const w = xToLon(g.west);
   const e = xToLon(g.east);
   const n = yToLat(g.north);
@@ -143,8 +162,9 @@ export function tilesFor(g: Grid, z: number, tileSize = 256): { tiles: { z: numb
   const bottom = Y(g.south);
   const n = 2 ** z;
   const tiles: { z: number; x: number; y: number; px: number; py: number }[] = [];
-  for (let ty = Math.max(0, Math.floor(top / tileSize)); ty <= Math.min(n - 1, Math.floor((bottom - 1e-6) / tileSize)); ty++)
-    for (let tx = Math.floor(left / tileSize); tx <= Math.floor((right - 1e-6) / tileSize); tx++)
+  // A grid that ends where a tile does isn't on the next one, whatever the rounding says.
+  for (let ty = Math.max(0, Math.floor((top + 1e-3) / tileSize)); ty <= Math.min(n - 1, Math.floor((bottom - 1e-3) / tileSize)); ty++)
+    for (let tx = Math.floor((left + 1e-3) / tileSize); tx <= Math.floor((right - 1e-3) / tileSize); tx++)
       tiles.push({ z, x: ((tx % n) + n) % n, y: ty, px: tx * tileSize - left, py: ty * tileSize - top });
   return { tiles, width: right - left, height: bottom - top };
 }
@@ -152,6 +172,17 @@ export function tilesFor(g: Grid, z: number, tileSize = 256): { tiles: { z: numb
 /** An XYZ tile template filled in. */
 export const tileUrl = (template: string, t: { z: number; x: number; y: number }) =>
   template.replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+
+/**
+ * A WMS GetMap template (`{bbox-epsg-3857}`) for one tile. The box is worked out and written the way MapLibre does, to
+ * the last digit: that makes it the address the map asked for, so the picture comes from the browser's cache.
+ */
+export function wmsTileUrl(template: string, { z, x, y }: { z: number; x: number; y: number }): string {
+  const half = Math.PI * R;
+  const metres = (px: number) => px * ((2 * half) / 256 / Math.pow(2, z)) - half;
+  const row = Math.pow(2, z) - y - 1;
+  return template.replace("{bbox-epsg-3857}", [metres(x * 256), metres(row * 256), metres((x + 1) * 256), metres((row + 1) * 256)].join(","));
+}
 
 /** A WMS GetMap template (`{bbox-epsg-3857}`) as one image of the whole grid. */
 export const wmsUrl = (template: string, g: Grid) =>
@@ -171,9 +202,13 @@ export interface NowcastSource {
   maxzoom: number;
 }
 
+/** Where a radar picture shows rain: NOAA's mosaic of an area, one radar's surroundings, or another country's. */
+export type Eye = { area: MosaicAreaId } | { at: LatLon; km: number } | { abroad: IntlRadarId };
+
 /** One radar mosaic of those on the map: two of its scans. */
 export interface NowcastLayer {
   id: string;
+  sees: Eye;
   older: NowcastSource;
   newer: NowcastSource;
   /** Minutes between the two scans. */
@@ -194,6 +229,10 @@ export interface NowcastJob {
   /** The one that leads first: where two have an echo, the earlier one's shows. */
   layers: NowcastLayer[];
   grid: Grid;
+  /** The map's view, [west, south, east, north] in degrees: what's near enough to get there within the hour is worked out from it. */
+  view: readonly [number, number, number, number];
+  /** The zoom of the tiles the map has of these scans; null when it shows others, and a WMS draws a picture of the grid. */
+  tilesAt: number | null;
   leads: number[];
 }
 
@@ -213,7 +252,7 @@ export type NowcastRequest = NowcastJob | ReadingJob | { type: "cancel"; id: num
 export type ReadingResponse = { id: number; reading: Reading | null };
 
 export type NowcastResponse =
-  /** `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
-  | { id: number; ok: true; frames: { lead: number; image: Blob }[]; without: string[] }
+  /** `unknown`: the share of the map whose rain would come from where nothing was loaded or no radar looks (hatched). `without`: layers whose scans didn't load, or whose echoes had no motion to go by. */
+  | { id: number; ok: true; frames: { lead: number; image: Blob; unknown: number }[]; without: string[] }
   /** Without `gap` it was given up for a newer job. */
   | { id: number; ok: false; gap?: NowcastGap; error?: string };

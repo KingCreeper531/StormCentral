@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { failuresCheck, report, runChecks, uploadCheck } from "./health";
+import { failuresCheck, pushCheck, report, runChecks, uploadCheck } from "./health";
 
 const NOW = Date.parse("2026-10-23T12:40:00Z");
 
@@ -72,5 +72,23 @@ describe("health check", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("fails when the warnings for closed phones are late, refused or missed", async () => {
+    const push = { state: "on", age: 3, missed: 0, delay: { count: 120, half: 12, most: 41 } } as const;
+    expect(pushCheck(push)).toMatchObject({ level: "ok", detail: expect.stringMatching(/120 new warnings.*within 12 seconds, 9 of 10 within 41/) });
+    expect(pushCheck({ ...push, state: "recording" })).toMatchObject({ level: "ok", detail: expect.stringContaining("not sent") });
+    expect(pushCheck({ ...push, phones: { now: 3, most: 5 } })).toMatchObject({ level: "ok", detail: expect.stringContaining("Works, for 3 of at most 5 phones.") });
+    expect(pushCheck({ ...push, phones: { now: 5, most: 5 } })).toMatchObject({ level: "warn", detail: expect.stringContaining("All 5 places") });
+    expect(pushCheck({ state: "off" }).level).toBe("skip");
+    expect(pushCheck(undefined).level).toBe("skip");
+    expect(pushCheck({ state: "late", age: 300 })).toMatchObject({ level: "problem", detail: expect.stringContaining("300 seconds ago") });
+    expect(pushCheck({ state: "late", age: null }).level).toBe("problem");
+    expect(pushCheck({ ...push, state: "failing" }).level).toBe("problem");
+    expect(pushCheck({ ...push, missed: 2 })).toMatchObject({ level: "problem", detail: expect.stringContaining("missed 2") });
+    const f = vi.fn(async (url: string | URL | Request) => (String(url).endsWith("/api/health") ? Response.json({ ok: true, push: { state: "late", age: 90 } }) : new Response("ok")));
+    const checks = await runChecks({}, f as unknown as typeof fetch, NOW);
+    expect(checks.find((c) => c.name === "Warnings for closed phones")?.level).toBe("problem");
+    expect(checks.find((c) => c.name === "app.stormcentralwx.com")?.level).toBe("ok");
   });
 });

@@ -2,7 +2,7 @@ import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 import type { SweepImageData } from "../pro/nexrad/sweep-layer";
 import { clockIn } from "../weather/view";
-import { nowcastLabel } from "./nowcast-view";
+import { nowcastLabel, type PictureCorners } from "./nowcast-view";
 
 /**
  * Radar frame descriptors. A frame is one immutable raster tile pyramid for a
@@ -29,6 +29,8 @@ export interface RadarFrame {
   /** Future radar: the newest scan extrapolated `leadMinutes` ahead (lib/radar/nowcast). */
   nowcast?: boolean;
   leadMinutes?: number;
+  /** The share of the map where future radar can't tell, because what gets there comes from beyond the radar: it's hatched. */
+  unknown?: number;
   /** Source credit when it differs from the layer's default (IEM). */
   attribution?: string;
   /** Tile edge in px (default 256). WMS sources render 512 px tiles: a quarter of the requests. */
@@ -38,7 +40,7 @@ export interface RadarFrame {
   /** Below this zoom the source has no tiles. */
   minzoom?: number;
   /** A single georeferenced image instead of tiles: top-left, top-right, bottom-right, bottom-left. */
-  image?: { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] };
+  image?: { url: string; coordinates: PictureCorners };
   /** Decoded radar, drawn from its gates on the GPU (lib/pro/nexrad/sweep-layer). */
   sweep?: SweepImageData;
   /** Whether the weather service's own winds are still awaited, or there are none (`DecodedFrame.windCheck`). */
@@ -57,6 +59,9 @@ export function frameLabel(frame: RadarFrame, timeZone: PlaceZone, t: Translator
   const time = clockIn(timeZone, frame.time, t.locale);
   return frame.forecast ? t("Forecast {time}", { time }) : `${frame.approximate ? "~" : ""}${time}`;
 }
+
+/** Whether so much of a future frame is striped that it takes words: `unknown`, beyond a sliver at the edge. */
+export const isStriped = (f: Pick<RadarFrame, "unknown"> | undefined): boolean => (f?.unknown ?? 0) >= 0.01;
 
 /** `2026-10-07T14:23:00Z` → `202610071423` (UTC). */
 export function compactUtc(d: Date): string {
@@ -194,6 +199,9 @@ export function frameBudget(deviceMemoryGb: number | undefined): number {
   if (deviceMemoryGb <= 4) return 12;
   return 20;
 }
+
+/** How many minutes of scans to ask for: a loop reaches back 6 minutes a frame (loopTimes), some to spare for scans that are further apart. */
+export const listMinutes = (count: number, historyMinutes: number) => Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
 
 /** The most frames this device's loop holds. */
 export const deviceFrameBudget = (): number => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined);

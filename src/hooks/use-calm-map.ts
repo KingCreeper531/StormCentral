@@ -10,7 +10,7 @@ import type { RadarSettings } from "@/store/app-store";
 const useShowAll = create<{ all: boolean }>(() => ({ all: false }));
 
 /** What the "Layers" switches decide about the map: someone who turns one on wants to see it. */
-const layersOf = (r: RadarSettings) => JSON.stringify(Object.entries(r).filter(([k]) => /^show|^(satellite|snow|modelField|signs|alertKinds)$/.test(k)));
+export const layersOf = (r: RadarSettings) => JSON.stringify(Object.entries(r).filter(([k]) => /^show|^(satellite|snow|modelField|placeSigns|alertKinds)$/.test(k)));
 
 /**
  * Radar's map under a red warning for the place (lib/radar/calm): `calm` says what stays on it, null when all of it

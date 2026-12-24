@@ -15,6 +15,7 @@ import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -157,7 +158,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
-  if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
+  if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });
 }
@@ -165,8 +166,10 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
   return (
-    <span className="line-clamp-2 min-w-0 flex-[1_1_10em] tabular" title={text}>
-      {text}
+    // Always two lines high (of 1.3 em): a scan's words take two and an estimate's one, and a card that grew and shrank with every round
+    // of the loop would move the map under it.
+    <span className="flex min-h-[2.6em] min-w-0 flex-[1_1_10em] items-center tabular" title={text}>
+      <span className="line-clamp-2">{text}</span>
     </span>
   );
 }

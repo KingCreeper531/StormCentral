@@ -9,6 +9,10 @@ import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48, knownIn48 } from "./us-outline";
+import { inTime } from "./in-time";
+
+/** Few people have a key of their own: this code only loads for them. */
+const googleCode = inTime(() => import("./google-weather"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -218,8 +222,7 @@ export async function loadForecast(
   const base = await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
-  // Few people have a key of their own: this code only loads for them.
-  const google = await import("./google-weather").catch(() => null);
+  const google = await googleCode();
   try {
     if (!google) throw new Error("no connection");
     return await google.fetchGoogleForecast(googleKey, base, withTimeout(signal, 20_000));

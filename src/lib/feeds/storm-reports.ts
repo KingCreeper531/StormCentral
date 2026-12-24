@@ -37,6 +37,8 @@ export interface StormReportsResponse {
   reports: StormReport[];
   hours: number;
   updated: string;
+  /** The country's current list: what to call it when asking what's new since (lib/report-changes.ts). */
+  version?: string;
   /** Asked for around a place, and there are none: the nearest one there is, if it isn't across the continent. */
   nearest?: StormReport;
 }

@@ -113,17 +113,33 @@ export function TropicalList({
   const fmt = useFormat();
   const t = useT();
   const some = storms.some((s) => s.guam);
-  const note = west && (
+  // Also for somebody elsewhere who has the map there: the list has Guam's storms then.
+  const missing = unread > 0 && (
+    <span className="mb-1.5 block font-medium text-ink">
+      {t.plural(unread, "One advisory from Guam couldn't be read, so a storm may be missing or out of date. Look on Guam's own page.", "{n} advisories from Guam couldn't be read, so storms may be missing or out of date. Look on Guam's own page.")}
+    </span>
+  );
+  const page = (
+    <a href={GUAM_URL} target="_blank" rel="noreferrer" className="font-medium whitespace-nowrap underline underline-offset-2">
+      {t("National Weather Service, Guam")}
+    </a>
+  );
+  const note = west ? (
     <>
-      {unread > 0 && <span className="mb-1.5 block font-medium text-ink">{t.plural(unread, "One advisory from Guam couldn't be read, so a storm may be missing or out of date. Look on Guam's own page.", "{n} advisories from Guam couldn't be read, so storms may be missing or out of date. Look on Guam's own page.")}</span>}
+      {missing}
       {guamFailed && !some
         ? t("There may be typhoons in the western Pacific that aren't listed here.")
         : t("The National Weather Service in Guam only writes about storms that matter to its islands. There may be other typhoons in the western Pacific.")}{" "}
       {warned && t("Typhoon warnings for your place are under Warnings.")}{" "}
-      <a href={GUAM_URL} target="_blank" rel="noreferrer" className="font-medium whitespace-nowrap underline underline-offset-2">
-        {t("National Weather Service, Guam")}
-      </a>
+      {page}
     </>
+  ) : (
+    missing && (
+      <>
+        {missing}
+        {page}
+      </>
+    )
   );
   if (!storms.length) {
     return note ? (

@@ -11,13 +11,13 @@ import {
   decodeTaf,
   formatSm,
   tafPeriodAt,
-  weatherText,
   type Conditions,
   type FlightCategory,
   type TafPeriod,
   type Visibility,
   type Wind,
 } from "@/lib/aviation/decode";
+import { weatherText } from "@/lib/aviation/weather";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";

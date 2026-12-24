@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
@@ -31,6 +31,10 @@ import { SignInNote } from "../ui/sign-in-note";
 import { Told } from "../ui/told";
 import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
+import { RecentWarnings } from "./recent-warnings";
+import { ClosedWarnings } from "./closed-warnings";
+import { FastWarnings } from "./fast-warnings";
+import { NightAlarm } from "./night-alarm";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -47,7 +51,7 @@ function useWatching() {
   const { lat, lon } = useAppStore((s) => s.location);
   const name = usePlaceName();
   const all = { settings, places: [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
-  return { here: { name, lat, lon }, watched: watchedPlaces(all), home: homePlace(all) };
+  return { here: { name, lat, lon }, saved, watched: watchedPlaces(all), home: homePlace(all) };
 }
 
 type Notifications = ReturnType<typeof usePermission>;
@@ -85,20 +89,18 @@ function usePermission() {
 function useNativeStatus() {
   const available = useSyncExternalStore(noSubscribe, nativeAlertsAvailable, () => false);
   const [status, setStatus] = useState<NativeAlertsStatus | null>(null);
+  const read = useCallback(() => void nativeAlerts.status().then(setStatus, () => {}), []);
   useEffect(() => {
     if (!available) return;
-    let live = true;
-    const read = () => void nativeAlerts.status().then((s) => live && setStatus(s), () => {});
     read();
     const t = setInterval(read, 15_000);
     document.addEventListener("visibilitychange", read);
     return () => {
-      live = false;
       clearInterval(t);
       document.removeEventListener("visibilitychange", read);
     };
-  }, [available]);
-  return { available, status };
+  }, [available, read]);
+  return { available, status, read };
 }
 
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
@@ -141,7 +143,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
   const addPlace = useAlertsStore((s) => s.addPlace);
-  const { here, watched } = useWatching();
+  const { here, watched, saved } = useWatching();
   // A custom alert brings its own place.
   const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
   const nativeChecks = useNativeStatus();
@@ -241,6 +243,21 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       </Button>
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
+      {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
+      {nativeChecks.status?.night && (
+        <NightAlarm
+          night={nativeChecks.status.night}
+          fast={nativeChecks.status.push?.state === "ready"}
+          settings={settings}
+          places={saved.map((p) => p.name)}
+          here={here.name}
+          onNotify={() => setEnabled(true)}
+          onSettings={setSettings}
+          onSave={() => addPlace(useAppStore.getState().location)}
+          refresh={nativeChecks.read}
+        />
+      )}
+      <ClosedWarnings />
     </Section>
   );
 }
@@ -440,7 +457,9 @@ function PlacesPanel() {
     const timer = setTimeout(() => setTerm(q.trim()), 250);
     return () => clearTimeout(timer);
   }, [q]);
-  const results = useQuery({ queryKey: ["place-search", term], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
+  // The order goes by the place on the screen.
+  const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
+  const results = useQuery({ queryKey: ["place-search", term, near], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
   // What the search found, else what was just done.
@@ -479,7 +498,7 @@ function PlacesPanel() {
       ) : (
         <ul className="-mx-1 divide-y divide-line">
           {places.map((p, i) => (
-            <li key={p.id} data-place={p.id} className="flex items-center gap-2 px-1 py-1.5">
+            <li key={p.id} data-place={p.id} className="flex flex-wrap items-center gap-x-2 px-1 py-1.5">
               <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
               <button
                 type="button"
@@ -492,6 +511,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
+              <RecentWarnings place={p} />
             </li>
           ))}
         </ul>
@@ -669,6 +689,9 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
       )}
 
       {alsoText && <p className="note mt-2 text-ink">{alsoText}</p>}
+      {notifications.native && (metric === "bite" || rules.some((r) => r.metric === "bite")) && (
+        <p className="note mt-2">{t("While the app is closed, the water's temperature is estimated and the river's flow isn't known, so a bite index alert can differ from the Angler page.")}</p>
+      )}
 
       {rules.length < MAX_RULES && (
         <form

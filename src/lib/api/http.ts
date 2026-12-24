@@ -1,5 +1,7 @@
 import { hearServer, moment } from "../device-clock";
 import type { InHelpings } from "../feeds/browser";
+import { askedAgo, takeEarly } from "../early";
+import { eitherWayWith } from "./either-way";
 import { HttpError, isTransient, usedUp } from "./http-error";
 
 export { HttpError, isTransient };
@@ -66,15 +68,20 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, help
   }
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
-    const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings);
+    return eitherWay<T>(
+      /^\/api\/alerts/.test(url),
+      ({ browserFeed }) => browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings),
+      () => fetchJson<T>(url, init, withTimeout(signal, timeoutMs)),
+    );
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
 
-/** Gets the code of those feeds before the first of them is asked for. */
-export function warmBrowserFeeds() {
-  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
+const eitherWay = eitherWayWith(() => import("../feeds/browser"));
+
+/** Gets the code of those feeds before the first of them is asked for. The promise never fails. */
+export async function warmBrowserFeeds(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") await import("../feeds/browser").catch(() => {}); // getJson() asks again
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
@@ -82,8 +89,9 @@ export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-hist
 
 /** `begun` is called once the answer begins to arrive. */
 async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
-  const sentAt = moment();
-  const res = await fetch(url, { ...init, signal });
+  const early = await takeEarly(url, signal);
+  const sentAt = moment(early ? askedAgo(early) : 0);
+  const res = early ?? (await fetch(url, { ...init, signal }));
   if (typeof window !== "undefined" && url.startsWith("/")) hearServer(res, sentAt);
   begun?.();
   if (!res.ok) {

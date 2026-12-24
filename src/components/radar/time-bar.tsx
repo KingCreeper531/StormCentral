@@ -293,8 +293,10 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
   const n = frames.length;
   const g = GEOMETRY[size];
   const gap = useMemo(() => loop.gap && GAPS[loop.gap].map((w) => t(w)), [loop.gap, t]);
-  // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end.
-  const bar = useMemo(() => layoutBar(frames, { hour: !!gap }), [frames, gap]);
+  // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end. While it's being
+  // worked out it's there too: the scans and the model's frames would move aside for it otherwise.
+  const hour = !!gap || loop.estimateComing;
+  const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const own = useOwnMap();
   const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
@@ -325,7 +327,7 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
       )}
       {gap && <span className="sr-only">{`${t("Our estimate")}: ${gap[0]}`}</span>}
       <div
-        className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
+        className="group/bar absolute inset-x-0 cursor-pointer touch-none select-none outline-none!"
         style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}
         role="slider"
         aria-label={t("Radar frame")}
@@ -356,6 +358,12 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
           if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
         }}
       >
+        {/* The keyboard's ring goes around the bar itself: around all that can be pressed it ran through the words above and below. */}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 z-[1] rounded-full outline-offset-2 outline-accent group-focus-visible/bar:outline-2 group-focus-visible/bar:outline-solid"
+          style={{ top: u(g.top - top), height: u(g.fh) }}
+        />
         {bar.parts.map((p, i) => (
           <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), p.kind === "estimate" && gap ? "border border-dashed border-ink-2/70" : PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
             {bar.cells.filter((c) => c.kind === p.kind).map((c) => (

@@ -7,24 +7,29 @@ import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
-import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
+import { isStriped } from "@/lib/radar/frames";
+import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
+import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
+import { later } from "../ui/later";
 import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
 import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
-import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
-import { WaveLegend } from "./wave-legend";
+
+const SickRadarNote = later(() => import("./sick-radar-note").then((m) => m.SickRadarNote));
+const ModelFieldBar = later(() => import("./model-field-bar").then((m) => m.ModelFieldBar));
+const WaveLegend = later(() => import("./wave-legend").then((m) => m.WaveLegend));
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
@@ -50,7 +55,8 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const { loc, bbox, placeName } = d;
   const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
   const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
-  const blind = loop.area && inView && areaAt(loc) === null && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
+  const unseen = noRadarSees(loc, d.layers.intlRadar);
+  const blind = loop.area && inView && unseen;
   const far = loop.area && inView && !blind && !seenWell(loc) && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
@@ -68,11 +74,12 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
   const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
-    loop.unavailable === "nowhere"
+    // The place by its name from the first moment, before the map has told where it looks.
+    loop.unavailable === "nowhere" && !(unseen && (inView || !bbox))
       ? t("No radar sees this part of the map.")
       : loop.unavailable === "no-archive"
         ? t("The radar archive has the lower 48 states only.")
-        : blind
+        : blind || loop.unavailable === "nowhere"
           ? t("No radar sees {place}.", { place: placeName })
           : far
             ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
@@ -86,7 +93,9 @@ function CoverageNote({ data: d }: { data: RadarData }) {
               ? t("The forecast on the map leaves out {places}.", { places: list(others) })
               : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
                 ? t("Past the edge of NOAA's radar the map has no forecast.")
-                : null;
+                : isStriped(ahead)
+                  ? t("Striped: what moves in there comes from beyond what the radar shows. It may rain.")
+                  : null;
   return (
     text && (
       <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -108,6 +117,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
+      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} setRadar={setRadar} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">

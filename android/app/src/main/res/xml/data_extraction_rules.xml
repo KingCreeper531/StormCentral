@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- allowBackup="false" keeps the app out of backups, but some phones still take its data over to a new phone when it's
+     set up from the old one. The first of these files holds the keys that warnings are sent to one phone with
+     (PushState.java). The second says that the alarm for tornado warnings is on (NightAlarm.java), which nobody has tried
+     on the new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.push.xml" />
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.night.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.push.xml" />
+        <exclude domain="sharedpref" path="io.github.kingcreeper531.stormcentral.night.xml" />
+    </device-transfer>
+</data-extraction-rules>

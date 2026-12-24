@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel } from "./alerts";
+import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
@@ -17,7 +17,7 @@ import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
-import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
+import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
@@ -89,7 +89,9 @@ export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
 export function alertsFor(place: LatLon, local: readonly WeatherAlert[], national: readonly WeatherAlert[], now: number): WeatherAlert[] {
   const replaced = new Set([...local, ...national].flatMap((a) => a.references ?? []));
   const seen = new Set<string>();
-  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))];
+  // Of two copies the later counts, also when that has left the place.
+  const one = new Set(withoutCopies([...local, ...national]));
+  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))].filter((a) => one.has(a));
   return inEffect(here, now)
     .filter((a) => {
       if (seen.has(a.id) || replaced.has(a.id) || NOT_FOR_PLACES.has(a.source) || isTest(a) || isOver(a)) return false;
@@ -454,6 +456,19 @@ const TRACKS_DUE_MS = 5 * MIN;
 export function noArrivalLine(t: Translator, { tracksAt, failing, now }: { tracksAt: number; failing: boolean; now: number }): string {
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
   return failing || now - tracksAt > TRACKS_DUE_MS ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
+}
+
+/**
+ * In place of that, when the warning itself says where its storm is going and that's here: the radar's map draws that
+ * path, with clock times, right beside the list. Null when it doesn't come here, or the warning ends before.
+ */
+export function warningArrivalLine(a: Pick<WeatherAlert, "event" | "motion" | "ends" | "expires">, place: LatLon, say: Speaking): string | null {
+  const { t, now } = say;
+  if (!a.motion || !PATH_EVENTS.has(a.event) || a.motion.speedKt < MIN_PATH_KT) return null;
+  const eta = stormEta(a.motion, place, 12, now);
+  const until = Date.parse(a.ends ?? a.expires);
+  if (eta == null || eta > PATH_MINUTES || now + eta * MIN > until) return null;
+  return eta < 1 ? t("The storm is arriving now, by its motion in the warning.") : t("The storm arrives about {time}, by its motion in the warning.", { time: aboutTime(now + eta * MIN, say) });
 }
 
 /** The answer is minutes old between refreshes: drop what should be here (or gone by) already. */

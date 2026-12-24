@@ -5,11 +5,13 @@ import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persist
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
+import { pushConcerns, PushKeeper } from "@/components/alerts/push-keeper";
 import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
 import { isTransient, retryDelay } from "@/lib/api/http";
+import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
@@ -85,13 +87,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(restoreBootTheme, []);
 
+  useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
+
   useEffect(() => {
     restoreStores();
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production" && !IS_STATIC_BUNDLE) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Only with "?push" does it load what our server can wake (public/sw.js).
+      navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
     }
@@ -165,6 +170,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {children}
       {/* Headless: warning/custom-alert checks, the right time on a device whose clock is wrong and the Windows tray temperature. */}
       <AlertWatcher />
+      <PushKeeper />
       <ClockWatcher />
       <DesktopTraySync />
       <LocationFollower />

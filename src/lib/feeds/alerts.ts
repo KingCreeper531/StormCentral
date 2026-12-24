@@ -1,16 +1,21 @@
-import { baseRank, clockOff, hazardColor, impactTags, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
+import { clockOff, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
 import { HttpError } from "../api/http-error";
-import { type LatLon, type PolygonalGeometry } from "../geo";
+import { type LatLon } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
+import type { IemSbwFeature } from "./iem-warnings";
 import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, crowded, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
+import { OLD_MS } from "../warnings-age";
 
 export const NWS = "https://api.weather.gov/alerts/active";
 export const HEADERS = { Accept: "application/geo+json" };
+/** Every storm-based warning in the country, and every alert over a point ("35.223,-97.440"). lib/opening-boot asks for them too. */
+export const nationalAlertsUrl = () => `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
+export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_type=alert,update&point=${point}`;
 /**
  * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
  * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the
@@ -20,8 +25,6 @@ export const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 }
 /** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
 const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
-/** On a good day the server's list is a minute old at most, and the next one here a few seconds later. */
-const OLD_MS = 2 * 60_000;
 const OLD_STEP_MS = 30_000;
 /** When each list came, by our own clock: how old it is doesn't depend on that being right (true-time.ts). */
 const came = new WeakMap<AlertsResponse, number>();
@@ -42,15 +45,57 @@ export function withAge(list: AlertsResponse): AlertsResponse {
 /** The time for a list just loaded. On a server whose clock is still fast, by the list itself (a page has more to go by: device-clock.ts). */
 export const listNow = (changed: string | undefined) => (typeof window === "undefined" ? trueNow() + clockOff(changed, trueNow()) : trueNow());
 
-/** Everybody's storm-based warnings. */
-export const national = async (): Promise<AlertsResponse> =>
+/** The last list the weather service gave, however long ago, and how often in a row it has given none since. */
+let last: AlertsResponse | undefined;
+let failed = 0;
+const nwsNational = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
-    const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
-    hearList(raw.updated);
-    const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
-    return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+    try {
+      const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(nationalAlertsUrl(), { headers: HEADERS, timeoutMs: 20_000 });
+      hearList(raw.updated);
+      const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
+      last = fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+      failed = 0;
+      return last;
+    } catch (err) {
+      failed++;
+      throw err;
+    }
   }, NATIONAL));
+
+/**
+ * One failure can be chance. A server that asks by itself has had several by the time its last list is old. One that only
+ * asks when somebody looks (the Windows app's own, or one just started) hasn't: it asks a second time.
+ */
+const REPEATED = 2;
+const AGAIN_MS = 1_000;
+/** A weather service that has failed is waited for no longer than this before the archive is asked. */
+const LATE_WAIT_MS = 1_000;
+/** One that hasn't may only be slow: the archive has neither the warnings' texts nor special weather statements. */
+const FIRST_WAIT_MS = 5_000;
+/** Everybody's storm-based warnings: the weather service's, or while it doesn't answer for over 2 minutes, on our server, those of an archive (`from`). */
+export async function national(): Promise<AlertsResponse> {
+  if (typeof window !== "undefined") return nwsNational();
+  let mine = nwsNational();
+  /** Its list, or null: it failed or takes too long. */
+  const ask = async () => {
+    const wait = last && Date.now() - (came.get(last) ?? 0) <= OLD_MS ? null : failed ? LATE_WAIT_MS : FIRST_WAIT_MS;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([mine, ...(wait === null ? [] : [new Promise<null>((done) => (timer = setTimeout(() => done(null), wait)))])])
+      .catch(() => null)
+      .finally(() => clearTimeout(timer));
+  };
+  let got = await ask();
+  if (failed && failed < REPEATED) {
+    // An old one that still stands in has the texts, and is three minutes old at most.
+    if (got) return got;
+    await new Promise((r) => setTimeout(r, AGAIN_MS));
+    mine = nwsNational();
+    got = await ask();
+  }
+  if (got && !got.old) return got;
+  return import("./archive-list").then((m) => m.fromArchive(last)).catch(() => got ?? mine);
+}
 
 /** With this many in line, one more question wouldn't get its turn in time. */
 const LONG_LINE = 200;
@@ -60,7 +105,7 @@ export async function ownList(p: LatLon): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
   return withAge(await cached(`alerts:${point}`, 60_000, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(pointAlertsUrl(point), { headers: HEADERS });
     hearList(raw.updated);
     return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));
@@ -87,7 +132,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       const ts = isoMinute(at);
       return cached(`alerts:at:${ts}`, archiveMaxAge(ts, 60) * 1000, async () => {
         const raw = await upstreamJson<{ features?: IemSbwFeature[] }>(`https://mesonet.agron.iastate.edu/geojson/sbw.geojson?ts=${ts}`, { timeoutMs: 20_000, picked: true });
-        return { alerts: parseIemWarnings(featuresOf(raw)), updated: ts };
+        return { alerts: (await import("./iem-warnings")).parseIemWarnings(featuresOf(raw)), updated: ts };
       });
     }
     const id = sp.get("id");
@@ -120,94 +165,4 @@ export interface AlertTextResponse {
   text: string | null;
   /** The NWS has updated or cancelled the alert since: its own end no longer says whether it's in effect. */
   replaced?: boolean;
-}
-
-export interface IemSbwFeature {
-  id?: string;
-  geometry: { type: string; coordinates: unknown } | null;
-  properties: {
-    ps: string;
-    wfo: string;
-    phenomena: string;
-    significance: string;
-    eventid?: number;
-    year?: number;
-    issue: string;
-    expire_utc?: string;
-    polygon_begin?: string;
-    polygon_end?: string;
-    product_id?: string;
-    windtag?: number | null;
-    hailtag?: number | null;
-    tornadotag?: string | null;
-    damagetag?: string | null;
-    floodtag_damage?: string | null;
-    is_emergency?: boolean;
-    is_pds?: boolean;
-  };
-}
-
-const POLYGONS = new Set<string>(POLYGON_EVENTS);
-
-/**
- * IEM's archive of storm-based warnings (the polygons in effect at a time) as
- * alerts like the live ones: colour, rank and impact tags from the warning's
- * own tags. The text is fetched from IEM's product archive when one is opened.
- */
-export function parseIemWarnings(features: IemSbwFeature[]): WeatherAlert[] {
-  const out: WeatherAlert[] = [];
-  for (const f of features) {
-    const p = f.properties;
-    // The warnings the live map draws (not river flood warnings or advisories).
-    if (!p?.ps || !POLYGONS.has(p.ps) || !f.geometry || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) continue;
-    // IEM keeps one damage tag: the tornado threat on tornado warnings, the thunderstorm threat on severe ones.
-    const { tags, bonus } = impactTags({
-      event: p.ps,
-      tornadoThreat: p.phenomena === "TO" ? p.damagetag : null,
-      tstmThreat: p.phenomena === "SV" ? p.damagetag : null,
-      ffThreat: p.floodtag_damage,
-      tornadoDetection: p.tornadotag,
-      tornadoEmergency: !!p.is_emergency && p.phenomena !== "FF",
-      ffEmergency: !!p.is_emergency && p.phenomena === "FF",
-      pds: !!p.is_pds,
-    });
-    const rank = baseRank(p.ps) + bonus;
-    // The warning's own end. The polygon's comes earlier when an update replaced it, and later when the warning was extended.
-    const { expire_utc: end, polygon_end: shapeEnd } = p;
-    const ends = (end && shapeEnd && Date.parse(shapeEnd) > Date.parse(end) ? shapeEnd : end) ?? shapeEnd ?? p.issue;
-    out.push({
-      id: `iem-${f.id ?? `${p.wfo}-${p.phenomena}.${p.significance}-${p.year ?? p.issue.slice(0, 4)}-${p.eventid ?? p.issue}`}`,
-      event: p.ps,
-      headline: null,
-      severity: "Unknown",
-      urgency: "Unknown",
-      certainty: "Unknown",
-      sent: p.polygon_begin ?? p.issue,
-      // An updated polygon starts at the update; the warning (and its storm reports) began before.
-      ...(p.issue && p.polygon_begin && Date.parse(p.issue) < Date.parse(p.polygon_begin) && { issued: p.issue }),
-      effective: p.polygon_begin ?? p.issue,
-      expires: ends,
-      ends,
-      areaDesc: "",
-      sender: `NWS ${p.wfo}`,
-      description: "",
-      instruction: null,
-      hazards: {
-        // As the live alerts write them: "1.00", "60 MPH".
-        maxHail: p.hailtag ? p.hailtag.toFixed(2) : undefined,
-        maxWind: p.windtag ? `${p.windtag} MPH` : undefined,
-        tornado: p.tornadotag ?? undefined,
-        damageThreat: p.damagetag ?? p.floodtag_damage ?? undefined,
-      },
-      tags,
-      color: hazardColor(p.ps),
-      rank,
-      motion: null,
-      geometry: f.geometry as PolygonalGeometry,
-      // The text comes from IEM's product archive (`useAlertText`) when it's opened.
-      lean: !!p.product_id,
-      url: p.product_id ? `https://mesonet.agron.iastate.edu/api/1/nwstext/${p.product_id}` : null,
-    });
-  }
-  return out.sort((a, b) => b.rank - a.rank);
 }

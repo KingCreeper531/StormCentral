@@ -4,6 +4,7 @@ import { areaNumber, canMeet, ownArea, type Site } from "./area";
 import { keyOf, type Bucket, type File, type Ticks } from "./bucket";
 import { clean, movedTops } from "./clean";
 import { sees } from "./hidden";
+import { isSick } from "@/lib/radar/sick-radar";
 import { agreed, motion, type Motion } from "./motion";
 import { cut, cutJudged, gatesWithin, pack } from "./pack";
 import { withoutFarms } from "./farms";
@@ -95,6 +96,8 @@ interface Radar {
   /** Its newest higher beams and what goes with them, as they are in the bucket. */
   extra: Partial<Record<Extra, { time: number; file: Uint8Array }>>;
   extraAt: number;
+  /** Of the last rounds, by their start: whether the radar showed the ground (`true`), or nobody can tell (`null`). */
+  sick: Map<number, boolean | null>;
   /** How its storms moved by its newest scan that could tell. */
   motion: (Motion & { time: number }) | null;
   /** The nearest first. */
@@ -183,6 +186,7 @@ export class Watch {
       mountains: false,
       extra: {},
       extraAt: -Infinity,
+      sick: new Map(),
       motion: null,
       neighbours: [],
       sees: sees(site.id),
@@ -403,7 +407,7 @@ export class Watch {
   }
 
   /** The newest storm tops from before a scan that can be read, or null. */
-  private async tops(r: Radar, time: number): Promise<{ put: number; tops: Level3Product } | null> {
+  private async tops(r: Radar, time: number): Promise<{ time: number; put: number; tops: Level3Product } | null> {
     const oldest = time - TOPS_MAX_AGE_MS;
     try {
       const files = await this.bucket.list(r.site.id, "EET", Math.max(r.tops?.time ?? 0, oldest));
@@ -414,7 +418,7 @@ export class Watch {
         try {
           const tops = this.read(r, file.bytes, 135);
           r.tops = { time: at, put, file: file.bytes };
-          return { put, tops };
+          return { time: at, put, tops };
         } catch (e) {
           // Cut off in the bucket itself, now and then. Those from the volume before still help.
           this.broken.add(key);
@@ -424,7 +428,26 @@ export class Watch {
     } catch {
       // The ones before still help.
     }
-    return r.tops && r.tops.time >= oldest ? { put: r.tops.put, tops: this.read(r, r.tops.file, 135) } : null;
+    return r.tops && r.tops.time >= oldest ? { time: r.tops.time, put: r.tops.put, tops: this.read(r, r.tops.file, 135) } : null;
+  }
+
+  /**
+   * Whether a round of a radar can be used. When its filter against the ground fails, all beams of the round show hills,
+   * and only the lowest one's correlation gives them away. A round that isn't known, after a start or when a scan was
+   * left out, is looked at now; what can't be told isn't used.
+   */
+  private async well(r: Radar, time: number): Promise<boolean> {
+    if (!r.sick.has(time)) {
+      try {
+        const [scan, alike] = await Promise.all([this.bucket.get(keyOf(r.site.id, "N0B", time)), this.bucket.get(keyOf(r.site.id, "N0C", time))]);
+        r.sick.set(time, scan && alike ? isSick(this.read(r, scan.bytes, 153), this.read(r, alike.bytes, CODES.N0C)) : null);
+      } catch {
+        // Asked again with the next scan.
+        return false;
+      }
+      for (const t of r.sick.keys()) if (time - t > 2 * BEAMS_MAX_AGE_MS) r.sick.delete(t);
+    }
+    return r.sick.get(time) === false;
   }
 
   /** How storms move around a radar at a time, as far as it and its neighbours know. */
@@ -465,10 +488,17 @@ export class Watch {
         }
       };
       const planes = (await this.rain!.forecast?.at(time)) ?? null;
-      const next = extra("N1B");
+      const alike = r.extra.N0C?.time === time ? extra("N0C") : null;
+      if (alike) r.sick.set(time, isSick(scan, alike));
+      // The higher beams and the tops may be from the round before.
+      const rounds = [...new Set([above?.time, ...BEAMS.slice(1).map((b) => r.extra[b as Extra]?.time)])].filter((t) => t != null);
+      const trusted = new Set<number>();
+      for (const t of rounds) if (await this.well(r, t)) trusted.add(t);
+      const higher = (product: Extra) => (r.extra[product] && trusted.has(r.extra[product].time) ? extra(product) : null);
+      const next = higher("N1B");
       const judged = judge(
-        { scan, classes, alike: extra("N0C"), tops, above: next, aboveClasses: next && r.extra.N1H?.time === r.extra.N1B!.time ? extra("N1H") : null },
-        BEAMS.slice(1).map((b) => (b === "N1B" ? next : extra(b as Extra))),
+        { scan, classes, alike: extra("N0C"), sick: r.sick.get(time) ?? undefined, tops: above && r.sick.get(above.time) ? null : tops, above: next, aboveClasses: next && r.extra.N1H?.time === r.extra.N1B!.time ? higher("N1H") : null },
+        BEAMS.slice(1).map((b) => (b === "N1B" ? next : higher(b as Extra))),
         table,
         planes,
         this.rain!.model,

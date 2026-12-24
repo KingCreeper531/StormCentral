@@ -1,5 +1,6 @@
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { azimuthIndex } from "@/lib/pro/nexrad/sweep";
+import { isSick } from "@/lib/radar/sick-radar";
 import { DIRECTIONS } from "./area";
 import { askForecast, type Planes } from "./forecast";
 import { CELLS, DIRS, KMS, echoOf, evidenceOf, gatesOver, cells, likely, meanNear, startOver, type Echo, type Evidence, type Forest, type Look } from "./likely";
@@ -45,13 +46,6 @@ const SHOWN_DBZ = 5;
 const HOLE_KM = 2;
 /** As far out as the higher beams are any use, km. */
 const REACH = [460, 415, 372, 328, 284, 250];
-/**
- * A radar whose filter against the ground has failed shows hills and houses as storms, with every beam. What gives the
- * scan away is strong echo that is nothing like rain or hail, over a large area: at Beale, California, on April 15, 2026,
- * 8,500 km2 of 35 dBZ and more, two thirds of all of it. In 4,200 other scans it was 888 km2 at most, but for two swarms
- * of birds or insects. Such a scan says nothing, and NOAA's map shows.
- */
-const SICK = { dbz: 35, alike: 0.8, km2: 1500, share: 0.4 };
 const KA = (4 / 3) * 6371.0088;
 
 /** How high a beam is above the sea, km. */
@@ -84,37 +78,14 @@ export function freeBeams(table: Table, beams: readonly (Level3Product | null)[]
   return out;
 }
 
-/** Whether the lowest scan shows the ground instead of the weather. Not known without correlation. */
-export function isSick(scan: Level3Product, alike: Level3Product | null): boolean {
-  if (!alike) return false;
-  const [at, atAlike] = [azimuthIndex(scan), azimuthIndex(alike)];
-  const [over, overAlike] = [gatesOver(scan), gatesOver(alike)];
-  let strong = 0;
-  let unlike = 0;
-  for (let d = 0; d < DIRECTIONS; d++) {
-    const r = at[d * 5 + 2]!;
-    if (r < 0) continue;
-    const c = atAlike[d * 5 + 2]!;
-    // From 10 to 150 km.
-    for (let q = 10 * PER_KM; q < 150 * PER_KM; q++) {
-      const g = over[q]!;
-      if (g < 0 || !(scan.table[scan.data[r * scan.nGates + g]!]! >= SICK.dbz)) continue;
-      const km2 = (((q + 0.5) / PER_KM) * 2 * Math.PI) / DIRECTIONS / PER_KM;
-      strong += km2;
-      const a = c >= 0 && overAlike[q]! >= 0 ? alike.table[alike.data[c * alike.nGates + overAlike[q]!]!]! : NaN;
-      if (!(a >= SICK.alike)) unlike += km2;
-    }
-  }
-  return unlike > SICK.km2 && unlike > SICK.share * strong;
-}
-
 /** `higher`: the scans of BEAMS but the lowest, where there are any. */
 export function judge(look: Look, higher: readonly (Level3Product | null)[], table: Table, planes: Planes | null, model: Model): Judged {
   startOver();
   const { scan } = look;
   const beams = [scan, ...higher];
   // Of a sick radar no beam is any use.
-  const beam = isSick(scan, look.alike) ? new Uint8Array(DIRECTIONS * KMS).fill(NO_BEAM) : freeBeams(table, beams, scan.heightM);
+  const sick = look.sick ?? (look.alike != null && isSick(scan, look.alike));
+  const beam = sick ? new Uint8Array(DIRECTIONS * KMS).fill(NO_BEAM) : freeBeams(table, beams, scan.heightM);
   const lowest = echoOf(scan);
   const x = evidenceOf(look, lowest);
 

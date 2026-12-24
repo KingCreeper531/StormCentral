@@ -46,7 +46,7 @@ function fakeMap(at = { ...NORMAN, zoom: 6 }) {
   return map;
 }
 
-function setup(o: { reduced?: boolean; input?: Partial<FramerInput> } = {}) {
+function setup(o: { reduced?: boolean; /** The map has only just come on screen. */ fresh?: boolean; input?: Partial<FramerInput> } = {}) {
   let clock = 0;
   const views: (string | null)[] = [];
   const framer = new WarningFramer((v) => views.push(v), { reducedMotion: () => o.reduced ?? false, clock: () => clock });
@@ -54,10 +54,19 @@ function setup(o: { reduced?: boolean; input?: Partial<FramerInput> } = {}) {
   const base: FramerInput = { alert: { id: "w1", geometry: area(0) }, place: NORMAN, marks: [], now: 0, padding: {}, openingZoom: 6, enabled: true, ...o.input };
   const update = (i: Partial<FramerInput> = {}) => framer.update(Object.assign(base, i) && { ...base });
   framer.attach(map as unknown as FramedMap);
+  if (!o.fresh) clock += 1_000;
   return { framer, map, views, update, wait: (ms: number) => (clock += ms) };
 }
 
 describe("WarningFramer", () => {
+  it("is on the warning from the start when that's known as the map opens", () => {
+    const { map, update, views } = setup({ fresh: true });
+    update();
+    expect(map.calls).toEqual(["jump"]);
+    expect(views).toEqual(["warning"]);
+    expect(map.at.zoom).toBeGreaterThan(7);
+  });
+
   it("opens on the warning, once", () => {
     const { map, update, views, wait } = setup();
     update();
@@ -147,6 +156,18 @@ describe("WarningFramer", () => {
     map.arrive();
     update({ marks: [{ ...storm, scan: { lat: 35.2, lon: -98.6 } }] });
     expect(map.calls).toEqual(["ease", "jump", "ease"]);
+  });
+
+  it("turns a glide that is on its way to the view the layout asks for by then, without a jump", () => {
+    const { map, update, wait } = setup();
+    update();
+    wait(60);
+    // The warning's bar, measured a moment after the warning came.
+    update({ padding: { top: 96 } });
+    expect(map.calls).toEqual(["ease", "ease"]);
+    map.arrive();
+    expect(map.pad.top).toBe(96);
+    expect(map.calls).toEqual(["ease", "ease"]);
   });
 
   it("waits for a map that has no size yet", () => {

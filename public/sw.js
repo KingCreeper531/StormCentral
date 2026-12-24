@@ -8,6 +8,15 @@
  * of re-hitting the network. The cache is bounded by entry count and age so
  * it can't grow without limit (radar is only interesting for a few hours).
  */
+
+// Warnings that our server sends while the app is closed (src/lib/push/worker.ts, built by scripts/build-push-worker.mjs).
+// Everything else here works without it, and it's only loaded where that is offered or was switched on (src/app/providers.tsx).
+try {
+  if (/^\?push\b/.test(self.location.search)) importScripts("/sw-push.js");
+} catch {
+  /* An older copy of the server, or a build without it. */
+}
+
 const CACHE = "radar-tiles-v1";
 const MAX_ENTRIES = 4000;
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
@@ -70,16 +79,21 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/** A store of the browser's, or null when it refuses (no room, a broken profile): then everything comes from the server. */
+const store = (name) => caches.open(name).catch(() => null);
+/** What a store has kept; nothing when it can't be read. */
+const kept = async (cache, request, how) => cache?.match(request, how).catch(() => undefined);
+
 async function cacheFirst(request, event) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+  const cache = await store(CACHE);
+  const hit = await kept(cache, request);
   if (hit) {
     const at = Number(hit.headers.get(STAMP));
     if (!at || Date.now() - at < MAX_AGE_MS) return hit;
   }
   const response = await fetch(request);
   // Only cache readable (CORS) successes; opaque responses would poison the cache.
-  if (response.ok && response.type !== "opaque") {
+  if (cache && response.ok && response.type !== "opaque") {
     event.waitUntil(
       (async () => {
         const headers = new Headers(response.headers);
@@ -90,7 +104,7 @@ async function cacheFirst(request, event) {
           putsSinceTrim = 0;
           await trim(false);
         }
-      })(),
+      })().catch(() => {}),
     );
   }
   return response;
@@ -131,23 +145,23 @@ const ICON = "/icon.svg";
 const FALLBACK_FILES = ["/offline.html", ICON];
 
 async function shellPage(request, event) {
-  const cache = await caches.open(SHELL);
+  const cache = await store(SHELL);
   let response;
   try {
     response = await fetch(request);
   } catch (err) {
-    const hit = (await cache.match(request, { ignoreSearch: true })) || (await cache.match("/"));
+    const hit = (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
     if (hit) return hit;
     throw err;
   }
-  if (response.ok && response.type === "basic") event.waitUntil(cache.put(request, response.clone()));
+  if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
   if (response.status >= 500) return (await serverDownPage()) || response;
   return response;
 }
 
 /** offline.html marked for the website (sc-web), or null if it isn't cached. */
 async function serverDownPage() {
-  const page = await caches.match("/offline.html", { cacheName: FALLBACK });
+  const page = await kept(await store(FALLBACK), "/offline.html");
   if (!page) return null;
   const html = (await page.text()).replace("<head>", '<head>\n    <meta name="sc-web" content="1" />');
   return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -155,27 +169,55 @@ async function serverDownPage() {
 
 /** The icon keeps its name when it changes: the kept one shows at once, and the newest is fetched for the next time. */
 async function appIcon(event) {
-  const cache = await caches.open(FALLBACK);
+  const cache = await store(FALLBACK);
   const newest = fetch(ICON, { cache: "no-cache" }).then(async (response) => {
-    if (response.ok) await cache.put(ICON, response.clone());
+    if (cache && response.ok) await cache.put(ICON, response.clone()).catch(() => {});
     return response;
   });
-  const hit = await cache.match(ICON);
+  const hit = await kept(cache, ICON);
   if (!hit) return newest;
   event.waitUntil(newest.catch(() => {}));
   return hit;
 }
 
+/**
+ * What a file is kept under. Next adds the version of the app to the address of each of its files (?dpl=), but their
+ * names already change with what's in them: kept without it, only what really changed is fetched after an update.
+ * Not a web worker's: it goes by the Content-Security-Policy its file came with, so each version gets it anew.
+ * Should a wrong file ever be kept, another name for SHELL throws them all away on every device.
+ */
+function nameOf(request) {
+  const url = new URL(request.url);
+  url.hash = "";
+  return url.pathname.startsWith("/_next/static/") && request.destination !== "worker" ? url.origin + url.pathname : url.href;
+}
+
+/** Whether an answer is the file that was asked for, and not something else in its place: it's kept across updates. */
+async function isTheFile(name, response) {
+  if (!response.ok || response.type !== "basic") return false;
+  const type = response.headers.get("Content-Type") || "";
+  const code = /\.(js|css)$/.exec(new URL(name).pathname);
+  if (code ? !type.includes(code[1] === "js" ? "javascript" : "css") : /^text\/html/i.test(type)) return false;
+  return (await response.blob()).size > 0;
+}
+
 async function shellAsset(request, event) {
-  const cache = await caches.open(SHELL);
-  const hit = await cache.match(request);
+  const cache = await store(SHELL);
+  const name = nameOf(request);
+  const hit = await kept(cache, name);
   // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
-  // one script and says there which code to run, so each of them would run the first one's (or an older release's).
+  // one script and says there which code to run, so each of them would run the first one's.
   // An answer without an address gets the one that's asked for now.
   if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
-  if (response.ok && response.type === "basic") {
-    event.waitUntil(cache.put(request, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));
+  if (cache && response.ok) {
+    const [seen, copy] = [response.clone(), response.clone()];
+    event.waitUntil(
+      isTheFile(name, seen)
+        .then((good) => (good ? cache.put(name, copy) : undefined))
+        .then(() => (Math.random() < 0.05 ? trimShell() : undefined))
+        .catch(() => {}),
+    );
   }
   return response;
 }

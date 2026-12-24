@@ -27,6 +27,7 @@ import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { StatusText, statusColor } from "../ui/status";
+import { UnderWarnings } from "../shell/under-warnings";
 
 const LEVELS = WIND_LEVELS;
 const LEVEL_COLORS = ["#9ec5f4", "#6da7ec", "#3987e5", "#256abf"]; // validated ordinal ramp
@@ -49,7 +50,7 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
  * winds aloft, profile, Kp, GNSS, ceiling). Desktop: rows of open sections,
  * with the verdict and its factors side by side.
  */
-export function DroneMode() {
+function DroneMode() {
   const t = useT();
   const forecast = useForecast();
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
@@ -397,3 +398,10 @@ export function DroneMode() {
     </>
   );
 }
+
+/** The page as it opens: under the place's warnings, once those are known. */
+export const DroneModePage = () => (
+  <UnderWarnings>
+    <DroneMode />
+  </UnderWarnings>
+);

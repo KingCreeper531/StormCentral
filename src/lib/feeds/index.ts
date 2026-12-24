@@ -2,7 +2,7 @@ import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
 import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
-import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
+import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed, aviationNowFeed } from "./aviation";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
 import { forecastRecordFeed } from "./forecast-record";
@@ -13,6 +13,7 @@ import { newsFeed } from "./news";
 import { outlookFeed } from "./outlook";
 import { outlookRecordFeed } from "./outlook-record";
 import { intlTimesFeed, noaaTimesFeed, radarProductsFeed, radarScansFeed } from "./radar";
+import { recentWarningsFeed } from "./recent-warnings";
 import { riversFeed } from "./rivers";
 import { spaceWeatherFeed } from "./space-weather";
 import { stormCellsFeed } from "./storm-cells";
@@ -24,6 +25,7 @@ import { typhoonsFeed } from "./typhoons";
 import type { Feed } from "./types";
 import { waterTempsFeed } from "./water-temps";
 import { webcamsFeed } from "./webcams";
+import { whatCameFeed } from "./what-came";
 import { wildfiresFeed } from "./wildfires";
 
 /** Every weather feed by route path. Route handlers import their own feed directly. */
@@ -52,6 +54,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     webcamsFeed,
     buoysFeed,
     aviationMetarsFeed,
+    aviationNowFeed,
     aviationAirportFeed,
     aviationAdvisoriesFeed,
     newsFeed,
@@ -60,5 +63,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     addressFeed,
     forecastRecordFeed,
     outlookRecordFeed,
+    whatCameFeed,
+    recentWarningsFeed,
   ].map((f) => [f.path, f as Feed]),
 );

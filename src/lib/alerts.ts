@@ -7,7 +7,7 @@ import { isPast, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
-import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
 import { knownAt } from "./warnings-age";
@@ -224,6 +224,37 @@ export const POLYGON_EVENTS = [
 /** Whether an alert is of those the national list has, all of them: one that isn't in it is over. */
 export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
+/**
+ * "KOUN.TO.W.0045": the event's number, by which two copies of a warning that are out at the same time are known. Without
+ * the year, which is part of the number: around New Year one copy can say when the warning began and the other not, and a
+ * storm-based warning is long over before its number comes again. (What is remembered for longer has it: alerting/told.ts.)
+ */
+export const eventNumber = (a: Pick<WeatherAlert, "vtec">): string | null => /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.(?!0000)\d{4})\./.exec(a.vtec ?? "")?.[1] ?? null;
+
+/** Whether two are one warning. Just after New Year an office can have two with the same number, last year's and this year's: those are apart. */
+export const sameWarning = (a: WeatherAlert, b: WeatherAlert): boolean => {
+  if (a.id === b.id) return true;
+  const number = eventNumber(a);
+  return !!number && number === eventNumber(b) && (!a.geometry || !b.geometry || outlinesTouch(a.geometry, b.geometry));
+};
+
+const fromArchive = (a: Pick<WeatherAlert, "id">) => a.id.startsWith("iem-");
+/**
+ * Lists put together, without the second copy of a warning that one has from the weather service and the other from the
+ * archive that stands in for it (feeds/archive-list.ts), which gives it an id of its own. The archive's only stays when
+ * it is of a later message; its times are in whole minutes.
+ */
+export function withoutCopies(alerts: readonly WeatherAlert[]): readonly WeatherAlert[] {
+  if (!alerts.some(fromArchive)) return alerts;
+  const own = alerts.filter((a) => !fromArchive(a)).map((a) => [eventNumber(a), a] as const);
+  const gone = new Set<WeatherAlert>();
+  for (const a of alerts.filter(fromArchive)) {
+    const number = eventNumber(a);
+    for (const [n, mine] of own) if (number && n === number && sameWarning(mine, a)) gone.add(Date.parse(a.sent) - Date.parse(mine.sent) < 60_000 ? a : mine);
+  }
+  return alerts.filter((a) => !gone.has(a));
+}
+
 const BASE_RANK: Record<string, number> = {
   "Tornado Warning": 90,
   "Extreme Wind Warning": 85,
@@ -255,7 +286,10 @@ const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, a
 
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
-const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
+/** What the weather service gives storm-based warnings as severity, for lists that come without. */
+export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
+
+export const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
 
 interface RawAlertFeature {
   id?: string;
@@ -531,21 +565,41 @@ export function newestHazards(answer: HazardsResponse, before: HazardsResponse |
   return at(answer) < at(before) && !sentSince && trueNow() - at(before) < OLDER_MS ? before : answer;
 }
 
+/**
+ * Several answers as one. A class, because React Query goes over plain objects point by point to see whether they
+ * changed, on every step of every request: with the whole country's shapes in it that held the page up while it opened.
+ */
+class JoinedHazards implements HazardsResponse {
+  readonly alerts: WeatherAlert[];
+  readonly updated: string;
+  readonly failed: HazardsResponse["failed"];
+  readonly missing: string[];
+  readonly kept: NonNullable<HazardsResponse["kept"]>;
+  constructor(readonly answers: readonly HazardsResponse[]) {
+    this.alerts = answers.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank);
+    this.updated = answers.map((d) => d.updated).sort()[0]!;
+    this.failed = answers.flatMap((d) => d.failed);
+    this.missing = answers.flatMap((d) => d.missing ?? []);
+    this.kept = Object.assign({}, ...answers.map((d) => d.kept));
+  }
+}
+/** The last answer put together, by its first part: the same parts are the same answer. */
+const joined = new WeakMap<HazardsResponse, JoinedHazards>();
+function join(answers: readonly HazardsResponse[]): HazardsResponse | undefined {
+  const [first] = answers;
+  if (!first) return undefined;
+  const last = joined.get(first);
+  if (last && last.answers.length === answers.length && last.answers.every((d, i) => d === answers[i])) return last;
+  const next = new JoinedHazards(answers);
+  joined.set(first, next);
+  return next;
+}
+
 /** The hazard map's sources, each loaded on its own, as one answer: whatever is here so far, and the state of each. */
 export function joinHazards(sources: readonly (LoadState & { data?: HazardsResponse })[]) {
   const here = sources.filter((q) => q.data);
-  const answers = here.map((q) => q.data!);
-  const data: HazardsResponse | undefined = answers.length
-    ? {
-        alerts: answers.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank),
-        updated: answers.map((d) => d.updated).sort()[0]!,
-        failed: answers.flatMap((d) => d.failed),
-        missing: answers.flatMap((d) => d.missing ?? []),
-        kept: Object.assign({}, ...answers.map((d) => d.kept)) as NonNullable<HazardsResponse["kept"]>,
-      }
-    : undefined;
   return {
-    data,
+    data: join(here.map((q) => q.data!)),
     /** When the oldest of them was loaded. */
     dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
     /** Whether one of them has no answer at all yet, good or bad. */

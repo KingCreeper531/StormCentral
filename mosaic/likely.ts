@@ -42,6 +42,8 @@ export interface Look {
   /** Correlation: how alike the drops in a gate are. Rain and snow are, birds and the ground aren't. */
   alike: Level3Product | null;
   tops: Level3Product | null;
+  /** Whether the radar shows the ground, when that's known already (rain.ts). */
+  sick?: boolean;
   /** The next beam worth asking (1.3 degrees), and its classes. */
   above: Level3Product | null;
   aboveClasses: Level3Product | null;

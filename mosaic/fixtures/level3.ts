@@ -5,15 +5,16 @@ import saved from "./scans.json" with { type: "json" };
 
 /** For tests: radar files made from scratch, and small pieces of real ones (scans.json) in an otherwise empty scan. */
 
-/** The three products the map is made from: the lowest scan, the radar's classes and the storm tops. */
+/** The products the map is made from: the lowest scan, the radar's classes, how alike the drops are, and the storm tops. */
 export const SCAN = 153;
 export const CLASSES = 165;
+export const ALIKE = 161;
 export const TOPS = 135;
-const SHAPE = { [SCAN]: [720, 1840, 0.25], [CLASSES]: [360, 1200, 0.25], [TOPS]: [360, 346, 1] } as const;
+const SHAPE = { [SCAN]: [720, 1840, 0.25], [CLASSES]: [360, 1200, 0.25], [ALIKE]: [360, 1200, 0.25], [TOPS]: [360, 346, 1] } as const;
 type Code = keyof typeof SHAPE;
 
-/** dBZ from -32 in half steps; thousands of feet, two levels off, over 128 also with a cloud above the highest beam. */
-const THRESHOLDS = { [SCAN]: [-320, 5, 254], [CLASSES]: [], [TOPS]: [127, 1, 2, 128] };
+/** dBZ from -32 in half steps; hundredths (100 and 0 as the halves of real numbers); thousands of feet, two levels off, over 128 also with a cloud above the highest beam. */
+const THRESHOLDS = { [SCAN]: [-320, 5, 254], [CLASSES]: [], [ALIKE]: [0x42c8, 0, 0, 0, 0, 255, 2], [TOPS]: [127, 1, 2, 128] };
 
 export const levelOf = (dbz: number) => 2 * dbz + 66;
 

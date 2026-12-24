@@ -52,12 +52,14 @@ import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
+import { PUSH } from "./push";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
 import { OUTLOOK_RECORD } from "./outlook-record";
 import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
+import { WHAT_CAME } from "./what-came";
 
 export const ES: Readonly<Record<string, string>> = {
   ...LIB,
@@ -73,6 +75,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...SETTINGS,
   ...ALERTS,
   ...NOTIFY,
+  ...PUSH,
   ...PRO,
   ...GUIDE,
   ...AVIATION,
@@ -80,6 +83,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...NEWS,
   ...HISTORY,
   ...OUTLOOK_RECORD,
+  ...WHAT_CAME,
   ...RECORD,
   ...OPENING,
   ...ADDONS,

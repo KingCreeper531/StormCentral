@@ -15,7 +15,7 @@ function run({ header = PAGE_HEADER, ahead = PAGE_HEADER, alwaysOnline = "off", 
   const script = `set -euo pipefail
 CF=x ZONE_ID=z ZONE_NAME=app.test WATCH_DOMAIN=www.app.test WATCH_IP=192.0.2.1
 warn() { echo "$*" >&2; }
-curl() { case "$*" in *next-router-prefetch*) h=$AHEAD ;; *) h=$HEADER ;; esac; printf 'HTTP/2 200\\r\\n%s\\r\\n' "$h"; }
+curl() { case "$*" in *next-router-prefetch*) h=$AHEAD ;; *) h=$HEADER ;; esac; case $h in down) return 7 ;; 502) printf 'HTTP/2 502\\r\\n' ;; *) printf 'HTTP/2 200\\r\\n%s\\r\\n' "$h" ;; esac; }
 cfapi() {
   case "$*" in
     *always_online) echo "$ALWAYS_ONLINE" ;;
@@ -47,6 +47,19 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh's cache rules", () =
     const { rules, said } = run({ header: "cache-control: s-maxage=31536000", rules: [{ description: PAGE }] });
     expect(rules.map((r) => r.description)).toEqual([FEEDS]);
     expect(said).toContain("doesn't say yet");
+  });
+
+  it("stay as they are while the app server doesn't answer: that says nothing about the page", () => {
+    const rules = run({ rules: [theirs] }).rules;
+    for (const header of ["down", "502"]) {
+      const now = run({ header, rules });
+      expect(now.rules.map((r) => r.description).sort()).toEqual([theirs.description, FEEDS, PAGE, AHEAD].sort());
+      for (const r of rules) expect(now.rules).toContainEqual(r);
+      expect(now.said).toContain("doesn't answer right now");
+      // None is made up either.
+      expect(run({ header }).rules.map((r) => r.description)).toEqual([FEEDS]);
+    }
+    expect(run({ ahead: "down", rules }).rules.map((r) => r.description).sort()).toEqual([theirs.description, FEEDS, PAGE, AHEAD].sort());
   });
 
   it("leave the main screens out until the app says how long they may be kept: Next.js says a year", () => {

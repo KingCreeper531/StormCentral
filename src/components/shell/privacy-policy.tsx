@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/lib/i18n/use-t";
-import { GITHUB_REPO } from "@/lib/platform";
+import { GITHUB_REPO, PUSH_OFFERED } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
 const EFFECTIVE = Date.UTC(2026, 11, 24);
@@ -85,6 +85,11 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
+              "A street address you type in Storm history goes to the Census Bureau, whose own map finds it: our server asks, so it doesn't see you. In an Android app without a server of ours, your phone asks it itself.",
+            )}
+          </li>
+          <li>
+            {t(
               "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position to about half a mile, but not who sent it.",
             )}
           </li>
@@ -102,6 +107,13 @@ export function PrivacyPolicy() {
             {t("Live cameras and streams: public traffic, fire and river cameras from the agencies that run them, and storm chasers' YouTube live streams.")}
           </li>
         </ul>
+        {PUSH_OFFERED && (
+          <p className={P}>
+            {t(
+              "Warnings while the app is closed are off until you switch them on. Then our server keeps the address your browser's push service (Apple, Google, Mozilla or Microsoft) gave it, the keys to write to it, the squares of the map your places are in (each about 3.5 by 3 miles) and which kinds of warnings you want. It keeps no exact place, no name or account and no IP address with them. They are deleted when you switch this off, or after 60 days without contact, and are left out of backups. Your device compares each warning with your exact places itself; it asks the National Weather Service directly which county and zone they are in, and whether a warning that came late still goes on. The push service delivers the messages but can't read them. It does see when each one comes, and since warnings are public, it could guess from that roughly what area you want them for.",
+            )}
+          </p>
+        )}
         <p className={P}>
           {t(
             "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",

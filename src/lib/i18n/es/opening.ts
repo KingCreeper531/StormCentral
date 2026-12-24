@@ -53,6 +53,8 @@ export const OPENING: Record<string, string> = {
   "Closest in {n} min, {distance} {side} now. Our estimate from radar.":
     "Más cerca en {n} min, ahora a {distance} {side}. Estimación nuestra según el radar.",
   "Arrival in about {n} min. Our estimate from the storm's motion in the warning.": "Llegada en unos {n} min. Estimación nuestra según el movimiento de la tormenta que da el aviso.",
+  "The storm arrives about {time}, by its motion in the warning.": "La tormenta llega cerca de {time}, según su movimiento en el aviso.",
+  "The storm is arriving now, by its motion in the warning.": "La tormenta está llegando, según su movimiento en el aviso.",
   "Closest now. Our estimate from radar.": "Ahora está en su punto más cercano. Estimación nuestra según el radar.",
   "Follow official warnings.": "Sigue los avisos oficiales.",
   "Rotating storm": "Tormenta con rotación",
@@ -123,6 +125,7 @@ export const OPENING: Record<string, string> = {
   "{agency}, checked just now": "{agency}, comprobado hace un momento",
   "{agency}, checked {n} min ago": "{agency}, comprobado hace {n} min",
   "We can't check warnings right now": "No podemos comprobar los avisos en este momento",
+  "From the Iowa State University archive, the weather service isn't answering": "Del archivo de la Universidad Estatal de Iowa; el servicio meteorológico no responde",
   "Warnings as of {time}, the weather service isn't answering": "Avisos actualizados {time}; el servicio meteorológico no responde",
   "There may be a warning we can't see. Use a weather radio, local TV or weather.gov.":
     "Puede haber un aviso que no vemos. Usa una radio meteorológica, la televisión local o weather.gov.",

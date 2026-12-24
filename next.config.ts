@@ -169,6 +169,10 @@ async function headers() {
         { key: "Service-Worker-Allowed", value: "/" },
       ],
     },
+    {
+      source: "/sw-push.js",
+      headers: [{ key: "Cache-Control", value: "no-cache" }],
+    },
     ...PAGE,
   ];
 }
@@ -176,9 +180,15 @@ async function headers() {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Only our server's updates set this, right after they checked the types themselves: together with the compiler that
+  // takes more memory than the server has (vps/app-deploy.sh).
+  ...(process.env.TYPES_CHECKED === "1" && { typescript: { ignoreBuildErrors: true } }),
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
+    // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
+    // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
+    NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
   // Our own place search reads its two files from the disk (lib/server/place-search).
