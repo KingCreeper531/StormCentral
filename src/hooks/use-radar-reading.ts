@@ -133,6 +133,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Sto
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
-    return full(readingWords(last.reading, { ...around, ageMin, silent, far, island: area === "hawaii" || area === "carib" || area === "guam", clock, track }));
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
   }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, code, reports, waiting, silent, arrives, t]);
 }
