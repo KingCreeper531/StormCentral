@@ -38,11 +38,11 @@
  * mends that. In one tilt, every gate near a jump that's left becomes a region
  * of its own for another round, only there and with a limit on the work. It
  * also prefers slower winds a little. When many gates are far from the wind it
- * found, it looks for another one that fits, and takes it if that's clearly
- * better: with echo on one side only, a wind and its mirror can look the same.
- * Around a hurricane neither fits, and it stays. The weather service unfolds
- * the same tilt with a forecast at hand; once that's there, its folds count
- * (`guidedSweep`).
+ * found, it looks for another one, and takes it if that's clearly better: with
+ * echo on one side only, a wind and its mirror can look the same. Around a
+ * hurricane no wind is much better, and the first one stays. The weather
+ * service unfolds the same tilt with a forecast at hand; once that's there, its
+ * folds count (`guidedSweep`).
  *
  * `dealiasSweep` is an older, quicker way for one sweep: it spreads the folds
  * from the largest region of each connected area over the longest borders, then

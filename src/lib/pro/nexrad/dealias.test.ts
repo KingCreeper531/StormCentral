@@ -441,20 +441,26 @@ describe("a tornado in one tilt alone (another one: tornado.test.ts)", () => {
   });
 });
 
-describe("a hurricane in one tilt alone", () => {
-  it("isn't given another mean wind that only leaves a little less behind (Ian, KMLB, September 28, 2022)", () => {
-    // Every third radial and gate. Far to the north the wind blows away from the radar; no mean wind fits a hurricane well.
-    const raw = readVolume("ian")[0]!;
+describe("the mean wind in one tilt alone", () => {
+  // Every third radial and gate of real scans.
+  it.each([
+    ["finds the other one when a squall line far away is a fold off with the first (KABR, June 21, 2025)", "aberdeen", [10, 60], 200],
+    ["finds it also when they differ at another height than where it's worst (KDVN, June 29, 2023)", "davenport", [120, 180], 75],
+    // No mean wind fits a hurricane well, and another one leaves a little less behind.
+    ["stays around a hurricane (Ian, KMLB, September 28, 2022)", "ian", [320, 420], 175],
+  ])("%s", (_, name, [from, to], beyond) => {
+    const raw = readVolume(name)[0]!;
     const out = unfoldSweep(raw);
     let toward = 0, all = 0;
     for (let i = 0; i < raw.data.length; i++) {
       const [az, km] = [raw.azStart[Math.floor(i / raw.nGates)]!, raw.firstGateKm + (i % raw.nGates) * raw.gateKm];
-      if (raw.data[i]! < 2 || (az > 60 && az < 320) || km < 175) continue;
+      if (raw.data[i]! < 2 || km < beyond || (az - from! + 360) % 360 > to! - from!) continue;
       all++;
-      if (out.table[out.data[i]!]! < -20 * KT) toward++;
+      if (out.table[out.data[i]!]! < -8 * KT) toward++;
     }
+    // The wind there blows away from the radar.
     expect(all).toBeGreaterThan(3000);
-    expect(toward / all).toBeLessThan(0.01);
+    expect(toward / all).toBeLessThan(0.02);
   });
 });
 

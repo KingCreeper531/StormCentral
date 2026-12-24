@@ -775,10 +775,13 @@ const ODD = 0.03
 const MIRROR = 0.25
 # So many gates that are odd are as bad as one jump of half a fold between two gates.
 const ODD_A_JUMP = 50
-# The other wind has to be this far from the first one, in folds, and fit this well
-# (as `trust` in `mean_wind`), and leave so much of what was bad at most.
+# With less of the echo that far from it than this, nothing large can be wrong.
+const FEW_ODD = 0.05
+# The other wind has to be this far from the first one, in folds, at some height, and
+# leave so much of what was bad at most. (Checked on 9,000 low tilts, half of them of
+# squall lines: 18 of the 21 that take it are much better then, and one a little worse.
+# How well it fits says nothing: it may be the wind of a small part of the echo.)
 const OTHER = 0.25
-const FITS = 0.33
 const BETTER = 0.75
 
 # ── The mean wind ──
@@ -968,16 +971,14 @@ fn wind_at(east: [f64 kt], north: [f64 kt], layer: [f64], flat: [f64], out to_ea
   }
 }
 
-# Whether a wind is another one than the first, and fits, in the km of height where the
-# first one was worst.
-fn is_other(east: [f64 kt], north: [f64 kt], trust: [f64], first_east: [f64 kt], first_north: [f64 kt], odd: [f64], vn: f64 kt) -> bool {
-  var h = 0
-  for k in 1..LAYERS {
-    if odd[k] > odd[h] { h = k }
+# Whether a wind is another one than the first in some km of height with echo.
+fn is_other(east: [f64 kt], north: [f64 kt], first_east: [f64 kt], first_north: [f64 kt], echo: [f64], vn: f64 kt) -> bool {
+  for h in 0..LAYERS {
+    let x = (east[h] - first_east[h]) / (2 * vn)
+    let y = (north[h] - first_north[h]) / (2 * vn)
+    if echo[h] > 0 and x * x + y * y > OTHER * OTHER { return true }
   }
-  let x = (east[h] - first_east[h]) / (2 * vn)
-  let y = (north[h] - first_north[h]) / (2 * vn)
-  return trust[h] >= FITS and x * x + y * y > OTHER * OTHER
+  return false
 }
 
 # The extra round of one tilt alone: how many gates from a jump it goes, along the
@@ -1937,11 +1938,13 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
   }
   let key = new f32 kt?[all]
   let marks = new u8[all]
+  let ground = new u8[if tilts == 1 { all } else { 0 }]
   let queue = new i32[GROUND]
   for t in 0..tilts {
     let n = gates[t]
     let g = gate_from[t]
     find_ground(sweep(v[from[t]..from[t + 1]], rows[t + 1] - rows[t], n, next[rows[t]..rows[t + 1]], prev[rows[t]..rows[t + 1]]), if tilts == 1 { CALM_ALONE } else { CALM }, queue, marks[from[t]..from[t + 1]])
+    if tilts == 1 { copy(ground, marks) }
     for r in rows[t]..rows[t + 1] {
       let a = from[t] + (r - rows[t]) * n
       start(v[a..a + n], marks[a..a + n], to_east[g..g + n], to_north[g..g + n], sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
@@ -1981,15 +1984,15 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
   # One tilt alone, with echo on one side only: there, a wind and its mirror a
   # whole fold away look the same. The wrong one shows when a part of the echo that
   # hangs together with what's near the radar ends up far from it. Then the mirror
-  # is tried too, if there's one that fits. It's taken when that leaves far fewer
-  # jumps from gate to gate and less echo that's far from its wind. A little less
-  # says nothing: around a hurricane, no mean wind fits.
+  # is tried too. It's taken when that leaves far fewer jumps from gate to gate and
+  # less echo that's far from its wind. A little less says nothing: around a
+  # hurricane, no mean wind fits.
   if tilts == 1 {
     let n = gates[0]
     let seen = new f64[LAYERS]
     let gates_odd, gates_seen = all_odd(v, key, n, to_east, to_north, sine, cosine, end, nyquist, layer, odd, seen)
     each h in 0..LAYERS { odd[h] = odd[h] / max(1.0, seen[h]) }
-    if gates_odd > ODD * gates_seen {
+    if gates_odd > FEW_ODD * gates_seen {
       let first_east = new f64 kt[LAYERS]
       let first_north = new f64 kt[LAYERS]
       let first_trust = new f64[LAYERS]
@@ -1998,7 +2001,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
       copy(first_trust, trust)
       mean_wind(fits, echo, first_vn, odd, SLOW, east, north, trust)
       var taken = false
-      if is_other(east, north, trust, first_east, first_north, odd, nyquist[0]) {
+      if is_other(east, north, first_east, first_north, echo, nyquist[0]) {
         let first_v = new f32 kt?[all]
         let first_to = new i8[all]
         let first_key = new f32 kt?[all]
@@ -2008,8 +2011,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
         let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
         wind_at(east, north, layer, flat, to_east, to_north)
         for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
-        fill(marks, 0)
-        find_ground(sweep(v, radials, n, next, prev), CALM_ALONE, queue, marks)
+        copy(marks, ground)
         for r in 0..radials {
           let a = r * n
           start(v[a..a + n], marks[a..a + n], to_east, to_north, sine[r], cosine[r], end[r], nyquist[r], key[a..a + n], to[a..a + n])
