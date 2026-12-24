@@ -6,6 +6,8 @@ import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 
+/** The place is shown without its town's name after this long. */
+const NAME_WAIT_MS = 4_000;
 /** And at most this often, so a drive doesn't refetch every few seconds. */
 const MIN_INTERVAL_MS = 60_000;
 /** Farther than this from the shown place, the shown place was wrong: fix it now. */
@@ -47,11 +49,16 @@ export function LocationFollower() {
         busy = true;
         last = now;
         // No signal for the name lookup: the old town's name is only right for a short hop.
-        const name = await reverseGeocode(lat, lon, undefined, true).catch(() => (km < KEEP_NAME_KM ? cur.name : "My location"));
+        const without = km < KEEP_NAME_KM ? cur.name : "My location";
+        const naming = reverseGeocode(lat, lon, undefined, true).catch(() => without);
+        // The place, and with it its warnings, doesn't wait long for a name: one that comes later follows.
+        const name = await Promise.race([naming, new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, without))]);
         busy = false;
         // The user may have picked another place while the name was looked up.
         if (!live || useAppStore.getState().location.source !== "gps") return;
-        useAppStore.getState().setLocation({ lat: round(lat), lon: round(lon), name, source: "gps" });
+        const here = { lat: round(lat), lon: round(lon), name, source: "gps" as const };
+        useAppStore.getState().setLocation(here);
+        void naming.then((late) => late !== name && live && useAppStore.getState().location === here && useAppStore.getState().setLocation({ ...here, name: late }));
       },
       () => {
         /* permission revoked or no fix: keep the last known location */
