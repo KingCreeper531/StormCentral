@@ -47,11 +47,11 @@ export function toldAt(cells: Uint8Array, kind: NextHourKind, lat: number, lon: 
   return v > THERE ? { state: "unknown" } : { state: "chance", tenths: v };
 }
 
-/** Under 3 in 10 nothing is drawn. One colour that gets stronger, and none of the radar's: a chance isn't how hard it rains. */
+/** Under 3 in 10 nothing is drawn. A gray that gets stronger, on dark maps and light ones: the radar has every other colour, and violet is its hail. */
 export const STEPS = [
-  { from: 3, to: 4, word: "Maybe", rgba: [196, 172, 255, 92] },
-  { from: 5, to: 7, word: "Likely", rgba: [170, 120, 255, 150] },
-  { from: 8, to: 10, word: "Very likely", rgba: [140, 62, 245, 215] },
+  { from: 3, to: 4, word: "Maybe", rgba: [158, 168, 186, 82] },
+  { from: 5, to: 7, word: "Likely", rgba: [158, 168, 186, 148] },
+  { from: 8, to: 10, word: "Very likely", rgba: [158, 168, 186, 235] },
 ] as const;
 export const stepOf = (tenths: number) => STEPS.findLast((s) => tenths >= s.from) ?? null;
 export const stepColor = ({ rgba: [r, g, b, a] }: (typeof STEPS)[number]) => `rgb(${r} ${g} ${b} / ${(a / 255).toFixed(2)})`;
@@ -82,13 +82,13 @@ export function frameFor(view: BBox, most = 2048): Omit<Painted, "pixels"> | nul
   return { box, every, width: Math.ceil((x1 - x0) / every), height: Math.ceil(rows / every) };
 }
 
-/** The steps as a picture for the map (Web Mercator). Where it's there already counts as very likely: the radar lies over it. */
+/** The steps as a picture for the map (Web Mercator). Where it was there already stays clear: that's the radar's to show, and the key says so. */
 export function paint(cells: Uint8Array, kind: NextHourKind, frame: Omit<Painted, "pixels">): Painted {
   const { box, width, height } = frame;
   const pixels = new Uint8ClampedArray(width * height * 4);
   const colors = new Uint32Array(16);
   const bytes = new Uint8Array(colors.buffer);
-  for (let v = 0; v <= THERE; v++) bytes.set(stepOf(Math.min(v, 10))?.rgba ?? [0, 0, 0, 0], v * 4);
+  for (let v = 0; v < THERE; v++) bytes.set(stepOf(v)?.rgba ?? [0, 0, 0, 0], v * 4);
   const out = new Uint32Array(pixels.buffer);
   const top = mercatorY(box.north);
   const step = (mercatorY(box.south) - top) / height;

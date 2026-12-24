@@ -19,7 +19,7 @@ function fill(canvas: HTMLCanvasElement, { pixels, width, height }: Painted): HT
  * The chance of rain or storms within the next hour, in three steps of one colour. It lies under the radar, which keeps
  * its colours: what's seen around a storm is where it may still come.
  */
-export function NextHourLayer({ cells, kind, view }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null }) {
+export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean }) {
   const { map } = useMapContext();
   const last = useRef<{ cells: Uint8Array; kind: NextHourKind; frame: Omit<Painted, "pixels">; canvas: HTMLCanvasElement } | null>(null);
 
@@ -60,6 +60,11 @@ export function NextHourLayer({ cells, kind, view }: { cells: Uint8Array; kind: 
     }
     map.triggerRepaint();
   }, [map, cells, kind, view]);
+
+  // After the one above, which makes the layer.
+  useEffect(() => {
+    if (mapAlive(map) && map.getLayer(SRC)) map.setPaintProperty(SRC, "raster-opacity", shown ? 1 : 0);
+  }, [map, cells, view, shown]);
 
   return null;
 }

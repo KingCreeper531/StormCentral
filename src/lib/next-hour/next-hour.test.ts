@@ -57,6 +57,10 @@ describe("on the map", () => {
   it("under 3 in 10 nothing is drawn", () => {
     expect([0, 2, 3, 4, 5, 7, 8, 10].map((n) => stepOf(n)?.word ?? null)).toEqual([null, null, "Maybe", "Maybe", "Likely", "Likely", "Very likely", "Very likely"]);
   });
+  it("rain that was there already stays clear", () => {
+    const p = paint(new Uint8Array(GRID.cols * GRID.rows).fill(11), "rain", frameFor({ west: -99, east: -96, south: 34, north: 36.5 })!);
+    expect(p.pixels.every((v) => v === 0)).toBe(true);
+  });
   it("a cell is painted where it is, close in and from afar", () => {
     const cells = new Uint8Array(GRID.cols * GRID.rows);
     // Two degrees around Norman.
@@ -70,7 +74,7 @@ describe("on the map", () => {
         const y = Math.floor(((mercator(p.box.north) - mercator(lat)) / (mercator(p.box.north) - mercator(p.box.south))) * p.height);
         return p.pixels[(y * p.width + x) * 4 + 3];
       };
-      expect([alpha(...NORMAN), alpha(NORMAN[0] + 0.9, NORMAN[1] - 0.9), alpha(NORMAN[0] - 0.9, NORMAN[1] + 0.9)]).toEqual([215, 215, 215]);
+      expect([alpha(...NORMAN), alpha(NORMAN[0] + 0.9, NORMAN[1] - 0.9), alpha(NORMAN[0] - 0.9, NORMAN[1] + 0.9)]).toEqual([235, 235, 235]);
       expect([alpha(NORMAN[0] + 1.1, NORMAN[1]), alpha(NORMAN[0] - 1.1, NORMAN[1]), alpha(NORMAN[0], NORMAN[1] - 1.1)]).toEqual([0, 0, 0]);
     }
   });

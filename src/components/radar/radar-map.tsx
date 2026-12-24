@@ -91,7 +91,10 @@ const nextHourLayer = () => import("../map/layers/next-hour-layer").then((m) => 
 /** The chance for the next hour (Experiment), under the radar. Its code comes with the switch. */
 function NextHour({ data: { nextHour, radar, bbox } }: { data: RadarData }) {
   const { Part } = usePart(nextHourLayer);
-  return Part && nextHour.map ? <Part cells={nextHour.map.cells} kind={radar.nextHourKind} view={bbox} /> : null;
+  const { loop } = useLoop();
+  // From the newest scan on: over an older one it would look like what came of that.
+  const shown = loop.drawn.index >= loop.liveCount - 1;
+  return Part && nextHour.map ? <Part cells={nextHour.map.cells} kind={radar.nextHourKind} view={bbox} shown={shown} /> : null;
 }
 
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);

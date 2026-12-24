@@ -20,17 +20,20 @@ function useSaid({ nextHour, radar, loc, placeName, now, timeZone }: RadarData):
   return { text: toldWords(toldAt(cells, radar.nextHourKind, loc.lat, loc.lon), radar.nextHourKind, placeName, until, t), until };
 }
 
-function Steps({ className }: { className?: string }) {
+function Steps({ kind, className }: { kind: NextHourKind; className?: string }) {
   const t = useT();
   return (
-    <ul className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-ink-2 tabular", className)}>
-      {STEPS.map((s) => (
-        <li key={s.from} className="flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-4 shrink-0 rounded-[2px] border border-line-strong" style={{ background: stepColor(s) }} />
-          {t(s.word)}, {t("{from} to {to} in 10", { from: s.from, to: s.to })}
-        </li>
-      ))}
-    </ul>
+    <div className={cn("text-[0.6875rem] text-ink-2 tabular", className)}>
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {STEPS.map((s) => (
+          <li key={s.from} className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-4 shrink-0 rounded-[2px] border border-line-strong" style={{ background: stepColor(s) }} />
+            {t(s.word)}, {t("{from} to {to} in 10", { from: s.from, to: s.to })}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1">{kind === "rain" ? t("No color: less than 3 in 10, or it was raining there already.") : t("No color: less than 3 in 10, or it was there already.")}</p>
+    </div>
   );
 }
 
@@ -53,7 +56,7 @@ function NextHourPart({ data: d }: { data: RadarData }) {
         ]}
       />
       {said && <p className="text-sm leading-6 text-ink">{said.text}</p>}
-      <Steps />
+      <Steps kind={kind} />
       <details className="text-[0.8125rem] leading-5 text-ink-2">
         <summary className="cursor-pointer text-accent pointer-coarse:py-2.5">{t("How often is it right?")}</summary>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -77,7 +80,7 @@ function NextHourLegend({ data: d }: { data: RadarData }) {
         {said.until ? (d.radar.nextHourKind === "rain" ? t("Chance of rain by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
       </p>
       <p className="mt-1 text-xs text-ink">{said.text}</p>
-      {said.until && <Steps className="mt-1.5" />}
+      {said.until && <Steps kind={d.radar.nextHourKind} className="mt-1.5" />}
       <p className="mt-1.5 text-[0.6875rem] text-ink-2">
         {t("Experiment")}. {t(NEXT_HOUR_LIMITS)}
       </p>

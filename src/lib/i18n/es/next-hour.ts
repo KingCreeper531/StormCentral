@@ -27,6 +27,8 @@ export const NEXT_HOUR: Record<string, string> = {
   Likely: "Probable",
   "Very likely": "Muy probable",
   "{from} to {to} in 10": "{from} a {to} de cada 10",
+  "No color: less than 3 in 10, or it was raining there already.": "Sin color: menos de 3 de cada 10, o ya llovía allí.",
+  "No color: less than 3 in 10, or it was there already.": "Sin color: menos de 3 de cada 10, o ya estaba allí.",
   "Chance of rain by {time}": "Probabilidad de lluvia antes de {time}",
   "Chance of a heavy shower or storm by {time}": "Probabilidad de aguacero o tormenta antes de {time}",
   Experiment: "Experimento",
