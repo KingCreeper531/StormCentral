@@ -100,3 +100,5 @@ The same levels unchanged on the compare days of 2023 to 2025, not used for choo
 | model 0.0729 | 10.97 (1404) | 12.6 | [9.5, 15.7] | 32.3 | 30 of 48 | 5.1 | 38 of 177 |
 
 No level reaches 30 of 100 with any certainty while finding a useful share. ProbTor's levels do worse on the newer days, the trees hold theirs; the ranges are wide.
+
+At equal marks on those 128 newer days the trees do beat the baseline, unlike on the folds of 2020 to 2022: 83 right marks to 55 at 2.75 marks a day (difference a day 0.216, range 0.068 to 0.383), 112 to 87 at 5 a day (0.195, 0.033 to 0.371). Without the biggest day 66 to 44 and 89 to 66 (0.174, 0.048 to 0.310 and 0.185, 0.023 to 0.363). Most of it comes from 2024. Only 20 of the days, with 12 tornadoes, are after the change to ProbSevere 3.0. To be repeated on all free days since 2023.
