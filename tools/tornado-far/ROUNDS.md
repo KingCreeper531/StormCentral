@@ -88,3 +88,15 @@ The keeper's `GAIN.md` replaces this log's rule for the end: **the one number is
 `small.py`: its whole input for two tilts can be had as Level III (1.2 MB instead of 5.6), only spectrum width is missing. On the same volumes as Level II, without looking at any tornado: the map's middle agrees with 0.71 to 0.79 (correlation) with a fixed width of 2 to 3 m/s, 0.81 at best with a width guessed from the velocity around each gate, 0.04 without any. Too far off. So the network keeps reading Level II.
 
 **Idea 6 (written before its result): the network on the extra low scans of the nearest radar.** Between two volumes the lowest tilt comes from the newest extra scan, cut out of the same Level II file; the second tilt is that volume's, taken where the storm was then. Same decoder, same guides (the Level III velocity of that very scan). A look counts from the last of its files and its last ray plus 15 seconds. The newest look of either kind counts at each row: value, half-hour highest and mean. A gain at the gate: over ideas 1 and 4 (and 5, if it passes), likelihood with the whole 90% range above zero on the rows whose newest look is an extra one, also without the biggest day.
+
+### Trying to break ideas 1 and 4 (`break.py`, the 60 days, likelihood per 100 right rows over path 1)
+| | idea 1 | idea 4 | idea 4, not begun |
+|---|---|---|---|
+| as it is | +5.0 (0.3 to 12.4) | +8.6 (4.1 to 15.9) | +11.0 (5.6 to 17.4) |
+| only the scans that begin a volume | +2.8 (-0.2 to 7.6) | +5.7 (2.2 to 11.6) | +5.8 (0.7 to 10.7) |
+| every scan known 3 minutes later | +0.5 (-1.6 to 3.9) | +2.0 (-0.5 to 6.4) | +3.3 (-0.7 to 8.9) |
+| values of another storm of the same hour and distance | -0.4 (-2.1 to 0.4) | -3.1 (-5.4 to -1.1) | -0.4 (-2.7 to 2.6) |
+
+What they add belongs to the storm, not to the kind of day, and it is mostly **youth**: three minutes later nearly all of it is gone.
+
+**A bound for idea 6, set before its first result:** extra scans are looked at only for storms with a second chance of 0.03 or more at that moment (a mark needs 0.41 at 2.7 a day and 0.16 at 8). That is a third of the rows, and what a live version would do as well.
