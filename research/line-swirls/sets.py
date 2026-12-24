@@ -2,7 +2,7 @@
 The sets of the main run (PLAN.md): all swirls of a line about ten minutes before a tornado in it, and which one is the tornado's.
 
   python sets.py make <tornadoes.pkl> <lines folder> <out folder> [first] [last]
-  python sets.py count <tornadoes.pkl> <out folder> [eye.csv]
+  python sets.py count <tornadoes.pkl> <out folder> [eye.csv [sets.parquet]]      the last: who stands against whom, without any sign
 
 `make` writes what each swirl looked like at each tilt and scan into <n>.json. `count` only uses places, times and strengths.
 """
@@ -247,3 +247,6 @@ if __name__ == "__main__":
         q, why = sets(folder, eye)
         n = [len(o) for *_, o in q]
         print(why, "| sets", len(q), "days", len({r["day"] for r, *_ in q}), "| others in a set: middle", np.median(n) if n else None, "mean", round(float(np.mean(n)), 1) if n else None, "| different line hours", len({(r["site"], r["zero"] // 3600) for r, *_ in q}))
+        if len(sys.argv) > 5:
+            spell = {d: k for k, line in enumerate(open(f"{HERE}/open-spells.txt")) for d in line.split()}
+            pd.DataFrame([dict(set=r["n"], spell=spell[r["day"]], name=f"{r['n']}-{k}", tor=k == 0) for r, own, ot in q for k in range(1 + len(ot))]).to_parquet(sys.argv[5])

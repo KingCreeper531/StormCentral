@@ -13,6 +13,8 @@ from scipy.stats import norm
 
 import clogit
 
+BAR = 1.15  # PLAN.md: a sign must beat this, not 1
+
 
 def shape(rnd, sets, per=2.5, spells=0.45):
     """Assumed: 1 + Poisson(per - 1) other swirls in a set, `spells` spells for each set, unevenly filled."""
@@ -46,16 +48,18 @@ def once(a):
     d["tor"] = np.where(bad, r == r.groupby(d.set).transform("max"), d.tor)
     d["rot"], d["far"], d["sign"] = rot + rnd.normal(0, noise, n), far, sign
     full, bare = clogit.odds(d, "sign", ["rot", "far"]), clogit.odds(d, "sign")
-    return full["b"] / np.std(sign) , full["b"], full["p"], bare["b"], bare["p"]
+    return full["b"], full["se"], full["p"], bare["b"], bare["p"]
 
 
 def table(p, d, sets, rounds):
     print(f"\n{sets} sets" if d is None else f"\nthe real sets: {d.set.nunique()} in {d.spell.nunique()} spells")
     for name, noise, hidden, wrong in (("ideal", 0, 0, 0), ("strength measured with 0.4 SD error", 0.4, 0, 0), ("the same, 20% hidden and 15% wrong labels", 0.4, 0.2, 0.15)):
-        for eff in (1.0, 1.2, 1.35, 1.5, 1.8):
+        for eff in (1.0, 1.2, 1.35, 1.5, 1.65, 1.8, 2.0, 2.3):
             r = np.array(p.map(once, [(d, sets, eff, k, noise, hidden, wrong) for k in range(rounds)], chunksize=10))
-            up = r[:, 1] > 0
-            print(f"  {name:45s} true {eff:.2f}: found {np.exp(np.median(r[:, 1])):.2f} | p<.05 {100 * ((r[:, 2] < .05) & up).mean():3.0f}%  p<.0125 {100 * ((r[:, 2] < .0125) & up).mean():3.0f}% | without strength and distance {np.exp(np.median(r[:, 3])):.2f}, p<.0125 {100 * ((r[:, 4] < .0125) & (r[:, 3] > 0)).mean():3.0f}%", flush=True)
+            up = r[:, 0] > 0
+            bar = lambda p: 100 * ((r[:, 0] - np.log(BAR)) / r[:, 1] > norm.isf(p / 2)).mean()  # noqa: E731
+            no = 100 * (r[:, 0] + 1.96 * r[:, 1] < np.log(1.35)).mean()
+            print(f"  {name:45s} true {eff:.2f}: found {np.exp(np.median(r[:, 0])):.2f} | p<.05 {100 * ((r[:, 2] < .05) & up).mean():3.0f}%  p<.0125 {100 * ((r[:, 2] < .0125) & up).mean():3.0f}% | without strength and distance {np.exp(np.median(r[:, 3])):.2f}, p<.0125 {100 * ((r[:, 4] < .0125) & (r[:, 3] > 0)).mean():3.0f}% | against {BAR}: p<.05 {bar(.05):3.0f}%  p<.0125 {bar(.0125):3.0f}% | a clear no {no:3.0f}%", flush=True)
 
 
 if __name__ == "__main__":

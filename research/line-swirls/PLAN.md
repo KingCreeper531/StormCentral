@@ -76,3 +76,7 @@ These can show that surveyors do **not** make the answer. If a sign fails test 1
 
 ## Not covered
 Tornadoes with no swirl ten minutes before (about 4 of 10 in step 1), beyond 100 km, tropical systems, and those nobody found. **No result may say a swirl is harmless:** an unremarkable swirl can make a tornado, and a warning always counts.
+
+## Added after the sets were counted, before the line was read by eye and before any sign
+
+**By eye, for the 480 sets not read in step 1:** two readers, who are told nothing but the rule in `STEP1.md`, each read every picture (reflectivity only, own numbers, mixed). 48 pictures already read in step 1 are mixed in, to see whether they read alike. **Line = both say line.** The result with "at least one says line" is shown beside it. The sets among the first 231 keep their reading from step 1.
