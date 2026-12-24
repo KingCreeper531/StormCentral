@@ -12,7 +12,7 @@ export const AGAIN_MS = 30 * MIN;
 export const DANGER_MS = 3 * MIN;
 /** Danger is over once it's been gone this long: a storm drops out of a scan now and then. */
 export const OVER_MS = 5 * MIN;
-/** And when it has been further off this long, it's another one. */
+/** And when it has been further off this long, it's another one; after one that was here already when that's over. */
 export const ANOTHER_MS = 10 * MIN;
 
 type Said = Pick<ReadingSaid, "weather" | "danger">;
@@ -41,7 +41,7 @@ export class Told {
       if (!before || last.weather !== said.weather) return Math.max(0, this.danger + DANGER_MS - at);
       if (worse(d, before)) return Math.max(0, this.danger + DANGER_MS - at);
       if (!further(d, before)) this.further = null;
-      else if (at - (this.further ??= at) >= ANOTHER_MS) return 0;
+      else if (at - (this.further ??= at) >= (before.minutes === 0 ? OVER_MS : ANOTHER_MS)) return 0;
       return null;
     }
     this.further = null;

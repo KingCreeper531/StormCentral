@@ -119,12 +119,12 @@ describe("films: when a screen reader is told", () => {
           "Heavy rain here now.",
         ],
         [
-          60,
-          "Heavy rain 24 mi west, moving toward you.",
+          55,
+          "Heavy rain 27 mi west, moving toward you.",
         ],
         [
-          73,
-          "Heavy rain 16 mi west, moving toward you.",
+          76,
+          "Heavy rain 12 mi west, moving toward you.",
         ],
         [
           86,
@@ -160,12 +160,12 @@ describe("films: when a screen reader is told", () => {
           "Heavy rain here now.",
         ],
         [
-          40,
-          "Heavy rain 24 mi west, moving toward you.",
+          35,
+          "Heavy rain 27 mi west, moving toward you.",
         ],
         [
-          53,
-          "Heavy rain 16 mi west, moving toward you.",
+          56,
+          "Heavy rain 12 mi west, moving toward you.",
         ],
         [
           66,
@@ -181,6 +181,22 @@ describe("films: when a screen reader is told", () => {
         ],
       ]
     `);
+  });
+
+  it("of hail that's new, also overhead, but not each time it's back", () => {
+    const over = (hail: boolean[]) => hail.map((h, i) => storm(-1, h ? 4 : 3, i));
+    const minutes = (hail: boolean[]) => watch(over(hail)).map(([minute, text]) => [minute, /hail/.test(text)]);
+    expect(minutes([false, true, ...Array<boolean>(20).fill(true)])).toEqual([[0, false], [3, true]]);
+    expect(minutes([...Array<boolean>(10).fill(false), ...Array<boolean>(10).fill(true)])).toEqual([[0, false], [20, true]]);
+    // Three hours between heavy rain and hail.
+    expect(minutes(Array.from({ length: 90 }, (_, i) => i % 3 === 1))).toEqual([[0, false], [3, true]]);
+    // In a second storm 25 km behind the first.
+    const told = watch([...miles(15, -9).map((m, i) => storm(m, 4, i)), ...miles(15.5 - 9, 0).map((m, i) => storm(m, 4, i)), ...Array.from({ length: 6 }, (_, i) => storm(-1, 4, i))]);
+    expect(told.slice(-3).map(([, text]) => text)).toEqual([expect.stringContaining("hail likely here now"), expect.stringMatching(/hail likely \d mi west/), expect.stringContaining("hail likely here now")]);
+  });
+
+  it("at most a few times of one between heavy and moderate for three hours", () => {
+    expect(watch(Array.from({ length: 90 }, (_, i) => storm(15.5, [3, 3, 2, 3, 2, 2, 3][i % 7] as Strength, i))).length).toBeLessThanOrEqual(3);
   });
 
   it("not of a storm that only wobbles, or drops out of a scan", () => {
