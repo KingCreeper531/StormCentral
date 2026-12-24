@@ -231,9 +231,10 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   // With nothing to show, the sentence itself has it.
   if (far && !saysFar) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
 
+  // The front edge of a storm is weaker than its middle, but it's the same storm.
   const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
   const danger: Danger | null = strong
-    ? { minutes: r.here ? 0 : r.coming && r.coming.strength >= 3 ? ahead : Infinity, hail: kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4, ice: !!ice }
+    ? { minutes: r.here ? 0 : ahead, hail: kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4, ice: !!ice }
     : ice
       ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
       : null;

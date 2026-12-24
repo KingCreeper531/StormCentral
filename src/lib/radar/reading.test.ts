@@ -7,6 +7,7 @@ import { echoIntensity, motionField, uniformMotion } from "./nowcast";
 import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
 import { fallingIn, isIce, type NearestReport } from "../aviation/now";
+import { Told } from "./reading-told";
 import { fallsNow, radarToMiss, readingWords, withIce, iceAlone } from "./reading-words";
 import { dbzOf } from "./recolor";
 import { farFromRadar } from "./areas";
@@ -57,6 +58,33 @@ describe("readPicture", () => {
     const storm = picture([-14, 0, 6, 60, 25], [-27, 0, 20, 60, 55]);
     expect(readPicture(storm, N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: true });
     expect(readPicture(picture([-14, 0, 6, 60, 25]), N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: false });
+  });
+
+  it("is told of a hailstorm all the way, though its front edge is weaker than its middle", () => {
+    const by = new Told();
+    const told: string[] = [];
+    // From 80 km off, a kilometer a minute, a scan every two minutes.
+    for (let minute = 0; minute <= 110; minute += 2) {
+      const x = minute - 80;
+      const boxes: Parameters<typeof picture> = [[x, 0, 24, 24, 40], [x, 0, 14, 14, 55], [x, 0, 8, 8, 68]];
+      const reading = readPicture(picture(...boxes.filter(([at, , w]) => at + w / 2 < N / 2)), N, moves(1));
+      const said = readingWords(reading, { ageMin: 0, temp: 25, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
+      if (by.wait(said, minute * 60_000) !== 0) continue;
+      by.tell(said, minute * 60_000);
+      told.push(`${minute}: ${said.text}`);
+    }
+    expect(told).toMatchInlineSnapshot(`
+      [
+        "0: Heavy rain 43 mi west, moving your way. It may pass close by.",
+        "8: Moderate rain 37 mi west, moving toward you. Heavier rain follows.",
+        "38: Moderate rain 18 mi west, moving toward you. Heavier rain follows.",
+        "54: Moderate rain 8 mi west, moving toward you, here in about 15 minutes (our estimate). Heavier rain follows.",
+        "62: Moderate rain 3 mi west, moving toward you, here in about 5 minutes (our estimate). Heavier rain follows.",
+        "72: Heavy rain here now. Heavier rain follows.",
+        "76: Heavy rain, hail likely here now.",
+        "96: Heavy rain 3 mi east, moving away.",
+      ]
+    `);
   });
 
   it("leaves out what's smaller than 12 square kilometers, and never calls faint echoes nothing", () => {
