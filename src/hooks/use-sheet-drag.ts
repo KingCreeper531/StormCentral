@@ -112,7 +112,7 @@ export function useSheetDrag({ rest, end, off, letGo }: { rest: number; end: num
         release();
         const { rest, letGo } = now.current;
         if (!dragging) return glideTo(rest);
-        const { to, then } = letGo(place.current.y, fingerSpeed(trace));
+        const { to, then } = letGo(place.current.y, fingerSpeed(trace, u.timeStamp));
         glideTo(to);
         // In a frame of its own: told within the touch itself, React would draw the whole page before the sheet moves on.
         if (then) requestAnimationFrame(then);
