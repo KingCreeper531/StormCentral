@@ -2,7 +2,7 @@
  * Storm Central's own US forecast, in two processes that share a folder:
  *
  *   node serve.mjs          answers one place at a time from what is there (settings: README.md)
- *   node serve.mjs loader   loads NOAA's National Blend every three hours, and its next day and a half every hour
+ *   node serve.mjs loader   loads NOAA's National Blend every three hours, and its next day and a half once in between
  *
  * The loader starts `load`, `update` and `past` itself, with a run's time: one load each, in a process that ends with it.
  */

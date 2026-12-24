@@ -16,6 +16,11 @@ import { loadTerrain } from "./terrain";
 const HOUR = 3_600_000;
 /** The Blend runs every hour; these are loaded whole, in UTC. */
 export const EVERY_H = 3;
+/**
+ * Of the hours between two whole runs, the second gets an update. One for the first too would cost 5 GB a day more, and
+ * brings 0.03 °F in the next six hours and under 0.01 after (proof/README.md).
+ */
+const UPDATE_OF = 2;
 /** The GFS's runs, and the HRRR's that go two days. */
 export const LONG_H = 6;
 /** The Blend is out about 70 minutes after its hour, the HRRR about 85 or 110: that one is waited for until `NOT_LATER`. */
@@ -174,7 +179,8 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
       if (!(await job("load", began))) return;
       await tell({ trouble: null });
     } else {
-      const hour = Math.floor((Date.now() - UPDATE_AFTER) / HOUR) * HOUR;
+      const last = Math.floor((Date.now() - UPDATE_AFTER) / HOUR);
+      const hour = (last - ((last - UPDATE_OF + EVERY_H) % EVERY_H)) * HOUR;
       if (have && hour > Math.max(have, await newest("update")) && (await updateIsOut(hour)) && (Date.now() - hour >= UPDATE_NOT_LATER || (await hrrrIsOut(hour, HRRR_SHORT)))) {
         if (!(await job("update", hour))) return;
         await tell({ trouble: null });
