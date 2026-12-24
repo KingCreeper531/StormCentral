@@ -695,6 +695,8 @@ EOF
   systemctl restart stormcentral-forecast stormcentral-forecast-loader
 else
   DRIVES=0
+  [ -z "$APP_DOMAIN" ] || [ "$(setting NEXT_PUBLIC_DRIVES "$APP_ENV")" != on ] ||
+    warn "NEXT_PUBLIC_DRIVES is on in $APP_ENV, but the weather along a drive needs our own forecast: NEXT_PUBLIC_OWN_FORECAST_FOR has to be there too."
 fi
 
 # ── The weather along a drive ───────────────────────────────────────────────
@@ -717,7 +719,8 @@ curl -fsSL -m 900 --retry 3 "\$FROM/roads.bin.gz" | gunzip >"\$TO.new"
 [ "\$(sha256sum "\$TO.new" | cut -c1-64)" = "\$want" ] || { echo "The roads aren't what their sum says; keeping the ones from before"; exit 1; }
 chmod 644 "\$TO.new"
 mv "\$TO.new" "\$TO"
-systemctl try-restart stormcentral-drive
+# Also when it has never run: it waits for these.
+systemctl restart stormcentral-drive
 EOF
   chmod 755 /usr/local/bin/stormcentral-drive-roads
   forecast_unit stormcentral-drive "Storm Central's weather along a drive" "" <<EOF
@@ -761,6 +764,7 @@ elif [ -f /etc/systemd/system/stormcentral-drive.service ]; then
   systemctl disable --now stormcentral-drive-roads.timer stormcentral-drive >/dev/null 2>&1 || true
   rm -f /etc/systemd/system/stormcentral-drive.service /etc/systemd/system/stormcentral-drive-roads.{service,timer} /usr/local/bin/stormcentral-drive-roads "$FC/roads.bin" "$FC/drive.mjs"
   systemctl daemon-reload
+  systemctl reset-failed stormcentral-drive stormcentral-drive-roads >/dev/null 2>&1 || true
 fi
 
 if [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
