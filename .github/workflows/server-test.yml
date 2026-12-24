@@ -198,7 +198,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Start it the way vps/setup.sh does (plain HTTP here, no domain)
         working-directory: pro-server
-        run: docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
+        # Some of GitHub's machines have something on 443 already (Dec 2026), and nothing here uses HTTPS.
+        env: { PRO_HTTPS: "8443" }
+        run: |
+          sudo ss -Hltnp 'sport = :443' || true
+          docker compose -f docker-compose.yml -f docker-compose.shared.yml up -d --build
       - name: The processor can write its output, and Caddy serves it
         working-directory: pro-server
         run: |
