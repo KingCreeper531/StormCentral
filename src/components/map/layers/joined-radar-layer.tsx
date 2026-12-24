@@ -224,7 +224,7 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
     // (Those of the place before stay up until the first for this one is in.)
     const here = scans.some((s) => current?.scans.some((c) => c.site.id === s.site.id));
     const told = state !== "shown" ? state : !here ? none : bbox ? calledBy(shareOf(scans, moment.current, bbox), useOwnMap.getState().state) : state;
-    setOwnMap({ state: told, times: scans.map((s) => s.time), frame: frames[index]?.time ?? 0, at: moment.current, clock });
+    setOwnMap({ state: told, times: scans.map((s) => s.time), frame: frames[index]?.time ?? 0, clock });
   }, [state, settled, tick, current, frames, index, bbox, clock]);
 
   // ── The value under the pointer, or where the map was tapped ──────────────

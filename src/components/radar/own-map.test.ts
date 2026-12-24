@@ -65,7 +65,7 @@ describe("a frame's own words", () => {
   it("name the map that's in it, frame by frame", () => {
     const noaa = says(frame()).title;
     expect(noaa).toMatch(/^NEXRAD mosaic, /);
-    setOwnMap({ state: "shown", times: [NOW], frame: NOW, at: NOW + 2 * MIN });
+    setOwnMap({ state: "shown", times: [NOW - MIN, NOW + 2 * MIN], frame: NOW });
     expect(says(frame())).toMatchObject({ title: "Our own radar map (Experiment)", time: NOW + 2 * MIN });
     expect(says(frame()).credit).toContain("NOAA");
     // The next hour's are made from NOAA's map.
@@ -79,8 +79,10 @@ describe("a frame's own words", () => {
     clearOwnMap();
   });
   it("give the time of our scans on the frame that shows them, and on no other", () => {
-    const own = { state: "shown", frame: NOW, at: NOW + 3 * MIN } as const;
+    const own = { state: "shown", frame: NOW, times: [NOW + MIN, NOW + 3 * MIN] } as const;
     expect(frameOnScreen(frame(), own).time).toBe(NOW + 3 * MIN);
+    // Older than NOAA's map too: an old scan never gets the map's newer time.
+    expect(frameOnScreen(frame(), { ...own, times: [NOW - 4 * MIN, NOW - 2 * MIN] }).time).toBe(NOW - 2 * MIN);
     // For a moment the next frame is on while the state is still the last one's.
     expect(frameOnScreen(frame({ time: NOW - 5 * MIN }), own).time).toBe(NOW - 5 * MIN);
     expect(frameOnScreen(frame(), { ...own, state: "partly" }).time).toBe(NOW);

@@ -39,16 +39,15 @@ export interface OwnMap {
   state: OwnMapState;
   /** When the scans on screen began. */
   times: readonly number[];
-  /** The time of the frame they're shown in, and the moment they're shown for: on the newest frame it's a little later. */
+  /** The time of the frame they're shown in. */
   frame: number;
-  at: number;
   /** What to add to this device's clock to get the right time. */
   clock: number;
   /** The place pointed at or tapped: what ours says there, "noaa" where NOAA's map shows. */
   reading: JoinedReading | "noaa" | null;
 }
 
-const NOTHING: OwnMap = { state: "off", times: [], frame: 0, at: 0, clock: 0, reading: null };
+const NOTHING: OwnMap = { state: "off", times: [], frame: 0, clock: 0, reading: null };
 
 export const useOwnMap = create<OwnMap>()(() => NOTHING);
 
@@ -60,8 +59,8 @@ export function setOwnMap(next: Partial<OwnMap>) {
   const now = useOwnMap.getState();
   const times = next.times && next.times.join() === now.times.join() ? now.times : (next.times ?? now.times);
   const reading = next.reading === undefined || same(next.reading, now.reading) ? now.reading : next.reading;
-  const { state = now.state, frame = now.frame, at = now.at, clock = now.clock } = next;
-  if (state !== now.state || times !== now.times || frame !== now.frame || at !== now.at || clock !== now.clock || reading !== now.reading) useOwnMap.setState({ state, times, frame, at, clock, reading });
+  const { state = now.state, frame = now.frame, clock = now.clock } = next;
+  if (state !== now.state || times !== now.times || frame !== now.frame || clock !== now.clock || reading !== now.reading) useOwnMap.setState({ state, times, frame, clock, reading });
 }
 
 export const clearOwnMap = () => useOwnMap.setState(NOTHING);
@@ -78,7 +77,10 @@ export function calledBy(share: number, before: OwnMapState): "shown" | "partly"
   return share < (before === "shown" ? 1 / 3 : 0.4) ? "partly" : "shown";
 }
 
-/** A frame as it is on screen: while our own map is up its time is that of our scans, newer than NOAA's picture under them. */
-export function frameOnScreen(f: RadarFrame, own: Pick<OwnMap, "state" | "frame" | "at">): RadarFrame {
-  return own.state === "shown" && !f.forecast && own.frame === f.time && own.at > f.time ? { ...f, time: own.at, approximate: false } : f;
+/**
+ * A frame as it is on screen: while our own map is up its time is that of our newest scan there, so that everything
+ * says the same age. It can be newer or older than NOAA's picture under it.
+ */
+export function frameOnScreen(f: RadarFrame, own: Pick<OwnMap, "state" | "frame" | "times">): RadarFrame {
+  return own.state === "shown" && !f.forecast && own.frame === f.time && own.times.length ? { ...f, time: Math.max(...own.times), approximate: false } : f;
 }
