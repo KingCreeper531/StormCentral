@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { RecordLine } from "../record/record-line";
 import { Button } from "../ui/button";
+import { ForecastNotice } from "./forecast-notice";
 import { rich } from "./rich";
 
 const FIELD =
@@ -151,11 +152,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
           {t("Checking your key")}
         </p>
       )}
-      {f.notice && !loading && !showKey && (
-        <p role="status" className="mb-2 flex gap-2 border-l-2 border-caution pl-2.5 note text-ink">
-          {f.notice}
-        </p>
-      )}
+      {!loading && !showKey && <ForecastNotice f={f} />}
     </div>
   );
 }

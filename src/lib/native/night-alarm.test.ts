@@ -69,7 +69,7 @@ describe("the alarm for tornado warnings", () => {
 
   it("tells what keeps it from ringing from what makes it quieter", () => {
     for (const p of ["silence", "unused", "offline", "restricted"] as const) for (const fast of [true, false]) expect(nightSilent(p, fast), p).toBe(true);
-    for (const p of ["volumeLow", "screen", "noAlarmsLater"] as const) expect(nightSilent(p, false), p).toBe(false);
+    for (const p of ["volumeLow", "screen", "noAlarmsLater", "quiet", "saver", "data"] as const) expect(nightSilent(p, false), p).toBe(false);
     // Without our server's messages only the regular checks are left, and those can come down to one a day.
     expect([nightSilent("battery", true), nightSilent("battery", false)]).toEqual([false, true]);
   });

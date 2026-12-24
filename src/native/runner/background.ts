@@ -28,7 +28,10 @@ import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
-import { in48States } from "../../lib/us-outline";
+import { haveOutline, in48 } from "../../lib/us-outline";
+import { insideOutline } from "../../lib/us-outline-exact";
+
+haveOutline(insideOutline);
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -93,7 +96,7 @@ const io: EngineIO = {
 };
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
-  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
+  const loaded = (raw: unknown) => withDayChances({ ...parseForecast(raw), us: in48(lat, lon) === true }, model);
   try {
     return loaded(await getJson(forecastUrl(lat, lon, "full", model)));
   } catch {
@@ -108,7 +111,7 @@ const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race
 
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
-  if (!in48States(lat, lon)) return fetchSteady(lat, lon);
+  if (!in48(lat, lon)) return fetchSteady(lat, lon);
   const blend = within(BLEND_MS, getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)));
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);

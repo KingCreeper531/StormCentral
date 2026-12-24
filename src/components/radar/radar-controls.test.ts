@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { loadOutline } from "@/lib/us-outline";
 import { DEFAULT_RADAR, type RadarSettings } from "@/store/app-store";
 import { RadarControls } from "./radar-controls";
 import { warningsDrawn } from "./use-radar-data";
@@ -34,6 +35,7 @@ describe("with NWS warnings switched off", () => {
 });
 
 describe("layers that end at the lower 48", () => {
+  beforeAll(loadOutline);
   const ON: Partial<RadarSettings> = { future: true, showLightning: true, showOutlook: true, showAutoOutlook: true, snow: "day1" };
   const says = (lat: number, lon: number) => {
     const controls = createElement(RadarControls, { settings: { ...DEFAULT_RADAR, ...ON }, onChange: () => {}, site: null, available: null, location: { lat, lon }, archived: false });

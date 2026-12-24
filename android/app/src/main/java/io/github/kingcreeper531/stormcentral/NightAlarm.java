@@ -218,7 +218,8 @@ final class NightAlarm {
                     else s.edit().putString(STOPPED, "ended").commit();
                 } else {
                     s.edit().putString(ITEMS, left.toString()).commit();
-                    if (!rings) return;
+                    // To be put up again is to ring anew.
+                    if (!rings || NightRules.alike(left, new JSONArray(was))) return;
                     s.edit().putLong(UNTIL, Math.min(s.getLong(UNTIL, 0), NightRules.until(left, s.getLong(SINCE, 0)))).commit();
                     post(ctx);
                 }

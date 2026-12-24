@@ -4,6 +4,7 @@
  * Nobody may ever be told that a warning is over while it goes on for them.
  */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +53,7 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await Promise.all([sky.close(), service.close()]);
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 async function start() {

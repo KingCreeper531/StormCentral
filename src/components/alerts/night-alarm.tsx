@@ -22,12 +22,15 @@ const PROBLEM: Record<NightProblem, { says: string; button: string }> = {
   silence: { says: "Do Not Disturb is on and silences everything, alarms too.", button: "Do Not Disturb settings" },
   noAlarms: { says: "Do Not Disturb is on and doesn't let alarms through.", button: "Do Not Disturb settings" },
   noAlarmsLater: { says: "Do Not Disturb doesn't let alarms through. When it turns on, this alarm is silent.", button: "Do Not Disturb settings" },
+  quiet: { says: "Do Not Disturb is on, and this phone doesn't tell whether it lets alarms through. Look there.", button: "Do Not Disturb settings" },
   volume: { says: "The alarm volume is all the way down.", button: "Sound settings" },
   volumeLow: { says: "The alarm volume is below half.", button: "Sound settings" },
+  saver: { says: "Battery Saver is on. It can hold back checks and messages, so a warning can come late or not at all.", button: "Battery Saver settings" },
   restricted: { says: "Android doesn't let Storm Central run in the background, so nothing is checked while it's closed.", button: "App settings" },
   battery: { says: "Battery optimization can delay the checks by an hour or more. After about a week without opening Storm Central, Android may check only once a day.", button: "Allow background activity" },
   screen: { says: "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification, and the next sound from another app ends it.", button: "Allow it" },
   offline: { says: "The phone has no connection, or is in flight mode. No warning gets through.", button: "Connection settings" },
+  data: { says: "Without Wi-Fi, Android gives Storm Central no data in the background, so nothing is checked while it's closed. Allow it unrestricted data.", button: "Data settings" },
 };
 
 const BOX = "mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note";
@@ -143,8 +146,9 @@ export function NightAlarm({
         {fast
           ? t("Warnings usually reach this phone a minute or two after they're issued, but not always.")
           : t("Without fast warnings, Android checks only about every 15 minutes, and less often while the phone sleeps. A tornado can be there sooner.")}{" "}
-        {t("After the phone restarts, nothing is checked until you unlock it once.")}
+        {t("After the phone restarts, also for an update at night, nothing is checked until you unlock it once. After a force stop, nothing is checked until you open Storm Central.")}
       </p>
+      <p className="mt-1">{t("If you switch this on while a warning is already in effect, it rings for that one only if it gets worse.")}</p>
       <p className="mt-1">{t("Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.")}</p>
       {night.on && (
         <>
@@ -169,6 +173,7 @@ export function NightAlarm({
             <p className="mt-2">
               {t("It needs a connection, so not flight mode. If the phone has a sleep schedule or other Do Not Disturb rules, let alarms through there too. During a call it may ring only afterwards.")}
             </p>
+            <p className="mt-1">{t("Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.")}</p>
             {night.phone === "samsung" && (
               <p className="mt-1">
                 {t("Samsung phones put apps to sleep that nobody opens for a few days. In the phone's settings, under Battery and Background usage limits, add Storm Central to the apps that never sleep.")}

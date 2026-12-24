@@ -35,10 +35,12 @@ final class NightCheck {
         else if (!channel.isEmpty()) out.put(channel);
         if (!quiet.isEmpty()) out.put(quiet);
         if (!volume.isEmpty()) out.put(volume);
+        if (saver(ctx)) out.put("saver");
         if (restricted(ctx)) out.put("restricted");
         else if (!unrestricted(ctx)) out.put("battery");
         if (!screen(ctx)) out.put("screen");
         if (offline(ctx)) out.put("offline");
+        if (dataSaver(ctx)) out.put("data");
         return out;
     }
 
@@ -61,7 +63,7 @@ final class NightCheck {
         return c.getImportance() < NotificationManager.IMPORTANCE_HIGH ? "channelLow" : "";
     }
 
-    /** "silence": nothing gets through. "noAlarms": it's on without alarms. "noAlarmsLater": it would be, once it's on. */
+    /** "silence": nothing gets through. "noAlarms": it's on without alarms. "noAlarmsLater": it would be, once it's on. "quiet": it's on, and the phone doesn't say what gets through. */
     private static String doNotDisturb(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return "";
@@ -76,7 +78,7 @@ final class NightCheck {
             return on ? "noAlarms" : "noAlarmsLater";
         } catch (SecurityException e) {
             // Some phones only tell apps with a special right.
-            return "";
+            return on ? "quiet" : "";
         }
     }
 
@@ -115,6 +117,18 @@ final class NightCheck {
         return cm != null && cm.getActiveNetwork() == null;
     }
 
+    /** Holds back what runs in the background, also by itself once the battery is low. */
+    private static boolean saver(Context ctx) {
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isPowerSaveMode();
+    }
+
+    /** Data Saver, or no background data for this app: without Wi-Fi a check in the background gets no network. */
+    private static boolean dataSaver(Context ctx) {
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        return cm != null && cm.getRestrictBackgroundStatus() == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED;
+    }
+
     static boolean unrestricted(Context ctx) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
@@ -137,11 +151,16 @@ final class NightCheck {
             case "silence":
             case "noAlarms":
             case "noAlarmsLater":
+            case "quiet":
                 // The first has no name in Android's documentation. The second opens a part of the same page.
                 return new Intent[] {new Intent("android.settings.ZEN_MODE_SETTINGS"), new Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS), sound, all};
             case "volume":
             case "volumeLow":
                 return new Intent[] {sound, new Intent(Settings.Panel.ACTION_VOLUME), all};
+            case "saver":
+                return new Intent[] {new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), all};
+            case "data":
+                return new Intent[] {new Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, app), details, all};
             case "screen":
                 return new Intent[] {new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app), notifications, details};
             case "offline":

@@ -187,9 +187,13 @@ final class WarningRules {
     /** A real one, in effect: not a test, ended, cancelled or replaced by another warning. */
     static boolean inEffect(JSONObject props, long now) {
         String event = str(props, "event");
+        return !event.isEmpty() && !event.toLowerCase(Locale.US).contains("test message") && !isOver(props, now);
+    }
+
+    /** The message itself says that its warning is cancelled, replaced or past its end. */
+    static boolean isOver(JSONObject props, long now) {
         long end = endOf(props);
-        return !event.isEmpty() && !event.toLowerCase(Locale.US).contains("test message") && !"Cancel".equalsIgnoreCase(str(props, "messageType"))
-                && (end == IsoTime.NONE || end > now) && !OVER.matcher(eventLine(props)).find();
+        return "Cancel".equalsIgnoreCase(str(props, "messageType")) || (end != IsoTime.NONE && end <= now) || OVER.matcher(eventLine(props)).find();
     }
 
     private static String idOf(JSONObject props) {

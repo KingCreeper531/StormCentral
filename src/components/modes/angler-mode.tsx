@@ -20,6 +20,7 @@ import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
+import { ForecastNotice } from "../daily/forecast-notice";
 import { MoonDisc } from "../ui/dials";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
@@ -93,6 +94,7 @@ export function AnglerMode() {
   return (
     <>
       <h1 className="sr-only">{t("Angler")}</h1>
+      {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <BiteNow bite={cur.bite} />
 

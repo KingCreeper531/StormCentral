@@ -3,6 +3,7 @@
  * what it is handed, and phones that decide what to show the way the app does. The clock runs from look to look.
  */
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -75,8 +76,8 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   await Promise.all([sky.close(), service.close()]);
-  // A file may just be being written.
-  rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  // A file may just be being written, and that has to be able to go on meanwhile.
+  await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 /** A server that starts, with what is in the folder. */

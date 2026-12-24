@@ -27,9 +27,9 @@ import java.util.regex.Pattern;
  *
  * <p>What it rings for is a list of these: {@code event}, {@code place} (as in {@link WarningRules.News}), {@code name}
  * of the place, {@code called} (the kind, in English), {@code kind}, {@code flood} (a flash flood warning there too, or
- * nobody knows), {@code says}, {@code sent} and {@code until} (as the NWS writes them), {@code ends} (none without an end)
- * and {@code at} (when it began to ring for this one). The last two go by the time since the phone started, which nobody
- * sets forward or back.
+ * nobody knows), {@code says}, {@code sent} and {@code until} (as the NWS writes them), {@code ends} (none without an end),
+ * {@code at} (when it began to ring for this one) and {@code missing} ({@link #left}). The last three go by the time since
+ * the phone started, which nobody sets forward or back.
  *
  * <p>Nothing of Android in here, so NightRulesTest runs without a phone.
  */
@@ -48,6 +48,9 @@ final class NightRules {
     private static final double NONE = -1;
     /** What was noted about a warning is kept this long past its end, as in {@link WarningRules}. */
     private static final long KEEP_MS = 48 * 3_600_000L;
+    /** Since when the list lacks what it rings for: the time of the first one that did, like {@code at}. */
+    private static final String MISSING = "missing";
+    private static final long GAP_MS = 60_000L;
 
     /**
      * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for".
@@ -251,9 +254,13 @@ final class NightRules {
     }
 
     /**
-     * What it still rings for after a check of a place. {@code all}: everything the NWS lists there. {@code changed}: when
-     * that list last did, like {@code at} by the time since the phone started. One from before a warning began to ring
-     * doesn't end it, as one of the NWS's servers can be behind the others.
+     * What it still rings for after a check of a place. It stops for a warning that a message ends by its name, or that is
+     * past its end. One that the list lacks, or that no longer has the place in its outline, may only be between two
+     * messages, as in {@link WarningRules#goneForGood}: that takes a second list, a minute newer than the first ({@link #MISSING}).
+     *
+     * <p>{@code all}: everything the NWS lists there. {@code changed}: when that list last did, like {@code at} by the time
+     * since the phone started. One from before a warning began to ring says nothing about it, as one of the NWS's servers
+     * can be behind the others.
      */
     static JSONArray left(JSONArray ringing, JSONObject place, List<JSONObject> all, JSONObject told, boolean es, long now, long at, long changed) throws JSONException {
         JSONArray out = new JSONArray();
@@ -263,28 +270,49 @@ final class NightRules {
                 out.put(item);
                 continue;
             }
+            boolean newer = item.optLong("at") < changed;
+            long sent = IsoTime.parse(item.optString("sent"));
             JSONObject latest = null;
             boolean listed = false;
+            boolean ended = false;
             for (JSONObject props : all) {
                 if (!WarningRules.namesOf(props, told, item.optString("place")).contains(item.optString("event"))) continue;
                 listed = true;
-                if (WarningRules.inEffect(props, now) && above(props, latest, place)) latest = props;
+                if (WarningRules.isOver(props, now)) ended |= newer && IsoTime.parse(WarningRules.str(props, "sent")) >= sent;
+                else if (WarningRules.inEffect(props, now) && above(props, latest, place)) latest = props;
             }
-            boolean newer = item.optLong("at") < changed;
+            if (latest == null && ended) continue;
             // That there's no flash flood warning too, only a newer list can say.
             boolean flood = flood(all, now) || (!newer && item.optBoolean("flood"));
-            boolean older = latest != null && IsoTime.parse(WarningRules.str(latest, "sent")) < IsoTime.parse(item.optString("sent"));
-            if (older || (latest == null && !newer) || (!listed && !WarningRules.LISTED_TO_THE_END.matcher(item.optString("event")).find())) {
-                // Nothing newer about it than what it rings for.
-                out.put(item.put("flood", flood || "flood".equals(item.optString("kind"))));
-            } else if (latest != null && level(latest, place) != NONE) {
+            boolean older = latest != null && IsoTime.parse(WarningRules.str(latest, "sent")) < sent;
+            if (latest != null && !older && level(latest, place) != NONE) {
                 JSONObject next = item(item.optString("event"), place, latest, flood, es, now, at).put("at", item.optLong("at"));
                 // The same end comes out a little different with every check.
                 if (next.has("ends") && item.has("ends") && Math.abs(next.optLong("ends") - item.optLong("ends")) < 60_000) next.put("ends", item.optLong("ends"));
                 out.put(next);
+                continue;
             }
+            if (older) {
+                item.remove(MISSING);
+            } else if (newer && (listed || WarningRules.LISTED_TO_THE_END.matcher(item.optString("event")).find())) {
+                if (!item.has(MISSING)) item.put(MISSING, changed);
+                else if (changed - item.optLong(MISSING) >= GAP_MS) continue;
+            }
+            // It goes on as it was.
+            out.put(item.put("flood", flood || "flood".equals(item.optString("kind"))));
         }
         return out;
+    }
+
+    /** Whether both say the same to somebody. Not whether a list lacked one of them, which is no reason to ring anew. */
+    static boolean alike(JSONArray a, JSONArray b) throws JSONException {
+        return said(a).equals(said(b));
+    }
+
+    private static String said(JSONArray items) throws JSONException {
+        JSONArray out = new JSONArray(items.toString());
+        for (JSONObject item : list(out)) item.remove(MISSING);
+        return out.toString();
     }
 
     /** Those of the first that aren't in the second any more. */
