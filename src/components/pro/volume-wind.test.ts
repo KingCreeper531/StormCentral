@@ -6,7 +6,8 @@ import type { StormWindState } from "@/hooks/use-storm-wind";
 import type { NoWind, WindRadar } from "@/lib/pro/wind/radars";
 import type { StormWind } from "@/lib/pro/wind/storm-wind";
 import { DEFAULT_VOLUME3D } from "@/store/pro-store";
-import { VolumeWind, whyNot } from "./volume-wind";
+import type { SceneSurface } from "./volume-canvas";
+import { useWindSurfaces, VolumeWind, whyNot } from "./volume-wind";
 
 const t = Object.assign((s: string, v: Record<string, unknown> = {}) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k])), { plural: vi.fn() }) as unknown as Parameters<typeof whyNot>[1];
 const km = (n: number) => `${Math.round(n)} km`;
@@ -26,6 +27,12 @@ describe("why there's no wind from two radars", () => {
     expect(words({ why: "no-motion", radars })).toContain("Storm vector tool");
   });
 
+  it("says when a radar scans slowly", () => {
+    const slow: NoWind = { why: "slow", radars, icao: "KEOX" };
+    expect(words(slow)).toBe("Not possible right now: KEOX is scanning slowly, for snow and clear air. The wind needs its faster storm scans.");
+    expect(words(slow, null)).toBe("Not possible: KEOX was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.");
+  });
+
   it("counts a silent radar's minutes from now, and not at all when looking back", () => {
     const silent: NoWind = { why: "silent", radars, icao: "KEOX", last: now - 33 * 60_000 };
     expect(words(silent)).toContain("KEOX has sent nothing for 33 minutes");
@@ -37,7 +44,7 @@ describe("why there's no wind from two radars", () => {
 describe("what the 3D panel says about the wind", () => {
   const time = Date.UTC(2019, 2, 3, 20, 1);
   const wind: StormWind = { groundKm: 0.1, east: new Float32Array(), north: new Float32Array(), strong: true, up: new Float32Array(), rising: { ms: 27.4, km: 2.6 }, sinking: { ms: 3, km: 7 }, fromKm: 1.1 };
-  const ready = { state: "ready", wind, shells: null, radars: [{ icao: "KMXX", km: 39, time }, { icao: "KEOX", km: 114, time: time + 180_000 }], motion: { east: 25, north: 10 }, coarse: false } satisfies StormWindState;
+  const ready = { state: "ready", wind, shells: null, radars: [{ icao: "KMXX", km: 39, time }, { icao: "KEOX", km: 114, time: time + 180_000 }], motion: { east: 25, north: 10 }, clear: true, coarse: false } satisfies StormWindState;
   const html = (state: StormWindState, on = true) => renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(VolumeWind, { wind: state, settings: { ...DEFAULT_VOLUME3D, wind: on }, ground: 0.1, at: time, onChange: () => {} })));
   const panel = (state: StormWindState, on = true) => {
     return html(state, on).replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ");
@@ -68,6 +75,26 @@ describe("what the 3D panel says about the wind", () => {
     // Weak air has no number.
     expect(words).toContain("Sinking air under 5 m/s");
     expect(words).not.toMatch(/at least|maximum|27/i);
+  });
+
+  it("doesn't take a motion out of the arrows that isn't clear, and says how to", () => {
+    const words = panel({ ...ready, clear: false });
+    expect(words).toContain("Motion Not clear from the echo here.");
+    expect(words).toContain("The arrows show the wind over the ground. To take the storm's motion out of them, mark it with the Storm vector tool.");
+    expect(words).not.toMatch(/Moving|Without the storm's motion/);
+    expect(panel(ready)).toContain("Without the storm's motion");
+    // And they're drawn that way, whatever was chosen.
+    const n = 41 * 41 * 31;
+    const known = { ...ready, wind: { ...wind, east: new Float32Array(n).fill(20), north: new Float32Array(n).fill(5) } };
+    const arrows = (state: StormWindState, windRelative: boolean) => {
+      let got: SceneSurface[] = [];
+      const Probe = () => ((got = useWindSurfaces(state, { ...DEFAULT_VOLUME3D, windRelative }, true)), null);
+      renderToStaticMarkup(createElement(Probe));
+      return got[0]!.mesh;
+    };
+    const ground = arrows(known, false);
+    expect(arrows(known, true)).not.toEqual(ground);
+    expect(arrows({ ...known, clear: false }, true)).toEqual(ground);
   });
 
   it("gives no rising or sinking air where a radar is too far for it", () => {

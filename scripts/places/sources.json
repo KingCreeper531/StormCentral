@@ -4,6 +4,10 @@
     "rows": 5806512,
     "url": "https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171"
   },
+  "Overture schools and mobile home parks": {
+    "edition": "2026-12-16.0",
+    "rows": 558335
+  },
   "Public schools, directory": {
     "edition": "2526",
     "rows": 102124,
@@ -36,7 +40,8 @@
   },
   "Private schools, points": {
     "edition": "2324",
-    "rows": 22510
+    "rows": 22510,
+    "url": "https://nces.ed.gov/programs/edge/data/EDGE_GEOCODE_PRIVATESCH_2324.zip"
   },
   "Airports": {
     "edition": "2026-12-24",
@@ -93,15 +98,15 @@
   },
   "Places: school": {
     "edition": "2026-12-24",
-    "rows": 110745
+    "rows": 110812
   },
   "Places: care": {
     "edition": "2026-12-24",
-    "rows": 43137
+    "rows": 43530
   },
   "Places: mobileHomes": {
     "edition": "2026-12-24",
-    "rows": 52422
+    "rows": 52391
   },
   "Places: airport": {
     "edition": "2026-12-24",

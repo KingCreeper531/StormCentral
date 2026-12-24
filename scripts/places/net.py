@@ -32,15 +32,35 @@ def fetch(url, first=None, last=None):
 
 
 class Left(collections.Counter):
-    """How many rows of a source aren't in our lists, for each reason, and where it is worth a look, which."""
+    """How many rows of a source aren't in our lists, for each reason, and where it is worth a look, which. `look`: what a person should look at, whether it is in or not."""
 
     def __init__(self):
         super().__init__()
-        self.rows = []
+        self.rows, self.look = [], []
 
     def put(self, why, **row):
         self[why] += 1
         self.rows.append({"why": why, **row})
+
+
+def broken(name, data):
+    """What is wrong with a download, or None. A server may answer with a page about repairs, or stop halfway, and say it is fine."""
+    if name.endswith(".zip"):
+        try:
+            bad = zipfile.ZipFile(io.BytesIO(data)).testzip()
+        except (zipfile.BadZipFile, zlib.error, EOFError, OSError) as error:
+            return f"it can't be opened ({error})"
+        return bad and f"{bad} inside it is damaged"
+    if name.endswith(".parquet"):
+        return None if data[:4] == data[-4:] == b"PAR1" and len(data) > 8 else "it isn't a whole .parquet file"
+    if name.endswith(".csv"):
+        first, last = data[:20_000].partition(b"\n")[0], data[-20_000:].rstrip(b"\r\n").rpartition(b"\n")[2]
+        columns, end = (next(csv.reader([line.decode("latin-1")]), []) for line in (first, last))
+        if len(columns) < 3 or data.lstrip().startswith(b"<"):
+            return f"its first line isn't names of columns: {first[:60]!r}"
+        if len(end) != len(columns) or not data.endswith(b"\n"):
+            return f"it stops in the middle of a line: {last[-60:]!r}"
+    return None
 
 
 class Work:
@@ -48,31 +68,33 @@ class Work:
 
     def __init__(self, folder, last, fewer):
         folder.mkdir(parents=True, exist_ok=True)
-        self.folder, self.last, self.fewer, self.sources = folder, last, fewer, {}
+        self.folder, self.last, self.fewer, self.sources, self.files = folder, last, fewer, {}, {}
 
-    def save(self, url, begins=b""):
+    def save(self, url):
         """The file at an address, downloaded once. The lists put their edition into the address, so a new one is a new file."""
-        file = self.folder / f"{zlib.crc32(url.encode()):08x}-{url.split('?')[0].rsplit('/', 1)[-1][-60:]}"
+        file = self.files[url] = self.folder / f"{zlib.crc32(url.encode()):08x}-{url.split('?')[0].rsplit('/', 1)[-1][-60:]}"
         if not file.exists():
             print("  downloading", url, flush=True)
             data = fetch(url)
-            if not data.startswith(begins):
-                sys.exit(f"{url} isn't the kind of file it was: it begins with {data[:20]}")
+            if why := broken(file.name, data):
+                sys.exit(f"What came from {url} is broken: {why}. It wasn't kept, and nothing was written. Run this again, it goes on from here.")
             part = file.with_name(file.name + ".part")
             part.write_bytes(data)
             part.replace(file)
         return file
 
-    def zip(self, url):
-        return self.save(url, b"PK")
-
     def rows(self, source, count, edition, url=None):
-        """Notes how long a list is. Stops when it is much shorter than last time."""
+        """Notes how long a list is. Stops when it is much shorter than last time. `url`: its file, or the folder with them."""
         before = self.last.get(source, {}).get("rows", 0)
         if count < before * LEAST and source not in self.fewer:
+            # Half a file looks like a short list, so the next run gets it again.
+            files = [file for at, file in self.files.items() if url and at.startswith(url)]
+            for file in files:
+                file.unlink(missing_ok=True)
+            again = "The download may not have been whole: it is deleted, and running this again gets a new one. " if files else ""
             sys.exit(
                 f'"{source}" has {count:,} rows, and {before:,} last time ({self.last[source]["edition"]}). Nothing was written.\n'
-                f'Look at {url or "it"} first. If that is right, run this again with --fewer "{source}".'
+                f'{again}If it stays that short, look at {url or "it"}, and only when that is right, add --fewer "{source}".'
             )
         self.sources[source] = {"edition": str(edition), "rows": count, **({"url": url} if url else {})}
 

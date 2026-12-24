@@ -6,7 +6,7 @@ the app finds exactly the same.
 import json
 import zlib
 
-from .files import KINDS, PARTS, parts
+from .files import KINDS, PARTS, parts, replace
 
 
 def inside(lon, lat, polygons):
@@ -33,4 +33,4 @@ def write(file, places):
             if inside(east / PARTS, north / PARTS, polygons):
                 found[place["kind"]].append(f"{north} {east} {place['name'] or ''}\n")
         warning["places"] = {kind: [len(lines), f"{zlib.crc32(''.join(sorted(lines)).encode()):08x}"] for kind, lines in found.items()}
-    file.write_text("[\n" + ",\n".join(json.dumps(warning, ensure_ascii=False) for warning in warnings) + "\n]\n", encoding="utf-8")
+    replace(file, ("[\n" + ",\n".join(json.dumps(warning, ensure_ascii=False) for warning in warnings) + "\n]\n").encode())

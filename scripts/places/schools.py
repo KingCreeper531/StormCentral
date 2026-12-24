@@ -4,7 +4,6 @@ Schools, from the National Center for Education Statistics (nces.ed.gov).
 Public ones: every year's points (EDGE) and directory (Common Core of Data). Private ones: a survey every second year.
 One building is one place: two signs on one roof would read as two schools hit.
 """
-import collections
 import csv
 import io
 import json
@@ -12,25 +11,33 @@ import re
 import sys
 
 from .addresses import address_key
-from .names import plain, tidy, uncut
-from .near import Groups, pairs
-from .net import dbf, fetch, member, table
+from .by_hand import CLOSED_SCHOOLS
+from .names import Ends, called, plain, the_first, tidy
+from .near import Near
+from .net import Left, dbf, fetch, member, table
+from .overture import MARKED
+from .where import NUMBERS
 
 NCES = "https://nces.ed.gov"
 EDGE = NCES + "/programs/edge/data"
 
+# An ordinary school that only its name keeps out: they are printed, to look through after every new edition.
 NOT_A_SCHOOL = {
     "online only": r"\bVIRTUAL|\bONLINE\b|\bCYBER (ACADEMY|CS|CHARTER|SCHOOL|HIGH)|\bE-?LEARNING|\bE-?ACADEMY|\bE-?SCHOOL|CONNECTIONS ACADEMY|DISTANCE (LEARN|ED)",
     "teaching at home": r"HOME ?-?BOUND|HOSPITAL ?(/|AND|&)? ?HOME|HOME ?-?SCHOOL|HOME (INSTRUCTION|STUDY)|INDEPENDENT STUDY|CREDIT RECOVERY|OUT[- ]OF[- ]DISTRICT|\bTUITION\b|SHARED TIME|\bITINERANT\b|^EARLY ?ON\b",
     "jail or hospital": r"CORRECTION|\bCORR(ECTIONAL)? (CTR|CENTER|FAC)|DETENTION|DETENT\b|\bJAIL\b|\bPRISON\b|JUVENILE|PENITENT|\bJDC\b|\bJ ?J ?A ?E ?P\b|PSYCHIATRIC|\bHOSPITAL\b"
     r"|\bSECURE\b|\bYDC\b|\bTJJD\b|\bDJJ\b|\bDOC:|SHERIFF|PROBATION|YOUTH (FORESTRY|FACILITY|CORR|SERVICES? CENTER|DEVELOPMENT (CENTER|CAMPUS|CAMP))",
-    "adults": r"\bADULTS?\b|\b(EVENING|NIGHT) (SCHOOL|HIGH|ACADEMY|PROGRAM)",
+    "adults": r"\bADULTS?\b|(?<!DAY AND )\b(EVENING|NIGHT) (SCHOOL|HIGH|ACADEMY|PROGRAM)",
 }
 NOT_A_SCHOOL = {why: re.compile(pattern, re.I) for why, pattern in NOT_A_SCHOOL.items()}
 BUILDING = re.compile(r"SCHOOL|\bSCH\b|CENTER|\bCTR\b|ACADEMY|\bACAD\b|ELEM|MIDDLE|HIGH|\b[EMH]S\b|CAMPUS|HOUSE|COLLEGE|INSTITUTE", re.I)
 PROGRAM = re.compile(r"SERVICES?\b|\bSVCS?\b|PROGRAMS?\b|\bPROG\b|PLACEMENT|CONTRACT|SPECIAL ED|\bSPED\b|\bSP ED\b|TRANSITION|EXTENDED|HOMELESS|ECSE", re.I)
 OPEN = {"1", "3", "4", "5", "8"}  # open, new, added, changed agency, reopened; not closed, inactive or future
 RANK = {"1": 0, "3": 1, "2": 2, "4": 3}  # regular, career, special education, alternative: the first names the place
+
+# Named after a place that is called something Home, not for teaching there: Pleasant Home and Highland Home in Alabama, and
+# Hawks Home in Montana.
+CALLED_HOME = {"010093000361", "010096000367", "301328001095"}
 
 # Schools on military bases are in no list after 2015-16. These of that list still stand: a school of the same name was
 # within 400 m in Overture's places of December 2026, or a satellite picture shows it. 21 others moved, closed or had a
@@ -55,17 +62,20 @@ WORDS = [
 ]  # fmt: skip
 
 
-def school_name(names, name, limit):
+def school_name(names, name):
     # The directory loses commas and & signs and leaves two spaces: "Ward  J Elem School" was "Ward, J", and
     # "KENNETT CAREER  TECH. CTR." was "CAREER & TECH.".
     name = re.sub(r"^([A-Za-z' -]+?) {2}((?:[A-Z] )+)(?=\w)", r"\2\1 ", name.strip())
     name = re.sub(r"\b(CAREER|CHILD\.|TECH\.) {2}(?=TECH|ED|CAREER)", r"\1 & ", name, flags=re.I)
-    name = uncut(tidy(name), limit)
+    # A dash or an apostrophe that didn't survive: "Legacy Traditional School ? Gilbert", "LEE?S SUMMIT".
+    name = re.sub(r"(?<=[A-Za-z])\?(?=S\b)", "'", re.sub(r" \? ", " - ", name), flags=re.I)
+    name = re.sub(r"(?<=\w)\?(?=\w)", " - ", name)
+    name = called(tidy(name))
     # "ST ANN S SCHOOL"
     name = re.sub(r"(?<=[A-Z]{3}) S (?=(SCHOOL|ACADEMY|CATHOLIC|LUTHERAN|EPISCOPAL|PAROCHIAL|REGIONAL|CHRISTIAN|MONTESSORI|PRESCHOOL)\b)", "'S ", name)
     if "(" in name and ")" not in name:
         name = name[: name.index("(")].strip()
-    name = re.sub(r"[\s,-]+(INC|LLC|L\.L\.C|CORP|LTD)\.?$", "", name, flags=re.I)
+    name = the_first(re.sub(r"[\s,-]+(INC|LLC|L\.L\.C|CORP|LTD)\.?$", "", name, flags=re.I))
     for short, long in WORDS:
         name = re.sub(short, long.upper() if name.isupper() else long, name)
     return names.write(name) or None
@@ -93,7 +103,7 @@ def pupils(work, url):
     """{school: how many pupils}, out of a very large file. Only the totals stay in the work folder."""
     kept = work.folder / (re.sub(r"\W+", "-", url.rsplit("/", 1)[-1]) + ".json")
     if not kept.exists():
-        big, totals = work.zip(url), {}
+        big, totals = work.save(url), {}
         with member(big, ".csv") as lines:
             head = next(csv.reader([lines.readline().decode("utf-8-sig")]))
             for line in lines:
@@ -106,11 +116,22 @@ def pupils(work, url):
     return json.loads(kept.read_text())
 
 
+def school_points(lines, url="the file"):
+    """
+    The rows of the public schools' points, which have no names for the columns. A name with a | in it stands in quotes:
+    "Impact | Salish Sea Elementary". Reading past the quotes once put that school into the Indian Ocean.
+    """
+    rows = list(csv.reader(lines, delimiter="|"))
+    if odd := [row for row in rows if len(row) != 23 or not re.fullmatch(r"-?\d+\.\d+", row[12]) or not re.fullmatch(r"-?\d+\.\d+", row[13])]:
+        sys.exit(f"{url}: {len(odd)} rows aren't built as they were, like {odd[0]}")
+    return rows
+
+
 def public_schools(work, names, left, year, files):
     begin = 2000 + int(year[:2])
-    directory = {row["NCESSCH"]: row for row in table(member(work.zip(files["029"]), ".csv"))}
+    directory = {row["NCESSCH"]: row for row in table(member(work.save(files["029"]), ".csv"))}
     work.rows("Public schools, directory", len(directory), year, files["029"])
-    online = {row["NCESSCH"]: row["VIRTUAL"] for row in table(member(work.zip(files["129"]), ".csv"))}
+    online = {row["NCESSCH"]: row["VIRTUAL"] for row in table(member(work.save(files["129"]), ".csv"))}
     work.rows("Public schools, kinds", len(online), year, files["129"])
     count = pupils(work, files["052"])
     work.rows("Public schools, pupils", len(count), year, files["052"])
@@ -120,8 +141,8 @@ def public_schools(work, names, left, year, files):
         names.learn(row["LEA_NAME"], first=True)
 
     url = f"{EDGE}/EDGE_GEOCODE_PUBLICSCH_{year}.zip"
-    with member(work.zip(url), ".txt") as lines:
-        points = [line.rstrip("\r\n").split("|") for line in io.TextIOWrapper(lines, encoding="utf-8", errors="replace")]
+    with member(work.save(url), ".txt") as lines:
+        points = school_points(io.TextIOWrapper(lines, encoding="utf-8", errors="replace", newline=""), url)
     work.rows("Public schools, points", len(points), year, url)
     schools = []
     for point in points:
@@ -139,7 +160,7 @@ def public_schools(work, names, left, year, files):
             why = "adults"
         elif not (lat and lon):
             why = "no point"
-        elif why := why_not(name):
+        elif why := None if number in CALLED_HOME else why_not(name):
             pass
         # Career and special education centers report 0: their pupils count at another school.
         elif many == 0 and kind in ("1", "4"):
@@ -149,21 +170,23 @@ def public_schools(work, names, left, year, files):
             why = "a program without a building of its own"
         if why:
             left["public: " + why] += 1
+            if why in NOT_A_SCHOOL and kind == "1" and (many or 0) >= 100 and online.get(number) in ("NOTVIRTUAL", "MISSING"):
+                left.look.append({"why": f"ordinary school, but {why}", "id": number, "name": name, "pupils": many, "address": f"{row['LCITY']}, {row['LSTATE']}"})
             continue
         rank = RANK.get(kind, 3) + (0.5 if row["LEVEL"] == "Prekindergarten" else 0)
         schools.append(
-            dict(id=number, name=name, limit=60, lat=lat, lon=lon, street=row["LSTREET1"], zip=row["LZIP"][:5], rank=rank, pupils=many or 0, source="nces-public", year=begin)
+            dict(id=number, name=name, lat=lat, lon=lon, state=row["LSTATE"], town=row["LCITY"], street=row["LSTREET1"], zip=row["LZIP"][:5], rank=rank, pupils=many or 0, source="nces-public", year=begin)
         )
 
-    old = {row["NCESSCH"]: row for row in dbf(member(work.zip(EDGE + "/EDGE_GEOCODE_PUBLICSCH_1516.zip"), ".dbf"))}
+    old = {row["NCESSCH"]: row for row in dbf(member(work.save(EDGE + "/EDGE_GEOCODE_PUBLICSCH_1516.zip"), ".dbf"))}
     for number in ON_BASES:
         row = old[number]
         name = re.sub(r"\bMidd$", "Middle School", re.sub(r"\b(S|Sc|Sch|Scho|Schoo)$", "School", row["NAME"]))
-        schools.append(dict(id=number, name=name, limit=99, lat=float(row["LAT1516"]), lon=float(row["LON1516"]), street="", zip="", rank=0, pupils=0, source="nces-public", year=2015))
+        schools.append(dict(id=number, name=name, lat=float(row["LAT1516"]), lon=float(row["LON1516"]), state=NUMBERS[row["STFIP15"]], town="", street="", zip="", rank=0, pupils=0, source="nces-public", year=2015))
     return schools
 
 
-def private_schools(work, left, years):
+def private_schools(work, closed, left, years):
     """
     A school that didn't answer the newest survey isn't in it, but the survey's frame file says it is still there: then
     its last answer counts, up to two surveys back. Closed ones and those that are no school stay out.
@@ -177,11 +200,12 @@ def private_schools(work, left, years):
                 frame = {row["PPIN"]: row for row in table(file)}
             work.rows("Private schools, frame", len(frame), year, url)
         url = f"{NCES}/surveys/pss/zip/pss{year}_pu_csv.zip"
-        answers = {row["PPIN"].rjust(8, "0"): row for row in table(member(work.zip(url), ".csv"), "latin-1")}
-        points = list(dbf(member(work.zip(f"{EDGE}/EDGE_GEOCODE_PRIVATESCH_{year}.zip"), ".dbf")))
+        answers = {row["PPIN"].rjust(8, "0"): row for row in table(member(work.save(url), ".csv"), "latin-1")}
+        places = f"{EDGE}/EDGE_GEOCODE_PRIVATESCH_{year}.zip"
+        points = list(dbf(member(work.save(places), ".dbf")))
         if not back:
             work.rows("Private schools, survey", len(answers), year, url)
-            work.rows("Private schools, points", len(points), year)
+            work.rows("Private schools, points", len(points), year, places)
         for point in points:
             number, name = point["PPIN"].rjust(8, "0"), point["NAME"]
             answer = answers.get(number)
@@ -201,31 +225,61 @@ def private_schools(work, left, years):
                 continue
             # The columns are called LAT2324 or so.
             lat, lon = (float(next(value for key, value in point.items() if key.rstrip("0123456789") == want)) for want in ("LAT", "LON"))
+            if "P" + number in CLOSED_SCHOOLS:
+                left["private: closed, by hand"] += 1
+                continue
+            # The public schools' directory is newer than whoever says they have closed. The survey is from years ago.
+            if closed.has(name, (lon, lat)):
+                left.look.append({"why": MARKED, "id": "P" + number, "name": name, "address": f"{point['STREET']}; {point['CITY']}, {point['STATE']}"})
             rank = RANK["2"] if answer["P415"] == "4" else 0.2
             schools.append(
-                dict(id="P" + number, name=name, limit=50, lat=lat, lon=lon, street=point["STREET"], zip=point["ZIP"][:5], rank=rank, pupils=int(answer["NUMSTUDS"] or 0), source="nces-private", year=begin)
+                dict(id="P" + number, name=name, lat=lat, lon=lon, state=point["STATE"], town=point["CITY"], street=point["STREET"], zip=point["ZIP"][:5], rank=rank, pupils=int(answer["NUMSTUDS"] or 0), source="nces-private", year=begin)
             )
     return schools
 
 
-def read(work, names):
-    """The places, and every school's (ZIP code, longitude, latitude) to check other lists with."""
+def one_building(a, b, away):
+    """Whether two schools, the first of which names the place, are under one roof or beside each other on one campus."""
+    same = a["address"] and a["address"] == b["address"]
+    # A program or preschool of the school at the same address.
+    beside = max(a["rank"], b["rank"]) >= 0.5 and a["source"] == b["source"]
+    return away <= 30 or same and (away <= 100 or beside) or away <= 250 and a["plain"] == b["plain"]
+
+
+def one_each(schools):
+    """
+    One school for each building. The others in it are compared with that one, never with each other: a high, a middle and
+    an elementary school a street apart would otherwise be one through the kindergarten between them.
+    """
+    order = sorted(range(len(schools)), key=lambda i: (schools[i]["rank"], -schools[i]["pupils"], schools[i]["id"]))
+    near = Near(order, lambda i: (schools[i]["lon"], schools[i]["lat"]))
+    mains, inside = [], set()
+    for i in order:
+        if i in inside:
+            continue
+        mains.append(schools[i])
+        inside.add(i)
+        for away, j in near.within((schools[i]["lon"], schools[i]["lat"]), 500):
+            if j not in inside and one_building(schools[i], schools[j], away):
+                inside.add(j)
+    return mains
+
+
+def read(work, names, closed):
+    """The places, and every school's (ZIP code, longitude, latitude) to check other lists with. `closed`: see overture.Closed."""
     public, private, files = newest()
-    left = collections.Counter()
-    schools = public_schools(work, names, left, public, files) + private_schools(work, left, private)
+    left = Left()
+    schools = public_schools(work, names, left, public, files) + private_schools(work, closed, left, private)
+    ends = {
+        source: Ends((school["name"].strip() for school in schools if school["source"] == source), limit, {school["town"] for school in schools})
+        for source, limit in (("nces-public", 60), ("nces-private", 50))
+    }  # fmt: skip
     for school in schools:
         school["address"], school["plain"] = address_key(school["street"]), plain(school["name"])
-    groups = Groups(len(schools))
-    for i, j, away in pairs([(school["lon"], school["lat"]) for school in schools], 500):
-        a, b = schools[i], schools[j]
-        same = a["address"] and a["address"] == b["address"]
-        # A program or preschool of the school at the same address.
-        beside = max(a["rank"], b["rank"]) >= 0.5 and a["source"] == b["source"]
-        if away <= 30 or same and (away <= 100 or beside) or away <= 250 and a["plain"] == b["plain"]:
-            groups.join(i, j)
-    places = []
-    for group in groups.all():
-        main = min((schools[i] for i in group), key=lambda school: (school["rank"], -school["pupils"], school["id"]))
-        places.append({**{key: main[key] for key in ("id", "lat", "lon", "source", "year")}, "name": school_name(names, main["name"], main["limit"])})
+    mains = one_each(schools)
+    places = [
+        {**{key: main[key] for key in ("id", "lat", "lon", "state", "source", "year")}, "name": school_name(names, ends[main["source"]].whole(main["name"].strip()))}
+        for main in mains
+    ]
     left["in one building with another"] = len(schools) - len(places)
     return places, left, [(school["zip"], school["lon"], school["lat"]) for school in schools]

@@ -135,8 +135,8 @@ function crossings(ring: Ring, west: number, south: number): Crossings {
   return lines;
 }
 
-/** Adds up what `count` has for the cells inside the shape, once each. `col` and `row`: where they are, in steps. */
-export async function sumInside({ parts }: Touched, { lat, col, row, people }: Pick<Square, "lat" | "col" | "row" | "people">): Promise<number> {
+/** 1 for each cell with people that lies inside the shape, 0 for the others. `col` and `row`: where they are, in steps. */
+export async function cellsInside({ parts }: Touched, { lat, col, row, people }: Pick<Square, "lat" | "col" | "row" | "people">): Promise<Uint8Array> {
   const turn = turns();
   const inside = new Uint8Array(people.length);
   for (const { part, west } of parts) {
@@ -156,7 +156,5 @@ export async function sumInside({ parts }: Touched, { lat, col, row, people }: P
     const [outline, ...holes] = here;
     for (let i = 0; i < inside.length; i++) if (outline![i] && !holes.some((hole) => hole[i])) inside[i] = 1;
   }
-  let sum = 0;
-  for (let i = 0; i < inside.length; i++) if (inside[i]) sum += people[i]!;
-  return sum;
+  return inside;
 }

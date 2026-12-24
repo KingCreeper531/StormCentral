@@ -18,6 +18,8 @@ export interface PlaceCredit {
   page: string;
   /** What a license with conditions wants to be told: that this isn't the list as it was. */
   changes: string | null;
+  /** What isn't on it, to say beside it. */
+  gaps: string | null;
 }
 
 const CHANGED = "Cleaned, merged with other lists and shortened to a name and a position.";
@@ -31,6 +33,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     licenses: [{ name: "Work of the U.S. Government", url: null }],
     page: "https://www2.census.gov/programs-surveys/decennial/2020/technical-documentation/complete-tech-docs/summary-file/2020Census_PL94_171Redistricting_StatesTechDoc_English.pdf",
     changes: null,
+    gaps: null,
   },
   {
     of: ["school"],
@@ -40,6 +43,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     licenses: [{ name: "Public domain", url: null }],
     page: "https://nces.ed.gov/programs/edge/docs/EDGE_GEOCODE_PUBLIC_TECHDOC.pdf",
     changes: null,
+    gaps: "Many private schools are missing: not all of them answer the survey, and nobody asks those in Puerto Rico.",
   },
   {
     of: ["care", "hospital"],
@@ -49,6 +53,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     licenses: [{ name: "Work of the U.S. Government", url: "https://www.usa.gov/government-works" }],
     page: "https://data.cms.gov/sites/default/files/2024-10/7ef65521-65a4-41ed-b600-3a0011f8ec4b/API%20Guide%20Formatted%201_6.pdf",
     changes: null,
+    gaps: null,
   },
   {
     of: ["care", "mobileHomes", "hospital"],
@@ -58,6 +63,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     licenses: [{ name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" }],
     page: "https://source.coop/seerai/hifld",
     changes: CHANGED,
+    gaps: "Assisted living homes: none in Michigan, Pennsylvania, Puerto Rico and Washington, D.C., and only the large ones in Georgia, Hawaii and Washington State. Mobile home parks: a list of 2013 to 2024, many seen only on aerial pictures, so some are gone; none in Puerto Rico, Hawaii and Washington, D.C.",
   },
   {
     of: ["airport"],
@@ -67,6 +73,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     licenses: [{ name: "Work of the U.S. Government", url: null }],
     page: "https://nfdc.faa.gov/webContent/28DaySub/extra/",
     changes: null,
+    gaps: "Only airports open to the public.",
   },
   {
     // Only positions, of some hospitals and care homes. Every row there names its own source and license.
@@ -81,5 +88,6 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     ],
     page: "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/",
     changes: CHANGED,
+    gaps: null,
   },
 ];

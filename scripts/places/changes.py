@@ -1,9 +1,12 @@
 """What is different from the files that are there."""
 import collections
+import sys
 
 from .files import KINDS, PARTS
 from .near import Near, metres
 
+# More than this share of a kind gone, moved or renamed is more likely a list with other columns than a new edition.
+MOST_CHANGED = 0.1
 # A place of the same name this close has moved. Further away it is another one.
 MOVED = 30_000
 
@@ -46,8 +49,8 @@ def compare(before, after):
     return found
 
 
-def report(before, after, details):
-    """Prints how many, and writes all of them to a file."""
+def report(before, after, details, allowed=()):
+    """Prints how many, and writes all of them to a file. Stops when it is too many for a kind that isn't `allowed`."""
     found = compare(before, after)
     many = [collections.Counter(place[0] for place in places) for places in (before, after)]
     for kind, lines in found.items():
@@ -58,3 +61,10 @@ def report(before, after, details):
                 print(f"      {what}: {line}")
     details.write_text("".join(f"{kind}\t{what}\t{line}\n" for kind, lines in found.items() for what, which in lines.items() for line in sorted(which)), encoding="utf-8")
     print(f"  all of them: {details}")
+    for kind, lines in found.items():
+        changed = sum(len(which) for what, which in lines.items() if what != "new")
+        if changed > MOST_CHANGED * many[0][kind] and kind not in allowed:
+            sys.exit(
+                f"{changed:,} of {many[0][kind]:,} places of the kind {kind} would be gone, moved or renamed. Nothing was written.\n"
+                f"Look at {details}. If that is right, run this again with --changed {kind}."
+            )

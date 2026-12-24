@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Makes the files that say who lives and what is mapped where: public/places/, one for each square degree, their list,
-src/lib/places/squares.ts, the years of the lists, years.ts beside it, and what the tests with real warnings expect.
+src/lib/places/squares.ts, beside it the years of the lists (years.ts) and where one is missing (gaps.ts), and what the tests with real warnings expect.
 src/lib/places/format.ts says how a file looks.
 
   pip install numpy pyarrow
@@ -13,6 +13,7 @@ there. Nothing is written before everything is read and checked. DIR, outside th
 Overture. It also gets lists/, one line for each place, left-out.jsonl, what isn't in and why, and changes.tsv.
 
   --fewer NAME   a list may be more than a tenth shorter than last time (scripts/places/sources.json), as often as needed
+  --changed KIND more than a tenth of a kind (school, care, ...) may be gone, moved or renamed: look at changes.tsv first
   --sample       only writes the file src/lib/places/format.test.ts compares with
 
 A new Medicare edition: go through scripts/places/by_hand.py too. Afterwards: npx vitest run src/lib/places
@@ -33,7 +34,7 @@ sys.dont_write_bytecode = True
 
 import numpy as np  # noqa: E402
 
-from places import airports, care, census, changes, expected, files, hospitals, medicare, net, parks, schools  # noqa: E402
+from places import airports, care, census, changes, expected, files, gaps, hospitals, medicare, net, overture, parks, schools, where  # noqa: E402
 from places.names import Names  # noqa: E402
 
 OUT = ROOT / "public/places"
@@ -57,7 +58,7 @@ def write_code(file, name, body):
     text, n = re.subn(rf"(export const {name}: [^=]* = )(\[.*?\]|\{{.*?\}});\n", lambda m: f"{m[1]}{body};\n", file.read_text(encoding="utf-8"), flags=re.S)
     if n != 1:
         sys.exit(f"{file} has no {name}")
-    file.write_text(text, encoding="utf-8", newline="\n")
+    files.replace(file, text.encode())
 
 
 def write_index(sums):
@@ -88,18 +89,24 @@ def lines(file, rows):
     file.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
-def read_places(work):
-    """The five lists, each place with its kind."""
+def read_places(work, homes):
+    """The five lists, each place with its kind. `homes`: where the people of each state live."""
     left = {kind: net.Left() for kind in files.KINDS}
     names, found = Names(), {}
+    release = overture.newest()
+    folder = work.folder / f"overture-{release}"
+    folder.mkdir(exist_ok=True)
+    others = overture.others(folder, release)
+    work.rows("Overture schools and mobile home parks", len(others), release)
+    is_park = lambda one: one["kind"] == "mobile_home_park"  # noqa: E731
     print("Schools", flush=True)
-    found["school"], left["school"], known = schools.read(work, names)
+    found["school"], left["school"], known = schools.read(work, names, overture.Closed([one for one in others if not is_park(one)]))
     print("Airports", flush=True)
     found["airport"], left["airport"] = airports.read(work, names)
     print("Mobile home parks", flush=True)
-    found["mobileHomes"], left["mobileHomes"] = parks.read(work, names, known)
+    found["mobileHomes"], left["mobileHomes"] = parks.read(work, names, known, overture.Closed([one for one in others if is_park(one)]))
     print("Hospitals and care homes", flush=True)
-    lists = medicare.Lists(work)
+    lists = medicare.Lists(work, release)
     listed = hospitals.Medicare(lists)
     # All at once: a search takes half an hour, for few or for many.
     lists.look_up(hospitals.addresses(listed) + care.addresses(lists))
@@ -110,6 +117,7 @@ def read_places(work):
     folder.mkdir(exist_ok=True)
     places = []
     for kind in files.KINDS:
+        found[kind] = where.at_home(kind, found[kind], homes, left[kind])
         rows = [{"kind": kind, **place, "lat": round(place["lat"], 5), "lon": round(place["lon"], 5)} for place in found[kind]]
         rows.sort(key=lambda place: (place["lat"], place["lon"], place["id"]))
         lines(folder / f"{kind}.jsonl", rows)
@@ -117,6 +125,10 @@ def read_places(work):
         print(f"{kind}: {len(rows):,}. Not in:")
         for why, count in left[kind].most_common():
             print(f"  {count:,} {why}")
+        if left[kind].look:
+            print("Look at:")
+            for row in left[kind].look:
+                print(f"  {row['why']}: {row['name']}, {row['address']} ({row['id']}{', {:,} pupils'.format(row['pupils']) if 'pupils' in row else ''})")
         # src/lib/places/credits.ts has to have them all.
         if whose := collections.Counter(licenses(place["point"]) for place in found[kind] if "point" in place):
             print("Points from:")
@@ -135,40 +147,43 @@ def write_files(packed):
     for (lat, lon), raw in packed.items():
         sums[lat, lon] = f"{zlib.crc32(raw):08x}"
         file = OUT / f"{lat}_{lon}.{sums[lat, lon]}.bin"
-        # The same contents zipped by another version of zlib may look different: the file there is stays.
-        if not file.exists():
-            file.write_bytes(files.zipped(raw))
+        # The same contents zipped by another version of zlib may look different: the file there is stays, when it is whole.
+        if files.contents(file) != raw:
+            files.replace(file, files.zipped(raw))
         kept.add(file)
         sizes.append((file.stat().st_size, file.name))
-    for file in {*OUT.glob("*.bin")} - kept:
+    for file in {*OUT.iterdir()} - kept:
         file.unlink()
     write_index(sums)
     return sorted(sizes)
 
 
-def build(folder, fewer):
+def build(folder, fewer, changed):
     last = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else {}
     if unknown := {*fewer} - {*last}:
         sys.exit(f"--fewer {', '.join(unknown)}: there is no such list. There are: {', '.join(last)}")
     work = net.Work(folder, last, fewer)
     print("People", flush=True)
-    blocks = census.blocks(work)
+    states = census.by_state(work)
+    blocks = census.blocks(states)
     lon, lat = np.floor(blocks[0]), np.floor(blocks[1])
     if outside := [square for square in {*zip(lat.tolist(), lon.tolist())} if not counted(*square)]:
         sys.exit(f"People in squares outside COUNTED: {outside}")
-    places = read_places(work)
+    places = read_places(work, where.Homes({state: (lon, lat) for state, (lon, lat, _) in states.items()}))
+    gaps.look_at([place for place in places if place["kind"] == "care"], states)
     packed = files.pack(blocks, places)
 
     print("Different from the files that are there:")
     before = [place for file in sorted(OUT.glob("*.bin")) for place in files.read_places(file)]
     after = [(place["kind"], files.parts(place["lat"]), files.parts(place["lon"]), place["name"] or "") for place in places]
-    changes.report(before, after, work.folder / "changes.tsv")
+    changes.report(before, after, work.folder / "changes.tsv", changed)
 
     old = {file.name for file in OUT.glob("*.bin")}
     sizes = write_files(packed)
     years = write_years(places)
+    gaps.write(CODE / "gaps.ts", states, write_code)
     expected.write(WARNINGS, places)
-    SOURCES.write_text(json.dumps(work.sources, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    files.replace(SOURCES, (json.dumps(work.sources, indent=2, ensure_ascii=False) + "\n").encode())
     new = sum(name not in old for _, name in sizes)
     print(f"{blocks[2].sum():,} people and {len(places):,} places ({', '.join(f'{kind} {said}' for kind, said in years.items())})")
     total = sum(size for size, _ in sizes)
@@ -179,6 +194,7 @@ def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("--work", type=Path, metavar="DIR")
     ask.add_argument("--fewer", action="append", default=[], metavar="NAME")
+    ask.add_argument("--changed", action="append", default=[], choices=files.KINDS)
     ask.add_argument("--sample", action="store_true")
     how = ask.parse_args()
     if how.sample:
@@ -187,7 +203,7 @@ def main():
         [raw] = files.pack(blocks, sample["places"]).values()
         SAMPLE.with_suffix(".bin").write_bytes(files.zipped(raw))
     elif how.work:
-        build(how.work.resolve(), how.fewer)
+        build(how.work.resolve(), how.fewer, how.changed)
     else:
         ask.error("--work DIR, or --sample")
 

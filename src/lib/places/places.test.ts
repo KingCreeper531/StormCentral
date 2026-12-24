@@ -3,10 +3,12 @@ import type { Geometry, Position } from "geojson";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeSquare, type SquareInput } from "./encode";
 import { squareName } from "./format";
-import { aboutPeople, insideArea, LIST_YEARS, type PlaceKind, placesIn, SHOWN_KINDS } from "./places";
+import { aboutPeople, type Gap, insideArea, LIST_YEARS, type PlaceKind, placesIn, SHOWN_KINDS } from "./places";
 
 const list = vi.hoisted(() => ({ SQUARES: {} as Record<string, string>, COUNTED: [] as [number, number, number, number][] }));
 vi.mock("./squares", () => list);
+const gaps = vi.hoisted(() => ({ MISSING: {} as Record<string, Gap[]>, BOXES: {} as Record<string, Record<string, string>> }));
+vi.mock("./gaps", () => gaps);
 
 /** What the server has, and what was asked of it. */
 const files = new Map<string, Uint8Array<ArrayBuffer>>();
@@ -26,7 +28,7 @@ function put(...squares: SquareInput[]) {
 const fileOf = (lat: number, lon: number) => `/places/${squareName(lat, lon)}.${list.SQUARES[squareName(lat, lon)]}.bin`;
 
 beforeEach(async () => {
-  for (const name of Object.keys(list.SQUARES)) delete list.SQUARES[name];
+  for (const all of [list.SQUARES, gaps.MISSING, gaps.BOXES]) for (const name of Object.keys(all)) delete all[name];
   list.COUNTED.splice(0, Infinity, [-125, 24, -65, 50], [-180, 50, -129, 72], [170, 50, 180, 55]);
   files.clear();
   asked.length = 0;
@@ -77,6 +79,7 @@ describe("insideArea", () => {
         { id: "school:353456:-974123", kind: "school", name: "A school", lat: 35.3456, lon: -97.4123 },
         { id: "mobileHomes:353000:-974100", kind: "mobileHomes", name: null, lat: 35.3, lon: -97.41 },
       ],
+      missing: [],
     });
     expect(asked).toEqual([fileOf(35, -98)]);
   });
@@ -172,7 +175,7 @@ describe("insideArea", () => {
   it("counts nobody in a square without a file, and says nothing where nobody was counted", async () => {
     put({ lat: 29, lon: -91, people: [person(-90.5, 29.5, 40)] });
     expect(await people(polygon(box(-91, 28.5, -90, 30)))).toBe(40);
-    expect(await insideArea(polygon(box(-90.8, 27.2, -90.2, 27.8)))).toEqual({ people: 0, places: [] });
+    expect(await insideArea(polygon(box(-90.8, 27.2, -90.2, 27.8)))).toEqual({ people: 0, places: [], missing: [] });
     // Guam, which has places but no count, Berlin, and half of a shape past the edge.
     put({ lat: 13, lon: 144, places: [school(144.8, 13.5)] });
     expect(await placesIn([144.6, 13.2, 145, 13.7])).toHaveLength(1);
@@ -182,6 +185,28 @@ describe("insideArea", () => {
     delete list.SQUARES["29_-91"];
     expect(await insideArea(polygon(box(-90.8, 29.2, -90.2, 29.8)))).toBeNull();
     expect(await placesIn([-90.8, 29.2, -90.2, 29.8])).toBeNull();
+  });
+
+  it("says which lists are missing where the people inside live", async () => {
+    gaps.MISSING.MI = ["assistedLiving"];
+    gaps.MISSING.PR = ["assistedLiving", "mobileHomes", "privateSchools"];
+    // All of one square is Michigan's, and in the other one box of a twentieth of a degree, the third from the west in the second row.
+    gaps.BOXES["42_-86"] = { MI: "" };
+    gaps.BOXES["41_-86"] = { MI: (1n << BigInt(399 - 22)).toString(16).padStart(100, "0") };
+    gaps.BOXES["26_-81"] = { PR: "" };
+    put({ lat: 42, lon: -86, people: [person(-85.5, 42.5, 100)] }, { lat: 26, lon: -81, people: [person(-80.5, 26.4)] });
+    put({ lat: 41, lon: -86, people: [person(-85.875, 41.075, 5), person(-85.875, 41.025, 600), person(-85.825, 41.075, 600), person(-85.925, 41.075, 600)] });
+    const missing = async (w: number, s: number, e: number, n: number) => (await insideArea(polygon(box(w, s, e, n))))!.missing;
+    expect(await missing(-85.6, 42.4, -85.4, 42.6)).toEqual(["assistedLiving"]);
+    expect(await missing(-85.9, 41.05, -85.85, 41.1)).toEqual(["assistedLiving"]);
+    expect(await missing(-85.9, 41.0, -85.85, 41.05)).toEqual([]);
+    expect(await missing(-85.85, 41.05, -85.8, 41.1)).toEqual([]);
+    expect(await missing(-85.95, 41.05, -85.9, 41.1)).toEqual([]);
+    expect(await missing(-80.6, 26.3, -80.4, 26.5)).toEqual(["assistedLiving", "mobileHomes", "privateSchools"]);
+    // A handful over the border don't count, and more do. Nobody inside: nothing to say.
+    expect(await missing(-85.95, 41.0, -85.8, 41.1)).toEqual([]);
+    expect(await missing(-85.95, 41.0, -85.4, 42.6)).toEqual(["assistedLiving"]);
+    expect(await missing(-85.3, 42.1, -85.2, 42.2)).toEqual([]);
   });
 
   it("needs at most six files", async () => {
@@ -268,14 +293,49 @@ describe("a file that doesn't come right", () => {
     expect(how).toEqual(["default", "reload", "reload"]);
   });
 
-  it("isn't waited for longer than a minute or so when the server says nothing", async () => {
-    instead = (_, { signal }) => new Promise((_done, fail) => signal!.addEventListener("abort", () => fail(signal!.reason)));
+  const silent: Answer = (_, { signal }) => new Promise((_done, fail) => signal!.addEventListener("abort", () => fail(signal!.reason)));
+
+  it("comes with a second request in time for whoever waits 20 seconds, when the first is lost", async () => {
+    // Not zipped: unzipping takes real time, and the clock here is a fast one.
+    const plain = new Map([-98, -97].map((lon) => [fileOf(35, lon), encodeSquare({ lat: 35, lon, people: [person(lon + 0.5, 35.5, lon === -98 ? 5 : 7)] }).bytes]));
+    for (const lost of [1, 2]) {
+      (await import("./load")).forgetSquares();
+      let first = 0;
+      instead = (url, init) => (url === fileOf(35, -97) && first++ < lost ? silent(url, init) : new Response(plain.get(url)));
+      const tooLong = new AbortController();
+      setTimeout(() => tooLong.abort(), 20_000);
+      expect((await settle(insideArea(shape, tooLong.signal)))?.people, `${lost} lost`).toBe(12);
+    }
+  });
+
+  it("is waited for as long as it comes in, however slowly", async () => {
+    instead = (url, { signal }) => {
+      if (url !== fileOf(35, -97)) return undefined;
+      const bytes = files.get(url)!;
+      let at = 0;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          async pull(to) {
+            await new Promise((next) => setTimeout(next, 4_000));
+            if (signal!.aborted) return to.error(signal!.reason);
+            if (at >= bytes.length) return to.close();
+            to.enqueue(bytes.slice(at, (at += Math.ceil(bytes.length / 3))));
+          },
+        }),
+      );
+    };
+    expect((await settle(insideArea(shape)))?.people).toBe(12);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("isn't waited for longer than 20 seconds or so when the server says nothing", async () => {
+    instead = silent;
     let waited = 0;
     const answer = insideArea(shape).finally(() => clearInterval(clock));
     const clock = setInterval(() => (waited += 1), 1000);
     expect(await settle(answer)).toBeNull();
-    expect(waited).toBeGreaterThan(30);
-    expect(waited).toBeLessThan(70);
+    expect(waited).toBeGreaterThan(15);
+    expect(waited).toBeLessThan(25);
   });
 
   it("isn't asked for again when the server doesn't have it", async () => {

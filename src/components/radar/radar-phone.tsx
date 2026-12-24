@@ -28,6 +28,7 @@ import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
  * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
  * tabs (`brief`) the time shows only while it says something: the newest scan, standing still, leaves its room to them.
  * It has one width for "8:12 PM" and "Forecast 11:30 PM" (on two lines), or the tabs would shift with every loop.
+ * With large text the row is short of room for both, and the tabs have it.
  */
 function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
   const t = useT();
@@ -35,7 +36,7 @@ function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief
   const still = !loop.playing && loop.index === loop.liveCount - 1;
   return (
     <div className={cn("flex shrink-0 items-center gap-2 pr-1.5", BAR_UNIT)}>
-      {!(brief && still) && <span className="hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular min-[360px]:inline-block">{frameTimeLabel(loop, timeZone, t)}</span>}
+      {!(brief && still) && <span className={cn("hidden w-[4.25rem] text-right text-xs text-balance text-ink-2 tabular", brief ? "@min-[22rem]:inline-block" : "min-[360px]:inline-block")}>{frameTimeLabel(loop, timeZone, t)}</span>}
       <PlayButton loop={loop} className="size-9 rounded-[var(--radius-control)] pointer-coarse:size-11" iconClass="size-[18px]" />
     </div>
   );
@@ -83,6 +84,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
+  const storms = stormsLead(d, opening, detail);
   const peek = (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
@@ -105,7 +107,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <HeaderTransport timeZone={d.timeZone} />
     </DetailHeader>
   ) : (
-    <div className="flex items-center gap-1">
+    <div className="@container flex items-center gap-1">
       <PanelTabs items={items} value={tab} onChange={onTab} className="flex-1" />
       <HeaderTransport timeZone={d.timeZone} brief />
     </div>
@@ -119,6 +121,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
+      // With the storm times the sheet rests 7 px under the time bar's slider, which keeps its whole height.
+      handleReach={detent === "peek" && storms && !barCovered ? 6 : undefined}
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
@@ -138,6 +142,10 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
 }
 
+/** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
+const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
+  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
+
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
@@ -150,8 +158,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   };
   const top = ranked[0];
 
-  // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
-  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
+  if (stormsLead(d, opening, detail)) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">

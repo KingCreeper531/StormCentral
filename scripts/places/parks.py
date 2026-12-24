@@ -8,9 +8,11 @@ import re
 import sys
 
 from .addresses import address_key
-from .names import plain, tidy
+from .by_hand import GONE_PARKS
+from .names import plain, the_first, tidy
 from .near import Groups, metres, pairs
-from .net import bucket
+from .net import Left, bucket
+from .overture import MARKED
 
 ARCHIVE = "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/"
 WORDS = [
@@ -27,7 +29,7 @@ NO_NAME = {"", "NOT AVAILABLE", "US STREETS", "UNKNOWN", "NONE", "NO NAME", "UNN
 MOBILE = re.compile(r"MOBILE|MANUFACTURED|\bTRAILER|HOUSING")
 CAMPING = re.compile(r"\bRVS?\b|RECREATIONAL VEHICLE|CAMP ?(GROUND|SITE)|\bKOA\b|TRAVEL (TRAILER|PARK|RESORT)|\bJELLYSTONE\b")
 COMMON = re.compile(r"\b(MOBILE|HOMES?|MANUFACTURED|TRAILER|PARKS?|COURTS?|COMMUNITY|ESTATES?|VILLAGE|RV|AND|THE|ASSOCIATION|LLC|INC)\b| ")
-COLUMNS = ["OBJECTID", "NAME", "ADDRESS", "ZIP", "LATITUDE", "LONGITUDE", "STATUS", "TYPE", "UNITS", "VAL_DATE"]
+COLUMNS = ["OBJECTID", "NAME", "ADDRESS", "ZIP", "STATE", "LATITUDE", "LONGITUDE", "STATUS", "TYPE", "UNITS", "VAL_DATE"]
 # The archive cut the dates (milliseconds since 1970) to 32 bits. They are whole days, which makes them exact again.
 DAYS = {(day * 86_400_000 + 2**31) % 2**32 - 2**31: day for day in range(14_600, 20_500)}
 
@@ -41,7 +43,7 @@ def park_name(name):
     name = re.sub(r"[ /(-]+[AF]/?K/?A\b.*$", "", name) or name
     for short, long in WORDS:
         name = re.sub(short, long, name)
-    name = re.sub(r"[\s,]+(INC|LLC|L\.L\.C|LP|LLP|LTD|CORP|CO)\b\.?$", "", name)
+    name = the_first(re.sub(r"[\s,]+(INC|LLC|L\.L\.C|LP|LLP|LTD|CORP|CO)\b\.?$", "", name))
     return tidy(re.sub(r"\b(\w+) PARK PARK\b", r"\1 PARK", name)) or None
 
 
@@ -50,7 +52,7 @@ def archived(work, folder, source):
     keys = [key for key in bucket(ARCHIVE, f"seerai/hifld/{folder}/") if "/part-" in key and key.endswith(".parquet")]
     if not keys:
         sys.exit(f"{source}: nothing at {ARCHIVE}seerai/hifld/{folder}/ any more")
-    return [work.save(ARCHIVE + key, b"PAR1") for key in keys]
+    return [work.save(ARCHIVE + key) for key in keys]
 
 
 def middles(points):
@@ -72,26 +74,30 @@ def same_park(a, b, away):
     return "same spot" if away <= 25 and not named else None
 
 
-def read(work, names, known):
-    """`known`: (ZIP code, longitude, latitude) of other places, to notice points that are far off."""
+def read(work, names, known, closed):
+    """`known`: (ZIP code, longitude, latitude) of other places, to notice points that are far off. `closed`: see overture.Closed."""
     import pyarrow.parquet as parquet
 
     rows = []
     for file in archived(work, "mobile-home-parks", "Mobile home parks"):
         rows += parquet.read_table(file, columns=COLUMNS).to_pylist()
     work.rows("Mobile home parks", len(rows), "2013 to 2024", ARCHIVE + "seerai/hifld/mobile-home-parks/")
-    left, parks = collections.Counter(), []
+    left, parks = Left(), []
     for row in rows:
         name = park_name(row["NAME"])
         mobile = name and MOBILE.search(CAMPING.sub("", name))
         if row["STATUS"] == "CLOSED":
             left["marked closed"] += 1
+        elif str(int(row["OBJECTID"])) in GONE_PARKS:
+            left["gone, by hand"] += 1
         elif not mobile and (row["TYPE"] != "MOBILE HOME PARK" or name and CAMPING.search(name)):
             left["only for campers, or not known what for"] += 1
         else:
+            if name and closed.has(name, (row["LONGITUDE"], row["LATITUDE"])):
+                left.look.append({"why": MARKED, "id": int(row["OBJECTID"]), "name": name, "address": f"{row['ADDRESS']}; {row['ZIP']}, {row['STATE']}"})
             parks.append(
                 dict(
-                    id=int(row["OBJECTID"]), name=name, at=(row["LONGITUDE"], row["LATITUDE"]), zip=row["ZIP"], units=row["UNITS"] or 0,
+                    id=int(row["OBJECTID"]), name=name, at=(row["LONGITUDE"], row["LATITUDE"]), zip=row["ZIP"], state=row["STATE"], units=row["UNITS"] or 0,
                     day=DAYS.get(row["VAL_DATE"], 0), address=address_key(row["ADDRESS"]), plain=plain(name), short=COMMON.sub("", plain(name)),
                 )
             )  # fmt: skip
@@ -111,6 +117,6 @@ def read(work, names, known):
         if seen.year < 2009:
             sys.exit(f"Mobile home park {main['id']} has no date that can be read")
         name = names.write(main["name"]) if main["name"] else None
-        places.append(dict(id=str(main["id"]), name=name, lat=main["at"][1], lon=main["at"][0], source="hifld-archive", year=seen.year))
+        places.append(dict(id=str(main["id"]), name=name, lat=main["at"][1], lon=main["at"][0], state=main["state"], source="hifld-archive", year=seen.year))
     left["the same as another"] = len(near) - len(places)
     return places, left

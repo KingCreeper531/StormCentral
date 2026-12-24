@@ -1,0 +1,364 @@
+"""
+Tests of what scripts/build-places.py reads and cleans, with small made-up rows. Nothing is downloaded.
+scripts/build-places.test.ts runs them with all the others; alone: python3 -I scripts/places/test_places.py
+"""
+import contextlib
+import io
+import sys
+import tempfile
+import types
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.dont_write_bytecode = True
+
+from places import by_hand, care, changes, files, net, overture, parks, schools, where  # noqa: E402
+from places import names  # noqa: E402
+from places.addresses import address_key, street  # noqa: E402
+from places.net import Left  # noqa: E402
+
+try:
+    import numpy as np
+
+    HAVE_NUMPY = True
+except ImportError:
+    HAVE_NUMPY = False
+
+
+class Stops(unittest.TestCase):
+    """For tests of what must not go on."""
+
+    @contextlib.contextmanager
+    def stops(self, saying):
+        with self.assertRaises(SystemExit) as stop, contextlib.redirect_stdout(io.StringIO()):
+            yield
+        self.assertRegex(str(stop.exception), saying)
+
+
+def school(name, metres_north, street, rank=0, pupils=300, source="nces-public"):
+    row = dict(id=name, name=name, lat=39 + metres_north / 111_195, lon=-94, rank=rank, pupils=pupils, source=source)
+    return {**row, "address": address_key(street), "plain": names.plain(name)}
+
+
+class Schools(Stops):
+    ROW = '53003|5300348|{}|53|3900 Holly Park Dr South|Seattle|WA|98118|53|53033|King County|11|47.536423|-122.282546|42660|Seattle, WA|1|500|Seattle-Tacoma, WA|5309|53037|53037|2025-2026'
+
+    def test_a_name_may_have_the_sign_between_the_columns(self):
+        rows = schools.school_points([self.ROW.format('"Impact | Salish Sea Elementary"'), self.ROW.format("Plain Elementary")])
+        self.assertEqual([(row[2], row[12], row[13]) for row in rows], [("Impact | Salish Sea Elementary", "47.536423", "-122.282546"), ("Plain Elementary", "47.536423", "-122.282546")])
+
+    def test_columns_that_moved_stop_it(self):
+        with self.stops("1 rows aren't built as they were"):
+            schools.school_points([self.ROW.format("Plain Elementary"), self.ROW.format("Impact | Salish Sea Elementary")])
+
+    def test_schools_side_by_side_stay_when_one_between_them_is_like_both(self):
+        # Fort Osage, Missouri: a high and two middle schools, up to 640 m apart, and a career center between them.
+        there = "25102 E US 24 HWY"
+        campus = [school("FORT OSAGE HIGH", 0, there, pupils=1509), school("FIRE PRAIRIE MIDDLE", 640, there, pupils=726), school("OSAGE TRAIL MIDDLE", 271, there), school("CAR. TECH. CTR.", 230, there, rank=1)]
+        self.assertEqual({one["name"] for one in schools.one_each(campus)}, {"FORT OSAGE HIGH", "FIRE PRAIRIE MIDDLE", "OSAGE TRAIL MIDDLE"})
+
+    def test_one_roof_is_one_place(self):
+        there = "1 Main St"
+        house = [school("Big Elementary", 0, there), school("Little Prekindergarten", 200, there, rank=0.5), school("Annex Middle", 90, there, pupils=20), school("Upstairs High", 20, "2 Side St", pupils=30)]
+        self.assertEqual([one["name"] for one in schools.one_each(house)], ["Big Elementary"])
+
+    def test_names_that_mean_no_school(self):
+        for name, why in {
+            "Haines Home School": "teaching at home",
+            "Acceleration Day and Evening Academy": None,
+            "Edison Evening Academy": "adults",
+            "Tacoma Online High School": "online only",
+            "Highland Park High School": None,
+        }.items():
+            self.assertEqual(schools.why_not(name), why, name)
+        self.assertIn("010096000367", schools.CALLED_HOME)
+
+    def test_school_names(self):
+        writer = names.Names()
+        for listed, said in {
+            "Legacy Traditional School ? Gilbert": "Legacy Traditional School - Gilbert",
+            "Arkansas State University?Midsouth Technical Center": "Arkansas State University - Midsouth Technical Center",
+            "Cornerstone Ministries Dba Grace Academy": "Grace Academy",
+            "Paideia Classical Christian School (Dba)": "Paideia Classical Christian School",
+            "ABC Learning Centre, Inc (Dba ABC-Stewart School)": "ABC-Stewart School",
+            "Tri State Christian Academydba Boonsboro Academy": "Boonsboro Academy",
+            "SSDS of GMC D/B/A the Hebrew Academy": "The Hebrew Academy",
+            "Diamondback Elementary School": "Diamondback Elementary School",
+            "GRAUER SCHOOL THE": "The Grauer School",
+            "Achievement Center of Sarasota the": "The Achievement Center of Sarasota",
+        }.items():
+            self.assertEqual(schools.school_name(writer, listed), said)
+
+
+class CareNames(unittest.TestCase):
+    def test_care_names(self):
+        for listed, said in {
+            "PAVILION AT JACKSONVILLE, THE": "The Pavilion at Jacksonville",
+            "BRADFORD HOME, LLC, THE": "The Bradford Home",
+            "THE LANDINGS OF KAUKAUNA (THE)": "The Landings of Kaukauna",
+            "DAMAS HOSPITAL SNF": "Damas Hospital SNF",
+            "LINCOLN AFH": "Lincoln AFH",
+            "CHESTNUT CBRF, LLC": "Chestnut CBRF",
+            "ADL BEST CARE LLC3": "ADL Best Care LLC3",
+            "MOUNTAIN VIEW COTTAGES VIII": "Mountain View Cottages VIII",
+            "VILLA MARGO VI": "Villa Margo VI",
+            "MT CARMEL HEALTH CTR": "Mt Carmel Health Ctr",
+            "ROSEMARY HEALTH, LLC, DBA ROSEMARY HOUSE": "Rosemary House",
+            "ALPINE VIEW LODGE - DBA CIOFFI ENT.": "Alpine View Lodge",
+            "ADIRONDACK MANOR HFA D.B.A. WILLOW PARK": "Willow Park",
+            "GOOD SAMARITAN SOCIETY - LAS CRUCES": "Good Samaritan Society - Las Cruces",
+            "MC CAMEY HOSPITAL": "McCamey Hospital",
+            "CHALET AT OLD CUTLER (THE), LLC": "The Chalet at Old Cutler",
+            "TORRANCE MEMORIAL MED CTR SNF/DP": "Torrance Memorial Med Ctr SNF/DP",
+            "WINSTON-SALEM MANOR": "Winston-Salem Manor",
+            "BROOKDALE CHAMBREL ROSWELL MC": "Brookdale Chambrel Roswell MC",
+            "ASCENSION MACOMB OAKLAND HOSP - MADISON HGHTS CAMPUS": "Ascension Macomb Oakland Hosp - Madison Heights Campus",
+            "FT Washington Rehabilitation and Wellness Center": "Fort Washington Rehabilitation and Wellness Center",
+        }.items():
+            self.assertEqual(names.care_name(listed), said)
+
+    def test_what_nobody_sees_goes(self):
+        for listed, said in {
+            "MEADOWVIEW MEMORY CARE VILLAGE \xadMARION": "Meadowview Memory Care Village Marion",
+            'WE """"R"""" FAMILY USA CORP': 'We "R" Family USA',
+            "Sun\u200brise\u202e Manor\x07": "Sunrise Manor",
+            "Two\r\nLines\tof Care": "Two Lines of Care",
+        }.items():
+            self.assertEqual(names.care_name(listed), said)
+            self.assertEqual(names.tidy(names.tidy(listed)), names.tidy(listed))
+        self.assertEqual(names.tidy("Sun\u200brise\x00 Manor"), "Sunrise Manor")
+
+    def test_names_that_the_list_cut_off(self):
+        whole = ["A NURSING AND REHABILITATION CENTER"] * 20 + ["B REHABILITATION"] * 8 + ["C HEALTHCARE"] * 3 + ["D CARE"] * 9 + ["E NURSING HOME"] * 5
+        ends = names.Ends(whole, 50, ["Southport", "Winter Park", "Windham"])
+        for listed, said in {
+            "BROOKWOOD GARDENS REHABILITATION AND NURSING CENTE": "BROOKWOOD GARDENS REHABILITATION AND NURSING CENTER",
+            "Mission Point Nursing & Physical Rehabilitation Ce": "Mission Point Nursing & Physical Rehabilitation Center",
+            "HOLLY SPRINGS REHABILITATION AND HEALTHCARE CENTER": "HOLLY SPRINGS REHABILITATION AND HEALTHCARE CENTER",
+            "GREENBRIAR HEALTHCARE REHABILITATION AND NURSING C": "GREENBRIAR HEALTHCARE REHABILITATION AND NURSING …",
+            "Liberty Commons Nursing & Rehab Center of Southpor": "Liberty Commons Nursing & Rehab Center of Southport",
+            "Arboretum Nursing and Rehabilitation Center of Win": "Arboretum Nursing and Rehabilitation Center …",
+            "PILLARS OF NORTH COUNTY HEALTH & REHAB CENTER, THE": "PILLARS OF NORTH COUNTY HEALTH & REHAB CENTER, THE",
+            "Short Nursing Cente": "Short Nursing Cente",
+        }.items():
+            self.assertEqual(ends.whole(listed), said)
+
+
+def home(name, metres_north=0, address="1 Main St", source="hifld-archive", **more):
+    row = dict(id=f"{name}, {address}", name=name, lat=43 + metres_north / 111_195, lon=-89, at=street(address), zip="53703", state="WI", beds=0, source=source, year=2021, point="")
+    return {**row, **more}
+
+
+def archived(name, type="ASSISTED LIVING", state="WI", beds=20):
+    return dict(NAME=name, TYPE=type, state=state, BEDS=beds)
+
+
+class CareHomes(unittest.TestCase):
+    def test_which_rows_are_homes(self):
+        for row, stays in [
+            (archived("SUNRISE MANOR"), True),
+            (archived("SUNRISE MANOR", "NURSING HOME"), False),
+            # Maine's and Vermont's residential homes are all called nursing homes.
+            (archived("BIRCHWOODS RESIDENTIAL CARE", "NURSING HOME", "ME", 34), True),
+            (archived("BIRCHWOODS NURSING AND REHABILITATION", "NURSING HOME", "ME", 34), False),
+            (archived("280 MAIN ST APT B", "NURSING HOME", "ME", 2), False),
+            (archived("ELM STREET", "NURSING HOME", "VT", -999), False),
+            # Offices, clinics, and a hospice with beds.
+            (archived("DIGNITY HOSPICE OF UTAH", "NOT AVAILABLE", "UT", 0), False),
+            (archived("CENTER FOR HOPE HOSPICE", state="NJ", beds=0), False),
+            (archived("THE OLIVIA WHITE HOSPICE HOME", state="AZ", beds=10), True),
+            (archived("CIRCLEVILLE CLINIC", state="UT", beds=0), False),
+            (archived("SANTA FE SURGERY CENTER", state="NM"), False),
+            (archived("SUNNY ADULT DAY CARE", state="AR"), False),
+            (archived("SUNNY ADULT DAY CARE AND ASSISTED LIVING"), True),
+            (archived("ARMS HOME HEALTH CARE", state="MN"), True),
+            (archived("TIMPANOGOS IMAGING", "NOT AVAILABLE", "UT", 5), False),
+            (archived("ST. MARY'S UNIT 4", "NOT AVAILABLE", "IA", 5), False),
+            (archived("WELCOME HOME ASSISTED LIVING", "NOT AVAILABLE", "MO", 5), True),
+            (archived("CASA BELLA", "NOT AVAILABLE", "FL", 5), True),
+        ]:
+            self.assertEqual(care.not_a_home(row) is None, stays, row)
+
+    def test_a_home_is_there_once(self):
+        def kept(*homes):
+            return [one["name"] for one in care.one_each(homes, Left())]
+
+        nursing = home("The Lutheran Village at Miller's Grant", 0, "9000 Fathers Legacy", "medicare")
+        self.assertEqual(kept(nursing, home("Lutheran Village at Miller Grant", 68, "9000 Father's Legacy Ln")), [nursing["name"]])
+        self.assertEqual(kept(home("Elm House, LLC", 0, "1 Elm St"), home("Elm Houses", 30, "7 Oak St")), ["Elm House, LLC"])
+        # Houses with numbers of their own.
+        self.assertEqual(kept(home("Bethel Menasha II", 0, "1 Elm St"), home("Bethel Menasha III", 30, "3 Elm St")), ["Bethel Menasha II", "Bethel Menasha III"])
+        self.assertEqual(kept(home("Carefree 1", 0, "1 Elm St"), home("Carefree 2", 30, "3 Elm St")), ["Carefree 1", "Carefree 2"])
+
+    def test_closed_for_good(self):
+        def here(name, status, metres_north=0):
+            return dict(name=name, status=status, lon=-89, lat=43 + metres_north / 111_195)
+
+        for around, closed in [
+            ([here("Thornton Gardens Assisted Living", "permanently_closed", 20)], True),
+            ([here("Thornton Gardens", "open", 20)], False),
+            ([here("Maple Court", "permanently_closed", 20)], False),
+            ([here("Thornton Gardens", "permanently_closed", 250)], False),
+            # Under a new name or owner somebody lives there still.
+            ([here("Thornton Gardens", "permanently_closed", 20), here("Sunrise of Thornton", "open", 30)], False),
+            ([here("Thornton Gardens", "permanently_closed", 20), here("Thornton Gardens Senior Living", None, 200)], False),
+            ([here("Thornton Gardens", "permanently_closed", 20), here("Corner Clinic", "open", 200)], True),
+        ]:
+            self.assertEqual(overture.Closed(around).has("THORNTON GARDENS", (-89, 43)), closed, around)
+
+
+class Downloads(Stops):
+    CSV = b"id,name,state\r\n1,A,TX\r\n2,B,TX\r\n"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def zipped(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("list.csv", self.CSV * 500)
+        return out.getvalue()
+
+    def work(self, last=()):
+        return net.Work(self.folder, dict(last), [])
+
+    def test_a_broken_one_is_not_kept(self):
+        page = b"<!DOCTYPE html><html><body><p>Down for repairs, back at 5, sorry</p></body></html>\n"
+        for url, answers in {
+            "https://example.org/list.csv?x=1": [page, b"", self.CSV[:-7], self.CSV[:-2] + b",", self.CSV],
+            "https://example.org/list.zip": [page, b"", self.zipped()[:-60], self.zipped()[:200], self.zipped()],
+            "https://example.org/list.parquet": [page, b"", b"PAR1 half of it", b"PAR1 all of it PAR1"],
+        }.items():
+            *bad, good = answers
+            for answer in bad:
+                with mock.patch.object(net, "fetch", return_value=answer), self.stops("is broken: .*wasn't kept"):
+                    self.work().save(url)
+                self.assertEqual([*self.folder.iterdir()], [], url)
+            with mock.patch.object(net, "fetch", return_value=good), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.work().save(url).read_bytes(), good)
+            with mock.patch.object(net, "fetch", side_effect=AssertionError):
+                self.work().save(url).unlink()
+
+    def test_a_list_that_is_too_short_is_downloaded_again(self):
+        url, last = "https://example.org/list.csv", {"Homes": {"rows": 1000, "edition": "2025"}}
+        with mock.patch.object(net, "fetch", return_value=self.CSV), contextlib.redirect_stdout(io.StringIO()):
+            work = self.work(last)
+            file, other = work.save(url), work.save("https://example.org/other.csv")
+            with self.stops("(?s)1,000 last time.*deleted.*--fewer"):
+                work.rows("Homes", 2, "2026", url)
+        self.assertEqual((file.exists(), other.exists()), (False, True))
+        work.rows("Homes", 950, "2026", url)
+        work.fewer = ["Homes"]
+        work.rows("Homes", 2, "2026", url)
+        self.assertEqual(work.sources["Homes"]["rows"], 2)
+
+
+class Changes(Stops):
+    def report(self, before, after, allowed=()):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            changes.report(before, after, Path(folder) / "changes.tsv", allowed)
+
+    def test_too_much_stops_it(self):
+        before = [("airport", 350_000 + 100 * i, -970_000, f"Field {i}") for i in range(100)]
+        few = [(kind, north, east, "Other" if i < 10 else name) for i, (kind, north, east, name) in enumerate(before)]
+        self.report(before, few)
+        self.report([], before)
+        self.report(before, before + [("airport", 0, i, "New") for i in range(500)])
+        for wrong in (
+            [(kind, north, -east, name) for kind, north, east, name in before],
+            [(kind, north, east + 100, name) for kind, north, east, name in before],
+            [(kind, north, east, "") for kind, north, east, _ in before],
+            before[:80],
+        ):
+            with self.stops("(?s)of 100 places of the kind airport would be gone, moved or renamed. Nothing was written.*--changed airport"):
+                self.report(before, wrong)
+            self.report(before, wrong, ["airport"])
+
+
+class Files(Stops):
+    def test_half_a_file_counts_as_none(self):
+        body = b"SP" + bytes([files.VERSION]) + (35).to_bytes(1, "little") + (-98).to_bytes(2, "little", signed=True) + files.NOBODY
+        raw = body + files.pack_places({kind: [(3000, 4000, "A school")] if kind == "school" else [] for kind in files.KINDS})
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "35_-98.bin"
+            files.replace(file, files.zipped(raw))
+            self.assertEqual((files.contents(file), files.read_places(file)), (raw, [("school", 353_000, -976_000, "A school")]))
+            whole = file.read_bytes()
+            for damaged in (whole[: len(whole) // 2], b"", b"no gzip", whole[:-3], whole[:-6] + b"123456"):
+                file.write_bytes(damaged)
+                self.assertEqual((files.contents(file), files.read_places(file)), (None, []))
+            self.assertIsNone(files.contents(Path(folder) / "none.bin"))
+            # A disk that fills up leaves the old file as it was.
+            files.replace(file, whole)
+            with mock.patch.object(Path, "replace", side_effect=OSError), self.assertRaises(OSError):
+                files.replace(file, b"half")
+            self.assertEqual(file.read_bytes(), whole)
+
+    def test_a_name_with_hidden_signs_is_no_name(self):
+        place = dict(kind="care", lat=35, lon=-98)
+        for name in ("Two\nLines", "Sun\u200brise", "x" * 201):
+            with self.stops("Not a place"):
+                files.places_by_square([{**place, "name": name}])
+        files.places_by_square([{**place, "name": "Sunrise Manor …"}, {**place, "name": None}])
+
+
+@unittest.skipUnless(HAVE_NUMPY, "needs numpy")
+class Where(Stops):
+    def homes(self):
+        return where.Homes({"WA": ([-122.3], [47.5]), "AK": ([-150.0], [61.2])})
+
+    def test_places_stand_in_their_state(self):
+        homes = self.homes()
+        for state, lon, lat, there in [
+            ("WA", -122.28, 47.53, True), ("WA", -122.6, 47.4, True), ("WA", 47.5, 11.0, False), ("WA", 122.3, 47.5, False),
+            ("WA", -122.3, 45.5, False), ("AK", -122.3, 47.5, False), ("AK", -151.5, 60.5, True), ("GU", 144.8, 13.5, True), ("GU", -144.8, 13.5, False), ("ZZ", -122.3, 47.5, False),
+        ]:  # fmt: skip
+            self.assertEqual(homes.has(state, lon, lat), there, (state, lon, lat))
+
+    def test_a_few_strays_go_and_many_stop_it(self):
+        good = dict(id="1", name="A", lon=-122.3, lat=47.5, state="WA")
+        left = Left()
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(where.at_home("school", [good] * 50 + [{**good, "lon": 47.5, "lat": 11}] * 3, self.homes(), left), [good] * 50)
+        self.assertEqual((left["not in the state its row names"], len(left.rows)), (3, 3))
+        # The longitudes without their minus sign.
+        with self.stops("airport: 50 of 50 places aren't in the state"):
+            where.at_home("airport", [{**good, "lon": 122.3}] * 50, self.homes(), Left())
+
+    def test_where_a_list_is_missing(self):
+        from places import gaps
+
+        states = {
+            "MI": (np.array([-85.5, -85.875, -85.825]), np.array([42.5, 41.075, 41.075]), np.array([10, 9, 1])),
+            "IN": (np.array([-85.875, -85.825]), np.array([41.076, 41.076]), np.array([1, 9])),
+        }
+        # In the second square from the south-west corner: one box east of the first two in the second row.
+        self.assertEqual(gaps.table(states), {(41, -86): {"MI": f"{1 << 399 - 22:0100x}"}, (42, -86): {"MI": ""}})
+
+
+class ByHand(unittest.TestCase):
+    def test_park_names(self):
+        self.assertEqual([parks.park_name(name) for name in ("Lakes at Countrywood, The", "HOLDING LLC DBA SUNNY MHP", "N/A")], ["THE LAKES AT COUNTRYWOOD", "SUNNY MOBILE HOME PARK", None])
+
+    def test_parks_that_are_gone(self):
+        self.assertEqual(len(by_hand.GONE_PARKS), 31)
+        for stays in ("9375", "9355", "9350", "9366", "9378"):
+            self.assertNotIn(stays, by_hand.GONE_PARKS)
+
+    def test_what_has_closed_is_out_and_what_may_have_is_looked_at(self):
+        shut = [dict(name=name, status="permanently_closed", lon=-89, lat=43) for name in ("COHEN HOME, THE", "HOLLY HOUSE")]
+        lists = types.SimpleNamespace(places=[dict(one, kind="assisted_living_facility", state="WI", at=None) for one in shut], old_homes=[], zips={}, elsewhere=lambda *_: False)
+        for number, name in (("13445", "COHEN HOME, THE"), ("7", "HOLLY HOUSE"), ("8", "ELM HOUSE")):
+            lists.old_homes.append({**archived(name), "ID": number, "STATUS": "OPEN", "ADDRESS": "", "CITY": "", "SOURCEDATE": "", "at": None, "zip": "", "town": "", "state": "WI", "lon": -89, "lat": 43})
+        left = Left()
+        found = [one["name"] for one in care.assisted_living(lists, {}, str, left)]
+        self.assertEqual((found, [row["name"] for row in left.look]), (["Holly House", "Elm House"], ["HOLLY HOUSE"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

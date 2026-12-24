@@ -9,7 +9,7 @@ import re
 from . import by_hand
 from .addresses import alike, capitals, close_street, same_street, street
 from .medicare import AGREE, Point, at, by, digits, groups, overture_point, score, town, whose
-from .names import care_name
+from .names import Ends, care_name
 from .near import DEGREE, Near, metres
 
 KINDS = {
@@ -358,11 +358,11 @@ def one_each(sites):
     return kept
 
 
-def label(hospital):
+def label(hospital, ends):
     name = hospital["name"]
     # Medicare's list cuts names off after 50 letters.
     if hospital["kind"] != "site" and len(name) >= 50:
-        name = max((other for other in hospital["names"] if alike(other, name) >= 0.8), key=len, default=name)
+        name = ends.whole(max((other for other in hospital["names"] if alike(other, name) >= 0.8), key=len, default=name))
     return care_name(name)
 
 
@@ -388,9 +388,10 @@ def read(lists, medicare, left):
     kept = one_each(every)
     left["the same as another, or beside it"] += len(every) - len(kept)
     year = int(lists.work.sources["Medicare hospitals"]["edition"][:4])
+    ends = Ends((hospital["name"] for hospital in medicare.hospitals), 50, {hospital["city"] for hospital in medicare.hospitals})
     return [
         dict(
-            id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], year=year, point=whose(site["point"]),
+            id="cms-" + site["id"], name=label(site, ends), lat=site["lat"], lon=site["lon"], state=site["state"], year=year, point=whose(site["point"]),
             source="medicare-site" if site["kind"] == "site" else "medicare",
         )
         for site in kept

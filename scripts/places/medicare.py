@@ -80,7 +80,7 @@ def groups(points):
 class Lists:
     """Everything that is read, once for both kinds."""
 
-    def __init__(self, work, release=None):
+    def __init__(self, work, release):
         self.work = work
         catalog = json.loads(fetch(CMS + "/data.json"))["dataset"]
         self.hospitals = self.provider_data("Medicare hospitals", "xubh-q36u")
@@ -91,16 +91,14 @@ class Lists:
         self.services, _ = self.edition(catalog, "Provider of Services File - Quality Improvement and Evaluation System", "Medicare provider of services")
 
         self.zips = {}
-        for row in table(member(work.zip(ZIP_CODES), ".txt"), delimiter="\t"):
+        for row in table(member(work.save(ZIP_CODES), ".txt"), delimiter="\t"):
             row = {key.strip(): value.strip() for key, value in row.items()}
             # The middle, and how far the ZIP code would reach if it were a circle.
             self.zips[row["GEOID"]] = (float(row["INTPTLONG"]), float(row["INTPTLAT"])), math.sqrt(float(row["ALAND"]) / math.pi)
         self.old_hospitals = self.archive("hospitals", "Archived hospitals")
         self.old_homes = self.archive("nursing-homes", "Archived nursing and assisted living homes")
 
-        release = release or overture.newest()
         self.folder = work.folder / f"overture-{release}"
-        self.folder.mkdir(exist_ok=True)
         self.release = release
         self.places = overture.places(self.folder, release)
         work.rows("Overture places, hospitals and care", len(self.places), release)

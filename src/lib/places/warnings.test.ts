@@ -10,18 +10,20 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { geometryContains, haversineKm, type PolygonalGeometry } from "../geo";
 import warnings from "./__fixtures__/warnings.json";
 import { decodeSquare, KINDS } from "./format";
-import { insideArea, SHOWN_KINDS, type StormPlace } from "./places";
+import { type Gap, insideArea, type PlaceKind, SHOWN_KINDS, type StormPlace } from "./places";
 
 const PUBLIC = path.join(process.cwd(), "public");
-const hospitals: StormPlace[] = [];
+const everything: StormPlace[] = [];
+let hospitals: StormPlace[] = [];
 
 beforeAll(async () => {
   vi.stubGlobal("fetch", async (url: string) => new Response(new Uint8Array(readFileSync(path.join(PUBLIC, url)))));
   for (const file of readdirSync(path.join(PUBLIC, "places"))) {
     const [lat, lon] = file.split(".")[0]!.split("_").map(Number) as [number, number];
     const square = await decodeSquare(gunzipSync(readFileSync(path.join(PUBLIC, "places", file))), lat, lon);
-    hospitals.push(...square!.places.filter((p) => p.kind === "hospital"));
+    everything.push(...square!.places);
   }
+  hospitals = everything.filter((p) => p.kind === "hospital");
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -71,5 +73,51 @@ describe("hospitals", () => {
   ])("leave out what has closed: %s", (_, name, lat, lon) => {
     expect(near(lat, lon, 0.3)).toEqual([]);
     expect(near(lat, lon, 50).filter((n) => name.test(n ?? ""))).toEqual([]);
+  });
+});
+
+describe("what no list has", () => {
+  const around = (lat: number, lon: number): PolygonalGeometry => ({ type: "Polygon", coordinates: [[[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1], [lon - 0.1, lat + 0.1], [lon - 0.1, lat - 0.1]]] });
+
+  it.each<[string, number, number, Gap[]]>([
+    ["Lowell near Grand Rapids, Michigan", 42.93, -85.34, ["assistedLiving"]],
+    ["Dry Run near Chambersburg, Pennsylvania", 40.17, -77.76, ["assistedLiving"]],
+    ["Bayamon, Puerto Rico", 18.39, -66.16, ["assistedLiving", "mobileHomes", "privateSchools"]],
+    ["Honolulu", 21.32, -157.85, ["assistedLiving", "mobileHomes"]],
+    ["Seattle", 47.6, -122.3, ["assistedLiving"]],
+    ["Portland, across the river from Washington", 45.45, -122.65, []],
+    ["Toledo, Ohio, just south of Michigan", 41.6, -83.6, []],
+    ["Milwaukee", 43.05, -87.95, []],
+  ])("is said in %s", async (_, lat, lon, missing) => {
+    expect((await insideArea(around(lat, lon)))!.missing).toEqual(missing);
+  });
+});
+
+describe("the lists", () => {
+  const near = (kind: PlaceKind, lat: number, lon: number, km = 0.5) => everything.filter((p) => p.kind === kind && haversineKm(p, { lat, lon }) < km).map((p) => p.name);
+
+  it.each([
+    ["Impact | Puget Sound Elementary", 47.4711, -122.2881],
+    ["Impact | Salish Sea Elementary", 47.5364, -122.2825],
+    ["Impact | Black River Elementary", 47.4501, -122.1841],
+    ["Highland Home School", 31.954, -86.314],
+    ["Pleasant Home School", 31.158, -86.613],
+  ])("have the school %s where it is", (name, lat, lon) => {
+    expect(near("school", lat, lon)).toContain(name);
+  });
+
+  it("have the parks of Paradise that opened again after the fire of 2018, and none that burned down", () => {
+    expect(near("mobileHomes", 39.76, -121.61, 6).sort()).toEqual([
+      "Edgewood/Sawmill Estates",
+      "Paradise Mobile Estates",
+      "Pine Grove Mobile Home Park",
+      "Quail Trails Village",
+      "Sherwood Forest Mobile Home Park",
+    ]);
+  });
+
+  it("have no place outside the United States", () => {
+    // East of the Virgin Islands there are only Guam, the Marianas and the last of the Aleutians.
+    expect(everything.filter((p) => p.lon > -64 && !(p.lon > 144 && p.lon < 147 && p.lat > 13 && p.lat < 21) && !(p.lon > 172 && p.lat > 51))).toEqual([]);
   });
 });
