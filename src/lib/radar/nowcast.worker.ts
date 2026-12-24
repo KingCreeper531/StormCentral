@@ -39,8 +39,15 @@ async function bitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | n
   }
 }
 
+interface Scan {
+  picture: ImageData;
+  /** How strong its echoes are, for the motion: of the whole picture, also where only a part of it is shown (`whole`). */
+  echoes: Float32Array;
+  whole: boolean;
+}
+
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
-async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<ImageData | null> {
+async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
@@ -71,12 +78,12 @@ async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<I
     ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
   }
   const picture = ctx.getImageData(0, 0, g.width, g.height);
+  const canada = scaleOf(src.template) === "canada";
+  if (canada) recolor(picture.data, "canada", "noaa");
+  const echoes = echoIntensity(picture.data, g.width, g.height);
   // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
-  if (scaleOf(src.template) === "canada") {
-    keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
-    recolor(picture.data, "canada", "noaa");
-  }
-  return picture;
+  if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
+  return { picture, echoes, whole: canada };
 }
 
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
@@ -91,9 +98,13 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
       without.push(layer.id);
       continue;
     }
-    const [before, now] = [older, newer].map((x) => echoIntensity(x.data, g.width, g.height)) as [Float32Array, Float32Array];
-    const m = motionField(before, now, g.width, g.height, motionFactor(g));
-    layers.push({ layer, newest: newer, perMin: m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) }, echoes: echoCover(now) > 0 });
+    const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g));
+    const perMin = m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
+    // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
+    // line stands still and holds the rain beside it back: a gap opens there. So one motion moves both.
+    if (newer.whole && perMin) for (const l of layers) if (l.layer.id === "loop") l.perMin = perMin;
+    const echoes = newer.whole ? echoCover(echoIntensity(newer.picture.data, g.width, g.height)) > 0 : echoCover(newer.echoes) > 0;
+    layers.push({ layer, newest: newer.picture, perMin, echoes });
   }
   if (!layers.length) return failed;
   const wet = layers.filter((l) => l.echoes);

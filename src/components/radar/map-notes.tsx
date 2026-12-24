@@ -4,7 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { areaAt, MOSAIC_AREAS } from "@/lib/radar/areas";
+import { areaAt, lower48InView, MOSAIC_AREAS } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,8 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
   // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
   const ahead = loop.frames[loop.index];
-  const left = ahead?.nowcast ? loop.without : ahead?.forecast ? loop.beside.map((b) => b.id) : [];
+  const inCanada = loop.area === "conus" && inView && !lower48InView(at);
+  const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
   const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
     loop.unavailable === "nowhere"

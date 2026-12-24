@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridTimes, INTL_RADARS, intlRadarsInView, jmaStamp, matchFrames, parseJmaTimes } from "./intl";
+import { gridTimes, INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, matchFrames, parseJmaTimes } from "./intl";
 
 describe("international radar", () => {
   it("builds WMS tile templates with the time", () => {
@@ -45,6 +45,11 @@ describe("international radar", () => {
     for (const [lat, lon] of [[56.7, -111.4], [56.2, -120.8], [47.6, -52.7]] as const) expect(at(lat, lon)).toEqual(["eccc"]);
     // Yellowknife and Iqaluit: inside the composite's box, but no radar sees them.
     for (const [lat, lon] of [[62.5, -114.4], [63.7, -68.5]] as const) expect(at(lat, lon)).toEqual([]);
+  });
+
+  it("asks for a time the way the services write it", () => {
+    const url = intlFrame(INTL_RADARS.eccc, "2026-10-19T17:18:00.000Z").tileUrl;
+    expect(url).toContain("TIME=2026-10-19T17%3A18%3A00Z");
   });
 
   it("time-matches a source to the loop, sharing frames and leaving gaps empty", () => {

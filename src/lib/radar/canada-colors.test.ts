@@ -18,13 +18,13 @@ describe("Canada's radar beside NOAA's", () => {
   it("is painted in NOAA's own colours, stronger rain in stronger ones, and stays as see-through", () => {
     const url = INTL_RADARS.eccc.tileUrl("2026-10-19T17:18:00Z");
     expect(scaleOf(url)).toBe("canada");
-    // Light blue at 0.1 mm/h, blue at 1, yellow at 16, red at 57.
-    const px = new Uint8ClampedArray(["#98cbff", "#009df8", "#fee900", "#fe0019"].flatMap((c) => [...color(c), 200]).concat([0, 0, 0, 0]));
+    // Light blue at 0.1 mm/h, blue at 1, yellow at 16, red at 64.
+    const px = new Uint8ClampedArray(["#98cbff", "#009df8", "#fee900", "#fe016c"].flatMap((c) => [...color(c), 200]).concat([0, 0, 0, 0]));
     recolor(px, "canada", "noaa");
     const at = (i: number) => [...px.slice(i * 4, i * 4 + 4)];
-    // 7, 24, 42 and 51 dBZ on NOAA's scale.
+    // 7, 24, 42 and 52 dBZ on NOAA's scale.
     const noaa = (dbz: number) => color(NOAA_REFLECTIVITY.stops.reduce((a, b) => (Math.abs(b.value - dbz) < Math.abs(a.value - dbz) ? b : a)).color);
-    [7, 23.5, 42.4, 51.1].forEach((dbz, i) => expect(at(i)).toEqual([...noaa(dbz), 200]));
+    [7, 23.5, 42.4, 51.9].forEach((dbz, i) => expect(at(i)).toEqual([...noaa(dbz), 200]));
     expect(at(4)).toEqual([0, 0, 0, 0]);
   });
 

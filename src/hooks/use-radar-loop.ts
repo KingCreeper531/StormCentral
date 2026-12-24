@@ -70,7 +70,7 @@ export interface RadarLoop {
   usingFallback: boolean;
   /** Where the scans come from: NOAA (MRMS / super-res NEXRAD) or IEM tiles. */
   source: RadarSource;
-  /** "MRMS" or "KTLX SR" while NOAA is the source. */
+  /** "MRMS" or "KTLX SR" while NOAA is the source of the pictures. */
   sourceLabel: string | null;
   /** The Level III code IEM's frames show (the archive's mosaic is N0R before about 2010). */
   product: string;
@@ -324,7 +324,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     error: usingFallback || !useIem ? null : scans.error,
     usingFallback,
     source,
-    sourceLabel: source === "noaa" && noaaLayer ? noaaLayer.label : null,
+    sourceLabel: source === "noaa" && noaaLayer && !(isMosaic && !areas.seen) ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
     setIndex: (i) => {

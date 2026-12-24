@@ -215,7 +215,9 @@ export function intlRadarsInView(view: readonly number[] | null): IntlRadar[] {
   return INTL_RADAR_IDS.map((id) => INTL_RADARS[id]).filter((r) => adds(r, view));
 }
 
-export function intlFrame(r: IntlRadar, iso: string): RadarFrame {
+export function intlFrame(r: IntlRadar, time: string): RadarFrame {
+  // The services know their times to the second only: "…:00.000Z" gets an error in place of a picture.
+  const iso = new Date(time).toISOString().replace(".000Z", "Z");
   return {
     id: `intl-${r.id}-${iso}`,
     time: Date.parse(iso),
@@ -265,4 +267,4 @@ export function matchTimes(times: readonly string[], loop: readonly number[], to
 
 /** Frames of another country's radar matched to a loop's times. */
 export const matchFrames = (r: IntlRadar, times: readonly string[], loop: readonly number[], toleranceMin = 12) =>
-  matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, new Date(iso).toISOString().replace(".000Z", "Z")));
+  matchTimes(times, loop, toleranceMin, (iso) => intlFrame(r, iso));

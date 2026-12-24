@@ -274,7 +274,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
       })}
       {bar.hour && gap && (
         <span
-          className="absolute flex items-center overflow-hidden rounded-[3px] border border-dashed border-ink-2/70 px-[0.4em] whitespace-nowrap text-ink-2"
+          className="absolute flex items-center justify-end overflow-hidden rounded-[3px] border border-dashed border-ink-2/70 px-[0.4em] whitespace-nowrap text-ink-2"
           // Smaller where there's little room, down to 70%.
           style={{ left: pc(bar.hour.x0), width: pc(bar.hour.x1 - bar.hour.x0), top: below(g.top), height: u(g.fh), fontSize: `${Math.max(0.7, Math.min(1, ((bar.hour.x1 - bar.hour.x0) * em) / ((measure?.(gap) ?? gap.length * 0.56) + 1))).toFixed(2)}em` }}
         >
