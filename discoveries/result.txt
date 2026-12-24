@@ -1,0 +1,31 @@
+31 issue times, 2025-12-12 to 2026-12-07
+
+tomorrow, 169 airports
+  30% (25 to 34) by wettest hour, midnight to 11 PM: it rained in 62.7 of 100 (56 to 68), 322 times
+  30% (25 to 34) by wettest hour, 1 AM to midnight: it rained in 61.3 of 100 (55 to 67), 323 times
+  30% (25 to 34) by all hours (the app): it rained in 30.0 of 100 (24 to 36), 260 times
+  high best match  off by 2.74 F (2.54 to 2.98), n 5215
+  high Blend alone off by 2.63 F (2.47 to 2.81), n 5215
+  high the app     off by 2.14 F (1.99 to 2.32), n 5215
+  low  best match  off by 3.34 F (3.14 to 3.55), n 5214
+  low  Blend alone off by 2.82 F (2.67 to 2.98), n 5214
+  low  the app     off by 2.46 F (2.37 to 2.55), n 5214
+  high the app closer than best match by 0.60 F (0.45 to 0.77)
+  high the app closer than Blend alone by 0.48 F (0.37 to 0.59)
+  low  the app closer than best match by 0.88 F (0.73 to 1.04)
+  low  the app closer than Blend alone by 0.36 F (0.25 to 0.47)
+
+the day after, 169 airports
+  30% (25 to 34) by wettest hour, midnight to 11 PM: it rained in 46.9 of 100 (42 to 52), 324 times
+  30% (25 to 34) by wettest hour, 1 AM to midnight: it rained in 45.4 of 100 (40 to 51), 328 times
+  30% (25 to 34) by all hours (the app): it rained in 34.8 of 100 (29 to 40), 316 times
+  high best match  off by 3.21 F (3.01 to 3.43), n 5216
+  high Blend alone off by 2.88 F (2.73 to 3.03), n 5216
+  high the app     off by 2.37 F (2.22 to 2.54), n 5216
+  low  best match  off by 3.45 F (3.26 to 3.68), n 5216
+  low  Blend alone off by 2.96 F (2.81 to 3.11), n 5216
+  low  the app     off by 2.61 F (2.51 to 2.71), n 5216
+  high the app closer than best match by 0.84 F (0.70 to 0.99)
+  high the app closer than Blend alone by 0.51 F (0.40 to 0.62)
+  low  the app closer than best match by 0.85 F (0.69 to 1.03)
+  low  the app closer than Blend alone by 0.35 F (0.25 to 0.46)
