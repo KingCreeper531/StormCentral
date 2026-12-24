@@ -44,7 +44,14 @@ self.addEventListener("activate", (event) => {
         if (name.startsWith("app-shell-") && name !== SHELL) await caches.delete(name);
       }
       // Earlier versions kept the icon here for good.
-      await (await caches.open(SHELL)).delete(ICON);
+      const shell = await caches.open(SHELL);
+      await shell.delete(ICON);
+      // And pages that nobody may keep.
+      for (const key of await shell.keys()) {
+        if (APP_FILE.test(new URL(key.url).pathname)) continue;
+        const page = await shell.match(key);
+        if (page && isPrivate(page)) await shell.delete(key);
+      }
       await trim(true);
       await self.clients.claim();
     })(),
@@ -173,9 +180,14 @@ async function whole(cache, name, how) {
   return there.every(Boolean) ? page : undefined;
 }
 
+/** A page that's made for whoever is signed in (a profile, the moderators' page) says that nobody may keep it. */
+const isPrivate = (page) => /no-store/i.test(page.headers.get("Cache-Control") || "");
+const mayKeep = (page) => page.ok && page.type === "basic" && !isPrivate(page);
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
-  const asked = fetch(request);
+  // A tab that the browser had put away comes back with "force-cache": its own old copy would take the place of a newer one here.
+  const asked = fetch(request.cache === "force-cache" ? new Request(request, { cache: "no-cache" }) : request);
   const answer = asked.catch(() => null);
   const within = (ms) => Promise.race([answer, new Promise((r) => setTimeout(r, ms))]);
   const mine = async () => (await whole(cache, pageOf(request))) || (await whole(cache, request, { ignoreSearch: true }));
@@ -200,7 +212,7 @@ async function shellPage(request, event) {
     });
   }
   // Only one that is shown is kept: the files of one that came too late were never loaded.
-  if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
+  if (cache && mayKeep(response)) event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
   return response.status >= 500 ? (await serverDownPage()) || response : response;
 }
 
@@ -216,18 +228,22 @@ self.addEventListener("message", (event) => {
       const cache = await store(SHELL);
       if (!cache) return;
       const ours = files.filter((f) => typeof f === "string" && f.startsWith(`${self.location.origin}/`) && APP_FILE.test(new URL(f).pathname)).slice(0, SHELL_MAX / 2);
-      await Promise.all(
-        ours.map(async (url) => {
-          const request = new Request(url);
-          const name = nameOf(request);
-          if (await kept(cache, name)) return;
-          const response = await fetch(request);
-          if (await isTheFile(name, response.clone())) await cache.put(name, response);
-        }).map((p) => p.catch(() => {})),
-      );
-      if (await kept(cache, "/")) return;
+      const keepFile = async (url) => {
+        const request = new Request(url);
+        const name = nameOf(request);
+        if (await kept(cache, name)) return;
+        const response = await fetch(request);
+        if (!(await isTheFile(name, response.clone()))) throw new Error("not the file");
+        await cache.put(name, response);
+      };
+      await Promise.all(ours.map((url) => keepFile(url).catch(() => {})));
+      if (await whole(cache, "/")) return;
+      // The page itself may be from an update that came since, or the visit began on another one: with its own files, or
+      // it wouldn't open without the server.
       const page = await fetch("/");
-      if (page.ok && page.type === "basic") await cache.put("/", page);
+      if (!mayKeep(page)) return;
+      await Promise.all((await filesOf(page)).map(keepFile));
+      await cache.put("/", page);
     })().catch(() => {}),
   );
 });
