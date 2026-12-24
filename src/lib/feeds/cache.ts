@@ -55,9 +55,10 @@ const onServer = () => typeof window === "undefined";
  */
 const stores = new Map<string, LruCache<Entry<unknown>>>();
 function storeOf(key: string): LruCache<Entry<unknown>> {
-  const name = `${key.split(":", 1)[0]}${/\d/.test(key) ? "#" : ""}`;
+  const forOne = /\d/.test(key);
+  const name = `${key.split(":", 1)[0]}${forOne ? "#" : ""}`;
   let store = stores.get(name);
-  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: 500 })));
+  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: forOne ? 250 : 500 })));
   return store;
 }
 const inflight = new Map<string, { answer: Promise<unknown>; since: number }>();
