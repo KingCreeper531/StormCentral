@@ -122,7 +122,7 @@ function WatchLive({ stream, name, live }: { stream: LiveStream; name: string; l
         />
       ) : null}
       <div className="flex flex-wrap items-center gap-1">
-        {live && !playing && <span className="rounded-[3px] bg-nogo px-1 text-[10px] leading-4 font-bold tracking-wide text-white uppercase">{t("Live")}</span>}
+        {live && !playing && <span className="rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bold tracking-wide text-white uppercase">{t("Live")}</span>}
         <Button variant={playing ? "ghost" : "primary"} size="sm" onClick={() => setPlaying((p) => !p)}>
           {playing ? <X className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
           {playing ? t("Close player") : t("Watch live")}

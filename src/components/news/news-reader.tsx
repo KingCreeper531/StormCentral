@@ -116,7 +116,7 @@ function Sources({ item, className }: { item: NewsItem; className?: string }) {
   );
 }
 
-const TEXT = "space-y-4 text-[15px] leading-relaxed wrap-break-word text-ink sm:text-base";
+const TEXT = "space-y-4 text-[0.9375rem] leading-relaxed wrap-break-word text-ink sm:text-base";
 
 function Block({ block, sourceUrl }: { block: ArticleBlock; sourceUrl: string }) {
   switch (block.type) {

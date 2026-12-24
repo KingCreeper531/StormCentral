@@ -284,6 +284,20 @@ describe("velocity dealiasing on a real volume", () => {
     expect(dealiasSweep(sweep)).toBe(sweep);
   });
 
+  it("still unfolds a tilt when a few radials lost their Nyquist velocity", async () => {
+    const whole = await gunzipIfNeeded(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
+    /** The file with every `nth` radial's set to 0: records of 2432 bytes after a header of 24, each with 28 bytes before its message. */
+    const without = (keep: (n: number) => boolean) => {
+      const file = whole.slice();
+      const dv = new DataView(file.buffer);
+      for (let at = 24, n = 0; at + 2432 <= file.length; at += 2432) if (file[at + 15] === 1 && !keep(n++)) dv.setUint16(at + 28 + 60, 0);
+      return parseLevel2(file, "VEL", 0.5, { site: { lat: 35.333, lon: -97.278 } }).sweep!.nyquist;
+    };
+    expect(without((n) => n % 50 !== 0)!.every((v) => Math.abs(v / KT - 28.19) < 0.01)).toBe(true);
+    // With most of them gone there's nothing to go by.
+    expect(without((n) => n % 3 === 0)).toBeUndefined();
+  });
+
   it("reads Message 31's Nyquist velocity (KTLX 19 Oct 2026) and only unfolds its odd gates out", () => {
     const sweep = parseLevel2(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06"))), "VEL", 0.5).sweep!;
     const vn = 33.04 * KT;

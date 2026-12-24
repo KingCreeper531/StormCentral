@@ -76,12 +76,21 @@ describe("NOAA's smaller pictures", () => {
     const format = (l: { workspace: string; layer: string }) => formatOf(n.noaaTileUrl(l, "2026-12-23T01:36:18.000Z"));
     expect(format(n.noaaLayerFor(null, "N0Q")!)).toBe("image/png8");
     expect(format(n.noaaLayerFor("KTLX", "N0B")!)).toBe("image/png8");
+    for (const area of ["alaska", "hawaii", "carib", "guam"] as const) expect(format(n.noaaLayerFor(null, "N0Q", area)!)).toBe("image/png8");
     // More colours than a palette holds, or a strong wind's colour lost: full colour.
     expect(format(n.noaaLayerFor("KTLX", "N0G")!)).toBe("image/png");
     expect(format({ workspace: "conus", layer: "conus_cref_qcd" })).toBe("image/png");
     expect(format({ workspace: "conus", layer: "conus_neet_v18" })).toBe("image/png");
     const frames = n.noaaFrames(n.noaaLayerFor(null, "N0Q")!, ["2026-12-23T01:36:18.000Z"], 12, 3_600_000);
     expect(formatOf(frames[0]!.tileUrl)).toBe("image/png8");
+  });
+
+  it("asks each area's mosaic for its own times, and nothing beyond its edges", async () => {
+    const n = await session();
+    const [frame] = n.noaaFrames(n.noaaLayerFor(null, "N0Q", "guam")!, ["2026-12-24T00:48:54.000Z"], 12, 3_600_000);
+    expect(frame).toMatchObject({ id: "noaa-guam_bref_qcd-2026-12-24T00:48:54.000Z", bounds: [140, 9, 150, 18] });
+    expect(frame!.tileUrl).toMatch(/\/guam\/ows\?.*layers=guam_bref_qcd&.*time=2026-12-24T00%3A48%3A54/);
+    expect(n.noaaFrames(n.noaaLayerFor(null, "N0Q")!, ["2026-12-24T00:48:05.000Z"], 12, 3_600_000)[0]).not.toHaveProperty("bounds");
   });
 
   it("goes back to the full pictures when the server refuses the small ones", async () => {

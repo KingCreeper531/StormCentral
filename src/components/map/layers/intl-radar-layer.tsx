@@ -10,7 +10,7 @@ import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
 /** One source's frames on the map, showing whichever matches the loop's current time (none: hidden). */
-function IntlSource({ frames, index, opacity, crossfadeMs }: { frames: RadarFrame[]; index: number; opacity: number; crossfadeMs: number }) {
+export function MatchedFrames({ frames, index, opacity, crossfadeMs }: { frames: RadarFrame[]; index: number; opacity: number; crossfadeMs: number }) {
   const { map } = useMapContext();
   const mgr = useRef<RadarLayerManager | null>(null);
   const hidden = usePageHidden(RELEASE_HIDDEN_MS);
@@ -35,6 +35,12 @@ function IntlSource({ frames, index, opacity, crossfadeMs }: { frames: RadarFram
   return null;
 }
 
+/** How far back other countries' lists of scans are asked for, to go with a loop of these times. */
+export function intlMinutes(loopTimes: readonly number[]): number {
+  const observed = loopTimes.filter(Number.isFinite);
+  return Math.min(250, observed.length > 1 ? Math.ceil((Math.max(...observed) - Math.min(...observed)) / 60_000) + 20 : 60);
+}
+
 /**
  * Other countries' radar composites under the main loop, time-matched to
  * it: each loop frame shows each source's latest scan at or before that
@@ -45,12 +51,10 @@ export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs }
   // Re-evaluated only when the set of sources in view changes, not on every pan.
   const inViewKey = intlRadarsInView(view).map((r) => r.id).join(",");
   const sources = useMemo<IntlRadar[]>(() => (inViewKey ? inViewKey.split(",").map((id) => INTL_RADARS[id as IntlRadarId]) : []), [inViewKey]);
-  const observed = loopTimes.filter(Number.isFinite);
-  const span = observed.length > 1 ? Math.ceil((Math.max(...observed) - Math.min(...observed)) / 60_000) + 20 : 60;
-  const hasLoop = observed.length > 0;
+  const hasLoop = loopTimes.some(Number.isFinite);
   const results = useIntlTimes(
     sources.map((s) => s.id),
-    Math.min(250, span),
+    intlMinutes(loopTimes),
   );
   return (
     <>
@@ -65,5 +69,5 @@ export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs }
 
 function MatchedSource({ source, times, loopTimes, index, opacity, crossfadeMs }: { source: IntlRadar; times: string[]; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number }) {
   const matched = useMemo(() => matchFrames(source, times, loopTimes, source.stepMin * 2 + 2), [source, times, loopTimes]);
-  return <IntlSource frames={matched.frames} index={matched.index[index] ?? -1} opacity={opacity} crossfadeMs={crossfadeMs} />;
+  return <MatchedFrames frames={matched.frames} index={matched.index[index] ?? -1} opacity={opacity} crossfadeMs={crossfadeMs} />;
 }

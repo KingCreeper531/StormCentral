@@ -64,7 +64,7 @@ export function SkyPlot({ sats, size = 220, className }: { sats: SkySat[]; size?
       {(["N", "E", "S", "W"] as const).map((l, i) => {
         const p = pos(i * 90, -10);
         return (
-          <text key={l} x={p.x} y={p.y} dy="0.35em" textAnchor="middle" className="fill-ink-3 text-[10px] font-medium">
+          <text key={l} x={p.x} y={p.y} dy="0.35em" textAnchor="middle" className="fill-ink-3 text-[0.625rem] font-medium">
             {t(l)}
           </text>
         );

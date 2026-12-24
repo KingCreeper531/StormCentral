@@ -536,6 +536,7 @@ export function placeName(s: string | null | undefined): string {
 }
 
 const ACRONYMS: Record<string, string> = {
+  "ASOS/AWOS": "ASOS/AWOS",
   NWS: "NWS",
   NOAA: "NOAA",
   ASOS: "ASOS",
@@ -548,16 +549,34 @@ const ACRONYMS: Record<string, string> = {
   COCORAHS: "CoCoRaHS",
 };
 
-/** Report source in sentence case: "EMERGENCY MNGR" → "Emergency manager", "NWS STORM SURVEY" → "NWS storm survey". */
+/** The NWS's own short forms for who reported it, written out. Some come cut off at 17 letters. */
+const SOURCES: Record<string, string> = {
+  "911 CALL CENTER": "911 call center",
+  "CO-OP OBSERVER": "Co-op observer",
+  "C-MAN STATION": "C-MAN station",
+  "DEPARTMENT OF HIG": "Department of highways",
+  "DEPT OF HIGHWAYS": "Department of highways",
+  "EMERGENCY MNGR": "Emergency manager",
+  "FIRE DEPT/RESCUE": "Fire department/rescue",
+  "OFFICIAL NWS OBS": "Official NWS observation",
+  "OTHER FEDERAL": "Other federal agency",
+  "PARK/FOREST SRVC": "Park/forest service",
+};
+/** Those that only need sentence case. */
+const PLAIN_SOURCES = new Set(["AMATEUR RADIO", "BROADCAST MEDIA", "BUOY", "COCORAHS", "COUNTY OFFICIAL", "LAW ENFORCEMENT", "LOCAL OFFICIAL", "MESONET", "NEWSPAPER", "NWS EMPLOYEE", "NWS STORM SURVEY", "PUBLIC", "STORM CHASER", "TRAINED SPOTTER", "UTILITY COMPANY"]);
+
+/** Who reported it: "Emergency Mngr" → "Emergency manager", "NWS STORM SURVEY" → "NWS storm survey". One that isn't known and isn't all capitals stays as it is. */
 export function sourceLabel(s: string | null | undefined): string {
   const t = (s ?? "").trim().replace(/\s+/g, " ");
-  if (!t || /[a-z]/.test(t)) return t;
-  return t
+  const up = t.toUpperCase();
+  if (SOURCES[up]) return SOURCES[up];
+  if (!t || (/[a-z]/.test(t) && !PLAIN_SOURCES.has(up))) return t;
+  return up
     .replace(/\bMNGR\b/g, "MANAGER")
     .replace(/\bDEPT\b/g, "DEPARTMENT")
     .split(" ")
     .map((w, i) => {
-      const known = ACRONYMS[w.toUpperCase()];
+      const known = ACRONYMS[w];
       if (known) return known;
       const low = w.toLowerCase();
       return i === 0 ? low.charAt(0).toUpperCase() + low.slice(1) : low;

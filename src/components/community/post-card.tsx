@@ -16,16 +16,16 @@ import { describeCode } from "@/lib/weather/wmo";
 import { clockIn } from "@/lib/weather/view";
 import { useForecast, useSession } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useMagnitude } from "@/hooks/use-magnitude";
 import { useNow } from "@/hooks/use-now";
 import { Button } from "../ui/button";
-import { useMagnitude } from "../radar/storm-detail";
 import { Avatar } from "../ui/misc";
 import { DangerNote, heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
 import { ActionMenu, confirmBlock, errorText, ReportDialog, useBlock, type MenuAction } from "./moderation";
 
 /** Chip recipe from DESIGN.md §5: hairline, 4 px corners, 11 px text. Colour only as a swatch. */
-const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[11px] font-medium text-ink-2";
+const CHIP = "inline-flex items-center gap-1.5 rounded-[4px] border border-line px-1.5 py-px text-[0.6875rem] font-medium text-ink-2";
 
 /** Swatch per severity level; the two lowest levels stay neutral. */
 const SEVERITY_SWATCH: (string | null)[] = [null, null, "var(--color-caution)", "var(--color-nogo)"];

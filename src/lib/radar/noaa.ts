@@ -3,12 +3,14 @@
  * (opengeo.ncep.noaa.gov). Two sources, the same ones dedicated radar apps
  * build on:
  *  - MRMS (Multi-Radar Multi-Sensor) quality-controlled base reflectivity
- *    mosaic for the national view, refreshed about every 2 minutes;
+ *    mosaics (lib/radar/areas: the lower 48, Alaska, Hawaii, Puerto Rico and
+ *    Guam), refreshed about every 2 minutes;
  *  - each NEXRAD site's super-resolution base reflectivity and velocity
  *    (0.5° beam, 250 m gates), refreshed with every volume scan (4–6 min).
  * Served as WMS with a time dimension; anything NOAA doesn't carry (higher
  * tilts, dual-pol, storm-relative velocity) stays on the IEM tiles.
  */
+import { MOSAIC_AREAS, type MosaicAreaId } from "./areas";
 import { loopTimes, type RadarFrame } from "./frames";
 
 export const NOAA_GEOSERVER = "https://opengeo.ncep.noaa.gov/geoserver";
@@ -24,15 +26,17 @@ export interface NoaaLayer {
   /** Short label for the legend: "MRMS" or "KTLX SR". */
   label: string;
   maxzoom: number;
+  /** What the picture covers [w, s, e, n], where asking beyond it would be common. */
+  bounds?: [number, number, number, number];
 }
 
 const REFLECTIVITY = new Set(["N0B", "N0Q", "N0R", "NXB", "NXQ"]);
 const VELOCITY = new Set(["N0G", "N0U", "N0V", "NXG", "NXU"]);
 
-/** The NOAA layer for a radar view, or null when only IEM has it. */
-export function noaaLayerFor(site: string | null, product: string): NoaaLayer | null {
+/** The NOAA layer for a radar view (`site` null: the mosaic of `area`), or null when only IEM has it. */
+export function noaaLayerFor(site: string | null, product: string, area: MosaicAreaId = "conus"): NoaaLayer | null {
   // maxzoom counts 512 px tiles: MRMS's 1 km grid is fully resolved by z7, super-res sites by z10.
-  if (site === null) return { workspace: "conus", layer: "conus_bref_qcd", label: "MRMS", maxzoom: 7 };
+  if (site === null) return { workspace: area, layer: `${area}_bref_qcd`, label: "MRMS", maxzoom: 7, ...(area !== "conus" && { bounds: [...MOSAIC_AREAS[area].bounds] }) };
   const icao = site.toLowerCase();
   // NEXRAD WSR-88D sites only (K***, P***, T*** TDWRs aren't on the server).
   if (!/^[kp][a-z]{3}$/.test(icao)) return null;
@@ -49,14 +53,15 @@ export function noaaLayerFor(site: string | null, product: string): NoaaLayer | 
  * it kept. What that does to each layer (measured pixel by pixel):
  *  - reflectivity is drawn in half dBZ steps, so it always fits. The colour
  *    left out is 26 dBZ's green, which moves by half a dBZ; a picture without
- *    that green loses a weak echo's colour instead, off by a dBZ at most;
+ *    that green loses a weak echo's colour instead, off by a dBZ at most.
+ *    The mosaics of all five areas share these colours;
  *  - velocity can lose a strong wind's colour (69 kt read as 65 in one
  *    picture), and composite reflectivity and echo tops have 300 to 500
  *    colours. Those stay in full colour, so the value under the pointer stays right.
  */
 const SMALL = "image/png8";
 const FULL = "image/png";
-const FITS_SMALL = /^conus_bref_qcd$|_sr_bref$/;
+const FITS_SMALL = /^(conus|alaska|hawaii|carib|guam)_bref_qcd$|_sr_bref$/;
 /** Set once noaaTilesUsable has seen the server send one. */
 let smallWorks = false;
 
@@ -116,17 +121,22 @@ export function parseTimeDimension(xml: string, maxTimes = 400): string[] {
     .map((t) => new Date(t).toISOString());
 }
 
-/** Loop frames from NOAA's times: up to `count` over about `spanMs`, ending on the newest (`loopTimes`). */
-export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number, spanMs: number): RadarFrame[] {
-  const iso = new Map(times.map((t) => [Date.parse(t), t] as const).filter(([ms]) => Number.isFinite(ms)));
-  return loopTimes([...iso.keys()], count, spanMs).map((ms) => ({
-    id: `noaa-${l.layer}-${iso.get(ms)!}`,
-    time: ms,
-    tileUrl: noaaTileUrl(l, iso.get(ms)!),
+export function noaaFrame(l: NoaaLayer, iso: string): RadarFrame {
+  return {
+    id: `noaa-${l.layer}-${iso}`,
+    time: Date.parse(iso),
+    tileUrl: noaaTileUrl(l, iso),
     maxzoom: l.maxzoom,
     attribution: NOAA_ATTRIBUTION,
     tileSize: NOAA_TILE,
-  }));
+    ...(l.bounds && { bounds: l.bounds }),
+  };
+}
+
+/** Loop frames from NOAA's times: up to `count` over about `spanMs`, ending on the newest (`loopTimes`). */
+export function noaaFrames(l: NoaaLayer, times: readonly string[], count: number, spanMs: number): RadarFrame[] {
+  const iso = new Map(times.map((t) => [Date.parse(t), t] as const).filter(([ms]) => Number.isFinite(ms)));
+  return loopTimes([...iso.keys()], count, spanMs).map((ms) => noaaFrame(l, iso.get(ms)!));
 }
 
 /** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */

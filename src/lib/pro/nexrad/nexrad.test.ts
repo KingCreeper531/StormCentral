@@ -339,7 +339,7 @@ describe("AWS keys", () => {
     expect(Number.isNaN(l2Time("2026/10/18/KTLX/KTLX20261018_235710_V06_MDM"))).toBe(true);
     expect(l2Time("2013/05/20/KTLX/KTLX20130520_195111_V06.gz")).toBe(Date.UTC(2013, 4, 20, 19, 51, 11));
     expect(l2Time("1995/05/20/KTLX/KTLX19950520_000147.gz")).toBe(Date.UTC(1995, 4, 20, 0, 1, 47));
-    const files = [1, 2, 3].map((t) => ({ key: String(t), url: "", time: t }));
+    const files = [1, 2, 3].map((t) => ({ key: String(t), url: "", time: t, bytes: 1 }));
     expect(newest(files, 2).map((f) => f.time)).toEqual([2, 3]);
   });
 });
