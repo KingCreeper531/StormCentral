@@ -9,7 +9,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { haversineKm } from "@/lib/geo";
+import { compassPoint, haversineKm } from "@/lib/geo";
 import { windMs, type Place } from "@/lib/opening";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
@@ -76,14 +76,14 @@ export function AlertDetail({
   const t = useT();
   const loc = useAppStore((s) => s.location);
   // Hazard-map alerts arrive without their text: fetch it now.
-  const { alert: a, loading, failed } = useFullAlert(given);
+  const { alert: a, loading, failed, replaced } = useFullAlert(given);
   const link = productLink(a);
   const fmt = useFormat();
   const [open, setExpanded] = useState(false);
   const expanded = whole || open;
   const textId = useId();
   // As the banner does: no guessing further ahead than the warning is about.
-  const reach = a.motion && !tracked && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
+  const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
@@ -120,6 +120,8 @@ export function AlertDetail({
           )}
         </div>
       )}
+
+      {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
@@ -163,7 +165,7 @@ export function AlertDetail({
             <Fact label={t("Tornado")}>{sentence(t(a.hazards.tornado.toLowerCase()))}</Fact>
           )}
           {a.motion && (
-            <Fact label={t("Storm motion")}>{t("{deg}° at {speed}", { deg: Math.round(a.motion.headingDeg), speed: fmt.wind(a.motion.speedKt * KT_TO_MS) })}</Fact>
+            <Fact label={t("Storm motion")}>{a.motion.speedKt > 0 ? t("{dir} at {speed}", { dir: t(compassPoint(a.motion.headingDeg)), speed: fmt.wind(a.motion.speedKt * KT_TO_MS) }) : t("Stationary")}</Fact>
           )}
         </dl>
       )}

@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { deflateSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { borderOf, type LoadedScan } from "@/lib/radar/joined-view";
-import type { Piece } from "@/lib/radar/joined";
+import { loadedScan, type LoadedScan } from "@/lib/radar/joined-view";
+import { PIECE_MAX_AGE_MS, type Piece } from "@/lib/radar/joined";
 import { emptyOf, scoreOf, sureOf, type ScoreRow, type Tally } from "@/lib/radar/own-map-scores";
 import { forecastCell } from "./forecast";
 import { readGrib } from "./grib";
@@ -110,7 +110,7 @@ describe("NOAA's own map", () => {
 
 describe("a moment's score", () => {
   /** A radar in Kansas whose pieces lie on the ground: rain of a strength around a place. */
-  const site = { id: "TOP", lat: 39, lon: -96.2, heightKm: 0.4 };
+  const site = { id: "TOP", lat: 39, lon: -96.2, heightKm: 0.4, maxAge: PIECE_MAX_AGE_MS };
   const scan = (levels: (az: number, km: number) => number, motion: Piece["motion"] = null): LoadedScan => {
     const nGates = 860;
     const piece: Piece = {
@@ -119,7 +119,7 @@ describe("a moment's score", () => {
       ends: new Uint16Array(720).fill(nGates),
       data: Uint8Array.from({ length: 720 * nGates }, (_, i) => levels((Math.floor(i / nGates) + 0.5) / 2, ((i % nGates) + 0.5) / 4)),
     };
-    return { site, time: piece.time, area: 1, key: "TOP", piece, border: borderOf(piece) };
+    return loadedScan({ site, time: piece.time, area: 1, key: "TOP" }, piece);
   };
   async function* only(...s: LoadedScan[]) {
     yield* s;

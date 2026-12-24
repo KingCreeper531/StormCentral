@@ -12,10 +12,11 @@
 <script src="common.js"></script>
 <script>
 /*
- * A wildfire update (about 26 s): the fire and its growth as the hook over every
+ * A wildfire update (26 to 33 s): the fire and its growth as the hook over every
  * large fire burning, the zoom with "How big is it now?", then its numbers. DATA:
  *   { states, logo, count, others: [{ lat, lon, acres, me }],
- *     fire: { name, place, state, acres, contained, growth, personnel, started, days, lat, lon, perimeter: [Feature] } }
+ *     fire: { name, place, state, acres, contained, growth, personnel, started, days, lat, lon, perimeter: [Feature] },
+ *     timing: { question, stats, end } }  when those scenes start, s: each waits for the narrator (narration.ts, fireTiming)
  */
 const { ctx, D, C, PANEL, MAP, clamp, seg, easeOut, easeInOut, lerp, rr, text, fitSize } = SC;
 const F = D.fire;
@@ -31,7 +32,7 @@ const shape = mapped
   : { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: d3.geoCircle().center([F.lon, F.lat]).radius(km / 111.2)() }] };
 // Close enough to see the fire, wide enough for the nearest towns.
 const close = map.fit(shape, { frac: 0.3, maxK: 12 });
-const ZOOM0 = 5.0, ZOOM1 = 7.2, Q0 = 6.4, STATS = 8.0, END = STATS + 14.6;
+const Q0 = D.timing.question, STATS = D.timing.stats, END = D.timing.end, ZOOM0 = Q0 - 1.4, ZOOM1 = Q0 + 0.8;
 
 const WEST = [
   ["Seattle", -122.33, 47.61], ["Spokane", -117.43, 47.66], ["Wenatchee", -120.31, 47.42], ["Yakima", -120.51, 46.6], ["Ellensburg", -120.55, 46.99],

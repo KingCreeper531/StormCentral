@@ -18,12 +18,11 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Data for the home-screen widget: the snapshot the web app and the background
- * runner store, and the widget's own Open-Meteo refresh.
+ * runner store, and the widget's own refresh of the conditions right now (the
+ * days and hours come from {@link StoredForecast}).
  *
  * <p>The snapshot is a JSON string under {@link #KEY} in the SharedPreferences
  * file the background runner's key-value store uses (its label, RUNNER_LABEL
@@ -48,9 +47,11 @@ final class WeatherWidgetData {
     /** The background runner's label, which names its SharedPreferences file. */
     static final String PREFS = "io.github.kingcreeper531.stormcentral.alerts";
     static final String KEY = "widget";
+    /** Today's readings so far ({@link StoredForecast#seen}). */
+    private static final String SEEN = "widget-seen";
 
     /** Returned by {@link #parseIso} for a missing or unreadable time. */
-    static final long NO_TIME = Long.MIN_VALUE;
+    static final long NO_TIME = IsoTime.NONE;
 
     /** Forecast lengths the widgets show (the hourly list also has the current hour). */
     static final int DAYS = 5;
@@ -60,18 +61,14 @@ final class WeatherWidgetData {
      * forecast when the next refresh comes late (the phone dozing with the app
      * closed) instead of running out and showing "No data yet".
      */
-    static final int STORED_DAYS = 7;
-    static final int STORED_HOURS = 24;
+    static final int STORED_DAYS = StoredForecast.DAYS;
+    static final int STORED_HOURS = StoredForecast.HOURS;
 
     /** A snapshot whose conditions are newer than this is not refetched. */
     private static final long FRESH_MS = 10 * 60 * 1000L;
     private static final int TIMEOUT_MS = 10_000;
     private static final int MAX_BODY_BYTES = 256 * 1024;
     private static final String USER_AGENT = "StormCentral-Widget";
-
-    private static final Pattern ISO = Pattern.compile(
-            "(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})(?::(\\d{2})(?:[.,](\\d+))?)?"
-                    + "(Z|z|[+-]\\d{2}(?::?\\d{2})?)?");
 
     private WeatherWidgetData() {}
 
@@ -255,23 +252,49 @@ final class WeatherWidgetData {
         return (int) Math.round(fahrenheit ? celsius * 9.0 / 5.0 + 32.0 : celsius);
     }
 
+    /** What the app or its background script last worked out for a place, while it's recent; or null. */
+    static JSONObject storedForecast(Context context, double lat, double lon, long nowMs) {
+        return StoredForecast.pick(lat, lon, nowMs, pref(context, StoredForecast.KEY), pref(context, StoredForecast.HOME_KEY));
+    }
+
     // ---- Open-Meteo --------------------------------------------------------
 
     /**
-     * Fetches current conditions and the short forecast as {now, days, hours}
-     * (snapshot shapes). Throws on any failure.
+     * A refresh for the widgets as {now, days, hours} (snapshot shapes): the
+     * conditions right now, with the days and hours the app stored for this
+     * place. Only when it has stored none lately does the forecast come from
+     * here too. Throws on any failure.
      */
+    static JSONObject fetchForecast(Context context, double lat, double lon)
+            throws IOException, JSONException {
+        long now = System.currentTimeMillis();
+        JSONObject stored = storedForecast(context, lat, lon, now);
+        JSONObject fresh = fetchChosen(context, lat, lon, stored != null);
+        if (stored != null) {
+            // The snapshot's own reading too: the app may have written it since the last refresh.
+            JSONObject last = read(context);
+            double[] place = coordinates(last);
+            boolean same = place != null && Math.abs(place[0] - lat) <= 1e-4 && Math.abs(place[1] - lon) <= 1e-4;
+            JSONObject seen = StoredForecast.seen(pref(context, SEEN), stored, now,
+                    same ? last.optJSONObject("now") : null, fresh.optJSONObject("now"));
+            prefs(context).edit().putString(SEEN, seen.toString()).apply();
+            StoredForecast.fill(fresh, stored, seen, now);
+        }
+        return fresh;
+    }
+
     /**
      * Conditions and forecast from the source chosen in the app: Google (with
      * the person's key), one Open-Meteo model, or the best match, falling back
      * to the best match when the chosen one fails or has nothing here.
+     * {@code nowOnly}: just the conditions, without days and hours.
      */
-    static JSONObject fetchForecast(Context context, double lat, double lon)
+    private static JSONObject fetchChosen(Context context, double lat, double lon, boolean nowOnly)
             throws IOException, JSONException {
         String key = googleKey(context);
         if (key != null) {
             try {
-                return fetchGoogle(context, key, lat, lon);
+                return fetchGoogle(context, key, lat, lon, nowOnly);
             } catch (IOException | JSONException | RuntimeException e) {
                 // Rejected key, quota or no network: an Open-Meteo forecast below.
             }
@@ -279,23 +302,25 @@ final class WeatherWidgetData {
         String model = forecastModel(context);
         if (model != null) {
             try {
-                return fetchOpenMeteo(context, lat, lon, model);
+                return fetchOpenMeteo(context, lat, lon, model, nowOnly);
             } catch (IOException | JSONException e) {
                 // A regional model outside its area answers with nulls: the best match below.
             }
         }
-        return fetchOpenMeteo(context, lat, lon, null);
+        return fetchOpenMeteo(context, lat, lon, null, nowOnly);
     }
 
-    private static JSONObject fetchOpenMeteo(Context context, double lat, double lon, String model)
+    private static JSONObject fetchOpenMeteo(Context context, double lat, double lon, String model, boolean nowOnly)
             throws IOException, JSONException {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                        + "&current=temperature_2m,weather_code,is_day"
-                        + "&hourly=temperature_2m,weather_code"
-                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
-                        + "&timezone=auto&forecast_days=%d&forecast_hours=%d",
-                lat, lon, STORED_DAYS, STORED_HOURS)
+                        + "&current=temperature_2m,weather_code,is_day&timezone=auto",
+                lat, lon)
+                + (nowOnly ? "" : String.format(Locale.US,
+                        "&hourly=temperature_2m,weather_code"
+                                + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                                + "&forecast_days=%d&forecast_hours=%d",
+                        STORED_DAYS, STORED_HOURS))
                 + (model == null ? "" : "&models=" + model);
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
@@ -312,8 +337,10 @@ final class WeatherWidgetData {
                 JSONObject body = new JSONObject(readBody(in));
                 JSONObject out = new JSONObject();
                 out.put("now", parseNow(context, body, System.currentTimeMillis()));
-                out.put("days", parseDays(body));
-                out.put("hours", parseHours(body));
+                if (!nowOnly) {
+                    out.put("days", parseDays(body));
+                    out.put("hours", parseHours(body));
+                }
                 return out;
             }
         } finally {
@@ -339,14 +366,14 @@ final class WeatherWidgetData {
         }
     }
 
-    /** Google's current conditions, next hours and days in the snapshot's shape (three calls with the person's key). */
-    static JSONObject fetchGoogle(Context context, String key, double lat, double lon) throws IOException, JSONException {
+    /** Google's current conditions, next hours and days in the snapshot's shape (three calls with the person's key, or one for the conditions alone). */
+    private static JSONObject fetchGoogle(Context context, String key, double lat, double lon, boolean nowOnly) throws IOException, JSONException {
         String base = "https://weather.googleapis.com/v1/";
         String loc = String.format(Locale.US, "location.latitude=%.3f&location.longitude=%.3f&key=%s",
                 lat, lon, java.net.URLEncoder.encode(key, "UTF-8"));
         JSONObject current = getJson(base + "currentConditions:lookup?" + loc);
-        JSONObject daysBody = getJson(base + "forecast/days:lookup?" + loc + "&days=" + STORED_DAYS + "&pageSize=" + STORED_DAYS);
-        JSONObject hoursBody = getJson(base + "forecast/hours:lookup?" + loc + "&hours=" + STORED_HOURS + "&pageSize=" + STORED_HOURS);
+        JSONObject daysBody = nowOnly ? new JSONObject() : getJson(base + "forecast/days:lookup?" + loc + "&days=" + STORED_DAYS + "&pageSize=" + STORED_DAYS);
+        JSONObject hoursBody = nowOnly ? new JSONObject() : getJson(base + "forecast/hours:lookup?" + loc + "&hours=" + STORED_HOURS + "&pageSize=" + STORED_HOURS);
 
         double tempC = current.optJSONObject("temperature") == null ? Double.NaN : current.getJSONObject("temperature").optDouble("degrees", Double.NaN);
         if (Double.isNaN(tempC)) throw new JSONException("Google returned no temperature");
@@ -705,39 +732,9 @@ final class WeatherWidgetData {
 
     // ---- Times -------------------------------------------------------------
 
-    /**
-     * Parses an ISO 8601 date-time ("2026-10-07T19:05:00Z", "...T19:05:00.123Z",
-     * "...T14:05:00-05:00", "...T14:05") to epoch milliseconds. A time without
-     * an offset is read as UTC. Returns {@link #NO_TIME} when it cannot.
-     */
+    /** Epoch milliseconds, or {@link #NO_TIME} ({@link IsoTime}). */
     static long parseIso(String s) {
-        if (s == null) return NO_TIME;
-        Matcher m = ISO.matcher(s.trim());
-        if (!m.matches()) return NO_TIME;
-        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US);
-        calendar.clear();
-        calendar.set(
-                Integer.parseInt(m.group(1)),
-                Integer.parseInt(m.group(2)) - 1,
-                Integer.parseInt(m.group(3)),
-                Integer.parseInt(m.group(4)),
-                Integer.parseInt(m.group(5)),
-                m.group(6) == null ? 0 : Integer.parseInt(m.group(6)));
-        long millis = calendar.getTimeInMillis();
-        String fraction = m.group(7);
-        if (fraction != null) {
-            String ms = (fraction + "00").substring(0, 3);
-            millis += Integer.parseInt(ms);
-        }
-        String zone = m.group(8);
-        if (zone != null && !zone.equalsIgnoreCase("Z")) {
-            String digits = zone.substring(1).replace(":", "");
-            int hours = Integer.parseInt(digits.substring(0, 2));
-            int minutes = digits.length() >= 4 ? Integer.parseInt(digits.substring(2, 4)) : 0;
-            long offset = (hours * 60L + minutes) * 60_000L;
-            millis -= zone.charAt(0) == '-' ? -offset : offset;
-        }
-        return millis;
+        return IsoTime.parse(s);
     }
 
     /** "3 PM" or "15:00" in the device's zone, following the app's clock setting. */

@@ -3,7 +3,7 @@ import { destination } from "../geo";
 import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "./joined-client";
 import { fanOf, JOINED_LAYER, JoinedLayer, levelPalette } from "./joined-layer";
-import { agesOf, borderOf, drawnSites, momentOf, movedKm, readAt, scansAt, scansToShow, sitesInView, SOFT_KM, type JoinedScan, type LoadedScan } from "./joined-view";
+import { agesOf, borderOf, drawnSites, loadedScan, momentOf, movedKm, readAt, scansAt, scansToShow, shareOf, sitesInView, SOFT_KM, tellsOf, type JoinedScan, type LoadedScan } from "./joined-view";
 import { recolor } from "./recolor";
 import { safeColor } from "./safe-colors";
 
@@ -18,7 +18,7 @@ function list(radars: Record<string, { at?: { lat: number; lon: number }; ago: n
     radars: Object.fromEntries(Object.entries(radars).map(([id, r]) => [id, { ...(r.at ?? JKL), ...(r.kind && { kind: r.kind }), scans: r.ago.map((min) => [NOW - min * MIN, 7]) }])),
   } as unknown as JoinedList;
 }
-const site = (id: string, at: { lat: number; lon: number }, heightKm = 0.4) => ({ id, ...at, heightKm });
+const site = (id: string, at: { lat: number; lon: number }, heightKm = 0.4) => ({ id, ...at, heightKm, maxAge: 12 * MIN });
 
 /** A piece with one level everywhere, out to `km` on the ground (the overlap comes on top). */
 function piece(over: Partial<Piece> & { km?: number; level?: number } = {}): Piece {
@@ -42,7 +42,7 @@ function piece(over: Partial<Piece> & { km?: number; level?: number } = {}): Pie
   };
 }
 function loaded(p: Piece, at = JKL, id = p.site): LoadedScan {
-  return { site: site(id, at), time: p.time, area: p.area, key: `${id}/${p.time}-${p.area}.bin`, piece: p, border: borderOf(p) };
+  return loadedScan({ site: site(id, at), time: p.time, area: p.area, key: `${id}/${p.time}-${p.area}.bin` }, p);
 }
 const from = (at: { lat: number; lon: number }, az: number, km: number) => destination(at, az, km);
 
@@ -61,6 +61,15 @@ describe("which scans a moment shows", () => {
   it("shows none that is more than 12 minutes old by then", () => {
     expect(scansAt(l, sites, NOW - 8 * MIN + 1).some((s) => s.site.id === "LVX")).toBe(false);
     expect(scansAt(l, sites, NOW + 10 * MIN + 1)).toEqual([]);
+  });
+  it("shows a slow radar's for as long as the list says, so that it doesn't come and go, but never for long", () => {
+    const slow = list({ SGF: { at: { lat: 37.24, lon: -93.4 }, ago: [17] } });
+    expect(scansAt(slow, drawnSites(slow), NOW)).toEqual([]);
+    slow.radars.SGF!.slow = 20 * MIN;
+    expect(scansAt(slow, drawnSites(slow), NOW)).toHaveLength(1);
+    expect(scansAt(slow, drawnSites(slow), NOW + 4 * MIN)).toEqual([]);
+    slow.radars.SGF!.slow = 24 * 60 * MIN;
+    expect(scansAt(slow, drawnSites(slow), NOW + 9 * MIN)).toEqual([]);
   });
   it("names a scan the same in every list", () => {
     expect(scansAt(l, sites, NOW)[0]!.key).toBe(`JKL/${NOW - 2 * MIN}-7.bin`);
@@ -88,7 +97,9 @@ describe("which scans a moment shows", () => {
   });
   it("says how old they are", () => {
     expect(agesOf([NOW - 2.4 * MIN, NOW - 6.6 * MIN], NOW)).toEqual({ from: 2, to: 7 });
-    expect(agesOf([NOW + MIN], NOW)).toEqual({ from: 0, to: 0 });
+    expect(agesOf([NOW + 20_000], NOW)).toEqual({ from: 0, to: 0 });
+    // From the future: this clock is wrong, and a wrong age is worse than none.
+    expect(agesOf([NOW + MIN, NOW - 5 * MIN], NOW)).toBeNull();
     expect(agesOf([], NOW)).toBeNull();
   });
 });
@@ -130,8 +141,8 @@ describe("the value at a place", () => {
     const at = from(JKL, 90.2, 50);
     expect(readAt([loaded(piece({ level: NOTHING }))], NOW, at)).toMatchObject({ dbz: null });
     expect(readAt([loaded(piece({ level: HIDDEN }))], NOW, at)).toBeNull();
-    // Below 5 dBZ it isn't drawn, so it isn't read out either.
-    expect(readAt([loaded(piece({ level: 70 }))], NOW, at)).toMatchObject({ dbz: null });
+    // Light snow is there too.
+    expect(readAt([loaded(piece({ level: 70 }))], NOW, at)).toMatchObject({ dbz: 2 });
   });
   it("ends at the border, not at the overlap", () => {
     const s = [loaded(piece({ km: 100 }))];
@@ -155,6 +166,46 @@ describe("the value at a place", () => {
     expect(movedKm(p, NOW + 4 * MIN)).toEqual({ east: 6, north: 0 });
     expect(readAt([loaded(p)], NOW + 4 * MIN, from(JKL, 90, 48))?.dbz).toBe(52);
     expect(readAt([loaded(p)], NOW + 4 * MIN, from(JKL, 90, 42))?.dbz).toBeNull();
+  });
+});
+
+describe("where a radar can't tell", () => {
+  /** It can't from 80 degrees on for 20, between 30 and 50 km, and there's nothing else but `level`. */
+  const patch = (level: number) => {
+    const p = piece({ level });
+    for (let r = 160; r < 200; r++) for (let g = 0; g < p.nGates; g++) if (Math.abs(2.125 + g * 0.25 - 40) < 10) p.data[r * p.nGates + g] = HIDDEN;
+    return loaded(p);
+  };
+  it("ours goes over into NOAA's map softly where it sees nothing, all the way around", () => {
+    const { share, gates } = tellsOf(patch(NOTHING).piece);
+    const at = (az: number, km: number) => share[az * gates + Math.round(km - 2.5)]! / 255;
+    expect(at(90, 40)).toBe(0);
+    expect(at(90, 50)).toBeGreaterThan(0.2);
+    expect(at(90, 50)).toBeLessThan(0.8);
+    expect(at(90, 55)).toBe(1);
+    expect(at(75, 40)).toBe(1);
+    // The first radial has the last beside it.
+    const p = piece({ level: NOTHING });
+    p.data.fill(HIDDEN, 0, 10 * p.nGates);
+    const round = tellsOf(p);
+    expect(round.share[359 * round.gates + 40]).toBeLessThan(255);
+    expect(round.share[350 * round.gates + 40]).toBe(255);
+  });
+  it("the value read out is NOAA's from the middle of that edge on, but an echo of ours stays ours", () => {
+    const read = (level: number, km: number) => readAt([patch(level)], NOW, from(JKL, 90.1, km));
+    expect(read(NOTHING, 40)).toBeNull();
+    expect(read(NOTHING, 50.3)).toBeNull();
+    expect(read(NOTHING, 52)).toMatchObject({ dbz: null });
+    expect(read(120, 50.3)).toMatchObject({ dbz: 27 });
+  });
+  it("tells how much of the screen is ours", () => {
+    const view = { west: JKL.lon - 0.5, east: JKL.lon + 0.5, south: JKL.lat - 0.4, north: JKL.lat + 0.4 };
+    expect(shareOf([loaded(piece({ level: NOTHING }))], NOW, view)).toBeGreaterThan(0.95);
+    expect(shareOf([loaded(piece({ level: HIDDEN }))], NOW, view)).toBe(0);
+    const some = shareOf([patch(120)], NOW, view);
+    expect(some).toBeGreaterThan(0.8);
+    expect(some).toBeLessThan(0.99);
+    expect(shareOf([], NOW, view)).toBe(0);
   });
 });
 
@@ -300,6 +351,32 @@ describe("loading the scans", () => {
     expect(tries).toBe(3);
     expect(pieces.get("JKL/1")).not.toBeNull();
     expect(changes).toBeGreaterThanOrEqual(2);
+    pieces.stop();
+  });
+
+  it("knows a connection that's too slow for a whole loop, and a better one after it", async () => {
+    let each = 1_000;
+    const pieces = new JoinedPieces(
+      () => {},
+      (key, signal, got) =>
+        new Promise((ok) =>
+          setTimeout(() => {
+            got(60_000);
+            ok(piece());
+          }, each),
+        ),
+    );
+    pieces.want([1, 2].map(scan));
+    await vi.advanceTimersByTimeAsync(1_000);
+    // Two small files say nothing yet.
+    expect(pieces.slow).toBe(false);
+    pieces.want([1, 2, 3, 4, 5, 6].map(scan));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(pieces.slow).toBe(true);
+    each = 200;
+    pieces.want([7, 8, 9, 10].map(scan));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(pieces.slow).toBe(false);
     pieces.stop();
   });
 

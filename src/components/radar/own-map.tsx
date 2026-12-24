@@ -5,8 +5,8 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/hooks/use-format";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { agesOf, MOVED_KM, OLDER_MS, type JoinedReading } from "@/lib/radar/joined-view";
-import { useOwnMap, type OwnMapState } from "@/store/own-map-store";
+import { ageOf, agesOf, MOVED_KM, OLDER_MS, type JoinedReading } from "@/lib/radar/joined-view";
+import { useOwnMap, type OwnMap, type OwnMapState } from "@/store/own-map-store";
 import { Toggle } from "../ui/misc";
 
 /** Why it doesn't look like NOAA's map. */
@@ -20,14 +20,21 @@ const NOAA_INSTEAD: Partial<Record<OwnMapState, string>> = {
   old: "NOAA's map. Our own has no new scans right now.",
   past: "NOAA's map. Our own doesn't go back this far.",
   saving: "NOAA's map. To save data, only the newest picture is our own.",
+  slow: "NOAA's map. On a slow connection, only the newest picture is our own.",
+  partly: "NOAA's map, partly our own (Experiment).",
+  little: "NOAA's map. Our own can't see well here.",
   missing: "NOAA's map. This server doesn't have our own.",
   unable: "NOAA's map. This device can't draw our own.",
 };
 
-/** Whose map it is and how old its scans are, while it's ours; null while it's NOAA's. Short: it has one line in the legend. */
-export function ownMapCaption({ state, times, moved }: Pick<ReturnType<typeof useOwnMap.getState>, "state" | "times" | "moved">, now: number, t: Translator): string | null {
-  const age = state === "shown" ? agesOf(times, now) : null;
-  if (!age) return null;
+/**
+ * Whose map it is and how old its scans are, while it's ours; null while it's NOAA's. Short: it has one line in the
+ * legend. `now` is the device's time, `clock` what's known to be wrong with it.
+ */
+export function ownMapCaption({ state, times, moved, clock }: Pick<OwnMap, "state" | "times" | "moved" | "clock">, now: number, t: Translator): string | null {
+  if (state !== "shown" || !times.length) return null;
+  const age = agesOf(times, now + clock);
+  if (!age) return t("Our map (Experiment)");
   if (moved) {
     return age.from === age.to
       ? t("Our map (Experiment), moved to now. Scans {n} min old", { n: age.to })
@@ -41,9 +48,11 @@ export function ownMapCaption({ state, times, moved }: Pick<ReturnType<typeof us
  * an estimate, and says so.
  */
 export function ownMapReading(reading: JoinedReading, now: number, distance: (km: number) => string, t: Translator): { value: string; from: string } {
-  const n = Math.max(0, Math.round((now - reading.time) / 60_000));
+  // Not known on a device whose clock is wrong.
+  const n = ageOf(reading.time, now);
   const moved = reading.dbz !== null && reading.moved >= MOVED_KM;
   const value = reading.dbz === null ? t("Nothing here") : moved ? t("{n} dBZ, estimate", { n: Math.round(reading.dbz) }) : `${Math.round(reading.dbz)} dBZ`;
+  if (n === null) return { value, from: `${reading.radar}.` };
   const from = moved ? t("{radar} scanned {n} min ago, moved {distance} since then.", { radar: reading.radar, n, distance: distance(reading.moved) }) : `${t("{radar} scanned {n} min ago", { radar: reading.radar, n })}.`;
   return { value, from: moved && now - reading.time >= OLDER_MS ? `${from} ${t("Storms may have changed.")}` : from };
 }
@@ -58,7 +67,7 @@ export function OwnMapLine({ now, caption }: { now: number; caption: boolean }) 
   const own = useOwnMap();
   const { state, reading } = own;
   if (reading) {
-    const said = reading === "noaa" ? null : ownMapReading(reading, now, fmt.distanceKm, t);
+    const said = reading === "noaa" ? null : ownMapReading(reading, now + own.clock, fmt.distanceKm, t);
     return (
       <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">
         {!said ? (

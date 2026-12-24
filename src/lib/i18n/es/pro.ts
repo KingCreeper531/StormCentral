@@ -120,8 +120,8 @@ export const PRO: Record<string, string> = {
   "Shear 0–6 km": "Cizalladura 0–6 km",
   "Bunkers RM": "Bunkers RM",
   "Critical angle": "Ángulo crítico",
-  "Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
-    "Perfil del modelo de Open-Meteo (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
+  "Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.":
+    "Perfil del modelo de {name}, {licence} (combinación HRRR/NAM/GFS) para la hora actual, no un sondeo observado. El SRH usa el movimiento derecho de Bunkers.",
 
   // ─── cross-section ─────────────────────────────────────────────────────────
   "Loading the cross-section…": "Cargando el corte vertical…",
@@ -295,7 +295,6 @@ export const PRO: Record<string, string> = {
   "{what}, {view}": "{what}, {view}",
   Table: "Tabla",
   "10–90%": "10–90 %",
-  "Model data: Open-Meteo (CC BY 4.0).": "Datos de modelos: Open-Meteo (CC BY 4.0).",
   "Middle 80% of runs": "80 % central de las corridas",
   "Average of {n} runs": "Promedio de {n} corridas",
   "Dew point": "Punto de rocío",
@@ -424,6 +423,10 @@ export const PRO: Record<string, string> = {
     "Aquí no es posible: {a} ({km}) y {b} ({km2}) ven la tormenta desde el mismo lado, así que ambos miden la misma parte del viento.",
   "Not possible: {site} has no volume from this time.": "No es posible: {site} no tiene ningún volumen de esta hora.",
   "Not possible right now: {site} has sent nothing for {n} minutes.": "Ahora no es posible: {site} no ha enviado nada desde hace {n} minutos.",
+  "Not possible: {site} was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.":
+    "No es posible: {site} escaneaba entonces despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
+  "Not possible right now: {site} is scanning slowly, for snow and clear air. The wind needs its faster storm scans.":
+    "Ahora no es posible: {site} escanea despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
   "Not possible here: {a} and {b} both see too little echo in this storm.": "Aquí no es posible: {a} y {b} ven muy poco eco a la vez en esta tormenta.",
   "Not possible: the storm's motion isn't known. Mark it with the Storm vector tool.": "No es posible: no se conoce el movimiento de la tormenta. Márcalo con la herramienta Vector de tormenta.",
   "{site}, {km} away, {time}": "{site}, a {km}, {time}",
@@ -446,6 +449,9 @@ export const PRO: Record<string, string> = {
   "The wind is ready.": "El viento está listo.",
   "Arrows at": "Flechas a",
   "Arrows show the wind": "Las flechas muestran el viento",
+  "Not clear from the echo here.": "Aquí no se ve claro en el eco.",
+  "The arrows show the wind over the ground. To take the storm's motion out of them, mark it with the Storm vector tool.":
+    "Las flechas muestran el viento respecto al suelo. Para quitarles el movimiento de la tormenta, márcalo con la herramienta Vector de tormenta.",
   "Without the storm's motion": "Sin el movimiento de la tormenta",
   "Over the ground": "Sobre el suelo",
   "An arrow of {km} is {speed}.": "Una flecha de {km} equivale a {speed}.",

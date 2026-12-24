@@ -15,15 +15,17 @@ import { useAirGrid, useAirQuality } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
+import { rich } from "../daily/rich";
 import { HeatLayer } from "../map/layers/heat-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
-import { LoadFailed, neverLoaded } from "../ui/load-failed";
+import { LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { Meter } from "../ui/meter";
 import { Row, Skeleton } from "../ui/misc";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
+import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
 
 const POLLUTANTS = [
@@ -151,7 +153,9 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
  */
 export function AirMode() {
   const t = useT();
+  const links = useOpenMeteoLinks();
   const air = useAirQuality(true);
+  const failed = useNeverLoaded(air);
   const loc = useAppStore((s) => s.location);
   const layer = useAppStore((s) => s.airLayer);
   const setLayer = useAppStore((s) => s.setAirLayer);
@@ -182,7 +186,7 @@ export function AirMode() {
     };
   }, [a, now]);
 
-  if (neverLoaded(air)) return <LoadFailed query={air} what="the air quality" />;
+  if (failed) return <LoadFailed query={air} what="the air quality" />;
 
   const aqi = view && a ? a.hourly.usAqi[view.i] : null;
   const cat = usAqiCategory(aqi);
@@ -270,7 +274,7 @@ export function AirMode() {
 
         <Section
           title={t("Air quality map")}
-          subtitle={t("CAMS via Open-Meteo")}
+          subtitle={rich(t("CAMS via {name}, {licence}"), links)}
           aria-label={t("Air quality map")}
           action={
             <Segmented

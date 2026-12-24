@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Level3Product } from "@/lib/pro/nexrad/level3";
+import { LOWEST_LEVEL } from "@/lib/radar/joined";
 import { CANT_TELL, clean, IS_WEATHER, movedTops, NOT_WEATHER } from "./clean";
+import { cut } from "./pack";
 import { CLASSES, levelOf, NO_ECHO, product, realScan, SCAN, TOPS, type Echo } from "./fixtures/level3";
 
 const RAIN = 60;
@@ -33,6 +35,40 @@ describe("real scans", () => {
   it("a tornado's debris stays, with the storm around it", () => {
     expect(share("debris")).toBeGreaterThan(0.99);
     expect(share("debris", levelOf(50))).toBe(1);
+  });
+
+  it("a clear night's echo from the ground is no storm of 60 dBZ: the tops say so", () => {
+    const { scan, classes, tops } = realScan("ridge");
+    const keep = clean(scan, classes, tops);
+    expect(kept(scan, keep)).toBe(0);
+    // NOAA's map has the last word there.
+    expect(scan.data.filter((v, i) => v >= levelOf(45) && keep[i] === CANT_TELL).length).toBeGreaterThan(200);
+    // Under real tops it would be hail.
+    expect(kept(scan, clean(scan, classes, product(TOPS, () => top(30))), levelOf(45))).toBeGreaterThan(0.95);
+  });
+
+  it.each(["ring", "slit"] as const)("no black stroke is left around a radar in rain: %s", (name) => {
+    const { scan, classes, tops } = realScan(name);
+    const keep = clean(scan, classes, tops);
+    const G = scan.nGates;
+    /** Nothing here, as the map says it. */
+    const nothing = (r: number, g: number) => {
+      const i = (r % scan.nRadials) * G + g;
+      return keep[i] === NOT_WEATHER || (keep[i] === IS_WEATHER && scan.data[i]! < LOWEST_LEVEL);
+    };
+    let longest = 0;
+    for (let g = 8; g < 200; g++) {
+      for (let r = 0, n = 0; r < scan.nRadials * 1.5; r++) {
+        let from = g;
+        let to = g;
+        while (to - from < 6 && nothing(r, from)) from--;
+        while (to - from < 6 && nothing(r, to)) to++;
+        n = from < g && to > g && to - from < 6 ? n + 1 : 0;
+        longest = Math.max(longest, (n * 360) / scan.nRadials);
+      }
+    }
+    expect(longest).toBeLessThan(3);
+    expect(kept(scan, keep)).toBeGreaterThan(0.95);
   });
 
   it("clutter goes also under a tall storm, and birds don't stay for want of classes", () => {
@@ -87,26 +123,26 @@ describe("made-up scans", () => {
   });
 
   it("rain that the radar's own filter took out isn't known, where there's rain on both sides", () => {
-    // Rain of 30 dBZ all around, and a little that passes for birds and clutter left from 2 to 12 km out, so many degrees to each side of north.
+    // Rain of 30 dBZ all around, and next to nothing, that passes for birds and clutter, left from 2 to 12 km out, so many degrees to each side of north.
     const inside = (az: number, km: number, half: number) => km > 2 && km < 12 && Math.min(az, 360 - az) < half;
     const at = (half: number, left: number, rain = 30, dry: (km: number) => boolean = () => false) => {
       const scan = product(SCAN, (az, km) => (km > 60 || km < 2 ? 0 : inside(az, km, half) ? (dry(km) ? 0 : left) : levelOf(rain)));
       const keep = clean(scan, product(CLASSES, (az, km) => (inside(az, km, half) ? (km > 8 ? CLUTTER : BIRDS) : RAIN)), product(TOPS, () => top(6)));
       return (az: number, km: number) => keep[Math.floor((az / 360) * scan.nRadials) * scan.nGates + Math.round((km - scan.firstGateKm) / scan.gateKm)];
     };
-    const slit = at(9, levelOf(3));
+    const slit = at(9, levelOf(-5));
     for (const az of [0.2, 4, 356, 359.8]) for (const km of [2.3, 6.5, 8, 10.5]) expect(slit(az, km)).toBe(CANT_TELL);
     expect(slit(20, 8)).toBe(IS_WEATHER);
     expect(slit(0.2, 20)).toBe(IS_WEATHER);
     // Close to the antenna it may be a whole sector.
-    expect(at(40, levelOf(3))(0.2, 3)).toBe(CANT_TELL);
-    expect(at(40, levelOf(3))(0.2, 8)).toBe(CANT_TELL);
+    expect(at(40, levelOf(-5))(0.2, 3)).toBe(CANT_TELL);
+    expect(at(40, levelOf(-5))(0.2, 8)).toBe(CANT_TELL);
     // A few rings of it without any echo are no black arc.
-    expect(at(9, levelOf(3), 30, (km) => km > 6 && km < 7.5)(0.2, 6.8)).toBe(CANT_TELL);
-    // A dry gap, a wide one, and one in echo too weak to be sure of.
+    expect(at(9, levelOf(-5), 30, (km) => km > 6 && km < 7.5)(0.2, 6.8)).toBe(CANT_TELL);
+    // A dry gap, a wide one, and one in rain too weak to be sure of.
     expect(at(9, 0)(0.2, 8)).toBe(NOT_WEATHER);
-    expect(at(60, levelOf(3))(0.2, 11)).toBe(NOT_WEATHER);
-    expect(at(9, levelOf(2), 7)(0.2, 8)).toBe(NOT_WEATHER);
+    expect(at(60, levelOf(-5))(0.2, 11)).toBe(NOT_WEATHER);
+    expect(at(9, levelOf(-5), 7)(0.2, 8)).toBe(NOT_WEATHER);
   });
 
   it("echo that was taken out leaves it to NOAA's map, a speck leaves nothing", () => {
@@ -123,6 +159,40 @@ describe("made-up scans", () => {
     const rain = clean(flock, product(CLASSES, () => RAIN), product(TOPS, () => top(6)));
     expect(all(flock, rain)).toBe(true);
     expect(rain.includes(CANT_TELL)).toBe(false);
+  });
+
+  it("light snow stays where the radar says it's snow, and is left to NOAA's map where it's too thin to be shown", () => {
+    const SNOW = 40;
+    const at = (keep: Uint8Array, km: number) => keep[180 * 1840 + Math.round((km - 0.125) / 0.25)];
+    const says = (dbz: number, kind: number) => at(clean(product(SCAN, patch(20, levelOf(dbz))), product(CLASSES, () => kind), product(TOPS, () => top(6))), 60);
+    expect(says(2, SNOW)).toBe(IS_WEATHER);
+    expect(says(-5, SNOW)).toBe(CANT_TELL);
+    // On a clear night there's echo like that everywhere.
+    expect(says(-20, SNOW)).toBe(NOT_WEATHER);
+    expect(says(2, BIRDS)).toBe(CANT_TELL);
+    expect(says(-5, BIRDS)).toBe(NOT_WEATHER);
+  });
+
+  it("what a scan can't tell is one whole area, and doesn't come and go with every scan", () => {
+    const birds = product(CLASSES, () => BIRDS);
+    const low = product(TOPS, () => top(6));
+    // Every second place of a flock 20 km across has echo; and one with a little less than is enough.
+    const flock = (every: number) => product(SCAN, (az, km) => (patch(20)(az, km) && (Math.floor(az * 2) + Math.floor(km * 4)) % every === 0 ? levelOf(25) : 0));
+    const inside = (keep: Uint8Array) => {
+      let n = 0;
+      let all = 0;
+      for (let r = 172; r < 188; r++) for (let g = 224; g < 256; g++, all++) n += keep[r * 1840 + g] === CANT_TELL ? 1 : 0;
+      return n / all;
+    };
+    const half = clean(flock(2), birds, low);
+    expect(inside(half)).toBe(1);
+    expect(inside(clean(flock(4), birds, low))).toBe(0);
+    // The last scan knew that it couldn't tell: this one, with a little less, still can't.
+    const end = new Uint16Array(720).fill(400);
+    const before = cut({ site: "AAA", time: 1000, area: 1 }, flock(2), half, end, null, true);
+    expect(inside(clean(flock(4), birds, low, 400, before))).toBe(1);
+    // But it doesn't go on forever by itself.
+    expect(inside(clean(product(SCAN, NO_ECHO), birds, low, 400, before))).toBe(0);
   });
 
   it("an empty scan stays empty", () => {

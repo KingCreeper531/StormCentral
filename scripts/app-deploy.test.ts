@@ -139,26 +139,37 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(restarted()).toEqual(["stormcentral-app v7"]);
   });
 
+  /** What the radar map's process is started from. */
+  const program = path.join(app, "mosaic.mjs");
+
   it("restarts the radar map after the app, and only once the app is up", () => {
+    expect(existsSync(program)).toBe(false);
     writeFileSync(path.join(dir, "map-installed"), "");
     commit("v8");
     expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("v8");
     expect(restarted()).toEqual(["stormcentral-app v8", "stormcentral-mosaic v8"]);
     commit("v9", "sick");
     expect(deploy().status).toBe(1);
     // The one before goes on: the version that didn't come up never got it.
     expect(restarted()).toEqual(["stormcentral-app v9", "stormcentral-app v8"]);
+    expect(readFileSync(program, "utf8")).toBe("v8");
   });
 
-  it("goes over to a version whose radar map doesn't build, and gives one that was built without it its own", () => {
+  it("goes over to a version whose radar map doesn't build while the old one runs on, and gives one that was built without it its own", () => {
     commit("v10", "mapless");
     const { status, stdout } = deploy();
     expect(status).toBe(0);
-    expect(stdout).toContain("the app goes on without it");
+    expect(stdout).toContain("the one that runs stays");
     expect(existsSync(map())).toBe(false);
+    // Not restarted, and also after the server starts anew it has its program, however many versions come and go.
+    expect(restarted()).toEqual(["stormcentral-app v10"]);
+    expect(readFileSync(program, "utf8")).toBe("v8");
     rmSync(path.join(app, "releases", running(), "mapless"));
     expect(deploy("--force").status).toBe(0);
     expect(readFileSync(map(), "utf8")).toBe("v10");
+    expect(readFileSync(program, "utf8")).toBe("v10");
+    expect(restarted()).toEqual(["stormcentral-app v10", "stormcentral-mosaic v10"]);
   });
 
   it("stops our own radar map while it builds, and lets it go on however that ends", () => {

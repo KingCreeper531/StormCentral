@@ -8,11 +8,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Bundle;
+import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Posts Storm Central's notifications straight through Android's
@@ -75,21 +80,64 @@ final class Notifier {
 
     /** Shows a notification that opens the app; returns false when Android won't allow it. */
     static boolean show(Context context, int id, String channel, String title, String body) {
+        return showWithIntent(context, id, channel, title, body, openApp(context, id));
+    }
+
+    /** The same without a sound or a buzz, whatever its channel does. */
+    static boolean showSilently(Context context, int id, String channel, String title, String body) {
+        return post(context, id, channel, title, body, openApp(context, id), true);
+    }
+
+    /** A notification that's still showing: what it says, and since when. */
+    static final class Showing {
+        final String title;
+        final String body;
+        final long since;
+
+        Showing(String title, String body, long since) {
+            this.title = title;
+            this.body = body;
+            this.since = since;
+        }
+    }
+
+    /** The notifications of a channel that are still showing, by id. */
+    static Map<Integer, Showing> showing(Context context, String channel) {
+        Map<Integer, Showing> out = new HashMap<>();
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return out;
+        for (StatusBarNotification n : nm.getActiveNotifications()) {
+            // Each is in the group named after its channel.
+            if (!channel.equals(n.getNotification().getGroup())) continue;
+            Bundle says = n.getNotification().extras;
+            out.put(n.getId(), new Showing(String.valueOf(says.getCharSequence(NotificationCompat.EXTRA_TITLE)), String.valueOf(says.getCharSequence(NotificationCompat.EXTRA_TEXT)), n.getPostTime()));
+        }
+        return out;
+    }
+
+    static void takeDown(Context context, int id) {
+        NotificationManagerCompat.from(context).cancel(id);
+    }
+
+    private static PendingIntent openApp(Context context, int id) {
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) open = new Intent(context, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent tap = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return showWithIntent(context, id, channel, title, body, tap);
+        return PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Shows a notification with its own tap action. */
     static boolean showWithIntent(Context context, int id, String channel, String title, String body, PendingIntent tap) {
+        return post(context, id, channel, title, body, tap, false);
+    }
+
+    private static boolean post(Context context, int id, String channel, String title, String body, PendingIntent tap, boolean silent) {
         ensureChannels(context);
         if (!allowed(context)) return false;
 
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
         // Nothing phones: the Glyph lights breathe for a warning while the app is open (GlyphLights).
-        if (WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
+        if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_stormcentral)
                 .setColor(ICON_BLUE)
@@ -99,6 +147,7 @@ final class Notifier {
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(false)
+                .setSilent(silent)
                 .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(urgent ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

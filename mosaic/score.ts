@@ -2,7 +2,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { groundRange, polarOf } from "@/lib/pro/nexrad/sweep";
 import { destination } from "@/lib/geo";
-import { borderOf, movedKm, readScan, type LoadedScan } from "@/lib/radar/joined-view";
+import { loadedScan, movedKm, readScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { SCORED_FROM, type Counts, type ScoreFile, type ScoreRow, type Tally } from "@/lib/radar/own-map-scores";
 import type { Site } from "./area";
 import type { Ticks } from "./bucket";
@@ -223,7 +223,7 @@ export class Scores {
   private async *scans(time: number): AsyncGenerator<LoadedScan> {
     for (const site of this.sites) {
       const piece = await this.store.drawnAt(site.id, time, this.now() - time);
-      if (piece) yield { site: { id: site.id, lat: site.lat, lon: site.lon, heightKm: site.heightM / 1000 }, time: piece.time, area: piece.area, key: site.id, piece, border: borderOf(piece) };
+      if (piece) yield loadedScan({ site: { id: site.id, lat: site.lat, lon: site.lon, heightKm: site.heightM / 1000, maxAge: this.store.maxAge(site.id) }, time: piece.time, area: piece.area, key: site.id }, piece);
     }
   }
 

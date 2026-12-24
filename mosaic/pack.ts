@@ -57,6 +57,8 @@ export function cut(at: { site: string; time: number; area: number }, scan: Leve
 
 /** Everything lies on the ground already: a gate's distance is the place's. */
 const ON_THE_GROUND = { elevation: 0, firstGateKm: 0.5 / PER_KM, gateKm: 1 / PER_KM };
+/** Weaker echo is either lifted to this or not drawn (rain.ts). */
+const LEAST = 76;
 const AZIMUTHS = Uint16Array.from({ length: DIRECTIONS }, (_, d) => d * 5);
 
 /** The same for a look that rain.ts judged: dBZ on the ground, past the mountains. `scan` is its lowest one. */
@@ -84,7 +86,7 @@ export function cutJudged(at: { site: string; time: number; area: number }, scan
       const i = d * nGates + q;
       const v = dbz[d * QUARTERS + q]!;
       const level = Math.round((v + 33) * 2);
-      data[i] = Number.isNaN(v) || keep[i] === CANT_TELL ? HIDDEN : level >= LOWEST_LEVEL ? Math.min(255, level) : 0;
+      data[i] = Number.isNaN(v) || keep[i] === CANT_TELL ? HIDDEN : level >= LEAST ? Math.min(255, level) : 0;
     }
   }
   return { ...at, ...ON_THE_GROUND, motion: null, nRadials: DIRECTIONS, nGates, azimuths: AZIMUTHS, ends, data };

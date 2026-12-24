@@ -570,8 +570,8 @@ EOF
 Description=Storm Central's own radar map
 After=network-online.target
 Wants=network-online.target
-# A version from before it was there doesn't have it.
-ConditionPathExists=$BASE/app/current/.mosaic.mjs
+# app-deploy.sh puts it there with the first version that has it.
+ConditionPathExists=$BASE/app/mosaic.mjs
 
 [Service]
 User=$SVC_USER
@@ -579,7 +579,7 @@ User=$SVC_USER
 StateDirectory=stormcentral/mosaic
 # Large pieces of memory go back to the system instead of staying scattered over many small stores.
 Environment=MALLOC_ARENA_MAX=2
-ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
+ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/mosaic.mjs /var/lib/stormcentral/mosaic
 Restart=always
 RestartSec=10
 Nice=5
@@ -602,7 +602,7 @@ EOF
     say "Turning our own radar map off"
     systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
     # Without its files the app is as if it had never been there.
-    rm -rf "$RADAR_UNIT" /var/lib/stormcentral/mosaic
+    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
   fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
@@ -630,8 +630,8 @@ if [ -n "$WATCH_DOMAIN" ]; then
   cfapi -X PATCH "$CF/zones/$ZONE_ID/settings/ssl" --data '{"value":"full"}' | jq -e .success >/dev/null ||
     warn "Couldn't set the zone's SSL mode to Full (token without Zone Settings Edit?). The app server and the backup need it."
   # Cache the app's feeds at Cloudflare as the app's own headers say (private and no-store responses aren't), and its
-  # page. Requests with an rsc header ask for the page's data instead and stay out of it (Cloudflare writes the names in
-  # this map in lowercase, however they were sent). The page's rule is left out:
+  # page. Requests with one of these headers ask for the page's data or a piece of it instead and stay out of it
+  # (Cloudflare writes the names in this map in lowercase, however they were sent). The page's rule is left out:
   #  - until the app server sends the header for it (next.config.ts): without that one, Next.js's own would have
   #    Cloudflare keep the page for a year;
   #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
@@ -652,7 +652,7 @@ if [ -n "$WATCH_DOMAIN" ]; then
       action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
     {rules: ([$r[] | select(.description != $feeds and .description != $page)]
       + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
-      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end)}')
+      + if $ready then [rule($page; "http.request.uri.path eq \"/\"" + (["rsc", "next-router-prefetch", "next-router-segment-prefetch"] | map(" and not has_key(http.request.headers, \"" + . + "\")") | add))] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
     warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
 

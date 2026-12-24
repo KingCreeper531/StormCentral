@@ -37,8 +37,12 @@ describe("the wind inside a storm from two radars", () => {
     renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(Probe)));
     return got;
   };
-  const lists = (all: Record<string, Level2Volume[]>) => {
-    for (const icao of ["KMXX", "KEOX", "KFFC", "KBMX"]) client.setQueryData(["wind-list", icao, until], all[icao] ?? []);
+  /** `patterns`: how each radar scans; null when that isn't known yet. */
+  const lists = (all: Record<string, Level2Volume[]>, patterns: Record<string, number | null> = {}) => {
+    for (const icao of ["KMXX", "KEOX", "KFFC", "KBMX"]) {
+      client.setQueryData(["wind-list", icao, until], all[icao] ?? []);
+      for (const v of all[icao] ?? []) if (patterns[icao] !== null) client.setQueryData(["wind-pattern", (v.files as { url: string }).url], patterns[icao] ?? 212);
+    }
   };
   /** What it wants loaded: enabled queries by name. */
   const wanted = () =>
@@ -63,13 +67,26 @@ describe("the wind inside a storm from two radars", () => {
 
     lists({ KMXX: [volume("KMXX", -12), volume("KMXX", -6, 16e6), volume("KMXX", -2), volume("KMXX", 0)], KEOX: [volume("KEOX", -7), volume("KEOX", -2), volume("KEOX", 3), volume("KEOX", 9)], KFFC: [volume("KFFC", 1)] });
     const got = run();
-    // KMXX's is on screen already; an eighth of the one before from each radar tells the storm's motion.
-    expect(got).toMatchObject({ state: "loading", bytes: 8e6 + 2e6 + 1e6, radars: [{ icao: "KMXX", time: start }, { icao: "KEOX", time: start - 2 * minute }] });
+    // KMXX's is on screen already; an eighth of the one before from each radar tells the storm's motion, and of the one before that whether it's clear.
+    expect(got).toMatchObject({ state: "loading", bytes: 8e6 + 2e6 + 1e6 + 1e6, radars: [{ icao: "KMXX", time: start }, { icao: "KEOX", time: start - 2 * minute }] });
     expect(wanted()).toEqual(["vol3d KEOX@-2", "vol3d KMXX@0", "vol3d-vel KEOX@-2", "vol3d-vel KMXX@0"]);
     // Once their echo is there, how it moved since the volume before, each on its own.
     for (const name of ["KEOX@-2", "KMXX@0"]) client.setQueryData(["vol3d", name], { sweeps: [sweep], complete: true });
     run();
     expect(client.getQueryCache().findAll({ queryKey: ["wind-motion"] }).map((q) => q.queryKey.slice(1, 3)).slice(-2)).toEqual([["KMXX@0", "KMXX@-6"], ["KEOX@-2", "KEOX@-7"]]);
+  });
+
+  it("asks how the radars scan before it loads their volumes", () => {
+    const all = { KMXX: [volume("KMXX", 0)], KEOX: [volume("KEOX", 3)] };
+    lists(all, { KEOX: null });
+    expect(run()).toMatchObject({ state: "loading", radars: [{ icao: "KMXX" }, { icao: "KEOX" }] });
+    expect(wanted()).toEqual(["wind-pattern KEOX@3"]);
+    // Slowly, for snow and clear air: a whole area of its wind can be wrong then.
+    lists(all, { KEOX: 34 });
+    expect(run()).toMatchObject({ state: "no", no: { why: "slow", icao: "KEOX" } });
+    // Another radar does as well.
+    lists({ ...all, KFFC: [volume("KFFC", 1)] }, { KEOX: 31 });
+    expect(run()).toMatchObject({ state: "loading", radars: [{ icao: "KMXX" }, { icao: "KFFC" }] });
   });
 
   const drawn = { headingDeg: 65, speedKt: 45, origin: { ...point, t: start } };

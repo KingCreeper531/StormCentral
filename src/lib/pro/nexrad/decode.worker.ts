@@ -10,7 +10,7 @@ import { DECODED_SCALES } from "../scales";
 import { dealiasSweep } from "./dealias";
 import { cutParts, deriveLevel2, type TdsMark } from "./derive";
 import { parseLevel3 } from "./level3";
-import type { DecodeRequest, DecodeResponse, PartsResponse, TrailResponse, VolumeResponse } from "./protocol";
+import type { DecodeRequest, DecodeResponse, PartsResponse, PatternResponse, TrailResponse, VolumeResponse } from "./protocol";
 import { sweepColors, type Sweep } from "./sweep";
 import { maxTrails } from "./trail";
 import { VolumeShelf } from "./volume";
@@ -48,6 +48,15 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
       self.postMessage({ id: req.id, ok: true, cut, cuts, complete: complete || !req.live } satisfies PartsResponse, [...sweeps.flatMap(buffersOf), ...(cut?.ROT ? [cut.ROT.buffer] : [])] as Transferable[]);
     } catch (err) {
       self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PartsResponse);
+    }
+    return;
+  }
+  if (req.kind === "l2pattern") {
+    try {
+      const { vcp } = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).tilt("REF", null);
+      self.postMessage({ id: req.id, ok: true, vcp } satisfies PatternResponse);
+    } catch (err) {
+      self.postMessage({ id: req.id, ok: false, error: String((err as Error)?.message ?? err) } satisfies PatternResponse);
     }
     return;
   }

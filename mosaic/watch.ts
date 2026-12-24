@@ -1,5 +1,5 @@
 import { parseLevel3, type Level3Product } from "@/lib/pro/nexrad/level3";
-import { PIECE_MAX_AGE_MS } from "@/lib/radar/joined";
+import { maxAge, PIECE_MAX_AGE_MS } from "@/lib/radar/joined";
 import { areaNumber, canMeet, ownArea, type Site } from "./area";
 import { keyOf, type Bucket, type File, type Ticks } from "./bucket";
 import { clean, movedTops } from "./clean";
@@ -10,11 +10,18 @@ import { withoutFarms } from "./farms";
 import type { Forecast } from "./forecast";
 import { judge, type Model } from "./rain";
 import { evenOut } from "./smooth";
-import type { Store } from "./store";
+import { NotWritten, type Store } from "./store";
 import { BEAMS, tableOf } from "./tables";
 
-/** Nothing new for this long: the radar is off, and its neighbours take over its area. */
-const OFF_MS = 15 * 60_000;
+/**
+ * How old a radar's scan gets before the next is on the map: its longest usual gap, plus how long its files take, plus
+ * this for its classes and a late one. In clear weather Springfield, Missouri takes 12.8 and 4 minutes.
+ */
+const LATE_MS = 3 * 60_000;
+/** A gap longer than this was the radar's trouble, not its rhythm. */
+const LONGEST_STEP_MS = 16 * 60_000;
+/** Nothing new for this much longer: the radar is off, and its neighbours take over its area. */
+const OFF_AFTER_MS = 3 * 60_000;
 /** With more than this share of all radars off at once it's the bucket that gets nothing: nobody takes over from anybody. */
 const MOST_OFF = 0.25;
 /** The classes come 15 to 45 seconds after the scan. Without them a scan goes out after this long, and again when they come. */
@@ -43,6 +50,9 @@ const RETRY_MS = 10_000;
 const SAVE_MS = 3_000;
 const SAVE_LATEST_MS = 30_000;
 const TIDY_MS = 60_000;
+/** When nothing can be written it's tried again after this long, and said this often. */
+const REWRITE_MS = 30_000;
+const RESAY_MS = 60 * 60_000;
 const REPORT_MS = 10 * 60_000;
 
 interface Waiting {
@@ -65,6 +75,8 @@ interface Radar {
   last: number;
   /** null until the bucket has answered for it once. */
   off: boolean | null;
+  /** How old its scans may get. */
+  maxAge: number;
   /** The last few times between scans, and between a scan's start and its file. */
   steps: number[];
   lags: number[];
@@ -105,6 +117,8 @@ export interface WatchOptions {
   log?: (line: string) => void;
 }
 
+/** The longest of the last few, but not the one time it took longer than all others. */
+const usual = (v: number[]) => [...v].sort((a, b) => b - a)[Math.min(1, v.length - 1)] ?? 0;
 const middle = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1] ?? 0;
 const message = (e: unknown) => (e instanceof Error ? ((e.cause as Error | undefined)?.message ?? e.message) : String(e));
 
@@ -126,7 +140,13 @@ export class Watch {
   /** The radars the areas are for. null: not worked out yet, and no piece goes out. */
   private working: Set<string> | null = null;
   private sourceDown = false;
-  private savedAt = -Infinity;
+  /** Tops that can't be read, by name. */
+  private readonly broken = new Set<string>();
+  /** Nothing could be written: there's no room, and until `fullUntil` nothing is tried (-Infinity: it works). */
+  private full = false;
+  private fullUntil = -Infinity;
+  private saidFullAt = -Infinity;
+  private saveAt = -Infinity;
   private savedTime = 0;
   private tidiedAt = -Infinity;
   private wake = () => {};
@@ -149,6 +169,7 @@ export class Watch {
       number: 0,
       last: store.newest(site.id)?.time ?? 0,
       off: null,
+      maxAge: PIECE_MAX_AGE_MS,
       steps: [],
       lags: [],
       behind: [],
@@ -259,16 +280,19 @@ export class Watch {
     const then = this.bucket.now();
     for (const [i, f] of files.entries()) {
       const before = files[i - 1]?.time ?? (first ? 0 : r.last);
-      if (before && f.time - before < 12 * 60_000) r.steps.push(f.time - before);
+      if (before && f.time - before < LONGEST_STEP_MS) r.steps.push(f.time - before);
       r.lags.push(Math.max(0, f.put - f.time));
     }
     r.steps.splice(0, r.steps.length - 6);
     r.lags.splice(0, r.lags.length - 6);
-    const fresh = files.filter((f) => f.time > r.last && then - f.time < PIECE_MAX_AGE_MS).slice(first && !r.last ? -1 : -2);
+    // In whole minutes, so that the list doesn't change all the time.
+    r.maxAge = maxAge({ slow: r.steps.length ? Math.ceil((usual(r.steps) + usual(r.lags) + LATE_MS) / 60_000) * 60_000 : 0 });
+    this.store.slow(r.site.id, r.maxAge > PIECE_MAX_AGE_MS ? r.maxAge : undefined);
+    const fresh = files.filter((f) => f.time > r.last && then - f.time < r.maxAge).slice(first && !r.last ? -1 : -2);
     for (const file of fresh) r.fresh.push({ file, tries: 0 });
     if (!first) for (const f of fresh) this.done.late.push(then - f.put);
     r.last = Math.max(r.last, files.at(-1)?.time ?? 0);
-    r.off = then - r.last > OFF_MS;
+    r.off = then - r.last > r.maxAge + OFF_AFTER_MS;
 
     r.misses = files.length ? 0 : r.misses + 1;
     // The shortest wait of late, but not the one time a file came sooner than all others.
@@ -319,6 +343,11 @@ export class Watch {
   /** Sends a scan on as soon as its classes are there, or without them when that takes too long. */
   private async finish(r: Radar, w: Waiting) {
     const done = () => (r.waiting = r.waiting.filter((x) => x !== w));
+    if (this.ticks() < this.fullUntil) {
+      if (this.ticks() - w.since > CLASSES_LATEST_MS) done();
+      w.askAt = this.fullUntil;
+      return;
+    }
     let classes: Uint8Array | null = null;
     let failed: unknown;
     try {
@@ -341,10 +370,16 @@ export class Watch {
       }
     }
     if (classes || (!w.sent && waited >= CLASSES_MS)) {
+      // One tries whether there's room again, the others wait for it.
+      if (this.fullUntil > -Infinity) this.fullUntil = this.ticks() + REWRITE_MS;
       try {
         const whole = await this.publish(r, w.time, w.file, classes);
         if (whole) return void done();
       } catch (e) {
+        if (e instanceof NotWritten) {
+          this.cantWrite(e);
+          return void (w.askAt = this.fullUntil);
+        }
         // A broken file stays broken: the next scan is a few minutes away.
         this.done.broken++;
         this.log(`${r.site.id}: the scan of ${new Date(w.time).toISOString()} can't be used (${message(e)}).`);
@@ -357,17 +392,37 @@ export class Watch {
     if (failed) throw failed;
   }
 
-  /** The newest storm tops from before a scan, or null. */
-  private async tops(r: Radar, time: number): Promise<Radar["tops"]> {
+  /** One of a radar's files. Throws when it's broken, or something else than it says. */
+  private read(r: Radar, bytes: Uint8Array, code: number): Level3Product {
+    const p = parseLevel3(bytes);
+    if (p.code !== code) throw new Error(`product ${p.code} instead of ${code}`);
+    if (Math.abs(p.lat - r.site.lat) > 0.2 || Math.abs(p.lon - r.site.lon) > 0.2) throw new Error("it's from another place");
+    return p;
+  }
+
+  /** The newest storm tops from before a scan that can be read, or null. */
+  private async tops(r: Radar, time: number): Promise<{ put: number; tops: Level3Product } | null> {
     const oldest = time - TOPS_MAX_AGE_MS;
     try {
-      const file = (await this.bucket.list(r.site.id, "EET", Math.max(r.tops?.time ?? 0, oldest))).filter((f) => f.time <= time).at(-1);
-      const bytes = file && (await this.bucket.get(file.key));
-      if (bytes) r.tops = { time: file.time, put: file.put, file: bytes.bytes };
+      const files = await this.bucket.list(r.site.id, "EET", Math.max(r.tops?.time ?? 0, oldest));
+      for (const { key, time: at, put } of files.reverse()) {
+        if (at > time || this.broken.has(key)) continue;
+        const file = await this.bucket.get(key);
+        if (!file) continue;
+        try {
+          const tops = this.read(r, file.bytes, 135);
+          r.tops = { time: at, put, file: file.bytes };
+          return { put, tops };
+        } catch (e) {
+          // Cut off in the bucket itself, now and then. Those from the volume before still help.
+          this.broken.add(key);
+          this.log(`${r.site.id}: the storm tops of ${new Date(at).toISOString()} can't be used (${message(e)}). The ones before stay.`);
+        }
+      }
     } catch {
       // The ones before still help.
     }
-    return r.tops && r.tops.time >= oldest ? r.tops : null;
+    return r.tops && r.tops.time >= oldest ? { put: r.tops.put, tops: this.read(r, r.tops.file, 135) } : null;
   }
 
   /** How storms move around a radar at a time, as far as it and its neighbours know. */
@@ -380,22 +435,14 @@ export class Watch {
   /** Cleans, cuts, packs and writes one scan. False when it went out without its classes, or couldn't without them. */
   private async publish(r: Radar, time: number, file: Uint8Array, classesFile: Uint8Array | null): Promise<boolean> {
     const above = await this.tops(r, time);
-    const read = (bytes: Uint8Array, code: number): Level3Product => {
-      const p = parseLevel3(bytes);
-      if (p.code !== code) throw new Error(`product ${p.code} instead of ${code}`);
-      if (Math.abs(p.lat - r.site.lat) > 0.2 || Math.abs(p.lon - r.site.lon) > 0.2) throw new Error("it's from another place");
-      return p;
-    };
-    const maybe = (bytes: Uint8Array | null, code: number) => {
-      try {
-        return bytes && read(bytes, code);
-      } catch {
-        return null;
-      }
-    };
-    const scan = read(file, 153);
-    const classes = maybe(classesFile, 165);
-    const tops = maybe(above?.file ?? null, 135);
+    const scan = this.read(r, file, 153);
+    let classes: Level3Product | null = null;
+    try {
+      classes = classesFile && this.read(r, classesFile, 165);
+    } catch {
+      // As if it had none.
+    }
+    const tops = above?.tops ?? null;
     // With neither there's no telling birds from rain. Nothing goes out, and NOAA's map shows there.
     if (!classes && !tops) return false;
     const before = await this.store.between(r.site.id, time - MOTION_FROM_MS, time - MOTION_TO_MS);
@@ -408,7 +455,12 @@ export class Watch {
     if (table) {
       const extra = (product: Extra) => {
         const e = r.extra[product];
-        return e && time - e.time < BEAMS_MAX_AGE_MS ? maybe(e.file, CODES[product]) : null;
+        try {
+          return e && time - e.time < BEAMS_MAX_AGE_MS ? this.read(r, e.file, CODES[product]) : null;
+        } catch {
+          // A broken file: as if it had none.
+          return null;
+        }
       };
       const planes = (await this.rain!.forecast?.at(time)) ?? null;
       const next = extra("N1B");
@@ -423,13 +475,16 @@ export class Watch {
       if (!planes) this.done.unforeseen++;
     } else {
       const end = gatesWithin(scan, r.area!);
-      const keep = clean(scan, classes, tops && then ? movedTops(tops, then, (time - above!.put) / 1000) : tops, end.reduce((a, b) => Math.max(a, b), 0));
+      // What the last scan couldn't tell. One without classes couldn't tell most, and says nothing about this one.
+      const last = await this.store.between(r.site.id, time - r.maxAge, time - 1);
+      const keep = clean(scan, classes, tops && then ? movedTops(tops, then, (time - above!.put) / 1000) : tops, end.reduce((a, b) => Math.max(a, b), 0), last && last.area & 1 ? last : null);
       piece = cut(at, scan, keep, end, r.sees, classes != null);
     }
     const moved = before && motion(before, piece);
     if (moved && time >= (r.motion?.time ?? 0)) r.motion = { ...moved, time };
     piece.motion = this.moving(r, time, moved && { ...moved, time }) ?? before?.motion ?? null;
     await this.store.put(r.site.id, time, number, pack(piece));
+    this.fullUntil = -Infinity;
     if (this.store.newest(r.site.id)?.time === time) this.store.state(r.site.id, classes ? "ok" : "no classes");
     this.done.scans++;
     this.scans++;
@@ -440,13 +495,18 @@ export class Watch {
   /** Cuts a radar's newest scan again after its area changed. */
   private async again(r: Radar) {
     const newest = this.store.newest(r.site.id);
-    if (newest && (newest.area & ~1) >>> 0 !== r.number && this.bucket.now() - newest.time < PIECE_MAX_AGE_MS) {
+    if (newest && (newest.area & ~1) >>> 0 !== r.number && this.bucket.now() - newest.time < r.maxAge) {
       const [file, classes] = await Promise.all([this.bucket.get(keyOf(r.site.id, "N0B", newest.time)), this.bucket.get(keyOf(r.site.id, "N0H", newest.time))]);
       if (file) {
         try {
           await this.publish(r, newest.time, file.bytes, classes?.bytes ?? null);
           this.done.again++;
         } catch (e) {
+          if (e instanceof NotWritten) {
+            this.cantWrite(e);
+            r.holdUntil = this.fullUntil;
+            return;
+          }
           this.log(`${r.site.id}: couldn't cut the last scan again (${message(e)}).`);
         }
       }
@@ -485,20 +545,35 @@ export class Watch {
     const t = this.ticks();
     // At the start: once every radar has been asked for.
     if (this.working || running > 60_000 || this.radars.every((r) => r.off != null)) await this.areas();
-    try {
-      if ((this.store.stale && t - this.savedAt >= SAVE_MS) || heard - this.savedTime >= SAVE_LATEST_MS) {
-        this.savedAt = t;
-        this.savedTime = heard;
-        await this.store.save(heard);
+    // First what can go: on a full disk nothing else works before that.
+    if (t - this.tidiedAt >= (this.full ? REWRITE_MS : TIDY_MS)) {
+      this.tidiedAt = t;
+      const full = this.full;
+      this.full = false;
+      try {
+        await this.store.tidy(this.bucket.now(), full);
+      } catch (e) {
+        this.log(`Couldn't tidy up: ${message(e)}.`);
       }
-      if (t - this.tidiedAt >= TIDY_MS) {
-        this.tidiedAt = t;
-        await this.store.tidy(this.bucket.now());
-      }
-    } catch (e) {
-      this.savedTime = 0;
-      this.log(`Couldn't write: ${message(e)}.`);
     }
+    if (t < Math.max(this.saveAt, this.fullUntil) || !(this.store.stale || heard - this.savedTime >= SAVE_LATEST_MS)) return;
+    try {
+      await this.store.save(heard);
+      this.fullUntil = -Infinity;
+      this.savedTime = heard;
+      this.saveAt = t + SAVE_MS;
+    } catch (e) {
+      this.cantWrite(e);
+    }
+  }
+
+  /** The app sees by the list's time that nothing comes, and shows NOAA's map. */
+  private cantWrite(e: unknown) {
+    this.full = true;
+    this.fullUntil = this.ticks() + REWRITE_MS;
+    if (this.ticks() - this.saidFullAt < RESAY_MS) return;
+    this.saidFullAt = this.ticks();
+    this.log(`Couldn't write (${message(e)}). The oldest scans go, and it's tried again every half a minute.`);
   }
 
   private report(before: { at: number; asked: number; bytes: number; cpu: NodeJS.CpuUsage }) {

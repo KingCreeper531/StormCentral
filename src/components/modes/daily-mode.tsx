@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, EyeOff, Plus, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { canMoveDailyItem, columnMatters, dailyPage, defaultDailyLayout, moveDailyItem, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
+import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
@@ -19,7 +20,7 @@ import { OpeningLead } from "../opening";
 import { useFrameTone } from "../shell/frame-tone";
 import { PlaceHeader } from "../shell/place-header";
 import { Button } from "../ui/button";
-import { neverLoaded } from "../ui/load-failed";
+import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
@@ -43,7 +44,7 @@ function EditFrame({ item, columns, placed, children }: { item: DailyItem; colum
   return (
     <div className="min-w-0 rounded-[calc(var(--radius-panel,10px)+4px)] border-2 border-dashed border-accent/50 p-1 vivid:bg-surface-1/80">
       <div className="flex flex-wrap items-center gap-1.5 px-1.5 pt-0.5 pb-1.5">
-        <span className="min-w-0 flex-1 basis-40 text-[0.90625rem] leading-5 font-semibold text-ink">
+        <span className="min-w-0 flex-1 basis-28 text-[0.90625rem] break-words leading-5 font-semibold text-ink">
           {panel}
           {"hint" in info && <span className="block note font-normal">{t(info.hint)}</span>}
         </span>
@@ -159,7 +160,9 @@ export function DailyMode() {
   const width = useStageWidth();
   const columns = useMediaQuery("(min-width: 1024px)");
   const [editing, setEditing] = useState(false);
-  const f = forecast.data;
+  // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
+  const hour = now - (now % 3_600_000);
+  const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
 
   const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);
@@ -170,7 +173,7 @@ export function DailyMode() {
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
-  const failed = neverLoaded(forecast);
+  const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
   const phone = width === "phone";

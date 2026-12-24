@@ -1,7 +1,7 @@
 import { mkdir, open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { JOINED_FILE, JOINED_SITE, PIECE_MAX_AGE_MS, pieceName, readPiece, type JoinedList, type JoinedRadar, type Piece } from "@/lib/radar/joined";
+import { JOINED_FILE, JOINED_SITE, maxAge, pieceName, readPiece, type JoinedList, type JoinedRadar, type Piece } from "@/lib/radar/joined";
 import type { Site } from "./area";
 import type { Ticks } from "./bucket";
 
@@ -10,6 +10,8 @@ export const KEEP_MS = 2 * 3_600_000;
 const GRACE_MS = 10 * 60_000;
 /** A scan is ready about this long after its start. */
 const USUAL_MS = 100_000;
+/** The newest stay, also when the disk is full. */
+const LAST_MS = 30 * 60_000;
 /** Never more than this on the disk; the oldest scans go first. Two hours of a stormy night are about 170 MB. */
 const MOST_BYTES = 400_000_000;
 
@@ -26,18 +28,29 @@ interface Radar {
   /** Oldest first, one for each time. */
   scans: Scan[];
   state: JoinedRadar["state"];
+  slow: number | undefined;
 }
+
+/** A file couldn't be written: the disk is full, or gone. The scan itself is fine. */
+export class NotWritten extends Error {}
 
 /** Writes beside it and renames: whoever reads gets the old file or the new one, whole, also if we are killed or the power goes. */
 async function write(file: string, bytes: Uint8Array | string) {
-  const f = await open(`${file}.new`, "w");
   try {
-    await f.writeFile(bytes);
-    await f.sync();
-  } finally {
-    await f.close();
+    await mkdir(path.dirname(file), { recursive: true });
+    const f = await open(`${file}.new`, "w");
+    try {
+      await f.writeFile(bytes);
+      await f.sync();
+    } finally {
+      await f.close();
+    }
+    await rename(`${file}.new`, file);
+  } catch (e) {
+    // Half a file on a full disk only makes it fuller.
+    await rm(`${file}.new`, { force: true }).catch(() => {});
+    throw new NotWritten(e instanceof Error ? e.message : String(e));
   }
-  await rename(`${file}.new`, file);
 }
 
 /** The folder the app reads: every radar's pieces, and the list of them. */
@@ -52,7 +65,7 @@ export class Store {
     sites: readonly Site[],
     private readonly ticks: Ticks,
   ) {
-    for (const site of sites) this.radars.set(site.id, { site, scans: [], state: "off" });
+    for (const site of sites) this.radars.set(site.id, { site, scans: [], state: "off", slow: undefined });
   }
 
   /** Picks up what an earlier run left. The files are what counts: it may have been killed before it wrote the list. */
@@ -96,10 +109,15 @@ export class Store {
     return this.radars.get(site)!.scans.find((s) => s.time === time);
   }
 
+  /** How old a radar's scans may get before they aren't drawn any more, ms. */
+  maxAge(site: string) {
+    return maxAge(this.radars.get(site)!);
+  }
+
   /** The piece the app would have drawn at `time` for a radar: its newest scan that was ready `ago` (ms) before now. */
   async drawnAt(site: string, time: number, ago: number): Promise<Piece | null> {
     const then = this.ticks() - ago;
-    const scan = this.radars.get(site)!.scans.findLast((s) => s.time <= time && time - s.time <= PIECE_MAX_AGE_MS && (s.made ?? then - (time - s.time) + USUAL_MS) <= then);
+    const scan = this.radars.get(site)!.scans.findLast((s) => s.time <= time && time - s.time <= this.maxAge(site) && (s.made ?? then - (time - s.time) + USUAL_MS) <= then);
     return scan ? this.read(site, scan) : null;
   }
 
@@ -122,11 +140,17 @@ export class Store {
     // A name never gets other content: browsers and Cloudflare may still have the first.
     if (before?.area === area) return;
     const name = pieceName(time, area);
-    await mkdir(path.join(this.dir, site), { recursive: true });
     if (!this.leaving.delete(path.join(site, name))) await write(path.join(this.dir, site, name), bytes);
     if (before) this.leaving.set(path.join(site, pieceName(time, before.area)), this.ticks() + GRACE_MS);
     radar.scans = [...radar.scans.filter((s) => s.time !== time), { time, area, bytes: bytes.length, made: before?.made ?? this.ticks() }].sort((a, b) => a.time - b.time);
     this.changed = true;
+  }
+
+  /** How old a radar's scans may get: `ms` as in the list, or undefined for the usual. */
+  slow(site: string, ms: number | undefined) {
+    const radar = this.radars.get(site)!;
+    if (radar.slow !== ms) this.changed = true;
+    radar.slow = ms;
   }
 
   state(site: string, state: JoinedRadar["state"]) {
@@ -144,8 +168,8 @@ export class Store {
   async save(time: number) {
     this.changed = false;
     const list: JoinedList = { time, radars: {} };
-    for (const [id, { site, scans, state }] of this.radars) {
-      if (scans.length || state !== "off") list.radars[id] = { scans: scans.map((s) => [s.time, s.area]), state, lat: site.lat, lon: site.lon };
+    for (const [id, { site, scans, state, slow }] of this.radars) {
+      if (scans.length || state !== "off") list.radars[id] = { scans: scans.map((s) => [s.time, s.area]), state, lat: site.lat, lon: site.lon, ...(slow && { slow }) };
     }
     try {
       await write(path.join(this.dir, "latest.json"), JSON.stringify(list));
@@ -155,13 +179,17 @@ export class Store {
     }
   }
 
-  /** Lets go of scans that are older than two hours `now` (or the oldest, when there's too much), then of files nobody can still want. */
-  async tidy(now: number) {
+  /**
+   * Lets go of scans that are older than two hours `now` (or the oldest, when there's too much), then of files nobody can
+   * still want. `full`: there's no room on the disk. Then a fifth of ours goes, and at once, but not the last half hour's.
+   */
+  async tidy(now: number, full = false) {
     let bytes = this.bytes;
     let oldest = now - KEEP_MS;
-    if (bytes > MOST_BYTES) {
+    const most = full ? bytes * 0.8 : MOST_BYTES;
+    if (bytes > most) {
       for (const s of [...this.radars.values()].flatMap((r) => r.scans).sort((a, b) => a.time - b.time)) {
-        if (bytes <= MOST_BYTES) break;
+        if (bytes <= most || (full && s.time > now - LAST_MS)) break;
         bytes -= s.bytes;
         oldest = Math.max(oldest, s.time + 1);
       }
@@ -175,7 +203,7 @@ export class Store {
     }
     // The list without them goes out first (`save`), the files after their time.
     for (const [file, at] of this.leaving) {
-      if (at > this.ticks()) continue;
+      if (at > this.ticks() && !full) continue;
       await rm(path.join(this.dir, file), { force: true });
       this.leaving.delete(file);
     }

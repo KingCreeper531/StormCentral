@@ -9,6 +9,7 @@ import { areaAt, MOSAIC_AREAS } from "@/lib/radar/areas";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
+import { untilIn } from "@/lib/weather/view";
 import { intlMinutes } from "../map/layers/intl-radar-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
@@ -91,6 +92,12 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
       <CoverageNote data={d} />
+      {loop.offline && loop.liveCount > 0 && (
+        <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+          <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+          <span>{t("No connection, last radar from {time}. Elsewhere the map may stay empty.", { time: untilIn(timeZone, loop.frames[loop.liveCount - 1]!.time, d.now, t) }).replace("..", ".")}</span>
+        </p>
+      )}
       {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />

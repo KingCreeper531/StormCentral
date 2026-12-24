@@ -1,7 +1,7 @@
 import "server-only";
 import { readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { JOINED_FILE, JOINED_SITE, PIECE_MAX_AGE_MS, type JoinedList } from "@/lib/radar/joined";
+import { JOINED_FILE, JOINED_SITE, maxAge, type JoinedList } from "@/lib/radar/joined";
 import type { ScoreFile } from "@/lib/radar/own-map-scores";
 
 /**
@@ -58,7 +58,8 @@ export function joinedHealth(): { newest: string | null; radars: number } | unde
     const newest = Object.values(list!.radars).map((r) => r.scans.at(-1)?.[0] ?? 0);
     const time = Math.max(0, ...newest);
     const now = Date.now();
-    return { newest: time ? new Date(time).toISOString() : null, radars: newest.filter((t) => now - t < PIECE_MAX_AGE_MS).length };
+    const drawn = Object.values(list!.radars).filter((r) => now - (r.scans.at(-1)?.[0] ?? 0) < maxAge(r));
+    return { newest: time ? new Date(time).toISOString() : null, radars: drawn.length };
   } catch {
     return undefined;
   }

@@ -12,7 +12,7 @@
  *    it, so it may be kept for as long as anyone likes.
  *
  * How to draw it for one moment T:
- *  - Of each radar the newest scan at or before T, unless that is older than PIECE_MAX_AGE_MS.
+ *  - Of each radar the newest scan at or before T, unless that is older than the radar's own limit (`maxAge`).
  *  - At a place inside its border (`ends` less OVERLAP_KM), look where the echo there was when the radar scanned: `motion`
  *    times (T - `time`) back. The border itself stays where it is. Neighbours scan minutes apart, and without this a
  *    storm shows twice at their border, or is cut. That's what the overlap is for.
@@ -32,9 +32,12 @@ export interface JoinedRadar {
   scans: [time: number, area: number][];
   /**
    * "no classes": the newest scan came without what the radar takes each echo for (rain, hail, birds), so only echoes
-   * of tall storms are in it, and the others are HIDDEN. "off": nothing new for 15 minutes; its neighbours have taken over.
+   * of tall storms are in it, and the others are HIDDEN. "off": nothing new for longer than it ever takes; its neighbours
+   * have taken over.
    */
   state: "ok" | "no classes" | "off";
+  /** How old (ms) a scan of a slow radar may get before it's not drawn any more. Absent: PIECE_MAX_AGE_MS. */
+  slow?: number;
   lat: number;
   lon: number;
   /** Absent for the weather service's radars. Anything else came later: leave out what you don't know. */
@@ -56,17 +59,21 @@ export const pieceName = (time: number, area: number) => `${time}-${area}.bin`;
 export const SEES_KM = 200;
 /** How far a piece goes past its own border, km: as far as a storm at 25 m/s gets in 10 minutes. */
 export const OVERLAP_KM = 15;
-/** A scan older than this isn't drawn (a radar takes 12 minutes at most for the next one). */
+/** A scan older than this isn't drawn. In clear weather some radars take longer than that for the next one, and they'd come
+ * and go with every scan: those have their own limit in the list, SLOWEST_MS at most. */
 export const PIECE_MAX_AGE_MS = 12 * 60_000;
+export const SLOWEST_MS = 25 * 60_000;
+export const maxAge = (radar: Pick<JoinedRadar, "slow">) => Math.min(SLOWEST_MS, Math.max(PIECE_MAX_AGE_MS, radar.slow || 0));
 
 /** The radar looked, and there's nothing, or a speck that isn't weather. */
 export const NOTHING = 0;
 /** It can't see here: a mountain is in the way, it's right beside the antenna, its own filter took rain out, or what it
  * sees may be birds. */
 export const HIDDEN = 1;
-/** All other levels are half a dBZ a step, as in NOAA's own files. Under 5 dBZ isn't kept. */
+/** All other levels are half a dBZ a step, as in NOAA's own files. Under 0 dBZ isn't kept, and under 5 only what the radar
+ * takes for snow, ice or rain. */
 export const levelDbz = (level: number) => level / 2 - 33;
-export const LOWEST_LEVEL = 76;
+export const LOWEST_LEVEL = 66;
 
 export interface Piece {
   /** As in the list. */
