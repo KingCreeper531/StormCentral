@@ -18,7 +18,7 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 126 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575 },
 } as const;

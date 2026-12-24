@@ -800,6 +800,19 @@ select option {
   }
 }
 
+/* The setting someone searched for (components/settings/settings-search.tsx) is lit up for a moment. */
+[data-found] {
+  border-radius: var(--radius-control);
+  animation: found 2.4s ease-out;
+}
+@keyframes found {
+  0%,
+  60% {
+    background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+}
+
 /* ── Broadcast mode (components/broadcast) ────────────────────────────────
    The map fills the screen with no app chrome, under the on-air graphics
    (lib/broadcast/layout.ts), which look the same whatever the app's theme. */
