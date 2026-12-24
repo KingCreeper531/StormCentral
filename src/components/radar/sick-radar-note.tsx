@@ -1,27 +1,15 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { useEffect } from "react";
-import { useSickRadar } from "@/hooks/use-sick-radar";
 import { useT } from "@/lib/i18n/use-t";
-import { useSickNow } from "@/store/sick-radar-store";
 import { Button } from "../ui/button";
-import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
+import { useSickLoop } from "./use-sick-loop";
 
 /** Under one radar's picture when it shows the ground instead of the weather (lib/radar/sick-radar.ts). `warned`: there are warnings here, and a false picture is no reason to doubt them. `brief`: one short line low down, so that on a phone the place and its warning stay in sight. */
 export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string; warned: boolean; brief: boolean; setRadar: RadarData["setRadar"] }) {
   const t = useT();
-  const { loop } = useLoop();
-  const scans = loop.frames.slice(0, loop.liveCount);
-  // An estimate of the next hour moves the newest scan on.
-  const shown = loop.frames[Math.min(loop.index, loop.liveCount - 1)];
-  const { onScreen: sick, newest } = useSickRadar(icao, scans.map((f) => f.time), loop.playing, shown?.time);
-  useEffect(() => {
-    if (!newest) return;
-    useSickNow.setState({ icao });
-    return () => useSickNow.setState({ icao: null });
-  }, [newest, icao]);
+  const sick = useSickLoop(icao);
   if (!sick) return null;
   if (brief) {
     return (

@@ -402,7 +402,7 @@ export function ProfessionalWorkspace({
     setGuideOpen(false);
     setPanelOpen(true);
   }, []);
-  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout, openLayers: popout ? undefined : openLayers }), [sync, probes, tools, followed, popout, openLayers]);
+  const ctx = useMemo<ProContext>(() => ({ sync, probes, tools, followed: followed || !!popout, onAir: !!onLoop, openLayers: popout ? undefined : openLayers }), [sync, probes, tools, followed, popout, onLoop, openLayers]);
   // A layer from a link opens next to its picture; it's kept only when somebody says so.
   useEffect(() => {
     // On air nobody's link opens over the picture: it waits for the way back.
