@@ -113,8 +113,17 @@ describe("what the picture says", () => {
     // "La una", not "las una", and a day takes an article too.
     const ends = (iso: string) => airModel(input({ t: es, lead: alert({ ends: iso, expires: iso }) })).lead!.until!.label;
     expect(ends("2019-05-18T06:30:00Z")).toBe("Hasta el sáb");
+    expect(airModel(input({ t: es, lead: alert({ ends: "2019-05-18T05:00:00Z" }) })).lead!.until).toEqual({ label: "Hasta la medianoche", time: "de hoy" });
     expect(m.counts!.label).toBe("Avisos en EE. UU.");
     expect(said(m)).not.toMatch(/Warning|Until|left|warnings|ago|Severe|Heavy|Hail/);
+  });
+
+  it("names an end at midnight by the day that ends with it, in the large time and in the ticker", () => {
+    const until = (ends: string) => { const lead = alert({ ends, expires: ends }); const m = airModel(input({ lead, warnings: [lead], turn: 0 })); return [m.lead!.until, said(m)] as const; };
+    const [tonight, all] = until("2019-05-18T05:00:00Z");
+    expect(tonight).toEqual({ label: "Until midnight", time: "tonight" });
+    expect(all).toContain("until midnight tonight");
+    expect(until("2019-05-20T05:00:00Z")[0]).toEqual({ label: "Until midnight", time: "Sunday" });
   });
 
   it("says REPLAY with its date also when the clock is off, and never LIVE then", () => {
