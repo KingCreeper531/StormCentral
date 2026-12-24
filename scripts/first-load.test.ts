@@ -17,13 +17,13 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 111 },
-  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 131.5 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 183 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 110.5 },
+  settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 130.9 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 182 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 577 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.4 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -87,6 +87,18 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   ],
 };
 
+/**
+ * Packed, with every file's name counted alike. A name ends in eight random letters, others with every change anywhere,
+ * and by chance they packed up to 0.2 KB better or worse: a page went over its limit with not a byte more of its own.
+ */
+const NAME = /(?<=-)[A-Z0-9]{8}(?=\.js)/g;
+/** What eight letters out of 32 can't be packed below. */
+const NAME_BYTES = 5;
+function packedSize(contents: Uint8Array): number {
+  const text = Buffer.from(contents).toString("latin1");
+  return brotliCompressSync(Buffer.from(text.replace(NAME, "AAAAAAAA"), "latin1")).length + NAME_BYTES * new Set(text.match(NAME)).size;
+}
+
 const root = path.resolve(import.meta.dirname, "..");
 const loads = new Map<Page, { kb: number; modules: [name: string, kb: number][] }>();
 
@@ -123,7 +135,7 @@ beforeAll(async () => {
       let bytes = 0;
       for (const file of atStart(outputs, entry)) {
         const { contents } = result.outputFiles.find((f) => f.path === path.join(root, file))!;
-        const packed = brotliCompressSync(contents).length;
+        const packed = packedSize(contents);
         bytes += packed;
         for (const [name, { bytesInOutput }] of Object.entries(outputs[file]!.inputs)) if (bytesInOutput) modules.set(name, (modules.get(name) ?? 0) + (bytesInOutput * packed) / contents.length / 1024);
       }
