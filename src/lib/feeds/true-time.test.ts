@@ -1,99 +1,111 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WeatherAlert } from "../api/types";
 
-const REAL = Date;
-const REAL_NOW = Date.now;
-const TRUE = REAL.UTC(2026, 11, 24, 2, 0);
-const HOUR = 3_600_000;
-/** What this server's own clock says, and what the weather service's does. */
-let own = 0;
-let theirs = 0;
-let mod: typeof import("./true-time");
+const TRUE = Date.UTC(2026, 11, 24, 2, 0);
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const NWS = "api.weather.gov";
+const IEM = "mesonet.agron.iastate.edu";
+let clock: typeof import("./true-time");
 const g = globalThis as { __stormcentralClock?: unknown };
 
-/** An answer by return of post. */
-const answer = (more: Record<string, string> = {}) => mod.compareClock(new Headers({ date: new REAL(theirs).toUTCString(), ...more }), own);
-
-beforeEach(async () => {
-  [own, theirs] = [TRUE, TRUE];
-  REAL.now = () => own;
+/** This server's clock says `own`; an answer from `host` comes by return of post, with `theirs` on it. */
+const answer = (host: string, theirs: number, more: Record<string, string> = {}) => clock.compareClock(host, new Headers({ date: new Date(theirs).toUTCString(), ...more }), Date.now());
+const load = async () => {
   delete g.__stormcentralClock;
   vi.resetModules();
-  mod = await import("./true-time");
+  clock = await import("./true-time");
+};
+const warning = (end: number) => [{ properties: { id: "w", event: "Tornado Warning", messageType: "Alert", sent: new Date(TRUE).toISOString(), expires: new Date(end).toISOString() }, geometry: null }];
+const shown = async (end: number) => (await import("../alerts")).normalizeAlerts(warning(end) as never).length;
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: TRUE });
   vi.spyOn(console, "error").mockImplementation(() => {});
+  await load();
 });
 afterEach(() => {
-  globalThis.Date = REAL;
-  REAL.now = REAL_NOW;
-  delete g.__stormcentralClock;
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  delete g.__stormcentralClock;
 });
 
 describe("the server's clock", () => {
   it("is left alone while it's right, give or take two minutes", () => {
-    expect(mod.clockState()).toBe("checking");
-    for (const off of [0, 90_000, -90_000]) {
-      theirs = own + off;
-      answer();
-      answer();
+    expect(clock.clockState()).toBe("checking");
+    for (const off of [0, 90_000, -90_000]) for (const host of [NWS, IEM]) answer(host, TRUE + off);
+    expect([clock.clockState(), clock.trueNow()]).toEqual(["right", TRUE]);
+  });
+
+  it("is corrected at once when it's fast, so no warning ends too soon", async () => {
+    vi.setSystemTime(TRUE + 2 * HOUR);
+    expect(await shown(TRUE + HOUR / 2)).toBe(0);
+    answer(NWS, TRUE);
+    expect(await shown(TRUE + HOUR / 2)).toBe(1);
+    expect(clock.clockState()).toEqual({ offBySeconds: 7200 });
+    vi.advanceTimersByTime(HOUR); // and still ends in time
+    expect(await shown(TRUE + HOUR / 2)).toBe(0);
+  });
+
+  it("is put forward only when two services say the same", () => {
+    vi.setSystemTime(TRUE - HOUR);
+    answer(NWS, TRUE);
+    answer(NWS, TRUE);
+    expect(clock.trueNow()).toBe(TRUE - HOUR);
+    answer(IEM, TRUE);
+    expect([clock.trueNow(), clock.clockState()]).toEqual([TRUE, { offBySeconds: -3600 }]);
+  });
+
+  it("is used again once it's right", () => {
+    vi.setSystemTime(TRUE + HOUR);
+    answer(NWS, TRUE);
+    vi.setSystemTime(TRUE);
+    answer(NWS, TRUE);
+    expect([clock.trueNow(), clock.clockState()]).toEqual([TRUE, "right"]);
+  });
+});
+
+describe("when the weather service's own time is wrong", () => {
+  it("never ends a warning: ahead of ours it isn't believed alone", async () => {
+    for (let i = 0; i < 20; i++) {
+      answer(NWS, Date.now() + 3 * HOUR);
+      expect(await shown(TRUE + HOUR)).toBe(1);
+      answer(IEM, Date.now());
+      vi.advanceTimersByTime(MIN);
     }
-    expect([mod.clockState(), Date]).toEqual(["right", REAL]);
+    expect(clock.clockState()).toBe("right");
   });
 
-  it("goes by the weather service's at once when ours is fast, so no warning ends too soon", async () => {
-    own = TRUE + 2 * HOUR;
-    const warning = { properties: { id: "w", event: "Tornado Warning", messageType: "Alert", sent: new REAL(TRUE).toISOString(), expires: new REAL(TRUE + HOUR / 2).toISOString() }, geometry: null };
-    const { normalizeAlerts } = await import("../alerts");
-    const out = () => normalizeAlerts([warning] as unknown as Parameters<typeof normalizeAlerts>[0]).map((a: WeatherAlert) => a.event);
-    expect(out()).toEqual([]);
-    answer();
-    expect(out()).toEqual(["Tornado Warning"]);
-    expect(new Date().toISOString()).toBe("2026-12-24T02:00:00.000Z");
-    expect(mod.clockState()).toEqual({ offBySeconds: 7200 });
-    own += HOUR; // and still ends in time
-    expect(out()).toEqual([]);
+  it("shows a warning longer at most until the next right answer, when an old answer comes without saying so", async () => {
+    answer(NWS, TRUE - HOUR);
+    expect(await shown(TRUE - MIN)).toBe(1);
+    vi.advanceTimersByTime(45_000);
+    answer(NWS, Date.now());
+    expect([await shown(TRUE - MIN), clock.clockState()]).toEqual([0, "right"]);
   });
 
-  it("wants a second answer to agree before it turns the clock on", () => {
-    theirs = TRUE + HOUR;
-    answer();
-    expect(Date.now()).toBe(TRUE);
-    theirs = TRUE;
-    answer();
-    theirs = TRUE + HOUR;
-    answer();
-    expect(Date.now()).toBe(TRUE);
-    answer();
-    expect(Date.now()).toBe(TRUE + HOUR);
-    expect(mod.clockState()).toEqual({ offBySeconds: -3600 });
+  it("isn't misled by an old answer that does say so, a slow one, or one without a time", () => {
+    answer(NWS, TRUE - 10 * MIN, { age: "600" });
+    const sentAt = Date.now();
+    vi.advanceTimersByTime(5 * MIN);
+    clock.compareClock(NWS, new Headers({ date: new Date(sentAt + MIN).toUTCString() }), sentAt);
+    clock.compareClock(NWS, new Headers(), Date.now());
+    clock.compareClock(NWS, new Headers({ date: "yesterday" }), Date.now());
+    expect(clock.clockState()).toBe("right");
   });
 
-  it("goes back to ours once that's right again", () => {
-    own = TRUE + HOUR;
-    answer();
-    own = TRUE;
-    answer();
-    answer();
-    expect([Date.now(), mod.clockState()]).toEqual([TRUE, "right"]);
+  it("doesn't stop stored answers from being renewed", async () => {
+    const { cached } = await import("./cache");
+    const load = vi.fn(async () => "warnings");
+    await cached("clock-test:national", 45_000, load);
+    answer(NWS, TRUE - 6 * HOUR);
+    expect(clock.trueNow()).toBe(TRUE - 6 * HOUR);
+    vi.advanceTimersByTime(45_000);
+    await cached("clock-test:national", 45_000, load);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it("counts a slow answer and one kept on the way as what they are", () => {
-    own = TRUE + 5 * 60_000; // it took five minutes to come
-    mod.compareClock(new Headers({ date: new REAL(TRUE + 60_000).toUTCString() }), TRUE);
-    theirs = own - 10 * 60_000;
-    answer({ age: "600" });
-    mod.compareClock(new Headers(), own);
-    mod.compareClock(new Headers({ date: "yesterday" }), own);
-    expect(mod.clockState()).toBe("right");
-  });
-
-  it("still makes dates of every kind", () => {
-    own = TRUE + HOUR;
-    answer();
-    expect(new Date(0).getTime()).toBe(0);
-    expect(new Date(2026, 0, 2).getDate()).toBe(2);
-    expect(new Date() instanceof Date).toBe(true);
-    expect(new REAL() instanceof Date).toBe(true);
-    expect([Date.UTC(1970, 0, 1), Date.parse("1970-01-01T00:00:01Z"), typeof Date()]).toEqual([0, 1000, "string"]);
+  it("leaves everything else in the process alone", () => {
+    answer(NWS, TRUE - 6 * HOUR);
+    expect([Date.now(), new Date().getTime()]).toEqual([TRUE, TRUE]);
   });
 });

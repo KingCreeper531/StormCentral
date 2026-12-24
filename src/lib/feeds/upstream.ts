@@ -1,5 +1,5 @@
 import { HttpError, isTransient, retryOnce, withTimeout } from "../api/http";
-import { compareClock, ownTime } from "./true-time";
+import { compareClock } from "./true-time";
 
 /**
  * Upstream access for the weather feeds. The default transport is `fetch`
@@ -17,16 +17,14 @@ export interface UpstreamRequest {
 /** Resolves with the parsed JSON body; rejects with `HttpError` on a non-2xx status. */
 export type UpstreamTransport = (url: string, req: UpstreamRequest) => Promise<unknown>;
 
-const WEATHER_SERVICE = /^https:\/\/api\.weather\.gov\//;
-
 const fetchTransport: UpstreamTransport = async (url, { headers, timeoutMs }) => {
-  const sentAt = ownTime();
+  const sentAt = Date.now();
   const res = await fetch(url, {
     cache: "no-store", // feeds manage caching themselves (see cache.ts)
     headers,
     signal: withTimeout(undefined, timeoutMs),
   });
-  if (typeof window === "undefined" && WEATHER_SERVICE.test(url)) compareClock(res.headers, sentAt);
+  if (typeof window === "undefined") compareClock(new URL(url).host, res.headers, sentAt);
   if (!res.ok) throw new HttpError(`Upstream ${res.status} for ${new URL(url).host}`, res.status, url);
   return res.json();
 };
@@ -117,9 +115,9 @@ export async function inTurn<T>(url: string, run: () => Promise<T>, picked = fal
 
 /** Asks the weather service the time (any answer has it), so the server starts with the right one. */
 export async function askTheTime(): Promise<void> {
-  const sentAt = ownTime();
+  const sentAt = Date.now();
   const res = await fetch("https://api.weather.gov/", { method: "HEAD", cache: "no-store", headers: { "User-Agent": USER_AGENT }, signal: withTimeout(undefined, 5_000) });
-  compareClock(res.headers, sentAt);
+  compareClock("api.weather.gov", res.headers, sentAt);
 }
 
 let transport: UpstreamTransport = fetchTransport;

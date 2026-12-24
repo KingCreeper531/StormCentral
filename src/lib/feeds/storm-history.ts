@@ -4,6 +4,7 @@ import { parseLsrGeoJson } from "./storm-parse";
 import { FIRST_DATE, RADAR_RANGE_KM, REPORT_RADIUS_MI, parsePointWarnings, parseStormAttrsCsv, stormDay, summarize, type StormHistory } from "./storm-history-parse";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 export type { StormHistory } from "./storm-history-parse";
 
@@ -34,7 +35,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
   path: "/api/storm-history",
   maxAge: (sp) => {
     const day = stormDay(sp.get("date"));
-    return day && Date.now() - day.end > SETTLED_MS ? 86_400 : 600;
+    return day && trueNow() - day.end > SETTLED_MS ? 86_400 : 600;
   },
   async load(sp) {
     const p = parseLatLon(sp);
@@ -46,7 +47,7 @@ export const stormHistoryFeed: Feed<StormHistory> = {
       lat: Math.round(p.lat * 100) / 100,
       lon: Math.round(p.lon * 100) / 100,
     };
-    const settled = Date.now() - day.end > SETTLED_MS;
+    const settled = trueNow() - day.end > SETTLED_MS;
 
     return cached(`storm-history:${place.lat},${place.lon}:${day.date}`, settled ? 86_400_000 : 600_000, async () => {
       // IEM lists radars by their three-letter id (KPAH → PAH, TJUA → JUA).

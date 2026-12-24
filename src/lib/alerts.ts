@@ -8,6 +8,7 @@ import type { HazardsResponse } from "./feeds/hazards";
 import type { PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
+import { trueNow } from "./feeds/true-time";
 
 /**
  * NWS hazard map colours (weather.gov's watch/warning/advisory legend) for
@@ -389,7 +390,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   };
 }
 
-export function normalizeAlerts(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
+export function normalizeAlerts(features: RawAlertFeature[], now = trueNow()): WeatherAlert[] {
   return features
     // A cancellation carries the warning's event and rank but ends it: never show or notify it as one.
     .filter((f) => f?.properties?.event && f.properties.messageType !== "Cancel" && Date.parse(f.properties.ends ?? f.properties.expires) > now)

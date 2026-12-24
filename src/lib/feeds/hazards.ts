@@ -19,6 +19,7 @@ import { cached } from "./cache";
 import { heldShapes, type ListedAlert, type SourceAlerts } from "./held-shapes";
 import type { Feed } from "./types";
 import { featuresOf, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
@@ -168,7 +169,7 @@ interface WwaProps {
   url?: string | null;
 }
 
-export function parseWwa(fc: FeatureCollection<WwaProps>, now = Date.now(), tolerance = 0.004): WeatherAlert[] {
+export function parseWwa(fc: FeatureCollection<WwaProps>, now = trueNow(), tolerance = 0.004): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const p = f.properties;
     const end = Date.parse(p.ends || p.expiration || "");
@@ -226,7 +227,7 @@ async function listWwa(): Promise<ListedAlert[]> {
     }
     more = !!page.exceededTransferLimit;
   }
-  return [...out.values()].filter((a) => a.end > Date.now());
+  return [...out.values()].filter((a) => a.end > trueNow());
 }
 
 /**
@@ -265,7 +266,7 @@ async function wwaShapes(which: string[] | "all") {
 }
 
 /** The storm-based warnings as api.weather.gov has them (minutes ahead of the map service), read like the map's. */
-export function parseStormPolygons(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {
+export function parseStormPolygons(features: RawAlertFeature[], now = trueNow()): WeatherAlert[] {
   const live = features.filter((f) => f.geometry && f.properties.messageType !== "Cancel");
   return parseWwa(
     {
@@ -300,7 +301,7 @@ interface IemDiscussionProps {
   concerning?: string | null;
 }
 
-export function parseDiscussions(fc: FeatureCollection<IemDiscussionProps>, kind: "spc" | "wpc", now = Date.now()): WeatherAlert[] {
+export function parseDiscussions(fc: FeatureCollection<IemDiscussionProps>, kind: "spc" | "wpc", now = trueNow()): WeatherAlert[] {
   return (fc.features ?? []).flatMap((f) => {
     const p = f.properties;
     const expires = iso(p.expire);
@@ -337,7 +338,7 @@ interface WatchOutlineProps {
   utc_expired?: string;
 }
 
-export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now = Date.now()): WeatherAlert[] {
+export function parseWatchOutlines(fc: FeatureCollection<WatchOutlineProps>, now = trueNow()): WeatherAlert[] {
   return (fc.features ?? []).flatMap((f) => {
     const p = f.properties;
     const expires = iso(p.utc_expired);
@@ -392,7 +393,7 @@ function hash(s: string): string {
 const ECCC_RISK: Record<string, string> = { yellow: "#facc15", orange: "#f97316", red: "#dc2626" };
 const titleCase = (s: string) => s.replace(/\b([a-z])/g, (c) => c.toUpperCase());
 
-export function parseEccc(fc: FeatureCollection<EcccProps>, now = Date.now()): WeatherAlert[] {
+export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const end = Date.parse(f.properties.event_end_datetime || f.properties.expiration_datetime || "");
     return f.properties.alert_name_en && (!Number.isFinite(end) || end > now);
@@ -493,7 +494,7 @@ const DWD_EVENTS: Record<string, string> = {
 
 const DWD_SEVERITY: Record<string, string> = { Minor: "Minor", Moderate: "Moderate", Severe: "Severe", Extreme: "Extreme" };
 
-export function parseDwd(fc: FeatureCollection<DwdProps>, now = Date.now()): WeatherAlert[] {
+export function parseDwd(fc: FeatureCollection<DwdProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const end = Date.parse(f.properties.EXPIRES ?? "");
     return f.properties.IDENTIFIER && f.properties.EVENT && (!Number.isFinite(end) || end > now);
@@ -658,7 +659,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       }
       if (r.status === "rejected" || r.value.missing?.length !== 0) failed.push(picked[i]!.id);
     });
-    const now = Date.now();
+    const now = trueNow();
     const current = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
     // Nothing new from any source and nothing ended: the very same answer, so the route doesn't write out 2 MB again
     // and a browser that has it gets an empty 304 (a new `updated` each time would make every answer look changed).

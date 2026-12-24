@@ -5,6 +5,7 @@ import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
+import { trueNow } from "./true-time";
 
 const NWS = "https://api.weather.gov/alerts/active";
 const HEADERS = { Accept: "application/geo+json" };
@@ -55,7 +56,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
         const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-        return { alerts, updated: new Date().toISOString() };
+        return { alerts, updated: new Date(trueNow()).toISOString() };
       }, STALE);
     }
 
@@ -64,7 +65,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     return cached(`alerts:${point}`, 60_000, async () => {
       const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-      return { alerts: normalizeAlerts(featuresOf(raw)), updated: new Date().toISOString() };
+      return { alerts: normalizeAlerts(featuresOf(raw)), updated: new Date(trueNow()).toISOString() };
     }, STALE);
   },
 };
