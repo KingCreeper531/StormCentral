@@ -120,3 +120,6 @@ Ideas 5 and 6 have no answer yet, and none of the 80 other days has been read.
 | over 125 | 165 | 3.6 (2.6 to 4.3) | 3.4 (2.7 to 4.0) | 7.8 | 5.9 |
 
 **No other place is needed for far storms:** the same move helps at every distance, about 2 km in the middle. Perhaps a little less behind when far, but the ranges overlap. The values are a bit smaller than the keeper's (5 and 3.7) because storms up to 20 km away count here, so more wrong pairs do too, and the table's places are moved on in time.
+
+### Idea 5, the network on the second radar: dropped (2026-12-24 19:31 UTC)
+1,796 volumes (6 couldn't be read), only storms with a second chance of 0.03 or more. Likelihood per 100 right rows over idea 1, on the 13,019 rows with such a look: **+2.0 (-11.6 to 7.7),** without the biggest day -2.6 (-18.3 to 8.0); storms whose tornado hasn't begun -25.9 (-66.0 to -11.7); nearest radar over 100 km +5.7 (-18.6 to 13.6). It doesn't pass, and ahead of the tornado it makes the chance worse. Together with idea 4 it is no better than idea 4 alone (+7.2 to +8.6 over path 1). A second radar is worth its measured rotation, not a second run of the network. It isn't looked at on the 80 days.
