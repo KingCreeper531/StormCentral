@@ -25,6 +25,20 @@ function readKey(sp: URLSearchParams): WarningKey {
   return { wfo, year, kind, number };
 }
 
+/** The Weather Service's own pages about some of the worst days, which say more than any count: when, and how far around where. */
+const PAGES = [
+  { from: "2011-04-27T10:00Z", to: "2011-04-28T06:00Z", lat: 33.5, lon: -86.8, km: 200, page: "https://www.weather.gov/bmx/event_04272011" },
+  { from: "2011-05-22T20:00Z", to: "2011-05-23T04:00Z", lat: 37.08, lon: -94.51, km: 100, page: "https://www.weather.gov/sgf/news_events_2011may22" },
+  { from: "2013-05-20T18:00Z", to: "2013-05-21T04:00Z", lat: 35.33, lon: -97.49, km: 200, page: "https://www.weather.gov/oun/events-20130520" },
+  { from: "2013-05-31T20:00Z", to: "2013-06-01T10:00Z", lat: 35.5, lon: -97.8, km: 150, page: "https://www.weather.gov/oun/events-20130531" },
+  { from: "2020-08-10T15:00Z", to: "2020-08-10T23:00Z", lat: 41.8, lon: -91, km: 200, page: "https://www.weather.gov/dvn/summary_081020" },
+  { from: "2021-12-11T00:00Z", to: "2021-12-11T09:00Z", lat: 36.9, lon: -88.4, km: 200, page: "https://www.weather.gov/pah/December-10th-11th-2021-Tornado" },
+] as const;
+const pageOf = (outline: PolygonalGeometry, issued: string): string | null => {
+  const at = Date.parse(issued);
+  return PAGES.find((p) => at >= Date.parse(p.from) && at <= Date.parse(p.to) && distanceToGeometryKm(outline, p) <= p.km)?.page ?? null;
+};
+
 /** The outline a warning began with. */
 export function outlineOf(raw: unknown): PolygonalGeometry | null {
   const list = (raw as { features?: { geometry?: PolygonalGeometry | null }[] } | null)?.features;
@@ -73,7 +87,7 @@ export async function loadWhatCame(key: WarningKey): Promise<WhatCame> {
   // Only the tornadoes just before and after are asked about, a handful at most.
   const beside = reports.filter((r) => key.kind === "TO" && whatOf(r) === "tornado" && (r.time < issued || r.time > ended) && distanceToGeometryKm(outline, r) <= EDGE_KM);
   const warned = new Map(await Promise.all(beside.map(async (r) => [r.id, await warnedElsewhere(r, key)] as const)));
-  return whatCame({ kind: key.kind, issued, ended, outline }, reports, (r) => warned.get(r.id) ?? false);
+  return whatCame({ kind: key.kind, issued, ended, outline }, reports, (r) => warned.get(r.id) ?? false, pageOf(outline, issued));
 }
 
 /** How long an answer holds, s: reports keep coming in, most in the first day, corrections for weeks. */

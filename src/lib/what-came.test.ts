@@ -6,12 +6,12 @@ import FIXTURE from "./__fixtures__/what-came.json";
 import { destination } from "./geo";
 import { addWords, translator } from "./i18n/core";
 import { ES } from "./i18n/es";
-import { cameWords, SO_FAR_MS, whatCame, whatOf, type WhatCame } from "./what-came";
+import { cameWords, deathsIn, SO_FAR_MS, tornadoWords, whatCame, whatOf, type WhatCame } from "./what-came";
 import { keyOfAlert, type CameKind, type WarningKey } from "./what-came-key";
 
 addWords("es", ES);
 const [en, es] = [translator("en"), translator("es")];
-const show = { hail: (mm: number) => `${Math.round((mm / 25.4) * 100) / 100} in`, wind: (ms: number) => `${Math.round(ms * 2.236936)} mph` };
+const show = { hail: (mm: number) => `${Math.round((mm / 25.4) * 100) / 100} in`, wind: (ms: number) => `${Math.round(ms * 2.236936)} mph`, distance: (km: number) => `${Math.round((km / 1.609344) * 10) / 10} mi` };
 const LATER = Date.parse("2026-12-24T12:00:00Z");
 const MIN = 60_000;
 
@@ -83,7 +83,7 @@ describe("the sentences", () => {
     expect(say(came([report(-4, "TORNADO")], "TO", () => true))).toContain("A tornado was reported 4 minutes before it, when another tornado warning was in effect there.");
     // Beside one that came before nobody was warned of, "the first came after" would be wrong.
     const both = say(came([report(-4, "TORNADO"), report(10, "TORNADO")]));
-    expect(both).toBe("Inside it: 1 tornado report. A tornado was reported 4 minutes before it.");
+    expect(both).toBe("Inside it: a tornado. A tornado was reported 4 minutes before it.");
     expect(say(came([report(-4, "TORNADO"), report(10, "TORNADO")], "TO", (r) => r.time < ISSUED))).toContain("The first tornado report came 10 minutes after the warning. A tornado was reported 4 minutes before it, when");
     expect(say(came([report(46, "TORNADO")]))).toContain("A tornado was reported 1 minute after its end.");
     for (const far of [-16, 61]) expect(say(came([report(far, "TORNADO")]))).not.toContain("tornado");
@@ -93,7 +93,30 @@ describe("the sentences", () => {
 
   it("says when a tornado came only for tornado warnings", () => {
     const c = came([report(-4, "TORNADO"), report(44, "TORNADO")], "SV");
-    expect(say(c)).toBe("Inside it: 1 tornado report.");
+    expect(say(c)).toBe("Inside it: a tornado.");
+  });
+
+  it("says how strong a tornado was and how far it went, when its report does", () => {
+    const with_ = (...remarks: string[]) => say(came(remarks.map((remark, i) => report(5 + i, "TORNADO", { remark }))));
+    expect(with_("AN EF2 TORNADO.")).toContain("Its report rates it EF2. ");
+    expect(with_("ON THE GROUND ALONG A 5.4 MILE PATH.")).toContain("Its report gives it a path of 5.4 mi.");
+    expect(with_("EF1 TORNADO_ 5.96 MILE PATH LENGTH_ MAX PATH WIDTH 250 YARDS.", "An EF-3 tornado.", "")).toContain("Inside it: 3 tornado reports. The strongest rating in these reports is EF3, the longest path 6 mi.");
+    expect(with_("TREES DOWN.")).not.toMatch(/rate|path/);
+  });
+
+  it("gives deaths only from the Weather Service's own mark for them", () => {
+    expect(["*** 9 FATAL_ 100 INJ *** THIS TORNADO", "*** 1 FATAL *** EF3", "*** 3 INJ ***", "NO INJURIES OR FATALITIES", "Fatalities: 0", "POSSIBLE ONE DEATH", null].map(deathsIn)).toEqual([9, 1, 0, 0, 0, 0, 0]);
+    // Reports of one storm repeat its dead: the most a single one says, never their sum.
+    const c = came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" }), report(9, "TORNADO", { remark: "*** 7 FATAL ***" }), report(12, "TSTM WND DMG", { remark: "*** 1 FATAL *** TREE ON CAR" })]);
+    expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. A report from inside it says that 9 people died\./);
+    expect(say(came([report(5, "TSTM WND DMG", { remark: "*** 1 FATAL ***" })]), es)).toContain("dice que murió 1 persona.");
+  });
+
+  it("takes no rating or length from a remark that has two", () => {
+    expect(tornadoWords("A SUPERCELL THAT HAD AN EF-2 TORNADO IN OTTAWA DEVELOPED A SECOND ONE_ RATED EF0.").ef).toBeNull();
+    expect(tornadoWords("PRELIMINARY DAMAGE RATING OF AT LEAST EF4. ESTIMATED PATH LENGTH OF 20 MILES THRU MOORE.")).toEqual({ ef: 4, atLeast: true, pathMi: 20 });
+    expect(tornadoWords("Path Length /statute/: 0.32 miles Path Width /maximum/: 100 yards Rating: EF1").pathMi).toBe(0.32);
+    for (const none of ["1/4 MILE PATH", "PATH WIDTH OF 2 MILES", "2 MILE PATH WIDTH", "PATH LENGTH OF 3 MILES... A 5 MILE PATH", "LIFTED 3.5 MILES SE"]) expect(tornadoWords(none).pathMi, none).toBeNull();
   });
 
   it("judges nobody", () => {
@@ -120,14 +143,17 @@ describe("the archive's answers", () => {
 
   it("reads Moore's tornado warning of May 20, 2013", async () => {
     const asked = answers(FIXTURE.moore);
-    expect(say(await loadWhatCame(MOORE))).toBe("Inside it: 1 tornado report and hail up to 2.5 in. The first tornado report came 16 minutes after the warning.");
+    expect(say(await loadWhatCame(MOORE))).toBe("Inside it: a tornado and hail up to 2.5 in. Its report rates it at least EF4, with a path of 20 mi. The first tornado report came 16 minutes after the warning.");
     expect(asked.every((u) => u.startsWith("https://mesonet.agron.iastate.edu/"))).toBe(true);
     expect(asked).toHaveLength(3);
+    expect((await loadWhatCame(MOORE)).page).toBe("https://www.weather.gov/oun/events-20130520");
   });
 
   it("reads a night warning in Nebraska with nothing reported", async () => {
     answers(FIXTURE.garden);
-    expect(say(await loadWhatCame({ wfo: "LBF", year: 2024, kind: "SV", number: 62 }))).toMatch(/^Nobody reported anything inside it\. That doesn't mean/);
+    const c = await loadWhatCame({ wfo: "LBF", year: 2024, kind: "SV", number: 62 });
+    expect(c.page).toBeNull();
+    expect(say(c)).toMatch(/^Nobody reported anything inside it\. That doesn't mean/);
   });
 
   it("never takes a missing part for nothing", async () => {

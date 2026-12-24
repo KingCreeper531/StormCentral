@@ -31,6 +31,13 @@ export interface WhatCame {
   issued: string;
   ended: string;
   tornadoes: number;
+  /** From the tornado reports' own words: the strongest rating, and the longest path in km. */
+  rating: { ef: number; atLeast: boolean } | null;
+  pathKm: number | null;
+  /** The most people a single report says died. */
+  deaths: number;
+  /** The National Weather Service's own page about that day, for a few of the worst. */
+  page: string | null;
   waterspouts: number;
   funnels: number;
   /** Largest in mm; null when the reports had no size. */
@@ -46,6 +53,27 @@ export interface WhatCame {
   before: Beside | null;
   after: Beside | null;
 }
+
+/**
+ * What a tornado report's remark says of it, "PRELIMINARY DAMAGE RATING OF AT LEAST EF4 ... PATH LENGTH OF 20 MILES". Only what's
+ * plain: two different ratings or lengths may be two tornadoes', and then neither is taken.
+ */
+export function tornadoWords(remark: string | null): { ef: number | null; atLeast: boolean; pathMi: number | null } {
+  const text = remark ?? "";
+  const ratings = [...text.matchAll(/\b(at least (?:an? )?)?EF ?-? ?([0-5])\b/gi)];
+  const efs = new Set(ratings.map((m) => Number(m[2])));
+  const lengths = new Set(
+    [
+      ...text.matchAll(/\bpath length(?:\s|\/statute\/|:|=|of|was|is|around|about|approximately|estimated|near|at)*(\d+(?:\.\d+)?|\.\d+)[\s-]*mi(?:les?)?\b/gi),
+      ...text.matchAll(/(?<![\d./])(\d+(?:\.\d+)?|\.\d+)[\s-]*miles?[\s-]*(?:long[\s-]*)?(?:damage )?(?:path|track)\b(?! width)/gi),
+    ].map((m) => Number(m[1])),
+  );
+  const [pathMi] = lengths;
+  return { ef: efs.size === 1 ? Number(ratings[0]![2]) : null, atLeast: ratings.some((m) => !!m[1]), pathMi: lengths.size === 1 && pathMi! > 0 && pathMi! <= 300 ? pathMi! : null };
+}
+
+/** The Weather Service writes deaths at the front of a remark: "*** 9 FATAL_ 100 INJ ***". */
+export const deathsIn = (remark: string | null): number => Number(/^\W*\*\*\*\s*(\d{1,3})\s+FATAL/i.exec(remark ?? "")?.[1] ?? 0);
 
 type What = "tornado" | "waterspout" | "funnel" | "hail" | "wind" | "damage" | "flood" | "other";
 /** By the NWS's own words: gusts and damage count from thunderstorms only, flooding not from the sea. */
@@ -65,6 +93,7 @@ export function whatCame(
   warning: { kind: CameKind; issued: string; ended: string; outline: PolygonalGeometry },
   reports: readonly StormReport[],
   warnedAt: (r: StormReport) => boolean,
+  page: string | null = null,
 ): WhatCame {
   const [from, to] = [Date.parse(warning.issued), Date.parse(warning.ended)];
   const near = reports.filter((r) => distanceToGeometryKm(warning.outline, r) <= EDGE_KM).map((r) => ({ r, at: Date.parse(r.time), what: whatOf(r) }));
@@ -88,11 +117,18 @@ export function whatCame(
       .map((x) => ({ minutes: x.minutes, warned: warnedAt(x.r) }))
       .sort((a, b) => Number(a.warned) - Number(b.warned) || a.minutes - b.minutes)[0] ?? null;
   const tornadoes = of("tornado");
+  const words = tornadoes.map((x) => tornadoWords(x.r.remark));
+  const strongest = words.filter((w) => w.ef != null).sort((a, b) => b.ef! - a.ef! || Number(b.atLeast) - Number(a.atLeast))[0];
+  const longest = Math.max(0, ...words.map((w) => w.pathMi ?? 0));
   return {
     kind: warning.kind,
     issued: warning.issued,
     ended: warning.ended,
     tornadoes: tornadoes.length,
+    rating: strongest ? { ef: strongest.ef!, atLeast: strongest.atLeast } : null,
+    pathKm: longest ? longest * 1.609344 : null,
+    deaths: Math.max(0, ...inside.map((x) => deathsIn(x.r.remark))),
+    page,
     waterspouts: of("waterspout").length,
     funnels: of("funnel").length,
     hail: { n: of("hail").length, mm: most("hail", "length") },
@@ -110,6 +146,15 @@ export interface Shown {
   /** Hail in mm, wind in m/s, as the person reads them. */
   hail: (mm: number) => string;
   wind: (ms: number) => string;
+  distance: (km: number) => string;
+}
+
+/** What the reports say of the tornado, or of the strongest of several. */
+function tornadoText({ tornadoes, rating, pathKm }: WhatCame, t: Translator, show: Shown): string | null {
+  const ef = rating && (rating.atLeast ? t("at least EF{n}", { n: rating.ef }) : `EF${rating.ef}`);
+  const path = pathKm != null ? show.distance(pathKm) : null;
+  if (tornadoes === 1) return ef && path ? t("Its report rates it {rating}, with a path of {distance}.", { rating: ef, distance: path }) : ef ? t("Its report rates it {rating}.", { rating: ef }) : path ? t("Its report gives it a path of {distance}.", { distance: path }) : null;
+  return ef && path ? t("The strongest rating in these reports is {rating}, the longest path {distance}.", { rating: ef, distance: path }) : ef ? t("The strongest rating in these reports is {rating}.", { rating: ef }) : path ? t("The longest path in these reports is {distance}.", { distance: path }) : null;
 }
 
 /** The sentences, in this order: what was reported, when the first tornado was, tornadoes just before or after, what may be missing. */
@@ -117,7 +162,8 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
   const age = now - Date.parse(c.ended);
   const soFar = age < SO_FAR_MS;
   const things = [
-    c.tornadoes && t.plural(c.tornadoes, "{n} tornado report", "{n} tornado reports"),
+    // "1 tornado" sounds small, and the reports don't say how bad it was.
+    c.tornadoes && (c.tornadoes === 1 ? t("a tornado") : t("{n} tornado reports", { n: c.tornadoes })),
     c.waterspouts && t.plural(c.waterspouts, "{n} waterspout report", "{n} waterspout reports"),
     c.funnels && t.plural(c.funnels, "{n} funnel cloud report", "{n} funnel cloud reports"),
     c.hail.n && (c.hail.mm == null ? t("hail of unknown size") : t("hail up to {size}", { size: show.hail(c.hail.mm) })),
@@ -131,6 +177,9 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
     if (c.others) out.push(t(soFar ? "No tornado, hail, thunderstorm wind or flooding has been reported inside it so far." : "No tornado, hail, thunderstorm wind or flooding was reported inside it."));
     else out.push(t(soFar ? "Nobody has reported anything inside it so far." : "Nobody reported anything inside it."));
   }
+  if (c.deaths) out.push(t.plural(c.deaths, "A report from inside it says that {n} person died.", "A report from inside it says that {n} people died."));
+  const tornado = tornadoText(c, t, show);
+  if (tornado) out.push(tornado);
   // "The first came after" would be wrong beside one that came before.
   if (c.firstTornado != null && (!c.before || c.before.warned)) {
     out.push(c.firstTornado === 0 ? t("The first tornado report is from the minute the warning came.") : t.plural(c.firstTornado, "The first tornado report came {n} minute after the warning.", "The first tornado report came {n} minutes after the warning."));

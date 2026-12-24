@@ -10,7 +10,12 @@ import { formatters } from "@/lib/weather/units";
 import { cameWords } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import { useAppStore } from "@/store/app-store";
+import { rich } from "../daily/rich";
+import { OutsideLink } from "../news/outside-link";
 import { ErrorNote } from "../ui/misc";
+
+const LINK = "text-accent underline underline-offset-2";
+const RECORD = "https://www.ncei.noaa.gov/access/storm-events-database/";
 
 /** What was reported inside a warning that's over, in a few sentences. It loads when it's first shown. */
 export function WhatCameLines({ warning }: { warning: WarningKey }) {
@@ -21,6 +26,7 @@ export function WhatCameLines({ warning }: { warning: WarningKey }) {
   const show = {
     hail: (mm: number) => (units.precip === "mm" ? `${Math.round(mm)}\u00a0mm` : `${(Math.round((mm / 25.4) * 100) / 100).toLocaleString(t.locale)}\u00a0in`),
     wind: (ms: number) => formatters(units).wind(ms),
+    distance: (km: number) => formatters(units).distanceKm(km),
   };
   return (
     <div role="status" className="mt-1 max-w-[68ch] space-y-1 text-[0.8125rem] leading-relaxed text-ink">
@@ -29,6 +35,18 @@ export function WhatCameLines({ warning }: { warning: WarningKey }) {
           {cameWords(data, t, show, now).map((line) => (
             <p key={line}>{line}</p>
           ))}
+          {data.page && (
+            <p>
+              <OutsideLink href={data.page} className={LINK}>{t("The National Weather Service's page about that day")}</OutsideLink>
+            </p>
+          )}
+          {(data.tornadoes > 0 || data.deaths > 0) && (
+            <p>
+              {rich(t("Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later."), {
+                record: <OutsideLink href={RECORD} className={LINK}>{t("NOAA's Storm Events Database")}</OutsideLink>,
+              })}
+            </p>
+          )}
           <p className="note">{t("From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated.")}</p>
         </>
       ) : error ? (
