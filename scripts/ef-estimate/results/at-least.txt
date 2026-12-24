@@ -1,0 +1,30 @@
+TABLE 19384 points 419 groups of storm days, EF3+ 406 points of 39 tornadoes
+
+ guard exact 0 
+  true, said EF1+ 0.998 [0.991, 1.000] | n EF1 815 | true, said EF2+ 0.989 [0.949, 1.000] | n EF2 150 | true, said EF3+ 1.000 [1.000, 1.000] | n EF3 28 | EF3+ told EF1+ 0.741 [0.673, 0.919] | EF3+ told EF2+ 0.337 [0.227, 0.643] | EF3+ told EF3+ 0.069 [0.024, 0.127] | EF2+ told EF2+ 0.088 [0.061, 0.131] | EF0-1 told EF2+ 0.000 [0.000, 0.000] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.051 [0.028, 0.068] | light houses told EF2+ 0 of 1083
+
+ guard either 0.3 
+  true, said EF1+ 0.990 [0.979, 0.996] | n EF1 1151 | true, said EF2+ 0.980 [0.917, 1.000] | n EF2 165 | true, said EF3+ 1.000 [1.000, 1.000] | n EF3 33 | EF3+ told EF1+ 0.712 [0.647, 0.893] | EF3+ told EF2+ 0.337 [0.236, 0.622] | EF3+ told EF3+ 0.081 [0.058, 0.144] | EF2+ told EF2+ 0.097 [0.069, 0.135] | EF0-1 told EF2+ 0.000 [0.000, 0.001] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.070 [0.044, 0.086] | light houses told EF2+ 0 of 1083
+
+ guard either 0.6 
+  true, said EF1+ 0.985 [0.972, 0.992] | n EF1 1522 | true, said EF2+ 0.980 [0.922, 1.000] | n EF2 161 | true, said EF3+ 1.000 [1.000, 1.000] | n EF3 38 | EF3+ told EF1+ 0.685 [0.619, 0.865] | EF3+ told EF2+ 0.335 [0.237, 0.615] | EF3+ told EF3+ 0.094 [0.059, 0.188] | EF2+ told EF2+ 0.097 [0.072, 0.133] | EF0-1 told EF2+ 0.000 [0.000, 0.001] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.089 [0.061, 0.107] | light houses told EF2+ 0 of 1083
+
+ guard bad 0.5 
+  true, said EF1+ 0.977 [0.962, 0.986] | n EF1 2068 | true, said EF2+ 0.979 [0.912, 1.000] | n EF2 178 | true, said EF3+ 0.983 [0.941, 1.000] | n EF3 58 | EF3+ told EF1+ 0.741 [0.681, 0.919] | EF3+ told EF2+ 0.374 [0.265, 0.664] | EF3+ told EF3+ 0.140 [0.085, 0.330] | EF2+ told EF2+ 0.115 [0.090, 0.155] | EF0-1 told EF2+ 0.000 [0.000, 0.001] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.119 [0.087, 0.141] | light houses told EF2+ 0 of 1083
+
+ guard bad2 0.5 
+  true, said EF1+ 0.870 [0.820, 0.898] | n EF1 3295 | true, said EF2+ 0.914 [0.831, 0.947] | n EF2 312 | true, said EF3+ 0.903 [0.828, 0.953] | n EF3 93 | EF3+ told EF1+ 0.749 [0.692, 0.919] | EF3+ told EF2+ 0.392 [0.283, 0.689] | EF3+ told EF3+ 0.207 [0.135, 0.411] | EF2+ told EF2+ 0.185 [0.153, 0.238] | EF0-1 told EF2+ 0.002 [0.001, 0.003] | EF0 told EF2+ 0.000 [0.000, 0.001] | anything said 0.191 [0.155, 0.215] | light houses told EF2+ 0 of 1083
+
+ plain exact 0 
+  true, said EF1+ 0.976 [0.962, 0.984] | n EF1 3655 | true, said EF2+ 0.960 [0.899, 0.982] | n EF2 448 | true, said EF3+ 0.950 [0.820, 1.000] | n EF3 80 | EF3+ told EF1+ 0.933 [0.875, 0.974] | EF3+ told EF2+ 0.697 [0.645, 0.853] | EF3+ told EF3+ 0.187 [0.116, 0.406] | EF2+ told EF2+ 0.253 [0.186, 0.281] | EF0-1 told EF2+ 0.001 [0.001, 0.002] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.216 [0.166, 0.250] | light houses told EF2+ 0 of 1083
+
+ plain either 0.3 
+  true, said EF1+ 0.951 [0.927, 0.965] | n EF1 3700 | true, said EF2+ 0.690 [0.497, 0.770] | n EF2 696 | true, said EF3+ 0.927 [0.803, 0.983] | n EF3 82 | EF3+ told EF1+ 0.897 [0.846, 0.960] | EF3+ told EF2+ 0.653 [0.592, 0.820] | EF3+ told EF3+ 0.187 [0.124, 0.358] | EF2+ told EF2+ 0.268 [0.209, 0.295] | EF0-1 told EF2+ 0.014 [0.011, 0.016] | EF0 told EF2+ 0.001 [0.000, 0.001] | anything said 0.231 [0.181, 0.266] | light houses told EF2+ 0 of 1083
+
+PHOTO + the person says what was hit 1119
+
+ clean 
+  true, said EF1+ 0.877 [0.727, 0.973] | n EF1 116 | true, said EF2+ 0.824 [0.210, 1.000] | n EF2 22 | true, said EF3+ 1.000 [1.000, 1.000] | n EF3 1 | EF3+ told EF1+ 0.533 [0.448, 0.636] | EF3+ told EF2+ 0.112 [0.039, 0.160] | EF3+ told EF3+ 0.006 [0.000, 0.017] | EF2+ told EF2+ 0.041 [0.005, 0.080] | EF0-1 told EF2+ 0.001 [0.000, 0.003] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.052 [0.033, 0.072] | EF0 houses told EF2+ 0 of 117
+
+ changed 
+  true, said EF1+ 0.875 [0.704, 0.963] | n EF1 167 | true, said EF2+ 0.796 [0.330, 1.000] | n EF2 20 | true, said EF3+ nan [nan, nan] | n EF3 0 | EF3+ told EF1+ 0.349 [0.264, 0.431] | EF3+ told EF2+ 0.050 [0.016, 0.084] | EF3+ told EF3+ 0.000 [0.000, 0.000] | EF2+ told EF2+ 0.017 [0.005, 0.030] | EF0-1 told EF2+ 0.001 [0.000, 0.002] | EF0 told EF2+ 0.000 [0.000, 0.000] | anything said 0.036 [0.023, 0.048] | EF0 houses told EF2+ 0 of 234
