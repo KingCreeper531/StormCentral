@@ -85,7 +85,7 @@ export async function runJob(what: Job, dir: string, began: number, script: stri
   const lastLine = (line: string) => line.startsWith(runName(began)) && say(line);
   const start = performance.now();
   /** Its own line in the log; one that failed or was cut off gets it from the loader. */
-  const loaded = (run: RunInfo) => note(dir, "loads", { what, run: runName(began), megabytes: run.megabytes, seconds: Math.round((performance.now() - start) / 1000), memoryMb: Math.round(process.resourceUsage().maxRSS / 1024) });
+  const loaded = (run: RunInfo) => note(dir, "loads", { what, run: runName(began), megabytes: run.megabytes, ...(run.gaps && { gaps: run.gaps }), seconds: Math.round((performance.now() - start) / 1000), memoryMb: Math.round(process.resourceUsage().maxRSS / 1024) });
   if (what === "update") return await loaded(await loadRun(began, dir, script, lastLine, "update"));
   if (what === "past") {
     for (let run = (Math.ceil(began / (LONG_H * HOUR)) - 1) * LONG_H * HOUR; run > began - PAST + LONG_H * HOUR; run -= LONG_H * HOUR) {
