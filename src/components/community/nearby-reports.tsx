@@ -24,6 +24,7 @@ import { TEXT_LINK } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { heldText } from "./automod-notes";
 import { useCheckLabel } from "./check-label";
+import { trueTime } from "@/lib/feeds/true-time";
 import { nearbyFeed } from "./nearby-feed";
 
 /** One report: the sign it has on the map, who saw it, where, what, and what they wrote. */
@@ -202,7 +203,7 @@ export function NearbyReports({ now, className }: { now: number; className?: str
                 <div className="min-w-0">
                   <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{t("No reports within {radius} in the last {n} hours", { radius, n: OFFICIAL_HOURS })}</p>
                   <p className="note mt-1">
-                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(official.dataUpdatedAt, now, t) })}
+                    {t(COMMUNITY_ENABLED ? "Neither the National Weather Service nor our spotters. Checked {ago}." : "The National Weather Service has none. Checked {ago}.", { ago: agoInText(trueTime(official.dataUpdatedAt), now, t) })}
                   </p>
                   {COMMUNITY_ENABLED && (
                     <button type="button" onClick={() => setComposerOpen(true)} className={TEXT_LINK}>

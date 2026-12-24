@@ -102,9 +102,11 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
     if (hit) store.set(key, hit);
   }
   const now = Date.now();
+  // One that would last longer than ever is from before the clock was set back: asked for anew, or it would stay for hours.
+  if (hit && hit.expires - now > ttlMs) hit.expires = now;
   if (hit && hit.expires > now) return hit.value;
   const staleUntil = hit ? hit.expires + (opts.staleMs ?? Math.max(STALE_MIN_MS, ttlMs * 4)) : 0;
-  if (hit?.retryAt && hit.retryAt > now && staleUntil > now) return hit.value;
+  if (hit?.retryAt && hit.retryAt > now && hit.retryAt - now <= RETRY_MS && staleUntil > now) return hit.value;
 
   const behind = hit && onServer() && now < Math.min(staleUntil, hit.expires + (opts.behindMs ?? 0));
   /** `answer`, or the older copy once this one has kept people waiting long enough. */

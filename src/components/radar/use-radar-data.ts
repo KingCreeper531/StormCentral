@@ -28,6 +28,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
+import { trueTime } from "@/lib/feeds/true-time";
 import type { RankedAlert } from "./alert-list";
 
 /** Hours of storm reports on the map and in the lists. */
@@ -98,7 +99,7 @@ function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean,
   const both = !!bbox && holdsBox(bbox, home) && (inView.data?.length ?? 0) < MAX_VIEW_POSTS;
   const own = useReportsInView(home, on && !both);
   // Just back from somewhere else, the view still has that place's posts.
-  const near = both && !(inView.isPlaceholderData && now - own.dataUpdatedAt < POSTS_MS) ? inView : own;
+  const near = both && !(inView.isPlaceholderData && now - trueTime(own.dataUpdatedAt) < POSTS_MS) ? inView : own;
   return { inView, near };
 }
 

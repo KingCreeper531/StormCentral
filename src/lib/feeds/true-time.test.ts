@@ -108,4 +108,25 @@ describe("when the weather service's own time is wrong", () => {
     answer(NWS, TRUE - 6 * HOUR);
     expect([Date.now(), new Date().getTime()]).toEqual([TRUE, TRUE]);
   });
+
+  it("two hours fast doesn't take a watch in effect off the hazard map, nor off a place's list", async () => {
+    const { setUpstreamTransport } = await import("./upstream");
+    const { hazardsFeed } = await import("./hazards");
+    const { alertsFeed } = await import("./alerts");
+    vi.setSystemTime(TRUE + 2 * HOUR);
+    const ends = new Date(TRUE + HOUR).toISOString();
+    const outline = { type: "Feature", geometry: { type: "Polygon", coordinates: [[[-98, 34], [-96, 34], [-96, 36], [-98, 34]]] }, properties: { num: 412, type: "TOR", utc_issued: new Date(TRUE - HOUR).toISOString(), utc_expired: ends } };
+    setUpstreamTransport(async (url) => {
+      const { host } = new URL(url);
+      answer(host, TRUE);
+      if (host === NWS) return { features: [{ properties: { id: "w", event: "Tornado Watch", sent: new Date(TRUE - HOUR).toISOString(), expires: ends, parameters: {} }, geometry: null }] };
+      return { features: url.includes("watch") ? [outline] : [] };
+    });
+    const place = (await alertsFeed.load(new URLSearchParams("lat=35&lon=-97"))) as { alerts: { event: string }[] };
+    expect(place.alerts.map((a) => a.event)).toEqual(["Tornado Watch"]);
+    const onMap = async () => (await hazardsFeed.load(new URLSearchParams("sources=spc"))).alerts.map((a) => a.id);
+    expect(await onMap()).toEqual(["spc-ww-412"]);
+    vi.setSystemTime(TRUE + 3 * HOUR + MIN); // and ends in time
+    expect(await onMap()).toEqual([]);
+  });
 });

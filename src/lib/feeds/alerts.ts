@@ -3,6 +3,7 @@ import type { PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
+import { hearList } from "../device-clock";
 import type { Feed } from "./types";
 import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 import { trueNow } from "./true-time";
@@ -76,6 +77,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       return withAge(await cached("alerts:national", 45_000, async () => {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
         const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+        hearList(raw.updated);
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
         return fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
       }, STALE));
@@ -86,8 +88,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     return withAge(await cached(`alerts:${point}`, 60_000, async () => {
       const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+      hearList(raw.updated);
       const now = trueNow();
-      return fresh({ alerts: normalizeAlerts(featuresOf(raw), now + clockOff(raw.updated, now)), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
+      return fresh({ alerts: normalizeAlerts(featuresOf(raw), typeof window === "undefined" ? now + clockOff(raw.updated, now) : now), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
     }, STALE));
   },
 };
