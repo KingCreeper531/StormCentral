@@ -63,6 +63,7 @@ export const SHELL: Record<string, string> = {
   "Temperature units": "Unidades de temperatura",
   "It took too long to answer. Try again in a moment.": "Tardó demasiado en responder. Inténtalo de nuevo en un momento.",
   "Check your connection and try again.": "Revisa tu conexión e inténtalo de nuevo.",
+  "Too many requests from this connection. Try again in a minute.": "Demasiadas solicitudes desde esta conexión. Inténtalo de nuevo en un minuto.",
   "Too many requests from this connection for now. Try again later.": "Demasiadas solicitudes desde esta conexión por ahora. Inténtalo más tarde.",
   "The service isn't answering right now. Try again in a few minutes.": "El servicio no responde en este momento. Inténtalo de nuevo en unos minutos.",
   "Couldn't load {what}.": "No se pudo cargar {what}.",

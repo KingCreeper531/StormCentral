@@ -30,7 +30,7 @@ function run({ env = {}, user = userInfo().username, stuck = "" }: { env?: Recor
   const script = `set -euo pipefail
 main() {
 BASE=${dir}/opt/stormcentral CONF=${dir}/etc/stormcentral SETTINGS=${dir}/${SETTINGS} SVC_USER=${user}
-DOMAIN="" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST=backup.test
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST=backup.test
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 say() { echo "$*"; }
 warn() { echo "!! $*"; }

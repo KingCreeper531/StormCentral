@@ -103,8 +103,11 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   };
 
   const [from, to] = [at(o.from, r), at(o.to, r)];
-  const what = listOf(mainKinds(a).map((k) => t(KIND[k])), t);
-  const lead = [t("Storms with {what} are possible in {where} between {from} and {to}.", { what, where: placeOf(a, t), from, to }), t("Storms may already be there before {from}.", { from })].map(tidy).join(" ");
+  const kinds = mainKinds(a);
+  const what = listOf(kinds.map((k) => t(KIND[k])), t);
+  // Naming only wind reads like "no tornadoes": on the proof days a quarter of the areas that had one didn't name them.
+  const others = byChance(a).filter((k) => !kinds.includes(k));
+  const lead = [t("Storms with {what} are possible in {where} between {from} and {to}.", { what, where: placeOf(a, t), from, to }), ...(others.length ? [t("This doesn't rule out {what}.", { what: listOf(others.map((k) => t(KIND[k])), t) })] : []), t("Storms may already be there before {from}.", { from })].map(tidy).join(" ");
   const size = t("In the test, {n} areas of this size had at least one severe report.", { n: tenths(shareForSize(a.km2), t) });
   const [middle, most] = [tenths(a.place.middle, t), tenths(a.place.most, t)];
   const radius = fmt.distanceKm(40);
