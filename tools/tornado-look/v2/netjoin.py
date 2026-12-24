@@ -8,6 +8,8 @@ last ray it uses plus 15 seconds (radar data comes in pieces during the scan); t
 calculate. The place in the network's map is where the
 storm was at the scan, moved back with its motion. The rotation measured in the same scans (turn.py) is read at the
 same place; it may lie beside the looks or in folders of its own.
+
+READ=tornado reads both where the storm's tornado usually is (the common judge's at_tornado) instead of at the list's place.
 """
 import base64
 import glob
@@ -80,10 +82,22 @@ NAMES = ("n_here", "n_wide", "n_chip", "n_max30", "n_mean30", "n_count", "n_age"
 TURN = ("t_shear", "t_vrot", "t_jump", "t_shear2", "t_vrot2", "t_jump2", "t_cc", "t_max30", "t_mean30")
 
 
+def at_tornado(c):
+    """Latitude and longitude of the table's rows, moved as the common judge does it."""
+    import pandas as pd
+
+    import report as R
+
+    d = R.J.at_tornado(pd.DataFrame({k: c["_" + k].astype(float) for k in ("lat", "lon", "east", "north")}))
+    return d["lat"].to_numpy(), d["lon"].to_numpy()
+
+
 def one(a):
     d, ls, folder, out = a
     t = T.Table(folder, d, ["_track", "_up", "_lat", "_lon", "_east", "_north"])
     c, n = t.c, len(t.track)
+    if os.environ.get("READ") == "tornado":
+        c = c | dict(zip(("_lat", "_lon"), at_tornado(c)))
     x = {k: np.full(n, np.nan, np.float32) for k in NAMES + TURN}
     tbest, tsum, tn = np.full(n, -np.inf), np.zeros(n), np.zeros(n)
     best, sums = np.full(n, -np.inf), np.zeros(n)
