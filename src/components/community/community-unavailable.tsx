@@ -1,7 +1,7 @@
 "use client";
 
 import { Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n/use-t";
 import { buttonClass } from "../ui/button";
 import { EmptyState } from "../ui/misc";

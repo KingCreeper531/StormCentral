@@ -6,6 +6,7 @@
  * are laid over the Open-Meteo forecast, which keeps filling in what Google
  * doesn't provide (15-minute rain, winds aloft, CAPE).
  */
+import { trueNow } from "./feeds/true-time";
 import type { Forecast } from "./api/open-meteo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- the upstream JSON is untyped; every read is guarded */
@@ -99,7 +100,7 @@ const dateOf = (d: any): string | null =>
  * Google's forecast laid over an Open-Meteo forecast: every value Google gives
  * replaces the matching hour, day or current reading; the rest stays.
  */
-export function applyGoogle(base: Forecast, current: any, hours: any[], days: any[], fetchedAt = Date.now()): Forecast {
+export function applyGoogle(base: Forecast, current: any, hours: any[], days: any[], fetchedAt = trueNow()): Forecast {
   // A JSON copy (the background runner has no structuredClone); a forecast is plain data.
   const f: Forecast = JSON.parse(JSON.stringify(base));
   const set = <T extends Record<string, unknown>>(target: T, key: keyof T, v: number | null) => {

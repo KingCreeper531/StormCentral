@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronRight, Loader2, ShieldCheck, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { getJson } from "@/lib/api/http";
@@ -47,7 +47,7 @@ async function squareAvatar(file: File): Promise<Blob> {
 async function send(url: string, init: RequestInit): Promise<unknown> {
   const res = await fetch(url, init);
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong");
+  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
   return data;
 }
 

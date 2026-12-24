@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useAirport } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
@@ -107,7 +108,7 @@ function cloudWords(c: Pick<Conditions, "clouds" | "skyClear" | "cavok">, t: Tra
 const weatherWords = (c: Pick<Conditions, "weather">, t: Translator) => c.weather.map((w) => weatherText(w, t)).join(", ");
 
 /** "Tue 3:00 PM": TAF times run over a day, so they carry the weekday. */
-function dayClock(zone: string | undefined, ms: number, locale: string): string {
+function dayClock(zone: PlaceZone, ms: number, locale: string): string {
   try {
     return fmtIn(zone, { weekday: "short", hour: "numeric", minute: "2-digit" }, locale).format(ms);
   } catch {
@@ -154,7 +155,7 @@ export function AirportDetail({
 }: {
   id: string;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -289,7 +290,7 @@ export function AdvisoryDetail({
 }: {
   advisory: AviationAdvisory;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;

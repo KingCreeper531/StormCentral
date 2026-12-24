@@ -8,7 +8,7 @@ import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts } from "./queries";
+import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts, useNationalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -63,6 +63,62 @@ const ids = ({ model, radar }: ReturnType<typeof at>) => {
 afterEach(() => {
   vi.useRealTimers();
   useAppStore.getInitialState().location = DEFAULT_LOCATION;
+});
+
+describe("an older list from our server", () => {
+  /** What a page shows that asks again and again: `answers` arrive one after the other, 80 seconds apart. */
+  async function shown(scope: "local" | "national", answers: Partial<AlertsResponse>[]): Promise<{ ids: string[]; old?: number }[]> {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    useAppStore.getInitialState().location = { ...EDGE, name: "Here", source: "gps" };
+    const client = new QueryClient();
+    const Page = () => {
+      useLocalAlerts();
+      useNationalAlerts(true);
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    const [query] = client.getQueryCache().findAll({ queryKey: ["alerts", scope] });
+    const out = [];
+    for (const answer of answers) {
+      vi.mocked(getJson).mockImplementationOnce(async () => ({ updated: new Date(Date.now()).toISOString(), ...answer }) as never);
+      const data = (await client.fetchQuery({ ...(query!.options as Parameters<typeof client.fetchQuery>[0]), staleTime: 0 })) as AlertsResponse;
+      out.push({ ids: data.alerts.map((a) => a.id), ...(data.old && { old: data.old }) });
+      vi.setSystemTime(Date.now() + 80_000);
+    }
+    return out;
+  }
+  const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
+  const [none, warned] = [{ alerts: [], listChanged: at(-3) }, { alerts: [alert({})], listChanged: at(-1) }];
+
+  it.each(["local", "national"] as const)("never takes away a warning the weather service itself just gave (%s)", async (scope) => {
+    // Our server has its list from before the warning; the page got the warning; then it's refused and asks our server.
+    expect(await shown(scope, [warned, none, none])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: ["flood"], old: 160 }]);
+    // Our server has asked anew by then, and the page goes by that.
+    expect(await shown(scope, [warned, none, { ...warned, listChanged: at(2) }])).toEqual([{ ids: ["flood"] }, { ids: ["flood"], old: 80 }, { ids: ["flood"] }]);
+  });
+
+  it.each(["local", "national"] as const)("is told from a newer one, by which a warning that's over goes at once (%s)", async (scope) => {
+    expect(await shown(scope, [warned, { alerts: [], listChanged: at(1) }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+    // Nothing changed since: the same list again.
+    expect(await shown(scope, [warned, warned])).toEqual([{ ids: ["flood"] }, { ids: ["flood"] }]);
+  });
+
+  it.each([undefined, "", "yesterday"])("can't be told when a list doesn't say when it changed (%s): the last answer counts", async (listChanged) => {
+    expect(await shown("local", [warned, { alerts: [], listChanged }])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+    expect(await shown("local", [{ ...warned, listChanged }, none])).toEqual([{ ids: ["flood"] }, { ids: [] }]);
+  });
+
+  it.each(["local", "national"] as const)("shows a warning sent since, also in a list that says it changed earlier (%s)", async (scope) => {
+    const later = alert({ id: "new", sent: at(1) });
+    // One without anything new doesn't bring back what is over...
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, warned])).toEqual([{ ids: [] }, { ids: [], old: 80 }]);
+    // ...and one with a new warning shows it at once.
+    expect(await shown(scope, [{ ...none, listChanged: at(0) }, { alerts: [later], listChanged: at(-1) }])).toEqual([{ ids: [] }, { ids: ["new"] }]);
+  });
+
+  it("doesn't hold a page to its own list for longer than five minutes", async () => {
+    expect((await shown("local", [warned, none, none, none, none])).map((s) => s.ids.length)).toEqual([1, 1, 1, 1, 0]);
+  });
 });
 
 describe("the place's warnings", () => {

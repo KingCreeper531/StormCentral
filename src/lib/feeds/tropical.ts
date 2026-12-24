@@ -14,6 +14,7 @@ import {
 } from "./tropical-parse";
 import type { Feed } from "./types";
 import { upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /** A forecast position along an NHC track. */
 export interface TropicalForecastPoint {
@@ -114,7 +115,7 @@ async function loadTropical(): Promise<TropicalResponse> {
   const raw = await upstreamJson(STORMS_URL, { timeoutMs: 12_000 });
   const storms = parseCurrentStorms(raw);
   if (!storms) throw new HttpError("Unrecognised NHC storm list", 502, STORMS_URL);
-  const updated = new Date().toISOString();
+  const updated = new Date(trueNow()).toISOString();
   if (!storms.length) return { storms, updated };
   const map = await layers;
   return {

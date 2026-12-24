@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { useFormat } from "@/hooks/use-format";
 import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";
@@ -85,7 +86,7 @@ export function TropicalList({
 }: {
   storms: TropicalStorm[];
   /** IANA zone of the selected location; times use the device's zone when omitted. */
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {

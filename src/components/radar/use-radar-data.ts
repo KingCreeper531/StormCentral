@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -11,15 +11,17 @@ import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
+import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
-import { distanceToGeometryKm, geometryContains, type BBox, type LatLon } from "@/lib/geo";
+import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
 import { boxAround, holdsBox, nearbyReports } from "@/lib/nearby-reports";
+import { FRESH_MS } from "@/lib/opening";
 import { iemSiteId } from "@/lib/radar/frames";
 import { FAMILIES, familiesAvailable, resolveTilts, siteProducts } from "@/lib/radar/products";
 import { getSite, nearestSites } from "@/lib/radar/site-utils";
@@ -28,7 +30,10 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
+import { trueTime } from "@/lib/feeds/true-time";
 import type { RankedAlert } from "./alert-list";
+
+const NO_ALERTS: WeatherAlert[] = [];
 
 /** Hours of storm reports on the map and in the lists. */
 export const LSR_HOURS = 6;
@@ -98,7 +103,7 @@ function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean,
   const both = !!bbox && holdsBox(bbox, home) && (inView.data?.length ?? 0) < MAX_VIEW_POSTS;
   const own = useReportsInView(home, on && !both);
   // Just back from somewhere else, the view still has that place's posts.
-  const near = both && !(inView.isPlaceholderData && now - own.dataUpdatedAt < POSTS_MS) ? inView : own;
+  const near = both && !(inView.isPlaceholderData && now - trueTime(own.dataUpdatedAt) < POSTS_MS) ? inView : own;
   return { inView, near };
 }
 
@@ -133,7 +138,7 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const { radar, setRadar } = useRadarSettings(onAir);
@@ -146,10 +151,10 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   const now = archiveAt ?? liveNow;
   /** The settings with what the archive doesn't have switched off. */
   const layers = useMemo(() => (archived ? { ...radar, ...NOT_ARCHIVED } : radar), [archived, radar]);
-  // Times read in the selected location's zone, like the rest of the app. While that isn't known they are the
-  // device's, and a warning's say so (null).
+  // Times read in the selected location's zone, like the rest of the app. While that isn't known (null) they are the
+  // device's, and say so.
   const warningZone = usePlaceZone();
-  const timeZone = warningZone ?? undefined;
+  const timeZone = warningZone;
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
@@ -162,7 +167,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
     crossfade: radar.crossfade && !in3d,
-    futureHours: radar.future && !product.isSite ? 6 : 0,
+    futureHours: later && radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
     nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
@@ -185,18 +190,17 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));
     return archived ? [] : inEffect(here, liveNow).filter((a) => !replaced.has(a.id));
   }, [archived, here, liveNow, national.data]);
-  const ranked = useMemo<RankedAlert[]>(() => {
-    const out = new Map<string, RankedAlert>();
-    for (const a of warnings) {
-      if (!a.geometry) continue;
-      const inside = geometryContains(a.geometry, loc);
-      const d = inside ? 0 : distanceToGeometryKm(a.geometry, loc);
-      if (d <= radiusKm) out.set(a.id, { alert: a, distanceKm: d, inside });
-    }
-    for (const a of localAlerts) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
-    return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
-  }, [warnings, localAlerts, loc, radiusKm]);
-  const allAlerts = useMemo(() => [...warnings, ...localAlerts, ...hazards, ...spotter], [warnings, localAlerts, hazards, spotter]);
+  // Near the border Canada's own list belongs to what's nearby: the NWS warns for the US only.
+  const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
+  const canadaList = useCanadaWarnings(reach.canada && !archived);
+  const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
+  const asked = archived || allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS);
+  const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
+  const allAlerts = useMemo(() => {
+    const drawn = [...warnings, ...localAlerts, ...hazards, ...spotter];
+    const have = new Set(drawn.map((a) => a.id));
+    return [...drawn, ...canadian.filter((a) => !have.has(a.id))];
+  }, [warnings, localAlerts, hazards, spotter, canadian]);
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
@@ -259,7 +263,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,

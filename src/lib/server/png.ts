@@ -44,28 +44,16 @@ export function decodePng(png: Uint8Array): Pixels {
   const stride = width * bpp;
   if (raw.length < (stride + 1) * height) throw new Error("truncated PNG");
   const rgba = new Uint8Array(width * height * 4);
+  const plain = colorType === 6;
   let prev = new Uint8Array(stride);
   for (let y = 0; y < height; y++) {
-    const start = y * (stride + 1);
-    const filter = raw[start]!;
-    const line = Uint8Array.from(raw.subarray(start + 1, start + 1 + stride));
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? line[x - bpp]! : 0;
-      const b = prev[x]!;
-      const c = x >= bpp ? prev[x - bpp]! : 0;
-      let add = 0;
-      if (filter === 1) add = a;
-      else if (filter === 2) add = b;
-      else if (filter === 3) add = (a + b) >> 1;
-      else if (filter === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      }
-      line[x] = (line[x]! + add) & 255;
-    }
+    const start = y * (stride + 1) + 1;
+    // A picture without a palette is undone right where it goes: a flood map square is a million pixels, and everybody waits meanwhile.
+    const line = plain ? rgba.subarray(y * stride, (y + 1) * stride) : new Uint8Array(stride);
+    line.set(raw.subarray(start, start + stride));
+    unfilter(raw[start - 1]!, line, prev, bpp);
+    prev = line;
+    if (plain) continue;
     for (let x = 0; x < width; x++) {
       const at = (y * width + x) * 4;
       const px = x * bpp;
@@ -76,14 +64,35 @@ export function decodePng(png: Uint8Array): Pixels {
         rgba[at + 2] = plte?.[v * 3 + 2] ?? 0;
         rgba[at + 3] = trns && v < trns.length ? trns[v]! : 255;
       } else {
-        const color = colorType === 2 || colorType === 6;
+        const color = colorType === 2;
         rgba[at] = v;
         rgba[at + 1] = color ? line[px + 1]! : v;
         rgba[at + 2] = color ? line[px + 2]! : v;
-        rgba[at + 3] = colorType === 6 ? line[px + 3]! : colorType === 4 ? line[px + 1]! : 255;
+        rgba[at + 3] = colorType === 4 ? line[px + 1]! : 255;
       }
     }
-    prev = line;
   }
   return { width, height, rgba };
+}
+
+/** Undoes a line's filter in place. A loop for each kind: choosing it anew for every byte took several times as long. */
+function unfilter(filter: number, line: Uint8Array, prev: Uint8Array, bpp: number) {
+  const n = line.length;
+  if (filter === 1) for (let x = bpp; x < n; x++) line[x] = line[x]! + line[x - bpp]!;
+  else if (filter === 2) for (let x = 0; x < n; x++) line[x] = line[x]! + prev[x]!;
+  else if (filter === 3) {
+    for (let x = 0; x < bpp; x++) line[x] = line[x]! + (prev[x]! >> 1);
+    for (let x = bpp; x < n; x++) line[x] = line[x]! + ((line[x - bpp]! + prev[x]!) >> 1);
+  } else if (filter === 4) {
+    for (let x = 0; x < bpp; x++) line[x] = line[x]! + prev[x]!;
+    for (let x = bpp; x < n; x++) {
+      const a = line[x - bpp]!;
+      const b = prev[x]!;
+      const c = prev[x - bpp]!;
+      const pa = Math.abs(b - c);
+      const pb = Math.abs(a - c);
+      const pc = Math.abs(a + b - c - c);
+      line[x] = line[x]! + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+    }
+  }
 }

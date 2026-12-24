@@ -3,7 +3,7 @@
 # runs it every 5 minutes; vps/setup.sh runs it once). When main has moved, it
 # builds the new version beside the running one, swaps it in, and checks
 # /api/health: a version that doesn't come up is rolled back, and a commit that
-# won't build isn't tried again until main moves on (or with --force).
+# won't build is tried once more after an hour, then not until main moves on (or with --force).
 #
 # A page opened before an update, or one Cloudflare still shows (next.config.ts), asks for files only its own version
 # has. So every version's files under /_next/static stay for three days after it was replaced: each build's own are
@@ -27,7 +27,7 @@ ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || exit 0
+flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
 mkdir -p "$APP/releases" "$KEPT"
 chown "$SVC_USER:" "$APP/releases" "$KEPT"
 
@@ -35,7 +35,14 @@ sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
 [ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
 force=${1:-}
 [ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
-[ "$force" != --force ] && [ "$sha" = "$(cat "$APP/failed" 2>/dev/null)" ] && exit 0
+# A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
+again=""
+if [ "$force" != --force ]; then
+  case "$(cat "$APP/failed" 2>/dev/null || true)" in
+    "$sha") if [ -z "$(find "$APP/failed" -mmin +60)" ]; then exit 0; fi; again=" again" ;;
+    "$sha again") exit 0 ;;
+  esac
+fi
 
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
@@ -48,8 +55,11 @@ if [ ! -f "$rel/.built" ]; then
     systemctl stop stormcentral-mosaic || true
   fi
   rm -rf "$rel"
-  runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel"
-  runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"
+  if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
+    rm -rf "$rel"
+    echo "Couldn't get $sha from GitHub (or it was stopped for its memory); trying again next time."
+    exit 1
+  fi
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
@@ -66,7 +76,7 @@ if [ ! -f "$rel/.built" ]; then
       npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
-    echo "$sha" >"$APP/failed"
+    echo "$sha$again" >"$APP/failed"
     echo "Build of $sha failed; still running $(cat "$APP/deployed" 2>/dev/null || echo nothing)."
     exit 1
   fi
@@ -126,7 +136,7 @@ healthy() {
 if ! healthy; then
   echo "$sha didn't come up; rolling back. The app's last words:"
   journalctl -u stormcentral-app -n 40 --no-pager 2>/dev/null || true
-  echo "$sha" >"$APP/failed"
+  echo "$sha again" >"$APP/failed" # it did build: no second try
   if [ -n "$prev" ] && [ -f "$prev/.built" ]; then
     with_kept_files "$prev"
     ln -sfn "$prev" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"

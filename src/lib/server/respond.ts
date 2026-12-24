@@ -1,7 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { promisify } from "node:util";
+import { brotliCompress, constants, gzip } from "node:zlib";
 import { HttpError } from "../api/http";
 import { browserMayShowOld, edgeHeaders } from "./edge-cache";
+import { mayPack, PACKED_HEADER } from "./packed";
 
 /** `old`: a browser may show its copy for two more lifetimes while it asks again (`browserMayShowOld`). */
 const cacheControl = (maxAgeSec: number, old = false) => `public, max-age=${Math.min(maxAgeSec, 60)}, s-maxage=${maxAgeSec}${old ? `, stale-while-revalidate=${maxAgeSec * 2}` : ""}`;
@@ -15,13 +18,41 @@ export function jsonResponse(data: unknown, maxAgeSec: number, init: ResponseIni
 }
 
 /** The JSON and ETag of an answer already sent. Feeds hand out the same object until their data changes (feeds/cache.ts). */
-const written = new WeakMap<object, { body: string; etag: string }>();
+const written = new WeakMap<object, Written>();
+
+type Packing = "br" | "gzip";
+interface Written {
+  body: string;
+  etag: string;
+  /** The same, compressed: once for everybody, when the first browser that takes it asks. */
+  packed: Partial<Record<Packing, Promise<Uint8Array<ArrayBuffer>>>>;
+}
+
+/** Smaller answers aren't worth compressing. */
+const PACK_FROM = 1_024;
+const PACK: Record<Packing, (body: string) => Promise<Uint8Array>> = {
+  // Level 5: about gzip's time for a sixth less to send. (The default, 11, takes seconds for the hazard map.)
+  br: (body) => promisify(brotliCompress)(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_SIZE_HINT]: body.length } }),
+  gzip: (body) => promisify(gzip)(body),
+};
+
+/** The best way of compressing that the browser (or Cloudflare) takes, if any. */
+function packingFor(req: Request): Packing | null {
+  const takes = new Map(
+    (req.headers.get("accept-encoding") ?? "").split(",").map((part) => {
+      const [name = "", ...params] = part.trim().toLowerCase().split(";");
+      const q = params.map((p) => /^\s*q=([\d.]+)/.exec(p)?.[1]).find((v) => v !== undefined);
+      return [name.trim(), q === undefined ? 1 : Number(q)] as const;
+    }),
+  );
+  return (["br", "gzip"] as const).find((p) => (takes.get(p) ?? 0) > 0) ?? null;
+}
 
 function write(data: unknown) {
   const known = typeof data === "object" && data !== null ? written.get(data) : undefined;
   if (known) return known;
   const body = JSON.stringify(data);
-  const out = { body, etag: `"${createHash("sha1").update(body).digest("base64url")}"` };
+  const out: Written = { packed: {}, body, etag: `"${createHash("sha1").update(body).digest("base64url")}"` };
   if (typeof data === "object" && data !== null) written.set(data, out);
   return out;
 }
@@ -39,6 +70,22 @@ export function cachedJsonResponse(req: Request, data: unknown, maxAgeSec: numbe
   const match = req.headers.get("if-none-match");
   if (match && match.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) return new Response(null, { status: 304, headers });
   return new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });
+}
+
+/**
+ * cachedJsonResponse, compressed here. Left to Next.js, the same hazard map (3 MB on a busy day) was compressed anew for
+ * everyone who asked, and a hundred at once kept a whole server from answering anybody.
+ */
+export async function packedJsonResponse(req: Request, data: unknown, maxAgeSec: number): Promise<Response> {
+  const res = cachedJsonResponse(req, data, maxAgeSec);
+  const out = write(data);
+  if (out.body.length < PACK_FROM || !mayPack()) return res;
+  res.headers.set("Vary", "Accept-Encoding");
+  const packing = res.status === 200 ? packingFor(req) : null;
+  if (!packing) return res;
+  const packed = await (out.packed[packing] ??= PACK[packing](out.body).then((b) => new Uint8Array(b)));
+  res.headers.set(PACKED_HEADER, packing);
+  return new Response(packed, { headers: res.headers });
 }
 
 export function errorResponse(err: unknown, fallbackStatus = 502) {
