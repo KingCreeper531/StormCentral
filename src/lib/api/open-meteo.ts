@@ -205,6 +205,8 @@ export interface Place {
   countryCode: string;
   lat: number;
   lon: number;
+  /** A town beside it, where the rest doesn't tell it from another in the list. */
+  beside?: string;
 }
 
 /**

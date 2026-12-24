@@ -21,6 +21,8 @@ const KM_PER_STEP = (SQUARE * 111.2) / SQUARE_STEPS;
 const AT_THE_EDGE_KM = 0.25;
 /** Off American ground, so near that it is only the outline that is off: a river's other bank is farther. */
 const ACROSS_KM = 0.06;
+/** Off American ground and this near to a town abroad is abroad: St. Stephen's outskirts, not "1 mi N of Calais, ME". */
+const ABROAD_KM = 6;
 /** On the water, not in a house on its shore. */
 const OFF_SHORE_KM = 0.12;
 /** Farther than this from any town, the sea has a better name than the town. */
@@ -149,7 +151,8 @@ export function nameOf(p: LatLon, square: NameSquare, words: NamingWords = {}, i
     if (edge) return label(edge[0], edge[1]);
   }
   // In New Mexico, a town in New Mexico: across a state line it has to be a good deal nearer, across the border much more.
-  const foreign = (t: Town) => (!county || t[1] === county[1] ? 1 : t[5] ? 1.4 : 3);
+  const beside = !county && square.near.some((t) => !t[5] && km(t) < ABROAD_KM);
+  const foreign = (t: Town) => (!county ? (beside && t[5] ? 3 : 1) : t[1] === county[1] ? 1 : t[5] ? 1.4 : 3);
   const town = best(square.near, (t) => reach(km(t), t[4]) * foreign(t));
   if (!town || km(town) > HIGH_SEA_KM) return county ? label(county[0], county[1]) : town || !square.near.length ? ocean(p) : null;
   return besideTown(p, town, words);

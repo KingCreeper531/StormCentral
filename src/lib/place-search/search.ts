@@ -11,6 +11,8 @@ export interface FoundPlace {
   countryCode: string;
   lat: number;
   lon: number;
+  /** A town beside it, where name, county and state don't tell it from another in the list ("Page"). */
+  beside?: string;
 }
 
 /*
@@ -60,6 +62,11 @@ const SURE = 120;
 
 /** A town of a thousand people: with one slip found, two aren't looked for. */
 const KNOWN = 90;
+
+/** Two places of a name nearer to each other than this are one, from two lists. */
+const SAME_TOWN_KM = 5;
+/** Seven times the people. */
+const NOT_FAR_BIGGER = 25;
 
 /** Several more than are shown, for those that turn out to be the same place. */
 const KEEP = 24;
@@ -453,24 +460,58 @@ export function placeSearch(list: PlaceList) {
       };
       const twin = out.find((o) => fold(o.name) === fold(found.name) && o.countryCode === found.countryCode && (o.region === found.region || o.region.endsWith(`, ${found.region}`)));
       if (twin) {
-        const near = roughKm(p, twin.lat, twin.lon) < 25;
-        // Bodega Bay is a town on a bay of the name: the town is meant, never a point out on the water.
-        if (town(place) && !town(twin.place)) {
+        const same = roughKm(p, twin.lat, twin.lon) < SAME_TOWN_KM;
+        // Bodega Bay is a town on a bay of the name: the town is meant, never a point out on the water. But Denali is the
+        // mountain, not a spot on the map by that name 180 km away where nobody lives.
+        if (town(place) && !town(twin.place) && weight[place]! >= TOWN) {
           out[out.indexOf(twin)] = found;
           continue;
         }
         const county = head.counties[list.county[place]!];
         const theirs = head.counties[list.county[twin.place]!];
         // The same town from two lists, or another of the name in the state: then the counties say which is which.
-        if (!county || near || !town(place) || out.some((o) => o !== twin && fold(o.name) === fold(found.name) && o.region === `${county}, ${r.name}`)) continue;
-        if (county === theirs) continue;
+        // The Census's town comes before a hamlet or quarter that isn't far bigger.
+        const first = town(twin.place) && kind[place] === KIND.place && kind[twin.place] !== KIND.place && weight[twin.place]! - weight[place]! < NOT_FAR_BIGGER;
+        if (same || !county || !town(place)) {
+          if (same && first) out[out.indexOf(twin)] = { ...found, region: twin.region, beside: twin.beside };
+          continue;
+        }
         if (theirs && twin.region === r.name) twin.region = `${theirs}, ${r.name}`;
         found.region = `${county}, ${r.name}`;
+        // Two in one county, as Fairview twice in Washington County, Maryland: the next town says which is which.
+        const alike = out.filter((o) => fold(o.name) === fold(found.name) && o.region === found.region);
+        if (alike.some((o) => roughKm(p, o.lat, o.lon) < SAME_TOWN_KM)) continue;
+        if (alike.length) for (const o of [...alike, found]) o.beside ??= townBeside(o);
+        if (first) {
+          out.splice(out.indexOf(twin), 0, found);
+          if (out.length >= limit) break;
+          continue;
+        }
       }
       out.push(found);
       if (out.length >= limit) break;
     }
-    return out.map(({ id, name, region, country, countryCode, lat, lon }) => ({ id, name, region, country, countryCode, lat, lon }));
+    return out.map(({ id, name, region, country, countryCode, lat, lon, beside }) => ({ id, name, region, country, countryCode, lat, lon, ...(beside && { beside }) }));
+  }
+
+  /** The nearest town of another name, a hamlet only when it is a good deal nearer. */
+  function townBeside(of: FoundPlace): string | undefined {
+    let least = Infinity;
+    let name: string | undefined;
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const c = cellOf(of.lat + y, of.lon + x);
+        for (let i = cells[c]!; i < cells[c + 1]!; i++) {
+          if (kind[i] !== KIND.place || weight[i]! < TOWN) continue;
+          const q = inCell(c, list.lat[i]!, list.lon[i]!);
+          const far = roughKm(of, q.lat, q.lon) * (weight[i]! < 90 ? 1.5 : 1);
+          if (far < least && fold(nameOf(i)) !== fold(of.name)) {
+            least = far;
+            name = nameOf(i);
+          }
+        }
+      }
+    return name;
   }
 
   function zipAt(i: number): FoundPlace {

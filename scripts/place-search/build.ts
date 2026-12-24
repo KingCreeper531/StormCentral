@@ -35,6 +35,8 @@ interface Entry {
   centred?: boolean;
   /** The number of its outline at the Census. */
   geoid?: string;
+  /** The county its area's middle is in, as land.ts writes it: a town drawn wholly in one county stays there. */
+  middle?: { lat: number; lon: number };
   /** How far (km) the town can be from the middle of its area. */
   within?: number;
   /** What a few cities are called; counts like the name. */
@@ -176,10 +178,12 @@ STATE_SHORT.set("United States Virgin Islands", "VI").set("Commonwealth of the N
 }
 
 const countyLabel = new Map<string, string>(); // "OK|Cleveland" → "Cleveland County"
+const countyByNumber = new Map<string, string>();
 for (const c of table(unzip(from.counties, ".txt").toString("utf8"), "|")) {
   const label = c.NAME!;
   const bare = label.replace(/ (County|Parish|Municipio|Borough|Census Area|City and Borough|Municipality|Planning Region|city)$/, "");
   countyLabel.set(`${c.USPS}|${bare}`, label);
+  countyByNumber.set(c.GEOID!, label);
   const n = countyPeople.get(c.GEOID!) ?? 0;
   // Virginia's independent cities are towns already.
   if (/ city$/.test(label) || label === "District of Columbia") continue;
@@ -193,7 +197,7 @@ for (const p of table(unzip(from.places, ".txt").toString("utf8"), "|")) {
   const e: Entry = {
     name, lat: Number(p.INTPTLAT), lon: Number(p.INTPTLONG), weight: n ? byPeople(n) : UNCOUNTED + 5, people: n, kind: KIND.place, region: regionOf.get(`US.${p.USPS}`)!,
     county: countyFor(p.USPS!, gnisCounty.get(String(Number(p.ANSICODE))) ?? ""), also: new Set(also.map(nameKey)),
-    within: reachOf(Number(p.ALAND) + Number(p.AWATER)), geoid: p.GEOID!,
+    within: reachOf(Number(p.ALAND) + Number(p.AWATER)), geoid: p.GEOID!, middle: { lat: Number(p.INTPTLAT), lon: Number(p.INTPTLONG) },
   };
   places.push(e);
   near.add(e);
@@ -276,12 +280,13 @@ for (const t of table(unzip(from.towns, ".txt").toString("utf8"), "|")) {
   // Kittery in Maine reaches 15 km out to sea: its middle there isn't another town.
   const within = reachOf(Number(t.ALAND) + Number(t.AWATER));
   const known = near.find(at.lat, at.lon, within, (e) => e.region === region && (sameName(nameKey(bare), e) || sameName(nameKey(name), e)));
+  const county = countyByNumber.has(t.GEOID!.slice(0, 5)) ? countyIndex(t.USPS!, countyByNumber.get(t.GEOID!.slice(0, 5))!) : 0;
   if (known) {
     // A place of its own with more people is another one, or its middle.
     if ((known.people ?? 0) < n && TOWNS.has(t.USPS!)) known.weight = Math.max(known.weight, byPeople(n));
     continue;
   }
-  const e: Entry = { name, ...at, weight: byPeople(n), people: n, kind: KIND.part, region, county: 0, also: new Set(name === bare ? [] : [nameKey(bare)]), within };
+  const e: Entry = { name, ...at, weight: byPeople(n), people: n, kind: KIND.part, region, county, also: new Set(name === bare ? [] : [nameKey(bare)]), within };
   places.push(e);
   near.add(e);
 }
@@ -458,6 +463,24 @@ for (const f of kept) {
   if (code === "AIRP" || WATER.has(code) || LAND.has(code)) landmark(f, cc, region);
 }
 
+/*
+ * GeoNames has LeChee in Arizona twice, with the same people: at the Census town, and at a point the USGS has 200 km away.
+ * They live in the town.
+ */
+{
+  const towns = new Map<string, Set<number>>();
+  for (const e of places) {
+    if (!e.geoid || !e.people) continue;
+    const k = `${e.region}|${keyOf(e.name)}`;
+    towns.set(k, (towns.get(k) ?? new Set()).add(e.people));
+  }
+  for (const e of places)
+    if (!e.geoid && e.kind === KIND.part && e.people && towns.get(`${e.region}|${keyOf(e.name)}`)?.has(e.people)) {
+      e.people = 0;
+      e.weight = UNCOUNTED;
+    }
+}
+
 /* "London Heathrow Airport" is Heathrow: an airport's name without the city it begins with, too. */
 {
   const big = new Map<string, Entry[]>();
@@ -528,34 +551,59 @@ const REMOTE = /^(AA|AE|AP|FM|MH|PW)$/;
 const part = (v: number) => (Math.min(1023, Math.floor((v - Math.floor(v)) * 1024)) << 6) | 32;
 const written = (p: { lat: number; lon: number }) => ({ lat: Math.floor(p.lat) + part(p.lat) / 65_536, lon: Math.floor(p.lon) + part(p.lon) / 65_536 });
 {
+  type Point = { lat: number; lon: number };
+  type Fits = (p: Point) => boolean;
   const land = readLand(from, path.resolve(dir));
-  const dry = (p: { lat: number; lon: number }) => {
+  const fromTown = readTowns(from.placeBounds);
+  const dry: Fits = (p) => {
     const w = written(p);
-    return land(w.lat, w.lon);
+    return land.dry(w.lat, w.lon);
   };
-  /** The nearest dry point in a widening spiral, up to about 40 km. */
-  const ashore = (p: { lat: number; lon: number }) => {
-    for (let ring = 1; ring < 400; ring++)
+  /** On land, in the state, and in the county if there is one. */
+  const within = (state: string, county?: string | null): Fits => (p) => {
+    const w = written(p);
+    return land.dry(w.lat, w.lon) && land.in(w.lat, w.lon, state, county);
+  };
+  /** What a place's point has to be: with its county first, else (it lies in several, or the list has an old one) without. */
+  const wanted = (e: Entry): Fits[] => {
+    const state = regions[e.region]!.short;
+    if (!state) return [dry];
+    if (e.kind === KIND.state) return [within(state)];
+    if (e.kind === KIND.county) return [within(state, `${e.name}, ${state}`), within(state)];
+    if (!e.geoid || !e.middle) return e.county ? [within(state, `${counties[e.county]}, ${state}`), within(state)] : [within(state)];
+    const home = land.county(e.middle.lat, e.middle.lon);
+    const inOwn = within(state);
+    const inHome = within(state, home);
+    // In the town itself any of its counties will do; beside it, on the shore or in a hole of the outline, only its own.
+    return [(p) => inHome(p) || (inOwn(p) && fromTown(e.geoid!, written(p).lat, written(p).lon) === 0), inOwn];
+  };
+  /** The nearest point that will do in a widening spiral, up to `km`. */
+  const nearest = (p: Point, fits: Fits, km: number) => {
+    for (let ring = 1; ring * 0.1086 < km; ring++)
       for (let k = 0, n = ring * 6; k < n; k++) {
         const turn = (2 * Math.PI * k) / n;
         const q = { lat: p.lat + (ring * Math.sin(turn)) / 1024, lon: p.lon + (ring * Math.cos(turn)) / 1024 / Math.cos((p.lat * Math.PI) / 180) };
-        if (dry(q)) return q;
+        if (fits(q)) return q;
       }
     return null;
   };
   let moved = 0;
-  /** Whether there is a dry point for it. */
-  const move = (what: string, p: { lat: number; lon: number }, others: { lat: number; lon: number }[]): boolean => {
-    if (dry(p)) return true;
-    // A step back onto the shore; from farther out the town is where another list, or its county, has it.
-    const shore = ashore(p);
-    const to = (shore && flatKm(shore, p) < 0.6 ? shore : null) ?? others.find(dry) ?? shore;
-    if (!to) return false;
-    const km = flatKm(p, to);
-    if (km > 0.4) console.log(`ashore: ${what} ${km.toFixed(1)} km from ${p.lat}, ${p.lon} to ${to.lat.toFixed(4)}, ${to.lon.toFixed(4)}`);
-    Object.assign(p, { lat: to.lat, lon: to.lon });
-    moved++;
-    return true;
+  /** Whether there is a point for it. The strictest wish that can be had within a kilometre counts, else the last. */
+  const move = (what: string, p: Point, wishes: Fits[], others: Point[]): boolean => {
+    for (const [i, fits] of wishes.entries()) {
+      if (fits(p)) return true;
+      const last = i === wishes.length - 1;
+      // A step back onto the shore or over the line; from farther out the town is where another list, or its county, has it.
+      const step = nearest(p, fits, last ? 40 : 1);
+      const to = (step && flatKm(step, p) < 0.6 ? step : null) ?? others.find((o) => fits(o) && (last || flatKm(o, p) < 1)) ?? step;
+      if (!to) continue;
+      const km = flatKm(p, to);
+      if (km > 0.4) console.log(`moved: ${what} ${km.toFixed(1)} km from ${p.lat}, ${p.lon} to ${to.lat.toFixed(4)}, ${to.lon.toFixed(4)}`);
+      Object.assign(p, { lat: to.lat, lon: to.lon });
+      moved++;
+      return true;
+    }
+    return false;
   };
   /** Where the most people of a county or town are. San Francisco County's middle is out by the Farallon Islands. */
   const heaviest = (of: (e: Entry) => boolean) => places.filter((e) => e.kind <= KIND.part && of(e)).sort((a, b) => b.weight - a.weight).slice(0, 1);
@@ -564,12 +612,11 @@ const written = (p: { lat: number; lon: number }) => ({ lat: Math.floor(p.lat) +
   };
   // A town's point lies in the town, or right beside it: old Aurora is an island in the new one's outline. That decides
   // where the USGS and GeoNames have it miles apart.
-  const fromTown = readTowns(from.placeBounds);
   for (const e of places) {
     if (!e.geoid) continue;
     const fits = (p: { lat: number; lon: number }, km = 0) => {
       const w = written(p);
-      return fromTown(e.geoid!, w.lat, w.lon) <= km && land(w.lat, w.lon);
+      return fromTown(e.geoid!, w.lat, w.lon) <= km && land.dry(w.lat, w.lon);
     };
     if (fits(e, 2)) continue;
     const to = other.get(e)?.find((o) => fits(o));
@@ -580,7 +627,7 @@ const written = (p: { lat: number; lon: number }) => ({ lat: Math.floor(p.lat) +
   for (const e of places) if (regions[e.region]?.cc === "US" && (e.kind <= KIND.county || e.kind === KIND.state) && !REMOTE.test(regions[e.region]!.short)) {
     const what = `${e.name}, ${regions[e.region]!.short}`;
     const county = e.kind === KIND.county && !dry(e) ? countyOf.get(`${regions[e.region]!.short}|${e.name}`) : undefined;
-    if (move(what, e, county ? heaviest((x) => x.county === county) : (other.get(e) ?? []))) continue;
+    if (move(what, e, wanted(e), county ? heaviest((x) => x.county === county) : (other.get(e) ?? []))) continue;
     // A hamlet the USGS has on the wrong side of the world is left out.
     if (e.people || e.kind !== KIND.part) lost(what);
     console.log(`left out: ${what} (${e.lat}, ${e.lon})`);
@@ -588,11 +635,16 @@ const written = (p: { lat: number; lon: number }) => ({ lat: Math.floor(p.lat) +
   }
   for (const [code, z] of zips) if (!REMOTE.test(regions[z.region]!.short)) {
     const key = nameKey(z.name);
-    if (move(`ZIP ${code}`, z, dry(z) ? [] : heaviest((e) => e.region === z.region && sameName(key, e) && flatKm(e, z) < 60))) continue;
-    console.log(`left out: ZIP ${code}, ${z.name}`); // Wake Island
-    zips.delete(code);
+    const fits = within(regions[z.region]!.short);
+    if (!regions[z.region]!.short || !fits(z)) {
+      const town = heaviest((e) => e.region === z.region && sameName(key, e) && flatKm(e, z) < 60)[0];
+      if (!move(`ZIP ${code}`, z, [fits], town ? [town] : [])) {
+        console.log(`left out: ZIP ${code}, ${z.name}`); // Wake Island
+        zips.delete(code);
+      }
+    }
   }
-  console.log(`${moved} points moved out of the water`);
+  console.log(`${moved} points moved onto their own land`);
 }
 
 /*

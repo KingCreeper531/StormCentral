@@ -300,7 +300,7 @@ export function CommandPalette() {
                           {/* Wraps: with large text on a small phone the state would be cut off, and it is what tells two Springfields apart. */}
                           <span className="min-w-0 flex-1 py-1.5 break-words">
                             <span className="mr-1 font-medium text-ink">{item.place.name}</span>{" "}
-                            <span className="text-ink-2">{[item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
+                            <span className="text-ink-2">{[item.place.beside && t("near {place}", { place: item.place.beside }), item.place.region, item.place.country].filter(Boolean).join(", ")}</span>
                           </span>
                           <BookmarkButton saved={!!isSaved(item.place)} label={placeName(item.place)} onToggle={() => toggleSave(item.place)} />
                         </>

@@ -151,7 +151,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     })),
     ...(places.data ?? []).map((r) => ({
       key: r.id,
-      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", "),
+      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
     })),

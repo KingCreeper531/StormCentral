@@ -502,7 +502,10 @@ function PlacesPanel() {
                       }}
                     >
                       <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
-                      <span className="truncate">{name}</span>
+                      <span className="min-w-0 break-words">
+                        {name}
+                        {r.beside && ` (${t("near {place}", { place: r.beside })})`}
+                      </span>
                     </button>
                   </li>
                 );

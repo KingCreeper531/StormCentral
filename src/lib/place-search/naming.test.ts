@@ -76,3 +76,10 @@ it("a kilometre from an American city, across the river, is the city there", () 
   expect(nameOf(at(1250, 1010), river)).toBe("Laredo, TX");
   expect(nameOf(at(1510, 1250), river)).toBe("Laredo, TX");
 });
+
+it("just outside a town abroad, right across from an American one, is measured from the town abroad", () => {
+  const near: Town[] = [["St. Stephen", "NB", 45.18, -67.295, 109, 0], ["Calais", "ME", 45.189, -67.279, 105, 1]];
+  expect(nameOf({ lat: 45.2, lon: -67.28 }, { towns: [], counties: [], waters: [], near })).toMatch(/St\. Stephen, NB$/);
+  // Off Galveston no other country is near.
+  expect(nameOf({ lat: 29, lon: -94.6 }, { towns: [], counties: [], waters: [], near: [["Galveston", "TX", 29.3, -94.8, 142, 1], ["Matamoros", "Mexico", 25.87, -97.5, 171, 0]] })).toMatch(/Galveston, TX$/);
+});

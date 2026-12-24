@@ -73,6 +73,20 @@ describe("our own place search", () => {
     expect(two[1]).toMatch(/ County, Texas$/);
   });
 
+  it("hides no town behind another of its name", async () => {
+    const all = async (q: string) => (await findPlaces(q, null)).map((p) => ({ ...p, at: (lat: number, lon: number) => haversineKm(p, { lat, lon }) < 3 }));
+    // The Census town first, though the USGS has a LeChee 200 km away, in the same county.
+    const [lechee, other] = await all("LeChee AZ");
+    expect(lechee!.at(36.861, -111.43)).toBe(true);
+    expect([lechee!.beside, other?.region]).toEqual(["Page", "Coconino County, Arizona"]);
+    for (const [q, lat, lon] of [["Laguna Seca TX", 26.279, -97.926], ["Morton PA", 39.91, -75.324], ["Holy Cross IA", 42.601, -90.996], ["Wallkill NY", 41.606, -74.184], ["Raritan NJ", 40.57, -74.633], ["Millstone NJ", 40.5, -74.59]] as const) expect((await all(q)).some((p) => p.name === q.slice(0, -3) && p.at(lat, lon)), q).toBe(true);
+    const fairviews = (await all("Fairview MD")).filter((p) => p.region.startsWith("Washington County"));
+    expect(fairviews.length).toBeGreaterThan(1);
+    expect(new Set(fairviews.map((p) => p.beside)).size).toBe(fairviews.length);
+    // A famous mountain before a spot on the map where nobody lives.
+    expect((await all("Denali"))[0]!.at(63.069, -151.006)).toBe(true);
+  });
+
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {
     expect(await first("Moore", NORMAN)).toBe("Moore, Oklahoma");
     expect(await first("Springfield", { lat: 39.8, lon: -89.6 })).toBe("Springfield, Illinois");
@@ -116,6 +130,8 @@ describe("where our towns are", () => {
     ["Hamlet IN", 41.379, -86.583],
     ["Lexington KY", 37.989, -84.478],
     ["Vieques PR", 18.148, -65.444],
+    ["Bristol TN", 36.595, -82.189],
+    ["Ardmore TN", 34.992, -86.847],
     ["Lubec ME", 44.86, -66.99],
     ["Sitka", 57.053, -135.33],
     ["San Francisco", 37.775, -122.419],
@@ -126,6 +142,16 @@ describe("where our towns are", () => {
 
   /** A dry lake in the desert, and a hamlet in the marshes of the Mississippi's mouth. */
   const DRY = new Set(["ZIP 93562", "West Point"]);
+  // Saved 65 m over the line, somebody in Tennessee would get Virginia's warnings. The line itself is at 36.595 there.
+  it("on their own side of the state line", async () => {
+    const [bristol] = await findPlaces("Bristol TN", null);
+    expect(bristol!.lat).toBeLessThan(36.5945);
+    const [ardmore] = await findPlaces("Ardmore TN", null);
+    expect(ardmore!.lat).toBeGreaterThan(34.9915);
+    const [zip] = await findPlaces("37625", null);
+    expect(zip!.lat).toBeLessThan(36.5945);
+  });
+
   it("none is in the water, nor a county or ZIP code", async () => {
     const { places } = await placeData();
     const text = new TextDecoder();
