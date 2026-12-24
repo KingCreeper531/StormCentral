@@ -44,6 +44,7 @@
 import type { CustomLayerInterface } from "maplibre-gl";
 import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
+import { keepTiles } from "./keep-tiles";
 import { pictureCovers, type PictureCorners } from "./nowcast-view";
 
 interface PictureSource {
@@ -324,6 +325,7 @@ export class RadarLayerManager {
             attribution: f.attribution ?? this.opts.attribution,
           },
     );
+    if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {

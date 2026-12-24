@@ -17,8 +17,9 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
+import { ForecastNotice } from "../daily/forecast-notice";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
-import { kpLevel, roundKp } from "../drone/kp";
+import { kpAt, kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
 import { FORECAST_PATIENCE_MS, LoadFailed, useNeverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
@@ -71,18 +72,15 @@ export function DroneMode() {
   const skyTimeline = gnss.data?.timeline;
 
   const kpSeries = kp.data?.series;
-  const kpCurrent = kp.data?.current?.kp ?? null;
+  const kpCurrent = kpAt(kpSeries, now);
+  const kpLoading = kp.isLoading;
+  const skyLoading = gnss.isLoading;
   const hours = useMemo(() => {
     if (!f) return [];
-    const kpAt = (at: number) => {
-      let best: number | null = null;
-      for (const p of kpSeries ?? []) if (Date.parse(p.time) <= at) best = p.kp;
-      return best ?? kpCurrent;
-    };
     return hourRange(f, now, 24).idx.map((i, k) => {
       const time = f.hourly.time[i]! * 1000;
       // Hour 0 uses the same current reading the Kp panel shows, rounded like the display.
-      const kpRaw = k === 0 && kpCurrent != null ? kpCurrent : kpAt(time);
+      const kpRaw = k === 0 ? kpCurrent : kpAt(kpSeries, time);
       const kpHour = kpRaw != null ? roundKp(kpRaw) : null;
       const tl = skyTimeline?.find((s) => Math.abs(s.time - time) < 1_800_000);
       const { prof, atAlt, gustAtAlt, ceiling, result: scored } = flyabilityAt(f, i, {
@@ -97,11 +95,13 @@ export function DroneMode() {
       // Describe Kp with the same words as the Kp panel (the status already agrees:
       // both use the 5 / 7 thresholds on the rounded value).
       // Cloud clearance in the user's height unit (the scorer works in metres).
-      const clearance = ceiling.baseM != null ? ceiling.baseM - altitudeM : null;
+      const clearance = ceiling?.baseM != null ? ceiling.baseM - altitudeM : null;
       const result = {
         ...scored,
         factors: scored.factors.map((fa) =>
-          fa.key === "kp" && kpHour != null
+          fa.unknown && ((fa.key === "kp" && kpLoading) || (fa.key === "gnss" && skyLoading))
+            ? { ...fa, detail: t("Loading…") }
+            : fa.key === "kp" && kpHour != null
             ? { ...fa, detail: `${kpLevel(kpHour, t).label} (Kp ${kpHour.toFixed(1)})` }
             : fa.key === "ceiling" && clearance != null && fa.status !== "no-go"
               ? { ...fa, detail: t("{height} below base", { height: fmt.height(clearance) }) }
@@ -110,7 +110,7 @@ export function DroneMode() {
       };
       return { i, t: time, prof, atAlt, gustAtAlt, ceiling, result };
     });
-  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, skyTimeline, loc.lat, loc.lon, fmt, t]);
+  }, [f, now, altitudeM, profile, kpSeries, kpCurrent, kpLoading, skyTimeline, skyLoading, loc.lat, loc.lon, fmt, t]);
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
@@ -160,6 +160,7 @@ export function DroneMode() {
   return (
     <>
       <h1 className="sr-only">{t("UAV pilot")}</h1>
+      {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">
@@ -384,8 +385,8 @@ export function DroneMode() {
           <div className={cn(FIGURES, "mb-4 lg:flex-col lg:gap-4 lg:*:flex-none")}>
             <Figure
               label={t("Ceiling (est.)")}
-              value={cur.ceiling.baseM != null ? fmt.height(cur.ceiling.baseM) : t("Unlimited")}
-              sub={cur.ceiling.baseM != null ? t("{pct}% {layer} cover", { pct: Math.round(cur.ceiling.coverPct), layer: t(cur.ceiling.layer) }) : t("No BKN/OVC")}
+              value={!cur.ceiling ? "—" : cur.ceiling.baseM != null ? fmt.height(cur.ceiling.baseM) : t("Unlimited")}
+              sub={!cur.ceiling ? t("No data") : cur.ceiling.baseM != null ? t("{pct}% {layer} cover", { pct: Math.round(cur.ceiling.coverPct), layer: t(cur.ceiling.layer) }) : t("No BKN/OVC")}
             />
             <Figure label={t("Visibility")} value={fmt.visibility(f.hourly.visibility[cur.i])} sub={t("3 SM minimum")} />
             <Figure label={t("Density altitude")} value={da != null ? fmt.height(da) : "—"} sub={t("Lift and battery")} />

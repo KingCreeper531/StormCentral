@@ -10,15 +10,15 @@ import { barePage } from "./test-page";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
-const world = vi.hoisted(() => ({ times: [] as string[], estimate: { frames: [] as object[], coming: false } }));
+const world = vi.hoisted(() => ({ times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null, without: [] as string[] } }));
 vi.mock("./queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   let times: object | null = null;
-  return { useRadarScans: () => scans, useNoaaTimes: () => (times ??= { data: { times: world.times }, isError: false, isSuccess: true, errorUpdateCount: 0, refetch: () => {} }) };
+  return { useRadarScans: () => scans, useIntlTimes: () => [], useNoaaTimes: () => (times ??= { data: { times: world.times }, isError: false, isSuccess: true, errorUpdateCount: 0, refetch: () => {} }) };
 });
 vi.mock("./use-nowcast", () => ({ useNowcast: () => world.estimate, viewOf: () => ({ bounds: [0, 0, 1, 1], zoom: 6 }) }));
 vi.mock("./use-mosaic-areas", () => {
-  const [areas, beside] = [{ area: "conus", seen: true, others: [] }, { beside: [], missing: [] }];
+  const [areas, beside] = [{ area: "conus", seen: true, others: [], abroad: [], lower48: true, canada: false }, { beside: [], missing: [] }];
   return { useMosaicAreas: () => areas, useBeside: () => beside };
 });
 vi.mock("./use-now", () => ({ useNow: () => 0 }));
@@ -48,7 +48,7 @@ const estimate = () => Array.from({ length: 6 }, (_, i) => ({ id: `nowcast-${i}`
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW });
   world.times = Array.from({ length: 6 }, (_, i) => new Date(NOW - (5 - i) * 6 * MIN).toISOString());
-  world.estimate = { frames: [], coming: true };
+  world.estimate = { ...world.estimate, frames: [], coming: true };
   const el = barePage();
   const { createRoot } = await import("react-dom/client");
   root = createRoot(el);
@@ -66,7 +66,7 @@ it("starts as soon as a second scan is in, whatever else comes in meanwhile", as
   await pass(5_000);
   expect(loop.drawn.index).toBe(5);
   // The estimate arrives together with the scan before: a longer list is no reason to wait anew.
-  world.estimate = { frames: estimate(), coming: false };
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
   await draw();
   await status((_, i) => i === 5 || i === 4);
   await pass(120);
@@ -86,7 +86,7 @@ it("starts over while our estimate is worked out for where the map has gone, and
   expect(new Set(seen)).toEqual(new Set(["scan"]));
 
   // It's here and plays, up to the model.
-  world.estimate = { frames: estimate(), coming: false };
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
   await draw();
   await status(() => true);
   while (!at().nowcast) await pass(50);

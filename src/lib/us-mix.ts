@@ -87,6 +87,9 @@ function baseShare(hoursAhead: number): number {
 /** …and in its wind, which HRRR and GFS help with all the way. */
 const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
 
+/** …and in the snow, tomorrow and the day after: a little nearer than the Blend alone (lib/snow). */
+const BASE_SNOW = 0.3;
+
 /** Hours on either side of a day's top or bottom that are bent towards it. */
 const BEND = 3;
 
@@ -100,6 +103,9 @@ function wetCode(mm: number | null, cm: number | null, tempC: number | null): nu
   if ((cm ?? 0) > 0 || (tempC != null && tempC <= 0)) return (cm ?? 0) >= 1.5 ? 75 : (cm ?? 0) >= 0.5 ? 73 : 71;
   return (mm ?? 0) >= 4 ? 65 : (mm ?? 0) >= 1 ? 63 : 61;
 }
+
+/** The least rain (mm) in 15 minutes that counts as rain (lib/weather/rain-outlook, `WET_MM`). */
+const WET_QUARTER = 0.1;
 
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 
@@ -125,6 +131,17 @@ function covers(nbm: Blend, now: number): boolean {
   return n >= 24;
 }
 
+/**
+ * The hours in which the best match has rain in every 15 minutes. The page shows those 15 minutes, which the Blend
+ * doesn't have, so there its amount and code stay too: rain in one and none in the other would deny each other. Measured
+ * on HRRR's hours with as much rain (0.4 mm or more, 2,381 of them, up to six hours after its run): 58 in 100 were wet
+ * where the Blend's chance was 20 to 59%, 88 where it was higher, but only 22 where it was lower. There the hour stays dry.
+ */
+function rainyByQuarters(base: Forecast, chance: Series): boolean[] {
+  const quarters = new Map(base.minutely15?.time.map((t, i) => [t, base.minutely15!.precip[i]]));
+  return base.hourly.time.map((t, i) => (chance[i] ?? 0) >= SLIGHT && isNum(base.hourly.precip[i]) && [2700, 1800, 900, 0].every((s) => (quarters.get(t - s) ?? 0) >= WET_QUARTER));
+}
+
 /** The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were. */
 export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): Forecast {
   if (!covers(nbm, now)) return base;
@@ -146,6 +163,8 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     });
   const taken = (key: Key): Series => blend(key).map((v, i) => (has[i] ? v : null) ?? h[key][i] ?? null);
 
+  const precipProb = taken("precipProb");
+  const rainy = rainyByQuarters(base, precipProb);
   const nWind = blend("wind10");
   const nGust = blend("gust10");
   const hourly: Forecast["hourly"] = {
@@ -154,9 +173,9 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     rh: mixed("rh", baseShare),
     dewPoint: mixed("dewPoint", baseShare),
     feelsLike: mixed("feelsLike", baseShare),
-    precipProb: taken("precipProb"),
-    precip: taken("precip"),
-    snowfall: taken("snowfall"),
+    precipProb,
+    precip: taken("precip").map((v, i) => (rainy[i] ? h.precip[i]! : v)),
+    snowfall: mixed("snowfall", () => BASE_SNOW),
     code: taken("code"),
     wind10: mixed("wind10", baseWindShare, nWind),
     gust10: mixed("gust10", baseWindShare, nGust),
@@ -241,6 +260,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   hourly.code = hourly.code.map((code, i) => {
     const chance = has[i] ? hourly.precipProb[i] : null;
     if (!isNum(chance)) return code;
+    if (rainy[i] && isWet(h.code[i] ?? null)) return h.code[i]!;
     if (isIce(h.code[i]) && chance >= SLIGHT) return h.code[i]!;
     if (isWet(code) && chance < SLIGHT) return skyOf(h.cloud[i] ?? null);
     if (!isWet(code) && chance >= SURE) return wetCode(hourly.precip[i] ?? null, hourly.snowfall[i] ?? null, hourly.temp[i] ?? null);
@@ -278,8 +298,8 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true }, null, now * 1000);
   for (const { k, start, end, hours } of days) {
     // Rain is for the hour that ends: from the one after midnight up to the next midnight.
-    const rainy = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));
-    const amounts = rainy.map((j) => hourly.precip[j]).filter(isNum);
+    const falls = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));
+    const amounts = falls.map((j) => hourly.precip[j]).filter(isNum);
     if (amounts.length) f.daily.precipSum[k] = amounts.reduce((a, b) => a + b, 0);
     const chance = f.daily.precipProbMax[k];
     const own = nbm.daily.code[nbm.daily.time.indexOf(start)] ?? f.daily.code[k] ?? null;
@@ -291,9 +311,12 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     else if (ice.length && chance >= SLIGHT) f.daily.code[k] = Math.max(...ice);
     else if (chance < SLIGHT) f.daily.code[k] = isWet(own) ? (dry.length ? Math.max(...dry) : 3) : own;
     else if (chance >= SURE && !isWet(own)) {
-      const most = rainy.reduce((a, b) => ((hourly.precipProb[b] ?? 0) > (hourly.precipProb[a] ?? 0) ? b : a), rainy[0]!);
+      const most = falls.reduce((a, b) => ((hourly.precipProb[b] ?? 0) > (hourly.precipProb[a] ?? 0) ? b : a), falls[0]!);
       f.daily.code[k] = wet.length ? Math.max(...wet) : wetCode(hourly.precip[most] ?? null, hourly.snowfall[most] ?? null, hourly.temp[most] ?? null);
     } else f.daily.code[k] = own;
+    // A day's code is its severest hour's: not milder than what the next hours keep.
+    const kept = hours.filter((j) => rainy[j] && time[j]! > now - HOUR).map((j) => hourly.code[j]!).filter(isWet);
+    if (kept.length && !isIce(f.daily.code[k])) f.daily.code[k] = Math.max(f.daily.code[k] ?? 0, ...kept);
   }
   return f;
 }

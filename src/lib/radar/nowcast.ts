@@ -61,6 +61,15 @@ export function echoCover(intensity: Float32Array): number {
   return intensity.length ? n / intensity.length : 0;
 }
 
+/** Ground covered by echoes, km², what lies within `NEAR_KM` of the middle counted twice. */
+export function rainArea(intensity: Float32Array, w: number, h: number, pixelKm: number): number {
+  const near = (NEAR_KM / pixelKm) ** 2;
+  let n = 0;
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i++) if (intensity[i]! > 0) n += (x + 0.5 - w / 2) ** 2 + (y + 0.5 - h / 2) ** 2 <= near ? 2 : 1;
+  return n * pixelKm ** 2;
+}
+
 /** Box-average by `f` (w×h → ⌊w/f⌋×⌊h/f⌋). */
 export function downsample(src: Float32Array, w: number, h: number, f: number): { data: Float32Array; w: number; h: number } {
   if (f <= 1) return { data: src, w, h };
@@ -96,6 +105,18 @@ export interface Motion {
   valid: Uint8Array;
 }
 
+/**
+ * The least rain to go by, in km² of echoes on the map, those near its middle
+ * counted twice (`rainArea`). On 151 moments with little rain around Hawaii,
+ * Puerto Rico and Guam the estimate led a radar that stands still from 100 km²
+ * up, at every lead time; below that four maps had any motion to go by, and on two of them the
+ * echoes seemed to race at over 90 km/h. It was 0.2% of the map: up to 3,000
+ * km² on a computer, more than all of an evening's showers.
+ */
+export const MIN_RAIN_KM2 = 100;
+/** How near the middle of the map, where the shown place usually is, rain counts twice. */
+const NEAR_KM = 100;
+
 export interface MatchOptions {
   /** Block edge in px. */
   block?: number;
@@ -103,6 +124,8 @@ export interface MatchOptions {
   search?: number;
   /** Least share of a block with echoes for it to get a vector. */
   minCover?: number;
+  /** Ground distance across a pixel of the full grid, km. */
+  pixelKm?: number;
 }
 
 /** Best shift of `prev` for the region of `next` at (x0, y0, bw, bh); null when it's flat or ambiguous. Written in Stormy (stormy/kernels/nowcast.stormy). */
@@ -250,7 +273,8 @@ export function fieldIsReliable(m: Motion): boolean {
  * reliable. Null when there's too little echo to tell.
  */
 export function motionField(prev: Float32Array, next: Float32Array, w: number, h: number, factor = 1, opts: MatchOptions = {}): Motion | null {
-  if (echoCover(next) < 0.002 || echoCover(prev) < 0.002) return null;
+  const { pixelKm = 1 } = opts;
+  if (Math.min(rainArea(next, w, h, pixelKm), rainArea(prev, w, h, pixelKm)) < MIN_RAIN_KM2) return null;
   const a = downsample(prev, w, h, factor);
   const b = downsample(next, w, h, factor);
   const raw = estimateMotion(a.data, b.data, a.w, a.h, opts);
@@ -281,7 +305,9 @@ function colors(rgba: ArrayLike<number>, n: number): Uint32Array {
  * to where its echo was, and keeps its color (nearest pixel, so palette
  * colors stay exact). Each frame goes on from where the pixels were in the
  * one before. Pixels that trace back off the grid are left empty. Frame `s`
- * has its opacity scaled by `fade(s)`. The drawing is in Stormy
+ * has its opacity scaled by `fade(s)`. `before`: how much of the motion the
+ * scan is behind already, for one older than the time the steps count from.
+ * The drawing is in Stormy
  * (`stormy/kernels/frames.stormy`).
  */
 export function* advectFrames(
@@ -292,6 +318,7 @@ export function* advectFrames(
   steps: number,
   perStep: number,
   fade: (step: number) => number = () => 1,
+  before = 0,
 ): Generator<Uint8ClampedArray<ArrayBuffer>> {
   const n = w * h;
   const from = { data: colors(rgba, n), rows: h, cols: w };
@@ -307,10 +334,20 @@ export function* advectFrames(
   for (let s = 1; s <= steps; s++) {
     const out = new Uint8ClampedArray(n * 4);
     // `xs` and `ys` only change when it works, so a second try starts from the same places.
-    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, perStep, fade(s), new Uint32Array(out.buffer)));
+    frames.run((stormy) => stormy.frame(from, xs, ys, u, v, m.block, m.ox, m.oy, s === 1 ? perStep + before : perStep, fade(s), new Uint32Array(out.buffer)));
     yield out;
   }
 }
 
 /** Opacity of the frame `leadMin` ahead: a little fainter the further out, as the guess gets rougher. */
 export const leadFade = (leadMin: number) => 1 - 0.05 * (leadMin / NOWCAST_STEP_MIN);
+
+/**
+ * Paints `over` onto `under`, in place: where `over` has an echo it hides what's below. The two are radars that share
+ * no place, so this only decides about storms that crossed from one picture into the other since.
+ */
+export function layOver(under: Uint8ClampedArray, over: Uint8ClampedArray) {
+  const a = new Uint32Array(under.buffer, under.byteOffset, under.length >> 2);
+  const b = new Uint32Array(over.buffer, over.byteOffset, over.length >> 2);
+  for (let i = 0; i < a.length; i++) if (b[i]! >>> 24) a[i] = b[i]!;
+}

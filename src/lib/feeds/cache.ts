@@ -14,6 +14,8 @@ interface Entry<T> {
   expires: number;
   /** After a failed refresh: serve the old value until then instead of trying the upstream again. */
   retryAt?: number;
+  /** Its source kept people waiting for all of `patienceMs`: until it answers again, they aren't kept as long. */
+  hangs?: true;
 }
 
 export interface CacheOptions {
@@ -32,14 +34,59 @@ export interface CacheOptions {
    * while it asks for the next, so there it would only make the data older.)
    */
   behindMs?: number;
+  /**
+   * Server only: how long to wait for a slow source before the entry stands in as it does for one that failed
+   * (never past `staleMs`). 12 seconds, or with `behindMs`, which says how old is too old, for as long as it takes.
+   */
+  patienceMs?: number;
+  /**
+   * Our own server only (`keepWarm`): the next one is asked for this long before the lifetime ends, by itself, for as
+   * long as somebody still comes for it. So nobody waits for the source, and what is given out gets less old, not older.
+   */
+  aheadMs?: number;
 }
 
 const STALE_MIN_MS = 15 * 60_000;
 /** After a failed refresh, requests get the old entry for this long before the upstream is tried again. */
 const RETRY_MS = 15_000;
 
-const store = new LruCache<Entry<unknown>>({ maxEntries: 500 });
-const inflight = new Map<string, Promise<unknown>>();
+/**
+ * `patienceMs` by default: a source that hangs is no better than one that fails. Not much less, though: a source that
+ * takes 5 seconds has new warnings, and giving out the last ones instead made each reach people a minute later.
+ */
+const PATIENCE_MS = 12_000;
+const HANGS_MS = 500;
+
+const onServer = () => typeof window === "undefined";
+
+/** What everybody shares stays warm for this long after somebody last asked: through a quiet night too. */
+const WANTED_MS = 12 * 3_600_000;
+let warm = false;
+/**
+ * Entries with `aheadMs` are refreshed by themselves from now on. Only for the hosted server (instrumentation.ts): the
+ * one inside the desktop app would go on loading over somebody's own connection while nobody looks.
+ */
+export const keepWarm = (on = true) => void (warm = on);
+/** Whether the shared copies are kept ready here, and for how long after the last visitor. */
+export const warmFor = () => (warm ? WANTED_MS : 0);
+const ahead = new Map<string, { wantedAt: number; timer?: ReturnType<typeof setTimeout> }>();
+
+/**
+ * Each kind of entry (the key up to its first ":") has a store of its own, and in it what everybody shares (a key
+ * without a number: "alerts:national") is apart from what one place or one question asked for. So a rush of places,
+ * or somebody making up addresses, can't push out the copy of the warnings that stands in when the source fails.
+ */
+/** Warnings are asked for by the exact spot: a town has thousands, and with room for few each would be asked for again. */
+const ROOM: Readonly<Record<string, number>> = { "alerts#": 2_000 };
+const stores = new Map<string, LruCache<Entry<unknown>>>();
+function storeOf(key: string): LruCache<Entry<unknown>> {
+  const forOne = /\d/.test(key);
+  const name = `${key.split(":", 1)[0]}${forOne ? "#" : ""}`;
+  let store = stores.get(name);
+  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: ROOM[name] ?? (forOne ? 250 : 500) })));
+  return store;
+}
+const inflight = new Map<string, { answer: Promise<unknown>; since: number }>();
 const PERSIST_PREFIX = "stormcentral:feed:";
 
 function readPersisted<T>(key: string): Entry<T> | undefined {
@@ -63,29 +110,15 @@ function writePersisted(key: string, entry: Entry<unknown>) {
 
 /** Whether `cached` just gave an older copy for this key and the next one is on its way: worth asking again in a moment. */
 export function refreshing(key: string): boolean {
-  return inflight.has(key) && store.has(key);
+  return inflight.has(key) && storeOf(key).has(key);
 }
 
-export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions = {}): Promise<T> {
-  let hit = store.get(key) as Entry<T> | undefined;
-  if (!hit && opts.persist) {
-    hit = readPersisted<T>(key);
-    if (hit) store.set(key, hit);
-  }
-  const now = Date.now();
-  if (hit && hit.expires > now) return hit.value;
-  const staleUntil = hit ? hit.expires + (opts.staleMs ?? Math.max(STALE_MIN_MS, ttlMs * 4)) : 0;
-  if (hit?.retryAt && hit.retryAt > now && staleUntil > now) return hit.value;
-
-  const behind = hit && typeof window === "undefined" && now < Math.min(staleUntil, hit.expires + (opts.behindMs ?? 0));
-
-  const pending = inflight.get(key) as Promise<T> | undefined;
-  if (pending) return behind ? hit!.value : pending;
-
-  const p = load()
+/** Asks the source, for everyone who wants this entry until the answer is there. `hit`: what stands in if that fails, until `staleUntil`. */
+function ask<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions, hit: Entry<T> | undefined, staleUntil: number) {
+  const answer = load()
     .then((value) => {
       const entry: Entry<T> = { value, expires: Date.now() + ttlMs };
-      store.set(key, entry);
+      storeOf(key).set(key, entry);
       if (opts.persist) writePersisted(key, entry);
       return value;
     })
@@ -95,11 +128,70 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
       hit.retryAt = Date.now() + RETRY_MS;
       return hit.value;
     })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  if (behind) {
-    p.catch(() => {}); // nobody is waiting for this one; the next request finds out
-    return hit!.value;
+    .finally(() => {
+      inflight.delete(key);
+      askAhead(key, ttlMs, load, opts);
+    });
+  const asked = { answer, since: Date.now() };
+  inflight.set(key, asked);
+  answer.catch(() => {}); // maybe nobody is waiting for it anymore; the next request finds out
+  return asked;
+}
+
+/** The next refresh of an entry kept warm: `aheadMs` before its end, or soon again after one that failed. */
+function askAhead<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions) {
+  const kept = ahead.get(key);
+  if (!kept || !warm) return;
+  clearTimeout(kept.timer);
+  if (Date.now() - kept.wantedAt > WANTED_MS) return void ahead.delete(key);
+  const hit = storeOf(key).get(key) as Entry<T> | undefined;
+  // No longer than a lifetime, though the clock may have been set back since.
+  const wait = Math.max(hit ? Math.min(ttlMs, hit.expires - Date.now()) - opts.aheadMs! : 0, hit && !hit.retryAt ? 0 : RETRY_MS);
+  kept.timer = setTimeout(() => {
+    if (inflight.has(key)) return;
+    const now = storeOf(key).get(key) as Entry<T> | undefined;
+    ask(key, ttlMs, load, opts, now, now ? now.expires + (opts.staleMs ?? Math.max(STALE_MIN_MS, ttlMs * 4)) : 0);
+  }, wait);
+  (kept.timer as { unref?: () => void }).unref?.(); // never what keeps the process alive
+}
+
+export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, opts: CacheOptions = {}): Promise<T> {
+  const store = storeOf(key);
+  let hit = store.get(key) as Entry<T> | undefined;
+  if (!hit && opts.persist) {
+    hit = readPersisted<T>(key);
+    if (hit) store.set(key, hit);
   }
-  return p;
+  const now = Date.now();
+  // One that would last longer than ever is from before the clock was set back: asked for anew, or it would stay for hours.
+  if (hit && hit.expires - now > ttlMs) hit.expires = now;
+  if (opts.aheadMs && warm) {
+    const kept = ahead.get(key);
+    if (kept) kept.wantedAt = now;
+    else ahead.set(key, { wantedAt: now });
+  }
+  if (hit && hit.expires > now) return hit.value;
+  const staleUntil = hit ? hit.expires + (opts.staleMs ?? Math.max(STALE_MIN_MS, ttlMs * 4)) : 0;
+  if (hit?.retryAt && hit.retryAt > now && hit.retryAt - now <= RETRY_MS && staleUntil > now) return hit.value;
+
+  const behind = hit && onServer() && now < Math.min(staleUntil, hit.expires + (opts.behindMs ?? 0));
+  /** `answer`, or the older copy once this one has kept people waiting long enough. */
+  const orOlder = async ({ answer, since }: { answer: Promise<T>; since: number }): Promise<T> => {
+    const patience = opts.patienceMs ?? (opts.behindMs ? Infinity : PATIENCE_MS);
+    if (!hit || !onServer() || staleUntil <= now || patience === Infinity) return answer;
+    const wait = since + (hit.hangs ? Math.min(HANGS_MS, patience) : patience) - now;
+    if (wait <= 0) return hit.value;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<"waited">((r) => (timer = setTimeout(() => r("waited"), wait)));
+    const first = await Promise.race([answer.then((value) => ({ value })), waited]).finally(() => clearTimeout(timer));
+    if (first !== "waited") return first.value;
+    hit.hangs = true;
+    return staleUntil > Date.now() ? hit.value : answer;
+  };
+
+  const pending = inflight.get(key) as { answer: Promise<T>; since: number } | undefined;
+  if (pending) return behind ? hit!.value : orOlder(pending);
+
+  const asked = ask(key, ttlMs, load, opts, hit, staleUntil);
+  return behind ? hit!.value : orOlder(asked);
 }

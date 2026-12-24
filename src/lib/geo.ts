@@ -105,7 +105,11 @@ function distanceToSegmentKm(p: LatLon, a: LatLon, b: LatLon): number {
 
 /** Distance (km) from p to the nearest edge of a polygonal geometry; 0 inside it. */
 export function distanceToGeometryKm(geometry: PolygonalGeometry, p: LatLon): number {
-  if (geometryContains(geometry, p)) return 0;
+  return geometryContains(geometry, p) ? 0 : distanceToEdgeKm(geometry, p);
+}
+
+/** The same, also from inside. */
+export function distanceToEdgeKm(geometry: PolygonalGeometry, p: LatLon): number {
   const polys = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
   let best = Number.POSITIVE_INFINITY;
   for (const poly of polys)
@@ -127,3 +131,7 @@ export interface BBox {
   east: number;
   north: number;
 }
+
+const WORDS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
+/** The nearest of the eight directions, as a word (English; the caller translates). */
+export const compassWord = (deg: number) => WORDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;

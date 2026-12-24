@@ -1,3 +1,4 @@
+import { PasswordsBusy } from "../auth/password";
 import { suspensionText } from "../community";
 
 /**
@@ -39,3 +40,13 @@ export function suspended(user: { suspendedUntil: number | null }): Response | n
   if (user.suspendedUntil == null) return null;
   return Response.json({ error: suspensionText(user.suspendedUntil) }, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
+
+/** For the routes that check a password: when too many are being checked already, "try again in a few seconds" instead of an error. */
+export const unlessBusy = (handler: (req: Request) => Promise<Response>) => async (req: Request) => {
+  try {
+    return await handler(req);
+  } catch (err) {
+    if (err instanceof PasswordsBusy) return tooMany(5);
+    throw err;
+  }
+};

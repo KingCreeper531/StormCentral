@@ -1,9 +1,10 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useAirport } from "@/hooks/use-aviation";
 import { useFormat } from "@/hooks/use-format";
-import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, KIND_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
+import { CATEGORY_COLORS, HAZARD_COLORS, HAZARD_LABELS, UNKNOWN_CATEGORY_COLOR, type AviationAdvisory } from "@/lib/aviation";
 import {
   COVER_NAMES,
   decodeMetar,
@@ -25,6 +26,7 @@ import { clockIn, fmtIn } from "@/lib/weather/view";
 import { buttonClass, IconButton } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
 import { HazardSwatch } from "./alert-list";
+import { advisoryTitle } from "./aviation-words";
 
 const AWC_SITE = "https://aviationweather.gov/";
 
@@ -107,7 +109,7 @@ function cloudWords(c: Pick<Conditions, "clouds" | "skyClear" | "cavok">, t: Tra
 const weatherWords = (c: Pick<Conditions, "weather">, t: Translator) => c.weather.map((w) => weatherText(w, t)).join(", ");
 
 /** "Tue 3:00 PM": TAF times run over a day, so they carry the weekday. */
-function dayClock(zone: string | undefined, ms: number, locale: string): string {
+function dayClock(zone: PlaceZone, ms: number, locale: string): string {
   try {
     return fmtIn(zone, { weekday: "short", hour: "numeric", minute: "2-digit" }, locale).format(ms);
   } catch {
@@ -154,7 +156,7 @@ export function AirportDetail({
 }: {
   id: string;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -275,9 +277,6 @@ function altitudes(a: Pick<AviationAdvisory, "baseFt" | "topFt">, t: Translator)
   return null;
 }
 
-/** Title of an advisory: "Convective SIGMET · Thunderstorms". */
-export const advisoryTitle = (a: Pick<AviationAdvisory, "kind" | "hazard">, t: Translator) => `${t(KIND_LABELS[a.kind])} · ${t(HAZARD_LABELS[a.hazard])}`;
-
 /** A SIGMET or AIRMET tapped on the map: its hazard, times, altitudes and text. */
 export function AdvisoryDetail({
   advisory: a,
@@ -289,7 +288,7 @@ export function AdvisoryDetail({
 }: {
   advisory: AviationAdvisory;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;

@@ -8,6 +8,7 @@
  * The table has 366 slots indexed by month and day (Feb 29 included), so
  * any date maps to the same slot every year.
  */
+import { dateFormat } from "./intl";
 import { haversineKm, type LatLon } from "./geo";
 
 export const NORMALS_FROM = 1991;
@@ -196,7 +197,7 @@ export function normalPrecipOver(c: ClimateTable, iso: string, n: number): numbe
 /** "YYYY-MM-DD" of an instant in `timeZone` (the device's date if the zone is unknown). */
 export function isoDateIn(ms: number, timeZone: string | undefined): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+    return dateFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
   } catch {
     const d = new Date(ms);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

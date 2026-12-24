@@ -1,0 +1,526 @@
+
+127 
+WTPQ31 PGUM 150924
+TCPPQ1
+
+BULLETIN
+Tropical Disturbance 28W Advisory Number 14
+National Weather Service Tiyan GU WP282026
+724 PM ChST Thu Oct 15 2026
+
+...28W DOWNGRADED TO TROPICAL DISTURBANCE...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+Tropical Depression 28W has dissipated.
+
+WATCHES AND WARNINGS
+--------------------
+None.           
+
+
+SUMMARY OF 700 PM CHST...0900 UTC...INFORMATION
+-----------------------------------------------
+Location...22.7N 139.2E
+
+About 195 miles southwest of Iwo To
+About 500 miles northwest of Agrihan
+About 530 miles northwest of Pagan
+About 555 miles northwest of Alamagan
+About 675 miles northwest of Saipan
+About 735 miles north-northwest of Guam
+
+Maximum sustained winds...25 mph
+Present movement...west-northwest...285 degrees at 9 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 700 PM CHST...0900 UTC...the remains of Tropical Disturbance 28W
+were located near Latitude 22.7 degrees North and Longitude 139.2
+degrees East. The remains of 28W are moving west-northwest at 9 mph.
+They are expected to turn slightly toward the west with little change
+in forward speed through Friday.
+
+Maximum sustained winds have decreased to 25 mph. The remains of 28W
+are forecast to maintain this intensity through Friday then diminish
+further.
+
+NEXT ADVISORY
+-------------
+This will be the last advisory issued by the National Weather
+Service on the remains of Tropical Depression 28W.
+
+$$
+
+
+322 
+WTPQ32 PGUM 150924
+TCPPQ2
+
+BULLETIN
+Tropical Depression Champi (29W) Advisory Number 4
+National Weather Service Tiyan GU WP292026
+724 PM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION CHAMPI MOVING WEST-NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None.
+
+WATCHES AND WARNINGS
+--------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and
+Saipan in the Mariana Islands, and the adjacent coastal waters.
+
+A Typhoon Watch means that typhoon conditions, including winds of
+74 mph or more, are possible within 48 hours. 
+
+
+SUMMARY OF 700 PM CHST...0900 UTC...INFORMATION
+-----------------------------------------------
+Location...11.0N 157.8E
+
+About 270 miles north of Pakin
+About 280 miles north of Pohnpei
+About 305 miles west of Enewetak
+About 475 miles east-northeast of Chuuk
+About 860 miles east-southeast of Saipan
+About 865 miles east-southeast of Tinian
+About 875 miles east-southeast of Rota
+About 895 miles east of Guam
+
+Maximum sustained winds...35 mph
+Present movement...west-northwest...285 degrees at 10 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 700 PM CHST...0900 UTC...the center of Tropical Depression
+Champi was located near Latitude 11.0 degrees North and Longitude
+157.8 degrees East. Champi is moving west-northwest at 10 mph. It
+is expected to make a slight turn toward the west with an increase 
+in forward speed over the next couple of days. This general forecast
+track will take Champi near the Marianas on Sunday.
+
+Maximum sustained winds remain at 35 mph. Champi is forecast to
+intensify over the next few days, possibly becoming a tropical 
+storm later this evening and a typhoon Saturday evening.
+
+NEXT ADVISORY
+-------------
+An intermediate advisory will be issued by the National Weather
+Service at 1100 PM ChST followed by the next scheduled advisory
+at 200 AM ChST early Friday morning.
+
+$$
+
+
+388 
+WTPQ32 PGUM 150649
+TCPPQ2
+
+BULLETIN
+Tropical Depression 29W Intermediate Advisory Number 3A
+National Weather Service Tiyan GU WP292026
+449 PM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION 29W MOVING WEST-NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None. 
+
+WATCHES AND WARNINGS
+--------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and
+Saipan in the Mariana Islands, and the adjacent coastal waters. 
+
+A Typhoon Watch means that typhoon conditions, including winds
+of 74 mph or more, are possible within 48 hours. 
+
+SUMMARY OF 400 PM CHST...0600 UTC...INFORMATION
+-----------------------------------------------
+Location...10.7N 158.5E
+
+About 255 miles north of Pohnpei
+About 255 miles north of Pakin
+About 260 miles west of Enewetak
+About 505 miles east-northeast of Chuuk
+About 910 miles east-southeast of Saipan
+About 915 miles east-southeast of Tinian
+About 925 miles east-southeast of Rota
+About 945 miles east of Guam
+
+Maximum sustained winds...35 mph
+Present movement...west-northwest...285 degrees at 13 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 400 PM CHST...0600 UTC...the center of Tropical Depression 29W
+was located near Latitude 10.7 degrees North and Longitude
+158.5 degrees East. 29W is moving west-northwest at 13 mph. It is
+expected to make a slight turn toward the west or west-southwest 
+with a slight increase in forward speed over the next couple of 
+days.
+
+Maximum sustained winds remain at 35 mph. 29W is forecast to
+maintain this intensity through tonight, then begin to strengthen
+Friday, possibly becoming a tropical storm Saturday and a typhoon
+Sunday.
+
+NEXT ADVISORY
+-------------
+The next scheduled advisory will be issued by the National Weather 
+Service at 800 PM ChST followed by an intermediate advisory at 1100 
+PM ChST.
+
+$$
+
+
+836 
+WTPQ32 PGUM 150412 CCA
+TCPPQ2
+
+BULLETIN...CORRECTED
+Tropical Depression 29W Advisory Number 3
+National Weather Service Tiyan GU WP292026
+212 PM ChST Thu Oct 15 2026
+
+Corrected Typhoon Watch information.
+
+...A TYPHOON WATCH IS NOW IN EFFECT FOR THE MARIANAS...
+...TROPICAL DEPRESSION 29W NOW MOVING WEST-NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and Saipan
+in the Mariana Islands, and the adjacent coastal waters.
+
+WATCHES AND WARNINGS
+--------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and Saipan 
+in the Mariana Islands, and the adjacent coastal waters.
+
+A Typhoon Watch means typhoon conditions, including winds of 74 mph
+or greater, are expected within 48 hours.
+
+SUMMARY OF 100 PM CHST...0300 UTC...INFORMATION
+-----------------------------------------------
+Location...10.8N 158.9E
+
+About 235 miles west of Enewetak
+About 270 miles north of Pohnpei
+About 270 miles north-northeast of Pakin
+About 535 miles east-northeast of Chuuk
+About 935 miles east-southeast of Saipan
+About 940 miles east-southeast of Tinian
+About 950 miles east-southeast of Rota
+About 970 miles east of Guam
+
+Maximum sustained winds...35 mph
+Present movement...west-northwest...285 degrees at 13 mph
+
+DISCUSSION AND OUTLOOK
+---------------------- 
+At 100 PM CHST...0300 UTC...the center of Tropical Depression 29W 
+was located near Latitude 10.8 degrees North and Longitude 158.9 
+degrees East. 29W is moving west-northwest at 13 mph. It is expected
+to make a slight turn toward the west with a slight increase in 
+forward speed over the next couple of days.
+
+Maximum sustained winds remain at 35 mph. 29W is forecast to
+maintain this intensity through tonight, then begin to strengthen
+Friday, possibly becoming a tropical storm Saturday and a typhoon
+Sunday.
+
+NEXT ADVISORY
+------------- 
+An intermediate advisory will be issued by the National Weather 
+Service at 500 PM this afternoon, followed by the next scheduled 
+advisory at 800 PM ChST this evening.
+
+$$
+
+
+634 
+WTPQ32 PGUM 150335
+TCPPQ2
+
+BULLETIN
+Tropical Depression 29W Advisory Number 3
+National Weather Service Tiyan GU WP292026
+135 PM ChST Thu Oct 15 2026
+
+...A TYPHOON WATCH IS NOW IN EFFECT FOR THE MARIANAS...
+...TROPICAL DEPRESSION 29W NOW MOVING WEST-NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and Saipan 
+in the Mariana Islands.
+
+WATCHES AND WARNINGS
+--------------------
+A Typhoon Watch is now in effect for Guam, Rota, Tinian and Saipan 
+in the Mariana Islands.
+
+A Typhoon Watch means typhoon conditions, including winds of 74 mph
+or greater, are expected within 48 hours.
+
+SUMMARY OF 100 PM CHST...0300 UTC...INFORMATION
+-----------------------------------------------
+Location...10.8N 158.9E
+
+About 235 miles west of Enewetak
+About 270 miles north of Pohnpei
+About 270 miles north-northeast of Pakin
+About 535 miles east-northeast of Chuuk
+About 935 miles east-southeast of Saipan
+About 940 miles east-southeast of Tinian
+About 950 miles east-southeast of Rota
+About 970 miles east of Guam
+
+Maximum sustained winds...35 mph
+Present movement...west-northwest...285 degrees at 13 mph
+
+DISCUSSION AND OUTLOOK
+---------------------- 
+At 100 PM CHST...0300 UTC...the center of Tropical Depression 29W 
+was located near Latitude 10.8 degrees North and Longitude 158.9 
+degrees East. 29W is moving west-northwest at 13 mph. It is expected
+to make a slight turn toward the west with a slight increase in 
+forward speed over the next couple of days.
+
+Maximum sustained winds remain at 35 mph. 29W is forecast to
+maintain this intensity through tonight, then begin to strengthen
+Friday, possibly becoming a tropical storm Saturday and a typhoon
+Sunday.
+
+NEXT ADVISORY
+------------- 
+An intermediate advisory will be issued by the National Weather 
+Service at 5 PM this afternoon, followed by the next scheduled 
+advisory at 800 PM ChST this evening.
+
+$$
+
+
+300 
+WTPQ31 PGUM 150329
+TCPPQ1
+
+BULLETIN
+Tropical Depression 28W Advisory Number 13
+National Weather Service Tiyan GU WP282026
+129 PM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION 28W MOVING WEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None. 
+
+WATCHES AND WARNINGS
+--------------------
+None.          
+
+
+SUMMARY OF 100 PM CHST...0300 UTC...INFORMATION
+-----------------------------------------------
+Location...22.5N 140.2E
+
+About 170 miles south-southwest of Iwo To
+About 435 miles northwest of Agrihan
+About 470 miles northwest of Pagan
+About 495 miles northwest of Alamagan
+About 625 miles northwest of Saipan
+About 690 miles north-northwest of Guam
+
+Maximum sustained winds...30 mph
+Present movement...west...270 degrees at 7 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 100 PM CHST...0300 UTC...the center of Tropical Depression 28W 
+was located near Latitude 22.5 degrees North and Longitude 140.2 
+degrees East. 28W is moving west at 7 mph. It is expected to make a 
+slight turn toward the west-northwest with a slight increase in 
+forward speed through Friday.
+
+Maximum sustained winds have decreased to 30 mph. 28W is forecast
+to maintain this intensity through tonight, then weaken Saturday,
+possibly dissipating as a significant tropical cyclone over the
+water.
+
+NEXT ADVISORY
+-------------
+The next scheduled advisory will be issued by the National Weather 
+Service at 800 PM ChST.
+
+$$
+
+
+590 
+WTPQ31 PGUM 142228
+TCPPQ1
+
+BULLETIN
+Tropical Depression 28W Advisory Number 12
+National Weather Service Tiyan GU WP282026
+828 AM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION TWENTY-EIGHT MOVING NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None. 
+
+WATCHES AND WARNINGS
+--------------------
+None.         
+
+
+SUMMARY OF 700 AM CHST...2100 UTC...INFORMATION
+-----------------------------------------------
+Location...22.9N 140.7E
+
+About 135 miles south-southwest of Iwo To
+About 430 miles northwest of Agrihan
+About 465 miles northwest of Pagan
+About 495 miles northwest of Alamagan
+About 630 miles north-northwest of Saipan
+About 705 miles north-northwest of Guam
+
+Maximum sustained winds...35 mph
+Present movement...northwest...305 degrees at 14 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 700 AM CHST...2100 UTC...the center of Tropical Depression 28W
+was located near Latitude 22.9 degrees North and Longitude
+140.7 degrees East. 28W is moving northwest at 14 mph. It is
+expected to make a slight turn toward the west-northwest with a
+slight decrease in forward speed through Friday, as it continues 
+across the open Philippine Sea.
+
+Maximum sustained winds remain at 35 mph. 28W is forecast to
+weaken through tonight.
+
+NEXT ADVISORY
+-------------
+The next scheduled advisory will be issued by the National
+Weather Service at 200 AM ChST early Friday morning.
+
+$$
+
+
+781 
+WTPQ32 PGUM 142225
+TCPPQ2
+
+BULLETIN
+Tropical Depression 29W Advisory Number 2
+National Weather Service Tiyan GU WP292026
+825 AM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION 29W MOVING NORTHWEST...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None. 
+
+WATCHES AND WARNINGS
+--------------------
+None. 
+
+SUMMARY OF 700 AM CHST...2100 UTC...INFORMATION
+-----------------------------------------------
+Location...10.6N 160.1E
+
+About 160 miles west-southwest of Enewetak
+About 280 miles north-northeast of Pohnpei
+About 290 miles northeast of Pakin
+About 605 miles east-northeast of Chuuk
+About 1015 miles east-southeast of Saipan
+About 1020 miles east-southeast of Tinian
+About 1030 miles east-southeast of Rota
+About 1050 miles east of Guam
+
+Maximum sustained winds...35 mph
+Present movement...northwest...320 degrees at 13 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 700 AM CHST...2100 UTC...the center of Tropical Depression 29W 
+was located near Latitude 10.6 degrees North and Longitude 160.1 
+degrees East. 29W is moving northwest at 13 mph. It is expected to 
+make a turn toward the west with a slight increase in forward speed 
+over the next few days.
+
+Maximum sustained winds remain at 35 mph. 29W is forecast to 
+maintain this intensity through tonight, then begin tointensify over
+the next few days, possibly becoming a tropical storm Friday and 
+typhoon Saturday.
+
+NEXT ADVISORY
+-------------
+The next scheduled advisory will be issued by the National Weather 
+Service at 200 PM ChST.
+
+$$
+
+
+070 
+WTPQ31 PGUM 142224
+TCPPQ1
+
+BULLETIN
+Tropical Depression 28W Advisory Number 11
+National Weather Service Tiyan GU WP282026
+824 AM ChST Thu Oct 15 2026
+
+...TROPICAL DEPRESSION TWENTY EIGHT MOVING NORTHWEST TOWARD IWO
+TO...
+
+CHANGES WITH THIS ADVISORY
+--------------------------
+None. 
+
+WATCHES AND WARNINGS
+--------------------
+None.        
+
+
+SUMMARY OF 100 AM CHST...1500 UTC...INFORMATION
+-----------------------------------------------
+Location...22.3N 141.7E
+
+About 175 miles south of Iwo To
+About 355 miles northwest of Agrihan
+About 390 miles northwest of Pagan
+About 420 miles northwest of Alamagan
+About 560 miles north-northwest of Saipan
+About 640 miles north-northwest of Guam
+
+Maximum sustained winds...35 mph
+Present movement...northwest...315 degrees at 12 mph
+
+DISCUSSION AND OUTLOOK
+----------------------
+At 100 AM CHST...1500 UTC...the center of Tropical Depression 28W 
+was located near Latitude 22.3 degrees North and Longitude 141.7 
+degrees East. 28W is moving northwest at 12 mph. It is expected to 
+make a slight turn toward the west-northwest and continue to move 
+through the Philippine sea with little change in forward speed 
+through Friday.
+
+Maximum sustained winds have increased to 35 mph. 28W is forecast
+to maintain this intensity through Friday.
+
+NEXT ADVISORY
+-------------
+The next scheduled advisory will be issued by the National
+Weather Service at 800 AM ChST.
+
+$$
+

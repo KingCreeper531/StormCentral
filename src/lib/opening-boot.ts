@@ -1,13 +1,14 @@
 import maplibre from "maplibre-gl/package.json";
-import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { LSR_HOURS, noaaTimesPath, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
+import { packsUrl } from "@/lib/hazard-packs";
 import { SHELL } from "@/lib/i18n/es/shell";
 import { WORDS_AFTER_MS } from "@/lib/loading-words";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
-import { LSR_HOURS } from "@/lib/nearby-reports";
+import { FOR_ALL, KEY as OWN_MAP_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
-import { noaaCheckUrl, noaaLayerFor, noaaTimesPath } from "@/lib/radar/noaa";
+import { noaaCheckUrl, noaaLayerFor } from "@/lib/radar/noaa";
 import { MODE_IDS } from "@/modes/registry";
 
 /** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
@@ -23,6 +24,8 @@ const STORMS_FIRST_MS = 1_000;
  * - `data-opening` on <html> names the mode, `--opening-place` holds the place's name. With them globals.css shows the
  *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`) that says
  *   "Loading map" once it takes long (`--opening-words`), until the page has read its settings itself (app-shell).
+ * - in every mode it asks for the place's warnings: nothing may come before them, and until the page's code runs, a slow
+ *   phone has been busy for a second.
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
  *   compares them. What's big (the country's warnings, the map's worker) waits until the radar's code is in
@@ -34,24 +37,28 @@ const STORMS_FIRST_MS = 1_000;
  *
  * It reads the same things as modes/ahead (openingMode), hooks/use-url-sync (urlLocation) and lib/i18n/lang (savedLang).
  */
-export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string }): string {
+export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string; /** Where our own map is, when there is one (lib/own-map/switch). */ ownMap?: { url: string; forAll: boolean } }): string {
   const mosaic = noaaLayerFor(null, "")!;
   const [west, south, east, north] = LOWER_48;
   const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
+  const askWarnings = `
+var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
+var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // lib/early: placeAlertsPath
+var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
+if(!q.get("at"))a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
+`;
   const ask = `
 if(m!=="severe"||q.get("at"))return;
-var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
-var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // lib/early: placeAlertsPath
-var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
+var R=s.radar||{},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
-p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
-a(U[b]);
+var O=${JSON.stringify((!o.maptilerKey && o.ownMap?.url) || "")},k=q.get("ownmap");if(O&&k!=="on"&&k!=="off")try{k=localStorage.getItem(${JSON.stringify(OWN_MAP_KEY)})}catch(e){}
+if(O&&(k==="on"||k!=="off"&&${!!o.ownMap?.forAll}))p(new URL(O).origin);else{p("https://tiles.basemaps.cartocdn.com");a(U[b])} // our own map's style is in the app
+if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
-a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});o(${JSON.stringify(stormReportsPath(LSR_HOURS))});
-var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H="/api/hazards?sources=nws";L.push(W);
+var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H=${JSON.stringify(packsUrl("nws"))};L.push(W);
 if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l(H);
 window.__earlyRest=function(){
 L.forEach(function(u){if(u===W)fetch(u,{priority:"low"}).catch(function(){}); // for the browser's cache
@@ -73,6 +80,7 @@ var w=s.location||{lat:35.2226,lon:-97.4395,name:"Norman, OK"},x=q.get("lat")?+q
 if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
 if(w.name==="My location")w.name=" "; // its words come with the language
 d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
+${o.ask ? askWarnings : ""}
 if(m!=="severe"&&m!=="professional")return;
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
 d.style.setProperty("--map-ground",S.land||G[b]);
@@ -82,4 +90,4 @@ ${o.ask ? ask : ""}
 }catch(e){}})();`;
 }
 
-export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY, basemapKey: process.env.NEXT_PUBLIC_CARTO_KEY });
+export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY, basemapKey: process.env.NEXT_PUBLIC_CARTO_KEY, ownMap: { url: OWN_MAP_URL, forAll: FOR_ALL } });

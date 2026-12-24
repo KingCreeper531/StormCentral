@@ -45,6 +45,8 @@ export interface RadarSettings {
   showOutlook: boolean;
   /** Which SPC Day 1 outlook the outlook overlay shows. */
   outlookKind: OutlookKind;
+  /** Our own automatic, unofficial storm outlook, an experiment (lib/auto-outlook). */
+  showAutoOutlook: boolean;
   /** Community spotter reports. */
   showReports: boolean;
   /** Official NWS local storm reports. */
@@ -67,10 +69,16 @@ export interface RadarSettings {
   future: boolean;
   /** Future radar: the newest reflectivity scan extrapolated an hour ahead (lib/radar/nowcast). */
   nowcast: boolean;
+  /** A phone's time bar has "More" open: the hours after the next one, the key, the speed and the tools. */
+  barMore: boolean;
   /** NOAA lightning strike density. */
   showLightning: boolean;
   /** Blend radar pixels when zoomed in (velocity and dual-pol stay sharp). */
   smooth: boolean;
+  /** Our own radar map over NOAA's, from zoom 8 in (Experiment; lib/radar/joined). */
+  ownMap: boolean;
+  /** Its storms are moved to where they should be right now. */
+  ownMapMove: boolean;
   /** Reflectivity in colours that red-green colour-blind people can tell apart (lib/radar/safe-colors). Off unless turned on. */
   safeColors: boolean;
   /** Loop history: the latest scans back to back, or spread over 2 or 4 hours. */
@@ -112,7 +120,7 @@ export interface RadarSettings {
   /** Aviation weather: airports by flight category, SIGMETs and AIRMETs (lib/aviation). Off unless turned on. */
   showAviation: boolean;
   /** Which places get a sign on the radar map close in (lib/places). Airports and schools unless changed. */
-  signs: PlaceKind[];
+  placeSigns: PlaceKind[];
   /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
   showFlood: boolean;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
@@ -231,6 +239,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showWarnings: true,
   showOutlook: false,
   outlookKind: "categorical",
+  showAutoOutlook: false,
   showReports: true,
   showStormReports: true,
   showCells: true,
@@ -243,8 +252,11 @@ export const DEFAULT_RADAR: RadarSettings = {
   showTracks: true,
   future: true,
   nowcast: true,
+  barMore: false,
   showLightning: true,
   smooth: true,
+  ownMap: false,
+  ownMapMove: false,
   safeColors: false,
   history: "latest",
   warningsView: "squares",
@@ -263,7 +275,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showBuoys: false,
   showWaves: false,
   showAviation: false,
-  signs: ["airport", "school"],
+  placeSigns: ["hospital", "airport", "school"],
   showFlood: false,
   modelField: "off",
   modelParticles: true,
@@ -281,7 +293,7 @@ function cleanLocation(v: unknown): AppLocation | null {
 }
 
 /** The signs one can choose. Not only those there are lists for now: a choice is kept until there are. */
-const SIGN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
+const SIGN_KINDS: readonly PlaceKind[] = ["hospital", "airport", "school", "care", "mobileHomes"];
 
 /** Saved radar settings made whole: defaults for anything a previous version didn't store. */
 export function normalizeRadar(r: RadarSettings): RadarSettings {
@@ -306,6 +318,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
     showTvs: r.showTvs !== false,
+    showAutoOutlook: r.showAutoOutlook === true,
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,
@@ -316,14 +329,18 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showBuoys: r.showBuoys === true,
     showWaves: r.showWaves === true,
     showAviation: r.showAviation === true,
-    signs: Array.isArray(r.signs) ? SIGN_KINDS.filter((k) => r.signs.includes(k)) : [...DEFAULT_RADAR.signs],
+    // Not `signs`, its first name: that was saved with airports and schools before anybody could choose.
+    placeSigns: Array.isArray(r.placeSigns) ? SIGN_KINDS.filter((k) => r.placeSigns.includes(k)) : [...DEFAULT_RADAR.placeSigns],
     showFlood: r.showFlood === true,
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
+    ownMap: r.ownMap === true,
+    ownMapMove: r.ownMapMove === true,
     photos: r.photos === "color" ? "color" : "gray",
     safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,
+    barMore: r.barMore === true,
   };
 }
 

@@ -6,8 +6,7 @@ import { cleanShapes, DRAW_COLORS, DRAW_WIDTHS, LIMITS, type DrawKind, type Shap
 
 /**
  * Drawing on the radar map (components/draw): the shapes, undo and redo, the
- * tool, colour and width, and whether the drawing is on the live stream.
- * The shapes, colour and width are kept on this device.
+ * tool, colour and width. The shapes, colour and width are kept on this device.
  */
 interface DrawState {
   shapes: Shape[];
@@ -19,8 +18,6 @@ interface DrawState {
   tool: DrawKind | null;
   color: string;
   width: number;
-  /** Sending the drawing to the live stream (presenters only; never remembered). */
-  onAir: boolean;
   setOpen: (open: boolean) => void;
   setTool: (tool: DrawKind | null) => void;
   setColor: (color: string) => void;
@@ -29,7 +26,6 @@ interface DrawState {
   undo: () => void;
   redo: () => void;
   clear: () => void;
-  setOnAir: (on: boolean) => void;
 }
 
 const HISTORY = 50;
@@ -44,7 +40,6 @@ export const useDrawStore = create<DrawState>()(
       tool: null,
       color: DRAW_COLORS[0],
       width: DRAW_WIDTHS[0],
-      onAir: false,
       setOpen: (open) => set(open ? { open, tool: "pen" } : { open, tool: null }),
       setTool: (tool) => set({ tool }),
       setColor: (color) => set({ color }),
@@ -62,7 +57,6 @@ export const useDrawStore = create<DrawState>()(
           return next ? { shapes: next, past: [...s.past, s.shapes].slice(-HISTORY), future: s.future.slice(1) } : {};
         }),
       clear: () => set((s) => (s.shapes.length ? { shapes: [], past: [...s.past, s.shapes].slice(-HISTORY), future: [] } : {})),
-      setOnAir: (onAir) => set({ onAir }),
     }),
     {
       name: "stormcentral:draw:v1",

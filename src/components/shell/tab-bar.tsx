@@ -12,7 +12,7 @@ import { useModeNav } from "./use-mode-nav";
  * padded, in the frame's colours. Its height is `--tabbar-h`, which page shells pad by.
  */
 export function TabBar() {
-  const { active, select } = useModeNav();
+  const { active, select, warm } = useModeNav();
   const t = useT();
   const modes = visibleModes(useAppStore((s) => s.professional));
 
@@ -32,6 +32,8 @@ export function TabBar() {
               key={id}
               data-mode={id}
               type="button"
+              // The finger is down for a tenth of a second before it counts as a press: what the mode asks for is on its way by then.
+              onPointerDown={() => id !== active && warm(id)}
               onClick={() => select(id)}
               aria-current={on ? "page" : undefined}
               title={`${t(m.label)} — ${t(m.tagline)}`}

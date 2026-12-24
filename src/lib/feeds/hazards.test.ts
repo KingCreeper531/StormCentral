@@ -154,6 +154,10 @@ describe("other countries", () => {
       NOW,
     );
     expect(out).toHaveLength(2);
+    // Over, though its own times say it goes on for hours.
+    const ended = { geometry: { type: "Polygon" as const, coordinates: square(-135, 60) }, properties: { ...base, status_en: "ended" } };
+    expect(parseEccc({ features: [ended] }, NOW)).toEqual([]);
+    expect(parseEccc({ features: [{ ...ended, properties: { ...base, status_en: "continued" } }] }, NOW)).toHaveLength(1);
     const sps = out.find((a) => a.event === "Special Weather Statement")!;
     expect(sps.areaDesc).toBe("Whitehorse; Teslin");
     expect(sps.source).toBe("eccc");
@@ -218,6 +222,27 @@ describe("simplifyRing", () => {
 });
 
 describe("hazardsFeed", () => {
+  it("gives the same answer after asking a source anew that had nothing new to say", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      let text = "Ice jams";
+      const asked = vi.fn(async () => ({ features: [{ geometry: { type: "Polygon", coordinates: [[[-100, 50], [-99, 50], [-99, 51], [-100, 50]]] }, properties: { alert_code: "x", alert_type: "warning", alert_name_en: "flood warning", alert_text_en: text, province: "MB", publication_datetime: new Date(NOW).toISOString(), event_end_datetime: new Date(NOW + 86_400_000).toISOString() } }] }));
+      setUpstreamTransport(asked);
+      const load = () => hazardsFeed.load(new URLSearchParams("sources=eccc"));
+      vi.setSystemTime(NOW + 3_600_000); // past what other tests have loaded
+      const first = await load();
+      const before = asked.mock.calls.length;
+      vi.setSystemTime(NOW + 3_600_000 + 4 * 60_000);
+      expect(await load()).toBe(first);
+      expect(asked.mock.calls.length).toBeGreaterThan(before);
+      text = "Water is rising";
+      vi.setSystemTime(NOW + 3_600_000 + 8 * 60_000);
+      expect((await load()).alerts[0]!.description).toBe("Water is rising");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives the very same answer until a source has something new", async () => {
     setUpstreamTransport(async () => ({ features: [] }));
     const sp = new URLSearchParams("sources=wpc,dwd");
@@ -251,12 +276,11 @@ describe("hazardsFeed", () => {
     vi.useRealTimers();
   });
 
-  it("keeps an answer without one of its sources only briefly", () => {
+  it("may only be kept for seconds: a cancelled warning mustn't linger in the CDN, and a half-loaded US map even less", () => {
     const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
     const abroad = new URLSearchParams("sources=eccc,dwd");
-    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(180);
-    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(30);
-    // A cancelled US warning mustn't linger in the CDN, and a half-loaded map even less.
+    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(15);
+    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(15);
     expect(maxAge(new URLSearchParams(), { alerts: [], failed: [] })).toBe(15);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: ["nws"] })).toBe(5);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: [], asOf: NOW })).toBe(5);
@@ -291,7 +315,8 @@ describe("the US map", () => {
   it("answers in the form installed apps know", async () => {
     const { load } = await usMap([{ id: "urn:a" }, { id: "urn:a" }, { id: "urn:b", event: "Blizzard Warning" }]);
     const r = await load();
-    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "updated"]);
+    // `made` is only read by pages that know it (newestHazards): an app from before leaves it alone.
+    expect(Object.keys(r).sort()).toEqual(["alerts", "failed", "made", "updated"]);
     expect(r.failed).toEqual([]);
     expect(r.alerts.map((a) => a.event)).toEqual(["Blizzard Warning", "Wind Advisory"]);
     expect(r.alerts[1]).toMatchObject({ id: "urn:a", source: "nws", lean: true, area: true, ends: null, expires: "2026-10-20T00:00:00.000Z", geometry: { type: "MultiPolygon", coordinates: [square(-97, 35), square(-97, 35)] } });

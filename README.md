@@ -40,12 +40,13 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
 | `desktop/` | The Windows and Mac app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
+| `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
 | `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
 | `docs/` | The design system, and Stormy, the language for radar math |
-| `website/`, `shorts/`, `stories/`, `stream/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories and pictures. The app runs without them |
+| `website/`, `shorts/`, `stories/`, `record/`, `branding/`, `store-assets/` | The project's own website, videos, weather stories, forecast record and pictures. The app runs without them |
 
 ## Themes and plugins
 
@@ -105,6 +106,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Convective outlook and hazard probabilities | [Storm Prediction Center](https://www.spc.noaa.gov) |
 | Local storm reports, NEXRAD storm-cell attributes | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Tropical cyclones (positions, cone, track) | [National Hurricane Center](https://www.nhc.noaa.gov) + NOAA map services |
+| Typhoons near Guam and its islands (positions, no track) | [National Weather Service, Guam](https://www.weather.gov/gum/Cyclones), its advisories via the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
 | Lightning: GOES GLM flashes (read by the app's server), strike density as a fallback | [NOAA Open Data on AWS](https://registry.opendata.aws/noaa-goes/), [NOAA nowCOAST](https://nowcoast.noaa.gov) |
 | Snow maps: chance of ≥4/8/12" of snow (Day 1–3), snow depth now | [WPC winter precipitation](https://mapservices.weather.noaa.gov/vector/rest/services/precip/wpc_prob_winter_precip/MapServer) and [NOHRSC snow analysis](https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer) map services |
 | HRRR forecast reflectivity (future radar) | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/GIS/model.phtml) |
@@ -120,6 +122,11 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
 | Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
 | Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
+| People inside a warning | [2020 Census](https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/) redistricting data, U.S. Census Bureau |
+| Schools inside a warning | [National Center for Education Statistics](https://nces.ed.gov/programs/edge/Geographic/SchoolLocations) (EDGE, Common Core of Data, Private School Universe Survey) |
+| Nursing homes, hospitals, and rural emergency hospitals | [Centers for Medicare & Medicaid Services](https://data.cms.gov/provider-data/), some positions from [Overture Maps](https://docs.overturemaps.org/attribution/) (CDLA Permissive 2.0, Apache 2.0, CC0) |
+| Assisted living homes and mobile home parks | [HIFLD Archive](https://source.coop/seerai/hifld) by SeerAI, Inc. (2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); cleaned, merged with the lists above and shortened to a name and a position |
+| Public airports | [Federal Aviation Administration](https://nfdc.faa.gov/webContent/28DaySub/extra/), 28 Day NASR Subscription |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
 | River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |
@@ -127,8 +134,9 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Forecaster notes (Area Forecast Discussion) | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Daily normals (1991–2020) and records | [NOAA ACIS](https://www.rcc-acis.org) (threaded NWS climate sites) |
 | Active wildfires | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) |
-| Storm history reports (/history): hail estimates, storm reports and warnings at an address on a past day, and the radar picture | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu): NEXRAD storm attributes archive, `lsrs_by_point`, `sbw_by_point` and RadMap; street addresses from the [U.S. Census Bureau geocoder](https://geocoding.geo.census.gov) |
+| Storm history (/history): every storm warning an address has had since 2008, and for a past day hail estimates, storm reports, warnings and the radar picture | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu): NEXRAD storm attributes archive, `lsrs_by_point`, `sbw_by_point` and RadMap; street addresses from the [U.S. Census Bureau geocoder](https://geocoding.geo.census.gov) |
 | Weather news | [NOAA](https://www.noaa.gov/news), [NASA](https://science.nasa.gov) stories about weather and climate, [Yale Climate Connections](https://yaleclimateconnections.org) and [Google News](https://news.google.com) RSS feeds (headlines and links; NOAA's and NASA's public-domain stories in full), the [Storm Prediction Center](https://www.spc.noaa.gov)'s outlooks and [National Weather Service](https://www.weather.gov/documentation/services-web-api) offices' picture stories in full |
+| Automatic storm outlook (experiment) | Our own formula on NOAA's HRRR model and MRMS radar mosaic ([NOAA Open Data on AWS](https://registry.opendata.aws/noaa-hrrr-pds/)); balloons and airport stations from the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) ([outlook/](outlook/README.md)) |
 | Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |

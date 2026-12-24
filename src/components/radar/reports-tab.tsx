@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
@@ -21,7 +22,7 @@ import type { RadarData } from "./use-radar-data";
 const SHOWN = 40;
 
 /** One report: its sign on the map, what happened, who says so and where, and how long ago. */
-function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: string; selected: boolean; onSelect: (r: NearbyReport) => void }) {
+function Row({ item, now, timeZone, selected, onSelect }: { item: NearbyReport; now: number; timeZone?: PlaceZone; selected: boolean; onSelect: (r: NearbyReport) => void }) {
   const t = useT();
   const fmt = useFormat();
   const magnitude = useMagnitude();
@@ -103,7 +104,15 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
         !failed &&
         (official || spotters) && (
           <EmptyState title={archived ? t("No storm reports nearby then") : t("No reports nearby")}>
-            {t("Nothing reported within {distance} of {place} in the last {n} hours.", within)}
+            {t(
+              // Whose: elsewhere other people may well have reported something.
+              official && spotters
+                ? "The US National Weather Service and our spotters have none within {distance} of {place} from the last {n} hours."
+                : official
+                  ? "The US National Weather Service has none within {distance} of {place} from the last {n} hours."
+                  : "Our spotters have none within {distance} of {place} from the last {n} hours.",
+              within,
+            )}
           </EmptyState>
         )
       )}

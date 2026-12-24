@@ -75,6 +75,18 @@ export const OPENING: Record<string, string> = {
   "{place} is inside it.": "{place} está dentro.",
   "Your area is inside it.": "Tu zona está dentro.",
   "Show fewer": "Mostrar menos",
+  "Heavy rain here": "Lluvia fuerte aquí",
+  "Heavy rain and hail here": "Lluvia fuerte y granizo aquí",
+  "Rotating storm heading here": "Tormenta con rotación viene hacia aquí",
+  "Rotating storm passes": "Tormenta con rotación pasa",
+  "Rotating storm may pass": "Tormenta con rotación puede pasar",
+  "Rotating storm passes by": "Tormenta con rotación pasa cerca",
+  "Rotating storm may pass close by": "Tormenta con rotación puede pasar muy cerca",
+  "It could make a tornado.": "Podría formar un tornado.",
+  "About {time}.": "Hacia {time}.",
+  min: "min",
+  "{distance} {side}.": "A {distance} {side}.",
+  "About {distance} {side}.": "A unas {distance} {side}.",
   "Storm tracking": "Seguimiento de tormentas",
   "Storm tracking, our estimate": "Seguimiento de tormentas, estimación nuestra",
   "Our estimate from radar": "Estimación nuestra según el radar",
@@ -88,11 +100,8 @@ export const OPENING: Record<string, string> = {
   "Open weather.gov": "Abrir weather.gov",
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
   // On the map and in narrow lists. {side} is "al oeste".
-  "Rotation, {distance} {side}": "Rotación, a {distance} {side}",
-  "Rotation passes": "La rotación pasa",
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
-  "Heaviest rain, hail": "Lluvia fuerte, granizo",
   "Rain, hail": "Lluvia, granizo",
 
   // ─── components/opening: the sheets ────────────────────────────────────────
@@ -114,6 +123,7 @@ export const OPENING: Record<string, string> = {
   "{agency}, checked just now": "{agency}, comprobado hace un momento",
   "{agency}, checked {n} min ago": "{agency}, comprobado hace {n} min",
   "We can't check warnings right now": "No podemos comprobar los avisos en este momento",
+  "Warnings as of {time}, the weather service isn't answering": "Avisos actualizados {time}; el servicio meteorológico no responde",
   "There may be a warning we can't see. Use a weather radio, local TV or weather.gov.":
     "Puede haber un aviso que no vemos. Usa una radio meteorológica, la televisión local o weather.gov.",
   "There may be a newer warning we can't see.": "Puede haber un aviso más reciente que no vemos.",
@@ -124,6 +134,12 @@ export const OPENING: Record<string, string> = {
     "El Servicio Nacional de Meteorología no cubre {place}, así que no podemos decirte que no hay avisos.",
   "The National Weather Service doesn't cover this place, so we can't tell you there are no warnings.":
     "El Servicio Nacional de Meteorología no cubre este lugar, así que no podemos decirte que no hay avisos.",
+  "Environment Canada lists no warnings for {place}": "Environment Canada no tiene avisos para {place}",
+  "Environment Canada lists no warnings here": "Environment Canada no tiene avisos aquí",
+  "Its own page is weather.gc.ca.": "Su propia página es weather.gc.ca.",
+  "Check Environment Canada": "Consulta Environment Canada",
+  "We can't tell you there are no warnings for {place}. They're at weather.gc.ca.": "No podemos decirte que no hay avisos para {place}. Están en weather.gc.ca.",
+  "We can't tell you there are no warnings here. They're at weather.gc.ca.": "No podemos decirte que no hay avisos aquí. Están en weather.gc.ca.",
   "No warnings for {place}": "Sin avisos para {place}",
   "No warnings for your area": "Sin avisos para tu zona",
   "No warnings for {place} right now": "Sin avisos para {place} en este momento",
@@ -247,6 +263,10 @@ export const OPENING: Record<string, string> = {
     "Ve rápido a un lugar seguro fuera de la zona de evacuación. Si no tienes uno, ve lo más alto o lo más tierra adentro que puedas.",
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
+  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
+  "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
+  "Watches may be missing too.": "También pueden faltar vigilancias.",
+  "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",
   "Leave right away.": "Sal de inmediato.",
   "During the storm, take shelter in a small inside room, closet or hallway on the lowest level. Put as many walls as you can between you and the outside.":
     "Durante la tormenta, refúgiate en un cuarto interior pequeño, un armario o un pasillo en el nivel más bajo. Pon tantas paredes como puedas entre tú y el exterior.",

@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { automodHolds, blocks, chaserPositions, comments, flags, media, passwordResets, posts, reportChecks, sessions, spotterWarnings, userRoles, users, userSettings, verifications } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
-import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
+import { forbidden, sameOrigin, suspended, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 const noStore = { "Cache-Control": "no-store" };
@@ -46,7 +46,7 @@ export async function GET() {
 }
 
 /** Delete the account and everything it posted. Needs the password. */
-export async function DELETE(req: Request) {
+export const DELETE = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const user = await getSessionUser();
   if (!user) return unauthorized();
@@ -90,4 +90,4 @@ export async function DELETE(req: Request) {
   ]);
   await destroySession();
   return Response.json({ ok: true }, { headers: noStore });
-}
+});

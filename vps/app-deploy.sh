@@ -3,12 +3,13 @@
 # runs it every 5 minutes; vps/setup.sh runs it once). When main has moved, it
 # builds the new version beside the running one, swaps it in, and checks
 # /api/health: a version that doesn't come up is rolled back, and a commit that
-# won't build isn't tried again until main moves on (or with --force).
+# won't build is tried once more after an hour, then not until main moves on (or with --force).
 #
 # A page opened before an update, or one Cloudflare still shows (next.config.ts), asks for files only its own version
 # has. So every version's files under /_next/static stay for three days after it was replaced: each build's own are
 # kept in /opt/stormcentral/app/static/<sha> (hard links, so they take no space twice) and linked into the version
-# that runs.
+# that runs. The files in public/places have a checksum in their names as well and go the same way, once for each set of
+# them (app/places/<git's checksum of the folder>): they only change with new lists.
 #
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
@@ -22,27 +23,51 @@ REPO=${STORMCENTRAL_REPO:-https://github.com/KingCreeper531/StormCentral.git}
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 APP=/opt/stormcentral/app
 KEPT=$APP/static
+PLACES=$APP/places
 SVC_USER=stormcentral
 ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || exit 0
-mkdir -p "$APP/releases" "$KEPT"
-chown "$SVC_USER:" "$APP/releases" "$KEPT"
+flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
+mkdir -p "$APP/releases" "$KEPT" "$PLACES"
+chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
 [ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
 force=${1:-}
 [ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
-[ "$force" != --force ] && [ "$sha" = "$(cat "$APP/failed" 2>/dev/null)" ] && exit 0
+# A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
+again=""
+if [ "$force" != --force ]; then
+  case "$(cat "$APP/failed" 2>/dev/null || true)" in
+    "$sha") if [ -z "$(find "$APP/failed" -mmin +60)" ]; then exit 0; fi; again=" again" ;;
+    "$sha again") exit 0 ;;
+  esac
+fi
 
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
+  # Building takes up to 2.6 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
+  # run by hand).
+  if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then
+    trap 'systemctl start --no-block stormcentral-mosaic || true' EXIT
+    systemctl stop stormcentral-mosaic || true
+  fi
   rm -rf "$rel"
-  runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel"
-  runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"
+  if ! { runuser -u "$SVC_USER" -- git clone -q --depth 20 -b "$BRANCH" "$REPO" "$rel" && runuser -u "$SVC_USER" -- git -C "$rel" checkout -q "$sha"; }; then
+    rm -rf "$rel"
+    echo "Couldn't get $sha from GitHub (or it was stopped for its memory); trying again next time."
+    exit 1
+  fi
+  # What the compiler kept of the version before: the same files in two thirds of the time and with 250 MB less memory
+  # (measured on two cores). Moved, not copied (200 MB): after a build that fails, the next one starts from nothing.
+  cache=.next/cache/turbopack
+  if [ -d "$APP/current/$cache" ] && [ "$(du -sm "$APP/current/$cache" | cut -f1)" -lt 600 ]; then
+    runuser -u "$SVC_USER" -- mkdir -p "$rel/.next/cache" && mv "$APP/current/$cache" "$rel/$cache" || echo "Couldn't take the compiler's cache along; building without it."
+  fi
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
@@ -59,18 +84,20 @@ if [ ! -f "$rel/.built" ]; then
       npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
-    echo "$sha" >"$APP/failed"
+    echo "$sha$again" >"$APP/failed"
     echo "Build of $sha failed; still running $(cat "$APP/deployed" 2>/dev/null || echo nothing)."
     exit 1
   fi
   echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
   touch "$rel/.built"
 fi
-
 # The version to go back to if this one doesn't come up (none on the very first install).
 prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
 [ "$prev" = "$rel" ] && prev=""
+
+# Which set of files in public/places a version came with. Nothing for one that had none.
+places_of() { runuser -u "$SVC_USER" -- git -C "$APP/releases/$1" rev-parse -q --verify HEAD:public/places 2>/dev/null || true; }
 
 # Each version's own files, taken before any other version's are linked in beside them (below). Versions built before
 # this script did that are taken in the first time it runs.
@@ -79,15 +106,28 @@ for r in "$APP"/releases/*/; do
   if [ -f "$r/.built" ] && [ ! -f "$r/.kept" ]; then
     mkdir -p "$own" && cp -al --update=none "$r/.next/static/." "$own/" && touch "$own" "$r/.kept" || echo "Couldn't keep the files of $(basename "$r")."
   fi
+  own=$(places_of "$(basename "$r")")
+  if [ -f "$r/.built" ] && [ -n "$own" ] && [ ! -d "$PLACES/$own" ]; then
+    rm -rf "$PLACES/.new"
+    cp -al "$r/public/places" "$PLACES/.new" && touch "$PLACES/.new" && mv -T "$PLACES/.new" "$PLACES/$own" || echo "Couldn't keep the places of $(basename "$r")."
+  fi
 done
 # Three days from now for the version that ran until now: the one running, and the one deployed last if somebody went
 # back to an older one by hand. Older than that, they go, unless the version itself is still here to go back to.
-in_use() { if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi; }
+in_use() {
+  local places
+  if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi
+  if [ -n "$1" ] && places=$(places_of "$1") && [ -d "$PLACES/${places:-none}" ]; then touch "$PLACES/$places"; fi
+}
 in_use "$(basename "$prev")"
 in_use "$(cat "$APP/deployed" 2>/dev/null || true)"
 in_use "$sha"
 find "$KEPT" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
   if [ ! -d "$APP/releases/$(basename "$own")" ]; then rm -rf "$own"; fi
+done
+here=$(for r in "$APP"/releases/*/; do places_of "$(basename "$r")"; done)
+find "$PLACES" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
+  if ! grep -qxF "$(basename "$own")" <<<"$here"; then rm -rf "$own"; fi
 done
 # Gives a version its own files and every kept one, before it starts (Next.js lists them then).
 link_static() {
@@ -98,7 +138,15 @@ link_static() {
   for k in "$KEPT"/*/; do cp -al --update=none "$k." "$dir.new/" || return; done
   rm -rf "$dir" && mv -T "$dir.new" "$dir"
 }
-with_kept_files() { link_static "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
+# Beside a version's own places, those of the others: a name says what is in the file.
+link_places() {
+  local k
+  [ -d "$1/public/places" ] || return 0
+  for k in "$PLACES"/*/; do
+    if [ -d "$k" ]; then cp -al --update=none "$k." "$1/public/places/" || return; fi
+  done
+}
+with_kept_files() { link_static "$1" && link_places "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
 
 with_kept_files "$rel"
 ln -sfn "$rel" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
@@ -113,7 +161,7 @@ healthy() {
 if ! healthy; then
   echo "$sha didn't come up; rolling back. The app's last words:"
   journalctl -u stormcentral-app -n 40 --no-pager 2>/dev/null || true
-  echo "$sha" >"$APP/failed"
+  echo "$sha again" >"$APP/failed" # it did build: no second try
   if [ -n "$prev" ] && [ -f "$prev/.built" ]; then
     with_kept_files "$prev"
     ln -sfn "$prev" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"
@@ -124,6 +172,19 @@ fi
 echo "$sha" >"$APP/deployed"
 rm -f "$APP/failed"
 echo "Now running $sha."
+# Only now, with the app up and the version before it gone, and only where setup.sh installed it: our own radar map
+# (mosaic/) is packed into one file and goes over to the new version too. It picks up where it was. It runs from a copy of
+# its own, so that a version where it doesn't build, or one that goes later, doesn't stop it.
+if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+  if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
+    rm -f "$rel/.mosaic.mjs"
+    echo "Couldn't build our own radar map of $sha; the one that runs stays."
+  elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
+    systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+  else
+    echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
+  fi
+fi
 
 # Keep the newest three releases that finished building (the running one is always among them), so failed builds
 # never push out one to roll back to; whatever is left of a build that didn't finish goes.

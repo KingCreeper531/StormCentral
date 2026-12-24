@@ -42,6 +42,8 @@ const CONNECT = [
   // Terrain shading and 3D terrain (Terrain Tiles on AWS Open Data).
   "https://s3.amazonaws.com",
   "https://*.cartocdn.com",
+  // Our own background map (lib/own-map), where it's built to.
+  ...(process.env.NEXT_PUBLIC_OWN_MAP_URL ? [new URL(process.env.NEXT_PUBLIC_OWN_MAP_URL).origin] : []),
   "https://api.maptiler.com",
   "https://api.bigdatacloud.net",
   // Android app: in-app update check against GitHub Releases; add-on search.
@@ -96,6 +98,7 @@ const ASKS_FOR_DATA = [
   "rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "next-url", "next-action", "next-hmr-refresh",
   "x-nextjs-data",
 ].map((key) => ({ type: "header" as const, key }));
+const MAIN_SCREENS = "/:screen(news|settings|community|alerts|history)?";
 const PAGE = [
   {
     source: "/",
@@ -110,6 +113,22 @@ const PAGE = [
     has: [header],
     headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
   })),
+  /**
+   * What the app asks for ahead so that switching to a main screen is instant (components/ui/link.tsx): kept like the
+   * page. The `_rsc` in its address stands for the headers the answer depends on, which Next.js checks when `rsc` is 1,
+   * and only then may it be kept (src/lib/server/pages.ts). For everything else, and for browsers, it's private: Next.js
+   * itself would say a year.
+   */
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }],
+    headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  },
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }, { type: "header" as const, key: "rsc", value: "1" }],
+    headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" }],
+  },
 ];
 
 async function headers() {
@@ -130,8 +149,18 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
     {
+      // Our own map's letters and marks.
+      source: "/fonts/map/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+    },
+    {
       source: "/vendor/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+    },
+    {
+      // Who lives and what is mapped where (lib/places). A file has the checksum of its contents in its name, so it never changes.
+      source: "/places/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     },
     {
       source: "/sw.js",

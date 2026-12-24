@@ -30,9 +30,9 @@ const loadRadar = () => import("./radar-stage").then((m) => m.default);
 /** The map with its engine is the heaviest part of the page: it comes on its own, into the space kept for it. */
 export function RadarStage(props: React.ComponentProps<Awaited<ReturnType<typeof loadRadar>>>) {
   const t = useT();
-  const { Part, failed, retry } = usePart(loadRadar);
+  const { Part, failed, gone, retry } = usePart(loadRadar);
   if (Part) return <Part {...props} />;
-  if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} onRetry={retry} className="size-full bg-surface-2" />;
+  if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="size-full bg-surface-2" />;
   return <div aria-hidden className="size-full bg-surface-2" />;
 }
 
@@ -223,7 +223,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     map: (p) => (
       <div className={cn("relative size-full overflow-hidden", phone ? (storm ? "min-h-[13.75rem]" : "h-[8.125rem]") : p.row === 1 ? "" : cn("min-h-[18.75rem]", p.row === 2 && "min-h-[16.5rem]", "border-t border-line"))}>
         <div className="absolute inset-0" inert={!settled}>
-          <RadarStage model={m} now={now} timeZone={m.say.timeZone ?? undefined} storm={storm} chips={phone && !storm} spotters={spotters && !phone} />
+          <RadarStage model={m} now={now} timeZone={m.say.timeZone} storm={storm} chips={phone && !storm} spotters={spotters && !phone} />
         </div>
         {!settled && <Skeleton className="absolute inset-0 z-20 rounded-none bg-surface-2" />}
       </div>

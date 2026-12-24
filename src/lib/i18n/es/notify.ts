@@ -1,5 +1,6 @@
 /** Notification text (lib/alerting/extras.ts and the Android worker). */
 export const NOTIFY: Record<string, string> = {
+  "{event} also in effect.": "También vigente: {event}.",
   "within a mile": "a menos de una milla",
   "within a kilometre": "a menos de un kilómetro",
   "about {n} {unit} away": "a unos {n} {unit}",
@@ -19,6 +20,7 @@ export const NOTIFY: Record<string, string> = {
   "High {hi}.": "Máxima de {hi}.",
   "{pop}% chance of rain, most likely around {time}.": "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}.",
   "{pop}% chance of rain.": "{pop}% de probabilidad de lluvia.",
+  "No data on the chance of rain.": "Sin datos sobre la probabilidad de lluvia.",
   "Little chance of rain.": "Poca probabilidad de lluvia.",
   "Gusts to {wind}.": "Ráfagas de hasta {wind}.",
   "UV {uv} (very high).": "UV {uv} (muy alto).",

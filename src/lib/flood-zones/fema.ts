@@ -66,6 +66,11 @@ export function readZones({ width, height, rgba }: Pixels): Uint8Array {
   if (width !== MASK_SIZE || height !== MASK_SIZE) throw new Error("FEMA's picture has the wrong size");
   const zones = new Uint8Array(width * height);
   for (let i = 0, p = 0; i < zones.length; i++, p += 4) {
+    // Nearly every spot is like the one before it.
+    if (i && rgba[p] === rgba[p - 4] && rgba[p + 1] === rgba[p - 3] && rgba[p + 2] === rgba[p - 2] && rgba[p + 3] === rgba[p - 1]) {
+      zones[i] = zones[i - 1]!;
+      continue;
+    }
     const alpha = rgba[p + 3]!;
     const red = rgba[p]!;
     const blue = rgba[p + 2]!;

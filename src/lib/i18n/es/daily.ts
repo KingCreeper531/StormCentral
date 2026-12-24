@@ -41,6 +41,8 @@ export const DAILY: Record<string, string> = {
   "{what} starting in about {n} min": "{what} en unos {n} min",
   "Inches every 15 min": "Pulgadas cada 15 min",
   "mm every 15 min": "mm cada 15 min",
+  "Inches of water every 15 min": "Pulgadas de agua cada 15 min",
+  "mm of water every 15 min": "mm de agua cada 15 min",
   "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 
@@ -86,6 +88,20 @@ export const DAILY: Record<string, string> = {
   "Max {n} today": "Máx. {n} hoy",
   "Cloud cover {pct}": "Nubosidad {pct}",
   "No data": "Sin datos",
+  "No data on fire danger": "Sin datos sobre la amenaza de incendio",
+  "No data on smoke": "Sin datos sobre el humo",
+  "The forecast is missing humidity or wind for some of these days. Be careful with fire until it's known.":
+    "Al pronóstico le falta la humedad o el viento de algunos de estos días. Ten cuidado con el fuego hasta que se sepa.",
+  "Nothing says how much smoke is in the air right now. If you see or smell any, take care outside.":
+    "No se sabe cuánto humo hay en el aire en este momento. Si lo ves o lo hueles, ten cuidado al salir.",
+  "No smoke to speak of at ground level.": "Casi no hay humo a nivel del suelo.",
+  "No data on rain for the next 3 hours": "Sin datos sobre la lluvia en las próximas 3 horas",
+  "Dry for the next {n} min, no data after that": "Sin lluvia los próximos {n} min; después no hay datos",
+  "No data for part of these 3 hours": "Faltan datos de parte de estas 3 horas",
+  "No flood stage set": "Sin nivel de inundación definido",
+  "No data. Severe storms are possible without this outlook saying so, so keep an eye on the warnings.":
+    "Sin datos. Puede haber tormentas severas aunque esta perspectiva no lo diga; mantente atento a los avisos.",
+  "No data: {list}. The index is less sure, so be careful on the water.": "Sin datos: {list}. El índice es menos seguro; ten cuidado en el agua.",
   "Precipitation today": "Precipitación hoy",
   "Today so far": "Hoy hasta ahora",
   "{pct} chance": "{pct} de probabilidad",
@@ -121,6 +137,8 @@ export const DAILY: Record<string, string> = {
   "Size unknown, {pct}% contained": "Tamaño desconocido, {pct}% contenido",
   "Size unknown": "Tamaño desconocido",
   "and {n} more": "y {n} más",
+  "Guidance only. Official fire danger comes from your country's weather service and fire agencies.":
+    "Solo como orientación. El peligro de incendio oficial lo indican el servicio meteorológico y las agencias de bomberos de tu país.",
   "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.":
     "Solo como orientación. El peligro de incendio oficial lo indican los avisos de bandera roja de tu oficina local del NWS y las agencias de bomberos.",
 
@@ -202,6 +220,7 @@ export const DAILY: Record<string, string> = {
 
   // ─── forecast-source.tsx ───────────────────────────────────────────────────
   "updated just now, {source}": "actualizado hace un momento, {source}",
+  "made from data of {time}, {source}": "hecho con datos emitidos {time}, {source}",
   "updated {n} min ago, {source}": "actualizado hace {n} min, {source}",
   "Your Google Weather API key": "Tu clave de la API Google Weather",
   "It stays on this device and goes straight to Google, so it uses your own free allowance (10,000 calls a month).":
@@ -234,4 +253,13 @@ export const DAILY: Record<string, string> = {
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
   "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
+  "Snow amounts are hard to forecast: most of the time it ends up in this range.":
+    "La cantidad de nieve es difícil de pronosticar: la mayoría de las veces queda dentro de este rango.",
+  "About {n}\u00a0in of snow {when}": "Unas {n}\u00a0in de nieve {when}",
+  "About 1\u00a0in of snow {when}": "Alrededor de 1\u00a0in de nieve {when}",
+  "About {n}\u00a0cm of snow {when}": "Unos {n}\u00a0cm de nieve {when}",
+  "({from} to {to})": "(de {from} a {to})",
+  "(up to {to})": "(hasta {to})",
+  "on {day}": "el {day}",
+  "as water": "como agua",
 };

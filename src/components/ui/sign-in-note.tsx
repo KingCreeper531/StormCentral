@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useT } from "@/lib/i18n/use-t";
 
 /** Why something is off for a visitor who isn't signed in, with the way to sign in and come back. */

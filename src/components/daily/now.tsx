@@ -1,6 +1,6 @@
 "use client";
 
-import { Leaf, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
+import { Leaf, Snowflake, Sun, Umbrella, Wind, WifiOff } from "lucide-react";
 import { useForecast } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useOnline } from "@/hooks/use-online";
@@ -10,12 +10,13 @@ import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
-import { clockIn, fmtIn, todayIndex } from "@/lib/weather/view";
+import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { PAD } from "../opening/parts";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
+import { useSnow, useSnowText } from "./snow-text";
 import { daylight } from "./sun-moon-panel";
 
 interface Props {
@@ -87,6 +88,7 @@ export function NowBlock({ f, now, className }: Props) {
           : rich(t("Wind {speed} {dir}"), { speed: <B>{fmt.wind(c.windSpeed)}</B>, dir })}
       </p>
       {sun && <p>{rich(t(sun.up ? "Sunrise {time}" : "Sunset {time}"), { time: <B>{clockIn(f.timezone, sun.ms, t.locale)}</B> })}</p>}
+      <SnowLine f={f} now={now} className="mt-1.5" />
       <SavedNote f={f} now={now} className="mt-1.5" />
       <ForecastSource f={f} now={now} className="mt-1" />
     </section>
@@ -114,6 +116,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
           </p>
         </div>
       </div>
+      <SnowLine f={f} now={now} className="mt-2" />
       <SavedNote f={f} now={now} className="mt-2" />
     </section>
   );
@@ -159,6 +162,7 @@ export function QuietHero({ f, now, className }: Props) {
       <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {heading ? <Sentences>{heading}</Sentences> : sky}
       </h1>
+      <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
       <div className="mt-auto flex flex-wrap items-center gap-x-[0.6875rem] text-base leading-6 whitespace-nowrap text-ink">
         <span>{t("Low {temp}", { temp: fmt.temp(lo) })}</span>
@@ -168,6 +172,21 @@ export function QuietHero({ f, now, className }: Props) {
         <b className="font-[650]">{t("High {temp}", { temp: fmt.temp(hi) })}</b>
       </div>
     </section>
+  );
+}
+
+/** "2 to 10 in of snow tomorrow", with the temperature: the first screen says it, the ten days have it by day. */
+function SnowLine({ f, now, className }: Props) {
+  const t = useT();
+  const text = useSnowText();
+  const s = useSnow(f, now)[0];
+  if (!s) return null;
+  const day = s.ahead === 1 ? t("tomorrow") : t("on {day}", { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!)) });
+  return (
+    <p className={cn("flex items-center gap-2 text-base leading-[1.3125rem] font-semibold text-ink", className)}>
+      <Snowflake className="size-[1.125rem] shrink-0" aria-hidden />
+      {text(s, day)}
+    </p>
   );
 }
 
@@ -242,7 +261,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
 export function RainLine({ f, now, className }: Props) {
   const t = useT();
   const say = useSay(now);
-  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No precipitation expected in the next 3 hours");
+  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
   const cut = text.indexOf(". ") + 1;
   return (
     <section aria-label={t("Rain in the next 3 hours")} className={cn("flex min-h-11 items-center gap-2.5 text-[0.90625rem] leading-5", className)}>

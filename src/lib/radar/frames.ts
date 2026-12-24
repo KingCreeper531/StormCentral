@@ -1,3 +1,4 @@
+import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 import type { SweepImageData } from "../pro/nexrad/sweep-layer";
 import { clockIn } from "../weather/view";
@@ -21,6 +22,8 @@ export interface RadarFrame {
   maxzoom: number;
   /** True if `time` is approximate (offset-based mosaic frames). */
   approximate?: boolean;
+  /** From when on its pictures no longer change (epoch ms): then the map keeps them, however soon their server says to ask again. */
+  fixedFrom?: number;
   /** Not an observed scan: HRRR model forecast, or future radar (`nowcast`). */
   forecast?: boolean;
   /** Future radar: the newest scan extrapolated `leadMinutes` ahead (lib/radar/nowcast). */
@@ -47,7 +50,7 @@ export const MOSAIC_SITE = "USCOMP";
  * "4:12 PM" ("~4:12 PM" when the scan time is estimated), "Forecast 6:00 PM"
  * for the model, "+30 min · Future" for future radar.
  */
-export function frameLabel(frame: RadarFrame, timeZone: string | undefined, t: Translator): string {
+export function frameLabel(frame: RadarFrame, timeZone: PlaceZone, t: Translator): string {
   if (frame.nowcast) return nowcastLabel(frame.leadMinutes ?? 0, t);
   const time = clockIn(timeZone, frame.time, t.locale);
   return frame.forecast ? t("Forecast {time}", { time }) : `${frame.approximate ? "~" : ""}${time}`;

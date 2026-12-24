@@ -5,18 +5,23 @@ import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWor
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
+import { PageMode } from "@/hooks/poll-as";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
-import { useT } from "@/lib/i18n/use-t";
+import { restWhenLeft } from "@/lib/map/rest";
+import { useLang, useT } from "@/lib/i18n/use-t";
 import { takeEarly } from "@/lib/early";
 import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import { ownStyle } from "@/lib/own-map/style";
+import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
+import { ownMapThere, startOwnMap, watchOwnMap } from "./own-map-protocol";
 
 export { SLOTS };
 
@@ -132,13 +137,21 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
+  // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
+  const own = useSyncExternalStore(noSubscribe, ownMapOn, () => false) && !MAPTILER_KEY;
   const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme);
+  const lang = useLang();
+  const ownLang = own ? lang : null;
   const ground = useMapStyleStore((s) => groundOf(basemapId, restyle?.(s.style, isDarkBasemap(basemapId)) ?? s.style));
   /** Counts up to build the map again, for the real basemap after a plain stand-in. */
   const [attempt, setAttempt] = useState(0);
   /** The map from its first moment on, and its style once that's here. */
   const [early, setEarly] = useState<{ map: MlMap; dressed: DressedStyle | null } | null>(null);
   const look = useRef({ restyle, town, streets, clear: !!opening });
+  /** Neither the tiles of our own map nor those that stand in for them can be had. */
+  const ownGone = useRef(false);
+  const page = useContext(PageMode);
+  useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
   const zoomRef = useRef(zoom);
@@ -162,6 +175,9 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
+    if (ownLang) startOwnMap();
+    const ownLook = ownLang && ownStyle({ look: basemapId, lang: ownLang, origin: window.location.origin });
+    const noTiles = !!ownLook && ownGone.current;
     let map: MlMap;
     try {
       map = new MlMap({
@@ -253,31 +269,39 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const there = await loadStyle(styleUrl, ctl.signal).then(
-        () => true,
-        () => false,
-      );
+      const there = ownLook
+        ? await ownMapThere(ctl.signal)
+        : await loadStyle(styleUrl, ctl.signal).then(
+            () => true,
+            () => false,
+          );
       clearTimeout(tooLong);
       if (probe !== ctl) return; // this map is gone
       probe = null;
       if (there) {
+        if (ownLook) ownGone.current = false;
         setAttempt((n) => n + 1);
         return;
       }
       probeTimer = setTimeout(probeBasemap, nextProbe);
       nextProbe = Math.min(nextProbe * 2, PROBE_MAX_MS);
     };
+    const probeSoon = () => {
+      probeTimer = setTimeout(probeBasemap, PROBE_SOON_MS);
+      window.addEventListener("online", probeBasemap);
+    };
     const goPlain = () => {
       if (styled) return;
       styled = true;
       asked.abort();
       dress(plainStyle(dark) as StyleSpecification);
-      probeTimer = setTimeout(probeBasemap, PROBE_SOON_MS);
-      window.addEventListener("online", probeBasemap);
+      probeSoon();
     };
     const asked = new AbortController();
     const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
-    loadStyle(styleUrl, asked.signal).then(
+    // Our own style is in the app, there's nothing to wait for. Without any tiles to draw with it, the plain one is better.
+    const coming = ownLook ? Promise.resolve(noTiles ? (plainStyle(dark) as StyleSpecification) : ownLook) : loadStyle(styleUrl, asked.signal);
+    coming.then(
       (raw) => {
         if (styled) return;
         styled = true;
@@ -291,6 +315,14 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         goPlain();
       },
     );
+    if (noTiles) probeSoon();
+    const unwatch =
+      ownLook && !noTiles
+        ? watchOwnMap(map, () => {
+            ownGone.current = true;
+            setAttempt((n) => n + 1);
+          })
+        : undefined;
 
     const emitView = () => {
       const b = map.getBounds();
@@ -309,6 +341,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     map.on("resize", emitView);
 
     return () => {
+      unwatch?.();
       attribWatch?.disconnect();
       styled = true;
       asked.abort();
@@ -327,7 +360,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, basemapId, attempt]);
+  }, [interactive, supported, basemapId, attempt, ownLang]);
 
   useEffect(() => {
     const map = ctx.map;

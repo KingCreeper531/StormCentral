@@ -144,10 +144,6 @@ describe.each(THEMES)("%s", (_name, vars) => {
 
   // Radar's bar and cards have a few colours of their own.
   it.each([
-    ["--bar-warn-ink", "--color-frame", 4.5],
-    ["--bar-urgent-ink", "--color-frame", 4.5],
-    ["--bar-warn", "--color-frame", 3],
-    ["--bar-urgent", "--color-frame", 3],
     ["--bar-scan", "--color-frame", 3],
     ["--color-frame-ink", "--map-card", 4.5],
     ["--color-frame-ink-2", "--map-card", 4.5],

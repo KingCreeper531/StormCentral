@@ -61,11 +61,15 @@ describe("the Android background runner", () => {
   it("tells about a warning that's in effect on a phone whose clock is far ahead", async () => {
     for (const ahead of [0, 1, 3, 24]) {
       const told: string[] = [];
-      const kv = new Map([["config", JSON.stringify(HOME)]]);
+      const kv = new Map([["config", JSON.stringify(HOME)], ["widget", JSON.stringify({ place: { name: "Home", lat: 40.1, lon: -96.1 }, unit: "F", now: null, alert: null })]]);
       const check = start(kv, () => [tornado], (title) => told.push(title), () => NOW + ahead * 3_600_000, "2026-05-20T20:58:00Z");
       await check();
       await check();
       expect(told, `${ahead} hours ahead`).toEqual(["Tornado Warning: Home"]);
+      // And on the widget, which works out by the phone's clock whether it's over.
+      const { alert } = JSON.parse(kv.get("widget")!) as { alert: { event: string; until: string; fast?: number } };
+      expect(alert.event).toBe("Tornado Warning");
+      expect(Date.parse(alert.until)).toBeGreaterThan(NOW + ahead * 3_600_000 - (alert.fast ?? 0));
     }
   });
 

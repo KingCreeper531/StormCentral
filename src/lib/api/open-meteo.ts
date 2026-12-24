@@ -6,12 +6,13 @@
  * Responses are kept columnar (struct-of-arrays) exactly as delivered — every
  * mode reads the same normalised forecast, so switching modes never refetches.
  */
+import { trueNow } from "../feeds/true-time";
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
-import { in48States } from "../us-outline";
+import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
 export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
@@ -25,6 +26,7 @@ export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
+  in48(lat, lon); // gets the outline on its way beside the forecast, where it takes that
   try {
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
   } catch (err) {
@@ -33,7 +35,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
+  return withDayChances({ ...parseForecast(raw), us: await knownIn48(lat, lon) }, model);
 }
 
 export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
@@ -70,7 +72,7 @@ export function recentPrecipUrl(lat: number, lon: number) {
   })}`;
 }
 
-export function parseRecentPrecip(input: unknown, fetchedAt = Date.now()): RecentPrecip {
+export function parseRecentPrecip(input: unknown, fetchedAt = trueNow()): RecentPrecip {
   const raw = input as { timezone: string; hourly?: RawBlock; daily?: RawBlock };
   const hTime = (raw.hourly?.time as number[]) ?? [];
   const dTime = (raw.daily?.time as number[]) ?? [];
@@ -126,7 +128,7 @@ export function airQualityUrl(lat: number, lon: number) {
 }
 
 /** Normalise a raw air-quality response (pure; also used by the Android background runner). */
-export function parseAirQuality(input: unknown, fetchedAt = Date.now()): AirQuality {
+export function parseAirQuality(input: unknown, fetchedAt = trueNow()): AirQuality {
   const raw = input as { timezone: string; hourly?: RawBlock };
   const time = (raw.hourly?.time as number[]) ?? [];
   return { timezone: raw.timezone, fetchedAt, hourly: { time, ...remap(raw.hourly, AIR_HOURLY, time.length) } };

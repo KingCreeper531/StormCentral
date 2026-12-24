@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, Check, EyeOff, Loader2, MapPin, ShieldX, UserX } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { getJson } from "@/lib/api/http";
 import { MOD_REASON_LABELS } from "@/lib/automod/reasons";
 import { CATEGORIES, FLAG_REASONS, isGenericPlace, SEVERITY_LABELS, SUSPENSION_DAYS, suspensionText, type ModerationAction, type ModerationDto, type QueueItemDto } from "@/lib/community";

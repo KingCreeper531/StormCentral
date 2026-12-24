@@ -5,6 +5,7 @@
  */
 import type { GnssElements, KpPoint, OutlookFeature, RiverParam, RiverSite } from "../api/types";
 import { haversineKm, type LatLon, type PolygonalGeometry } from "../geo";
+import { trueNow } from "./true-time";
 
 // ─── NOAA SWPC planetary Kp ────────────────────────────────────────────────
 
@@ -18,6 +19,9 @@ function swpcTime(s: unknown): string | null {
 function kindOf(v: unknown, fallback: KpPoint["kind"]): KpPoint["kind"] {
   return v === "observed" || v === "estimated" || v === "predicted" ? v : fallback;
 }
+
+/** A number, or NaN: an empty value isn't 0. */
+const figure = (v: unknown) => (v == null || (typeof v === "string" && !v.trim()) ? NaN : Number(v));
 
 /**
  * Accepts both SWPC layouts: legacy array-of-arrays with a header row, and
@@ -34,14 +38,14 @@ export function parseKp(raw: unknown, fallbackKind: KpPoint["kind"]): KpPoint[] 
     if (iT < 0 || iK < 0) return [];
     for (const row of raw.slice(1) as unknown[][]) {
       const time = swpcTime(row[iT]);
-      const kp = Number(row[iK]);
+      const kp = figure(row[iK]);
       if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(iObs >= 0 ? row[iObs] : null, fallbackKind) });
     }
     return out;
   }
   for (const r of raw as Record<string, unknown>[]) {
     const time = swpcTime(r.time_tag);
-    const kp = Number(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
+    const kp = figure(r.Kp ?? r.kp ?? r.kp_index ?? r.estimated_kp);
     if (time && Number.isFinite(kp)) out.push({ time, kp, kind: kindOf(r.observed, fallbackKind) });
   }
   return out;
@@ -95,7 +99,7 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     const noData = s.variable?.noDataValue ?? -999999;
     const block = s.values?.find((b) => (b.value?.length ?? 0) > 0);
     const points = (block?.value ?? [])
-      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: Number(p.value) }))
+      .map((p) => ({ t: Date.parse(p.dateTime ?? ""), v: figure(p.value) }))
       .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v) && p.v !== noData);
     if (!sites.has(id)) {
       sites.set(id, {
@@ -170,7 +174,7 @@ function readingsBySite(series: WaterDataSeries[]) {
 export const waterDataId = (id: string) => (id.includes("-") ? id : `USGS-${id}`);
 
 /** The "latest-continuous" collection: the nearest gauges with their newest readings only, and no names. */
-export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = Date.now(), limit = 8): RiverSite[] {
+export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = trueNow(), limit = 8): RiverSite[] {
   const series = waterDataSeries(raw, now).filter((s) => s.at?.length === 2);
   const at = new Map(series.map((s) => [s.site, { lat: s.at![1]!, lon: s.at![0]! }]));
   return [...readingsBySite(series)]
@@ -181,7 +185,7 @@ export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = Date.now(
 }
 
 /** Those gauges with their last two days ("continuous") and their names ("monitoring-locations"): what WaterServices gives in one answer. */
-export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unknown, now = Date.now()): RiverSite[] {
+export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unknown, now = trueNow()): RiverSite[] {
   const readings = readingsBySite(waterDataSeries(history, now));
   const places = (names as { features?: { id?: string; properties?: { monitoring_location_name?: string } }[] })?.features;
   const nameOf = new Map((Array.isArray(places) ? places : []).map((f) => [f.id, f.properties?.monitoring_location_name]));

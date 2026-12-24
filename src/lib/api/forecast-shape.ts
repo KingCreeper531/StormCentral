@@ -1,7 +1,8 @@
 /**
  * An Open-Meteo forecast: what is asked for, and its answer in the shape every page reads. No requests and no
- * packages in here, so the live stream's jobs, which run without the app's packages, can use it too.
+ * packages in here: the Android background runner uses it too.
  */
+import { trueNow } from "../feeds/true-time";
 import { qs } from "./qs";
 
 export const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -105,6 +106,8 @@ export interface Forecast {
   minutely15: { time: number[]; precip: Series } | null;
   /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
+  /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
+  run?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
@@ -162,7 +165,7 @@ export function forecastUrl(lat: number, lon: number, variant: "full" | "core" =
 }
 
 /** Normalise a raw Open-Meteo forecast response (pure; also used by the Android background runner). */
-export function parseForecast(input: unknown, fetchedAt = Date.now()): Forecast {
+export function parseForecast(input: unknown, fetchedAt = trueNow()): Forecast {
   const raw = input as RawForecast;
   const hTime = (raw.hourly?.time as number[]) ?? [];
   const dTime = (raw.daily?.time as number[]) ?? [];

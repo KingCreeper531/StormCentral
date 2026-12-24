@@ -1,21 +1,24 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { useState } from "react";
 import { useNow } from "@/hooks/use-now";
+import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { zoneFor } from "@/lib/clock";
 import { ARCHIVE_EVENTS, ARCHIVE_START, archiveTime, fromWallTime, toWallTime, type ArchiveEvent } from "@/lib/radar/archive";
 import { fmtIn } from "@/lib/weather/view";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import { trueNow } from "@/lib/feeds/true-time";
 import { Button, IconButton } from "../ui/button";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-2.5 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
 
 /** "May 20, 2013, 3:00 PM CDT": an archive time, always with its date and zone. */
-export function archiveLabel(at: number, timeZone: string | undefined, locale?: string): string {
+export function archiveLabel(at: number, timeZone: PlaceZone, locale?: string): string {
   const opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
   try {
     return fmtIn(timeZone, opts, locale).format(at);
@@ -29,7 +32,7 @@ function shiftArchive(ms: number) {
   const { archiveAt, setArchiveAt } = useAppStore.getState();
   if (archiveAt == null) return;
   const next = archiveAt + ms;
-  setArchiveAt(next >= Date.now() ? null : Math.max(ARCHIVE_START, next));
+  setArchiveAt(next >= trueNow() ? null : Math.max(ARCHIVE_START, next));
 }
 
 /**
@@ -37,10 +40,11 @@ function shiftArchive(ms: number) {
  * like every other time on screen), or one of the storms worth seeing again.
  * `onEvent` frames the storm on the map.
  */
-export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: string; onEvent?: (e: ArchiveEvent) => void; className?: string }) {
+export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: PlaceZone; onEvent?: (e: ArchiveEvent) => void; className?: string }) {
   const t = useT();
   const archiveAt = useAppStore((s) => s.archiveAt);
   const setArchiveAt = useAppStore((s) => s.setArchiveAt);
+  const outside = useIn48(useAppStore((s) => s.location)) === false;
   const zone = zoneFor(timeZone);
   const now = useNow(60_000);
   const [draft, setDraft] = useState<string | null>(null);
@@ -112,6 +116,7 @@ export function ArchivePicker({ timeZone, onEvent, className }: { timeZone?: str
 
       <p className="text-xs text-ink-3">
         {t("The national mosaic and warnings go back to 1995, storm reports to the mid-2000s. Professional mode adds each radar's own scans: Level II from 1995, Level III from 2020.")}
+        {outside && ` ${t("The mosaic has the lower 48 states only.")}`}
       </p>
       {archiveAt != null && (
         <Button
@@ -136,7 +141,7 @@ export function ArchiveStrip({
   variant = "overlay",
   className,
 }: {
-  timeZone?: string;
+  timeZone?: PlaceZone;
   onPick?: () => void;
   /** "inline": in a toolbar rather than over the map. */
   variant?: "overlay" | "inline";

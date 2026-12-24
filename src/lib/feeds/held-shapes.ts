@@ -12,6 +12,8 @@
  * asked for by alert id and never by row number, and an alert is only drawn once all of its zones are here.
  */
 import type { WeatherAlert } from "../api/types";
+import { warmFor } from "./cache";
+import { trueNow, trueTime } from "./true-time";
 
 /** An alert on the list: how many shapes (zones) it's drawn with, how dangerous it is, and when it ends. */
 export interface ListedAlert {
@@ -62,7 +64,7 @@ const BATCH = { alerts: 25, zones: 100 };
  * is busy a small request can take as long as that one, and then dozens of small ones would take minutes.
  */
 const MANY = 400;
-/** The server goes on refreshing its copy for this long after someone last asked for it. The shapes stay for whoever comes next. */
+/** The server goes on refreshing its copy for this long after someone last asked for it, our own for longer (`warmFor`). The shapes stay for whoever comes next. */
 const WANTED_MS = 10 * 60_000;
 
 function batches(rows: ListedAlert[]): string[][] {
@@ -79,7 +81,13 @@ function batches(rows: ListedAlert[]): string[][] {
   return out;
 }
 
-const sameList = (a: readonly unknown[] | null, b: readonly unknown[] | null) => a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]));
+/** Whether two lists have the same in them, in any order: the map service numbers its rows anew every few minutes. */
+function sameOnes(a: readonly unknown[] | null, b: readonly unknown[] | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  const there = new Set(b);
+  return new Set(a).size === there.size && a.every((x) => there.has(x));
+}
 
 /**
  * `ahead`: the server's way. It refreshes its copy by itself and answers from it at once. Otherwise (a phone or a
@@ -112,11 +120,11 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
    * Whether an alert on the list is over: cancelled, or replaced by one with a new polygon. api.weather.gov drops it at
    * once, the map service only minutes later. (No alerts of these kinds at all is a bad answer sooner than a quiet day.)
    */
-  const over = (r: ListedAlert) => r.issued !== undefined && r.issued < stormsAt - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id);
+  const over = (r: ListedAlert) => r.issued !== undefined && r.issued < trueTime(stormsAt) - NEW_MS && stormIds.size > 0 && !stormIds.has(r.id);
 
   /** What's held now; the very same object until something changes (the route then has nothing new to send). */
   function answer(): SourceAlerts {
-    const now = Date.now();
+    const now = trueNow();
     const out = new Map<string, WeatherAlert>();
     for (const a of recent(stormsAt, KEEP_STORMS_MS) ? storms : []) if (Date.parse(a.ends ?? a.expires) > now) out.set(a.id, a);
     const known = recent(listedAt, KEEP_LIST_MS);
@@ -127,8 +135,8 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       if (a) out.set(r.id, a);
       else missing.push(r.id);
     }
-    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && now - listedAt > USUAL_MS && { asOf: listedAt }) };
-    if (next.asOf !== last.asOf || !sameList(next.alerts, last.alerts) || !sameList(next.missing, last.missing)) last = next;
+    const next: SourceAlerts = { alerts: [...out.values()], missing: known ? missing : null, ...(known && Date.now() - listedAt > USUAL_MS && { asOf: trueTime(listedAt) }) };
+    if (next.asOf !== last.asOf || !sameOnes(next.alerts, last.alerts) || !sameOnes(next.missing, last.missing)) last = next;
     return last;
   }
 
@@ -191,14 +199,22 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
         refreshing = null;
         due = Date.now() + (whole ? REFRESH_MS : retry);
         retry = whole ? RETRY_MS : Math.min(REFRESH_MS, retry * 1.5);
-        if (!ahead || Date.now() - wantedAt > WANTED_MS) return;
+        if (!ahead || Date.now() - wantedAt > Math.max(WANTED_MS, warmFor())) return;
         timer = setTimeout(start, due - Date.now());
         (timer as { unref?: () => void }).unref?.(); // never what keeps the process alive
       });
   }
 
+  /**
+   * Shapes a server had before it was started anew, so they needn't be loaded again. They only count as shapes: whether
+   * an alert is out is for the list to say, and those it doesn't name are dropped with it.
+   */
+  const restore = (alerts: readonly WeatherAlert[]) => {
+    for (const a of alerts) if (!shapes.has(a.id)) shapes.set(a.id, a);
+  };
+
   /** What's out, with what's missing of it. Never fails, and takes 3 seconds at most when there's nothing (current) to show. */
-  return async function load(): Promise<SourceAlerts> {
+  async function load(): Promise<SourceAlerts> {
     wantedAt = Date.now();
     if (wantedAt >= due) start();
     const { missing, asOf } = answer();
@@ -209,5 +225,6 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
       clearTimeout(enough);
     }
     return answer();
-  };
+  }
+  return Object.assign(load, { restore });
 }

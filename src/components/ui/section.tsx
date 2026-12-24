@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 
 const COLS = {
@@ -27,6 +27,7 @@ export function Sections({ cols, rule = true, className, ...rest }: React.HTMLAt
 }
 
 export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
+  ref?: React.RefObject<HTMLElement | null>;
   /** Sentence-case heading (18 px). */
   title?: React.ReactNode;
   /** Source, timeframe or units, in small type after the heading. */
@@ -37,16 +38,16 @@ export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
 }
 
 /** One open section: what `<Panel>` is on a card. Goes inside `<Sections>`, which draws the rules. */
-export function Section({ title, subtitle, action, as: Tag = "section", className, children, ...rest }: SectionProps) {
+export function Section({ title, subtitle, action, as: Tag = "section", ref, className, children, ...rest }: SectionProps) {
   return (
-    <Tag className={cn("page-section", className)} {...rest}>
+    <Tag ref={ref as React.RefObject<HTMLDivElement | null>} className={cn("page-section", className)} {...rest}>
       {(title || subtitle || action) && (
         <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             {title && <h2 className={SECTION_TITLE}>{title}</h2>}
             {subtitle && <p className="note min-w-0">{subtitle}</p>}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="max-w-full shrink-0">{action}</div>}
         </header>
       )}
       {children}
@@ -97,7 +98,7 @@ export function PageHead({
     </header>
   );
 }
-export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 font-[650] tracking-[-0.02em] text-ink";
+export const PAGE_TITLE = "min-w-0 text-[1.625rem] leading-8 max-[12rem]:text-[1.4375rem] font-[650] tracking-[-0.02em] text-ink";
 
 /** The one large figure a section opens with (the temperature on Daily, a score). */
 export const LEAD_FIGURE = "display-num text-[3.5rem] leading-[3.25rem] font-semibold tracking-[-0.045em] text-ink tabular";

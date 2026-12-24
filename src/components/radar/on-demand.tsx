@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
+import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
 import { getFloodView } from "@/lib/flood-zones/view";
@@ -14,6 +15,9 @@ import { tvsClipNote } from "@/lib/radar/clip-note";
 import { FAMILIES } from "@/lib/radar/products";
 import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
+import type { RadarFrame } from "@/lib/radar/frames";
+import type { FrameSays } from "@/lib/radar/export-loop";
+import { frameOnScreen, useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
@@ -24,7 +28,7 @@ import type { RadarData } from "./use-radar-data";
 // Parts of the page most visits never open: their code loads the first time they're wanted.
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 
-function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
+function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
   // The button that asked for it has the focus again before this goes, so whatever opens next can give it back there.
   const [from] = useState(() => document.activeElement);
@@ -34,9 +38,9 @@ function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onCl
   };
   return (
     <div {...MAP_OVERLAY} role="alert" className={cn("on-frame map-card absolute left-1/2 z-50 flex w-[min(360px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 py-2 pr-1.5 pl-3.5", className)}>
-      <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{t("This couldn't be loaded. Check your connection.")}</p>
-      <Button size="sm" onClick={back(onRetry)}>
-        {t("Try again")}
+      <p className="min-w-0 flex-1 text-sm leading-snug text-ink">{gone ? t("There's a new version of Storm Central. Reload the page to go on.") : t("This couldn't be loaded. Check your connection.")}</p>
+      <Button size="sm" onClick={gone ? () => window.location.reload() : back(onRetry)}>
+        {gone ? t("Reload") : t("Try again")}
       </Button>
       <IconButton label={t("Close")} onClick={back(onClose)}>
         <X className="size-4" aria-hidden />
@@ -45,11 +49,20 @@ function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onCl
   );
 }
 
-/** What the loop is called in exports and on air: "NEXRAD mosaic, reflectivity", "KTLX velocity". */
-function useLoopTitle({ product }: RadarData) {
-  const t = useT();
+/** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */
+const OWN_MAP_CREDIT = "Storm Central · NEXRAD via NOAA and Iowa Environmental Mesonet";
+
+/**
+ * What a frame that's on the map right now is called in a clip: "NEXRAD mosaic, reflectivity", "KTLX velocity". One
+ * loop can have both our own map and NOAA's in it: older frames and the next hour's are NOAA's.
+ */
+export function frameSays(f: RadarFrame, product: Pick<RadarData["product"], "site" | "family">, t: Translator): FrameSays {
+  const own = useOwnMap.getState();
+  const { time, approximate } = frameOnScreen(f, own);
+  if (!f.forecast && own.state === "shown") return { title: t("Our own radar map (Experiment)"), credit: OWN_MAP_CREDIT, time, approximate };
+  if (!f.forecast && own.state === "partly") return { title: t("NOAA's map, partly our own (Experiment)"), credit: OWN_MAP_CREDIT, time, approximate };
   const name = t(FAMILIES[product.family].label).toLowerCase();
-  return product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name });
+  return { title: product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name }), time, approximate };
 }
 
 /** The dialog that turns the loop into a video or GIF. */
@@ -73,8 +86,7 @@ export function LoopExport({
   const t = useT();
   const fmt = useFormat();
   const { loop } = useLoop();
-  const title = useLoopTitle(d);
-  const { Part, failed, retry } = usePart(exportDialog, open);
+  const { Part, failed, gone, retry } = usePart(exportDialog, open);
   const close = () => {
     retry();
     onClose();
@@ -85,9 +97,9 @@ export function LoopExport({
     const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
     const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
     const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
-    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite, fmt.distanceKm, t)] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
+    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite || useOwnMap.getState().state === "shown", fmt.distanceKm, t)] : []), ...(d.autoOutlook.areas.length && !overlay ? [t("Automatic storm outlook areas are Storm Central's own, unofficial")] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
     return notes.join("\n") || undefined;
   };
-  if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
+  if (failed) return <LoadFailed gone={gone} onRetry={retry} onClose={close} className={noteClass} />;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} shows={(f) => frameSays(f, d.product, t)} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

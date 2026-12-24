@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -133,11 +134,11 @@ export const ToolStrip = memo(function ToolStrip({ map, tools, onTouch, classNam
 export const ZOOM_BUTTON = "grid size-[min(2.75rem,54px)] place-items-center text-ink transition-colors hover:bg-surface-3 [--focus-offset:-3px]";
 
 /** Phones: the two zoom buttons (and the way back to flat in 3D), after the way out of the warning's view (`before`) while the map shows it. The tools are behind "Tools". */
-export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; className?: string }) {
+export const ZoomPair = memo(function ZoomPair({ map, onTouch, before, hidden = false, className }: { map: MlMap | null; onTouch: () => void; before?: React.ReactNode; /** Two fingers do it: seen only with the keyboard on it, or with large text. */ hidden?: boolean; className?: string }) {
   const t = useT();
   const zoom = useZoom(map, onTouch);
   return (
-    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", className)}>
+    <div {...MAP_OVERLAY} data-chrome role="group" aria-label={t("Zoom")} className={cn("on-frame map-card flex shrink-0 divide-x divide-line overflow-hidden", hidden && "min-[20rem]:not-focus-within:sr-only", className)}>
       {before}
       <TiltButton map={map} />
       <button type="button" aria-label={t("Zoom in")} onClick={zoom(1)} className={ZOOM_BUTTON}>
@@ -215,7 +216,7 @@ function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLBu
 }
 
 /** Pick a past date, over the map. */
-export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: string; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
+export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: PlaceZone; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   usePanelFocus(box, "archive");

@@ -12,6 +12,10 @@ declare global {
   }
 }
 
+/** Hours of storm reports on the radar's map and in its lists. */
+export const LSR_HOURS = 6;
+/** Our list of a NOAA radar layer's scans over the last `minutes`. */
+export const noaaTimesPath = (l: { workspace: string; layer: string }, minutes: number) => `/api/radar/noaa?workspace=${l.workspace}&layer=${l.layer}&minutes=${minutes}`;
 /** Two of them the radar's list of reports and storms waits for. */
 export const stormReportsPath = (hours: number, end: number | null = null) => `/api/storm-reports?hours=${hours}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`;
 export const STORM_CELLS_PATH = "/api/storm-cells";
@@ -42,6 +46,11 @@ const FRESH_MS = 20_000;
 /** "Not a question I can answer" (the NWS about a place abroad) and "there's no such thing": they stay the answer. */
 const FINAL: readonly number[] = [400, 404];
 
+/** When the answers handed over were asked for (performance.now()). */
+const asked = new WeakMap<Response, number>();
+/** How long ago an early answer was asked for: what its `Date` says about the clock is said of then. */
+export const askedAgo = (res: Response): number => performance.now() - (asked.get(res) ?? performance.now());
+
 /** The early answer for an address, or null. One that failed is null too, and one whose turn hasn't come: then it's simply asked for. */
 export async function takeEarly(url: string, signal?: AbortSignal | null): Promise<Response | null> {
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
@@ -49,7 +58,7 @@ export async function takeEarly(url: string, signal?: AbortSignal | null): Promi
   delete window.__early![url];
   if (!early || performance.now() - early.at > FRESH_MS) return null;
   const answer = early.answer.then(
-    (r) => (r.ok || FINAL.includes(r.status) ? r : null),
+    (r) => (r.ok || FINAL.includes(r.status) ? (asked.set(r, early.at), r) : null),
     () => null,
   );
   if (!signal) return answer;

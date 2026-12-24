@@ -2,17 +2,15 @@
 # Sets up a self-hosted Storm Central on one or more Ubuntu 24.04 servers. It
 # asks which parts this server gets; an empty answer skips that part:
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
-#   • the 24/7 live stream to YouTube (radar, warnings read aloud, briefings), and optionally a vertical copy for the Shorts feed
-#   • the local AI (Ollama, gemma3:4b) that rewords the stream's briefings
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
+#   • with it, our own radar map of the whole country (mosaic/)
+#   • with the web app, our own US forecast (forecast-server/), while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
 #     answering (failover.sh)
 #
 # It installs the packages those parts need, opens the firewall for SSH and web traffic only, puts the code and
 # builds in /opt/stormcentral and the answers and settings in /etc/stormcentral (readable by root and the service
-# only), and runs each part as a systemd service or a Docker container. Settings changed by hand in stream.env,
-# stream-vertical.env and app.env are kept (stream/run.sh lists the stream's; the live stream also has a local
-# control API, stream/control.ts).
+# only), and runs each part as a systemd service or a Docker container. Settings changed by hand in app.env are kept.
 #
 # Install, or run it again to update (the answers are kept; Enter keeps each one):
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/setup.sh | sudo bash
@@ -26,11 +24,7 @@ REPO=https://github.com/KingCreeper531/StormCentral.git
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 BASE=/opt/stormcentral
 SRC=$BASE/StormCentral
-RUNTIME=$BASE/stream
-BROWSERS=$BASE/browsers
 CONF=/etc/stormcentral
-STREAM_ENV=$CONF/stream.env
-VERTICAL_ENV=$CONF/stream-vertical.env
 SETTINGS=$CONF/setup.env
 SVC_USER=stormcentral
 # With the web app on the same server, the Pro data server's own Caddy moves here (local only) and the app's Caddy
@@ -46,7 +40,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" YT_STREAM_KEY="" YT_VERTICAL_STREAM_KEY="" YT_CLIENT_ID="" YT_CLIENT_SECRET="" YT_REFRESH_TOKEN="" ANTHROPIC_API_KEY="" GEMINI_API_KEY="" STREAM_EXTRA_OUTPUTS="" AI="no" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -67,51 +61,84 @@ ask() { # ask VAR "Question" [secret]
 
 echo "Storm Central server setup. Leave an answer empty to skip that part."
 ask DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
-ask YT_STREAM_KEY "Live stream on this server? YouTube stream key" secret
-if [ -n "$YT_STREAM_KEY" ]; then
-  # Enter keeps a saved key, so "none" is how to turn the vertical stream off again.
-  ask YT_VERTICAL_STREAM_KEY "Vertical live stream for the Shorts feed too? A second stream key (empty skips, none turns it off)" secret
-  [ "${YT_VERTICAL_STREAM_KEY,,}" = none ] && YT_VERTICAL_STREAM_KEY=""
-  [ "$YT_VERTICAL_STREAM_KEY" = "$YT_STREAM_KEY" ] && { echo "The vertical stream needs its own stream key, not the main one's." >&2; exit 1; }
-else
-  YT_VERTICAL_STREAM_KEY=""
-fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  echo "Optional: YouTube API credentials let the stream retitle itself as storms change and post clips as Shorts"
-  echo "(the refresh token needs the https://www.googleapis.com/auth/youtube scope)."
-  ask YT_CLIENT_ID "YouTube client ID"
-  ask YT_CLIENT_SECRET "YouTube client secret" secret
-  ask YT_REFRESH_TOKEN "YouTube refresh token" secret
-fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  echo "Optional: the AI that words the stream's commentary, best first. Each is fact-checked before it's read."
-  ask ANTHROPIC_API_KEY "Anthropic API key (empty to skip)" secret
-  ask GEMINI_API_KEY "Google AI Studio API key (Gemini; empty to skip)" secret
-  ask STREAM_EXTRA_OUTPUTS "Other platforms, RTMP URLs with keys, space-separated (Twitch, Kick…)"
-fi
-ask AI "Local AI on this server (free; the stream server)? yes/no"
-case "${AI,,}" in y | yes) AI=yes ;; *) AI=no ;; esac
 ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
   ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
+  ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
 fi
+case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
   ask WATCH_IP "That app server's public IP"
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
   ask BACKUP_HOST "Host name of the backup copy of the app"
-  ask NTFY_TOPIC "ntfy topic for a notification on every switch (optional; pick something hard to guess)"
+  ask NTFY_TOPIC "ntfy topic for a notification on every switch and on trouble with the app server (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   echo "The watcher has to run on a different server from the app it watches." >&2
   exit 1
 fi
+
+# ── The old live stream ─────────────────────────────────────────────────────
+# Storm Central once had a live stream of its own. On a server that ran it, its services, keys and files go, before the
+# answers are saved without it. Anywhere else there's nothing to do, and nothing of the other parts is touched.
+STREAM_REMOVED=""
+remove_old_stream() {
+  local units=/etc/systemd/system u f ollama_set=""
+  for u in stormcentral-stream-restart.timer stormcentral-stream-restart.service stormcentral-stream-vertical.service stormcentral-stream.service; do
+    [ -e "$units/$u" ] || continue
+    systemctl disable --now "$u" >/dev/null 2>&1 || warn "Couldn't stop $u; a restart of this server does."
+    rm -rf "$units/$u" "$units/$u.d"
+    systemctl reset-failed "$u" >/dev/null 2>&1 || true
+    STREAM_REMOVED=yes
+  done
+  for f in "$CONF"/stream{,-vertical}.env{,.new} "$BASE"/{stream,browsers,stream-state.json,stream-vertical-state.json}; do
+    if [ -e "$f" ]; then rm -rf "$f"; STREAM_REMOVED=yes; fi
+  done
+  # The web app runs as the same user, so only the names the stream and its Chromium used.
+  find /tmp -maxdepth 1 -user "$SVC_USER" \( -name 'scl-chromium-*' -o -name 'scl-chat-*' -o -name '*org.chromium.*' \
+    -o -name 'playwright-artifacts-*' -o -name stormcentral-chromium -o -name stormcentral-chromium-vertical -o -name stormcentral-segments \
+    -o -name stormcentral-segments-vertical -o -name stormcentral-xdg -o -name stormcentral-stream \) -exec rm -rf {} + 2>/dev/null || true
+  # Ollama worded what the stream said. Our settings for it go; Ollama itself and its models are never deleted.
+  if [ -e "$units/ollama.service.d/stormcentral.conf" ]; then
+    rm -f "$units/ollama.service.d/stormcentral.conf"
+    rmdir "$units/ollama.service.d" 2>/dev/null || true
+    ollama_set=yes STREAM_REMOVED=yes
+  fi
+  if [ -n "$STREAM_REMOVED" ]; then
+    systemctl daemon-reload || true
+    say "The live stream is gone from this server: Storm Central doesn't have one any more"
+    echo "Programs it used stay, in case something else needs them: ffmpeg, xvfb, pulseaudio, pipx and edge-tts."
+  fi
+  # AI=yes among the saved answers: it was installed for the stream.
+  if grep -qsx 'AI=yes' "$SETTINGS" && systemctl cat ollama.service >/dev/null 2>&1; then
+    if systemctl disable --now ollama.service >/dev/null 2>&1; then
+      echo "Ollama, the stream's local AI, is turned off and can be uninstalled (if you use it yourself: sudo systemctl enable --now ollama)."
+    else
+      warn "Couldn't turn off Ollama, the stream's local AI. To try again: sudo systemctl disable --now ollama"
+    fi
+  elif [ -n "$ollama_set" ] && systemctl cat ollama.service >/dev/null 2>&1; then
+    echo "Ollama, once set up for the stream, stays as it is. If nothing else uses it, it can be uninstalled."
+  fi
+}
+remove_old_stream
+
 umask 077
-for v in DOMAIN YT_STREAM_KEY YT_VERTICAL_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS AI APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN OWN_RADAR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
+
+if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
+  echo
+  if [ -n "$STREAM_REMOVED" ]; then
+    echo "The live stream was this server's only part, so there's nothing left for it to run. To give it another part, run the same command again."
+  else
+    echo "No part picked, so nothing was installed. To pick one, run the same command again."
+  fi
+  return 0
+fi
 
 # The web app's settings (.env.example lists them): the same values as the backup copy's.
 APP_ENV=$CONF/app.env
@@ -200,15 +227,12 @@ apt-get update -qq
 apt-get install -y -qq ca-certificates curl git jq ufw gnupg >/dev/null
 # Only what this server's parts need (Docker isn't installed over one that's already there).
 if [ -n "$DOMAIN" ] && ! command -v docker >/dev/null; then apt-get install -y -qq docker.io docker-compose-v2 >/dev/null; fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  apt-get install -y -qq xvfb ffmpeg pulseaudio pulseaudio-utils pipx unzip fonts-inter fonts-dejavu-core fonts-noto-color-emoji >/dev/null
-fi
-if { [ -n "$YT_STREAM_KEY" ] || [ -n "$APP_DOMAIN" ]; } && { ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; }; then
+if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; }; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
 fi
 
-# Room for memory spikes (a model loading while a GOES scan is processed).
+# Room for memory spikes (the app being built while a GOES scan is processed).
 if ! swapon --show | grep -q .; then
   say "Adding a 4 GB swap file"
   fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
@@ -262,205 +286,10 @@ if [ -n "$DOMAIN" ]; then
   else
     printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
   fi
-  # Sharing the server with the stream: the processor is capped so it can't stall the video.
-  compose=(-f docker-compose.yml)
-  [ -n "$YT_STREAM_KEY" ] && compose+=(-f docker-compose.shared.yml)
   systemctl enable --now docker >/dev/null
-  (cd "$SRC/pro-server" && docker compose "${compose[@]}" up -d --build --remove-orphans)
+  (cd "$SRC/pro-server" && docker compose -f docker-compose.yml up -d --build --remove-orphans)
 else
   warn "No domain: skipping the Pro data server."
-fi
-
-# ── Local AI ────────────────────────────────────────────────────────────────
-OLLAMA_MODEL=""
-if [ "$AI" = yes ]; then
-  # The biggest model the server's memory allows next to the stream.
-  mem_gb=$(awk '/MemTotal/ {print int($2 / 1024 / 1024 + 0.5)}' /proc/meminfo)
-  LOCAL_MODEL=gemma3:1b
-  [ "$mem_gb" -ge 7 ] && LOCAL_MODEL=gemma3:4b
-  say "Local AI (Ollama, $LOCAL_MODEL for ${mem_gb} GB of memory)"
-  command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
-  mkdir -p /etc/systemd/system/ollama.service.d
-  # One request at a time, and the stream always comes first for the CPU.
-  cat >/etc/systemd/system/ollama.service.d/stormcentral.conf <<'EOF'
-[Service]
-Environment=OLLAMA_NUM_PARALLEL=1
-Environment=OLLAMA_MAX_LOADED_MODELS=1
-Environment=OLLAMA_KEEP_ALIVE=10m
-Nice=10
-CPUWeight=50
-CPUQuota=200%
-EOF
-  systemctl daemon-reload
-  systemctl enable --now ollama >/dev/null
-  for _ in $(seq 30); do curl -sf http://127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
-  ollama pull "$LOCAL_MODEL"
-  OLLAMA_MODEL=$LOCAL_MODEL
-fi
-
-# ── Live stream ─────────────────────────────────────────────────────────────
-if [ -n "$YT_STREAM_KEY" ]; then
-  say "Live stream: Chromium, the director and the narrator's voice"
-  mkdir -p "$RUNTIME"
-  # Playwright 1.63 or newer: 1.56 refuses to install Chromium on Ubuntu 26.04.
-  npm install --prefix "$RUNTIME" --no-audit --no-fund --silent playwright-core@1.63.0 @grpc/grpc-js@1.14.5 @grpc/proto-loader@0.8.1
-  PLAYWRIGHT_BROWSERS_PATH=$BROWSERS "$RUNTIME/node_modules/.bin/playwright-core" install --with-deps chromium >/dev/null
-  (cd "$SRC" && npx --yes esbuild@0.28.2 stream/director.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --external:@grpc/grpc-js --external:@grpc/proto-loader --outfile="$RUNTIME/director.mjs" --log-level=warning)
-  PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --force edge-tts==7.4.2 >/dev/null
-  # US towns of 5,000 people and more, for "6 miles west of Bristow" and arrival times (GeoNames, CC BY 4.0).
-  if curl -fsSL -o /tmp/cities5000.zip https://download.geonames.org/export/dump/cities5000.zip; then
-    unzip -p /tmp/cities5000.zip cities5000.txt | awk -F'\t' '$9 == "US" && $11 ~ /^[A-Z][A-Z]$/ {print $3 "\t" $11 "\t" $5 "\t" $6 "\t" $15}' >"$RUNTIME/places.tsv"
-    rm -f /tmp/cities5000.zip
-    echo "$(wc -l <"$RUNTIME/places.tsv") towns for distances."
-  else
-    warn "Couldn't download the town list; the stream says where storms are without distances to towns."
-  fi
-  chmod -R a+rX "$RUNTIME" "$BROWSERS" /opt/pipx
-
-  umask 027
-  # The answers and paths are rewritten; any other setting already in the file (changed by hand) is kept.
-  local answered="YT_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS STREAM_PLACES OLLAMA_MODEL STREAM_RUNTIME PLAYWRIGHT_BROWSERS_PATH"
-  {
-    cat <<EOF
-YT_STREAM_KEY=$YT_STREAM_KEY
-YT_CLIENT_ID=$YT_CLIENT_ID
-YT_CLIENT_SECRET=$YT_CLIENT_SECRET
-YT_REFRESH_TOKEN=$YT_REFRESH_TOKEN
-ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
-GEMINI_API_KEY=$GEMINI_API_KEY
-STREAM_EXTRA_OUTPUTS=$STREAM_EXTRA_OUTPUTS
-STREAM_PLACES=$RUNTIME/places.tsv
-OLLAMA_MODEL=$OLLAMA_MODEL
-STREAM_RUNTIME=$RUNTIME
-PLAYWRIGHT_BROWSERS_PATH=$BROWSERS
-EOF
-    [ -f "$STREAM_ENV" ] && grep -E '^[A-Z_][A-Z0-9_]*=' "$STREAM_ENV" | grep -vE "^(${answered// /|})=" || true
-  } >"$STREAM_ENV.new"
-  # YouTube's 10,000 daily units are shared with the Shorts (1,600 an upload): a title is ~51, a clip 1,600.
-  for kv in STREAM_APP_URL=https://app.stormcentralwx.com STREAM_FPS=30 STREAM_VIDEO_KBPS=3500 STREAM_TITLE_DAILY_MAX=20 STREAM_CLIPS_DAILY_MAX=1; do
-    grep -q "^${kv%%=*}=" "$STREAM_ENV.new" || echo "$kv" >>"$STREAM_ENV.new"
-  done
-  mv "$STREAM_ENV.new" "$STREAM_ENV"
-  umask 022
-  chown root:"$SVC_USER" "$STREAM_ENV"
-  chmod 640 "$STREAM_ENV"
-
-  cat >/etc/systemd/system/stormcentral-stream.service <<EOF
-[Unit]
-Description=Storm Central 24/7 live stream
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=$SVC_USER
-EnvironmentFile=$STREAM_ENV
-Environment=XDG_RUNTIME_DIR=/run/stormcentral-stream
-RuntimeDirectory=stormcentral-stream
-RuntimeDirectoryMode=0700
-ExecStart=$SRC/stream/run.sh
-Restart=always
-RestartSec=3
-# The stream gets the CPU first; Ollama and the Pro server wait.
-Nice=-5
-CPUWeight=400
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  # A fresh start every night at 5:30 AM Eastern-ish (09:30 UTC), when it's quietest, so Chromium never runs for days.
-  cat >/etc/systemd/system/stormcentral-stream-restart.service <<'EOF'
-[Unit]
-Description=Restart the Storm Central live stream
-
-[Service]
-Type=oneshot
-ExecStart=/bin/systemctl try-restart stormcentral-stream.service
-# The vertical stream too, when there is one.
-ExecStart=-/bin/systemctl try-restart stormcentral-stream-vertical.service
-EOF
-  cat >/etc/systemd/system/stormcentral-stream-restart.timer <<'EOF'
-[Unit]
-Description=Restart the Storm Central live stream nightly
-
-[Timer]
-OnCalendar=*-*-* 09:30:00 UTC
-Persistent=false
-
-[Install]
-WantedBy=timers.target
-EOF
-  systemctl daemon-reload
-  systemctl enable --now stormcentral-stream-restart.timer >/dev/null
-  systemctl enable stormcentral-stream >/dev/null
-  systemctl restart stormcentral-stream
-  # What earlier versions left in /tmp on every restart (a whole Chromium profile each); the stream now reuses one folder.
-  find /tmp -maxdepth 1 -user "$SVC_USER" -mmin +1 \( -name 'scl-chromium-*' -o -name 'scl-chat-*' \) -exec rm -rf {} + 2>/dev/null || true
-else
-  warn "No stream key: skipping the live stream."
-fi
-
-# ── Vertical live stream (9:16, for the Shorts feed) ────────────────────────
-# A second copy of the stream with its own key, 720x1280 (the overlay's portrait layout), screen, sound,
-# Chromium profile and control port. It reads stream.env first, then its own file on top. The main stream keeps
-# the titles, clips and chat commands: YouTube's 10,000 daily API units are already shared with the Shorts uploads.
-if [ -n "$YT_STREAM_KEY" ] && [ -n "$YT_VERTICAL_STREAM_KEY" ]; then
-  say "Vertical live stream for the Shorts feed"
-  umask 027
-  # The key and what keeps the two copies apart are rewritten; the rest stays as changed by hand.
-  local vanswered="YT_STREAM_KEY STREAM_WIDTH STREAM_HEIGHT STREAM_DISPLAY STREAM_CONTROL_PORT STREAM_STATE STREAM_PROFILE STREAM_SEGMENTS STREAM_EXTRA_OUTPUTS"
-  {
-    cat <<EOF
-YT_STREAM_KEY=$YT_VERTICAL_STREAM_KEY
-STREAM_WIDTH=720
-STREAM_HEIGHT=1280
-STREAM_DISPLAY=98
-STREAM_CONTROL_PORT=8788
-STREAM_STATE=$BASE/stream-vertical-state.json
-STREAM_PROFILE=/tmp/stormcentral-chromium-vertical
-STREAM_SEGMENTS=/tmp/stormcentral-segments-vertical
-STREAM_EXTRA_OUTPUTS=
-EOF
-    [ -f "$VERTICAL_ENV" ] && grep -E '^[A-Z_][A-Z0-9_]*=' "$VERTICAL_ENV" | grep -vE "^(${vanswered// /|})=" || true
-  } >"$VERTICAL_ENV.new"
-  for kv in STREAM_VIDEO_KBPS=3000 STREAM_TITLE_DAILY_MAX=0 STREAM_CLIPS_DAILY_MAX=0 STREAM_CHAT=off; do
-    grep -q "^${kv%%=*}=" "$VERTICAL_ENV.new" || echo "$kv" >>"$VERTICAL_ENV.new"
-  done
-  mv "$VERTICAL_ENV.new" "$VERTICAL_ENV"
-  umask 022
-  chown root:"$SVC_USER" "$VERTICAL_ENV"
-  chmod 640 "$VERTICAL_ENV"
-
-  cat >/etc/systemd/system/stormcentral-stream-vertical.service <<EOF
-[Unit]
-Description=Storm Central vertical live stream (Shorts feed)
-After=network-online.target stormcentral-stream.service
-Wants=network-online.target
-
-[Service]
-User=$SVC_USER
-EnvironmentFile=$STREAM_ENV
-EnvironmentFile=$VERTICAL_ENV
-Environment=XDG_RUNTIME_DIR=/run/stormcentral-stream-vertical
-RuntimeDirectory=stormcentral-stream-vertical
-RuntimeDirectoryMode=0700
-ExecStart=$SRC/stream/run.sh
-Restart=always
-RestartSec=3
-# After the main stream for the CPU, still ahead of Ollama and the Pro server.
-Nice=0
-CPUWeight=200
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  systemctl daemon-reload
-  systemctl enable stormcentral-stream-vertical >/dev/null
-  systemctl restart stormcentral-stream-vertical
-elif [ -f /etc/systemd/system/stormcentral-stream-vertical.service ]; then
-  say "Turning the vertical live stream off"
-  systemctl disable --now stormcentral-stream-vertical >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/stormcentral-stream-vertical.service "$VERTICAL_ENV"
-  systemctl daemon-reload
 fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
@@ -486,6 +315,31 @@ if [ -n "$APP_DOMAIN" ]; then
 	}
 }
 
+(app) {
+	# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
+	# (Not longer or more often: thousands may be waiting, and each one's tries cost memory and processor time.)
+	lb_try_duration 15s
+	lb_try_interval 1s
+	# By default a GET cut off halfway is sent again each time the app is back: one that crashes it would do so for as long
+	# as Caddy tries. With this it mostly goes out once more, and what never got to the app still waits for it. (At busy
+	# times it can go out once after each restart until the 15 seconds are over: on a connection somebody else has just
+	# used, being cut off counts as never sent. Not lb_retries: that counts the seconds of waiting as well, and visitors
+	# would get an error in every restart.)
+	lb_retry_match {
+		method HEAD
+	}
+	# Connections to the app are kept for the next visitor, and the next one waits here when all are in use. By default
+	# only 32 are kept, and in a rush more new ones came than the app can have waiting (511): thousands were dropped,
+	# and those visitors waited seconds for nothing.
+	transport http {
+		keepalive_idle_conns_per_host {args[0]}
+		max_conns_per_host {args[0]}
+	}
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
+	header_up X-Forwarded-Host {host}
+}
+
 https://$APP_DOMAIN {
 	tls internal
 	# Only through Cloudflare (and the watcher, and checks on this server). The firewall does the same when nothing
@@ -493,10 +347,75 @@ https://$APP_DOMAIN {
 	@direct not remote_ip $(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP} 127.0.0.1/8 ::1
 	abort @direct
 	encode zstd gzip
+	# What is wrong with this server itself (vps/trouble.sh): for the watcher and this server only. Everybody else gets the
+	# app's "not found".
+	@trouble {
+		path /trouble
+		remote_ip 127.0.0.1/8 ::1 ${WATCHER_IP:-}
+	}
+	handle @trouble {
+		root * /var/lib/stormcentral/trouble
+		rewrite * /status
+		file_server
+	}
+	# Connections in lanes, so that what waits for somebody else's server never holds up what doesn't. When the weather
+	# service hangs, each place's question to it keeps its connection for seconds, and a lane is soon full of them.
+	# (Tested with real Caddy: scripts/caddy-lanes.test.ts.)
+	# 1. The pages, their files and the health check: the app has the answer. Not the two kinds that ask the database.
+	@pages {
+		not path /api/* /u/* /moderation /moderation/*
+	}
+	@health path /api/health
+	# 2. The national warnings, alone, asked for just as the app does: with anything more (an id, a time) it's another
+	# question, which may wait for the weather service.
+	@national {
+		path /api/alerts
+		expression "{http.request.uri.query} == \"scope=national\""
+	}
+	# 3. The hazard map, and 4. the storm cells and their arrival times: one question to each source for everybody.
+	@map path /api/hazards
+	@storms path /api/storm-cells /api/storm-eta
+	# 5. What checks a password: two at a time in the app, the rest in a line (src/lib/auth/password.ts), so a flood of wrong
+	# ones holds up only this. More than that line is long (MAX_WAITING).
+	@signin {
+		method POST DELETE
+		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/account
+	}
+	# 6. What asks our database.
+	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
+	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
+	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
+	@place {
+		path /api/alerts
+		query lat=*
+	}
+	reverse_proxy @pages 127.0.0.1:3000 {
+		import app 96
+	}
+	reverse_proxy @health 127.0.0.1:3000 {
+		import app 4
+	}
+	reverse_proxy @national 127.0.0.1:3000 {
+		import app 48
+	}
+	reverse_proxy @map 127.0.0.1:3000 {
+		import app 64
+	}
+	reverse_proxy @storms 127.0.0.1:3000 {
+		import app 48
+	}
+	reverse_proxy @signin 127.0.0.1:3000 {
+		import app 160
+	}
+	reverse_proxy @own 127.0.0.1:3000 {
+		import app 96
+	}
+	reverse_proxy @place 127.0.0.1:3000 {
+		import app 224
+	}
+	# 8. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
 	reverse_proxy 127.0.0.1:3000 {
-		header_up X-Forwarded-For {client_ip}
-		header_up X-Real-IP {client_ip}
-		header_up X-Forwarded-Host {host}
+		import app 160
 	}
 }
 EOF
@@ -505,7 +424,18 @@ EOF
     # everything else as its own Caddy answers it (CORS, caching), from the local port it moved to.
     printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>/etc/caddy/Caddyfile
   fi
+  # Nobody gets to the app without Caddy: it comes back by itself, and is the last to go when memory runs out.
+  mkdir -p /etc/systemd/system/caddy.service.d
+  cat >/etc/systemd/system/caddy.service.d/stormcentral.conf <<'EOF'
+[Service]
+Restart=always
+RestartSec=1
+OOMScoreAdjust=-700
+EOF
+  systemctl daemon-reload
   systemctl enable caddy >/dev/null
+  # The one running now gets it too: a restart would cut off whoever is being answered.
+  choom -p "$(systemctl show -p MainPID --value caddy)" -n -700 >/dev/null 2>&1 || true
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
   mkdir -p "$BASE/app"
@@ -526,6 +456,11 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
+# Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
+# 10,365 at 250 a second), and leaves the new one 10 of the 15 seconds Caddy keeps visitors waiting.
+TimeoutStopSec=5
+# When memory runs out, anything else on this server goes first.
+OOMScoreAdjust=-600
 
 [Install]
 WantedBy=multi-user.target
@@ -537,6 +472,36 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
+# Building comes last: after the app itself (100, and 0 for memory) and our own radar map. It may use what they leave over.
+CPUWeight=10
+IOWeight=10
+OOMScoreAdjust=800
+# A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
+OOMPolicy=continue
+# Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
+# map goes on.
+ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
+EOF
+  install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
+  cat >/etc/systemd/system/stormcentral-trouble.service <<'EOF'
+[Unit]
+Description=Note what is wrong with this server, for the watcher
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/stormcentral-trouble
+EOF
+  cat >/etc/systemd/system/stormcentral-trouble.timer <<'EOF'
+[Unit]
+Description=Look every minute for what is wrong with this server
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
 EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]
@@ -549,11 +514,146 @@ OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 EOF
+  # Our own radar map (mosaic/): a process of its own that writes files for the app to hand out, so nothing it does can
+  # hold up a warning or a page. It comes after the app and before an update's build for the processor, the disk and
+  # memory, and never gets more than one core and 600 MB. app-deploy.sh builds it with each version of the app, stops it
+  # while an update is being built, and starts the new one.
+  RADAR_UNIT=/etc/systemd/system/stormcentral-mosaic.service
+  if [ "$OWN_RADAR" = yes ]; then
+    cat >"$RADAR_UNIT" <<EOF
+[Unit]
+Description=Storm Central's own radar map
+After=network-online.target
+Wants=network-online.target
+# app-deploy.sh puts it there with the first version that has it.
+ConditionPathExists=$BASE/app/mosaic.mjs
+
+[Service]
+User=$SVC_USER
+# /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
+StateDirectory=stormcentral/mosaic
+# Large pieces of memory go back to the system instead of staying scattered over many small stores.
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/mosaic.mjs /var/lib/stormcentral/mosaic
+Restart=always
+RestartSec=10
+Nice=5
+CPUWeight=50
+CPUQuota=100%
+IOWeight=50
+MemoryHigh=540M
+MemoryMax=600M
+OOMScoreAdjust=300
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  elif [ -f "$RADAR_UNIT" ]; then
+    say "Turning our own radar map off"
+    systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
+    # Without its files the app is as if it had never been there.
+    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
+  fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
+  [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
-  /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
-  systemctl enable --now stormcentral-app-deploy.timer >/dev/null
+  # When memory runs out, the build goes first, as when the timer starts it.
+  choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
+  systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
+  /usr/local/bin/stormcentral-trouble || true
+fi
+
+# ── Our own forecast ────────────────────────────────────────────────────────
+# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
+# Without that line, running this again takes everything of it away.
+FC=/usr/local/lib/stormcentral-forecast
+FC_DATA=/var/lib/stormcentral-forecast
+FC_USER=stormcentral-forecast
+FC_FOR=""
+[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
+case $FC_FOR in
+"" | stand-in | all) ;;
+*)
+  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in or all. The forecast server stays off."
+  FC_FOR=""
+  ;;
+esac
+if [ -n "$FC_FOR" ]; then
+  say "Our own forecast, for the app on this server ($FC_FOR)"
+  [ "$(df --output=avail -BG /var/lib | tail -1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 4."
+  # OWN_FORECAST_UPDATES=1 in app.env: one update between two whole runs instead of two, for 120 GB a month less.
+  FC_UPDATES=$(setting OWN_FORECAST_UPDATES "$APP_ENV")
+  [ "$FC_UPDATES" = 1 ] || FC_UPDATES=2
+  # A user of its own, which can read none of the app's settings.
+  id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
+  mkdir -p "$FC"
+  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0
+  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
+  forecast_unit() { # forecast_unit NAME "Description" "arguments" < what else goes under [Service]
+    {
+      cat <<EOF
+[Unit]
+Description=$2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$FC_USER
+# Not without its line in the app's settings, also after a restart of the server. (+: read as root.)
+ExecCondition=+/bin/grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|all)" $APP_ENV
+ExecStart=$(command -v node) $FC/serve.mjs$3
+Environment=NODE_ENV=production FORECAST_DIR=$FC_DATA
+StateDirectory=stormcentral-forecast
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+EOF
+      cat
+      printf '\n[Install]\nWantedBy=multi-user.target\n'
+    } >"/etc/systemd/system/$1.service"
+  }
+  # On this machine only (127.0.0.1): the app asks it and hands the answer on.
+  forecast_unit stormcentral-forecast "Storm Central's own forecast (answers)" "" <<EOF
+Environment=FORECAST_HOST=127.0.0.1 FORECAST_PORT=8090
+Nice=5
+CPUWeight=50
+MemoryMax=350M
+OOMScoreAdjust=500
+EOF
+  # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
+  # goes first when memory runs out, and stops while a new version of the app is built.
+  forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
+Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES
+Nice=19
+CPUWeight=idle
+CPUQuota=100%
+IOWeight=1
+IOSchedulingClass=idle
+MemoryMax=450M
+# The most there is. Linux counts size too, so a build over about 1 GB still goes before it; by then loading has stopped for the build.
+OOMScoreAdjust=1000
+# A load stopped for its memory has failed, but the loader goes on: it notes that, and waits before the next try.
+OOMPolicy=continue
+EOF
+  systemctl daemon-reload
+  systemctl enable stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1
+  systemctl restart stormcentral-forecast stormcentral-forecast-loader
+elif [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; then
+  say "Taking the forecast server away"
+  systemctl disable --now stormcentral-forecast-loader stormcentral-forecast >/dev/null 2>&1 || true
+  rm -rf /etc/systemd/system/stormcentral-forecast.service /etc/systemd/system/stormcentral-forecast-loader.service "$FC" "$FC_DATA"
+  systemctl daemon-reload
+  systemctl reset-failed stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1 || true
+  if id "$FC_USER" >/dev/null 2>&1; then userdel "$FC_USER"; fi
 fi
 
 # ── Failover watcher ────────────────────────────────────────────────────────
@@ -580,25 +680,38 @@ if [ -n "$WATCH_DOMAIN" ]; then
   #    Cloudflare keep the page for a year;
   #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
   #    get it for as long as the app server is down instead of the page that says so (public/sw.js).
+  # Sending the rules replaces all of the zone's, so without a clear answer on what is there now, nothing is sent.
   feeds_rule="Storm Central: cache the app's feeds" page_rule="Storm Central: cache the app's page" page_ready=false
+  ahead_rule="Storm Central: cache the main screens asked for ahead" ahead_ready=false
   if ! curl -skI -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/" | grep -qi '^cloudflare-cdn-cache-control: public'; then
     warn "The app on $WATCH_IP doesn't say yet how long Cloudflare may keep its page, so the page's cache rule is left out. Running this again after the app's next update adds it."
-  elif [ "$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r '.result.value // ""')" = on ]; then
+  elif always=$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r 'select(.success == true) | .result.value' 2>/dev/null) || true; [ "$always" != on ] && [ "$always" != off ]; then
+    warn "Cloudflare didn't say whether Always Online is on for $ZONE_NAME, so the page's cache rule is left out. Running this again adds it."
+  elif [ "$always" = on ]; then
     warn "Always Online is on for $ZONE_NAME, which would hide that the app server is down, so the page's cache rule is left out. Running this again with it off adds it."
   else
     page_ready=true
+    # The main screens' data (next.config.ts): only once the app says how long, for the same reason.
+    if curl -skIL -m 20 -H "rsc: 1" -H "next-router-prefetch: 1" --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/news" | grep -qi '^cloudflare-cdn-cache-control: public'; then ahead_ready=true; fi
   fi
-  rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '[.result.rules[]? | {expression, action, action_parameters, description, enabled}]' 2>/dev/null)
-  [ -n "$rules" ] || rules='[]'
-  body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" '
-    def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
-      expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
-      action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
-    {rules: ([$r[] | select(.description != $feeds and .description != $page)]
-      + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
-      + if $ready then [rule($page; "http.request.uri.path eq \"/\"" + (["rsc", "next-router-prefetch", "next-router-segment-prefetch"] | map(" and not has_key(http.request.headers, \"" + . + "\")") | add))] else [] end)}')
-  cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
-    warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
+  rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '
+    if .success == true and (.result | type) == "object" then [.result.rules[]? | {expression, action, action_parameters, description, enabled}]
+    elif .success == false and any(.errors[]?; .code == 10003) then [] # the zone has none yet
+    else empty end' 2>/dev/null) || rules=""
+  if [ -z "$rules" ]; then
+    warn "Cloudflare didn't say which cache rules $ZONE_NAME has, so they stay as they are. Run this again (is the token allowed Cache Rules Edit?)."
+  else
+    body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" --arg ahead "$ahead_rule" --argjson aheadready "$ahead_ready" '
+      def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
+        expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
+        action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
+      {rules: ([$r[] | select(.description != $feeds and .description != $page and .description != $ahead)]
+        + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
+        + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not http.request.uri.query contains \"_rsc=\"" + (["rsc", "next-router-prefetch", "next-router-segment-prefetch"] | map(" and not has_key(http.request.headers, \"" + . + "\")") | add))] else [] end
+        + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and any(http.request.headers[\"rsc\"][*] eq \"1\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
+    cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
+      warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
+  fi
 
   umask 077
   cat >"$CONF/failover.env" <<EOF
@@ -611,6 +724,7 @@ NTFY_TOPIC=$NTFY_TOPIC
 EOF
   umask 022
   install -m 755 "$SRC/vps/failover.sh" /usr/local/bin/stormcentral-failover
+  install -m 755 "$SRC/vps/trouble-tells.sh" /usr/local/bin/stormcentral-trouble-tells
   cat >/etc/systemd/system/stormcentral-failover.service <<'EOF'
 [Unit]
 Description=Storm Central failover check
@@ -618,6 +732,8 @@ Description=Storm Central failover check
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-failover
+# After it: the switch to the backup never waits for this.
+ExecStartPost=-/usr/local/bin/stormcentral-trouble-tells
 EOF
   cat >/etc/systemd/system/stormcentral-failover.timer <<'EOF'
 [Unit]
@@ -646,28 +762,35 @@ Pro data server:  https://$DOMAIN/index.json   (products appear within a few min
   Logs:  cd $SRC/pro-server && docker compose logs -f processor
 EOF
 fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  cat <<EOF
-Live stream:  on its way to YouTube (it shows up there within a minute)
-  Logs:     journalctl -u stormcentral-stream -f
-  Stop:     sudo systemctl stop stormcentral-stream      Start: sudo systemctl start stormcentral-stream
-  Control:  ssh -L 8787:127.0.0.1:8787 root@<this server>, then e.g.
-            curl localhost:8787/state     (stream/control.ts lists show, pin, say and title)
-EOF
-fi
-if [ -n "$YT_STREAM_KEY" ] && [ -n "$YT_VERTICAL_STREAM_KEY" ]; then
-  cat <<EOF
-Vertical stream (Shorts feed):  720x1280 on its own key (YouTube needs Auto-start on for that key).
-  Logs:     journalctl -u stormcentral-stream-vertical -f
-  Stop:     sudo systemctl stop stormcentral-stream-vertical      Settings: $VERTICAL_ENV (on top of $STREAM_ENV)
-  Control:  the same API on port 8788 (ssh -L 8788:127.0.0.1:8788 …)
-EOF
-fi
 if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
 Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
+EOF
+  if [ "$OWN_RADAR" = yes ]; then
+    cat <<EOF
+Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.
+  Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
+EOF
+  fi
+fi
+if [ -n "$FC_FOR" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
+  How it is:  curl -s http://127.0.0.1:8090/status
+  Logs:       journalctl -u stormcentral-forecast-loader -f
+  In the app: from its next version on; one built before the line was there doesn't ask for it.
+  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
+EOF
+fi
+if [ -n "$FC_FOR" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
+  How it is:  curl -s http://127.0.0.1:8090/status
+  Logs:       journalctl -u stormcentral-forecast-loader -f
+  In the app: from its next version on; one built before the line was there doesn't ask for it.
+  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
 EOF
 fi
 if [ -n "$WATCH_DOMAIN" ]; then

@@ -1,0 +1,164 @@
+
+p3A: gain over the mix (90 % range), miss ours / mix / NWS
+WIN  high, today                                  +0.149 (+0.068 to +0.231)  1.770 / 1.920 / 1.945  2591 cases, 15 days
+WIN  strongest gust, today                        +2.121 (+1.827 to +2.397)  4.164 / 6.285 / 8.551  2611 cases, 15 days
+tie  chance of rain, today                        +0.000 (+0.000 to +0.000)  0.058 / 0.058 / 0.070  2555 cases, 15 days
+WIN  high, tomorrow                               +0.063 (+0.037 to +0.090)  1.993 / 2.057 / 2.214  5291 cases, 31 days
+tie  low, tomorrow                                -0.012 (-0.036 to +0.011)  2.444 / 2.432 / 2.680  5221 cases, 31 days
+WIN  strongest gust, tomorrow                     +1.256 (+1.070 to +1.444)  4.086 / 5.341 / 8.012  5387 cases, 31 days
+tie  chance of rain, tomorrow                     +0.000 (+0.000 to +0.000)  0.089 / 0.089 / 0.109  5390 cases, 31 days
+tie  high, day 2                                  +0.015 (-0.017 to +0.048)  2.400 / 2.415 / 2.551  5298 cases, 31 days
+tie  low, day 2                                   -0.013 (-0.037 to +0.010)  2.577 / 2.564 / 2.867  5245 cases, 31 days
+WIN  strongest gust, day 2                        +0.833 (+0.659 to +1.016)  4.760 / 5.593 / 8.357  5387 cases, 31 days
+tie  chance of rain, day 2                        +0.000 (+0.000 to +0.000)  0.103 / 0.103 / 0.116  5390 cases, 31 days
+WIN  high, day 3                                  +0.050 (+0.017 to +0.084)  2.679 / 2.730 / 2.926  5148 cases, 31 days
+tie  low, day 3                                   +0.019 (-0.011 to +0.048)  2.828 / 2.847 / 3.159  5094 cases, 31 days
+WIN  strongest gust, day 3                        +0.736 (+0.590 to +0.880)  5.162 / 5.898 / 8.940  5389 cases, 31 days
+tie  chance of rain, day 3                        +0.000 (+0.000 to +0.000)  0.113 / 0.113 / 0.121  5387 cases, 31 days
+tie  high, days 4-5                               +0.034 (-0.010 to +0.075)  3.276 / 3.311 / 3.538  10564 cases, 31 days
+tie  low, days 4-5                                -0.005 (-0.032 to +0.022)  3.177 / 3.171 / 3.400  10454 cases, 31 days
+WIN  strongest gust, days 4-5                     +0.982 (+0.788 to +1.180)  5.633 / 6.615 / 10.110  10770 cases, 31 days
+WIN  high, days 6-7                               +0.090 (+0.034 to +0.145)  4.343 / 4.433 / 4.409  10329 cases, 31 days
+tie  low, days 6-7                                +0.024 (-0.020 to +0.068)  3.931 / 3.956 / 3.890  10179 cases, 31 days
+WIN  strongest gust, days 6-7                     +0.755 (+0.553 to +0.954)  6.274 / 7.029 / 9.991  10774 cases, 31 days
+WIN  wind of the day, official, days 1-3          +0.900 (+0.812 to +0.988)  3.295 / 4.195 / 7.203  16163 cases, 31 days
+LOSS wind of the day, hourly reports, days 1-3    -0.622 (-0.707 to -0.536)  3.259 / 2.637 / 4.261  15489 cases, 31 days
+WIN  high where 92 or more is forecast, days 1-3  +0.169 (+0.094 to +0.235)  1.801 / 1.970 / 1.835  1880 cases, 17 days
+tie  high where 25 or less is forecast, days 1-3  -0.046 (-0.185 to +0.060)  2.290 / 2.244 / 2.503  497 cases, 11 days
+tie  low where 10 or less is forecast, days 1-3   +0.034 (-0.068 to +0.165)  3.220 / 3.254 / 3.894  630 cases, 12 days
+WIN  high where 92 or more is forecast, days 4-7  +0.200 (+0.095 to +0.290)  2.621 / 2.821 / 2.591  2288 cases, 20 days
+tie  high where 25 or less is forecast, days 4-7  -0.071 (-0.365 to +0.092)  3.582 / 3.511 / 3.518  461 cases, 8 days
+tie  low where 10 or less is forecast, days 4-7   +0.098 (-0.065 to +0.201)  4.856 / 4.954 / 4.955  676 cases, 11 days
+tie  temp by the hour, 0-6 h                         +0.038 (+0.022 to +0.054)  2.031 / 2.069 / 2.230
+WIN  temp by the hour, 6-24 h                         +0.076 (+0.064 to +0.088)  2.355 / 2.431 / 2.502
+WIN  temp by the hour, 24-48 h                         +0.069 (+0.058 to +0.079)  2.532 / 2.601 / 2.711
+tie  temp by the hour, 48-96 h                         +0.042 (+0.036 to +0.048)  2.973 / 3.015 / 3.267
+tie  temp by the hour, 96-168 h                         +0.044 (+0.037 to +0.052)  3.952 / 3.996 / 4.230
+tie  wind by the hour, 0-6 h                         +0.081 (+0.065 to +0.098)  2.567 / 2.648 / 2.761
+tie  wind by the hour, 6-24 h                         +0.066 (+0.054 to +0.078)  2.646 / 2.712 / 2.844
+tie  wind by the hour, 24-48 h                         +0.089 (+0.079 to +0.098)  2.780 / 2.869 / 2.947
+WIN  wind by the hour, 48-96 h                         +0.101 (+0.084 to +0.117)  3.010 / 3.111 / 3.188
+tie  wind by the hour, 96-168 h                         +0.096 (+0.078 to +0.112)  3.411 / 3.507 / 3.592
+
+p3D: gain over the mix (90 % range), miss ours / mix / NWS
+tie  high, today                                  +0.035 (-0.163 to +0.198)  1.885 / 1.920 / 1.945  2591 cases, 15 days
+WIN  strongest gust, today                        +2.146 (+1.874 to +2.409)  4.139 / 6.285 / 8.551  2611 cases, 15 days
+tie  chance of rain, today                        +0.000 (+0.000 to +0.000)  0.058 / 0.058 / 0.070  2555 cases, 15 days
+tie  high, tomorrow                               +0.034 (+0.004 to +0.065)  2.022 / 2.057 / 2.214  5291 cases, 31 days
+tie  low, tomorrow                                -0.013 (-0.037 to +0.010)  2.445 / 2.432 / 2.680  5221 cases, 31 days
+WIN  strongest gust, tomorrow                     +1.206 (+1.024 to +1.387)  4.136 / 5.341 / 8.012  5387 cases, 31 days
+tie  chance of rain, tomorrow                     -0.000 (-0.000 to +0.000)  0.089 / 0.089 / 0.109  5390 cases, 31 days
+tie  high, day 2                                  +0.010 (-0.023 to +0.042)  2.405 / 2.415 / 2.551  5298 cases, 31 days
+tie  low, day 2                                   -0.014 (-0.038 to +0.008)  2.578 / 2.564 / 2.867  5245 cases, 31 days
+WIN  strongest gust, day 2                        +0.833 (+0.659 to +1.016)  4.760 / 5.593 / 8.357  5387 cases, 31 days
+tie  chance of rain, day 2                        -0.000 (-0.001 to +0.001)  0.103 / 0.103 / 0.116  5390 cases, 31 days
+tie  high, day 3                                  +0.035 (-0.000 to +0.071)  2.694 / 2.730 / 2.926  5148 cases, 31 days
+tie  low, day 3                                   +0.011 (-0.019 to +0.039)  2.836 / 2.847 / 3.159  5094 cases, 31 days
+WIN  strongest gust, day 3                        +0.736 (+0.590 to +0.880)  5.162 / 5.898 / 8.940  5389 cases, 31 days
+tie  chance of rain, day 3                        +0.000 (+0.000 to +0.000)  0.113 / 0.113 / 0.121  5387 cases, 31 days
+tie  high, days 4-5                               +0.020 (-0.026 to +0.064)  3.291 / 3.311 / 3.538  10564 cases, 31 days
+tie  low, days 4-5                                -0.013 (-0.037 to +0.011)  3.184 / 3.171 / 3.400  10454 cases, 31 days
+WIN  strongest gust, days 4-5                     +0.982 (+0.788 to +1.180)  5.633 / 6.615 / 10.110  10770 cases, 31 days
+WIN  high, days 6-7                               +0.075 (+0.016 to +0.132)  4.358 / 4.433 / 4.409  10329 cases, 31 days
+tie  low, days 6-7                                +0.019 (-0.028 to +0.069)  3.936 / 3.956 / 3.890  10179 cases, 31 days
+WIN  strongest gust, days 6-7                     +0.756 (+0.553 to +0.954)  6.274 / 7.029 / 9.991  10774 cases, 31 days
+WIN  wind of the day, official, days 1-3          +0.894 (+0.807 to +0.980)  3.301 / 4.195 / 7.203  16163 cases, 31 days
+LOSS wind of the day, hourly reports, days 1-3    -0.639 (-0.723 to -0.555)  3.276 / 2.637 / 4.261  15489 cases, 31 days
+WIN  high where 92 or more is forecast, days 1-3  +0.161 (+0.082 to +0.230)  1.806 / 1.967 / 1.835  1877 cases, 17 days
+tie  high where 25 or less is forecast, days 1-3  -0.079 (-0.215 to +0.032)  2.314 / 2.235 / 2.501  497 cases, 11 days
+tie  low where 10 or less is forecast, days 1-3   +0.043 (-0.067 to +0.185)  3.215 / 3.258 / 3.891  629 cases, 12 days
+WIN  high where 92 or more is forecast, days 4-7  +0.200 (+0.095 to +0.289)  2.621 / 2.821 / 2.591  2288 cases, 20 days
+tie  high where 25 or less is forecast, days 4-7  -0.072 (-0.402 to +0.152)  3.563 / 3.491 / 3.515  455 cases, 8 days
+tie  low where 10 or less is forecast, days 4-7   +0.056 (-0.218 to +0.249)  4.913 / 4.969 / 4.955  676 cases, 10 days
+tie  temp by the hour, 0-6 h                         +0.038 (+0.022 to +0.055)  2.031 / 2.069 / 2.230
+WIN  temp by the hour, 6-24 h                         +0.065 (+0.053 to +0.078)  2.366 / 2.431 / 2.502
+tie  temp by the hour, 24-48 h                         +0.040 (+0.028 to +0.052)  2.561 / 2.601 / 2.711
+tie  temp by the hour, 48-96 h                         +0.033 (+0.025 to +0.042)  2.982 / 3.015 / 3.267
+tie  temp by the hour, 96-168 h                         +0.031 (+0.015 to +0.048)  3.965 / 3.996 / 4.230
+tie  wind by the hour, 0-6 h                         +0.081 (+0.065 to +0.098)  2.567 / 2.648 / 2.761
+tie  wind by the hour, 6-24 h                         +0.053 (+0.041 to +0.066)  2.658 / 2.712 / 2.844
+tie  wind by the hour, 24-48 h                         +0.064 (+0.053 to +0.076)  2.804 / 2.869 / 2.947
+WIN  wind by the hour, 48-96 h                         +0.101 (+0.084 to +0.117)  3.010 / 3.111 / 3.188
+tie  wind by the hour, 96-168 h                         +0.096 (+0.078 to +0.112)  3.411 / 3.507 / 3.592
+
+p3C: gain over the mix (90 % range), miss ours / mix / NWS
+tie  high, today                                  +0.034 (-0.166 to +0.197)  1.886 / 1.920 / 1.945  2591 cases, 15 days
+WIN  strongest gust, today                        +2.146 (+1.873 to +2.408)  4.139 / 6.285 / 8.551  2611 cases, 15 days
+tie  chance of rain, today                        +0.000 (+0.000 to +0.000)  0.058 / 0.058 / 0.070  2555 cases, 15 days
+tie  high, tomorrow                               +0.031 (+0.001 to +0.062)  2.026 / 2.057 / 2.214  5291 cases, 31 days
+tie  low, tomorrow                                -0.013 (-0.037 to +0.011)  2.445 / 2.432 / 2.680  5221 cases, 31 days
+WIN  strongest gust, tomorrow                     +1.204 (+1.022 to +1.387)  4.137 / 5.341 / 8.012  5387 cases, 31 days
+tie  chance of rain, tomorrow                     -0.001 (-0.002 to -0.000)  0.090 / 0.089 / 0.109  5390 cases, 31 days
+tie  high, day 2                                  -0.044 (-0.081 to -0.006)  2.459 / 2.415 / 2.551  5298 cases, 31 days
+LOSS low, day 2                                   -0.062 (-0.092 to -0.033)  2.626 / 2.564 / 2.867  5245 cases, 31 days
+WIN  strongest gust, day 2                        +0.753 (+0.569 to +0.945)  4.840 / 5.593 / 8.357  5387 cases, 31 days
+tie  chance of rain, day 2                        -0.001 (-0.002 to +0.000)  0.104 / 0.103 / 0.116  5390 cases, 31 days
+tie  high, day 3                                  -0.047 (-0.089 to -0.003)  2.776 / 2.730 / 2.926  5148 cases, 31 days
+tie  low, day 3                                   -0.040 (-0.068 to -0.013)  2.887 / 2.847 / 3.159  5094 cases, 31 days
+WIN  strongest gust, day 3                        +0.637 (+0.467 to +0.802)  5.260 / 5.898 / 8.940  5389 cases, 31 days
+tie  chance of rain, day 3                        -0.002 (-0.004 to -0.000)  0.115 / 0.113 / 0.121  5387 cases, 31 days
+LOSS high, days 4-5                               -0.104 (-0.170 to -0.037)  3.415 / 3.311 / 3.538  10564 cases, 31 days
+LOSS low, days 4-5                                -0.066 (-0.111 to -0.021)  3.237 / 3.171 / 3.400  10454 cases, 31 days
+WIN  strongest gust, days 4-5                     +0.931 (+0.733 to +1.133)  5.684 / 6.615 / 10.110  10770 cases, 31 days
+tie  high, days 6-7                               -0.064 (-0.150 to +0.020)  4.497 / 4.433 / 4.409  10329 cases, 31 days
+tie  low, days 6-7                                -0.066 (-0.131 to +0.002)  4.021 / 3.956 / 3.890  10179 cases, 31 days
+WIN  strongest gust, days 6-7                     +0.696 (+0.492 to +0.894)  6.334 / 7.029 / 9.991  10774 cases, 31 days
+WIN  wind of the day, official, days 1-3          +0.858 (+0.772 to +0.943)  3.337 / 4.195 / 7.203  16163 cases, 31 days
+LOSS wind of the day, hourly reports, days 1-3    -0.670 (-0.758 to -0.582)  3.307 / 2.637 / 4.261  15489 cases, 31 days
+WIN  high where 92 or more is forecast, days 1-3  +0.136 (+0.045 to +0.214)  1.839 / 1.975 / 1.841  1881 cases, 17 days
+LOSS high where 25 or less is forecast, days 1-3  -0.105 (-0.260 to -0.002)  2.352 / 2.248 / 2.498  500 cases, 11 days
+tie  low where 10 or less is forecast, days 1-3   -0.016 (-0.186 to +0.165)  3.279 / 3.263 / 3.878  627 cases, 12 days
+tie  high where 92 or more is forecast, days 4-7  +0.103 (-0.045 to +0.219)  2.722 / 2.825 / 2.598  2288 cases, 20 days
+tie  high where 25 or less is forecast, days 4-7  -0.065 (-0.375 to +0.158)  3.599 / 3.534 / 3.580  445 cases, 8 days
+tie  low where 10 or less is forecast, days 4-7   -0.133 (-0.599 to +0.219)  5.137 / 5.004 / 5.020  661 cases, 11 days
+tie  temp by the hour, 0-6 h                         +0.038 (+0.021 to +0.054)  2.031 / 2.069 / 2.230
+WIN  temp by the hour, 6-24 h                         +0.064 (+0.052 to +0.077)  2.367 / 2.431 / 2.502
+tie  temp by the hour, 24-48 h                         +0.011 (-0.007 to +0.028)  2.590 / 2.601 / 2.711
+tie  temp by the hour, 48-96 h                         -0.045 (-0.065 to -0.025)  3.060 / 3.015 / 3.267
+LOSS temp by the hour, 96-168 h                         -0.071 (-0.117 to -0.027)  4.067 / 3.996 / 4.230
+tie  wind by the hour, 0-6 h                         +0.081 (+0.065 to +0.098)  2.567 / 2.648 / 2.761
+tie  wind by the hour, 6-24 h                         +0.053 (+0.041 to +0.066)  2.658 / 2.712 / 2.844
+tie  wind by the hour, 24-48 h                         +0.049 (+0.037 to +0.062)  2.819 / 2.869 / 2.947
+tie  wind by the hour, 48-96 h                         +0.053 (+0.030 to +0.075)  3.057 / 3.111 / 3.188
+tie  wind by the hour, 96-168 h                         +0.083 (+0.060 to +0.105)  3.425 / 3.507 / 3.592
+
+p3B: gain over the mix (90 % range), miss ours / mix / NWS
+tie  high, today                                  -0.044 (-0.237 to +0.117)  1.963 / 1.920 / 1.945  2591 cases, 15 days
+WIN  strongest gust, today                        +2.188 (+1.874 to +2.492)  4.097 / 6.285 / 8.551  2611 cases, 15 days
+tie  chance of rain, today                        -0.001 (-0.003 to +0.000)  0.059 / 0.058 / 0.070  2555 cases, 15 days
+tie  high, tomorrow                               -0.003 (-0.038 to +0.032)  2.060 / 2.057 / 2.214  5291 cases, 31 days
+tie  low, tomorrow                                -0.035 (-0.069 to +0.000)  2.467 / 2.432 / 2.680  5221 cases, 31 days
+WIN  strongest gust, tomorrow                     +1.166 (+0.987 to +1.346)  4.176 / 5.341 / 8.012  5387 cases, 31 days
+LOSS chance of rain, tomorrow                     -0.007 (-0.010 to -0.004)  0.096 / 0.089 / 0.109  5390 cases, 31 days
+tie  high, day 2                                  -0.045 (-0.082 to -0.007)  2.460 / 2.415 / 2.551  5298 cases, 31 days
+LOSS low, day 2                                   -0.070 (-0.101 to -0.042)  2.634 / 2.564 / 2.867  5245 cases, 31 days
+WIN  strongest gust, day 2                        +0.753 (+0.566 to +0.945)  4.840 / 5.593 / 8.357  5387 cases, 31 days
+LOSS chance of rain, day 2                        -0.003 (-0.004 to -0.002)  0.106 / 0.103 / 0.116  5390 cases, 31 days
+tie  high, day 3                                  -0.047 (-0.089 to -0.003)  2.776 / 2.730 / 2.926  5148 cases, 31 days
+tie  low, day 3                                   -0.040 (-0.068 to -0.013)  2.887 / 2.847 / 3.159  5094 cases, 31 days
+WIN  strongest gust, day 3                        +0.637 (+0.467 to +0.802)  5.260 / 5.898 / 8.940  5389 cases, 31 days
+tie  chance of rain, day 3                        -0.002 (-0.004 to -0.000)  0.115 / 0.113 / 0.121  5387 cases, 31 days
+LOSS high, days 4-5                               -0.104 (-0.170 to -0.037)  3.415 / 3.311 / 3.538  10564 cases, 31 days
+LOSS low, days 4-5                                -0.066 (-0.111 to -0.021)  3.237 / 3.171 / 3.400  10454 cases, 31 days
+WIN  strongest gust, days 4-5                     +0.931 (+0.733 to +1.133)  5.684 / 6.615 / 10.110  10770 cases, 31 days
+tie  high, days 6-7                               -0.064 (-0.150 to +0.020)  4.497 / 4.433 / 4.409  10329 cases, 31 days
+tie  low, days 6-7                                -0.066 (-0.131 to +0.002)  4.021 / 3.956 / 3.890  10179 cases, 31 days
+WIN  strongest gust, days 6-7                     +0.696 (+0.492 to +0.894)  6.334 / 7.029 / 9.991  10774 cases, 31 days
+WIN  wind of the day, official, days 1-3          +0.841 (+0.755 to +0.925)  3.354 / 4.195 / 7.203  16163 cases, 31 days
+LOSS wind of the day, hourly reports, days 1-3    -0.668 (-0.756 to -0.582)  3.305 / 2.637 / 4.261  15489 cases, 31 days
+WIN  high where 92 or more is forecast, days 1-3  +0.138 (+0.047 to +0.215)  1.841 / 1.979 / 1.841  1883 cases, 17 days
+LOSS high where 25 or less is forecast, days 1-3  -0.122 (-0.270 to -0.014)  2.365 / 2.243 / 2.493  501 cases, 11 days
+tie  low where 10 or less is forecast, days 1-3   -0.066 (-0.228 to +0.110)  3.326 / 3.260 / 3.872  629 cases, 12 days
+tie  high where 92 or more is forecast, days 4-7  +0.103 (-0.045 to +0.219)  2.722 / 2.825 / 2.598  2288 cases, 20 days
+tie  high where 25 or less is forecast, days 4-7  -0.065 (-0.375 to +0.158)  3.599 / 3.534 / 3.580  445 cases, 8 days
+tie  low where 10 or less is forecast, days 4-7   -0.133 (-0.599 to +0.219)  5.137 / 5.004 / 5.020  661 cases, 11 days
+LOSS temp by the hour, 0-6 h                         -0.101 (-0.131 to -0.071)  2.169 / 2.069 / 2.230
+tie  temp by the hour, 6-24 h                         +0.002 (-0.019 to +0.021)  2.429 / 2.431 / 2.502
+tie  temp by the hour, 24-48 h                         -0.011 (-0.031 to +0.009)  2.612 / 2.601 / 2.711
+tie  temp by the hour, 48-96 h                         -0.045 (-0.065 to -0.025)  3.060 / 3.015 / 3.267
+LOSS temp by the hour, 96-168 h                         -0.071 (-0.117 to -0.027)  4.067 / 3.996 / 4.230
+tie  wind by the hour, 0-6 h                         +0.029 (+0.010 to +0.048)  2.619 / 2.648 / 2.761
+tie  wind by the hour, 6-24 h                         +0.027 (+0.014 to +0.040)  2.685 / 2.712 / 2.844
+tie  wind by the hour, 24-48 h                         +0.042 (+0.029 to +0.056)  2.826 / 2.869 / 2.947
+tie  wind by the hour, 48-96 h                         +0.053 (+0.030 to +0.075)  3.057 / 3.111 / 3.188
+tie  wind by the hour, 96-168 h                         +0.083 (+0.060 to +0.105)  3.425 / 3.507 / 3.592

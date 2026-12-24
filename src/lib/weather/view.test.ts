@@ -16,6 +16,17 @@ const plain = (tz: string) => new Intl.DateTimeFormat(undefined, { hour: "numeri
 // A zone whose clock never matches the device's (offsets differ by 5:45 or 5:30).
 const elsewhere = plain("Asia/Kathmandu") === plain(device) ? "Asia/Kolkata" : "Asia/Kathmandu";
 
+describe("clockIn's zone names", () => {
+  it("are the ones people use on Guam and in Newfoundland, winter and summer", () => {
+    const at = (zone: string, iso: string) => clockIn(zone, iso, "en-US").replace(/\s/g, " ");
+    expect(at("Pacific/Guam", "2026-12-24T04:25:00Z")).toBe("2:25 PM ChST");
+    expect(at("America/St_Johns", "2026-12-24T04:25:00Z")).toBe("12:55 AM NST");
+    expect(at("America/St_Johns", "2026-07-24T04:25:00Z")).toBe("1:55 AM NDT");
+    // No short name in English: the offset stays whole.
+    expect(at("Europe/Berlin", "2026-12-24T04:25:00Z")).toBe("5:25 AM GMT+1");
+  });
+});
+
 describe("clockIn", () => {
   it("formats in the given zone and omits the zone when the device clock agrees", () => {
     expect(clockIn(device, at)).toBe(plain(device));

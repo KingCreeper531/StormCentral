@@ -33,7 +33,7 @@ class Canvas {
 const grid = viewGrid([-87, 28, -81, 33], 256);
 const job = (): NowcastJob => {
   const source = (scan: string) => ({ template: TEMPLATE(scan), tileSize: 512, minzoom: 0, maxzoom: 9 });
-  return { type: "run", id: 1, older: source("older"), newer: source("newer"), gapMin: 15, grid, tilesAt: 6, leads: NOWCAST_LEADS };
+  return { type: "run", id: 1, layers: [{ id: "loop", older: source("older"), newer: source("newer"), gapMin: 15, behindMin: 0 }], grid, tilesAt: 6, leads: NOWCAST_LEADS };
 };
 async function run() {
   await import("./nowcast.worker");
@@ -85,5 +85,5 @@ it("never works with a hole in a scan: storms in it would be gone for the next h
   vi.resetModules();
   [asked, posted, hole] = [[], [], ""];
   serves = (a, times) => !a.whole && holed(a, times);
-  expect(await run()).toMatchObject({ ok: false, skipped: true });
+  expect(await run()).toMatchObject({ ok: false, gap: "failed" });
 });

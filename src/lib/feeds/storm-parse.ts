@@ -15,6 +15,7 @@ import { destination, type LatLon } from "../geo";
 import { stormEta } from "../science/storm-motion";
 import type { StormCell } from "./storm-cells";
 import type { StormReport, StormReportKind } from "./storm-reports";
+import { trueNow } from "./true-time";
 
 // ─── Tolerant field readers ─────────────────────────────────────────────────
 
@@ -210,13 +211,65 @@ function reportId(time: string, p: LatLon, typeText: string) {
   return `${minute}_${p.lat.toFixed(3)}_${p.lon.toFixed(3)}_${type}`;
 }
 
+/** Beyond these an amount is a typo, such as a 59 mph gust filed as 59 inches of rain: more than the US has measured in a day (hail and gusts: ever). */
+const MOST: Partial<Record<StormReportKind, number>> = { hail: 8, rain: 50, snow: 100, wind: 231 };
+
+/** A report with the bulletin it came in: "202405070253-KOUN-NWUS54-LSROUN", the time first. */
+interface Filed {
+  report: StormReport;
+  bulletin: string;
+}
+
+/** "Corrects time of previous hail report from Colon. ..." → what's corrected, the kind it was, and the text from the place on. */
+const CORRECTS = /\bcorrect(?:s|ed|ion)?\b([^.]*?)\bprevious\s+(?:(.*?)\s+)?reports?\s+from\s+(.+)$/i;
+/** IEM cuts a place's name here. */
+const CUT = 22;
+const H = 3_600_000;
+
+/** Whether a remark that goes on with `text` means `place`: "PARIS" isn't "PARIS LANDING". */
+function names(text: string, place: string): boolean {
+  const name = place.toUpperCase();
+  if (!name || !text.toUpperCase().startsWith(name)) return false;
+  return name.length >= CUT || /^\s*(?:$|[^\w\s]|(?:to|at)\b)/i.test(text.slice(name.length));
+}
+
+/**
+ * Leaves out the reports an office has corrected since: its correction is a report of its own, and IEM keeps both. A
+ * tornado that turned out to be wind would stay a tornado. Only the one that's meant goes: same office, kind and place,
+ * filed before, and at the same time or, without one, the only one within 6 hours (a day when the time or date was wrong).
+ */
+function withoutCorrected(filed: Filed[]): StormReport[] {
+  const gone = new Set<StormReport>();
+  const office = (f: Filed) => f.report.wfo ?? f.bulletin.slice(13, 17);
+  const byOffice = new Map<string, Filed[]>();
+  for (const f of filed) {
+    const its = byOffice.get(office(f));
+    if (its) its.push(f);
+    else byOffice.set(office(f), [f]);
+  }
+  // In the order they were filed: a correction can be corrected too.
+  for (const f of [...filed].sort((a, b) => a.bulletin.localeCompare(b.bulletin))) {
+    const said = f.bulletin && CORRECTS.exec(f.report.remark ?? "");
+    if (!said) continue;
+    const [, what = "", kind, from = ""] = said;
+    const type = kind?.toUpperCase() ?? f.report.typeText;
+    const at = Date.parse(f.report.time);
+    const apart = (o: Filed) => Math.abs(Date.parse(o.report.time) - at);
+    const within = (/time|date/i.test(what) ? 24 : 6) * H;
+    const meant = byOffice.get(office(f))!.filter((o) => o.bulletin && o.bulletin < f.bulletin && !gone.has(o.report) && o.report.typeText === type && apart(o) <= within && names(from, o.report.place));
+    const same = meant.filter((o) => apart(o) === 0);
+    for (const o of same.length ? same : meant.length === 1 ? meant : []) gone.add(o.report);
+  }
+  return filed.map((f) => f.report).filter((r) => !gone.has(r));
+}
+
 /**
  * IEM LSR GeoJSON → reports, newest first. Rows without a position, time or
  * type are skipped; duplicates (summary LSRs repeat earlier reports) collapse
- * onto one id.
+ * onto one id, the one filed last; and corrected ones are left out.
  */
 export function parseLsrGeoJson(raw: unknown): StormReport[] {
-  const byId = new Map<string, StormReport>();
+  const byId = new Map<string, Filed>();
   for (const f of featuresOf(raw)) {
     const p = props(f.properties);
     const pos = pointOf(f, p);
@@ -231,6 +284,7 @@ export function parseLsrGeoJson(raw: unknown): StormReport[] {
     const kind = lsrKind(typeText, code);
 
     const mag = parseMagnitude(pick(p, "magnitude", "mag"));
+    if (mag.value != null && mag.value > (MOST[kind] ?? Infinity)) mag.value = null;
     const unit = str(pick(p, "unit", "units"))?.toUpperCase() ?? mag.unit ?? (kind === "hail" ? "INCH" : null);
     const qualifier = (str(pick(p, "qualifier", "qualify", "qual")) ?? mag.qualifier)?.charAt(0).toUpperCase() ?? null;
 
@@ -252,10 +306,12 @@ export function parseLsrGeoJson(raw: unknown): StormReport[] {
       lat: pos.lat,
       lon: pos.lon,
     };
-    if (!byId.has(report.id)) byId.set(report.id, report);
+    const bulletin = str(pick(p, "product_id")) ?? "";
+    const other = byId.get(report.id);
+    if (!other || other.bulletin < bulletin) byId.set(report.id, { report, bulletin });
   }
   // ISO strings from toISOString() sort chronologically.
-  return [...byId.values()].sort((a, b) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id));
+  return withoutCorrected([...byId.values()]).sort((a, b) => b.time.localeCompare(a.time) || a.id.localeCompare(b.id));
 }
 
 /** `hours` query value → whole hours 1–24 (default 6); null when it isn't a number. */
@@ -327,6 +383,12 @@ export interface NexradAttrOptions {
 }
 
 /**
+ * To 100 m or less. The radar gives a storm's place in whole degrees around it and whole kilometres, so to half a kilometre at best;
+ * IEM works that out to 15 decimals, which were a third of what everybody's phone gets every two minutes.
+ */
+const round3 = (deg: number) => Math.round(deg * 1000) / 1000;
+
+/**
  * IEM NEXRAD storm attributes → cells, most severe first. Rows need a
  * position, a radar + storm id (from the properties or a feature id such as
  * "TLX_A3"), a scan time and at least one meaningful attribute.
@@ -356,8 +418,8 @@ export function parseNexradAttr(raw: unknown, { now, maxAgeMin = 45 }: NexradAtt
       id: `${radar}-${stormId}`,
       radar,
       stormId,
-      lat: pos.lat,
-      lon: pos.lon,
+      lat: round3(pos.lat),
+      lon: round3(pos.lon),
       time,
       hailProb: pct(pick(p, "poh")),
       severeHailProb: pct(pick(p, "posh")),
@@ -438,7 +500,7 @@ export function cellTrack(
 export function cellEta(
   c: Pick<StormCell, "lat" | "lon" | "time" | "motion">,
   p: LatLon,
-  { now = Date.now(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
+  { now = trueNow(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
 ): number | null {
   if (!c.motion || c.motion.speedKt < 1) return null;
   const eta = stormEta(

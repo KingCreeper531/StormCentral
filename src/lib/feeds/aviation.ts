@@ -15,6 +15,7 @@ import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 /**
  * Aviation weather from aviationweather.gov's Data API (NOAA Aviation Weather
@@ -70,7 +71,7 @@ const list = (raw: unknown): Record<string, unknown>[] => (Array.isArray(raw) ? 
  * The category is worked out from the report itself (lib/aviation/decode),
  * with the API's own `fltCat` when the report can't be read.
  */
-export function parseMetarRows(raw: unknown, nowMs = Date.now()): AirportRow[] {
+export function parseMetarRows(raw: unknown, nowMs = trueNow()): AirportRow[] {
   const newest = new Map<string, { row: AirportRow; time: number }>();
   for (const m of list(raw)) {
     const id = typeof m.icaoId === "string" ? m.icaoId.trim().toUpperCase() : "";
@@ -82,7 +83,7 @@ export function parseMetarRows(raw: unknown, nowMs = Date.now()): AirportRow[] {
     const prev = newest.get(id);
     if (prev && prev.time >= time) continue;
     const decoded = typeof m.rawOb === "string" ? decodeMetar(m.rawOb, time) : null;
-    const category = decoded?.category ?? categoryOf(m.fltCat);
+    const category = decoded ? decoded.category : categoryOf(m.fltCat);
     newest.set(id, { row: [id, round3(lat), round3(lon), category], time });
   }
   return [...newest.values()].map((v) => v.row);
@@ -110,7 +111,7 @@ export const aviationMetarsFeed: Feed<AviationMetarsResponse> = {
     // An airport on a tile edge comes back from both tiles.
     const airports = new Map<string, AirportRow>();
     for (const r of ok) for (const row of r.value) airports.set(row[0], row);
-    return { airports: [...airports.values()], updated: new Date().toISOString() };
+    return { airports: [...airports.values()], updated: new Date(trueNow()).toISOString() };
   },
 };
 
@@ -133,7 +134,7 @@ export function parseAirport(id: string, metars: unknown, tafs: unknown): Airpor
     elevM: num(info?.elev),
     metar: metarRaw ? { raw: metarRaw, time: iso(apiTime(m?.obsTime) ?? apiTime(m?.reportTime)) } : null,
     taf: tafRaw ? { raw: tafRaw, issued: iso(apiTime(t?.issueTime)) } : null,
-    updated: new Date().toISOString(),
+    updated: new Date(trueNow()).toISOString(),
   };
 }
 
@@ -201,7 +202,7 @@ function altitudeFt(v: unknown): number | null {
  * altitudeHi1/2 (ft), seriesId, rawAirSigmet, coords: [{ lat, lon }] }.
  * Convective outlooks and expired ones are left out.
  */
-export function parseAirSigmets(raw: unknown, nowMs = Date.now()): AviationAdvisory[] {
+export function parseAirSigmets(raw: unknown, nowMs = trueNow()): AviationAdvisory[] {
   const out: AviationAdvisory[] = [];
   for (const [i, a] of list(raw).entries()) {
     const type = typeof a.airSigmetType === "string" ? a.airSigmetType.toUpperCase() : "";
@@ -235,7 +236,7 @@ export function parseAirSigmets(raw: unknown, nowMs = Date.now()): AviationAdvis
  * severity, base, top, coords }. Only the snapshot nearest now is kept
  * (one per product), and only areas (freezing levels are contour lines).
  */
-export function parseGairmets(raw: unknown, nowMs = Date.now()): AviationAdvisory[] {
+export function parseGairmets(raw: unknown, nowMs = trueNow()): AviationAdvisory[] {
   const rows = list(raw).filter((g) => (typeof g.geometryType !== "string" || g.geometryType.toUpperCase() === "AREA") && apiTime(g.validTime) != null);
   // Each product's snapshot closest to now.
   const nearest = new Map<string, number>();
@@ -282,7 +283,7 @@ export const aviationAdvisoriesFeed: Feed<AviationAdvisoriesResponse> = {
       cached("aviation:gairmet", 5 * MIN, async () => (await Promise.all(GAIRMET_PRODUCTS.map((p) => awcJson(`gairmet?format=json&type=${p}`).then(list)))).flat()),
     ]);
     if (sigmets.status === "rejected" && gairmets.status === "rejected") throw sigmets.reason;
-    const now = Date.now();
+    const now = trueNow();
     const unavailable: AviationAdvisoriesResponse["unavailable"] = [];
     const advisories: AviationAdvisory[] = [];
     if (sigmets.status === "fulfilled") advisories.push(...parseAirSigmets(sigmets.value, now));

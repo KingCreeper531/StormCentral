@@ -46,7 +46,16 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
     }, 300);
   }, [o.alerts, place, say]);
 
-  const unknown = o.kind === "unknown" ? o.notice!.title : "";
+  // Over, or not known any more: nobody comes across its words then.
+  const leads = o.warning != null;
+  useEffect(() => {
+    if (leads) return;
+    clearTimeout(timer.current);
+    if (alarm.current) alarm.current.textContent = "";
+  }, [leads]);
+
+  // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
+  const unknown = o.kind === "unknown" ? o.notice!.title : o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : "";
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
   }, [unknown]);

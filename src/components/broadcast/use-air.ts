@@ -6,6 +6,7 @@ import { useAlertText } from "@/hooks/queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useTimePrefs } from "@/hooks/use-time-prefs";
+import { useTopInset } from "@/hooks/use-top-inset";
 import type { WeatherAlert } from "@/lib/api/types";
 import { airFormat, layoutAir, type AirFormat, type AirLayout, type Measure } from "@/lib/broadcast/layout";
 import { keepPicture, readyToKeep } from "@/lib/broadcast/held";
@@ -239,7 +240,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       station: { name, tagline, accent, logo },
       parts,
       look,
-      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed } : null,
+      radar: hasRadar ? { family, tileUrl, frame, frames, failed: radarFailed, canada: loop?.canada } : null,
       warnings: told,
       state,
       lead,
@@ -251,7 +252,7 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
       turnText,
       credits,
     }),
-    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
+    [t, times, timeZone, now, dark, sign, name, tagline, accent, logo, parts, look, hasRadar, tileUrl, family, frame, frames, radarFailed, loop?.canada, told, state, lead, leadText, scene, place.name, near, local.other, local.all, covered, turn, turnText, credits],
   );
   const whole = useWhole(map, state !== "loading" && (radarFailed || !!loop?.ready[loop.index]));
   const [ran, setRan] = useState(false);
@@ -267,7 +268,13 @@ export function useAir({ map, loop, panels, family, place, all, openingZoom, sce
   const model = useMemo(() => airModel(input), [input]);
 
   // ── Where it stands ──
-  const format = useMemo(() => airFormat(size.width, size.height), [size.width, size.height]);
+  // On a phone the picture lies behind the phone's own clock.
+  const inset = useTopInset();
+  const format = useMemo(() => {
+    const f = airFormat(size.width, size.height);
+    const above = typeof window === "undefined" ? 0 : Math.max(0, (window.innerHeight - size.height) / 2);
+    return { ...f, clear: Math.max(0, inset - above) / f.k };
+  }, [size.width, size.height, inset]);
   const arrange = useCallback(
     (side: BoxAt) => {
       const l = layoutAir(model, format, measure, side);

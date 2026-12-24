@@ -1,8 +1,9 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -37,14 +38,14 @@ export interface ExportLoopProps {
   /** The MapLibre map the loop is drawn on (null until it has loaded). */
   map: MlMap | null;
   loop: RadarLoop;
-  /** Caption title, e.g. "NEXRAD mosaic, reflectivity". */
-  title: string;
+  /** What the caption says of a frame. */
+  shows: ExportLoopOptions["shows"];
   /** Caption second line, e.g. the location name. */
   subtitle?: string;
   /** Caption last line, asked for as the export starts. */
   note?: ExportLoopOptions["note"];
   /** Zone the frame times read in (the selected location's). */
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Loop speed multiplier (1 = normal); the export's frame delay follows it. */
   speed?: number;
   /** Broadcast mode's graphics, drawn over every frame in place of the caption bar. */
@@ -69,6 +70,7 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
   const client = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!client) return null;
   return createPortal(
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {open && (
         <motion.div
@@ -83,7 +85,8 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
           <ExportPanel onClose={onClose} {...props} />
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </MotionConfig>,
     document.body,
   );
 }
@@ -107,7 +110,7 @@ function useCanvasSize(map: MlMap | null) {
 }
 
 /** Mounted only while the dialog is open, so every open starts fresh. */
-function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
+function ExportPanel({ map, loop, shows, subtitle, note, timeZone, speed = 1, overlay, onClose }: ExportLoopProps & { onClose: () => void }) {
   const t = useT();
   const dialogRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -183,7 +186,7 @@ function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, ov
         getLoop: () => loopRef.current,
         format,
         width,
-        title,
+        shows,
         subtitle,
         note,
         timeZone,

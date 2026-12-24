@@ -1,27 +1,28 @@
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
-import { placeAlertsPath, STORM_CELLS_PATH, stormReportsPath } from "./early";
-import { alertsFeed } from "./feeds/alerts";
+import { LSR_HOURS, noaaTimesPath, placeAlertsPath, STORM_CELLS_PATH, stormReportsPath } from "./early";
+import { alertsFeed, pointAlertsUrl } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
+import { packsUrl } from "./hazard-packs";
 import { withBasemapKey } from "./map/basemap-key";
 import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap, TERRAIN_SOURCE } from "./map/style";
 import { translator } from "./i18n/core";
 import "./i18n/all";
 import { savedLang } from "./i18n/lang";
 import { wordsIn } from "./loading-words";
-import { LSR_HOURS } from "./nearby-reports";
 import { LOWER_48, openingBootScript } from "./opening-boot";
+import { KEY as OWN_MAP_KEY } from "./own-map/switch";
 import { areaAt } from "./radar/areas";
 import { frameBudget, listMinutes } from "./radar/frames";
-import { noaaLayerFor, noaaTilesUsable, noaaTimesPath } from "./radar/noaa";
+import { noaaLayerFor, noaaTilesUsable } from "./radar/noaa";
 import { openingMode } from "@/modes/ahead";
 import { BROWSER_FEED } from "./api/http";
 
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
 /** Runs the script as the page's head would, and says when the radar's code is in; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
-  const saved: Record<string, string> = {};
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; maptilerKey?: string; ownMap?: { url: string; forAll: boolean }; /** Else in the browser's storage. */ saved?: Record<string, string | undefined>; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
+  const saved: Record<string, string | undefined> = { ...o.saved };
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
   const vars: Record<string, string> = {};
@@ -33,7 +34,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const answers: Record<string, () => void> = {};
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => (answers[url] = () => ok(new Response("{}")))));
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey }))(
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey, maptilerKey: o.maptilerKey, ownMap: o.ownMap }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
@@ -119,14 +120,14 @@ describe("the head's opening script", () => {
     vi.unstubAllGlobals();
 
     expect(new Set(await early.all())).toEqual(
-      new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
+      new Set([worker, ...upstream.map((u) => u.url), ...checks, packsUrl("nws"), stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
     );
-    expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
+    expect(BROWSER_FEED.test(packsUrl("nws"))).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
   });
 
   it("leaves the line to the app's code first: what's big is asked for once that's in", async () => {
-    const big = [mapWorkerUrl(getVersion()), "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
+    const big = [mapWorkerUrl(getVersion()), packsUrl("nws"), stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
     const { first, asked, all } = boot({ search: "?mode=severe", state: { location: TULSA } });
     expect(first.filter((u) => big.includes(u))).toEqual([]);
     expect(first.filter((u) => u.includes("api.weather.gov"))).toHaveLength(2);
@@ -134,19 +135,19 @@ describe("the head's opening script", () => {
     expect(asked.slice(first.length)).toEqual([STORM_CELLS_PATH, stormReportsPath(LSR_HOURS), mapWorkerUrl(getVersion())]);
     expect((await all()).slice(first.length).sort()).toEqual([...big].sort());
     // Someone who doesn't have them on the map waits for nothing.
-    expect(boot({ search: "?mode=severe", state: { radar: { showCells: false, showTvs: false } } }).asked).toContain("/api/hazards?sources=nws");
+    expect(boot({ search: "?mode=severe", state: { radar: { showCells: false, showTvs: false } } }).asked).toContain(packsUrl("nws"));
     // And nobody waits long for a server that doesn't answer.
     vi.useFakeTimers();
     const hanging = boot({ search: "?mode=severe" });
     await vi.advanceTimersByTimeAsync(900);
-    expect(hanging.now()).not.toContain("/api/hazards?sources=nws");
+    expect(hanging.now()).not.toContain(packsUrl("nws"));
     await vi.advanceTimersByTimeAsync(200);
-    expect(hanging.now()).toContain("/api/hazards?sources=nws");
+    expect(hanging.now()).toContain(packsUrl("nws"));
     vi.useRealTimers();
 
     // An app that was quicker than that has asked for them itself.
-    const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
-    expect(await quicker.all()).not.toContain("/api/hazards?sources=nws");
+    const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early[packsUrl("nws")] });
+    expect(await quicker.all()).not.toContain(packsUrl("nws"));
     expect(quicker.asked).toContain(STORM_CELLS_PATH);
   });
 
@@ -160,7 +161,7 @@ describe("the head's opening script", () => {
       expect(pc.init(url)?.priority).toBe("low");
       expect(pc.asked.filter((u) => u === url)).toHaveLength(1);
     }
-    expect(pc.first).not.toContain("/api/hazards?sources=nws");
+    expect(pc.first).not.toContain(packsUrl("nws"));
     expect(boot({ search, width: 1440, state: { radar: { showCells: false, showTvs: false } } }).asked).not.toContain(STORM_CELLS_PATH);
   });
 
@@ -209,9 +210,28 @@ describe("the head's opening script", () => {
     expect(hosts({ hillshade: 0.6 })).toEqual(["https://tiles.basemaps.cartocdn.com", new URL(TERRAIN_SOURCE.tiles[0]).origin]);
   });
 
-  it("asks for nothing where it isn't live radar, or the app has no server", () => {
-    expect(boot().asked).toEqual([]);
-    expect(boot({ search: "?mode=air" }).asked).toEqual([]);
+  it("asks for the place's warnings in every mode, at the very spot the app asks for", () => {
+    const at = (lat: number, lon: number) => pointAlertsUrl(`${lat.toFixed(3)},${lon.toFixed(3)}`);
+    const location = { lat: 35.4676, lon: -97.5164, name: "Oklahoma City, OK" };
+    for (const mode of ["daily", "drone", "angler", "air", "professional"]) expect(boot({ state: { mode, professional: true, location } }).asked).toEqual([at(35.468, -97.516)]);
+    expect(boot({ search: "?mode=severe", state: { location } }).first).toContain(at(35.468, -97.516));
+    expect(boot({ search: "?lat=36.1512&lon=-95.9937&name=Tulsa", state: { location } }).asked).toEqual([at(36.151, -95.994)]);
+    expect(boot({ ask: false }).asked).toEqual([]);
+  });
+
+  it("asks the basemap company for nothing where the app's own map is on", () => {
+    const own = (o: { search?: string; forAll?: boolean; saved?: string; maptilerKey?: string }) => {
+      const { asked, links } = boot({ search: `?mode=severe${o.search ?? ""}`, ownMap: { url: "https://map.test/map", forAll: !!o.forAll }, saved: { [OWN_MAP_KEY]: o.saved }, maptilerKey: o.maptilerKey });
+      const theirs = asked.some((u) => u.endsWith("style.json") || u.includes("style.json?"));
+      expect(links.includes("https://map.test")).toBe(!theirs);
+      return !theirs;
+    };
+    expect([own({}), own({ forAll: true }), own({ saved: "on" }), own({ forAll: true, saved: "off" })]).toEqual([false, true, true, false]);
+    expect([own({ search: "&ownmap=on", saved: "off" }), own({ search: "&ownmap=off", forAll: true })]).toEqual([true, false]);
+    expect(own({ forAll: true, maptilerKey: "k" })).toBe(false);
+  });
+
+  it("asks for nothing when looking back, or where the app has no server", () => {
     expect(boot({ search: "?mode=severe&at=2011-04-27T22:10Z" }).asked).toEqual([]);
     expect(boot({ search: "?mode=severe", ask: false })).toMatchObject({ opening: "severe", asked: [] });
   });

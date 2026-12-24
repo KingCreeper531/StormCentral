@@ -43,6 +43,8 @@ export function productLink(a: WeatherAlert): string | null {
   if (md) return `https://www.spc.noaa.gov/products/md/${md[1]}/md${md[2]}.html`;
   const mpd = /^wpc-mpd-(\d{4})-(\d{4})$/.exec(a.id);
   if (mpd) return `https://www.wpc.ncep.noaa.gov/metwatch/metwatch_mpd_multi.php?md=${Number(mpd[2])}&yr=${mpd[1]}`;
+  // A past warning: its bulletin as it was sent, codes and all, in Iowa State's archive.
+  if (a.url?.startsWith("https://mesonet.agron.iastate.edu/api/1/nwstext/")) return a.url;
   if (a.source === "nws" || !a.source) return null;
   return a.url ?? null;
 }

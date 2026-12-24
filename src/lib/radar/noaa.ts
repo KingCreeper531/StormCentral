@@ -21,6 +21,9 @@ export const NOAA_TILE = 512;
 /** How far back its list of scans goes, in minutes (measured: just under two hours). */
 export const NOAA_KEEPS_MIN = 120;
 
+/** The mosaic of the lower 48 has Canada's radars in it, up to 55° north. */
+const MOSAIC_ATTRIBUTION = `${NOAA_ATTRIBUTION}, Environment and Climate Change Canada`;
+
 export interface NoaaLayer {
   workspace: string;
   layer: string;
@@ -128,7 +131,7 @@ export function noaaFrame(l: NoaaLayer, iso: string): RadarFrame {
     time: Date.parse(iso),
     tileUrl: noaaTileUrl(l, iso),
     maxzoom: l.maxzoom,
-    attribution: NOAA_ATTRIBUTION,
+    attribution: l.workspace === "conus" ? MOSAIC_ATTRIBUTION : NOAA_ATTRIBUTION,
     tileSize: NOAA_TILE,
     ...(l.bounds && { bounds: l.bounds }),
   };
@@ -148,9 +151,6 @@ export const noaaCheckUrl = (format = SMALL) =>
     .replace(`width=${NOAA_TILE}`, "width=8")
     .replace(`height=${NOAA_TILE}`, "height=8")
     .replace("{bbox-epsg-3857}", "-10900000,4100000,-10800000,4200000");
-
-/** Our list of a layer's scans over the last `minutes`. */
-export const noaaTimesPath = (l: Pick<NoaaLayer, "workspace" | "layer">, minutes: number) => `/api/radar/noaa?workspace=${l.workspace}&layer=${l.layer}&minutes=${minutes}`;
 
 /** One tiny picture in a format. The server answers a format it doesn't have with an error page, not an error status. */
 async function tryFormat(format: string): Promise<"picture" | "refused" | "unreachable"> {

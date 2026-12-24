@@ -2,12 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { Fragment, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
-import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
+import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER, RAIN_LEAD_CHOICES, type AlertRule, type AlertSettings, type RuleMetric, type RuleOp } from "@/lib/alerting/types";
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -16,6 +16,7 @@ import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-settings-sync";
@@ -26,6 +27,8 @@ import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
+import { Told } from "../ui/told";
+import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
 
 const INPUT =
@@ -100,7 +103,7 @@ function useNativeStatus() {
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const now = useNow(15_000);
   const t = useT();
-  const ago = status.lastRun ? timeAgo(status.lastRun, now, t) : "";
+  const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
@@ -202,6 +205,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
+      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented
@@ -277,7 +281,7 @@ function OptionRow({ label, hint, on, onChange, waiting, blocked, also, children
   const id = useId();
   const notes = on ? [also, waiting].filter(Boolean) : [];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+    <div data-row className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
       <div className="min-w-0 flex-1 basis-48">
         <p className="text-sm text-ink">{label}</p>
         <p className="note">{hint}</p>
@@ -419,6 +423,10 @@ function MoreAlertsPanel({ notifications }: { notifications: Notifications }) {
 }
 
 function PlacesPanel() {
+  const box = useRef<HTMLElement>(null);
+  const focusOn = useFocusAfter(box);
+  /** The last place added or removed, for screen readers. */
+  const [done, setDone] = useState<string | null>(null);
   const places = useAlertsStore((s) => s.places);
   const addPlace = useAlertsStore((s) => s.addPlace);
   const removePlace = useAlertsStore((s) => s.removePlace);
@@ -434,24 +442,43 @@ function PlacesPanel() {
   const results = useQuery({ queryKey: ["place-search", term], queryFn: ({ signal }) => searchPlaces(term, signal), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
+  // What the search found, else what was just done.
+  const matches = term.length < 2 || !results.data ? null : results.data.length ? t.plural(results.data.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
+  const add = (e: React.MouseEvent, p: { name: string; lat: number; lon: number }) => {
+    const saved = addPlace(p);
+    if (!saved) return;
+    setDone(t("{name} is saved", { name: saved.name }));
+    focusOn(e, `[data-place="${saved.id}"] > button`);
+  };
+  const remove = (e: React.MouseEvent, i: number) => {
+    const p = places[i]!;
+    removePlace(p.id);
+    setDone(t("{name} was removed", { name: p.name }));
+    const next = places[i + 1] ?? places[i - 1];
+    focusOn(e, next ? `[data-place="${next.id}"] > button:last-of-type` : "[data-none]");
+  };
 
   return (
     <Section
+      ref={box}
       title={t("Saved places")}
       subtitle={t("Warnings are checked for each place (up to {n})", { n: MAX_PLACES })}
       action={
-        <Button size="sm" variant="ghost" onClick={() => addPlace({ name: location.name, lat: location.lat, lon: location.lon })} disabled={full || savedHere}>
+        <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon })} disabled={full || savedHere}>
           <Plus className="size-4" aria-hidden />
           {savedHere ? t("Saved") : t("Save current")}
         </Button>
       }
     >
+      <Told>{q ? matches : done}</Told>
       {places.length === 0 ? (
-        <EmptyState title={t("No saved places")}>{t("Save home, work or the cabin to get warnings for them wherever you are.")}</EmptyState>
+        <div data-none tabIndex={-1} className="outline-none">
+          <EmptyState title={t("No saved places")}>{t("Save home, work or the cabin to get warnings for them wherever you are.")}</EmptyState>
+        </div>
       ) : (
         <ul className="-mx-1 divide-y divide-line">
-          {places.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 px-1 py-1.5">
+          {places.map((p, i) => (
+            <li key={p.id} data-place={p.id} className="flex items-center gap-2 px-1 py-1.5">
               <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
               <button
                 type="button"
@@ -461,7 +488,7 @@ function PlacesPanel() {
               >
                 {p.name}
               </button>
-              <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={() => removePlace(p.id)}>
+              <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
             </li>
@@ -476,7 +503,17 @@ function PlacesPanel() {
           </label>
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden />
-            <input id="place-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search a city or town")} className={`${INPUT} pl-9`} autoComplete="off" />
+            <input
+              id="place-search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setDone(null);
+              }}
+              placeholder={t("Search a city or town")}
+              className={`${INPUT} pl-9`}
+              autoComplete="off"
+            />
           </div>
           {term.length >= 2 && (
             <ul className="mt-1 divide-y divide-line rounded-[var(--radius-control)] border border-line">
@@ -493,8 +530,8 @@ function PlacesPanel() {
                     <button
                       type="button"
                       className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
-                      onClick={() => {
-                        addPlace({ name, lat: r.lat, lon: r.lon });
+                      onClick={(e) => {
+                        add(e, { name, lat: r.lat, lon: r.lon });
                         setQ("");
                       }}
                     >
@@ -569,6 +606,18 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
           ? t("Paused: notifications aren't allowed yet")
           : null;
   const alsoText = alsoOn(also, settings, t);
+  const box = useRef<HTMLElement>(null);
+  const focusOn = useFocusAfter(box);
+  /** The last alert added or deleted, for screen readers. */
+  const [done, setDone] = useState<string | null>(null);
+  const nameOf = (r: Pick<AlertRule, "metric" | "op" | "value" | "placeId" | "hours">) => `${describeRule(r.metric, r.op, r.value, units, t)}, ${t("{place}, next {n} h", { place: placeName(r.placeId), n: r.hours })}`;
+  const remove = (e: React.MouseEvent, i: number) => {
+    const r = rules[i]!;
+    removeRule(r.id);
+    setDone(t("Deleted: {name}", { name: nameOf(r) }));
+    const next = rules[i + 1] ?? rules[i - 1];
+    focusOn(e, next ? `[data-rule="${next.id}"] button` : "[data-none]");
+  };
   /** After adding or ticking one on: what that switched on with it, and the permission it needs. */
   const switchedOn = (change: () => void) => {
     change();
@@ -577,13 +626,14 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
   };
 
   return (
-    <Section title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
+    <Section ref={box} title={t("Custom alerts")} subtitle={t("Get notified when a forecast crosses your threshold, once a day per alert")}>
+      <Told>{[done, alsoText].filter(Boolean).join(" ") || null}</Told>
       {rules.length === 0 ? (
-        <p className="text-sm text-ink-2">{t("For example: wind at flight altitude below {speed}, or bite index above 70.", { speed: formatters(units).wind(15 * MPH_TO_MS) })}</p>
+        <p data-none tabIndex={-1} className="text-sm text-ink-2 outline-none">{t("For example: wind at flight altitude below {speed}, or bite index above 70.", { speed: formatters(units).wind(15 * MPH_TO_MS) })}</p>
       ) : (
         <ul className="-mx-1 divide-y divide-line">
-          {rules.map((r) => (
-            <li key={r.id} className="flex items-center gap-2 px-1 py-2">
+          {rules.map((r, i) => (
+            <li key={r.id} data-rule={r.id} className="flex items-center gap-2 px-1 py-2">
               <div className="min-w-0 flex-1">
                 <p className={`truncate text-sm ${r.enabled ? "text-ink" : "text-ink-2"}`}>{describeRule(r.metric, r.op, r.value, units, t)}</p>
                 <p className="truncate note">
@@ -592,10 +642,20 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
                 {r.enabled && (paused || ruleReach(r.metric, r.op, r.value)) && <p className="note text-ink">{paused ?? reachText(r.metric, r.op, r.value, units, t)}</p>}
               </div>
               <label className="flex shrink-0 items-center gap-1.5 note">
-                <input type="checkbox" checked={r.enabled} onChange={(e) => (e.target.checked ? switchedOn(() => updateRule(r.id, { enabled: true })) : updateRule(r.id, { enabled: false }))} className="size-4 accent-[var(--color-accent)]" />
+                <input
+                  type="checkbox"
+                  aria-label={`${t("On")}, ${nameOf(r)}`}
+                  checked={r.enabled}
+                  onChange={(e) => {
+                    setDone(null);
+                    if (e.target.checked) switchedOn(() => updateRule(r.id, { enabled: true }));
+                    else updateRule(r.id, { enabled: false });
+                  }}
+                  className="size-4 accent-[var(--color-accent)]"
+                />
                 {t("On")}
               </label>
-              <IconButton label={t("Delete alert")} size="sm" onClick={() => removeRule(r.id)}>
+              <IconButton label={`${t("Delete alert")}: ${describeRule(r.metric, r.op, r.value, units, t)}`} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
             </li>
@@ -603,11 +663,7 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
         </ul>
       )}
 
-      {alsoText && (
-        <p role="status" className="note mt-2 text-ink">
-          {alsoText}
-        </p>
-      )}
+      {alsoText && <p className="note mt-2 text-ink">{alsoText}</p>}
 
       {rules.length < MAX_RULES && (
         <form
@@ -615,7 +671,9 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            switchedOn(() => addRule({ metric, op, value: threshold, placeId, hours, enabled: true }));
+            const rule = { metric, op, value: threshold, placeId, hours, enabled: true };
+            switchedOn(() => addRule(rule));
+            setDone(t("Added: {name}", { name: nameOf(rule) }));
           }}
         >
           <label className="col-span-2 sm:col-span-1">

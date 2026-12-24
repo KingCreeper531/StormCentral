@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { usePageHidden } from "@/hooks/use-page-hidden";
-import { INTL_RADARS, intlRadarsInView, matchFrames, type IntlRadar, type IntlRadarId } from "@/lib/radar/intl";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
+import { INTL_RADARS, intlMinutes, intlRadarsInView, matchFrames, type IntlRadar, type IntlRadarId } from "@/lib/radar/intl";
 import { RadarLayerManager, type RadarMap } from "@/lib/radar/layer-manager";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { paintedFrames } from "@/lib/radar/recolor-client";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { RELEASE_HIDDEN_MS } from "./radar-layer";
 
@@ -35,19 +37,15 @@ export function MatchedFrames({ frames, index, opacity, crossfadeMs }: { frames:
   return null;
 }
 
-/** How far back other countries' lists of scans are asked for, to go with a loop of these times. */
-export function intlMinutes(loopTimes: readonly number[]): number {
-  const observed = loopTimes.filter(Number.isFinite);
-  return Math.min(250, observed.length > 1 ? Math.ceil((Math.max(...observed) - Math.min(...observed)) / 60_000) + 20 : 60);
-}
-
 /**
  * Other countries' radar composites under the main loop, time-matched to
  * it: each loop frame shows each source's latest scan at or before that
  * time. Only sources whose coverage is in view are fetched. Without loop
- * times (the US loop failed) each source shows its own latest scan.
+ * times (the US loop failed) each source shows its own latest scan. Canada's
+ * is repainted as reflectivity, in the colours of NOAA's beside it (`safe`:
+ * the colour-blind safe ones).
  */
-export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs }: { view: [number, number, number, number] | null; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number }) {
+export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs, safe = false }: { view: [number, number, number, number] | null; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number; safe?: boolean }) {
   // Re-evaluated only when the set of sources in view changes, not on every pan.
   const inViewKey = intlRadarsInView(view).map((r) => r.id).join(",");
   const sources = useMemo<IntlRadar[]>(() => (inViewKey ? inViewKey.split(",").map((id) => INTL_RADARS[id as IntlRadarId]) : []), [inViewKey]);
@@ -61,13 +59,16 @@ export function IntlRadarLayers({ view, loopTimes, index, opacity, crossfadeMs }
       {sources.map((s, i) => {
         const times = results[i]?.data?.times ?? [];
         const own = hasLoop ? loopTimes : times.slice(-1).map((t) => Date.parse(t));
-        return <MatchedSource key={s.id} source={s} times={times} loopTimes={own} index={hasLoop ? index : 0} opacity={opacity} crossfadeMs={crossfadeMs} />;
+        return <MatchedSource key={s.id} source={s} times={times} loopTimes={own} index={hasLoop ? index : 0} opacity={opacity} crossfadeMs={crossfadeMs} safe={safe} />;
       })}
     </>
   );
 }
 
-function MatchedSource({ source, times, loopTimes, index, opacity, crossfadeMs }: { source: IntlRadar; times: string[]; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number }) {
+function MatchedSource({ source, times, loopTimes, index, opacity, crossfadeMs, safe }: { source: IntlRadar; times: string[]; loopTimes: readonly number[]; index: number; opacity: number; crossfadeMs: number; safe: boolean }) {
   const matched = useMemo(() => matchFrames(source, times, loopTimes, source.stepMin * 2 + 2), [source, times, loopTimes]);
-  return <MatchedFrames frames={matched.frames} index={matched.index[index] ?? -1} opacity={opacity} crossfadeMs={crossfadeMs} />;
+  // Reading a picture back gives noise in some browsers: painted from that, rain would stand where there is none. The map says that this radar is missing.
+  const missing = !useCanRecolor() && !!source.beyondNoaa;
+  const frames = useMemo(() => (missing ? [] : source.beyondNoaa ? paintedFrames(matched.frames, safe ? "safe" : "noaa") : matched.frames), [source, matched, safe, missing]);
+  return <MatchedFrames frames={frames} index={missing ? -1 : (matched.index[index] ?? -1)} opacity={opacity} crossfadeMs={crossfadeMs} />;
 }

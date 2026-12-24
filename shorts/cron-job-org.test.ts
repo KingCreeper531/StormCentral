@@ -17,6 +17,8 @@ describe("cron-job.org setup", () => {
       "Storm Central: snow",
       "Storm Central: breaking",
       "Storm Central: stories",
+      "Storm Central: storm outlook",
+      "Storm Central: retry",
     ]);
     expect(jobs.find((j) => j.title.endsWith("lesson"))!.schedule).toMatchObject({ hours: [13], minutes: [20], wdays: [3] });
     const recap = jobs.find((j) => j.title.endsWith("recap"))!;
@@ -34,6 +36,9 @@ describe("cron-job.org setup", () => {
     const stories = jobs.find((j) => j.title.endsWith("stories"))!;
     expect(stories.url).toContain("/weather-stories.yml/dispatches");
     expect(stories.schedule).toMatchObject({ timezone: "America/New_York", hours: [6, 17], minutes: [25], wdays: [-1] });
+    const retry = jobs.find((j) => j.title.endsWith("retry"))!;
+    expect(retry.url).toContain("/youtube-retry.yml/dispatches");
+    expect(retry.schedule).toMatchObject({ hours: [-1], minutes: [25] });
   });
 
   it("updates the jobs it made before, creates the rest and deletes ones no longer wanted", async () => {
@@ -47,11 +52,11 @@ describe("cron-job.org setup", () => {
       return new Response("{}");
     });
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, log: () => {} });
-    expect(r).toEqual({ created: 10, updated: 1, deleted: 1 });
+    expect(r).toEqual({ created: 12, updated: 1, deleted: 1 });
     expect(calls).toContain("DELETE /jobs/8");
     expect(calls[0]).toBe("GET /jobs");
     expect(calls).toContain("PATCH /jobs/7");
-    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(10);
+    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(12);
     expect(calls.some((c) => c.includes("/jobs/9"))).toBe(false);
   });
 
@@ -65,7 +70,7 @@ describe("cron-job.org setup", () => {
     });
     const waits: string[] = [];
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, retryMs: 1, log: (m: string) => waits.push(m) });
-    expect(r).toEqual({ created: 11, updated: 0, deleted: 0 });
+    expect(r).toEqual({ created: 13, updated: 0, deleted: 0 });
     expect(waits.filter((m) => m.includes("rate limit"))).toHaveLength(1);
   });
 

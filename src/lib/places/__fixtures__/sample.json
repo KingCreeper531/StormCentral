@@ -1,0 +1,24 @@
+{
+  "lat": 36,
+  "lon": -89,
+  "people": [
+    { "lat": 36.0001, "lon": -88.9999, "people": 3 },
+    { "lat": 36.7418, "lon": -88.6367, "people": 210 },
+    { "lat": 36.7441, "lon": -88.6353, "people": 95 },
+    { "lat": 36.7462, "lon": -88.6389, "people": 1380 },
+    { "lat": 36.7462, "lon": -88.6231, "people": 20417 },
+    { "lat": 36.9998, "lon": -88.0002, "people": 1 },
+    { "lat": 36.5, "lon": -88.5, "people": 0 }
+  ],
+  "places": [
+    { "kind": "school", "name": "Mayfield High School", "lat": 36.7312, "lon": -88.6509 },
+    { "kind": "school", "name": "Escuela Peñón \"Niños\" 🎓", "lat": 36.7312, "lon": -88.6509 },
+    { "kind": "school", "name": null, "lat": 36.0, "lon": -89.0 },
+    { "kind": "care", "name": "Green Acres Healthcare", "lat": 36.7598, "lon": -88.6502 },
+    { "kind": "mobileHomes", "name": null, "lat": 36.7099, "lon": -88.6411 },
+    { "kind": "mobileHomes", "name": "Backusburg Rd", "lat": 36.7601, "lon": -88.6123 },
+    { "kind": "airport", "name": "Mayfield Graves County", "lat": 36.7692, "lon": -88.5848 },
+    { "kind": "hospital", "name": "Jackson Purchase Medical Center", "lat": 36.9999, "lon": -88.0001 },
+    { "kind": "emergencyHospital", "name": "Fulton Emergency Hospital", "lat": 36.5046, "lon": -88.8742 }
+  ]
+}
