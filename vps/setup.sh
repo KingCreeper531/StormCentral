@@ -987,7 +987,7 @@ EOF
   if [ "$NEXT_HOUR" = yes ]; then
     cat <<EOF
 Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/stormcentral/next-hour; "nextHour" at https://$APP_DOMAIN/api/health says how new it is.
-  Logs:     journalctl -u stormcentral-next-hour     Stop: sudo systemctl stop stormcentral-next-hour.timer (it's gone from the map 20 minutes after its last scan)
+  Logs:     journalctl -u stormcentral-next-hour     Stop: sudo systemctl stop stormcentral-next-hour.timer (it's gone from the map 15 minutes after its last scan)
 EOF
   fi
 fi

@@ -88,7 +88,7 @@ function LoopSatellite({ data }: { data: RadarData }) {
 
 const nextHourLayer = () => import("../map/layers/next-hour-layer").then((m) => m.NextHourLayer);
 
-/** The chance for the next hour (Experiment), under the radar. Its code comes with the switch. */
+/** The chance for the next hour (Experiment), over the radar and under every warning. Its code comes with the switch. */
 function NextHour({ data: { nextHour, radar, bbox } }: { data: RadarData }) {
   const { Part } = usePart(nextHourLayer);
   const { loop } = useLoop();
@@ -255,9 +255,16 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const marks = broadcasting || !radar.showTracks ? NO_MARKS : (opening?.marks ?? NO_MARKS);
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
-  const reports = useMemo(() => (!radar.showStormReports ? NO_REPORTS : calm ? calmReports(d.lsrList, calm) : d.lsrList), [radar.showStormReports, calm, d.lsrList]);
   const posts = useMemo(() => (!COMMUNITY_ENABLED || !layers.showReports ? null : calm ? calmPosts(d.posts, calm) : d.posts), [layers.showReports, calm, d.posts]);
-  const cells = layers.showCells ? d.cellList : null;
+  // Small marks would cover the edges of the chance for the next hour. Rotation, tornadoes, hail, wind and every warning stay.
+  const stepBack = layers.showNextHour && !!d.nextHour.map;
+  const cellList = useMemo(() => (stepBack ? d.cellList.filter((c) => cellSeverity(c) > 1 || c.tvs) : d.cellList), [stepBack, d.cellList]);
+  const cells = layers.showCells ? cellList : null;
+  const reports = useMemo(() => {
+    if (!radar.showStormReports) return NO_REPORTS;
+    if (calm) return calmReports(d.lsrList, calm);
+    return stepBack ? d.lsrList.filter((r) => !["flood", "rain", "snow", "other"].includes(r.kind)) : d.lsrList;
+  }, [radar.showStormReports, calm, stepBack, d.lsrList]);
   // On air they're part of the picture's own marks (AirMarks), in the picture's own size.
   const rotations = useMemo(() => {
     if (!layers.showTvs || broadcasting) return NO_ROTATIONS;
@@ -332,7 +339,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         <StormPathLayer alerts={d.alerts.national.data?.alerts ?? []} selectedId={picked("alert")} now={now} timeZone={warningZone} except={marks.length ? opening?.lead?.id : undefined} />
       )}
       {layers.showSites && <SitesLayer selected={product.site?.icao ?? null} onSelect={(icao) => d.setRadar({ source: "site", site: icao })} />}
-      {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={d.cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
+      {layers.showCells && <StormCellsLayer arrows={arrows} triangles={layers.showTvs} cells={cellList} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}
       {radar.showStormReports && <StormReportsLayer reports={reports} now={now} hours={LSR_HOURS} selectedId={picked("lsr")} onSelect={(id) => onSelect("lsr", id)} storms={marks} rotations={rotations} />}
       {posts && (
         <ReportsLayer posts={posts} now={now} official={reports} selectedId={picked("post")} onSelect={(id) => onSelect("post", id)} storms={marks} rotations={rotations} />

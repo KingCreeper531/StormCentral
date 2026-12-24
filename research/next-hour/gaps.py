@@ -7,14 +7,15 @@ C.mrms = mrms
 def forecast(net, table, scans, when):
     gaps = np.zeros((C.H, C.W), np.uint8)
     for q in scans: gaps |= (q == 255).view(np.uint8)
-    lost, best = gaps.copy(), {t: np.zeros((C.H, C.W), np.uint16) for t in C.KEPT}
+    lost, best = gaps | C.beside_new_gaps(scans), {t: np.zeros((C.H, C.W), np.uint16) for t in C.KEPT}
     clean = [np.where(q == 255, 0, q).astype(np.uint8) for q in scans]
     for _, t, p in C.chances(net, clean, when, None, gaps, lost): np.maximum(best[t], p, out=best[t])
     return {t: C.tenths(best[t], table[t], clean[3], t, lost == 0) for t in C.KEPT}
 
 if __name__ == "__main__":
     import json
-    here = os.path.dirname(os.path.abspath(__file__)); names = sorted(glob.glob(f"{sys.argv[1]}/scans/*.png"))[-4:]
+    here = os.path.dirname(os.path.abspath(__file__)); have = sorted(glob.glob(f"{sys.argv[1]}/scans/*.png")); at = lambda p: int(os.path.basename(p)[:-4])
+    names = [min(have, key=lambda p: abs(at(have[-1]) - back - at(p))) for back in (1800, 1200, 600, 0)]
     scans = [cv2.imread(p, cv2.IMREAD_UNCHANGED) for p in names]; when = time.gmtime(int(os.path.basename(names[-1])[:-4]))
     net = C.load(f"{here}/weights/net_a.onnx")
     table = {int(t): np.floor(np.array(v) / 100 + 0.5).astype(np.uint8) for t, v in json.load(open(f"{here}/within.json"))["net_a"].items()}
@@ -26,6 +27,8 @@ if __name__ == "__main__":
     hole = np.hypot(*(np.mgrid[:C.H, :C.W] - np.array([y, x])[:, None, None])) < 100
     for title, which in (("in the newest scan", [3]), ("in the scan before", [2]), ("in the oldest", [0]), ("in all four", [0, 1, 2, 3])):
         cut = [np.where(hole & (i in which), 255, q).astype(np.uint8) for i, q in enumerate(scans)]; got = forecast(net, table, cut, when)
+        ring = (np.hypot(*(np.mgrid[:C.H, :C.W] - np.array([y, x])[:, None, None])) < 145) & ~hole & (whole[20] >= 3) & (whole[20] <= 10)
+        print(f"  colored places up to 100 km outside: {int(ring.sum())}, now silent {100 * (got[20][ring] == 15).mean():.0f} %, lost their color {100 * (got[20][ring] < 3).mean():.1f} %")
         both = (got[20] != 15) & (whole[20] < 11) & (got[20] < 11); off = np.abs(got[20].astype(int) - whole[20])[both]
         print(f"{title}: says something inside the gap at {int((got[20][hole] != 15).sum())} places; silent at {int(((got[20] == 15) & (whole[20] != 15) & ~hole).sum())} more around it; elsewhere {100 * (off > 1).mean():.3f} % changed by more than 1 in 10")
     # Files that are broken or missing, and pictures that stand still: the program itself, with the times it knows.

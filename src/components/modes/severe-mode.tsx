@@ -5,8 +5,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCalmMap } from "@/hooks/use-calm-map";
-import { UNDER_RED } from "@/hooks/use-next-hour";
-import { calmMap } from "@/lib/radar/calm";
+import { UNDER_WARNING } from "@/hooks/use-next-hour";
+import { slabLevel } from "@/lib/warning-advice";
 import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
@@ -126,9 +126,9 @@ export function SevereMode() {
   const barMore = useAppStore((s) => s.radar.barMore);
   const live = useRadarData({ map, chasersOpen: picked === "chasers", later: desktop || barMore });
   const opening = useOpening();
-  // The chance for the next hour (Experiment) never stands beside a red warning for the place.
-  const red = useMemo(() => !!calmMap(opening.opening.alerts), [opening.opening.alerts]);
-  const data = useMemo(() => (red && live.nextHour.status !== "off" ? { ...live, nextHour: UNDER_RED } : live), [red, live]);
+  // The chance for the next hour (Experiment) never stands beside a warning for the place, a severe thunderstorm's or a flash flood's either.
+  const warned = useMemo(() => opening.opening.alerts.some((a) => slabLevel(a)), [opening.opening.alerts]);
+  const data = useMemo(() => (warned && live.nextHour.status !== "off" ? { ...live, nextHour: UNDER_WARNING } : live), [warned, live]);
   const { loc, radar, setRadar, archived, now, timeZone, product } = data;
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);

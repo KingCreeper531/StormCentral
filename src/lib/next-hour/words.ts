@@ -4,37 +4,45 @@ import { stepOf, type NextHourKind, type Told } from "./next-hour";
 /** What it can't do, beside everything it says. */
 export const NEXT_HOUR_LIMITS = "It rarely sees new storms coming. This is not a warning.";
 
-/** What it says about a place, by a time (`until`, "5:02 PM"). It's never said without NEXT_HOUR_LIMITS nearby. */
-export function toldWords(told: Told, kind: NextHourKind, place: string, until: string, t: Translator): string {
-  const rain = kind === "rain";
+const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm", "heavy rain or snow"] } as const;
+
+/**
+ * What it says about a place, by a time (`until`, "5:02 PM"), from the radar at `scan`. It's never said without NEXT_HOUR_LIMITS
+ * nearby. `cold`: it may be snow (weather/rain-outlook). A small chance is given as a number, never as "unlikely": storms
+ * come there too.
+ */
+export function toldWords(told: Told, how: { kind: NextHourKind; cold: boolean; place: string; until: string; scan: string; t: Translator }): string {
+  const { kind, cold, place, until, scan, t } = how;
+  const p = { place, time: until, what: t(WHAT[kind][cold ? 1 : 0]) };
   if (told.state === "outside") return t("It doesn't reach {place}.", { place });
-  if (told.state === "unknown") return t("No radar sees {place}, so it can't tell.", { place });
-  if (told.state !== "chance") return rain ? t("{place}: rain was already there at the last look.", { place }) : t("{place}: a heavy shower or storm was already there at the last look.", { place });
+  if (told.state === "unknown") return t("Not enough radar around {place}, so it can't tell.", { place });
+  if (told.state !== "chance") return t("{place}: {what} there already at {scan}.", { ...p, scan });
   const n = told.tenths;
-  const step = stepOf(n);
-  const p = { place, time: until, n };
-  if (!step) return rain ? t("{place}: rain unlikely by {time}, less than 3 in 10.", p) : t("{place}: heavy showers or storms unlikely by {time}, less than 3 in 10.", p);
-  if (n === 10) return rain ? t("{place}: rain very likely by {time}, more than 9 in 10.", p) : t("{place}: a heavy shower or storm very likely by {time}, more than 9 in 10.", p);
-  if (step.word === "Very likely") return rain ? t("{place}: rain very likely by {time}, about {n} in 10.", p) : t("{place}: a heavy shower or storm very likely by {time}, about {n} in 10.", p);
-  if (step.word === "Likely") return rain ? t("{place}: rain likely by {time}, about {n} in 10.", p) : t("{place}: a heavy shower or storm likely by {time}, about {n} in 10.", p);
-  return rain ? t("{place}: maybe rain by {time}, about {n} in 10.", p) : t("{place}: maybe a heavy shower or storm by {time}, about {n} in 10.", p);
+  const step = stepOf(n)?.word;
+  if (n === 0) return t("{place}: {what} by {time}, less than 1 in 10.", p);
+  if (n === 10) return t("{place}: {what} very likely by {time}, more than 9 in 10.", p);
+  if (!step) return t("{place}: {what} by {time}, about {n} in 10.", { ...p, n });
+  if (step === "Maybe") return t("{place}: maybe {what} by {time}, about {n} in 10.", { ...p, n });
+  return step === "Likely" ? t("{place}: {what} likely by {time}, about {n} in 10.", { ...p, n }) : t("{place}: {what} very likely by {time}, about {n} in 10.", { ...p, n });
 }
 
 /**
- * How often it was right, from the proof on 35 days of 2026 (research/next-hour/results/proof-2026.md), at places where it wasn't
- * raining (or storming) yet. Whoever changes the network has to count these again.
+ * How often it was right, on the proof's 35 days of 2026, counted at every 2-minute scan
+ * (research/next-hour/results/every-scan-2026.md). Whoever changes the network, its table or the steps has to count these again.
  */
 export const HOW_OFTEN: Record<NextHourKind, readonly string[]> = {
   rain: [
-    "Tested on 35 days of 2026, at places where it wasn't raining yet.",
-    "Where it said maybe, rain came about 3 or 4 times in 10. Likely: 6 in 10. Very likely: 9 in 10.",
-    "1 in 4 places where rain came had no color.",
-    "With as many false alarms, it found 72 of 100 places where rain came. Future radar, which only moves the storms along, found 56.",
+    "Tested on 35 days of 2026 with every radar picture, 2 minutes apart, at places where it wasn't raining yet.",
+    "Where it said maybe, rain came 3 or 4 times in 10. Likely: 6 in 10. Very likely: 9 in 10.",
+    "Of 100 places where rain came, 63 lay inside a line and 37 outside.",
+    "With as many false alarms it found 68 of 100 places where rain came. Future radar, which only moves the storms along, found 52.",
+    "Drizzle and light snow are often too weak for it.",
   ],
   storms: [
-    "Tested on 35 days of 2026, at places where there was no heavy shower or storm yet.",
-    "Where it said maybe, one came about 3 or 4 times in 10. Likely: 6 in 10. Very likely: 8 in 10.",
-    "Nearly half of the places where one came had no color. Of new storms far from any other, it saw about 1 in 8 an hour ahead.",
-    "With as many false alarms, it found 60 of 100 places where one came. Future radar, which only moves the storms along, found 40.",
+    "Tested on 35 days of 2026 with every radar picture, 2 minutes apart, at places without a heavy shower or storm yet.",
+    "Where it said maybe, one came 3 or 4 times in 10. Likely: 6 in 10. Very likely: nearly 9 in 10.",
+    "Of 100 places where one came, only 40 lay inside a line and 60 outside. Of new storms far from any other it saw about 1 in 8 an hour ahead.",
+    "With as many false alarms it found 55 of 100 places where one came. Future radar, which only moves the storms along, found 36.",
+    "Around rotating storms it gives more false alarms than Future radar: 41 of 100 against 35.",
   ],
 };

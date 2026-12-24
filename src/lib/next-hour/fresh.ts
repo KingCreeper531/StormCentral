@@ -6,8 +6,8 @@ export interface NextHourMap {
   cells: Uint8Array;
 }
 
-/** A third of its hour is over by then, and storms have changed. */
-export const MAX_AGE_MS = 20 * 60_000;
+/** A new one comes every 10 minutes. Later the numbers are too high for whoever still sees nothing. */
+export const MAX_AGE_MS = 15 * 60_000;
 /** A scan can't be from the future; a clock may be a little off. */
 const AHEAD_MS = 3 * 60_000;
 

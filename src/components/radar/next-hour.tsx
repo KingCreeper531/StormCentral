@@ -1,39 +1,56 @@
 "use client";
 
+import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { HOUR_MS, STEPS, stepColor, toldAt, type NextHourKind } from "@/lib/next-hour/next-hour";
+import { HOUR_MS, toldAt, type NextHourKind } from "@/lib/next-hour/next-hour";
 import { HOW_OFTEN, NEXT_HOUR_LIMITS, toldWords } from "@/lib/next-hour/words";
+import { precipKind } from "@/lib/weather/rain-outlook";
 import { untilIn } from "@/lib/weather/view";
+import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { Segmented } from "../ui/segmented";
 import type { RadarData } from "./use-radar-data";
 
-const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", red: "Not shown while a red warning is in effect for this place. Follow the warning." } as const;
+const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
 
-/** What it says about the place, or why it says nothing. */
-function useSaid({ nextHour, radar, loc, placeName, now, timeZone }: RadarData): { text: string; until: string | null } | null {
+/** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. */
+function useSaid({ nextHour, radar, loc, placeName, now, timeZone }: RadarData): { text: string; scan: string | null; until: string | null; cold: boolean } | null {
   const t = useT();
+  // As "Radar in words" does it: the picture itself doesn't tell rain from snow.
+  const cold = precipKind(useForecast().data?.current.temp) !== "rain";
   if (nextHour.status === "off") return null;
-  if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), until: null };
+  if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), scan: null, until: null, cold };
   const { cells, time } = nextHour.map;
-  const until = untilIn(timeZone, time + HOUR_MS, now, t);
-  return { text: toldWords(toldAt(cells, radar.nextHourKind, loc.lat, loc.lon), radar.nextHourKind, placeName, until, t), until };
+  const [scan, until] = [time, time + HOUR_MS].map((at) => untilIn(timeZone, at, now, t)) as [string, string];
+  return { text: toldWords(toldAt(cells, radar.nextHourKind, loc.lat, loc.lon), { kind: radar.nextHourKind, cold, place: placeName, until, scan, t }), scan, until, cold };
 }
 
-function Steps({ kind, className }: { kind: NextHourKind; className?: string }) {
+/** A line as on the map, on the panel's own ground. */
+function Edge({ kind }: { kind: "likely" | "very" }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 8" className="h-2 w-6 shrink-0 text-ink">
+      <line x1="2" y1="4" x2="24" y2="4" stroke="currentColor" strokeLinecap={kind === "likely" ? "round" : "butt"} strokeWidth={kind === "likely" ? 3 : 4.5} strokeDasharray={kind === "likely" ? "0.1 6" : "8 3"} />
+    </svg>
+  );
+}
+
+/** What the lines mean. `brief`: in a phone's one box. */
+function Lines({ brief = false, className }: { brief?: boolean; className?: string }) {
   const t = useT();
   return (
-    <div className={cn("text-[0.6875rem] text-ink-2 tabular", className)}>
-      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {STEPS.map((s) => (
-          <li key={s.from} className="flex items-center gap-1.5">
-            <span aria-hidden className="h-2.5 w-4 shrink-0 rounded-[2px] border border-line-strong" style={{ background: stepColor(s) }} />
-            {t(s.word)}, {t("{from} to {to} in 10", { from: s.from, to: s.to })}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1">{kind === "rain" ? t("No color: less than 3 in 10, raining there already, or no radar looks there.") : t("No color: less than 3 in 10, there already, or no radar looks there.")}</p>
-    </div>
+    <span className={cn("block tabular", className)}>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <span className="flex items-center gap-1.5">
+          <Edge kind="likely" />
+          {brief ? t("Inside: likely") : t("Inside the dots: likely, 5 to 7 in 10")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Edge kind="very" />
+          {brief ? t("Very likely") : t("Inside the dashes: very likely, 8 to 10 in 10")}
+        </span>
+      </span>
+      {!brief && <span className="mt-1 block">{t("Outside the lines it can still come. Hatched: not enough radar, so it can't tell.")}</span>}
+    </span>
   );
 }
 
@@ -51,12 +68,12 @@ function NextHourPart({ data: d }: { data: RadarData }) {
         value={kind}
         onChange={(nextHourKind: NextHourKind) => d.setRadar({ nextHourKind })}
         options={[
-          { value: "rain", label: t("Any rain") },
+          { value: "rain", label: t("Rain on the radar") },
           { value: "storms", label: t("Heavy showers and storms") },
         ]}
       />
       {said && <p className="text-sm leading-6 text-ink">{said.text}</p>}
-      <Steps kind={kind} />
+      <Lines className="text-[0.6875rem] text-ink-2" />
       <details className="text-[0.8125rem] leading-5 text-ink-2">
         <summary className="cursor-pointer text-accent pointer-coarse:py-2.5">{t("How often is it right?")}</summary>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -73,16 +90,16 @@ function NextHourPart({ data: d }: { data: RadarData }) {
 function NextHourLegend({ data: d }: { data: RadarData }) {
   const t = useT();
   const said = useSaid(d);
-  if (!said || d.nextHour.status === "red") return null;
+  if (!said || d.nextHour.status === "warned") return null;
   return (
     <div className="overlay w-64 px-2.5 py-2">
       <p className="text-xs font-medium text-ink">
-        {said.until ? (d.radar.nextHourKind === "rain" ? t("Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
+        {said.until ? (d.radar.nextHourKind === "rain" ? t(said.cold ? "Chance of rain or snow on the radar by {time}" : "Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
       </p>
       <p className="mt-1 text-xs text-ink">{said.text}</p>
-      {said.until && <Steps kind={d.radar.nextHourKind} className="mt-1.5" />}
+      {said.until && <Lines className="mt-1.5 text-[0.6875rem] text-ink-2" />}
       <p className="mt-1.5 text-[0.6875rem] text-ink-2">
-        {t("Experiment")}. {t(NEXT_HOUR_LIMITS)}
+        {t("Experiment")}. {said.scan && `${oneStop(t("Radar from {time}.", { time: said.scan }))} `}{t(NEXT_HOUR_LIMITS)}
       </p>
     </div>
   );
@@ -93,9 +110,10 @@ function NextHourLine({ data: d }: { data: RadarData }) {
   const t = useT();
   const said = useSaid(d);
   return (
-    said && d.nextHour.status !== "red" && (
+    said && d.nextHour.status !== "warned" && (
       <span className="block">
-        <b className="font-semibold text-ink">{said.text}</b> {t("Experiment")}. {t(NEXT_HOUR_LIMITS)}
+        <b className="font-semibold text-ink">{said.text}</b> {t("Experiment")}. {said.scan && `${oneStop(t("Radar from {time}.", { time: said.scan }))} `}{t(NEXT_HOUR_LIMITS)}
+        {said.until && <Lines brief />}
       </span>
     )
   );

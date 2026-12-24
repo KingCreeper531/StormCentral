@@ -155,6 +155,13 @@ def shrink(img, a, b, rows=700):
         out[y // 2:(y + rows) // 2] = q
     return out
 
+def beside_new_gaps(scans, reach=64):
+    """Around a gap that isn't in all four scans, 130 km far: what's missing there looks to the network like storms that ended."""
+    gone = [(q == 255) for q in scans]
+    new = (np.logical_or.reduce(gone) & ~np.logical_and.reduce(gone)).astype(np.uint8)
+    new = cv2.morphologyEx(new, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))  # single cells at the edge come and go
+    return (cv2.distanceTransform(1 - new, cv2.DIST_L2, 5) <= reach).astype(np.uint8) if new.any() else new
+
 def tenths(best, within, scan, level, known):
     """What people get to see: the highest chance of any lead (its root) as the chance within the hour, in tenths."""
     t = within[best]
@@ -208,7 +215,7 @@ if __name__ == "__main__":
     if np.array_equal(scans[3], scans[2]): raise SystemExit("the newest scan is the one from 10 minutes before: the pictures stand still")
     gaps = np.zeros((H, W), np.uint8)
     for q in scans: gaps |= (q == 255).view(np.uint8)
-    lost = gaps.copy()
+    lost = gaps | beside_new_gaps(scans)
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)
     best = {t: np.zeros((H, W), np.uint16) for t in KEPT}  # the highest chance of any lead

@@ -9,11 +9,11 @@ import { useAppStore } from "@/store/app-store";
 const loader = () => import("@/lib/next-hour/load");
 
 /** `missing`: this server doesn't make one. `old`: the newest is too old to show. Neither says anything about the weather. */
-export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "red"; map: null } | { status: "ready"; map: NextHourMap };
+export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "warned"; map: null } | { status: "ready"; map: NextHourMap };
 const NOTHING = { off: { status: "off", map: null }, loading: { status: "loading", map: null }, missing: { status: "missing", map: null }, old: { status: "old", map: null }, failed: { status: "failed", map: null } } as const satisfies Record<string, NextHourState>;
 
-/** Under a red warning for the place nothing competes with it. */
-export const UNDER_RED: NextHourState = { status: "red", map: null };
+/** Beside a warning for the place, red or orange, a chance would only compete with it. */
+export const UNDER_WARNING: NextHourState = { status: "warned", map: null };
 
 /** What may be shown. `list`: null where the server has none, undefined before an answer. */
 export function nextHourState(enabled: boolean, list: { time: number } | null | undefined, map: NextHourMap | undefined, failed: boolean, now: number): NextHourState {
@@ -32,8 +32,8 @@ export function useNextHour(enabled: boolean, now: number): NextHourState {
     queryKey: ["next-hour"] as const,
     queryFn: async ({ signal }) => (await loader()).loadList(signal),
     enabled: on,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
+    refetchInterval: 30_000,
+    staleTime: 20_000,
   });
   const newest = list.data;
   const map = useQuery({
