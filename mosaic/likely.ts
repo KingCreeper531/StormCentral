@@ -81,6 +81,20 @@ export function gatesOver(p: Level3Product, km = KMS): Int16Array {
   });
 }
 
+/** The strongest of a cell and those around it. */
+export function strongestNear(v: Float32Array, i: number): number {
+  const a = Math.floor(i / KMS);
+  const k = i % KMS;
+  let most = -99;
+  for (let da = -1; da <= 1; da++) {
+    for (let dk = -1; dk <= 1; dk++) {
+      const at = v[((a + da + DIRS) % DIRS) * KMS + Math.min(KMS - 1, Math.max(0, k + dk))]!;
+      if (at > most) most = at;
+    }
+  }
+  return most;
+}
+
 /** Running totals along the beam and twice around, so that the size of a square costs nothing. */
 const total = new Float64Array((2 * DIRS + 1) * (KMS + 1));
 let added: Float32Array | null = null;

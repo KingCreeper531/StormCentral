@@ -1,5 +1,5 @@
 import { DIRECTIONS } from "./area";
-import { DIRS, KMS } from "./likely";
+import { DIRS, KMS, strongestNear } from "./likely";
 import { PER_KM, QUARTERS, type Judged } from "./rain";
 import { BEAMS } from "./tables";
 
@@ -29,6 +29,8 @@ const SAME_FARM = { often: 40, km: 25 };
 const STRONG = 20;
 const WEAKER = 20;
 const UNLIKE = 0.85;
+/** A storm this strong with this much less above it, dB, needn't be so unlike: with rain around the farm its drops look more alike. In rain it's 0.97 and more. */
+const NOTHING_ABOVE = { strong: 42, weaker: 35, unlike: 0.95 };
 /** With less than this share of rain and snow among the radar's classes within 12 km there's no rain to show at all. */
 const SOME_RAIN = 0.1;
 /** Unless it goes on above like a storm: this strong there, under a top this high (thousands of feet), and not much weaker. */
@@ -43,18 +45,13 @@ const AROUND = 5;
 export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
   const lowest = BEAMS.indexOf("N0B");
   const above = x.m1Up;
-  const aboveNear = (i: number) => {
-    if (!above) return -99;
-    const a = Math.floor(i / KMS);
-    const k = i % KMS;
-    let most = -99;
-    for (let da = -1; da <= 1; da++) for (let dk = -1; dk <= 1; dk++) most = Math.max(most, above[((a + da + DIRS) % DIRS) * KMS + Math.min(KMS - 1, Math.max(0, k + dk))]!);
-    return most;
-  };
+  const aboveNear = (i: number) => (above ? strongestNear(above, i) : -99);
   const echo = (i: number) => Math.max(x.v![i]!, x.m1![i]!);
   const unsupported = (i: number, strongest = echo(i)) => above != null && strongest - above[i]! >= WEAKER;
   const dry = (i: number) => x.rain12 != null && x.rain12[i]! + x.ice12![i]! < SOME_RAIN;
-  const strange = (i: number, strongest: number) => strongest >= STRONG && unsupported(i, strongest) && (dry(i) || (x.cc4 != null && x.cc4[i]! < UNLIKE));
+  const alike = (i: number) => x.cc4?.[i] ?? 1;
+  const strange = (i: number, strongest: number) =>
+    strongest >= STRONG && unsupported(i, strongest) && (dry(i) || alike(i) < UNLIKE || (strongest >= NOTHING_ABOVE.strong && alike(i) < NOTHING_ABOVE.unlike && strongest - aboveNear(i) >= NOTHING_ABOVE.weaker));
   let out: Float32Array | null = null;
   const around: number[] = [];
   for (let a = 0; a < DIRS; a++) {

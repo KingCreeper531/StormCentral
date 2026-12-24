@@ -178,6 +178,10 @@ describe("the melting layer", () => {
     expect(melts(NaN, 0.94, 19)).toBe(0);
     // A tall storm is one at any height.
     expect(melts(-0.5, 0.94, 36)).toBe(0);
+    expect(melts(-0.5, 0.94, 36, 45)).toBe(0);
+    // Not under high clouds with little snow above it.
+    expect(melts(-0.5, 0.94, 36, 23)).toBe(1);
+    expect(melts(-0.5, 0.94, 36, 32)).toBeCloseTo(0.5);
     expect(melts(-0.5, 0.99, 24)).toBeCloseTo(0.35);
     expect(melts(-0.5, 0.99, 15)).toBeCloseTo(0.85);
   });
@@ -197,6 +201,10 @@ describe("the melting layer", () => {
     expect(shine(zero(5), 19, 45)).toBe(45);
     expect(shine(zero(0), 19, 45)).toBe(45);
     expect(shine(null, 19, 45)).toBe(45);
+    // High clouds: with a storm in the next beam it stays, with a little snow there it's the layer, and without that beam nobody knows.
+    const high = (above: Echo | null) => at(((j) => withoutShine(Float32Array.from(j.dbz), j))(judged(look(() => levelOf(45), above, top(33)), table(), model(always, always), zero(1.5))), 90, 90);
+    expect([high(() => levelOf(44)), high(null), high(() => 0)]).toEqual([45, 45, 45]);
+    expect(high(() => levelOf(22))).toBeCloseTo(39, 0);
     // Past the forecast's edge, southwest of Cuba, the level is the one at the edge.
     const far = { ...look(() => levelOf(45), null, top(19)) };
     const j = judged({ ...far, scan: { ...far.scan, lat: 19, lon: -85 } }, table(), model(always, always), zero(1.5));
@@ -246,6 +254,10 @@ describe("wind farms", () => {
     const alike = (level: number): Level3Product => ({ ...product(SCAN, (az, km) => (near(az, km, 90, 60, 6) ? level : 0)), code: 161, table: Float32Array.from({ length: 256 }, (_, i) => i / 200) });
     const known = judged(look(farm, () => 0, { alike: alike(100) }));
     expect(at(withoutFarms(known), 90, 60)).toBeLessThanOrEqual(10);
+    // With rain around it, its drops look more alike.
+    expect(at(withoutFarms(judged(look(farm, () => 0, { alike: alike(184) }))), 90, 60)).toBeLessThanOrEqual(10);
+    const weak: Echo = (az, km) => (near(az, km, 90, 60, 3) ? levelOf(38) : 0);
+    expect(at(withoutFarms(judged(look(weak, () => 0, { alike: alike(184) }))), 90, 60)).toBe(38);
     // Rain and hail are alike: a low storm stays.
     const rain = judged(look(farm, () => 0, { alike: alike(196) }));
     expect(at(withoutFarms(rain), 90, 60)).toBe(64);
