@@ -45,7 +45,7 @@ export function WhatCameLines({ warning }: { warning: WarningKey }) {
               record: <OutsideLink href={RECORD} className={LINK}>{t("NOAA's Storm Events Database")}</OutsideLink>,
             })}
           </p>
-          <p className="note">{t("From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it began: one that came in from outside may be missing.")}</p>
+          <p className="note">{t("From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it was reported, often where it began: one that came in from outside may be missing.")}</p>
         </>
       ) : error ? (
         <ErrorNote error={error} what="the storm reports" />

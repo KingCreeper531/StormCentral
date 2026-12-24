@@ -3,8 +3,8 @@ export const WHAT_CAME: Record<string, string> = {
   "the storm reports": "los reportes de tormenta",
   "What was reported inside it": "Qué se reportó dentro de él",
   "{warning}, {time}": "{warning}, {time}",
-  "From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it began: one that came in from outside may be missing.":
-    "De los reportes de tormenta al Servicio Nacional de Meteorología dentro del primer contorno del aviso, desde su inicio hasta su fin. Sus horas suelen ser estimadas. Un tornado cuenta donde comenzó: puede faltar uno que entró desde fuera.",
+  "From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it was reported, often where it began: one that came in from outside may be missing.":
+    "De los reportes de tormenta al Servicio Nacional de Meteorología dentro del primer contorno del aviso, desde su inicio hasta su fin. Sus horas suelen ser estimadas. Un tornado cuenta donde se reportó, a menudo donde empezó: puede faltar uno que entró desde fuera.",
   "a tornado": "un tornado",
   "at least EF{n}": "al menos EF{n}",
   "Its report rates it {rating}, with a path of {distance}.": "Su reporte lo clasifica como {rating}, con un recorrido de {distance}.",
@@ -16,8 +16,10 @@ export const WHAT_CAME: Record<string, string> = {
   "Reports from inside it say that at least {n} person died.": "Los reportes de dentro de él dicen que murió al menos {n} persona.",
   "Reports from inside it say that at least {n} people died.": "Los reportes de dentro de él dicen que murieron al menos {n} personas.",
   "Reports from inside it speak of people who died.": "Los reportes de dentro de él hablan de personas que murieron.",
-  "A strong or deadly tornado began near it, before or during the warning. Its report stands where it began, so it may have come through here too.":
-    "Un tornado fuerte o mortal comenzó cerca de él, antes o durante el aviso. Su reporte está donde comenzó, así que también pudo pasar por aquí.",
+  "That one was strong or deadly. A report often names only where a tornado began, so it may have come through here too.":
+    "Ese fue fuerte o mortal. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "A strong or deadly tornado was reported near this area, before or during the warning. Such a report often names only where a tornado began, so it may have come through here too.":
+    "Se reportó un tornado fuerte o mortal cerca de esta zona, antes del aviso o durante él. Un reporte así suele nombrar solo dónde empezó el tornado, así que también pudo pasar por aquí.",
   "The National Weather Service's page about that day": "La página del Servicio Nacional de Meteorología sobre ese día",
   "Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later.":
     "Los reportes son solo la primera noticia. Las clasificaciones finales, y cuántas personas resultaron heridas o murieron, están en la {record}, unos meses después.",
@@ -42,9 +44,9 @@ export const WHAT_CAME: Record<string, string> = {
   "There's no report from inside it so far.": "Hasta ahora no hay ningún reporte desde dentro de él.",
   "A long tornado is often reported only where it began, so one may have crossed this area without a report here.":
     "Un tornado de largo recorrido suele reportarse solo donde empezó, así que uno pudo haber cruzado esta zona sin ningún reporte aquí.",
-  "The first tornado report is from the minute the warning came.": "El primer reporte de tornado es del mismo minuto en que salió el aviso.",
-  "The first tornado report came {n} minute after the warning.": "El primer reporte de tornado llegó {n} minuto después del aviso.",
-  "The first tornado report came {n} minutes after the warning.": "El primer reporte de tornado llegó {n} minutos después del aviso.",
+  "By the reports, the first tornado inside it came in the same minute as the warning.": "Según los reportes, el primer tornado dentro de él llegó en el mismo minuto que el aviso.",
+  "By the reports, the first tornado inside it came {n} minute after the warning.": "Según los reportes, el primer tornado dentro de él llegó {n} minuto después del aviso.",
+  "By the reports, the first tornado inside it came {n} minutes after the warning.": "Según los reportes, el primer tornado dentro de él llegó {n} minutos después del aviso.",
   "A tornado was reported {n} minute before it.": "Se reportó un tornado {n} minuto antes de él.",
   "A tornado was reported {n} minutes before it.": "Se reportó un tornado {n} minutos antes de él.",
   "A tornado was reported {n} minute before it, when another tornado warning was in effect there.": "Se reportó un tornado {n} minuto antes de él, cuando otro aviso de tornado estaba vigente allí.",
