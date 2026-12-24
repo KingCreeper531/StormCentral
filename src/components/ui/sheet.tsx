@@ -89,12 +89,11 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
     rest: full - heights[detent],
     end: full - peek,
     off: desktop,
-    onLetGo: (y, speed) => {
+    letGo: (y, speed) => {
       // Where it would come to with that speed, or nearly.
       const projected = full - (y + speed * 0.18);
       const nearest = ORDER.reduce((a, b) => (Math.abs(heights[b] - projected) < Math.abs(heights[a] - projected) ? b : a));
-      if (nearest !== detent) onDetentChange(nearest);
-      return full - heights[nearest];
+      return { to: full - heights[nearest], then: nearest === detent ? undefined : () => onDetentChange(nearest) };
     },
   });
   const layoutCb = useRef(onLayout);
