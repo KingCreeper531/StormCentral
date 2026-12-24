@@ -42,7 +42,7 @@ const HEAVIER_KM2 = 8;
 const STRONG_SHARE = 0.2;
 /** And so much of that circle, within so many minutes, for "may". */
 const MAY_KM2 = 8;
-const MAY_MIN = 30;
+export const MAY_MIN = 30;
 /** Dry for this long before the rain has ended. */
 const DRY_MIN = 10;
 /** Slower than this, in km/h, it's going nowhere worth telling. */

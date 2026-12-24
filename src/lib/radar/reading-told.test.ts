@@ -202,6 +202,25 @@ describe("films: when a screen reader is told", () => {
     expect(watch(Array.from({ length: 90 }, (_, i) => storm(15.5, [3, 3, 2, 3, 2, 2, 3][i % 7] as Strength, i))).length).toBeLessThanOrEqual(3);
   });
 
+  it("of the near storm with its own minutes while the arrival line has a later one", () => {
+    const by = new Told();
+    const told: string[] = [];
+    // The near one 15 minutes off, the line's 50.
+    for (let minute = 0; minute <= 24; minute++) {
+      const r = minute < 15 ? { coming: { km: (15 - minute) * 1.07, deg: 270, strength: 3 as const, minutes: 15 - minute } } : { here: 3 as const, ends: 10 };
+      const said = readingWords({ ...none, ...r }, { clock, ageMin: 0, temp: 20, track: { title: "Rotating storm about 12:50 PM", minutes: 50 - minute, hail: false }, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
+      if (by.wait(said, minute * 60_000) !== 0) continue;
+      by.tell(said, minute * 60_000);
+      told.push(`${minute}: ${said.text.replaceAll(" (our estimate)", "")}`);
+    }
+    expect(told).toEqual([
+      "0: Heavy rain 10 mi west, moving toward you, here in about 15 minutes. Rotating storm about 12:50 PM.",
+      "8: Heavy rain 4 mi west, moving toward you, here in about 7 minutes. Rotating storm about 12:50 PM.",
+      "12: Heavy rain 2 mi west, moving toward you, here in about 3 minutes. Rotating storm about 12:50 PM.",
+      "15: Heavy rain here now. Rotating storm about 12:50 PM.",
+    ]);
+  });
+
   it("not of a storm that only wobbles, or drops out of a scan", () => {
     const film = Array.from({ length: 40 }, (_, i) => (i % 7 === 3 ? {} : storm(25, 3, i)));
     expect(watch(film)).toHaveLength(1);

@@ -8,7 +8,7 @@ import { atSide } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
-import { AROUND_KM, TIMED_MIN, type Echo, type Faint, type Reading, type Strength } from "./reading";
+import { AROUND_KM, MAY_MIN, TIMED_MIN, type Echo, type Faint, type Reading, type Strength } from "./reading";
 
 /** Older than this, in minutes, the picture doesn't say what's here now. */
 export const OLD_MIN = 20;
@@ -192,6 +192,9 @@ function kindAt({ temp, code, airports }: Around): PrecipKind {
   return kind === "rain" && (here === "snow" || (here === "mix" && (airports?.ice || daily === "ice"))) ? "mix" : kind;
 }
 
+/** The arrival line's storm and the picture's are one when their times are this close, in minutes. */
+const SAME_MIN = 10;
+
 export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid {
   const how: How = { ...about, falls: fallsNow(about.code) };
   const { airports, silent, far, track, t } = how;
@@ -200,9 +203,17 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const kind = kindAt(how);
   const parts: Part[] = [];
   const strongHere = (r.here ?? 0) >= 3;
-  /** The minutes until a strong storm is here, where they're known. Never 0: that it's here is for the picture to say. */
-  const soon = strongHere ? null : track ? Math.max(1, track.minutes) : r.strongIn !== null && kind === "rain" ? Math.max(1, r.strongIn - how.ageMin) : null;
-  const may = soon === null && !strongHere && r.strongMay && kind === "rain";
+  // The front edge of a storm is weaker than its middle, but it's the same storm.
+  const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
+  const strong = (r.here ?? Math.max(r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0)) >= 3;
+  /** The minutes until the picture's own strong storm is here, where they're known. */
+  const mine = strongHere ? null : r.strongIn !== null && kind === "rain" ? Math.max(1, r.strongIn - how.ageMin) : strong && r.coming ? ahead : null;
+  /** The minutes until the arrival line's is. Never 0: that it's here is for the picture to say. */
+  const lines = track ? Math.max(1, track.minutes) : null;
+  /** The two are one storm: then it has the line's words and time. Else each has its own. */
+  const oneStorm = lines !== null && mine !== null && Math.abs(lines - mine) <= SAME_MIN;
+  const may = !strongHere && r.strongIn === null && r.strongMay && kind === "rain" && (lines === null || lines > MAY_MIN + SAME_MIN);
+  const soon = strongHere ? null : mine !== null || lines !== null ? Math.min(mine ?? Infinity, lines ?? Infinity) : null;
   let saysFar = false;
   let owned = false;
   const own = (names = WHAT) => {
@@ -212,15 +223,18 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: t("{storm} (our estimate).", { storm: track.title }), meaning: "strong" });
     saysFar = !r.here && !r.coming && !r.nearest;
     // That it ends soon isn't worth a word when more is on its way.
-    parts.push(first(soon !== null || may ? { ...r, ends: null } : r, how, kind, names));
+    parts.push(first(track || soon !== null || may ? { ...r, ends: null } : r, how, kind, names, oneStorm));
+    /** What gets heavier is the line's storm. */
+    const lineSoon = lines !== null && lines <= MAY_MIN + SAME_MIN;
     const n = r.heavierIn === null ? 0 : r.heavierIn - how.ageMin;
-    if (soon !== null) parts.push({ text: track ? t("{storm} (our estimate).", { storm: track.title }) : t("A strong storm may be here about {time} (our estimate).", { time: how.clock(soon) }), meaning: "strong" });
+    if (r.strongIn !== null && kind === "rain" && mine !== null && !oneStorm) parts.push({ text: t("A strong storm may be here about {time} (our estimate).", { time: how.clock(mine) }), meaning: "strong" });
     else if (may) parts.push({ text: t("A strong storm may be here within half an hour (our estimate)."), meaning: "strong-may" });
-    else if (n >= 2) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
-    else if (r.heavier || r.heavierIn) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
+    else if (n >= 2 && !lineSoon) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
+    else if ((r.heavier || r.heavierIn) && !lineSoon) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
+    // One that's here may be the line's own, a little early.
+    if (track && (!strongHere || track.minutes > SAME_MIN)) parts.push({ text: t("{storm} (our estimate).", { storm: track.title }), meaning: "strong-line" });
   };
 
-  const strong = (r.here ?? Math.max(r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0)) >= 3;
   // A strong storm on its way comes before anything an airport says.
   const storm = soon !== null || may || (strong && !r.here);
   if (storm) own();
@@ -251,10 +265,8 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   // With nothing to show, the sentence itself has it.
   if (far && !saysFar) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
 
-  // The front edge of a storm is weaker than its middle, but it's the same storm.
-  const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;
   const danger: Danger | null = strong || may || soon !== null
-    ? { minutes: strongHere ? 0 : (soon ?? (strong ? ahead : Infinity)), hail: (!strongHere && !!track?.hail) || (kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4), ice: !!ice }
+    ? { minutes: strongHere ? 0 : (soon ?? Infinity), hail: (!strongHere && !!track?.hail) || (kind === "rain" && Math.max(r.here ?? 0, r.coming?.strength ?? 0, r.nearest?.going === "here" ? r.nearest.strength : 0) === 4), ice: !!ice }
     : ice
       ? { minutes: same && (r.here || r.over) ? 0 : Infinity, hail: false, ice: true }
       : null;
@@ -288,7 +300,7 @@ function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unsee
   return town ? t("The airport at {town}, {distance} {side}, reports {weather}.", v) : t("The airport {distance} {side} reports {weather}.", v);
 }
 
-function first(r: Reading, { ageMin, km, silent, far, track, t }: How, kind: PrecipKind, names: typeof WHAT): Part {
+function first(r: Reading, { ageMin, km, silent, far, t }: How, kind: PrecipKind, names: typeof WHAT, timed: boolean): Part {
   const what = (s: Strength) => t(names[kind][s - 1]!);
   const where = (e: Echo) => ({ what: what(e.strength), distance: km(Math.max(1, Math.round(e.km))), side: atSide(t(compassWord(e.deg)), t) });
   const left = (minutes: number) => minutes - ageMin;
@@ -300,8 +312,8 @@ function first(r: Reading, { ageMin, km, silent, far, track, t }: How, kind: Pre
   }
   if (r.coming) {
     const n = left(r.coming.minutes);
-    // A strong one has the arrival line's time, when there is one.
-    if (r.coming.minutes > TIMED_MIN || (track && r.coming.strength >= 3)) return { text: t("{what} {distance} {side}, moving toward you.", where(r.coming)), meaning: `coming-${r.coming.strength}` };
+    // `timed`: a strong one that has the arrival line's time.
+    if (r.coming.minutes > TIMED_MIN || (timed && r.coming.strength >= 3)) return { text: t("{what} {distance} {side}, moving toward you.", where(r.coming)), meaning: `coming-${r.coming.strength}` };
     return { text: n < 2 ? t("{what} {distance} {side}, about to get here (our estimate).", where(r.coming)) : t("{what} {distance} {side}, moving toward you, here in about {n} minutes (our estimate).", { ...where(r.coming), n: roundMinutes(n) }), meaning: `soon-${r.coming.strength}` };
   }
   if (r.nearest) {
