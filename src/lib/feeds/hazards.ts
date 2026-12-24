@@ -569,10 +569,11 @@ const loadNws = heldShapes(
   { ahead: typeof window === "undefined" },
 );
 
-const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[]> }[] = [
+const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "spc",
     ttl: 120_000,
+    every: 60_000,
     load: async () => {
       const [mds, watches] = await Promise.all([
         upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/spc_mcd.geojson`),
@@ -581,15 +582,13 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
       return [...parseDiscussions(checked(mds), "spc"), ...parseWatchOutlines(watches)];
     },
   },
-  { id: "wpc", ttl: 120_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
-  { id: "eccc", ttl: 180_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
-  { id: "dwd", ttl: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
+  { id: "wpc", ttl: 120_000, every: 60_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
+  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
+  { id: "dwd", ttl: 200_000, every: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
 ];
 
 /** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
 const STALE = { staleMs: typeof window === "undefined" ? 6 * 60_000 : 0 };
-/** Our own server asks each source anew this often by itself, so nobody waits for one. */
-const REFRESH_MS = 60_000;
 /**
  * How long an answer waits for each source, so one that is down doesn't keep everyone from the rest of the map. Then its
  * last list stands in, if that isn't old, while it goes on loading for the next answer. The app on a phone has no server
@@ -628,7 +627,7 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
       hurry ? LATE_PATIENCE_MS : PATIENCE_MS,
     );
     // How long to wait is decided here, not there.
-    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity, aheadMs: s.ttl - REFRESH_MS })
+    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity, aheadMs: s.ttl - s.every })
       .then(resolve, reject)
       .finally(() => clearTimeout(timer));
   });
