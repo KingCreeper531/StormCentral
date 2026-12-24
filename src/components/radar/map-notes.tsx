@@ -14,13 +14,13 @@ import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
 import { untilIn } from "@/lib/weather/view";
+import { LayerPart } from "../map/layers/layer-part";
+import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
-import { ArchiveStrip } from "./archive-picker";
+import { ArchiveStrip } from "./archive-strip";
 import { useLoop } from "./loop-context";
-import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
-import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
@@ -28,9 +28,18 @@ import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 import { WaveLegend } from "./wave-legend";
 
+const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
+
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
 function rich(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
   return text.split(/\{(\w+)\}/g).map((s, i) => (i % 2 ? <Fragment key={i}>{parts[s] ?? `{${s}}`}</Fragment> : s));
+}
+
+/** What the flood zones' patterns mean (flood-key), for who has them on. */
+export function FloodZonesKey(props: { data: RadarData; variant?: "card" | "line" | "key" }) {
+  const t = useT();
+  const says = { loading: t("Loading flood zones"), failed: t("Flood zones didn't load. Trying again."), card: props.variant === "line" ? undefined : "overlay px-2.5 py-2" };
+  return <LayerPart load={floodKey} on={props.data.layers.showFlood} props={props} says={says} />;
 }
 
 /** The outlook's and the snow map's own legends, while those layers are on. */
@@ -159,6 +168,7 @@ function LoopNotes({ data: d, legends }: { data: RadarData; legends: boolean }) 
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
 export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; onPickDate: () => void; className?: string }) {
+  const t = useT();
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -169,21 +179,21 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       {legends && <LayerLegends data={d} />}
       {legends ? (
         <>
-          <FloodKey data={d} />
+          <FloodZonesKey data={d} />
           <GroundNote data={d} />
           <ScanNote data={d} />
         </>
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
-          <FloodKey data={d} variant="line" />
+          <FloodZonesKey data={d} variant="line" />
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
         </div>
       )}
       <LoopNotes data={d} legends={legends} />
       {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
-      {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
+      {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
     </div>
   );

@@ -2,7 +2,9 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useDialogPart } from "@/hooks/use-dialog-part";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { usePart } from "@/hooks/use-part";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -19,6 +21,8 @@ import type { RadarFrame } from "@/lib/radar/frames";
 import type { FrameSays } from "@/lib/radar/export-loop";
 import { frameOnScreen, useOwnMap } from "@/store/own-map-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
+import { claimClicks } from "../map/layers/use-layer-click";
+import { useMapContext } from "../map/map-view";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
 import { groundInView } from "./ground-note";
@@ -26,6 +30,9 @@ import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
 // Parts of the page most visits never open: their code loads the first time they're wanted.
+const measureTool = () => import("../map/measure-tool").then((m) => m.MeasureTool);
+const drawOverMap = () => import("../draw/draw-over-map").then((m) => m.DrawOverMap);
+const archivePanel = () => import("./archive-panel").then((m) => m.ArchivePanel);
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 
 function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
@@ -48,6 +55,34 @@ function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is fro
     </div>
   );
 }
+
+/**
+ * A tool over the map whose code comes once the page is quiet or with the first press (use-dialog-part): the tap that
+ * opens it finds it there. Until then, or without it, it's open all the same: Escape closes it, and a tap on the map
+ * (`map`: whose clicks the tool takes) opens nothing.
+ */
+export function MapTool<P extends object>({ load, open, onClose, map = null, props }: { load: () => Promise<React.ComponentType<P>>; open: boolean; onClose: () => void; map?: MlMap | null; props: P }) {
+  const { Part, failed, gone, retry } = useDialogPart(load, open);
+  const waiting = open && !Part;
+  useHotkeys({ Escape: onClose }, waiting);
+  useEffect(() => {
+    if (!waiting || !map) return;
+    claimClicks(map, true);
+    return () => claimClicks(map, false);
+  }, [waiting, map]);
+  if (!open) return null;
+  if (Part) return <Part {...props} />;
+  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[calc(var(--slab-h,0px)+12px)]" /> : null;
+}
+
+/** Distance and bearing. Inside the map: it takes its clicks. */
+export function Measuring({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof measureTool>>>[0]) {
+  const { map } = useMapContext();
+  return <MapTool load={measureTool} open={open} onClose={props.onClose} map={map} props={props} />;
+}
+export const Drawing = ({ open, onClose, ...props }: { open: boolean; onClose: () => void } & Parameters<Awaited<ReturnType<typeof drawOverMap>>>[0]) => <MapTool load={drawOverMap} open={open} onClose={onClose} map={props.map} props={props} />;
+/** Pick a past date. */
+export const Archive = ({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof archivePanel>>>[0]) => <MapTool load={archivePanel} open={open} onClose={props.onClose} props={props} />;
 
 /** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */
 const OWN_MAP_CREDIT = "Storm Central · NEXRAD via NOAA and Iowa Environmental Mesonet";
