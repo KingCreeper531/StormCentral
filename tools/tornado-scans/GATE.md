@@ -56,3 +56,6 @@ With 6,000 made-up rows and something hidden in one scan, both models find it (6
 Path 1's stored looks weren't there yet, so the 128 days are read again with its own code (`tables.py`, `read.py`): 15,966 scans, 31,222 looks, with the rebuilt network (same SHA-256 as the frozen one). **The gate is counted once:** on path 1's own files if they come before this reading is through, otherwise on these.
 - **Checked on 80 scans** against path 1's tables: 78 of 122 values are the same to 0.01. The others differ because its public tables round a storm's place to about 100 m, so the picture begins a gate or two off. Moving a picture by 250 m changes the network's number (a logit) by 0.10 in the middle and by up to 0.4, by 500 m up to 0.95 (20 scans).
 - The cut-outs keep one byte a value. The network's number changes by 0.013 in the middle, 0.05 at the 95% mark, 0.89 at most.
+
+## For the later count (the keeper, 2026-12-24, 22:12 UTC)
+The one count on the 280 days uses the **99.5% range**, for one named version, A or B. It is counted with `gain.py` of `tornado-look-test`, which tells right marks apart: tornado still to come, on the ground, just over ("net-line": 139, 116 and 31). The gate's bar doesn't change.
