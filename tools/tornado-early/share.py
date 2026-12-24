@@ -2,7 +2,7 @@
 The places of the open days with their chances, for others to build on:  python share.py <work> <everything.parquet> <warnings> <out folder>
 
 everything: from "EVERYTHING=1 net.py blend". warnings: a folder with Iowa State's zips of tornado warnings (../tornado-proof/prepare.py).
-Every place with a blended chance of LOW or more or a right one is kept; of the rest one in REST, drawn by a fixed number, with its
+Every place with a blended chance of LOW or more is kept; of the rest one in REST, right ones too, drawn by a fixed number, with its
 weight in "stands_for". Closed days never get in, and nothing of a tornado that begins on one. The compare days go into a folder of their own.
 """
 import datetime as dt
@@ -34,8 +34,8 @@ def main(work, everything, warnings, out):
     tor, war = places.O.tornadoes(work), prepare.warnings(os.path.dirname(os.path.abspath(warnings)))
     print(len(q), "places", len(war), "warnings", flush=True)
     r = np.random.default_rng(20261224).random(len(q))
-    q = q[(q.score >= LOW) | q.y | (r < 1 / REST)].copy()
-    q["stands_for"] = np.where((q.score >= LOW) | q.y, 1, REST).astype(np.int8)
+    q = q[(q.score >= LOW) | (r < 1 / REST)].copy()  # right or not: a low place must not give itself away by being there
+    q["stands_for"] = np.where(q.score >= LOW, 1, REST).astype(np.int8)
     parts = []
     for d, g in q.groupby("day"):
         g, w0 = g.reset_index(drop=True), places.O.begins(d)
