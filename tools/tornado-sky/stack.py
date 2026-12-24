@@ -89,6 +89,7 @@ def compare(res, days, w, tornadoes, on, what=(0, 1), goals=GOALS, seed=1):
     """Right of 100 at the same number of marks a day (all places, or the far ones alone), and the difference to the first one."""
     import judge as J
 
+    J.DRAWS = 10000
     W = np.c_[(w * on)[:, None], J.draws(days, seed) * (w * on)[:, None]]
     per = W.sum(0)
     first = None
@@ -104,7 +105,7 @@ def compare(res, days, w, tornadoes, on, what=(0, 1), goals=GOALS, seed=1):
             text += f" early {now[g][1][0]:2.0f}" + (f" found {f:.0f}" if what[0] == 0 else "")
             if first:
                 d, h = r - first[g][0], now[g][1] - first[g][1]
-                text += f" ({d[0]:+.1f} [{np.percentile(d[1:], 5):+.1f}, {np.percentile(d[1:], 95):+.1f}], early {h[0]:+.0f} [{np.percentile(h[1:], 5):+.0f}, {np.percentile(h[1:], 95):+.0f}])"
+                text += f" ({d[0]:+.1f} [{np.percentile(d[1:], 5):+.1f}, {np.percentile(d[1:], 95):+.1f}; 99% {np.percentile(d[1:], 0.5):+.1f}, {np.percentile(d[1:], 99.5):+.1f}], early {h[0]:+.0f} [{np.percentile(h[1:], 5):+.0f}, {np.percentile(h[1:], 95):+.0f}])"
             line.append(text)
         first = first or now
         print(f"{name:10s}", " | ".join(line), flush=True)
@@ -132,14 +133,18 @@ def main(work, folder, places, listed, ideas, first=0):
     n = np.array([sum(x["day"] == d for x in tor) for d in days], float)
     every = np.ones(len(days))
     rest = every.copy()
-    rest[np.argmax(n)] = 0
+    rest[np.argsort(-n)[:3]] = 0
     base = {k: v for k, v in res.items() if k != "path 2"}
     print(len(days), "days,", len(q), "rows,", int(n.sum()), "tornadoes; right of 100 at so many marks a day [90%], early: right marks before or without a warning, of 100 right ones")
     compare({"path 2": res["path 2"]} | base, days, w, n, every)
     print("the same, against the trees without the sky:")
     compare(base, days, w, n, every)
-    print("without the biggest day,", days[int(np.argmax(n))])
+    print("without the three biggest days,", *(days[k] for k in np.argsort(-n)[:3]))
     compare(base, days, w, n, rest)
+    new = np.array([d >= "2025-04-07" for d in days], float)
+    for name, on in (("GOES-16", 1 - new), ("GOES-19", new)):
+        print(name, int(on.sum()), "days")
+        compare(base, days, w, n, on)
     print("only marks at places over 100 km from a radar")
     compare(base, days, w, n, every, (3, 4), (0.5, 1, 2, 4))
 
