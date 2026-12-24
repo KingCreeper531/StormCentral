@@ -41,12 +41,13 @@ describe("storm tracking next to a map", () => {
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
   });
-  it("leaves the word tornado to the National Weather Service", () => {
+  it("says a tornado is possible where the radar found rotation, never that there is one, and points to the official warnings", () => {
     for (const tvs of ["TVS", "ETVS"] as const) {
       expect(page(tvs)).toContain("Radar-detected rotation.");
-      expect(page(tvs)).not.toMatch(/tornado/i);
+      expect(page(tvs).match(/[^.>]*tornado[^.<]*/gi)).toEqual(["It could make a tornado"]);
+      expect(page(tvs)).toContain("Follow official warnings.");
       expect(page(tvs, {}, "es")).toContain("Rotación detectada por el radar.");
-      expect(page(tvs, {}, "es")).not.toMatch(/tornado/i);
+      expect(page(tvs, {}, "es").match(/[^.>]*tornado[^.<]*/gi)).toEqual(["Podría formar un tornado"]);
     }
   });
 });
