@@ -202,6 +202,9 @@ export class OwnTiles {
     const res = await this.setup.fetch(`${this.setup.base}/${path}`, { headers: { Range: `bytes=${from}-${from + length - 1}` }, cache: "no-store", ...(signal && { signal }) });
     if (res.status === 404) throw new Gone(path);
     if (res.status !== 206 && res.status !== 200) throw new Error(`${res.status} for ${path}`);
+    // Another piece than asked for could still look like a tile.
+    const sent = /^bytes (\d+)-(\d+)\//.exec(res.headers.get("content-range") ?? "");
+    if (res.status === 206 && sent && (Number(sent[1]) !== from || Number(sent[2]) >= from + length)) throw new Error(`Another piece of ${path} than asked for`);
     let data = await res.arrayBuffer();
     if (res.status === 200) data = data.slice(from, from + length);
     if (from > 0 && data.byteLength !== length) throw new Error(`${path} is cut off`);

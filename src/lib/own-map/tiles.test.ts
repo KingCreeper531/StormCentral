@@ -55,6 +55,26 @@ describe("tiles of our own map", () => {
     expect((await new OwnTiles({ ...setup, shelf }).get("map", ...street)).from).toBe("own");
   });
 
+  it("doesn't take another piece of the file than it asked for, though it begins like a tile", async () => {
+    const answer = (range: string) => world({ own: (url) => (url.endsWith("/m/233-403.bin") ? Promise.resolve(new Response(new Uint8Array(30_000).fill(0x1a), { status: 206, headers: { "content-range": range } })) : undefined) });
+    // The list is good; only the piece after it isn't.
+    const far = [15, 233 * 32 + 31, 403 * 32 + 31] as const;
+    for (const shift of [0, 1, -1]) {
+      const kept: string[] = [];
+      const good = world();
+      const fetch: Setup["fetch"] = async (url, init) => {
+        const res = await good.setup.fetch(url, init);
+        const range = /bytes=(\d+)-(\d+)/.exec(new Headers(init?.headers).get("range") ?? "");
+        if (!range || range[1] === "0") return res;
+        return new Response(await res.arrayBuffer(), { status: 206, headers: { "content-range": `bytes ${Number(range[1]) + shift}-${Number(range[2]) + shift}/99999` } });
+      };
+      const tiles = new OwnTiles({ ...good.setup, fetch, shelf: { get: async () => null, put: (k) => void kept.push(k) } });
+      expect((await tiles.get("map", ...far)).from).toBe(shift ? "carto" : "own");
+      expect(kept).toHaveLength(shift ? 1 : 2);
+    }
+    expect((await new OwnTiles(answer("bytes 16384-46383/99999").setup).get("map", ...far)).from).toBe("carto");
+  });
+
   it("asks past the browser's own copy when that isn't a tile", async () => {
     const { setup } = world();
     const how: (string | undefined)[] = [];
