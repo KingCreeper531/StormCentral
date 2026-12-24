@@ -8,8 +8,7 @@ on:
   pull_request:
     paths: ["vps/**", "pro-server/**", "mosaic/**", "scripts/caddy-lanes.test.ts", ".github/workflows/server-test.yml"]
 concurrency:
-  # A newer push to a pull request stops the older run. On main each version keeps its own result, and nobody gets a "cancelled" mail.
-  group: server-test-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: server-test-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
