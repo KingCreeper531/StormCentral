@@ -81,3 +81,10 @@ it("black and white is the default, also for a style saved before there was a ch
   expect(normalizeMapStyle({ basemap: "dark" }).photos).toBe("gray");
   expect(normalizeMapStyle({ photos: "color" }).photos).toBe("color");
 });
+
+it("a street's name covers the line that runs under it, on every ground, and is the basemap's own again without the lines", () => {
+  const name: BaseLayer = { id: "roadname_major", type: "symbol", "source-layer": "roads", paint: { "text-color": "#444", "text-halo-width": 1 } };
+  const paint = (streetLines: boolean, dark: boolean, satellite: boolean) => basemapOps([name], { ...DEFAULT_MAP_STYLE, streetLines }, { dark, satellite })[0]!.paint;
+  for (const [dark, satellite] of [[true, false], [false, false], [true, true]] as const) expect(paint(true, dark, satellite)["text-halo-width"]).toBe(2);
+  expect(paint(false, true, false)).toMatchObject({ "text-color": "#444", "text-halo-width": 1 });
+});
