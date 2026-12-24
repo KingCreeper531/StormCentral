@@ -1,0 +1,26 @@
+
+the real sets: 405 in 121 spells
+  ideal                                         true 1.00: found 0.99 | p<.05   3%  p<.0125   1% | without strength and distance 1.40, p<.0125 100% | against 1.15: p<.05   0%  p<.0125   0% | a clear no  97%
+  ideal                                         true 1.20: found 1.25 | p<.05  85%  p<.0125  66% | without strength and distance 1.63, p<.0125 100% | against 1.15: p<.05  20%  p<.0125   8% | a clear no  15%
+  ideal                                         true 1.35: found 1.44 | p<.05  99%  p<.0125  99% | without strength and distance 1.79, p<.0125 100% | against 1.15: p<.05  85%  p<.0125  65% | a clear no   0%
+  ideal                                         true 1.50: found 1.63 | p<.05 100%  p<.0125 100% | without strength and distance 1.95, p<.0125 100% | against 1.15: p<.05 100%  p<.0125  98% | a clear no   0%
+  ideal                                         true 1.65: found 1.83 | p<.05 100%  p<.0125 100% | without strength and distance 2.10, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  ideal                                         true 1.80: found 2.03 | p<.05 100%  p<.0125 100% | without strength and distance 2.26, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  ideal                                         true 2.00: found 2.28 | p<.05 100%  p<.0125 100% | without strength and distance 2.46, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  ideal                                         true 2.30: found 2.69 | p<.05 100%  p<.0125 100% | without strength and distance 2.73, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  strength measured with 0.4 SD error           true 1.00: found 1.07 | p<.05  15%  p<.0125   7% | without strength and distance 1.40, p<.0125 100% | against 1.15: p<.05   0%  p<.0125   0% | a clear no  84%
+  strength measured with 0.4 SD error           true 1.20: found 1.33 | p<.05  96%  p<.0125  90% | without strength and distance 1.63, p<.0125 100% | against 1.15: p<.05  46%  p<.0125  29% | a clear no   4%
+  strength measured with 0.4 SD error           true 1.35: found 1.52 | p<.05 100%  p<.0125 100% | without strength and distance 1.79, p<.0125 100% | against 1.15: p<.05  96%  p<.0125  88% | a clear no   0%
+  strength measured with 0.4 SD error           true 1.50: found 1.71 | p<.05 100%  p<.0125 100% | without strength and distance 1.95, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  strength measured with 0.4 SD error           true 1.65: found 1.91 | p<.05 100%  p<.0125 100% | without strength and distance 2.10, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  strength measured with 0.4 SD error           true 1.80: found 2.11 | p<.05 100%  p<.0125 100% | without strength and distance 2.26, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  strength measured with 0.4 SD error           true 2.00: found 2.37 | p<.05 100%  p<.0125 100% | without strength and distance 2.46, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  strength measured with 0.4 SD error           true 2.30: found 2.78 | p<.05 100%  p<.0125 100% | without strength and distance 2.73, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 1.00: found 1.11 | p<.05  27%  p<.0125  14% | without strength and distance 1.33, p<.0125  99% | against 1.15: p<.05   1%  p<.0125   0% | a clear no  76%
+  the same, 20% hidden and 15% wrong labels     true 1.20: found 1.29 | p<.05  94%  p<.0125  83% | without strength and distance 1.49, p<.0125 100% | against 1.15: p<.05  34%  p<.0125  17% | a clear no   9%
+  the same, 20% hidden and 15% wrong labels     true 1.35: found 1.42 | p<.05 100%  p<.0125  98% | without strength and distance 1.60, p<.0125 100% | against 1.15: p<.05  78%  p<.0125  61% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 1.50: found 1.53 | p<.05 100%  p<.0125 100% | without strength and distance 1.69, p<.0125 100% | against 1.15: p<.05  97%  p<.0125  88% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 1.65: found 1.65 | p<.05 100%  p<.0125 100% | without strength and distance 1.79, p<.0125 100% | against 1.15: p<.05 100%  p<.0125  98% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 1.80: found 1.75 | p<.05 100%  p<.0125 100% | without strength and distance 1.87, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 2.00: found 1.87 | p<.05 100%  p<.0125 100% | without strength and distance 1.96, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%
+  the same, 20% hidden and 15% wrong labels     true 2.30: found 2.06 | p<.05 100%  p<.0125 100% | without strength and distance 2.08, p<.0125 100% | against 1.15: p<.05 100%  p<.0125 100% | a clear no   0%

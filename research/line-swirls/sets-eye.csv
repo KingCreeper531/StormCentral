@@ -1,0 +1,712 @@
+n,one,two,eye,any
+0,not shown,not shown,no,no
+1,unsure,unsure,no,no
+2,line,line,line,line
+3,line,line,line,line
+4,unsure,unsure,no,no
+5,not shown,not shown,no,no
+6,not shown,not shown,no,no
+7,not shown,not shown,no,no
+8,not shown,not shown,no,no
+9,line,line,line,line
+10,line,line,line,line
+11,line,line,line,line
+12,line,line,line,line
+13,not shown,not shown,no,no
+14,no,no,no,no
+15,not shown,not shown,no,no
+16,line,line,line,line
+17,line,line,line,line
+18,not shown,not shown,no,no
+19,line,line,line,line
+20,line,line,line,line
+21,line,line,line,line
+22,line,line,line,line
+23,not shown,not shown,no,no
+24,not shown,not shown,no,no
+25,line,line,line,line
+26,line,line,line,line
+27,not shown,not shown,no,no
+28,line,line,line,line
+29,line,line,line,line
+30,line,line,line,line
+31,line,line,line,line
+32,not shown,not shown,no,no
+33,no,no,no,no
+34,line,line,line,line
+35,line,line,line,line
+36,line,line,line,line
+37,no,no,no,no
+38,not shown,not shown,no,no
+39,line,line,line,line
+40,no,no,no,no
+41,not shown,not shown,no,no
+42,not shown,not shown,no,no
+43,unsure,unsure,no,no
+44,not shown,not shown,no,no
+45,line,line,line,line
+46,unsure,unsure,no,no
+47,no,no,no,no
+48,not shown,not shown,no,no
+49,line,line,line,line
+50,no,no,no,no
+51,not shown,not shown,no,no
+52,no,no,no,no
+53,line,line,line,line
+54,line,line,line,line
+55,not shown,not shown,no,no
+56,not shown,not shown,no,no
+57,not shown,not shown,no,no
+58,no,no,no,no
+59,no,no,no,no
+60,not shown,not shown,no,no
+61,line,line,line,line
+62,not shown,not shown,no,no
+63,not shown,not shown,no,no
+64,not shown,not shown,no,no
+65,not shown,not shown,no,no
+66,line,line,line,line
+67,line,line,line,line
+68,line,line,line,line
+69,not shown,not shown,no,no
+70,line,line,line,line
+71,not shown,not shown,no,no
+72,not shown,not shown,no,no
+73,line,line,line,line
+74,not shown,not shown,no,no
+75,unsure,unsure,no,no
+76,line,line,line,line
+77,line,line,line,line
+78,line,line,line,line
+79,not shown,not shown,no,no
+80,line,line,line,line
+81,not shown,not shown,no,no
+82,line,line,line,line
+83,not shown,not shown,no,no
+84,not shown,not shown,no,no
+85,not shown,not shown,no,no
+86,no,no,no,no
+87,not shown,not shown,no,no
+88,not shown,not shown,no,no
+89,line,line,line,line
+90,line,line,line,line
+91,line,line,line,line
+92,unsure,unsure,no,no
+93,unsure,unsure,no,no
+94,not shown,not shown,no,no
+95,line,line,line,line
+96,not shown,not shown,no,no
+97,line,line,line,line
+98,line,line,line,line
+99,unsure,unsure,no,no
+100,not shown,not shown,no,no
+101,line,line,line,line
+102,not shown,not shown,no,no
+103,no,no,no,no
+104,line,line,line,line
+105,line,line,line,line
+106,line,line,line,line
+107,line,line,line,line
+108,not shown,not shown,no,no
+109,line,line,line,line
+110,not shown,not shown,no,no
+111,not shown,not shown,no,no
+112,line,line,line,line
+113,no,no,no,no
+114,line,line,line,line
+115,line,line,line,line
+116,line,line,line,line
+117,no,no,no,no
+118,no,no,no,no
+119,not shown,not shown,no,no
+120,not shown,not shown,no,no
+121,not shown,not shown,no,no
+122,no,no,no,no
+123,line,line,line,line
+124,line,line,line,line
+125,not shown,not shown,no,no
+126,not shown,not shown,no,no
+127,not shown,not shown,no,no
+128,line,line,line,line
+129,line,line,line,line
+130,not shown,not shown,no,no
+131,line,line,line,line
+132,no,no,no,no
+133,line,line,line,line
+134,no,no,no,no
+135,not shown,not shown,no,no
+136,not shown,not shown,no,no
+137,no,no,no,no
+138,line,line,line,line
+139,not shown,not shown,no,no
+140,line,line,line,line
+141,unsure,unsure,no,no
+142,not shown,not shown,no,no
+143,line,line,line,line
+144,not shown,not shown,no,no
+145,not shown,not shown,no,no
+146,line,line,line,line
+147,not shown,not shown,no,no
+148,no,no,no,no
+149,not shown,not shown,no,no
+150,line,line,line,line
+151,unsure,unsure,no,no
+152,line,line,line,line
+153,not shown,not shown,no,no
+154,not shown,not shown,no,no
+155,line,line,line,line
+156,line,line,line,line
+157,no,no,no,no
+158,unsure,unsure,no,no
+159,line,line,line,line
+160,not shown,not shown,no,no
+161,line,line,line,line
+162,line,line,line,line
+163,not shown,not shown,no,no
+164,line,line,line,line
+165,no,no,no,no
+166,line,line,line,line
+167,no,no,no,no
+168,not shown,not shown,no,no
+169,line,line,line,line
+170,line,line,line,line
+171,line,line,line,line
+172,not shown,not shown,no,no
+173,not shown,not shown,no,no
+174,not shown,not shown,no,no
+175,not shown,not shown,no,no
+176,no,no,no,no
+177,not shown,not shown,no,no
+178,line,line,line,line
+179,not shown,not shown,no,no
+180,line,line,line,line
+181,not shown,not shown,no,no
+182,not shown,not shown,no,no
+183,no,no,no,no
+184,not shown,not shown,no,no
+185,line,line,line,line
+186,line,line,line,line
+187,line,line,line,line
+188,line,line,line,line
+189,not shown,not shown,no,no
+190,not shown,not shown,no,no
+191,not shown,not shown,no,no
+192,unsure,unsure,no,no
+193,not shown,not shown,no,no
+194,not shown,not shown,no,no
+195,not shown,not shown,no,no
+196,line,line,line,line
+197,line,line,line,line
+198,no,no,no,no
+199,not shown,not shown,no,no
+200,not shown,not shown,no,no
+201,line,line,line,line
+202,not shown,not shown,no,no
+203,line,line,line,line
+204,line,line,line,line
+205,no,no,no,no
+206,not shown,not shown,no,no
+207,not shown,not shown,no,no
+208,line,line,line,line
+209,line,line,line,line
+210,not shown,not shown,no,no
+211,unsure,unsure,no,no
+212,not shown,not shown,no,no
+213,not shown,not shown,no,no
+214,not shown,not shown,no,no
+215,line,line,line,line
+216,line,line,line,line
+217,line,line,line,line
+218,line,line,line,line
+219,line,line,line,line
+220,not shown,not shown,no,no
+221,line,line,line,line
+222,line,line,line,line
+223,not shown,not shown,no,no
+224,line,line,line,line
+225,line,line,line,line
+226,not shown,not shown,no,no
+227,line,line,line,line
+228,not shown,not shown,no,no
+229,line,line,line,line
+230,line,line,line,line
+234,line,line,line,line
+242,line,line,line,line
+264,no,no,no,no
+279,line,line,line,line
+286,line,line,line,line
+301,line,line,line,line
+303,line,line,line,line
+306,line,line,line,line
+307,line,line,line,line
+310,line,line,line,line
+320,line,line,line,line
+326,line,line,line,line
+332,line,line,line,line
+334,line,line,line,line
+339,line,line,line,line
+341,line,line,line,line
+345,line,line,line,line
+352,line,line,line,line
+369,line,line,line,line
+390,line,unsure,no,line
+395,line,line,line,line
+411,line,line,line,line
+412,line,line,line,line
+416,line,line,line,line
+417,line,line,line,line
+445,line,line,line,line
+457,line,line,line,line
+468,line,line,line,line
+474,line,line,line,line
+483,no,no,no,no
+501,line,line,line,line
+515,line,line,line,line
+521,line,line,line,line
+530,line,line,line,line
+540,line,line,line,line
+556,line,line,line,line
+585,line,line,line,line
+590,line,line,line,line
+594,line,no,no,line
+603,no,no,no,no
+618,line,line,line,line
+622,line,line,line,line
+624,no,no,no,no
+635,line,line,line,line
+636,line,line,line,line
+664,line,line,line,line
+665,line,line,line,line
+677,line,line,line,line
+690,line,unsure,no,line
+694,line,line,line,line
+711,line,line,line,line
+726,line,line,line,line
+733,line,line,line,line
+742,line,line,line,line
+753,line,line,line,line
+768,unsure,unsure,no,no
+783,line,line,line,line
+790,line,line,line,line
+805,line,line,line,line
+817,line,line,line,line
+820,line,line,line,line
+845,line,unsure,no,line
+860,line,line,line,line
+862,line,line,line,line
+886,line,line,line,line
+887,line,line,line,line
+888,line,line,line,line
+891,line,line,line,line
+894,line,line,line,line
+897,line,line,line,line
+924,line,line,line,line
+927,line,line,line,line
+932,line,line,line,line
+944,line,line,line,line
+958,line,line,line,line
+1012,unsure,no,no,no
+1030,line,line,line,line
+1031,line,line,line,line
+1037,line,line,line,line
+1043,line,line,line,line
+1048,line,line,line,line
+1059,no,no,no,no
+1071,line,line,line,line
+1091,line,line,line,line
+1098,line,line,line,line
+1108,line,line,line,line
+1138,line,line,line,line
+1150,no,unsure,no,no
+1196,line,line,line,line
+1214,unsure,no,no,no
+1218,line,line,line,line
+1223,line,line,line,line
+1234,line,line,line,line
+1238,unsure,unsure,no,no
+1239,line,line,line,line
+1244,line,line,line,line
+1261,line,line,line,line
+1268,no,no,no,no
+1276,no,no,no,no
+1286,line,line,line,line
+1293,line,line,line,line
+1330,line,line,line,line
+1331,unsure,unsure,no,no
+1337,line,line,line,line
+1353,line,line,line,line
+1375,line,line,line,line
+1385,line,unsure,no,line
+1394,line,line,line,line
+1400,line,line,line,line
+1403,line,line,line,line
+1413,line,line,line,line
+1423,line,line,line,line
+1428,unsure,unsure,no,no
+1431,line,line,line,line
+1448,no,no,no,no
+1465,line,line,line,line
+1475,line,line,line,line
+1507,line,line,line,line
+1524,line,line,line,line
+1543,line,line,line,line
+1548,line,line,line,line
+1551,line,line,line,line
+1553,line,line,line,line
+1580,line,line,line,line
+1589,no,unsure,no,no
+1595,line,line,line,line
+1627,line,line,line,line
+1629,line,line,line,line
+1633,line,line,line,line
+1653,line,line,line,line
+1664,line,line,line,line
+1686,line,line,line,line
+1703,line,line,line,line
+1719,line,line,line,line
+1744,line,line,line,line
+1763,line,line,line,line
+1766,line,line,line,line
+1770,line,line,line,line
+1779,line,line,line,line
+1788,no,no,no,no
+1792,line,line,line,line
+1795,line,line,line,line
+1814,line,line,line,line
+1819,line,line,line,line
+1821,line,line,line,line
+1822,line,line,line,line
+1825,line,line,line,line
+1843,line,line,line,line
+1854,line,line,line,line
+1869,unsure,unsure,no,no
+1896,line,line,line,line
+1930,line,line,line,line
+1931,line,line,line,line
+1941,line,line,line,line
+1959,line,line,line,line
+1960,line,line,line,line
+1961,line,line,line,line
+1966,line,line,line,line
+1981,line,line,line,line
+2019,line,line,line,line
+2047,line,line,line,line
+2085,line,line,line,line
+2086,line,line,line,line
+2089,no,no,no,no
+2107,no,no,no,no
+2115,line,line,line,line
+2117,no,unsure,no,no
+2119,no,no,no,no
+2134,line,line,line,line
+2142,line,line,line,line
+2184,no,no,no,no
+2193,line,line,line,line
+2214,line,line,line,line
+2231,line,unsure,no,line
+2249,line,line,line,line
+2258,line,line,line,line
+2270,line,line,line,line
+2277,no,no,no,no
+2291,line,line,line,line
+2322,line,line,line,line
+2326,line,line,line,line
+2327,line,line,line,line
+2334,line,line,line,line
+2339,line,line,line,line
+2340,unsure,unsure,no,no
+2356,no,no,no,no
+2360,line,line,line,line
+2369,line,line,line,line
+2384,line,line,line,line
+2414,no,no,no,no
+2415,unsure,unsure,no,no
+2421,line,line,line,line
+2423,line,line,line,line
+2426,line,line,line,line
+2427,no,no,no,no
+2452,line,line,line,line
+2460,line,line,line,line
+2489,line,line,line,line
+2490,line,line,line,line
+2491,line,line,line,line
+2537,unsure,unsure,no,no
+2538,line,line,line,line
+2561,line,unsure,no,line
+2570,line,line,line,line
+2577,line,line,line,line
+2583,line,line,line,line
+2585,line,line,line,line
+2586,line,line,line,line
+2593,line,line,line,line
+2607,line,line,line,line
+2616,line,line,line,line
+2638,line,line,line,line
+2647,line,line,line,line
+2651,line,line,line,line
+2666,line,line,line,line
+2677,line,line,line,line
+2695,line,line,line,line
+2710,line,line,line,line
+2715,line,line,line,line
+2725,line,line,line,line
+2732,line,line,line,line
+2734,line,line,line,line
+2739,line,line,line,line
+2754,line,line,line,line
+2770,line,line,line,line
+2781,line,line,line,line
+2782,line,line,line,line
+2787,line,line,line,line
+2793,line,line,line,line
+2805,no,unsure,no,no
+2816,line,line,line,line
+2820,line,line,line,line
+2825,line,line,line,line
+2831,line,line,line,line
+2834,line,line,line,line
+2864,line,line,line,line
+2895,line,line,line,line
+2908,unsure,unsure,no,no
+2916,line,line,line,line
+2942,line,line,line,line
+2970,line,line,line,line
+2997,line,line,line,line
+3002,line,line,line,line
+3005,line,line,line,line
+3026,line,line,line,line
+3047,line,line,line,line
+3070,line,line,line,line
+3129,line,line,line,line
+3130,line,line,line,line
+3134,line,line,line,line
+3142,line,line,line,line
+3158,no,no,no,no
+3163,line,line,line,line
+3168,no,no,no,no
+3212,line,line,line,line
+3221,unsure,line,no,line
+3255,no,unsure,no,no
+3261,line,line,line,line
+3283,line,line,line,line
+3290,line,line,line,line
+3350,line,line,line,line
+3353,line,line,line,line
+3355,line,line,line,line
+3371,line,line,line,line
+3379,line,line,line,line
+3390,no,no,no,no
+3402,line,line,line,line
+3403,line,line,line,line
+3407,line,line,line,line
+3411,no,no,no,no
+3412,unsure,no,no,no
+3417,line,line,line,line
+3421,line,line,line,line
+3441,line,line,line,line
+3444,line,line,line,line
+3446,line,line,line,line
+3456,line,line,line,line
+3463,line,line,line,line
+3511,line,line,line,line
+3539,line,line,line,line
+3546,line,line,line,line
+3561,line,line,line,line
+3569,line,line,line,line
+3595,line,line,line,line
+3596,line,line,line,line
+3601,line,line,line,line
+3602,line,line,line,line
+3620,line,line,line,line
+3626,line,line,line,line
+3631,line,line,line,line
+3633,line,line,line,line
+3641,line,line,line,line
+3646,no,no,no,no
+3674,line,line,line,line
+3700,line,line,line,line
+3716,line,line,line,line
+3725,line,line,line,line
+3745,unsure,line,no,line
+3746,line,line,line,line
+3753,line,line,line,line
+3755,line,line,line,line
+3772,line,line,line,line
+3775,line,line,line,line
+3797,line,line,line,line
+3827,line,line,line,line
+3835,no,unsure,no,no
+3872,line,line,line,line
+3875,line,line,line,line
+3921,line,line,line,line
+3931,line,line,line,line
+3955,line,line,line,line
+3957,line,line,line,line
+3962,line,line,line,line
+3973,line,line,line,line
+3975,no,no,no,no
+3983,no,no,no,no
+3986,line,line,line,line
+3988,line,line,line,line
+3994,line,line,line,line
+4019,line,line,line,line
+4021,line,line,line,line
+4023,line,line,line,line
+4027,line,line,line,line
+4050,line,line,line,line
+4058,line,line,line,line
+4106,line,line,line,line
+4127,line,line,line,line
+4138,line,line,line,line
+4139,no,unsure,no,no
+4153,unsure,unsure,no,no
+4162,line,line,line,line
+4164,line,line,line,line
+4166,line,line,line,line
+4172,line,line,line,line
+4186,line,line,line,line
+4209,line,line,line,line
+4210,line,line,line,line
+4242,line,line,line,line
+4243,line,line,line,line
+4272,line,line,line,line
+4280,no,unsure,no,no
+4295,no,no,no,no
+4304,line,line,line,line
+4329,line,line,line,line
+4348,line,line,line,line
+4349,line,line,line,line
+4355,line,line,line,line
+4369,line,line,line,line
+4381,line,line,line,line
+4386,line,line,line,line
+4391,line,line,line,line
+4412,line,line,line,line
+4455,line,line,line,line
+4462,line,line,line,line
+4479,line,line,line,line
+4484,line,line,line,line
+4522,unsure,line,no,line
+4530,line,line,line,line
+4536,line,line,line,line
+4544,line,line,line,line
+4557,line,line,line,line
+4559,line,line,line,line
+4560,line,line,line,line
+4563,line,line,line,line
+4565,line,line,line,line
+4571,line,line,line,line
+4593,line,line,line,line
+4603,line,line,line,line
+4622,line,unsure,no,line
+4625,line,line,line,line
+4628,line,line,line,line
+4647,unsure,no,no,no
+4653,line,line,line,line
+4699,line,line,line,line
+4708,line,line,line,line
+4716,line,line,line,line
+4717,line,line,line,line
+4723,line,line,line,line
+4730,line,line,line,line
+4735,line,line,line,line
+4741,line,line,line,line
+4743,line,line,line,line
+4754,line,line,line,line
+4770,line,line,line,line
+4777,no,no,no,no
+4789,no,no,no,no
+4822,line,line,line,line
+4829,line,line,line,line
+4852,line,line,line,line
+4860,line,line,line,line
+4899,no,no,no,no
+4909,no,unsure,no,no
+4917,line,line,line,line
+4921,line,line,line,line
+4954,line,line,line,line
+4962,line,line,line,line
+4971,line,line,line,line
+4980,no,no,no,no
+5001,line,line,line,line
+5013,unsure,unsure,no,no
+5029,line,line,line,line
+5032,line,unsure,no,line
+5036,unsure,unsure,no,no
+5041,line,line,line,line
+5061,line,line,line,line
+5064,line,line,line,line
+5073,line,line,line,line
+5099,line,line,line,line
+5150,line,line,line,line
+5187,line,line,line,line
+5196,line,line,line,line
+5202,line,line,line,line
+5219,line,line,line,line
+5223,line,line,line,line
+5228,line,line,line,line
+5236,line,line,line,line
+5260,line,line,line,line
+5269,line,line,line,line
+5295,line,line,line,line
+5299,line,line,line,line
+5303,line,line,line,line
+5317,line,line,line,line
+5339,line,line,line,line
+5358,line,no,no,line
+5363,line,line,line,line
+5364,no,no,no,no
+5393,line,line,line,line
+5395,line,line,line,line
+5397,line,line,line,line
+5412,line,line,line,line
+5417,line,line,line,line
+5433,line,line,line,line
+5436,line,line,line,line
+5450,line,line,line,line
+5464,line,line,line,line
+5466,no,unsure,no,no
+5473,line,line,line,line
+5528,line,line,line,line
+5559,line,unsure,no,line
+5574,no,no,no,no
+5598,line,line,line,line
+5599,no,no,no,no
+5603,line,line,line,line
+5631,unsure,unsure,no,no
+5635,line,line,line,line
+5646,line,line,line,line
+5655,line,line,line,line
+5668,line,line,line,line
+5678,line,line,line,line
+5687,line,unsure,no,line
+5707,unsure,unsure,no,no
+5730,line,line,line,line
+5746,unsure,unsure,no,no
+5749,line,line,line,line
+5751,line,line,line,line
+5756,line,line,line,line
+5793,line,line,line,line
+5802,line,line,line,line
+5803,line,line,line,line
+5818,line,line,line,line
+5822,line,line,line,line
+5846,line,line,line,line
+5851,no,no,no,no
+5862,line,line,line,line
+5864,no,no,no,no
+5874,line,line,line,line
+5882,line,line,line,line
+5884,line,line,line,line
+5920,line,line,line,line
+5921,line,line,line,line
+5928,unsure,unsure,no,no
+5945,line,line,line,line
+5947,line,line,line,line
+5964,no,no,no,no
+5969,line,line,line,line
+5972,line,line,line,line
+6004,line,line,line,line
+6014,line,line,line,line
+6016,no,no,no,no
+6070,line,unsure,no,line
