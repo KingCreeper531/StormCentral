@@ -51,6 +51,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "none mapped": "nada en el mapa",
   "Places from public lists of {year}: some may have closed or be missing.": "Lugares de listas públicas de {year}: algunos pueden haber cerrado o faltar.",
   "Places from public lists of {from} to {to}: some may have closed or be missing.": "Lugares de listas públicas de {from} a {to}: algunos pueden haber cerrado o faltar.",
+  "Not every emergency room is listed.": "No todas las salas de emergencia están en las listas.",
   "Many mobile homes are not in a park.": "Muchas casas móviles no están en un parque.",
   "{distance} {side} of your place": "a {distance} {side} de tu lugar",
   "Close place": "Cerrar lugar",

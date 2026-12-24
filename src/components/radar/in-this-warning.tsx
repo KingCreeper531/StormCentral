@@ -82,7 +82,7 @@ export function Figures({ counted: { people, places, unlisted = [] } }: { counte
         ))}
       </ul>
       <p className="mt-1.5 text-xs text-ink-3">
-        {from === to ? t("Places from public lists of {year}: some may have closed or be missing.", { year: from }) : t("Places from public lists of {from} to {to}: some may have closed or be missing.", { from, to })} {t("Many mobile homes are not in a park.")}
+        {from === to ? t("Places from public lists of {year}: some may have closed or be missing.", { year: from }) : t("Places from public lists of {from} to {to}: some may have closed or be missing.", { from, to })} {t("Not every emergency room is listed.")} {t("Many mobile homes are not in a park.")}
       </p>
     </section>
   );

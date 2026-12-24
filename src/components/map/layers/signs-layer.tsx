@@ -10,6 +10,7 @@ import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import {
   AIRPORT_SIGNS,
   airportNameLayers,
+  apart,
   HIT_NEAR,
   HOSPITAL_GROUPS,
   HOSPITAL_HIT_NEAR,
@@ -108,6 +109,7 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
   const key = kinds.join();
   const chosen = useMemo(() => SIGN_KINDS.filter((k) => key.split(",").includes(k)), [key]);
   const places = usePlacesOnMap(map, signsFrom(chosen));
+  const hospitals = useMemo(() => apart(places.filter((p) => p.kind === "hospital")), [places]);
 
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -122,11 +124,11 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
     map.addSource(HOSPITALS_SRC, { ...empty, ...HOSPITAL_SOURCE, ...(PLACES_CREDIT && { attribution: PLACES_CREDIT }) });
     map.addSource(SIGN_SELECTED_SRC, empty);
     const add = (layers: AddLayerObject[], before: string) => layers.map((l) => (map.addLayer(l, before), l.id));
-    const hospitals = chosen.includes("hospital");
+    const withHospitals = chosen.includes("hospital");
     const ids = [
-      ...add([...signLayers(font, look, chosen, raised, wideReach()), ...(hospitals ? hospitalLayers(font, look, wideReach()) : []), ...selectedSignLayers(font, look, raised)], SLOTS.signs),
+      ...add([...signLayers(font, look, chosen, raised, wideReach()), ...(withHospitals ? hospitalLayers(font, look, wideReach()) : []), ...selectedSignLayers(font, look, raised)], SLOTS.signs),
       // Over the areas of warnings and watches, under every mark of a storm.
-      ...add([signHitLayer(chosen, raised), ...(hospitals ? [hospitalHitLayer(), hospitalRoomLayer(font, look)] : [])], SLOTS.tracks),
+      ...add([signHitLayer(chosen, raised), ...(withHospitals ? [hospitalHitLayer(), hospitalRoomLayer(font, look)] : [])], SLOTS.tracks),
     ];
     return () => {
       if (!mapAlive(map)) return;
@@ -140,14 +142,15 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
     if (!mapAlive(map)) return;
     const put = (id: string, of: readonly StormPlace[]) => (map.getSource(id) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: of.map(signFeature) });
     put(SIGNS_SRC, places.filter((p) => p.kind !== "hospital"));
-    put(HOSPITALS_SRC, places.filter((p) => p.kind === "hospital"));
-  }, [map, places, font, look, chosen, raised]);
+    put(HOSPITALS_SRC, hospitals);
+  }, [map, places, hospitals, font, look, chosen, raised]);
   useEffect(() => {
     if (!mapAlive(map)) return;
-    const open = selectedId ? placeById(selectedId) : undefined;
+    // Where its sign stands, which may be a little beside its point.
+    const open = selectedId ? (hospitals.find((p) => p.id === selectedId) ?? placeById(selectedId)) : undefined;
     const shown = open && isSignKind(open.kind) && chosen.includes(open.kind);
     (map.getSource(SIGN_SELECTED_SRC) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: shown ? [signFeature(open)] : [] });
-  }, [map, selectedId, font, look, chosen, raised]);
+  }, [map, selectedId, hospitals, font, look, chosen, raised]);
 
   // The base map names airports too. Whatever makes its layer anew (BasemapStyle, which comes first) runs this again.
   const { poiLabels, labelSize } = useMapStyleStore((s) => s.style);

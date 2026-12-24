@@ -2,9 +2,13 @@ import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spe
 import type { FeatureCollection } from "geojson";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
+import { haversineKm } from "@/lib/geo";
 import type { BaseLayer } from "@/lib/map/style";
+import type { StormPlace } from "@/lib/places/places";
 import {
   AIRPORT_SIGNS,
+  apart,
+  APART_M,
   AIRPORT_ZOOM,
   airportNameLayers,
   HOSPITAL_GROUPS,
@@ -89,10 +93,25 @@ describe("hospitals", () => {
     expect(shown({ cluster: true, point_count: 2 })).toEqual([false, true]);
   });
 
-  it("are apart from the zoom where groups end: no two in the lists are closer than 300 m", () => {
-    // Puerto Rico: the farther south, the more ground in a pixel.
+  const at = (id: string, lat: number, lon: number): StormPlace => ({ id, kind: "hospital", name: id, lat, lon });
+
+  it("stand side by side when they are in one building, and stay on their points otherwise", () => {
+    const far = at("far", 29.71, -95.4);
+    const near = [at("b", 29.7077, -95.4004), at("a", 29.7077, -95.4004), at("c", 29.7077, -95.4003)];
+    const placed = apart([far, ...near]);
+    expect(placed).toHaveLength(4);
+    expect(placed).toContain(far);
+    for (const [i, p] of placed.entries()) for (const q of placed.slice(0, i)) expect(haversineKm(p, q) * 1000).toBeGreaterThanOrEqual(APART_M);
+    // None is moved farther than next door, and the order they come in changes nothing.
+    for (const p of near) expect(haversineKm(p, placed.find((q) => q.id === p.id)!) * 1000).toBeLessThan(30);
+    const sorted = (all: StormPlace[]) => [...all].sort((a, b) => a.id.localeCompare(b.id));
+    expect(sorted(apart([...near].reverse()))).toEqual(sorted(placed).filter((p) => p !== far));
+  });
+
+  it("have room for a sign each from the zoom where groups end", () => {
+    // Guam: the farther south, the more ground in a pixel.
     const metres = (zoom: number, lat: number) => (78_271.5 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
-    expect(300 / metres(HOSPITAL_SOURCE.clusterMaxZoom + 1, 18)).toBeGreaterThan(24);
+    expect(APART_M / metres(HOSPITAL_SOURCE.clusterMaxZoom + 1, 13)).toBeGreaterThan(HOSPITAL_SOURCE.clusterRadius);
   });
 
   it("the signs that give way come from another source, without hospitals", () => {

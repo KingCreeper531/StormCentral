@@ -20,6 +20,7 @@ describe("what's in this warning", () => {
     expect(text).toContain("Hospitals 2 mapped");
     expect(text).toContain("Schools 1,204 mapped");
     expect(text).toContain("Mobile home parks none mapped");
+    expect(text).toContain("Not every emergency room is listed.");
     expect(text).toContain("Many mobile homes are not in a park.");
     expect(text).toContain("some may have closed or be missing");
     expect(text).not.toMatch(/\b0 mapped|helter/);

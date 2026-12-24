@@ -1,5 +1,6 @@
 import type { Feature } from "geojson";
 import type { FilterSpecification, LayerSpecification, SymbolLayerSpecification } from "maplibre-gl";
+import { haversineKm } from "@/lib/geo";
 import type { BaseLayer } from "@/lib/map/style";
 import { PLACE_KINDS, tidyName } from "@/lib/place-words";
 import type { PlaceKind, StormPlace } from "@/lib/places/places";
@@ -133,10 +134,32 @@ export function signLayers(font: string[], look: SignLook, kinds: readonly SignK
 
 /**
  * Hospitals' signs. Unlike the others they never give way: they lie on whatever is there, and `hospitalRoomLayer` keeps
- * the names away. They are drawn under the warnings and every mark of a storm all the same. No two in the lists are
- * closer than 300 m, so from zoom 13 on each has a sign of its own.
+ * the names away. They are drawn under the warnings and every mark of a storm all the same. Those that would
+ * touch are one sign with their number. From zoom 17 on each has its own: there `apart` has made room enough.
  */
-export const HOSPITAL_SOURCE = { cluster: true, clusterRadius: 30, clusterMaxZoom: 12 } as const;
+export const HOSPITAL_SOURCE = { cluster: true, clusterRadius: 30, clusterMaxZoom: 16 } as const;
+/** Hospitals in one building have the same point in the lists, or nearly (they are exact to 11 m). They stand side by side, this far apart, m. */
+export const APART_M = 20;
+export function apart(hospitals: readonly StormPlace[]): StormPlace[] {
+  const left = [...hospitals].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const placed: StormPlace[] = [];
+  while (left.length) {
+    const row = [left.shift()!];
+    for (const p of row)
+      for (let i = left.length - 1; i >= 0; i--) if (Math.abs(left[i]!.lat - p.lat) < 0.001 && haversineKm(left[i]!, p) * 1000 < APART_M) row.push(...left.splice(i, 1));
+    if (row.length === 1) {
+      placed.push(row[0]!);
+      continue;
+    }
+    // West to east as they are, around their middle.
+    row.sort((a, b) => a.lon - b.lon || (a.id < b.id ? -1 : 1));
+    const middle = (of: (p: StormPlace) => number) => row.reduce((sum, p) => sum + of(p), 0) / row.length;
+    const [lat, lon] = [middle((p) => p.lat), middle((p) => p.lon)];
+    const step = (APART_M * 1.05) / (111_195 * Math.cos((lat * Math.PI) / 180));
+    placed.push(...row.map((p, i) => ({ ...p, lat, lon: lon + (i - (row.length - 1) / 2) * step })));
+  }
+  return placed;
+}
 const HOSPITAL_SIZE = 1.1;
 const HOSPITAL_NAME_ZOOM = 13;
 export function hospitalLayers(font: string[], look: SignLook, reach = HIT_WIDE): LayerSpecification[] {
