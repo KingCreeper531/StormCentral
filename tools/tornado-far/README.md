@@ -21,3 +21,16 @@ An experiment: does a second radar, an airport radar or a younger low scan help 
 A value holds within 7 km of the place, and for at most 12 minutes from the scan's start. Never use whether a scan is there, or how many: people switch the extra ones on.
 
 Scripts, in order: `count.py`, `count_show.py`, `missed.py` (counting); `low.py`, `join.py` (reading); `gate.py`, `together.py`, `break.py` (60 days); `second.py`, `extra.py`, `small.py` (the network, dropped); `final.py` (the one test); `offset.py`, `picture.py`, `export.py`, `test_sweep.py`.
+
+## Doing it again
+`results/` holds the full printouts of the gate, of the attempts to break it and of the one test. A work folder needs:
+- `events/<year>.csv.gz`: NOAA's Storm Events details, 2020 to 2025
+- `warn/*.zip`: tornado warnings, as `../tornado-proof/prepare.py` fetches them (only for counting)
+- `t/storms_newer-days.parquet` and `.txt`, `t/storms_older-days.parquet` and `.txt`: from `storms/` on branch `tornado-tables`
+
+```
+python low.py <work> <days.txt> <looks>            one file a day; 0.2 s a scan on 4 cores
+python join.py <work> <days.txt> <looks> <joined.parquet>
+python together.py <work> <days.txt> <joined.parquet>
+```
+To read the rotation at another place, change `la` and `lo` in `low.py`'s `day` (and `NEAR` in `sweep.py` for the circle). `final.py` counts at the judge's moved places. Packages: numpy, pandas, pyarrow, scikit-learn, shapely, pyshp, orjson, requests; matplotlib for the pictures; onnxruntime and the decoder only for the two dropped network ideas.

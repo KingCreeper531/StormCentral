@@ -1,0 +1,8 @@
+as it is, idea 1: over path 1 +5.0 (+0.3 to +12.4); without the biggest day +10.5 (+7.1 to +13.2); not begun +7.4 (+2.2 to +15.0); without the biggest day +10.9 (+2.9 to +17.2)
+as it is, idea 4: over path 1 +8.6 (+4.1 to +15.9); without the biggest day +13.7 (+9.7 to +16.9); not begun +11.0 (+5.6 to +17.4); without the biggest day +12.4 (+3.7 to +19.7)
+volumes, idea 1: over path 1 +2.8 (-0.2 to +7.6); without the biggest day +6.0 (+2.8 to +8.4); not begun +4.2 (-0.6 to +10.0); without the biggest day +5.8 (-2.1 to +11.7)
+volumes, idea 4: over path 1 +5.7 (+2.2 to +11.6); without the biggest day +9.4 (+5.4 to +12.7); not begun +5.8 (+0.7 to +10.7); without the biggest day +6.1 (-1.7 to +12.4)
+later, idea 1: over path 1 +0.5 (-1.6 to +3.9); without the biggest day +3.0 (+1.4 to +4.4); not begun +2.4 (-0.6 to +6.7); without the biggest day +4.1 (-0.7 to +7.9)
+later, idea 4: over path 1 +2.0 (-0.5 to +6.4); without the biggest day +4.8 (+2.4 to +7.2); not begun +3.3 (-0.7 to +8.9); without the biggest day +4.5 (-1.8 to +11.0)
+swapped, idea 1: over path 1 -0.4 (-2.1 to +0.4); without the biggest day -1.2 (-2.6 to -0.0); not begun -1.1 (-3.4 to +0.2); without the biggest day -1.7 (-4.3 to +0.3)
+swapped, idea 4: over path 1 -3.1 (-5.4 to -1.1); without the biggest day -3.2 (-6.1 to -0.3); not begun -0.4 (-2.7 to +2.6); without the biggest day +0.6 (-3.0 to +3.3)
