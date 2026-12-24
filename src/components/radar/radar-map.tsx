@@ -16,7 +16,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
 import { FAMILIES } from "@/lib/radar/products";
-import { calmPosts, calmReports, calmRotations, type CalmMap } from "@/lib/radar/calm";
+import { calmPosts, calmReports, calmRotations, calmSigns, type CalmMap } from "@/lib/radar/calm";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import type { RadarSettings } from "@/store/app-store";
@@ -109,7 +109,7 @@ const NO_MARKS: readonly StormMark[] = [];
 const NO_ROTATIONS: readonly TvsDetection[] = [];
 const NO_REPORTS: StormReport[] = [];
 /** What a red warning puts away until "Show all" (RadarMapProps.calm). */
-const PUT_AWAY = { showFlood: false, placeSigns: [], satellite: "off", modelField: "off", showOutlook: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
+const PUT_AWAY = { showFlood: false, satellite: "off", modelField: "off", showOutlook: false, showTropical: false, showWaves: false, showLightning: false, showSites: false, showCells: false, showCams: false, showBuoys: false, showAviation: false, showChasers: false } as const satisfies Partial<RadarSettings>;
 
 export interface RadarMapProps {
   data: RadarData;
@@ -136,7 +136,7 @@ export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
 export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
-  const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY } : chosen), [calm, chosen]);
+  const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
   const picked = (kind: SelectionKind) => (selection?.kind === kind ? selection.id : null);
   // The arrows are projected tracks too: "Projected storm tracks" in Layers hides both.
   const drawings = useBroadcastStore((s) => !broadcasting || s.parts.drawing);
