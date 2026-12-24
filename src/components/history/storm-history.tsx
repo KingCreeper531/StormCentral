@@ -224,6 +224,14 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") close(0);
+                    if (e.key !== "Enter") return;
+                    // Never a report for the place that was there before: the first match, once there is one.
+                    e.preventDefault();
+                    const first = !searching && text.trim() === term && choices[0];
+                    if (first) {
+                      setPlace(first);
+                      close(0);
+                    }
                   }}
                   placeholder={t("123 Main St, Springfield, IL, or a town")}
                   className={`${INPUT} pl-9`}
