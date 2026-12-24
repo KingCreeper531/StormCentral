@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cellPath, coverOf, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
 import { tileId, writeFile } from "./pmtiles";
 import { ownMapWanted } from "./switch";
-import { HEDGE_MS, OwnTiles, type Setup } from "./tiles";
+import { HEDGE_MS, LONGEST_MS, OwnTiles, type Setup } from "./tiles";
 
 const BASE = "https://map.example";
 const CELL = [233, 403] as const;
@@ -185,8 +185,36 @@ describe("when our storage doesn't answer", () => {
     const got = new OwnTiles(setup).get("map", ...street);
     await vi.advanceTimersByTimeAsync(HEDGE_MS - 10);
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
-    await vi.advanceTimersByTimeAsync(20);
+    await vi.advanceTimersByTimeAsync(100);
     expect((await got).from).toBe("carto");
+  });
+
+  it("doesn't take a busy phone or a thin line for a storage that's down: tiles that keep coming are waited for", async () => {
+    // Ten at once, one after the other, half a second each.
+    let line = Promise.resolve();
+    const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? (line = line.then(() => new Promise((r) => setTimeout(r, 500)))).then(() => new Response(words("ours"))) : undefined) });
+    const tiles = new OwnTiles(setup);
+    const first = Array.from({ length: 10 }, (_, i) => tiles.get("map", 5, i, 12));
+    await vi.advanceTimersByTimeAsync(5100);
+    expect((await Promise.all(first)).map((t) => t.from)).toEqual(Array(10).fill("own"));
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
+    // But nobody looks at an empty map for longer than LONGEST_MS.
+    const many = Array.from({ length: 30 }, (_, i) => tiles.get("map", 5, i, 13));
+    await vi.advanceTimersByTimeAsync(LONGEST_MS + 100);
+    const all = (await Promise.all(many)).map((t) => t.from);
+    expect(new Set(all.slice(0, 11))).toEqual(new Set(["own"]));
+    expect(all.at(-1)).toBe("carto");
+  });
+
+  it("looks at what has come before it gives up on ours, when the page itself was busy", async () => {
+    let answer: (r: Response) => void = () => {};
+    const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((r) => (answer = r)) : undefined) });
+    const got = new OwnTiles(setup).get("map", 5, 7, 12);
+    await vi.advanceTimersByTimeAsync(HEDGE_MS + 10);
+    answer(new Response(words("ours")));
+    await vi.advanceTimersByTimeAsync(100);
+    expect((await got).from).toBe("own");
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
   it("still takes ours, however slow, when CARTO is the one that's gone", async () => {
