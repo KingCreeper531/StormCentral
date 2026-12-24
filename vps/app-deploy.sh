@@ -49,7 +49,7 @@ fi
 rel=$APP/releases/$sha
 if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
-  # Building takes up to 2.6 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
+  # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
   # run by hand).
   if systemctl is-active -q stormcentral-mosaic 2>/dev/null; then

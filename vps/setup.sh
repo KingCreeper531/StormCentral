@@ -493,8 +493,8 @@ ExecStart=/usr/local/bin/stormcentral-app-deploy
 CPUWeight=10
 IOWeight=10
 OOMScoreAdjust=800
-# An update takes 2 GB. From here on it moves its own memory to the swap file, instead of the app's.
-MemoryMax=2200M
+# An update takes about 2.2 GB. From here on it moves its own memory to the swap file, instead of the app's.
+MemoryMax=2400M
 # A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
 OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
