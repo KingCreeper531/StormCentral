@@ -1,6 +1,7 @@
 "use client";
 
 import { Siren } from "lucide-react";
+import { useEffect, useState } from "react";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence, type Place, type WarningWords } from "@/lib/opening";
@@ -18,6 +19,23 @@ const Fitting = ({ long, short }: { long: string; short: string }) => (
 
 /** Impact tags people must see on any screen: a tornado on the ground, a "particularly dangerous situation". */
 const says = (w: WarningWords) => w.alert.tags.length > 0;
+
+/** The warnings a slab shows right now, by id. */
+const onScreen = new Map<string, number>();
+
+/** Whether a slab with this warning was on screen when this one came in its place (the radar's code is in, the column opens): then it's simply there. */
+function useTakesOver(id: string): boolean {
+  const [takesOver] = useState(() => onScreen.has(id));
+  useEffect(() => {
+    onScreen.set(id, (onScreen.get(id) ?? 0) + 1);
+    return () => {
+      const left = onScreen.get(id)! - 1;
+      if (left) onScreen.set(id, left);
+      else onScreen.delete(id);
+    };
+  }, [id]);
+  return takesOver;
+}
 
 /**
  * The official warning that leads: red or orange, with what to do as the
@@ -55,13 +73,14 @@ export function WarningSlab({
   className?: string;
 }) {
   const t = useT();
+  const takesOver = useTakesOver(w.alert.id);
   const bar = size === "bar";
   const name = placeInSentence(place.name);
   const surface = cn(
     w.level === "red" ? "on-warn" : "on-urgent",
     // Paper and forced colours have no red: an edge says where it ends.
     "print:border-2 print:border-black forced-colors:border-2 forced-colors:border-[CanvasText]",
-    "transition-opacity duration-150 starting:opacity-0",
+    !takesOver && "transition-opacity duration-150 starting:opacity-0",
   );
   const label = t("Official warning: {name}", { name: w.name });
   // The time stands at the end of the line, or under the name when they don't fit side by side.

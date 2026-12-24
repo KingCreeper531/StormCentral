@@ -73,9 +73,9 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, help
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }
 
-/** Gets the code of those feeds before the first of them is asked for. */
-export function warmBrowserFeeds() {
-  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
+/** Gets the code of those feeds before the first of them is asked for. The promise never fails. */
+export async function warmBrowserFeeds(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") await import("../feeds/browser").catch(() => {}); // getJson() asks again
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */

@@ -26,6 +26,7 @@ import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
 import { LoopExport } from "../radar/on-demand";
+import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
 import { DetailBox, type PanelActions } from "../radar/radar-panel";
@@ -39,8 +40,6 @@ import { useRadarData } from "../radar/use-radar-data";
 import { useRadarTabs, type PanelTab } from "../radar/use-radar-tabs";
 import type { Detent } from "../ui/sheet";
 
-/** Viewports this short (a phone on its side): one-row time bar, and the column starts hidden. */
-const SHORT_QUERY = "(max-height: 520px)";
 /** An upright tablet: beside the column the map is narrow and has height to spare. */
 const TALL_QUERY = "(max-width: 1023px) and (min-height: 900px)";
 /** Where a detail fits on the map between the legend and the tools. Elsewhere it takes the list's place in the panel. */
@@ -98,8 +97,7 @@ export function SevereMode() {
   const t = useT();
   const desktop = useIsDesktop();
   const short = useMediaQuery(SHORT_QUERY);
-  const large = useMediaQuery("(min-width: 1280px)");
-  const medium = useMediaQuery("(min-width: 1024px)");
+  const columnWidth = useColumnWidth();
   const float = useMediaQuery(FLOAT_QUERY);
   const tall = useMediaQuery(TALL_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
@@ -248,8 +246,6 @@ export function SevereMode() {
     }
     setDetent((d) => (d === "peek" ? "half" : d));
   }, []);
-  // Wider with larger text, as far as the map can spare it.
-  const columnWidth = short ? "300px" : `max(${large ? "372px" : medium ? "340px" : "320px"}, min(23.25rem, 36vw))`;
   const pickDate = useCallback(() => setArchive(true), [setArchive]);
   const closeKey = () => tools.setKey(false);
   const toggleKey = () => tools.setKey(!tools.key);
