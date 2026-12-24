@@ -61,7 +61,7 @@ def main(folder, out, work, choose, rounds=400, threads=4, **more):
     for f in range(5):
         may = np.isin(who, [d for d in ds if T.apart(d, f)])
         a = time.time()
-        m = lgb.train(PARAMS | {"num_threads": threads} | more, lgb.Dataset(x[may], y[may].astype(np.float32), z[may], feature_name=names), rounds)
+        m = lgb.train(PARAMS | {"num_threads": threads} | more, lgb.Dataset(x[may], y[may].astype(np.float32), weight=z[may], feature_name=names), rounds)
         gain = gain + m.feature_importance("gain")
         for d in ds:
             if T.fold(d) == f:
@@ -72,6 +72,7 @@ def main(folder, out, work, choose, rounds=400, threads=4, **more):
                 parts.append(q[q.score > 0.002])
         print("fold", f, round(time.time() - a), "s", flush=True)
     pd.concat(parts, ignore_index=True).to_parquet(out)
+    pd.Series(w, name="weight").to_json(out.replace(".parquet", ".days.json"))  # also the days on which nothing is said
     print(" ".join(f"{names[i]}:{100 * gain[i] / gain.sum():.1f}" for i in np.argsort(-gain)[:40]))
 
 

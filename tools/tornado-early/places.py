@@ -138,7 +138,7 @@ if __name__ == "__main__":
     os.makedirs(folder, exist_ok=True)
     O.tornadoes(work)
     days = [d for d in open(listed).read().split() if os.path.exists(f"{fields}/{d}.parquet")]
-    with Pool(4) as p:
+    with Pool(int(os.environ.get("PROCESSES", 4))) as p:
         for r in p.imap_unordered(one, [(fields, folder, work, d) for d in days], chunksize=4):
             if r[1] >= 0:
                 print(*r, flush=True)

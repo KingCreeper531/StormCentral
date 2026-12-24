@@ -14,8 +14,8 @@ import struct
 import sys
 import time
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from multiprocessing import get_context
 
 import cv2
 import numba as nb
@@ -359,7 +359,7 @@ def step(t, up, g, past, valid):
     return q.astype({c: np.float32 for c in q if c not in ("t", "ready", "valid", "lat", "lon", "all", "picture")}), keep
 
 
-def run(day, begin=None, end=None, ahead=4):
+def run(day, begin=None, end=None, ahead=2):
     D = Day(day)
     past, parts, missing = deque(maxlen=max(LAGS) * 60 // STEP), [], 0
     with ThreadPoolExecutor(ahead) as ex:
@@ -409,6 +409,14 @@ if __name__ == "__main__":
     folder, days = sys.argv[1], open(sys.argv[2]).read().split()
     os.makedirs(folder, exist_ok=True)
     days = [d for d in days if not os.path.exists(f"{folder}/{d}.parquet")]
-    with Pool(int(sys.argv[3]) if len(sys.argv) > 3 else 4, maxtasksperchild=20) as p:
-        for k, r in enumerate(p.imap_unordered(one, [(folder, d) for d in days])):
-            print(k + 1, "/", len(days), *r, flush=True)
+    # A killed process ends the whole run with an error instead of leaving it waiting; started again, it goes on where it was.
+    with ProcessPoolExecutor(int(sys.argv[3]) if len(sys.argv) > 3 else 4, mp_context=get_context("spawn"), max_tasks_per_child=6) as p:
+        todo = deque(days)
+        going, k = {p.submit(one, (folder, todo.popleft())) for _ in range(min(4, len(todo)))}, 0
+        while going:
+            f = next(as_completed(going))
+            going.remove(f)
+            k += 1
+            print(k, "/", len(days), *f.result(), flush=True)
+            if todo:
+                going.add(p.submit(one, (folder, todo.popleft())))

@@ -52,13 +52,13 @@ def ideas(work, files):
     res = {}
     for f in files:
         q = pd.read_parquet(f)
-        w = q.groupby("day").weight.first()
+        w = pd.read_json(f.replace(".parquet", ".days.json"), typ="series", convert_axes=False).sort_index()
         days = list(w.index)
         q = cut(q, len(days))
         grid = np.quantile(q.score, np.r_[np.linspace(0, 0.9, 25), np.linspace(0.91, 0.999, 25)])
         by, none = dict(tuple(q.groupby("day"))), q[:0]
         near = lambda d: [x for x in tor if abs(x["t0"] - places.O.begins(d) - 43200) < 54000]
-        with Pool(4) as p:
+        with Pool(int(os.environ.get("PROCESSES", 4))) as p:
             n = np.stack(p.map(counted, [(d, by.get(d, none), grid, near(d)) for d in days], chunksize=4), 2)
         all_ = np.array([[sum(x["day"] == d and x["ef"] >= e for x in near(d)) for d in days] for e in (-9, 2)], float)
         res[f] = days, w.to_numpy(float), n, all_
@@ -83,7 +83,7 @@ def ideas(work, files):
 def against(work, judges, file):
     days = [d for d in open(os.path.join(HERE, "../tornado-proof/compare-days.txt")).read().split() if os.path.exists(f"{judges}/said/{d}.json")]
     q = pd.read_parquet(file)
-    days = sorted(set(days) & set(q.day))
+    days = sorted(set(days) & set(pd.read_json(file.replace(".parquet", ".days.json"), typ="series", convert_axes=False).index))
     q = cut(q[q.day.isin(days)], len(days))
     r = J.Judged(judges, days, q[["day", "t", "lat", "lon", "east", "north", "score", "id"]], {"strong": float(q.score.median())})
     every, big = np.ones(len(days)), int(np.argmax(r.all))
