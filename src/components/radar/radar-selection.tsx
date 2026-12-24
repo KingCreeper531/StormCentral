@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
 import { CATEGORIES, type PostDto } from "@/lib/community";
 import type { StormCell } from "@/lib/feeds/storm-cells";
@@ -20,6 +21,7 @@ import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
 import { AlertDetail } from "./alert-detail";
+import { AutoOutlookDetail } from "./auto-outlook-detail";
 import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
@@ -27,8 +29,8 @@ import { TropicalDetail } from "./tropical-detail";
 import type { RadarData } from "./use-radar-data";
 import { WebcamDetail } from "./webcam-detail";
 
-/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
-export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory";
+/** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
+export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "auto-outlook";
 export interface Selection {
   kind: SelectionKind;
   id: string;
@@ -47,7 +49,8 @@ export type ActiveSelection =
   | { kind: "cam"; id: string; cam: RadarData["camList"][number] }
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
-  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
+  | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
+  | { kind: "auto-outlook"; id: string; area: AutoArea; outlook: AutoOutlook };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -103,6 +106,11 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
         return advisory ? { kind, id, advisory } : null;
       }
+      case "auto-outlook": {
+        const { areas, outlook } = d.autoOutlook;
+        const area = areas.find((a) => a.id === id);
+        return area && outlook ? { kind, id, area, outlook } : null;
+      }
     }
   }, [sel, d]);
 }
@@ -130,6 +138,8 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
       return a.id;
     case "advisory":
       return advisoryTitle(a.advisory, t);
+    case "auto-outlook":
+      return t("Automatic storm outlook");
   }
 }
 
@@ -150,6 +160,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
       return t(a.buoy.kind === "buoy" ? "Buoy {id}" : "Station {id}", { id: a.buoy.id });
     case "airport":
       return t("Airport weather");
+    case "auto-outlook":
+      return t("Automatic, unofficial");
     default:
       return t("Tap for details");
   }
@@ -217,5 +229,21 @@ export function SelectionDetail({
       return <AirportDetail id={a.id} {...common} />;
     case "advisory":
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
+    case "auto-outlook":
+      return (
+        <AutoOutlookDetail
+          area={a.area}
+          outlook={a.outlook}
+          alerts={d.alerts.all}
+          onAlert={
+            onFocus &&
+            ((x) => {
+              const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
+              if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
+            })
+          }
+          {...common}
+        />
+      );
   }
 }

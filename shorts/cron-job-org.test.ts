@@ -17,6 +17,7 @@ describe("cron-job.org setup", () => {
       "Storm Central: snow",
       "Storm Central: breaking",
       "Storm Central: stories",
+      "Storm Central: storm outlook",
     ]);
     expect(jobs.find((j) => j.title.endsWith("lesson"))!.schedule).toMatchObject({ hours: [13], minutes: [20], wdays: [3] });
     const recap = jobs.find((j) => j.title.endsWith("recap"))!;
@@ -47,11 +48,11 @@ describe("cron-job.org setup", () => {
       return new Response("{}");
     });
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, log: () => {} });
-    expect(r).toEqual({ created: 10, updated: 1, deleted: 1 });
+    expect(r).toEqual({ created: 11, updated: 1, deleted: 1 });
     expect(calls).toContain("DELETE /jobs/8");
     expect(calls[0]).toBe("GET /jobs");
     expect(calls).toContain("PATCH /jobs/7");
-    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(10);
+    expect(calls.filter((c) => c === "PUT /jobs")).toHaveLength(11);
     expect(calls.some((c) => c.includes("/jobs/9"))).toBe(false);
   });
 
@@ -65,7 +66,7 @@ describe("cron-job.org setup", () => {
     });
     const waits: string[] = [];
     const r = await syncJobs("key", jobs, { fetchImpl: fetchImpl as typeof fetch, pauseMs: 0, retryMs: 1, log: (m: string) => waits.push(m) });
-    expect(r).toEqual({ created: 11, updated: 0, deleted: 0 });
+    expect(r).toEqual({ created: 12, updated: 0, deleted: 0 });
     expect(waits.filter((m) => m.includes("rate limit"))).toHaveLength(1);
   });
 

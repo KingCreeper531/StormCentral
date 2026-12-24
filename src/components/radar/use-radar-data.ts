@@ -3,6 +3,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
 import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -37,6 +38,7 @@ export const LSR_HOURS = 6;
 const NOT_ARCHIVED = {
   satellite: "off",
   showOutlook: false,
+  showAutoOutlook: false,
   showReports: false,
   showCells: false,
   showTvs: false,
@@ -195,6 +197,8 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
+  // An experiment has no place in the live picture.
+  const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir, now);
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
@@ -256,6 +260,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     loopOptions,
     alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
+    autoOutlook,
     lsr,
     lsrList,
     posts: postList,

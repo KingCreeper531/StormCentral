@@ -294,6 +294,12 @@ export function RadarControls({
               />
             </div>
           )}
+          {!onAir && (
+            <div className="pb-2.5">
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+            </div>
+          )}
           {COMMUNITY_ENABLED && (
             <Toggle label={t("Spotter reports (6 h)")} waiting={past} checked={settings.showReports} onChange={(showReports) => onChange({ showReports })} />
           )}

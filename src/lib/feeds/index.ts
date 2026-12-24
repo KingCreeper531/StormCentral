@@ -1,5 +1,6 @@
 import { addressFeed } from "./address";
 import { alertsFeed } from "./alerts";
+import { autoOutlookFeed } from "./auto-outlook";
 import { buoysFeed } from "./buoys";
 import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
 import { climateFeed } from "./climate";
@@ -26,6 +27,7 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     alertsFeed,
     hazardsFeed,
     outlookFeed,
+    autoOutlookFeed,
     spaceWeatherFeed,
     riversFeed,
     gnssFeed,

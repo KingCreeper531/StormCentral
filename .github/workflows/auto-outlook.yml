@@ -1,0 +1,61 @@
+# The automatic storm outlook (outlook/): every hour, works out from the newest HRRR run, the radar mosaic, weather
+# balloons and station reports where severe storms are possible in the next hours, and publishes the numbers as
+# outlook.json on the outlook-data branch, which the app reads. No key, no AI. That branch is always one single commit
+# and turns Vercel off for itself: a run never touches main or starts a deploy.
+name: Automatic storm outlook
+on:
+  schedule:
+    # A run of the model is complete a good hour after its time. GitHub often starts these late or not at all: an
+    # outside timer does it on time (shorts/cron-job-org.ts), and a run that's out already ends at once.
+    - cron: "12,40 * * * *"
+  workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Started by the outside timer
+        default: "false"
+permissions:
+  contents: write
+concurrency:
+  group: auto-outlook
+  cancel-in-progress: false
+jobs:
+  outlook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build
+        run: npx esbuild outlook/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=outlook/out/outlook.mjs --log-level=warning
+      - name: Get the published outlook
+        run: |
+          if git fetch --depth=1 origin outlook-data; then
+            git worktree add "$RUNNER_TEMP/outlook-data" FETCH_HEAD
+            git -C "$RUNNER_TEMP/outlook-data" switch -c outlook-data
+          elif [ -z "$(git ls-remote --heads origin outlook-data)" ]; then
+            git worktree add --orphan -b outlook-data "$RUNNER_TEMP/outlook-data"
+          else
+            echo "::error::Couldn't get the outlook-data branch."; exit 1
+          fi
+      - name: Write the outlook
+        env:
+          OUTLOOK_FILE: ${{ runner.temp }}/outlook-data/outlook.json
+        run: node outlook/out/outlook.mjs
+      - name: Publish
+        working-directory: ${{ runner.temp }}/outlook-data
+        run: |
+          mkdir -p website
+          for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
+          git add -A
+          if git rev-parse -q --verify HEAD > /dev/null && git diff --cached --quiet HEAD; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # One fresh commit in the last one's place: 24 a day would pile up.
+          before="$(git rev-parse -q --verify HEAD || true)"
+          commit="$(git commit-tree "$(git write-tree)" -m "Automatic storm outlook, $(date -u +%Y-%m-%dT%H:%MZ)")"
+          git push --force-with-lease="outlook-data:$before" origin "$commit:refs/heads/outlook-data"

@@ -33,6 +33,7 @@
  */
 import { ADDONS } from "./addons";
 import { ALERTS } from "./alerts";
+import { AUTO_OUTLOOK } from "./auto-outlook";
 import { AVIATION } from "./aviation";
 import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
@@ -79,4 +80,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...PRIVACY,
   ...SENTENCES,
   ...LAYERS,
+  ...AUTO_OUTLOOK,
 };
