@@ -1,0 +1,51 @@
+
+100 sets
+  ideal                                         true 1.00: found 1.01 | p<.05   4%  p<.0125   2% | without strength and distance 1.40, p<.0125  54%
+  ideal                                         true 1.20: found 1.26 | p<.05  30%  p<.0125  18% | without strength and distance 1.63, p<.0125  84%
+  ideal                                         true 1.35: found 1.45 | p<.05  60%  p<.0125  42% | without strength and distance 1.80, p<.0125  94%
+  ideal                                         true 1.50: found 1.65 | p<.05  80%  p<.0125  65% | without strength and distance 1.95, p<.0125  98%
+  ideal                                         true 1.80: found 2.05 | p<.05  98%  p<.0125  91% | without strength and distance 2.23, p<.0125  99%
+  strength measured with 0.4 SD error           true 1.00: found 1.09 | p<.05   9%  p<.0125   4% | without strength and distance 1.40, p<.0125  54%
+  strength measured with 0.4 SD error           true 1.20: found 1.33 | p<.05  44%  p<.0125  24% | without strength and distance 1.63, p<.0125  84%
+  strength measured with 0.4 SD error           true 1.35: found 1.53 | p<.05  74%  p<.0125  57% | without strength and distance 1.80, p<.0125  94%
+  strength measured with 0.4 SD error           true 1.50: found 1.72 | p<.05  90%  p<.0125  74% | without strength and distance 1.95, p<.0125  98%
+  strength measured with 0.4 SD error           true 1.80: found 2.10 | p<.05  98%  p<.0125  96% | without strength and distance 2.23, p<.0125  99%
+  the same, 20% hidden and 15% wrong labels     true 1.00: found 1.13 | p<.05  12%  p<.0125   8% | without strength and distance 1.32, p<.0125  40%
+  the same, 20% hidden and 15% wrong labels     true 1.20: found 1.29 | p<.05  37%  p<.0125  22% | without strength and distance 1.47, p<.0125  68%
+  the same, 20% hidden and 15% wrong labels     true 1.35: found 1.43 | p<.05  62%  p<.0125  41% | without strength and distance 1.59, p<.0125  80%
+  the same, 20% hidden and 15% wrong labels     true 1.50: found 1.52 | p<.05  77%  p<.0125  58% | without strength and distance 1.67, p<.0125  89%
+  the same, 20% hidden and 15% wrong labels     true 1.80: found 1.74 | p<.05  90%  p<.0125  77% | without strength and distance 1.82, p<.0125  95%
+
+200 sets
+  ideal                                         true 1.00: found 0.99 | p<.05   2%  p<.0125   2% | without strength and distance 1.39, p<.0125  88%
+  ideal                                         true 1.20: found 1.25 | p<.05  50%  p<.0125  32% | without strength and distance 1.62, p<.0125 100%
+  ideal                                         true 1.35: found 1.46 | p<.05  88%  p<.0125  74% | without strength and distance 1.78, p<.0125 100%
+  ideal                                         true 1.50: found 1.64 | p<.05  98%  p<.0125  94% | without strength and distance 1.92, p<.0125 100%
+  ideal                                         true 1.80: found 2.00 | p<.05 100%  p<.0125 100% | without strength and distance 2.23, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.00: found 1.08 | p<.05  11%  p<.0125   6% | without strength and distance 1.39, p<.0125  88%
+  strength measured with 0.4 SD error           true 1.20: found 1.33 | p<.05  74%  p<.0125  53% | without strength and distance 1.62, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.35: found 1.54 | p<.05  96%  p<.0125  87% | without strength and distance 1.78, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.50: found 1.70 | p<.05 100%  p<.0125  98% | without strength and distance 1.92, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.80: found 2.08 | p<.05 100%  p<.0125 100% | without strength and distance 2.23, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.00: found 1.13 | p<.05  24%  p<.0125   8% | without strength and distance 1.33, p<.0125  73%
+  the same, 20% hidden and 15% wrong labels     true 1.20: found 1.30 | p<.05  69%  p<.0125  46% | without strength and distance 1.49, p<.0125  96%
+  the same, 20% hidden and 15% wrong labels     true 1.35: found 1.41 | p<.05  92%  p<.0125  76% | without strength and distance 1.57, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.50: found 1.52 | p<.05  97%  p<.0125  90% | without strength and distance 1.65, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.80: found 1.72 | p<.05 100%  p<.0125  98% | without strength and distance 1.82, p<.0125 100%
+
+400 sets
+  ideal                                         true 1.00: found 1.01 | p<.05   4%  p<.0125   0% | without strength and distance 1.41, p<.0125  98%
+  ideal                                         true 1.20: found 1.26 | p<.05  80%  p<.0125  64% | without strength and distance 1.62, p<.0125 100%
+  ideal                                         true 1.35: found 1.45 | p<.05 100%  p<.0125  98% | without strength and distance 1.77, p<.0125 100%
+  ideal                                         true 1.50: found 1.64 | p<.05 100%  p<.0125 100% | without strength and distance 1.92, p<.0125 100%
+  ideal                                         true 1.80: found 2.02 | p<.05 100%  p<.0125 100% | without strength and distance 2.22, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.00: found 1.08 | p<.05  18%  p<.0125   8% | without strength and distance 1.41, p<.0125  98%
+  strength measured with 0.4 SD error           true 1.20: found 1.33 | p<.05  94%  p<.0125  86% | without strength and distance 1.62, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.35: found 1.53 | p<.05 100%  p<.0125 100% | without strength and distance 1.77, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.50: found 1.72 | p<.05 100%  p<.0125 100% | without strength and distance 1.92, p<.0125 100%
+  strength measured with 0.4 SD error           true 1.80: found 2.09 | p<.05 100%  p<.0125 100% | without strength and distance 2.22, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.00: found 1.12 | p<.05  34%  p<.0125  18% | without strength and distance 1.33, p<.0125  98%
+  the same, 20% hidden and 15% wrong labels     true 1.20: found 1.28 | p<.05  90%  p<.0125  80% | without strength and distance 1.47, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.35: found 1.41 | p<.05 100%  p<.0125  98% | without strength and distance 1.57, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.50: found 1.53 | p<.05 100%  p<.0125 100% | without strength and distance 1.67, p<.0125 100%
+  the same, 20% hidden and 15% wrong labels     true 1.80: found 1.74 | p<.05 100%  p<.0125 100% | without strength and distance 1.82, p<.0125 100%
