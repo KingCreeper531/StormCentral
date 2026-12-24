@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { pages, withVersions } from "./website-versions";
+import { naming, pages, withVersions } from "./website-versions";
 
 const read = (file: string) => Buffer.from(`contents of ${file}`);
 
@@ -20,9 +20,17 @@ describe("website file versions", () => {
     expect(withVersions(out, read)).toBe(out);
   });
 
-  it.each(pages().map((p) => [path.basename(p), p]))("%s is up to date (npm run website:versions)", (_, page) => {
+  it.each(naming().map((p) => [path.basename(p), p]))("%s is up to date (npm run website:versions)", (_, page) => {
     const html = readFileSync(page, "utf8");
     expect(html).toBe(withVersions(html));
+  });
+
+  it.each(pages().map((p) => [path.basename(p), p]))("%s loads nothing from another site before it's asked to", (_, page) => {
+    const html = readFileSync(page, "utf8");
+    expect(html.match(/<(?:link rel="(?:stylesheet|preconnect|preload|dns-prefetch)"|script|img|iframe|source|video)[^>]*(?:href|src|srcset|poster)="https?:[^"]*"/g)).toBeNull();
+    // The preloaded font is the very address the styles ask for, or it would be loaded twice.
+    const font = html.match(/rel="preload" href="([^"]+)" as="font"/)?.[1];
+    expect(readFileSync(path.join(path.dirname(page), "styles.css"), "utf8")).toContain(`url("${font}")`);
   });
 
   it("answers an unknown address with a 404, so that no file name ever gets the home page", () => {
