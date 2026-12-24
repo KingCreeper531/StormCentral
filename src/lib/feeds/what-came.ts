@@ -32,8 +32,11 @@ const PAGES = [
   { from: "2019-03-03T18:00Z", to: "2019-03-04T02:00Z", lat: 32.5, lon: -85.2, km: 150, page: "https://www.weather.gov/bmx/event_03032019" },
   { from: "2020-03-03T04:00Z", to: "2020-03-03T10:00Z", lat: 36.16, lon: -86.2, km: 120, page: "https://www.weather.gov/ohx/20200303" },
   { from: "2020-08-10T15:00Z", to: "2020-08-10T23:00Z", lat: 41.8, lon: -91, km: 200, page: "https://www.weather.gov/dvn/summary_081020" },
+  { from: "2021-09-01T15:00Z", to: "2021-09-02T08:00Z", lat: 40.1, lon: -75, km: 90, page: "https://www.weather.gov/phi/eventreview20210901" },
   { from: "2021-12-11T00:00Z", to: "2021-12-11T09:00Z", lat: 36.9, lon: -88.4, km: 200, page: "https://www.weather.gov/pah/December-10th-11th-2021-Tornado" },
   { from: "2022-07-26T12:00Z", to: "2022-07-30T12:00Z", lat: 37.45, lon: -83.2, km: 80, page: "https://www.weather.gov/jkl/July2022Flooding" },
+  { from: "2024-09-26T00:00Z", to: "2024-09-28T00:00Z", lat: 35.45, lon: -82.3, km: 60, page: "https://www.weather.gov/gsp/20240926-20240927_flood_eventSum" },
+  { from: "2024-09-26T00:00Z", to: "2024-09-28T00:00Z", lat: 36.2, lon: -82.8, km: 80, page: "https://www.weather.gov/mrx/Hurricane_Helene" },
 ] as const;
 const pageOf = (outline: PolygonalGeometry, issued: string): string | null => {
   const at = Date.parse(issued);

@@ -21,10 +21,19 @@ export const WHAT_CAME: Record<string, string> = {
   "Reports from inside it say that at least {n} person died.": "Los reportes de dentro de él dicen que murió al menos {n} persona.",
   "Reports from inside it say that at least {n} people died.": "Los reportes de dentro de él dicen que murieron al menos {n} personas.",
   "Reports from inside it speak of people who died.": "Los reportes de dentro de él hablan de personas que murieron.",
-  "That one was strong or deadly. A report often names only where a tornado began, so it may have come through here too.":
-    "Ese fue fuerte o mortal. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
-  "A strong or deadly tornado was reported near this area, before or during the warning. Such a report often names only where a tornado began, so it may have come through here too.":
-    "Se reportó un tornado fuerte o mortal cerca de esta zona, antes del aviso o durante él. Un reporte así suele nombrar solo dónde empezó el tornado, así que también pudo pasar por aquí.",
+  "A tornado reported near this area, before or during the warning, killed at least {n} person by its report. A report often names only where a tornado began, so it may have come through here too.":
+    "Un tornado reportado cerca de esta zona, antes del aviso o durante él, mató al menos a {n} persona según su reporte. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "A tornado reported near this area, before or during the warning, killed at least {n} people by its report. A report often names only where a tornado began, so it may have come through here too.":
+    "Un tornado reportado cerca de esta zona, antes del aviso o durante él, mató al menos a {n} personas según su reporte. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "By its report, that one killed at least {n} person. A report often names only where a tornado began, so it may have come through here too.":
+    "Según su reporte, ese mató al menos a {n} persona. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "By its report, that one killed at least {n} people. A report often names only where a tornado began, so it may have come through here too.":
+    "Según su reporte, ese mató al menos a {n} personas. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "Flood reports often don't say how bad it was, or whether people died.": "Los reportes de inundación muchas veces no dicen qué tan grave fue, ni si murió gente.",
+  "That one was strong. A report often names only where a tornado began, so it may have come through here too.":
+    "Ese fue fuerte. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
+  "A strong tornado was reported near this area, before or during the warning. Such a report often names only where a tornado began, so it may have come through here too.":
+    "Se reportó un tornado fuerte cerca de esta zona, antes del aviso o durante él. Un reporte así suele nombrar solo dónde empezó el tornado, así que también pudo pasar por aquí.",
   "The National Weather Service's page about that day": "La página del Servicio Nacional de Meteorología sobre ese día",
   "Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later.":
     "Los reportes son solo la primera noticia. Las clasificaciones finales, y cuántas personas resultaron heridas o murieron, están en la {record}, unos meses después.",
