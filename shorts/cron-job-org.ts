@@ -1,5 +1,5 @@
 /**
- * Sets up cron-job.org to start the Shorts and the weather stories on time (GitHub often
+ * Sets up cron-job.org to start the Shorts, the weather stories and the automatic storm outlook on time (GitHub often
  * starts its own schedules late or drops them; those stay as a backup, and
  * each kind still posts once a day). Run by the "Set up cron-job.org"
  * workflow: creates one cron-job.org job for each, or updates the ones it
@@ -69,6 +69,8 @@ const PLANS: Plan[] = [
   // Five minutes after GitHub's own every-10-minutes schedule, so together they look every 5.
   { name: "breaking", workflow: "youtube-breaking.yml", inputs: {}, hours: EVERY, minutes: [5, 15, 25, 35, 45, 55] },
   { name: "stories", workflow: "weather-stories.yml", inputs: {}, hours: [6, 17], minutes: [25] },
+  // A model run is complete about 65 minutes after its time; the second start finds one that was late.
+  { name: "storm outlook", workflow: "auto-outlook.yml", inputs: {}, hours: EVERY, minutes: [8, 26] },
   // Every hour: videos that had no voice to read them, or that YouTube didn't take (retry.ts).
   { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
 ];

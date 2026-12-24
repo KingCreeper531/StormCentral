@@ -4,7 +4,8 @@ import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { areaAt, lower48InView, MOSAIC_AREAS } from "@/lib/radar/areas";
+import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
+import { outside48 } from "@/lib/radar/beyond";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
@@ -29,11 +30,12 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 
 /** The outlook's and the snow map's own legends, while those layers are on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
-  const { layers, radar, archived, outlook } = d;
+  const { layers, radar, archived, outlook, loc } = d;
+  const outside = outside48(loc);
   return (
     <>
-      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} />}
-      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} />}
+      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
+      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
     </>
   );
 }
@@ -46,6 +48,7 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
   const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
   const blind = loop.area && inView && areaAt(loc) === null && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
+  const far = loop.area && inView && !blind && !seenWell(loc) && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
   const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
   const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
   // Only other countries' radar here, and none of it is in.
@@ -65,6 +68,8 @@ function CoverageNote({ data: d }: { data: RadarData }) {
         ? t("The radar archive has the lower 48 states only.")
         : blind
           ? t("No radar sees {place}.", { place: placeName })
+          : far
+            ? t("The nearest radar is too far from {place} to see most of the rain there.", { place: placeName })
           : abroadFailed
             ? t("The radar for {places} couldn't be loaded.", { places: list(abroad.map((r) => r.country)) })
           : loop.missing.length

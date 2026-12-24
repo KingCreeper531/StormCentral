@@ -72,7 +72,7 @@ const CONTACT_LINE = /^\s*(phone|cell|mobile|tel(ephone)?|e-?mail)\s*[:#=]/i;
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const PHONE = /(\+?1[-. ]?)?\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/g;
 
-/** Hover text without phone numbers and emails, so they never end up on screen, in a screenshot or on the stream. */
+/** Hover text without phone numbers and emails, so they never end up on screen, in a screenshot or in somebody's broadcast. */
 export function withoutContacts(text: string | undefined): string | undefined {
   if (!text) return text;
   const lines = text

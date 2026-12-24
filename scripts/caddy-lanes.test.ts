@@ -71,6 +71,8 @@ describe.skipIf(!has)("Caddy's lanes", () => {
       ["https://$APP_DOMAIN {", `http://127.0.0.1:${port} {`],
       ["\ttls internal\n", ""],
       ["$(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP}", ""],
+      ["${WATCHER_IP:-}", ""],
+      ["/var/lib/stormcentral/trouble", dir],
     ].reduce((text, [from, to]) => (expect(text).toContain(from), text.replace(from!, to!)), file);
     const { port: appPort } = app.address() as AddressInfo;
     writeFileSync(path.join(dir, "Caddyfile"), `{\n\tadmin off\n\tauto_https off\n}\n${config.replaceAll("127.0.0.1:3000", `127.0.0.1:${appPort}`)}`);
@@ -110,6 +112,15 @@ describe.skipIf(!has)("Caddy's lanes", () => {
     hanging = () => false;
     for (const res of held) res.end();
     await Promise.all(crowd);
+  });
+
+  it("give what is wrong with the server to the watcher and the server itself, from a file, not from the app", async () => {
+    writeFileSync(path.join(dir, "status"), "1798092000\ndisk\n");
+    const res = await fetch(`http://127.0.0.1:${port}/trouble`);
+    expect([res.status, await res.text()]).toEqual([200, "1798092000\ndisk\n"]);
+    // No other file there, and nobody else: Cloudflare's addresses aren't among these.
+    expect(await (await fetch(`http://127.0.0.1:${port}/status`)).text()).not.toContain("disk");
+    expect(readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8")).toContain("\t@trouble {\n\t\tpath /trouble\n\t\tremote_ip 127.0.0.1/8 ::1 ${WATCHER_IP:-}\n\t}\n");
   });
 
   it("know the national warnings by just what the app asks for", () => {
