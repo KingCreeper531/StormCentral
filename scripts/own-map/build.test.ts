@@ -56,6 +56,34 @@ const first = (z: number) => tileOf(idsUnder(z, [10, 233, 403])[0]);
 const progress = (store: Store, month = "2026-12") => readJson<Progress>(store, `${month}/build.json`);
 
 describe("building a month", () => {
+  it("never deletes a month that another run has put in use in the meantime", async () => {
+    const { store, tools, order } = setup();
+    const slow: Tools = { ...tools, open: async (url) => { const big = await tools.open(url); return { under: async (z, under) => { const tiles = await big.under(z, under); await new Promise((r) => setTimeout(r, 5)); return tiles.map((t) => ({ ...t, data: new Uint8Array(gzipSync(writeTile([layer("places", 1, { kind: "locality", name: "Another day's map" })]))) })); } }; } };
+    const second = build(order, slow);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await build(order, tools)).toBe("in use");
+    await second;
+    expect([...store.files.keys()].filter((p) => p.includes("/m/"))).toHaveLength(3);
+  });
+
+  it("deletes an older month that was never finished", async () => {
+    const { store, clock, tools, order } = setup();
+    await store.put({ path: "2026-11/m/1-1.bin", type: "file", data: Uint8Array.of(1) });
+    await build(order, tools);
+    await clean(tools);
+    expect(store.files.has("2026-11/m/1-1.bin")).toBe(true);
+    clock.now += KEEP_OLD_MS;
+    expect(await clean(tools)).toEqual(["2026-11"]);
+    expect([...store.files.keys()].some((p) => p.startsWith("2026-11"))).toBe(false);
+  });
+
+  it("stops before the storage gets bigger than agreed", async () => {
+    const { store, tools, order } = setup();
+    expect(await build({ ...order, most: 20_000 }, tools)).toBe("not finished");
+    expect(store.files.has("current.json")).toBe(false);
+    expect(await build({ ...order, most: 20_000, accept: true }, tools)).toBe("in use");
+  });
+
   it("covers all squares, one time each, by the bigger square they are in", () => {
     const all = steps(CELLS);
     expect(all.filter((s) => s.id.startsWith("world"))).toHaveLength(17);

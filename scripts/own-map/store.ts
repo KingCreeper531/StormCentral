@@ -46,7 +46,7 @@ export function folderStore(root: string): Store {
     },
     get: (p) => readFile(at(p)).catch((err: NodeJS.ErrnoException) => (err.code === "ENOENT" ? null : Promise.reject(err))),
     async list(prefix) {
-      const dir = at(prefix);
+      const dir = prefix ? at(prefix) : path.resolve(root);
       if (!existsSync(dir)) return [];
       const files = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((f) => f.isFile());
       return Promise.all(files.map(async (f) => ({ path: path.relative(root, path.join(f.parentPath, f.name)), size: (await stat(path.join(f.parentPath, f.name))).size })));

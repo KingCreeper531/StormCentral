@@ -129,7 +129,8 @@ async function main(): Promise<number> {
   }
   // Tomorrow's run goes on where this one ended. Until then the app has last month's map.
   const progress = await readJson<Progress>(store, `${month}/build.json`).catch(() => null);
-  const days = (now - (progress?.started ?? now)) / DAY;
+  // Without a start (the big files can't be had at all) it counts from the month's first day of trying.
+  const days = (now - (progress?.started ?? Date.parse(`${month}-${FIRST_DAY}T00:00:00Z`))) / DAY;
   if (days < PATIENCE_DAYS && !values.out) {
     log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. The next run goes on from here.`);
     return 0;
