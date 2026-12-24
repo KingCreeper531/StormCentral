@@ -702,7 +702,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: !level ? null : input.unknown ? `${checked ?? `${t("We can't check warnings right now")}.`} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
+    stale: !level ? null : input.unknown ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
   };
 }

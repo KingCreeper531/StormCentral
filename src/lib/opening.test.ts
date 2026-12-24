@@ -391,7 +391,7 @@ describe("openingState", () => {
     expect(o.kind).toBe("red");
     expect(plain(o.stale)).toBe("Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see.");
     // Led by the national list alone, for a place whose own warnings never loaded.
-    expect(open({ national: [tornado], unknown: true, checkedAt: 0 })).toMatchObject({ kind: "red", stale: "We can't check warnings right now. There may be a newer warning we can't see." });
+    expect(open({ national: [tornado], unknown: true, checkedAt: 0 })).toMatchObject({ kind: "red", stale: "Other warnings can't be checked right now. There may be a newer warning we can't see." });
     expect(open({ local: [tornado] }).stale).toBeNull();
   });
 
