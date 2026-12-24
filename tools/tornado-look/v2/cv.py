@@ -52,12 +52,13 @@ if __name__ == "__main__":
     ds = T.days(folder, listed)
     names = [c for c in T.Table(folder, ds[0]).c if c[0] != "_"] + ["_ptor"]
     x, y, who = T.learning(folder, ds, names)
-    of = np.array([T.fold(d) for d in who])
+    may = {d: [T.apart(d, f) for f in range(5)] for d in ds}
+    may = np.array([may[d] for d in who])
     print(len(ds), "days", x.shape, int(y.sum()), flush=True)
     for way in ways:
         a, use = time.time(), names_of(way, names)
         i = [names.index(c) for c in use]
-        models = [learn(way, x[of != f][:, i], y[of != f], use) for f in range(5)]
+        models = [learn(way, x[may[:, f]][:, i], y[may[:, f]], use) for f in range(5)]
         for d in ds:
             t = T.Table(folder, d, use)
             np.save(f"{out}/{way}-{d}.npy", models[T.fold(d)].predict(t.x(use)).astype(np.float32))

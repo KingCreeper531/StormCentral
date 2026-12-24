@@ -14,17 +14,21 @@ Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes b
 - **Never an input:** warnings, reports, anything from a later file.
 
 ## Days
-- **Learning:** 2020-10-14 to 2025-07-31. Left out: version 1's 72 choice days, the days next to them, and version 1's 60 proof days.
-- **Comparing ideas:** inside the learning days, five folds of blocks of eight days in a row. Each day is judged by a model that hasn't seen its fold.
-- **First look and a comparison with version 1's numbers:** version 1's 72 choice days. Ideas aren't chosen by them.
-- **Choosing the thresholds:** 2025-08-01 to 2025-12-31, the first months of ProbSevere 3.0.
-- **Version 1's 800 drawn tornadoes** are neither learned from nor chosen by: from 2023 on every storm that comes within reach of one is cut out for the time it matters, and the right marks that are left are weighted up for the share that was drawn (800 of 5,623).
-- **Proof:** every day of 2026 up to 2026-12-21 that isn't one of version 1's 60 proof days. No 2026 file is opened before the freeze.
+- **Learning and choosing:** 2020-10-14 to 2025-12-31, whole days with everything on them. Left out: version 1's 60 proof days, version 1's 72 choice days and the days next to those.
+- **Comparing ideas and choosing thresholds:** every day is scored by a model that hasn't learned from it. Five folds of blocks of 14 days in a row over all the years; the 3 days on either side of a block aren't learned from by the model that judges it. All seasons are in it. The last model learns from all these days.
+- **The change to ProbSevere 3.0** (between 2025-07-22 and 2025-08-08): the days since then show what it does to each input and to the calibration. An input whose meaning changed gets a mapping or goes out.
+- **First look:** version 1's 72 choice days, for a comparison with version 1's numbers. Ideas aren't chosen by them.
+- **Proof:** days of 2026 up to 2026-12-21, except version 1's 60 proof days, whole and with all their tornadoes. ProbSevere files are small, so the model, ProbTor and warnings are counted on all of these days, about 340, and there is nothing to draw. Version 1's network needs the radar files: it is compared on 120 of them, drawn at random after the freeze with seed 20261224. For a range of plus or minus 6 around "right out of 100" about 115 days are needed: version 1's strong level had plus or minus 7.5 on 72 days. No 2026 file is opened before the freeze.
+
+## Version 1's drawn tornadoes
+Decided 2026-12-24. Whole days of 2023 to 2025 are learned from, also those with tornadoes that version 1 drew for its proof. Leaving those days out would leave only the quiet ones, and version 1 is frozen, so nothing learned here can change it. The price: **version 2 may never be quoted on version 1's 800 tornadoes or 60 days.** The two are compared on version 2's days of 2026 only. Version 1's proof results aren't read here before the freeze.
 
 ## Freeze
 Model file, thresholds and scripts get a hash in `frozen.json`, pushed before the first 2026 file is opened, after someone else has looked for leaks.
 - **Strong level:** as in version 1, the threshold for which the smallest of (right ÷ 25), (found ÷ 20), (found EF2+ ÷ 40) is largest; the higher one when equal.
 - **Weaker level:** the lowest threshold that makes no more marks than ProbTor at 30% on the same days.
+
+The thresholds come from the scores in the folds. The final model learns from more days than each of those, so its chances are checked against theirs on the same scale.
 
 ## Verdict
 - **Good enough:** all four limits of version 1 for the strong level.

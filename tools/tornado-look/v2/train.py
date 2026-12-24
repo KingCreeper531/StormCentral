@@ -1,6 +1,6 @@
 """
 Learns the chance that a mark at a storm, begun now, would be right; and says how good it is on days it hasn't learned from.
-Folds are blocks of eight days in a row, so that one weather system isn't on both sides (days at the edges aside).
+Folds are blocks of 14 days in a row, and the 3 days on either side of a block aren't learned from: no weather system is on both sides.
 """
 import datetime as dt
 import glob
@@ -39,8 +39,14 @@ def days(folder, listed=None):
     return have if listed is None else [d for d in open(listed).read().split() if d in set(have)]
 
 
-def fold(day, n=5, block=8):
+def fold(day, n=5, block=14):
     return dt.date.fromisoformat(day).toordinal() // block % n
+
+
+def apart(day, f, days=3):
+    """May a model that will judge fold f learn from this day?"""
+    d = dt.date.fromisoformat(day)
+    return all(fold(str(d + dt.timedelta(days=k))) != f for k in range(-days, days + 1))
 
 
 def learning(folder, ds, names, share=0.25, seed=0):
