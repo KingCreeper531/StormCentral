@@ -644,6 +644,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const checked = lastChecked(checkedAt, say);
   // Kept from the place's last own list, while only the national one can be had.
   const othersChecked = input.partial && input.othersAt && now - input.othersAt > FRESH_MS ? lastChecked(input.othersAt, say) : null;
+  /** Some are shown all the same: from there, or from our map. */
+  const some = alerts.some((a) => !inNationalList(a));
   const newer = t("There may be a newer warning we can't see.");
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
   const notice: Opening["notice"] =
@@ -663,7 +665,11 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
               }
             : // Beside a warning that leads too: a watch may be missing.
               input.partial && (fresh || level)
-              ? { about: "partial", title: t("Tornado, thunderstorm and flash flood warnings only"), detail: [t("Watches and county-wide alerts couldn't be loaded."), othersChecked].filter(Boolean).join(" ") }
+              ? {
+                  about: "partial",
+                  title: some ? t("Some county-wide alerts may be missing") : t("Tornado, thunderstorm and flash flood warnings only"),
+                  detail: [some ? t("Watches may be missing too.") : t("Watches and county-wide alerts couldn't be loaded."), othersChecked].filter(Boolean).join(" "),
+                }
               : null;
 
   return {

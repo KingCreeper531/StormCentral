@@ -3,6 +3,7 @@
 # asks which parts this server gets; an empty answer skips that part:
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
+#   • with it, our own radar map of the whole country (mosaic/)
 #   • with the web app, our own US forecast (forecast-server/), while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
 #     answering (failover.sh)
@@ -39,7 +40,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" OWN_RADAR="no" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -66,7 +67,9 @@ if [ -n "$APP_DOMAIN" ]; then
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
+  ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
 fi
+case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
   ask WATCH_IP "That app server's public IP"
@@ -124,7 +127,7 @@ remove_old_stream() {
 remove_old_stream
 
 umask 077
-for v in DOMAIN APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN OWN_RADAR WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
 if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
@@ -486,12 +489,15 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
-# Building the next version may use what the running one leaves over, of memory too.
+# Building comes last: after the app itself (100, and 0 for memory) and our own radar map. It may use what they leave over.
 CPUWeight=10
 IOWeight=10
 OOMScoreAdjust=800
 # A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
 OOMPolicy=continue
+# Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
+# map goes on.
+ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
 EOF
   install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
   cat >/etc/systemd/system/stormcentral-trouble.service <<'EOF'
@@ -525,8 +531,54 @@ OnUnitActiveSec=5min
 [Install]
 WantedBy=timers.target
 EOF
+  # Our own radar map (mosaic/): a process of its own that writes files for the app to hand out, so nothing it does can
+  # hold up a warning or a page. It comes after the app and before an update's build for the processor, the disk and
+  # memory, and never gets more than one core and 600 MB. app-deploy.sh builds it with each version of the app, stops it
+  # while an update is being built, and starts the new one.
+  RADAR_UNIT=/etc/systemd/system/stormcentral-mosaic.service
+  if [ "$OWN_RADAR" = yes ]; then
+    cat >"$RADAR_UNIT" <<EOF
+[Unit]
+Description=Storm Central's own radar map
+After=network-online.target
+Wants=network-online.target
+# app-deploy.sh puts it there with the first version that has it.
+ConditionPathExists=$BASE/app/mosaic.mjs
+
+[Service]
+User=$SVC_USER
+# /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
+StateDirectory=stormcentral/mosaic
+# Large pieces of memory go back to the system instead of staying scattered over many small stores.
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/mosaic.mjs /var/lib/stormcentral/mosaic
+Restart=always
+RestartSec=10
+Nice=5
+CPUWeight=50
+CPUQuota=100%
+IOWeight=50
+MemoryHigh=540M
+MemoryMax=600M
+OOMScoreAdjust=300
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  elif [ -f "$RADAR_UNIT" ]; then
+    say "Turning our own radar map off"
+    systemctl disable --now stormcentral-mosaic >/dev/null 2>&1 || true
+    # Without its files the app is as if it had never been there.
+    rm -rf "$RADAR_UNIT" "$BASE/app/mosaic.mjs" /var/lib/stormcentral/mosaic
+  fi
   systemctl daemon-reload
   systemctl enable stormcentral-app >/dev/null
+  [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
   choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
@@ -732,6 +784,21 @@ if [ -n "$APP_DOMAIN" ]; then
 Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
+EOF
+  if [ "$OWN_RADAR" = yes ]; then
+    cat <<EOF
+Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.
+  Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
+EOF
+  fi
+fi
+if [ -n "$FC_FOR" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
+  How it is:  curl -s http://127.0.0.1:8090/status
+  Logs:       journalctl -u stormcentral-forecast-loader -f
+  In the app: from its next version on; one built before the line was there doesn't ask for it.
+  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
 EOF
 fi
 if [ -n "$FC_FOR" ]; then
