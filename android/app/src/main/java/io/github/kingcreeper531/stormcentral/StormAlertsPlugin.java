@@ -57,6 +57,7 @@ public class StormAlertsPlugin extends Plugin {
         r.put("batteryUnrestricted", NightCheck.unrestricted(ctx));
         long last = AlertsWorker.lastRun(ctx);
         r.put("lastRun", last == 0 ? null : last);
+        r.put("lastCheck", AlertsWorker.prefs(ctx).getString(AlertsWorker.LAST_CHECK, null));
         r.put("lastResult", AlertsWorker.prefs(ctx).getString(AlertsWorker.LAST_RESULT, null));
         JSArray features = new JSArray();
         for (String f : AlertsWorker.FEATURES) features.put(f);

@@ -51,7 +51,7 @@ export function LoadFailed({ gone, onRetry, onClose, className }: { /** The page
 }
 
 /** Whether the colors are hard to tell apart (./color-hint). It can wait: nothing says so when it can't be loaded. */
-export function ColorHint(props: { data: RadarData; card?: boolean }) {
+export function ColorHint(props: { data: RadarData }) {
   const { Part } = usePart(colorLine);
   return Part ? <Part {...props} /> : null;
 }
