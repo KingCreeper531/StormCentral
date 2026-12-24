@@ -1,0 +1,93 @@
+# The pictures of future radar: each pixel looks back along the motion of the
+# echoes to where its own was, and takes the color there. radar/nowcast.ts
+# explains the method. A color is one number here: red in the lowest byte, then
+# green, blue, and the opacity.
+
+# The motion of the echoes is known in the middles of large square blocks. A
+# place gets its motion from the four middles around it, by how near they are.
+# Past the outer middles it stays the same.
+
+# Where a row of places is, counted in blocks from the middle of the first one,
+# and the block at the top left of each.
+fn find_blocks(xs: [f32 px], ys: [f32 px], cols: i32, rows: i32, block: f64 px, left: f64 px, top: f64 px, out bx: [f64], out by: [f64], out x0: [i32], out y0: [i32]) {
+  each i in 0..xs.length {
+    let x = max(0, min(cols - 1, (xs[i] - left) / block - 0.5))
+    let y = max(0, min(rows - 1, (ys[i] - top) / block - 0.5))
+    bx[i] = x
+    by[i] = y
+    x0[i] = i32(floor(x))
+    y0[i] = i32(floor(y))
+  }
+}
+
+# Moves places back that are all between the same four middles.
+fn trace(out xs: [f32 px], out ys: [f32 px], bx: [f64], by: [f64], u: grid[f32 px], v: grid[f32 px], x0: i32, y0: i32, part: f64) {
+  let x1 = min(u.cols - 1, x0 + 1)
+  let y1 = min(u.rows - 1, y0 + 1)
+  let u00 = u[y0, x0]
+  let u10 = u[y0, x1]
+  let u01 = u[y1, x0]
+  let u11 = u[y1, x1]
+  let v00 = v[y0, x0]
+  let v10 = v[y0, x1]
+  let v01 = v[y1, x0]
+  let v11 = v[y1, x1]
+  each i in 0..xs.length {
+    let fx = bx[i] - x0
+    let fy = by[i] - y0
+    let w00 = (1 - fx) * (1 - fy)
+    let w10 = fx * (1 - fy)
+    let w01 = (1 - fx) * fy
+    let w11 = fx * fy
+    xs[i] = xs[i] - (u00 * w00 + u10 * w10 + u01 * w01 + u11 * w11) * part
+    ys[i] = ys[i] - (v00 * w00 + v10 * w10 + v01 * w01 + v11 * w11) * part
+  }
+}
+
+# One row of places, a step further back: neighbors mostly share their blocks.
+fn trace_row(out xs: [f32 px], out ys: [f32 px], bx: [f64], by: [f64], x0: [i32], y0: [i32], u: grid[f32 px], v: grid[f32 px], part: f64) {
+  var from = 0
+  while from < xs.length {
+    let x = x0[from]
+    let y = y0[from]
+    var end = from + 1
+    while end < xs.length {
+      if x0[end] != x or y0[end] != y { stop }
+      end += 1
+    }
+    trace(xs[from..end], ys[from..end], bx[from..end], by[from..end], u, v, x, y, part)
+    from = end
+  }
+}
+
+# One row of the picture: the colors of those places, a bit fainter. What comes
+# from outside the picture stays empty.
+fn paint_row(from: grid[u32], xs: [f32 px], ys: [f32 px], fade: f64, out to: [u32]) {
+  each i in 0..to.length {
+    to[i] = 0
+    let x = floor(xs[i] / 1 px)
+    let y = floor(ys[i] / 1 px)
+    if not (x >= 0 and y >= 0 and x < from.cols and y < from.rows) { skip }
+    let color = from[i32(y), i32(x)]
+    let opacity = color >> 24
+    if opacity == 0 { skip }
+    to[i] = color & 0xffffff | u32(pixel(opacity * fade)) << 24
+  }
+}
+
+# Each place one step further back (a `part` of the motion between two scans),
+# and the picture from there.
+export fn frame(from: grid[u32], out xs: [f32 px], out ys: [f32 px], u: grid[f32 px], v: grid[f32 px], block: f64 px, left: f64 px, top: f64 px, part: f64, fade: f64, out to: [u32]) {
+  let n = from.cols
+  let bx = new f64[n]
+  let by = new f64[n]
+  let x0 = new i32[n]
+  let y0 = new i32[n]
+  for y in 0..from.rows {
+    let row_x = xs[y * n..(y + 1) * n]
+    let row_y = ys[y * n..(y + 1) * n]
+    find_blocks(row_x, row_y, u.cols, u.rows, block, left, top, bx, by, x0, y0)
+    trace_row(row_x, row_y, bx, by, x0, y0, u, v, part)
+    paint_row(from, row_x, row_y, fade, to[y * n..(y + 1) * n])
+  }
+}

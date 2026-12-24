@@ -4,7 +4,7 @@ import type { SessionUser } from "@/lib/auth/session";
 const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 const repo = vi.hoisted(() => ({
   getSettings: vi.fn<(userId: string) => Promise<unknown>>(async () => null),
-  putSettings: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({ ok: true })),
+  putSettings: vi.fn<(...args: unknown[]) => Promise<unknown>>(async (_user, _data, changedAt) => ({ ok: true, changedAt })),
   deleteSettings: vi.fn<(userId: string) => Promise<void>>(async () => {}),
 }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@/lib/auth/session")>()), getSessionUser: async () => session.user }));
@@ -43,7 +43,7 @@ describe("/api/settings", () => {
     const at = Date.now();
     const res = await PUT(request("PUT", { data: { ...data, sections: { ...data.sections, evil: {} } }, changedAt: at }));
     expect(res.status).toBe(200);
-    expect(repo.putSettings).toHaveBeenCalledWith(session.user.id, data, at, expect.any(Number));
+    expect(repo.putSettings).toHaveBeenCalledWith(session.user.id, data, at, { seen: undefined, now: expect.any(Number) });
     await PUT(request("PUT", { data, changedAt: at + 365 * 86_400_000 }));
     expect(repo.putSettings.mock.calls[1]![2]).toBeLessThanOrEqual(Date.now() + 5 * 60_000);
   });
@@ -55,6 +55,14 @@ describe("/api/settings", () => {
     const res = await PUT(request("PUT", { data, changedAt: 50 }));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual(current);
+  });
+
+  it("passes on which of the account's settings the device saw, and says how the change was stamped", async () => {
+    session.user = member();
+    repo.putSettings.mockResolvedValueOnce({ ok: true, changedAt: 100 });
+    const res = await PUT(request("PUT", { data, changedAt: 50, seen: 99 }));
+    expect(repo.putSettings.mock.calls[0]![3]).toMatchObject({ seen: 99 });
+    expect(await res.json()).toEqual({ changedAt: 100 });
   });
 
   it("refuses other sites, bad bodies and oversized settings", async () => {

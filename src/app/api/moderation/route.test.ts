@@ -5,8 +5,9 @@ const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 const repo = vi.hoisted(() => ({
   findUserId: vi.fn(async (username: string) => `id-${username}`),
   keepContent: vi.fn(async () => {}),
-  moderationQueue: vi.fn(async () => []),
+  moderationQueue: vi.fn(async () => ({ items: [], waiting: 0 })),
   removeContent: vi.fn(async () => true),
+  suspendedAccounts: vi.fn(async () => [{ username: "dana" }]),
   suspendUser: vi.fn(async () => Date.now() + 86_400_000),
   unsuspendUser: vi.fn(async () => {}),
 }));
@@ -40,5 +41,10 @@ describe("/api/moderation", () => {
     expect(repo.moderationQueue).not.toHaveBeenCalled();
     expect(repo.unsuspendUser).not.toHaveBeenCalled();
     expect(repo.removeContent).not.toHaveBeenCalled();
+  });
+
+  it("lists who is suspended beside the queue", async () => {
+    session.user = mod();
+    expect(await (await GET()).json()).toEqual({ items: [], waiting: 0, suspended: [{ username: "dana" }] });
   });
 });

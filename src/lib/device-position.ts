@@ -12,6 +12,8 @@
 export const FRESH_MS = 2 * 60_000;
 /** Coarser than this is an IP- or tower-level guess, not a position. */
 export const VAGUE_M = 10_000;
+/** Following you, move at least this far before the location (and its forecast) updates. */
+export const MIN_MOVE_KM = 2;
 
 export interface FixQuality {
   /** How old the fix is, in ms (never negative). */

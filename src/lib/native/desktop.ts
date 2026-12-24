@@ -58,6 +58,14 @@ export interface DesktopBridge {
   checkForUpdates?(): Promise<DesktopUpdateStatus>;
   /** Restarts into a downloaded update (the Mac app opens the new version's download instead). */
   installUpdate?(): Promise<boolean>;
+  /**
+   * Opens another site's page in a window of the app that shows its address and has no way into the app
+   * (lib/native/outside.ts). `look` is for the bar above it: its color (#rrggbb) and the language of its buttons.
+   * False when the address isn't https. Missing in apps older than 0.8.
+   */
+  openOutsidePage?(url: string, look?: { bar?: string; lang?: "en" | "es" }): Promise<boolean>;
+  /** Broadcast mode's picture may open in a window of its own. Missing in older apps, which would load it over the controls. */
+  pictureWindow?: boolean;
 }
 
 function isBridge(value: unknown): value is DesktopBridge {

@@ -120,14 +120,14 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
-          <SelectionDetail active={detail} data={d} opening={opening} />
+          <SelectionDetail active={detail} data={d} opening={opening} onFocus={actions.focusPoint} />
         </DetailBox>
       )}
       {/* Kept while a detail is in front, so the way back leads to the same row. */}
       <div hidden={!!showDetail}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
-          <StormTracking model={opening} size="compact" mapped={mapped} className="border-b border-line" />
+          <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
         <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
@@ -143,7 +143,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const where = (r: RankedAlert) => {
     // The peek has one line: of one that hasn't begun, when it does.
     const begins = startsAt(r.alert, d.now);
-    const when = begins != null ? t("from {start}", { start: untilIn(d.timeZone, begins, d.now, t) }) : (whenText(r.alert, d.timeZone, d.now, t) ?? "");
+    const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   const top = ranked[0];
@@ -153,7 +153,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
-        <StormTracking model={opening} size="compact" mapped={mapped} />
+        <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} />
       </div>
     );
   }
@@ -162,7 +162,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   let line: { color?: string; title: string; sub: string; press: () => void };
   if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
-    const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.timeZone, d.now, t)) : (selectionLine(detail, t) ?? "");
+    const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
   } else if (top) line = { color: top.alert.color, title: eventName(t.lang, top.alert.event), sub: where(top), press: () => actions.focusAlert(top.alert) };
   else if (d.archived && national.data && !warningsFailed) line = { title: t("No warnings in effect then"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen("alerts") };

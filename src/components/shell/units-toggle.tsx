@@ -2,13 +2,14 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { switchTemperature } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { onRovingKey } from "../ui/roving";
 import { Segmented } from "../ui/segmented";
 
 const OPTIONS = [
-  { value: "F", label: "°F", units: "imperial" },
-  { value: "C", label: "°C", units: "metric" },
+  { value: "F", label: "°F" },
+  { value: "C", label: "°C" },
 ] as const;
 
 /** °F / °C switch in the account menu, where the rail has no room for its own (and on phones). */
@@ -22,8 +23,8 @@ export function UnitsToggle({ className, stretch }: { className?: string; stretc
       size="sm"
       stretch={stretch}
       value={units.temp}
-      onChange={(v) => setUnits(v === "F" ? "imperial" : "metric")}
-      options={OPTIONS.map(({ value, label }) => ({ value, label }))}
+      onChange={(v) => setUnits(switchTemperature(units, v))}
+      options={[...OPTIONS]}
       className={className}
     />
   );
@@ -32,7 +33,7 @@ export function UnitsToggle({ className, stretch }: { className?: string; stretc
 /** The same switch in the rail: side by side, or stacked on touch screens so each half is 44 px tall. */
 export function RailUnits({ className }: { className?: string }) {
   const t = useT();
-  const temp = useAppStore((s) => s.units.temp);
+  const units = useAppStore((s) => s.units);
   const setUnits = useAppStore((s) => s.setUnits);
   return (
     <div
@@ -42,7 +43,7 @@ export function RailUnits({ className }: { className?: string }) {
       className={cn("flex shrink-0 overflow-hidden rounded-[7px] border border-line [--text-xs:min(0.75rem,13.5px)] pointer-coarse:w-[62px] pointer-coarse:flex-col", className)}
     >
       {OPTIONS.map((o) => {
-        const on = o.value === temp;
+        const on = o.value === units.temp;
         return (
           <button
             key={o.value}
@@ -50,7 +51,7 @@ export function RailUnits({ className }: { className?: string }) {
             role="radio"
             aria-checked={on}
             tabIndex={on ? 0 : -1}
-            onClick={() => setUnits(o.units)}
+            onClick={() => setUnits(switchTemperature(units, o.value))}
             className={cn(
               "h-[30px] w-[31px] text-xs font-semibold transition-colors pointer-coarse:h-11 pointer-coarse:w-full",
               on ? "bg-surface-3 text-ink forced-colors:underline" : "text-ink-2 hover:text-ink",

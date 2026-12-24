@@ -72,7 +72,7 @@ export function AviationLayer({
     if (!mapAlive(map)) return;
     // An advisory can cover several states: a tap on a warning, an airport or another marker drawn above it is theirs.
     const top = map.queryRenderedFeatures(e.point).find((f) => !basemap.has(f.layer.id));
-    if (top && !ADVISORY_HIT_LAYERS.includes(top.layer.id)) return;
+    if (top && !ADVISORY_HIT_LAYERS.includes(top.layer.id)) return false;
     const id = top?.properties?.id ?? e.features?.[0]?.properties?.id;
     if (typeof id === "string") onSelectAdvisory(id);
   });

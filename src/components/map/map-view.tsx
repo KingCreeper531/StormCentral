@@ -6,7 +6,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, plainStyle, resolveBasemap, START_PITCH, type BaseLayer } from "@/lib/map/style";
+import { withBasemapKey } from "@/lib/map/basemap-key";
+import { basemapUrl, isDarkBasemap, MAX_PITCH, namesAboveGround, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
@@ -25,6 +26,10 @@ export const SLOTS = {
   outlook: "slot-outlook",
   heat: "slot-heat",
   radar: "slot-radar",
+  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of airports and schools. */
+  streets: "slot-streets",
+  flood: "slot-flood",
+  signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
   tracks: "slot-tracks",
@@ -32,11 +37,18 @@ export const SLOTS = {
   cells: "slot-cells",
   stormReports: "slot-storm-reports",
   reports: "slot-reports",
+  /** Our own estimate's arrows, over every report. */
+  marks: "slot-marks",
+  /** Where a radar detected rotation: over everything else the map draws, so nothing but debris hides it. */
+  tvs: "slot-tvs",
+  /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
+  debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings] as const;
-const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports] as const;
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.signs, SLOTS.tropical, SLOTS.warnings] as const;
+const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris] as const;
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
 interface MapCtx {
   map: MlMap | null;
@@ -110,11 +122,13 @@ interface Props {
   children?: React.ReactNode;
   onViewChange?: (bbox: BBox, zoom: number) => void;
   onReady?: (map: MlMap) => void;
-  /** False: no zoom buttons and no credits on the map. The page has its own (Radar), and must show the credits. */
+  /** False: no zoom buttons and no credits on the map. The page has its own (Radar, broadcast mode), and must show the credits. */
   controls?: boolean;
+  /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
+  restyle?: (style: MapStyle, dark: boolean) => MapStyle;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -137,7 +151,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     zoomRef.current = zoom;
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; padding: PaddingOptions } | null>(null);
+  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
   /** The centre last flown to. Only a new one moves the map (not a zoom change, nor a rebuilt map). */
   const followed = useRef(center);
 
@@ -162,11 +176,20 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         bearing: view?.bearing ?? 0,
         interactive,
         attributionControl: false,
+        ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
+        // The map's own words, in the app's language.
+        locale: {
+          "Map.Title": t("Map"),
+          "NavigationControl.ZoomIn": t("Zoom in"),
+          "NavigationControl.ZoomOut": t("Zoom out"),
+          "AttributionControl.ToggleAttribution": t("Map credits"),
+          "Popup.Close": t("Close"),
+        },
         dragRotate: false,
         touchPitch: false,
         // Flat unless 3D terrain is on (BasemapStyle unlocks tilting); starting tilted means
         // the first fly to the location keeps the tilt instead of cutting it short.
-        ...(tilted ? { pitch: view?.pitch ?? START_PITCH, maxPitch: MAX_PITCH } : { maxPitch: 0 }),
+        ...(tilted ? { pitch: startPitch(view), maxPitch: MAX_PITCH } : { maxPitch: 0 }),
         // Bounded per-source cache of tiles off screen: with one source per radar
         // frame (up to 20+ in a loop) this is what keeps GPU memory flat during
         // long loops and after panning around. 48 here meant about a thousand
@@ -222,7 +245,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const style = await fetch(styleUrl, { signal: ctl.signal }).then(
+      const style = await fetch(withBasemapKey(styleUrl, BASEMAP_KEY), { signal: ctl.signal }).then(
         (r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : null),
         () => null,
       ).catch(() => null);
@@ -269,11 +292,13 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const basemap = new Set(style.layers.map((l) => l.id));
       // Copied before anything restyles them (BasemapStyle works from these originals).
       const baseLayers = structuredClone(style.layers) as BaseLayer[];
-      const firstSymbol = style.layers.find((l) => l.type === "symbol");
+      const names = namesAboveGround(style.layers);
+      for (const id of names.early) map.moveLayer(id, names.next);
+      const firstName = names.early[0] ?? names.next;
       const fontLayer = style.layers.find((l) => l.type === "symbol" && Array.isArray((l.layout as Record<string, unknown> | undefined)?.["text-font"]));
       const font = ((fontLayer?.layout as Record<string, unknown> | undefined)?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
       const marker = (id: string) => ({ id, type: "background" as const, layout: { visibility: "none" as const }, paint: { "background-opacity": 0 } });
-      for (const id of BELOW_LABELS) map.addLayer(marker(id), firstSymbol?.id);
+      for (const id of BELOW_LABELS) map.addLayer(marker(id), firstName);
       for (const id of ABOVE_LABELS) map.addLayer(marker(id));
       setLoaded({ map, font, basemap, baseLayers, dark: isDarkBasemap(basemapId) });
       readyCb.current?.(map);
@@ -291,7 +316,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       running?.abort();
       window.removeEventListener("online", probeBasemap);
       const c = map.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), padding: map.getPadding() };
+      lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
       setLoaded(UNLOADED);
       setSatellite(false);
       map.remove();
@@ -323,7 +348,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
           </p>
         )}
       </div>
-      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} />}
+      {ctx.map && <BasemapStyle allow3d={allow3d && interactive} restyle={restyle} />}
       {ctx.map && children}
       {ctx.map && interactive && <PluginLayers />}
     </Ctx.Provider>

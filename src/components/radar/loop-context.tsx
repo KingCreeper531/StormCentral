@@ -24,8 +24,10 @@ export function LoopProvider({ options, children }: { options: RadarLoopOptions;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** Null where there's no loop: Broadcast mode's controls while they show the Pro panels. */
+export const useLoopMaybe = () => useContext(Ctx);
 export function useLoop(): LoopState {
-  const v = useContext(Ctx);
+  const v = useLoopMaybe();
   if (!v) throw new Error("useLoop needs a LoopProvider");
   return v;
 }

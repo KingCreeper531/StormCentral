@@ -1,5 +1,6 @@
 /** Map view and map layers (src/components/map/**). */
 export const MAP: Record<string, string> = {
+  Map: "Mapa",
   "The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.":
     "El mapa necesita WebGL 2, que no está disponible en este dispositivo. Los pronósticos y los avisos siguen funcionando.",
 
@@ -9,7 +10,7 @@ export const MAP: Record<string, string> = {
   "Storm area": "Zona de la tormenta",
 
   // layers/storm-cells-layer.tsx (CELL_LEVEL_LABEL)
-  "Tornado vortex signature": "Firma de vórtice tornádico",
+  "Radar-detected rotation": "Rotación detectada por el radar",
   Mesocyclone: "Mesociclón",
   "Severe hail likely": "Granizo severo probable",
   "Hail or weak rotation": "Granizo o rotación débil",
@@ -25,17 +26,24 @@ export const MAP: Record<string, string> = {
   Terrain: "Relieve",
   "Terrain shading": "Sombreado del relieve",
   "3D terrain": "Relieve en 3D",
-  "On the radar map. Tilt it with a right-click drag or two fingers; the compass button turns it back flat.":
-    "En el mapa de radar. Inclínalo arrastrando con el botón derecho o con dos dedos; el botón de la brújula lo devuelve a plano.",
+  "3D terrain needs some shading to be seen.": "El relieve en 3D necesita algo de sombreado para verse.",
+  "Tilt and turn the map with the right mouse button, two fingers, or Shift and the arrow keys. A button with the other tools lays it flat again.":
+    "Inclina y gira el mapa con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. Un botón junto a las otras herramientas lo vuelve a poner plano.",
+  "The picture has town names of its own. Smaller names and buildings stay off it, so it's clear in a small video.":
+    "La imagen tiene sus propios nombres de ciudades. Los nombres más pequeños y los edificios no salen en ella, para que se vea clara en un video pequeño.",
+  "On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The north arrow by the zoom buttons lays it flat again.":
+    "En el mapa de radar, con sombreado del relieve. Inclínalo y gíralo con el botón derecho del ratón, con dos dedos o con Mayús y las flechas. La flecha del norte, junto a los botones de zoom, lo vuelve a poner plano.",
   Height: "Altura",
   Borders: "Fronteras",
   Countries: "Países",
   "States and provinces": "Estados y provincias",
   Counties: "Condados",
   "Zoomed in": "Con zoom",
-  "From about city scale, as the map draws them": "Desde escala de ciudad, como los dibuja el mapa",
   Always: "Siempre",
-  "US counties at every zoom": "Condados de EE. UU. a cualquier zoom",
+  "Drawn from about city scale. Always shows US counties at every zoom.":
+    "Se dibujan más o menos desde la escala de una ciudad. Siempre muestra los condados de EE. UU. a cualquier zoom.",
+  "The satellite map covers these.": "El mapa satelital los cubre.",
+  "Turn off the satellite map": "Quitar el mapa satelital",
   "{name} color": "Color de {name}",
   "Map's own": "El del mapa",
   "Pick any color": "Elegir cualquier color",

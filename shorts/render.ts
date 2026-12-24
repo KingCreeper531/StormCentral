@@ -27,7 +27,12 @@ interface PageOptions {
 /** Opens `template` with `data` as window.DATA, fonts loaded, and draws with it. */
 async function withPage<T>(template: string, data: Record<string, unknown>, opts: PageOptions, draw: (page: import("playwright-core").Page, errors: string[]) => Promise<T>): Promise<T> {
   const { dir = "shorts", logo = "desktop/resources/icon.png", width = 1080, height = 1920 } = opts;
-  const pageData = { ...data, logo: `data:image/png;base64,${readFileSync(logo).toString("base64")}` };
+  // The header bars are small, so they get the drawing made for small sizes.
+  const pageData = {
+    ...data,
+    logo: `data:image/png;base64,${readFileSync(logo).toString("base64")}`,
+    logoSmall: `data:image/svg+xml;base64,${readFileSync("public/icon.svg").toString("base64")}`,
+  };
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width, height } });

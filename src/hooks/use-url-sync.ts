@@ -57,8 +57,9 @@ export function useUrlSync() {
     if (!MODES_WITH_ARCHIVE.has(useAppStore.getState().mode)) setArchiveAt(null);
     else if (at != null) setArchiveAt(at);
     // The plain address opens Daily for everyone else, so when it shows another mode here (the logo, a bookmark), it says so.
+    // So does a link to the Pro workspace that opened the radar.
     const s = useAppStore.getState();
-    if (!mode && s.mode !== "daily") window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
+    if (mode ? isModeId(mode) && s.mode !== mode : s.mode !== "daily") window.history.replaceState(window.history.state, "", `${window.location.pathname}?${viewQuery(s, window.location.search)}`);
   }, [hydrated]);
 
   // store → URL

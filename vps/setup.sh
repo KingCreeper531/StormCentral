@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Storm Central on your own servers (Ubuntu 24.04). Each server gets the parts
-# you answer for; leave a question empty to skip that part:
+# Sets up a self-hosted Storm Central on one or more Ubuntu 24.04 servers. It
+# asks which parts this server gets; an empty answer skips that part:
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
 #   • the 24/7 live stream to YouTube (radar, warnings read aloud, briefings), and optionally a vertical copy for the Shorts feed
 #   • the local AI (Ollama, gemma3:4b) that rewords the stream's briefings
-#   • the web app itself, behind Cloudflare, updating itself from main (Vercel stays as the backup)
-#   • the failover watcher: on another server, switches the app's address to Vercel if the app server stops answering
+#   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
+#   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
+#     answering (failover.sh)
 #
-# Install, or update later (your answers are kept; press Enter to keep each one):
+# It installs the packages those parts need, opens the firewall for SSH and web traffic only, puts the code and
+# builds in /opt/stormcentral and the answers and settings in /etc/stormcentral (readable by root and the service
+# only), and runs each part as a systemd service or a Docker container. Settings changed by hand in stream.env,
+# stream-vertical.env and app.env are kept (stream/run.sh lists the stream's; the live stream also has a local
+# control API, stream/control.ts).
+#
+# Install, or run it again to update (the answers are kept; Enter keeps each one):
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/setup.sh | sudo bash
 set -euo pipefail
 
@@ -36,7 +43,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-unknown}. Carrying on."
 
-# ── Your settings ───────────────────────────────────────────────────────────
+# ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
 DOMAIN="" YT_STREAM_KEY="" YT_VERTICAL_STREAM_KEY="" YT_CLIENT_ID="" YT_CLIENT_SECRET="" YT_REFRESH_TOKEN="" ANTHROPIC_API_KEY="" GEMINI_API_KEY="" STREAM_EXTRA_OUTPUTS="" AI="no" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
@@ -59,11 +66,11 @@ ask() { # ask VAR "Question" [secret]
 }
 
 echo "Storm Central server setup. Leave an answer empty to skip that part."
-ask DOMAIN "Pro data server on this server? Its domain (e.g. pro.stormcentralwx.com; DNS A record pointing here, not proxied)"
-ask YT_STREAM_KEY "Live stream on this server? YouTube stream key (YouTube Studio → Go live → Stream)" secret
+ask DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
+ask YT_STREAM_KEY "Live stream on this server? YouTube stream key" secret
 if [ -n "$YT_STREAM_KEY" ]; then
   # Enter keeps a saved key, so "none" is how to turn the vertical stream off again.
-  ask YT_VERTICAL_STREAM_KEY "Vertical live stream for the Shorts feed too? A second stream key (YouTube Studio → Go live → Stream → the stream key list → Create new stream key; empty skips, none turns it off)" secret
+  ask YT_VERTICAL_STREAM_KEY "Vertical live stream for the Shorts feed too? A second stream key (empty skips, none turns it off)" secret
   [ "${YT_VERTICAL_STREAM_KEY,,}" = none ] && YT_VERTICAL_STREAM_KEY=""
   [ "$YT_VERTICAL_STREAM_KEY" = "$YT_STREAM_KEY" ] && { echo "The vertical stream needs its own stream key, not the main one's." >&2; exit 1; }
 else
@@ -71,32 +78,32 @@ else
 fi
 if [ -n "$YT_STREAM_KEY" ]; then
   echo "Optional: YouTube API credentials let the stream retitle itself as storms change and post clips as Shorts"
-  echo "(the same ones as the Shorts' GitHub secrets; the refresh token needs the https://www.googleapis.com/auth/youtube scope)."
+  echo "(the refresh token needs the https://www.googleapis.com/auth/youtube scope)."
   ask YT_CLIENT_ID "YouTube client ID"
   ask YT_CLIENT_SECRET "YouTube client secret" secret
   ask YT_REFRESH_TOKEN "YouTube refresh token" secret
 fi
 if [ -n "$YT_STREAM_KEY" ]; then
   echo "Optional: the AI that words the stream's commentary, best first. Each is fact-checked before it's read."
-  ask ANTHROPIC_API_KEY "Anthropic API key (Haiku, a few dollars a month; empty to skip)" secret
-  ask GEMINI_API_KEY "Google AI Studio API key (Gemini, free tier; empty to skip)" secret
+  ask ANTHROPIC_API_KEY "Anthropic API key (empty to skip)" secret
+  ask GEMINI_API_KEY "Google AI Studio API key (Gemini; empty to skip)" secret
   ask STREAM_EXTRA_OUTPUTS "Other platforms, RTMP URLs with keys, space-separated (Twitch, Kick…)"
 fi
 ask AI "Local AI on this server (free; the stream server)? yes/no"
 case "${AI,,}" in y | yes) AI=yes ;; *) AI=no ;; esac
-ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.stormcentralwx.com, on Cloudflare)"
+ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
   ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
-  # Vercel for good. Without one, point the app's address at this server in Cloudflare yourself (README).
-  [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to Vercel if this server goes down."
+  # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
+  [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
 fi
 ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
   ask WATCH_IP "That app server's public IP"
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
-  ask BACKUP_HOST "Backup address (Vercel)"
-  ask NTFY_TOPIC "ntfy topic for alerts on your phone (optional; pick something hard to guess)"
+  ask BACKUP_HOST "Host name of the backup copy of the app"
+  ask NTFY_TOPIC "ntfy topic for a notification on every switch (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   echo "The watcher has to run on a different server from the app it watches." >&2
@@ -106,28 +113,80 @@ umask 077
 for v in DOMAIN YT_STREAM_KEY YT_VERTICAL_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS AI APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
 
-# The web app's settings: the same environment variables as on Vercel (Settings → Environment Variables).
+# The web app's settings (.env.example lists them): the same values as the backup copy's.
 APP_ENV=$CONF/app.env
+
+# A pasted value without the quotes and spaces around it.
+bare() {
+  local v=$1 was="" q
+  while [ "$v" != "$was" ]; do
+    was=$v
+    for q in '[[:space:]]' \" \' \` “ ” ‘ ’; do
+      v=${v#$q}
+      v=${v%$q}
+    done
+  done
+  printf '%s' "$v"
+}
+# A setting's value in a settings file, as the app's service hands it over: the last one if it's there twice, without
+# the spaces around it and one pair of plain quotes. Anything else stays, because the app gets it too.
+setting() {
+  local v
+  v=$(sed -n "s/^$1=//p" "$2" | tail -n 1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+  case $v in \"*\" | \'*\') v=${v:1:-1} ;; esac
+  printf '%s' "$v"
+}
+# What's wrong with a settings file's database address or token, without ever showing either; nothing if both look
+# right. The app itself starts without a database, so a bad one would only show when somebody signs in.
+database_problem() { # database_problem FILE
+  local url token dots
+  url=$(setting DATABASE_URL "$1")
+  token=$(setting DATABASE_AUTH_TOKEN "$1")
+  [ -n "$token" ] || token=$(setting TURSO_AUTH_TOKEN "$1")
+  dots=${token//[^.]/}
+  if [[ $url == file:?* ]]; then
+    : # A local file needs no token.
+  elif ! [[ $url =~ ^(libsql|https)://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]]; then
+    echo "DATABASE_URL isn't an address starting with libsql:// or https:// and nothing else (or file: and a path, for a local file)."
+  elif [ -z "$token" ]; then
+    echo "There's no DATABASE_AUTH_TOKEN, and only a local file: database works without one."
+  elif [[ $token == *=* ]]; then
+    echo "DATABASE_AUTH_TOKEN has a name in front of the token. Only the token itself goes after the equals sign."
+  elif [[ $token == eyJ* ]] && [ "${#dots}" -gt 2 ]; then
+    echo "DATABASE_AUTH_TOKEN is more than one token run together."
+  elif ! [[ $token =~ ^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$ ]]; then
+    echo "DATABASE_AUTH_TOKEN isn't a database token. One starts with eyJ and has three parts with dots between them, and nothing else, like a stray quote or a space."
+  fi
+}
+
 if [ -n "$APP_DOMAIN" ]; then
   if [ ! -s "$APP_ENV" ] || ! grep -q '^DATABASE_URL=' "$APP_ENV"; then
     { : </dev/tty; } 2>/dev/null || { echo "The web app needs its settings ($APP_ENV); run this from a terminal." >&2; exit 1; }
     echo
-    echo "Paste the web app's environment variables from Vercel (Settings → Environment Variables), one KEY=value per line."
-    echo "At least DATABASE_URL and DATABASE_AUTH_TOKEN (the same Turso database, so Vercel and this server share everything)."
+    echo "Paste the web app's environment variables (.env.example lists them), one KEY=value per line."
+    echo "At least DATABASE_URL and DATABASE_AUTH_TOKEN (the same Turso database as the backup copy's, so both share everything)."
     echo "Finish with an empty line:"
     (umask 077 && : >"$APP_ENV.new")
     while IFS= read -r line </dev/tty; do
       [ -z "$line" ] && break
       # Vercel's Turso integration names them TURSO_DATABASE_URL / TURSO_AUTH_TOKEN; the app reads either.
-      line=${line/#TURSO_DATABASE_URL=/DATABASE_URL=}
-      line=${line/#TURSO_AUTH_TOKEN=/DATABASE_AUTH_TOKEN=}
+      if [[ $line =~ ^[[:space:]]*(TURSO_)?DATABASE_URL[[:space:]]*=(.*)$ ]]; then
+        line="DATABASE_URL=$(bare "${BASH_REMATCH[2]}")"
+      elif [[ $line =~ ^[[:space:]]*(TURSO|DATABASE)_AUTH_TOKEN[[:space:]]*=(.*)$ ]]; then
+        line="DATABASE_AUTH_TOKEN=$(bare "${BASH_REMATCH[2]}")"
+      fi
       [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && printf '%s\n' "$line" >>"$APP_ENV.new"
     done
     grep -q '^DATABASE_URL=' "$APP_ENV.new" || { rm -f "$APP_ENV.new"; echo "No DATABASE_URL (or TURSO_DATABASE_URL); nothing changed." >&2; exit 1; }
+    problem=$(database_problem "$APP_ENV.new")
+    [ -z "$problem" ] || { rm -f "$APP_ENV.new"; echo "$problem Nothing changed: run this again and paste the settings with the right one." >&2; exit 1; }
     grep -q '^NWS_USER_AGENT=' "$APP_ENV.new" || echo 'NWS_USER_AGENT="StormCentral (github.com/KingCreeper531/StormCentral)"' >>"$APP_ENV.new"
     mv "$APP_ENV.new" "$APP_ENV"
+  else
+    problem=$(database_problem "$APP_ENV")
+    [ -z "$problem" ] || warn "In $APP_ENV: $problem Sign-in, spotter posts and profiles won't work until it's put right."
   fi
-  grep -qE '^DATABASE_URL="?(libsql|https)://' "$APP_ENV" || warn "DATABASE_URL isn't a Turso (libsql://) address: Vercel and this server would keep separate data."
+  grep -qE '^DATABASE_URL="?(libsql|https)://' "$APP_ENV" || warn "DATABASE_URL isn't a Turso (libsql://) address: a backup copy and this server would keep separate data."
   # Links in emails (password reset) always point here, whatever headers a request carries.
   grep -q '^PUBLIC_SITE_URL=' "$APP_ENV" || echo "PUBLIC_SITE_URL=https://$APP_DOMAIN" >>"$APP_ENV"
   # The Pro data server on this server: Professional mode's products and the radar's lightning bolts (GOES flashes).
@@ -511,19 +570,35 @@ if [ -n "$WATCH_DOMAIN" ]; then
   done
   [ -n "$ZONE_ID" ] || { echo "Cloudflare doesn't list a zone for $WATCH_DOMAIN with that token." >&2; exit 1; }
   echo "Cloudflare zone: $ZONE_NAME"
-  # "Full" SSL: Cloudflare encrypts to both the app server (Caddy's own certificate) and Vercel.
+  # "Full" SSL: Cloudflare encrypts to both the app server (Caddy's own certificate) and the backup.
   cfapi -X PATCH "$CF/zones/$ZONE_ID/settings/ssl" --data '{"value":"full"}' | jq -e .success >/dev/null ||
-    warn "Couldn't set SSL to Full (token without Zone Settings Edit?). Set it yourself: Cloudflare → SSL/TLS → Overview → Full."
-  # Cache the app's feeds at Cloudflare as the app's Cache-Control headers say (private and no-store responses aren't).
-  desc="Storm Central: cache the app's feeds"
+    warn "Couldn't set the zone's SSL mode to Full (token without Zone Settings Edit?). The app server and the backup need it."
+  # Cache the app's feeds at Cloudflare as the app's own headers say (private and no-store responses aren't), and its
+  # page. Requests with an rsc header ask for the page's data instead and stay out of it (Cloudflare writes the names in
+  # this map in lowercase, however they were sent). The page's rule is left out:
+  #  - until the app server sends the header for it (next.config.ts): without that one, Next.js's own would have
+  #    Cloudflare keep the page for a year;
+  #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
+  #    get it for as long as the app server is down instead of the page that says so (public/sw.js).
+  feeds_rule="Storm Central: cache the app's feeds" page_rule="Storm Central: cache the app's page" page_ready=false
+  if ! curl -skI -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/" | grep -qi '^cloudflare-cdn-cache-control: public'; then
+    warn "The app on $WATCH_IP doesn't say yet how long Cloudflare may keep its page, so the page's cache rule is left out. Running this again after the app's next update adds it."
+  elif [ "$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r '.result.value // ""')" = on ]; then
+    warn "Always Online is on for $ZONE_NAME, which would hide that the app server is down, so the page's cache rule is left out. Running this again with it off adds it."
+  else
+    page_ready=true
+  fi
   rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '[.result.rules[]? | {expression, action, action_parameters, description, enabled}]' 2>/dev/null)
   [ -n "$rules" ] || rules='[]'
-  rule=$(jq -nc --arg d "$desc" --arg h "$WATCH_DOMAIN" '{description: $d, enabled: true, action: "set_cache_settings",
-    expression: ("(http.host eq \"" + $h + "\" and starts_with(http.request.uri.path, \"/api/\"))"),
-    action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}}')
-  body=$(jq -nc --argjson r "$rules" --argjson n "$rule" --arg d "$desc" '{rules: ([$r[] | select(.description != $d)] + [$n])}')
+  body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" '
+    def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
+      expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
+      action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
+    {rules: ([$r[] | select(.description != $feeds and .description != $page)]
+      + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
+      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
-    warn "Couldn't add the cache rule (token without Cache Rules Edit?). The app works without it, just with more load on the server."
+    warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
 
   umask 077
   cat >"$CONF/failover.env" <<EOF
@@ -566,24 +641,23 @@ say "Done"
 if [ -n "$DOMAIN" ]; then
   cat <<EOF
 Pro data server:  https://$DOMAIN/index.json   (products appear within a few minutes)
-  The web app on this server already uses it. Add it to the others too:
-    • Vercel → Settings → Environment Variables: NEXT_PUBLIC_PRO_SERVER = https://$DOMAIN (Production), then Redeploy
-    • GitHub → Settings → Secrets and variables → Actions → Variables: PRO_SERVER_URL = https://$DOMAIN
+  The web app on this server already uses it. Any other build needs NEXT_PUBLIC_PRO_SERVER=https://$DOMAIN
+  (the release workflow takes it from the repository variable PRO_SERVER_URL).
   Logs:  cd $SRC/pro-server && docker compose logs -f processor
 EOF
 fi
 if [ -n "$YT_STREAM_KEY" ]; then
   cat <<EOF
-Live stream:  on its way to YouTube (YouTube Studio → Go live shows it within a minute)
+Live stream:  on its way to YouTube (it shows up there within a minute)
   Logs:     journalctl -u stormcentral-stream -f
   Stop:     sudo systemctl stop stormcentral-stream      Start: sudo systemctl start stormcentral-stream
-  Control:  from your computer, ssh -L 8787:127.0.0.1:8787 root@<this server>, then e.g.
-            curl localhost:8787/state     (see vps/README.md for show, pin, say and title)
+  Control:  ssh -L 8787:127.0.0.1:8787 root@<this server>, then e.g.
+            curl localhost:8787/state     (stream/control.ts lists show, pin, say and title)
 EOF
 fi
 if [ -n "$YT_STREAM_KEY" ] && [ -n "$YT_VERTICAL_STREAM_KEY" ]; then
   cat <<EOF
-Vertical stream (Shorts feed):  720x1280 on its own key; turn on Auto-start for that key in YouTube Studio.
+Vertical stream (Shorts feed):  720x1280 on its own key (YouTube needs Auto-start on for that key).
   Logs:     journalctl -u stormcentral-stream-vertical -f
   Stop:     sudo systemctl stop stormcentral-stream-vertical      Settings: $VERTICAL_ENV (on top of $STREAM_ENV)
   Control:  the same API on port 8788 (ssh -L 8788:127.0.0.1:8788 …)
@@ -593,13 +667,13 @@ if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
 Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
-  Next: run this setup on the server that will watch this one (the failover watcher), with this server's IP.
+  For failover, run this setup on another server as the watcher, with this server's IP.
 EOF
 fi
 if [ -n "$WATCH_DOMAIN" ]; then
   cat <<EOF
 Failover watcher:  checks $WATCH_DOMAIN on $WATCH_IP every minute; after 3 failures it points the address at $BACKUP_HOST.
-  For the backup to answer on $WATCH_DOMAIN, add the domain in Vercel (Settings → Domains) and the TXT record it asks for.
+  The backup's host has to accept $WATCH_DOMAIN as one of its domains, or it won't answer there.
   Logs:  journalctl -t stormcentral-failover -f
 EOF
 fi

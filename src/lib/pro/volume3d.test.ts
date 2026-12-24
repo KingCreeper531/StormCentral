@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { beamPosition } from "../stormy/kernels/volume.fixture";
 import { slantRange, type Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES } from "./scales";
 import type { Sounding } from "./thermo";
-import { beamPosition, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf, volumePoints } from "./volume3d";
+import { captionLines, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "./volume3d";
+import { volumePoints } from "./volume-points";
 
 const RADAR = { lat: 35.333, lon: -97.278 };
 
@@ -155,6 +157,14 @@ describe("height scale", () => {
     expect(heightTicks(9, false).map((t) => t.label)).toEqual(["0", "2", "4", "6", "8"]);
     expect(heightTicks(4, false).map((t) => t.label)).toEqual(["0", "1", "2", "3", "4"]);
     expect(heightTicks(15, true)[1]!.km).toBeCloseTo(3.048);
+  });
+
+  it("breaks a picture's caption into lines that fit", () => {
+    const caption = "KMXX 2001Z. Wind worked out from KMXX and KEOX, not measured";
+    const lines = captionLines(caption, 40, (s) => s.length);
+    expect(lines).toEqual(["KMXX 2001Z. Wind worked out from KMXX", "and KEOX, not measured"]);
+    expect(captionLines(caption, 100, (s) => s.length)).toEqual([caption]);
+    expect(captionLines("KMXX 2001Z", 3, (s) => s.length)).toEqual(["KMXX", "2001Z"]);
   });
 
   it("formats heights", () => {

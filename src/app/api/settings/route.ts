@@ -22,8 +22,9 @@ export async function GET() {
 }
 
 /**
- * PUT /api/settings ({ data, changedAt }): keep this device's settings. 409
- * with the account's settings when another device changed them later.
+ * PUT /api/settings ({ data, changedAt, seen? }): keep this device's settings.
+ * 409 with the account's when another device changed them since the ones this
+ * device saw (`seen`, their changedAt), or later than these without it.
  */
 export async function PUT(req: Request) {
   if (!sameOrigin(req)) return forbidden();
@@ -36,7 +37,7 @@ export async function PUT(req: Request) {
   if (body instanceof Response) return body;
   const text = new TextDecoder().decode(body);
   if (text.length > MAX_BODY_CHARS) return Response.json({ error: TOO_BIG }, { status: 413, headers: noStore });
-  let raw: { data?: unknown; changedAt?: unknown } | null = null;
+  let raw: { data?: unknown; changedAt?: unknown; seen?: unknown } | null = null;
   try {
     raw = JSON.parse(text);
   } catch {
@@ -46,9 +47,9 @@ export async function PUT(req: Request) {
   if (!data || typeof raw?.changedAt !== "number" || !Number.isFinite(raw.changedAt) || raw.changedAt <= 0) return badRequest("Send { data, changedAt }");
   const now = Date.now();
   const changedAt = Math.min(raw.changedAt, now + MAX_CLOCK_AHEAD_MS);
-  const r = await putSettings(user.id, data, changedAt, now);
+  const r = await putSettings(user.id, data, changedAt, { seen: typeof raw.seen === "number" ? raw.seen : undefined, now });
   if (!r.ok) return Response.json(r.current, { status: 409, headers: noStore });
-  return Response.json({ changedAt }, { headers: noStore });
+  return Response.json({ changedAt: r.changedAt }, { headers: noStore });
 }
 
 /** DELETE /api/settings: forget your synced settings (each device keeps its own). */

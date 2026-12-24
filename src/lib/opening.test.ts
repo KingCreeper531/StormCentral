@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "./i18n/all";
 import { alertsUnknown, normalizeAlerts } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { setTimePrefs } from "./clock";
@@ -321,7 +322,7 @@ describe("storms in words", () => {
     expect(rows[0]).toMatchObject({ title: "Heaviest rain and hail", minutes: 13 });
     expect(plain(rows[0]!.detail)).toBe("7 mi west now. Hail up to 2 in.");
     expect(rows[1]!.title).toBe("Rotation passes south");
-    expect(plain(rows[1]!.detail)).toBe("Possible tornado. 12 mi southwest now, 7 mi south at its closest.");
+    expect(plain(rows[1]!.detail)).toBe("Radar-detected rotation. 12 mi southwest now, 7 mi south at its closest.");
     expect(rows[2]!.title).toBe("Rotating storm");
     expect(trackingRows(core, undefined, NORMAN, { ...say, now: core[0]!.arrivesAt + 2 * MIN })).toEqual([]);
     expect(trackingRows([], passing, NORMAN, { ...say, now: passing[0]!.passesAt + 2 * MIN })).toEqual([]);
@@ -487,6 +488,12 @@ describe("openingState", () => {
     expect(there({ local: [next], national: [emergency] }).storm).toMatchObject({ from: "warning", alert: emergency });
     // A warning here that says nothing of a storm's place can't be compared.
     expect(there({ local: [{ ...next, motion: null }], national: [last] }).storm).toMatchObject({ from: "warning", alert: last });
+  });
+
+  it("says it's about now while the map looks back at an old storm, and still leads with today's warnings", () => {
+    expect(open({ lookingBack: true }).noWarnings).toEqual({ title: "No warnings for Norman right now", detail: "This is about today, not the time on the map. National Weather Service, checked just now" });
+    expect(open({ lookingBack: true, local: [alert("Tornado Warning")] })).toMatchObject({ kind: "red", noWarnings: null });
+    expect(open({ lookingBack: true, unknown: true })).toMatchObject({ kind: "unknown", noWarnings: null });
   });
 
   it("is quiet, and calm, only on a recent answer", () => {

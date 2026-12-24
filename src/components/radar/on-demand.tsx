@@ -4,18 +4,25 @@ import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { usePart } from "@/hooks/use-part";
-import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
+import { floodClipNote } from "@/lib/flood-zones/clip-note";
+import { getFloodView } from "@/lib/flood-zones/view";
+import { useFormat } from "@/hooks/use-format";
+import { SCAN_NOTE_ZOOM, spotWords } from "@/lib/radar/scan-words";
+import { GROUND_YEARS } from "@/lib/radar/sharp-ground";
+import { tvsClipNote } from "@/lib/radar/clip-note";
 import { FAMILIES } from "@/lib/radar/products";
+import { tvsCells } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button, IconButton } from "../ui/button";
+import type { ExportLoopProps } from "./export-loop-dialog";
+import { groundInView } from "./ground-note";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
 // Parts of the page most visits never open: their code loads the first time they're wanted.
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
-const broadcastStage = () => import("../broadcast/broadcast-stage").then((m) => m.BroadcastStage);
 
 function LoadFailed({ onRetry, onClose, className }: { onRetry: () => void; onClose: () => void; className?: string }) {
   const t = useT();
@@ -46,7 +53,25 @@ function useLoopTitle({ product }: RadarData) {
 }
 
 /** The dialog that turns the loop into a video or GIF. */
-export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: RadarData; map: MlMap | null; open: boolean; onClose: () => void; /** Where the note goes when it can't be loaded. */ noteClass?: string }) {
+export function LoopExport({
+  data: d,
+  map,
+  open,
+  onClose,
+  noteClass,
+  overlay,
+}: {
+  data: RadarData;
+  map: MlMap | null;
+  open: boolean;
+  onClose: () => void;
+  /** Where the note goes when it can't be loaded. */
+  noteClass?: string;
+  /** Broadcast mode's graphics, over every frame. */
+  overlay?: ExportLoopProps["overlay"];
+}) {
+  const t = useT();
+  const fmt = useFormat();
   const { loop } = useLoop();
   const title = useLoopTitle(d);
   const { Part, failed, retry } = usePart(exportDialog, open);
@@ -54,15 +79,15 @@ export function LoopExport({ data: d, map, open, onClose, noteClass }: { data: R
     retry();
     onClose();
   };
+  // Broadcast mode writes it beside the triangle.
+  const note = () => {
+    const view = map?.getBounds();
+    const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
+    const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
+    const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
+    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite, fmt.distanceKm, t)] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
+    return notes.join("\n") || undefined;
+  };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
-  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} timeZone={d.timeZone} /> : null;
-}
-
-/** The on-air graphics and controls. */
-export function OnAir({ data: d, map, activeAlert, onExit, extra, layers }: { data: RadarData; map: MlMap | null; activeAlert: WeatherAlert | undefined; onExit: () => void; extra: React.ReactNode; layers: React.ReactNode }) {
-  const { loop } = useLoop();
-  const title = useLoopTitle(d);
-  const { Part, failed, retry } = usePart(broadcastStage, true);
-  if (failed) return <LoadFailed onRetry={retry} onClose={onExit} className="bottom-6" />;
-  return Part ? <Part map={map} loop={loop} speed={d.radar.speed} activeAlert={activeAlert} title={title} placeName={d.placeName} timeZone={d.timeZone} onExit={onExit} extra={extra} layers={layers} /> : null;
+  return Part ? <Part open={open} onClose={onClose} map={map} loop={loop} speed={d.radar.speed} title={title} subtitle={d.placeName} note={note} timeZone={d.timeZone} overlay={overlay} /> : null;
 }

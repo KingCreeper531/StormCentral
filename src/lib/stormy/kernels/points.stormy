@@ -1,0 +1,178 @@
+# The 3D view's points: every gate of a volume near a storm, at the height the
+# beam really reaches, and what's between two tilts filled in. See
+# lib/pro/volume3d.ts.
+#
+# A value here is an echo strength (dBZ), so it has no unit.
+
+const EARTH: f64 km = 4.0 / 3.0 * 6371.0088 km
+const DEG = pi / 180.0
+# The beam is about this wide.
+const BEAM = 0.95
+# Gaps between tilts taller than this stay open.
+const MAX_FILL = 4.0 km
+
+# Where the gates of a tilt are: along the ground, and how high above the
+# antenna. Gives back the first and the last one that far out (from `near` to
+# `far`); the last is -1 when there's none.
+export fn gates(first: f64 km, gate: f64 km, elevation: f64 deg, near: f64 km, far: f64 km, out ground: [f32 km], out height: [f32 km]) -> (i32, i32) {
+  let rise = sin(elevation to rad)
+  let run = cos(elevation to rad)
+  var from = ground.length
+  var till = -1
+  for g in 0..ground.length {
+    let r = first + g * gate
+    let up = sqrt(r * r + EARTH * EARTH + 2.0 * r * EARTH * rise) - EARTH
+    let along = EARTH * (asin(r * run / (EARTH + up)) as number)
+    ground[g] = f32(along)
+    height[g] = f32(up)
+    if along >= near and along <= far {
+      from = min(from, g)
+      till = g
+    }
+  }
+  return from, till
+}
+
+# What's over each of those gates on the next tilt: which gate that is, how far
+# up, and how many points fit between them (0: they touch, or are too far apart).
+export fn between(ground: [f32 km], height: [f32 km], antenna: f64 km, from: i32, till: i32, first: f64 km, gate: f64 km, gates: i32, elevation: f64 deg, higher: f64 km, out above: [i32], out lift: [f64 km], out more: [i32]) {
+  let e = elevation to rad
+  let rise = sin(e)
+  for g in from..=till {
+    more[g] = 0
+    let around = (ground[g] / EARTH) as rad
+    let down = cos(e + around)
+    let r = if down <= 0.0 { infinity as km } else { EARTH * sin(around) / down }
+    let there = round((r - first) / gate)
+    if not (there >= 0.0 and there < gates) { skip }
+    let up = sqrt(r * r + EARTH * EARTH + 2.0 * r * EARTH * rise) - EARTH + higher - (antenna + height[g])
+    let depth = max(0.25 km, ground[g] * BEAM * DEG)
+    if not (up > depth) or up > MAX_FILL { skip }
+    above[g] = i32(there)
+    lift[g] = up
+    more[g] = i32(ceil(up / depth)) - 1
+  }
+}
+
+# The value at a place in a sweep, whose levels take one or two bytes.
+fn valueAt(data: [u8], wide: bool, levels: [f32?], at: i32) -> f64? {
+  return levels[if wide { data[2 * at] | (data[2 * at + 1] << 8) } else { data[at] }]
+}
+
+# Whether any level from `low` to `high` is in these.
+fn anyOf(data: [u8], low: i32, high: i32) -> bool {
+  var n = 0
+  each i in 0..data.length { n += if data[i] >= low and data[i] <= high { 1 } else { 0 } }
+  return n > 0
+}
+
+# Gates are looked at this many at a time when most of them are empty.
+const BLOCK = 64
+# Marks a gate with something between it and the tilt above.
+const FILLED = 0x40000000
+
+# Finds a tilt's gates in the circle with at least that much, and counts the
+# points they give: each one, and the ones between it and the tilt above where
+# that has it too. `row` and `overRow` say where each radial starts on both
+# (-1: not there), `sine` and `cosine` which way it points. No level outside
+# `low` to `high` has that much.
+#
+# The gates go into `hits` from number `first` on, and where each radial's end
+# into `ends`. Gives back where the last one's end and how many points there
+# are, or -1 when they don't fit.
+export fn find(data: [u8], wide: bool, levels: [f32?], low: i32, high: i32, row: [i32], over: [u8], overWide: bool, overLevels: [f32?], overRow: [i32], sine: [f64], cosine: [f64], ground: [f32 km], above: [i32], more: [i32], from: i32, till: i32, stride: i32, east: f64 km, north: f64 km, radius: f64 km, least: f64, first: i32, out hits: [i32], out ends: [i32]) -> (i32, i32) {
+  let quick = stride == 1 and not wide
+  let gates = (till - from) // stride + 1
+  let blocks = (gates + BLOCK - 1) // BLOCK
+  var n = 0
+  var to = first
+  for q in 0..row.length {
+    let up = overRow[q]
+    for b in 0..blocks {
+      let start = b * BLOCK
+      let end = min(gates, start + BLOCK)
+      if quick and not anyOf(data[row[q] + from + start..row[q] + from + end], low, high) { skip }
+      for i in start..end {
+        let g = from + i * stride
+        let v = valueAt(data, wide, levels, row[q] + g) else skip
+        if not (v >= least) { skip }
+        let x = ground[g] * sine[q] - east
+        let y = ground[g] * cosine[q] - north
+        if x * x + y * y > radius * radius { skip }
+        if to == hits.length { return -1, 0 }
+        hits[to] = g
+        n += 1
+        if up >= 0 and more[g] > 0 {
+          let w = valueAt(over, overWide, overLevels, up + above[g]) else -infinity
+          if w >= least {
+            hits[to] = g | FILLED
+            n += more[g]
+          }
+        }
+        to += 1
+      }
+    }
+    ends[q] = to
+  }
+  return to, n
+}
+
+# The points of the gates `find` found: where they are, how big (at least
+# `deep`, and as wide as the radial is there), and their values.
+export fn place(data: [u8], wide: bool, levels: [f32?], row: [i32], over: [u8], overWide: bool, overLevels: [f32?], overRow: [i32], sine: [f64], cosine: [f64], width: [f64], ground: [f32 km], height: [f32 km], above: [i32], lift: [f64 km], more: [i32], east: f64 km, north: f64 km, antenna: f64 km, deep: f64 km, first: i32, hits: [i32], ends: [i32], out positions: [f32 km], out sizes: [f32 km], out value: [f64]) {
+  var n = 0
+  var h = first
+  for q in 0..row.length {
+    let end = ends[q]
+    while h < end {
+      let hit = hits[h]
+      h += 1
+      let g = hit & (FILLED - 1)
+      let v = valueAt(data, wide, levels, row[q] + g) else 0.0
+      let x = ground[g] * sine[q] - east
+      let y = ground[g] * cosine[q] - north
+      let z = antenna + height[g]
+      let size = max(deep, ground[g] * width[q])
+      positions[3 * n] = f32(x)
+      positions[3 * n + 1] = f32(y)
+      positions[3 * n + 2] = f32(z)
+      sizes[n] = f32(size)
+      value[n] = v
+      n += 1
+      if hit < FILLED { skip }
+      let w = valueAt(over, overWide, overLevels, overRow[q] + above[g]) else 0.0
+      let parts = more[g] + 1
+      for k in 1..parts {
+        positions[3 * n] = f32(x)
+        positions[3 * n + 1] = f32(y)
+        positions[3 * n + 2] = f32(z + lift[g] * k / parts)
+        sizes[n] = f32(size)
+        value[n] = v + (w - v) * k / parts
+        n += 1
+      }
+    }
+  }
+}
+
+# The values as 32-bit numbers, and their colors from a scale. Its parts go up:
+# each starts at `low`, is `wide`, and ends at `high`; its color starts at
+# `shades` (red, green and blue) and changes by `change`. The first part is
+# everything under the scale, the last one what isn't a number. `start` says
+# which part to begin with in each slice of the scale (`per` slices to 1, from
+# `bottom` on), and `most` how many parts further it can be.
+export fn paint(value: [f64], bottom: f64, low: [f64], wide: [f64], high: [f64], shades: [f64], change: [f64], start: [i32], per: f64, most: i32, out values: [f32], out colors: [u8]) {
+  let slices = start.length - 1
+  let none = low.length - 1
+  each n in 0..values.length {
+    let v = value[n]
+    values[n] = f32(v)
+    let fine = v < infinity and v > -infinity
+    var p = if fine and v >= bottom { start[i32(min((v - bottom) * per, slices))] } else { 0 }
+    for k in 0..most { p += if p > 0 and v > high[p] { 1 } else { 0 } }
+    if not fine { p = none }
+    let f = if fine { (v - low[p]) / wide[p] } else { 0.0 }
+    colors[3 * n] = u8(i32(round(shades[3 * p] + f * change[3 * p])))
+    colors[3 * n + 1] = u8(i32(round(shades[3 * p + 1] + f * change[3 * p + 1])))
+    colors[3 * n + 2] = u8(i32(round(shades[3 * p + 2] + f * change[3 * p + 2])))
+  }
+}

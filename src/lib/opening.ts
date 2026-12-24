@@ -12,6 +12,7 @@ import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
+import type { PlaceZone } from "./clock";
 import { destination, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
@@ -32,8 +33,8 @@ export interface Speaking {
   t: Translator;
   units: UnitPrefs;
   now: number;
-  /** IANA zone of the place. */
-  timeZone?: string;
+  /** The place's zone; null when it isn't known yet, and times name the one they're in. */
+  timeZone?: PlaceZone;
 }
 
 const MIN = 60_000;
@@ -173,7 +174,7 @@ const MS_PER: readonly [RegExp, number][] = [
 ];
 
 /** The warning's wind tag ("60 MPH", "34 knots") in m/s. */
-function windMs(tag: string | undefined): number | null {
+export function windMs(tag: string | undefined): number | null {
   const n = Number(/\d+(\.\d+)?/.exec(tag ?? "")?.[0]);
   if (!tag || !(n > 0)) return null;
   return n * (MS_PER.find(([re]) => re.test(tag))?.[1] ?? 1 / 2.236936);
@@ -411,7 +412,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
       const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
-      if (s.tvs) detail.push(t("Possible tornado."));
+      if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       return row(s, "arriving", s.arrivesAt, title, detail);
     }),
@@ -419,7 +420,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       const side = atSide(t(compassWord(s.sideDeg)), t);
       const where = whereNow(s, place, say);
       const detail = t("{distance} {side} now, {closest} {closestSide} at its closest.", { ...where, closest: fmt.distanceKm(s.closestKm), closestSide: side });
-      return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Possible tornado."), detail] : [detail]);
+      return row(s, "passing", s.passesAt, t("Rotation passes {side}", { side }), s.tvs ? [t("Radar-detected rotation."), detail] : [detail]);
     }),
   ].sort((a, b) => a.at - b.at);
 }
@@ -457,6 +458,8 @@ export interface OpeningInput {
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
+  /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
+  lookingBack?: boolean;
 }
 
 /**
@@ -613,7 +616,9 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
     notice,
     noWarnings:
       check === "quiet" && !alerts.length
-        ? { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
+        ? input.lookingBack
+          ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
+          : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
     stale: input.unknown && level ? `${checked ?? `${t("We can't check warnings right now")}.`} ${t("There may be a newer warning we can't see.")}` : null,
     alerts,

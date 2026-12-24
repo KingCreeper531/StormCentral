@@ -126,9 +126,8 @@ transparent. The server then converts units and applies the fixed colour table i
 
 ## Resource needs
 
-These numbers were measured in an x86-64 sandbox with 4 vCPUs. The Ampere A1 should
-be in the same range, perhaps 1.5× slower per core. Default settings, all 7
-products:
+Measured on x86-64 with 4 vCPUs, default settings, all 7 products. It also runs on
+arm64:
 
 | | per GOES scan (every 5 min) | per MRMS file (≈ every 2 min, ×4 products) |
 |---|---|---|
@@ -151,21 +150,17 @@ products:
   uptime.
 * **Lightning:** about 6 GLM files a minute at ~300 KB, so ~110 MB/h inbound. It
   takes well under a second of CPU per poll and a few MB of RAM.
-* **CPU:** about 10 min of CPU per hour in total. Two A1 OCPUs are plenty.
+* **CPU:** about 10 min of CPU per hour in total. Two cores are plenty.
 * **Disk:** the Docker image is about 0.7 GB. Output with 12 frames is about
   200 MB, almost all GOES. Temporary GOES downloads (~100 MB) are deleted after
   each scan.
 * **Outbound bandwidth** depends on viewers. One client loading a full 12-frame loop
   of all three GOES products pulls about 190 MB. MRMS loops are about 0.5–5 MB. PNGs
-  are `immutable`, so browsers fetch each frame only once. Oracle's free tier
-  includes 10 TB/month of egress.
+  are `immutable`, so browsers fetch each frame only once.
 
-**Which Oracle shape?** Use the Always Free **Ampere A1 Flex**
-(`VM.Standard.A1.Flex`, arm64). For example, 2 OCPU and 12 GB RAM, or all 4 OCPU
-and 24 GB. The **E2.1.Micro** (AMD, 1 GB RAM, 1/8 OCPU) is not a good fit. If you
-must use it, add a 2 GB swap file and run only the MRMS products
-(`PRODUCTS=mrms-mesh,mrms-mesh60,mrms-vil`, plus `mrms-rotation` if swap is on). Its
-CPU is too slow for GOES every 5 minutes.
+With 1 GB of RAM, run only the MRMS products
+(`PRODUCTS=mrms-mesh,mrms-mesh60,mrms-vil`) and add swap: the GOES products need more
+memory and CPU than that.
 
 ## Run it locally
 
@@ -207,122 +202,46 @@ Settings (environment variables):
 | `LIGHTNING_SPLIT_LON` / `LIGHTNING_BOUNDS` | −106 / `-170,5,-50,72` | where each satellite's view is used / flashes kept |
 | `LOG_LEVEL` | INFO | |
 
-## Deploy on Oracle Cloud Free Tier
+## Run it with Docker
 
-### 1. Create the VM
-
-1. In the OCI console, go to **Compute → Instances → Create instance**.
-2. Image: **Canonical Ubuntu 24.04** (the aarch64 build is picked automatically for A1).
-3. Shape: **Ampere → VM.Standard.A1.Flex**, 2 OCPU and 12 GB RAM, or whatever is
-   left of your free 4 OCPU / 24 GB.
-4. Networking: a public subnet with **Assign a public IPv4 address**. For a stable
-   address, reserve a public IP under **Networking → IP management → Reserved public
-   IPs** and attach it.
-5. Add your SSH public key. A 50 GB boot volume is plenty, and up to 200 GB is free.
-
-### 2. Open ports 80 and 443 in the VCN
-
-Go to **Networking → Virtual cloud networks → (your VCN) → Security Lists → Default
-Security List → Add Ingress Rules**:
-
-| Source CIDR | Protocol | Destination port |
-|---|---|---|
-| `0.0.0.0/0` | TCP | 80 |
-| `0.0.0.0/0` | TCP | 443 |
-| `0.0.0.0/0` | UDP | 443 (optional, HTTP/3) |
-
-If the subnet uses a Network Security Group, add the same rules there.
-
-### 3. Open them on the instance firewall too
-
-Oracle's Ubuntu images ship iptables rules that reject everything except SSH:
+On any Linux server (amd64 or arm64) with Docker and its compose plugin, ports 80 and
+443 open, and a DNS name that points at it:
 
 ```bash
-sudo iptables -I INPUT -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW -j ACCEPT
-sudo iptables -I INPUT -p udp --dport 443 -j ACCEPT
-sudo netfilter-persistent save        # persists to /etc/iptables/rules.v4
-```
-
-On Oracle Linux images (firewalld) use this instead:
-
-```bash
-sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload
-```
-
-Docker adds its own FORWARD rules for published ports when it starts.
-
-### 4. Install Docker
-
-```bash
-curl -fsSL https://get.docker.com | sudo sh     # supports arm64; installs the compose plugin
-sudo usermod -aG docker $USER && newgrp docker
-docker compose version
-```
-
-### 5. DNS name, needed for HTTPS
-
-**No domain?** Use [sslip.io](https://sslip.io): the name `<your-ip-with-dashes>.sslip.io`
-already resolves to that IP (e.g. `129-146-12-34.sslip.io` → `129.146.12.34`), and Caddy can get a
-certificate for it. Set `DOMAIN=129-146-12-34.sslip.io` with your own IP and skip the rest of this step.
-
-With your own domain, create an **A record** (e.g. `pro.example.com`) pointing at the instance's public
-IP. Any registrar works. A free DuckDNS subdomain also works, because Caddy uses
-the HTTP-01 challenge on port 80. Wait until `dig +short pro.example.com` returns
-the IP.
-
-### 6. Clone and start
-
-```bash
-git clone https://github.com/<you>/StormCentral.git
+git clone https://github.com/KingCreeper531/StormCentral.git
 cd StormCentral/pro-server
-cp .env.example .env
-nano .env                      # set DOMAIN=pro.example.com
-docker compose up -d --build   # first build takes a few minutes
+cp .env.example .env           # set DOMAIN to the DNS name
+docker compose up -d --build   # the first build takes a few minutes
 docker compose logs -f processor
 ```
 
-Within about 2 minutes `https://pro.example.com/index.json` should answer. Caddy
-gets and renews the certificate automatically. Check it with:
+Within about 2 minutes `https://<DOMAIN>/index.json` answers. Caddy gets and renews
+the certificate by itself. Check the headers with:
 
 ```bash
 curl -sI https://pro.example.com/index.json | grep -iE 'HTTP/|access-control|cache-control'
 ```
 
-To update, run `git pull && docker compose up -d --build`. If you leave `DOMAIN`
-empty, Caddy serves plain HTTP on port 80. That is useful for a first smoke test
-(`curl http://<ip>/index.json`), but the web app cannot use it (see below).
+To update, run `git pull && docker compose up -d --build`. With `DOMAIN` empty, Caddy
+serves plain HTTP on port 80: fine for a first test, but the web app can't use it (see
+below). `vps/setup.sh` sets this up along with the other server parts.
 
 ## HTTPS is required
 
 The Storm Central web app is served over HTTPS, so browsers block requests to an
-`http://` server as mixed content. A public pro server therefore needs one of:
-
-* **A domain with Caddy** (above). This is the recommended setup.
-* **A Cloudflare Tunnel**, which needs no open inbound ports and no certificate on
-  the VM. Run Caddy on `:80` (leave `DOMAIN` empty) and point a tunnel at it:
-  `cloudflared tunnel --url http://localhost:80` gives a temporary
-  `*.trycloudflare.com` URL for testing. A named tunnel on a domain in your
-  Cloudflare account gives a permanent one. Cloudflare may cache the PNGs
-  (`immutable`) but respects `no-cache` on `index.json`.
-* **Local testing:** a build of the app can use `http://127.0.0.1:PORT` (e.g.
-  `--serve 8080` on the same machine). Loopback is not treated as mixed content.
+`http://` server as mixed content. A public server therefore needs a domain with Caddy
+(above) or a tunnel that adds HTTPS in front of plain HTTP
+(`cloudflared tunnel --url http://localhost:80` gives a temporary address for testing).
+A build on the same machine can use `http://127.0.0.1:PORT` (`--serve 8080`): browsers
+don't treat loopback as mixed content.
 
 ## Using it in the app
 
-The server's address is built into the app, so everyone gets the products
-without setting anything up. Until it's set, the products that need it don't
-appear in the Pro menus.
-
-1. **Web app (Vercel):** in the project's **Settings → Environment Variables**, add
-   `NEXT_PUBLIC_PRO_SERVER` = the base URL (e.g. `https://pro.example.com` or
-   `https://129-146-12-34.sslip.io`), then redeploy.
-2. **Windows and Android builds:** in the GitHub repository's **Settings → Secrets
-   and variables → Actions → Variables**, add `PRO_SERVER_URL` with the same URL.
-   The next release picks it up.
-
-Then Day Cloud Phase, Night Fog and IR Sandwich appear under Satellite in every
-Pro panel's product menu, and MRMS hail size, rotation track and VIL appear under
-Radar (national).
+The address is built into the app: `NEXT_PUBLIC_PRO_SERVER`, the base URL (for example
+`https://pro.example.com`). Unset, the app uses Storm Central's own server; `off` hides
+the products that need one. Day Cloud Phase, Night Fog and IR Sandwich are under
+Satellite in every Pro panel's product menu, and MRMS hail size, rotation track and VIL
+under Radar (national).
 
 ## Files
 

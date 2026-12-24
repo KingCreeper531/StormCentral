@@ -10,8 +10,8 @@
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="assets/icon.svg?v=223db86e" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="assets/icon-180.png?v=9465f9e3" />
+    <link rel="icon" href="assets/icon.svg?v=ca865716" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png?v=5abd9ff5" />
 
     <link rel="canonical" href="https://www.stormcentralwx.com/" />
 
@@ -23,15 +23,13 @@
       property="og:description"
       content="Live NEXRAD radar with every watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode. Free for Windows, Mac, Android and the web."
     />
-    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-3.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=138ada8d" />
+    <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css?v=b57b2621" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -45,7 +43,7 @@
         "operatingSystem": "Windows 10, Windows 11, macOS 13 or newer, Android 7.0 or newer, Web",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "description": "Free, open-source weather app with live NEXRAD radar, every NWS watch and warning, severe weather alerts with storm arrival times, forecasts from eleven models, and an AWIPS-style Professional mode.",
-        "image": "https://www.stormcentralwx.com/assets/og-3.png",
+        "image": "https://www.stormcentralwx.com/assets/og-4.jpg",
         "url": "https://www.stormcentralwx.com/",
         "downloadUrl": "https://github.com/KingCreeper531/StormCentral/releases/latest",
         "sameAs": ["https://www.youtube.com/@Storm_CentralWX", "https://github.com/KingCreeper531/StormCentral", "https://apps.microsoft.com/detail/9P3SXT2T0CLQ"]
@@ -60,7 +58,7 @@
     <header class="nav" id="nav">
       <div class="nav-inner">
         <a class="brand" href="#top" aria-label="Storm Central, back to top">
-          <img src="assets/icon.svg?v=223db86e" alt="" width="28" height="28" />
+          <img src="assets/icon.svg?v=ca865716" alt="" width="28" height="28" />
           <span>Storm Central</span>
         </a>
         <nav class="nav-links" aria-label="Sections">
@@ -100,7 +98,7 @@
               <span class="btn-icon"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
             </a>
           </div>
-          <p class="hero-meta" id="hero-meta">Version 0.7.0 for Windows 10 and 11, macOS 13 or newer, Android 7 and newer, and any modern browser.</p>
+          <p class="hero-meta" id="hero-meta">Version 0.8.0 for Windows 10 and 11, macOS 13 or newer, Android 7 and newer, and any modern browser.</p>
         </div>
         <a class="scroll-cue" href="#showcase" aria-label="Scroll to the tour"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
       </section>
@@ -113,10 +111,10 @@
             <div class="window phone-shot" id="showcase-window">
               <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span><b>Replay of May&nbsp;17, 2019</b></span></div>
               <picture>
-                <source media="(max-width: 640px)" srcset="assets/shots/phone-replay-780.webp?v=d5c4a855" width="780" height="1688" />
+                <source media="(max-width: 640px)" srcset="assets/shots/phone-storm-culbertson-780.webp?v=edb2c35e" width="780" height="1688" />
                 <img
-                  src="assets/shots/storm-replay-1600.webp?v=2aa347a7"
-                  srcset="assets/shots/storm-replay-900.webp?v=18607756 900w, assets/shots/storm-replay-1600.webp?v=2aa347a7 1600w, assets/shots/storm-replay-2400.webp?v=bd998d66 2400w"
+                  src="assets/shots/storm-culbertson-1600.webp?v=7cd6892c"
+                  srcset="assets/shots/storm-culbertson-900.webp?v=e4a6f47e 900w, assets/shots/storm-culbertson-1600.webp?v=7cd6892c 1600w, assets/shots/storm-culbertson-2400.webp?v=c6881fae 2400w"
                   sizes="(max-width: 1200px) 94vw, 1120px"
                   width="1600"
                   height="900"
@@ -154,10 +152,10 @@
               <figure class="shot step-shot">
                 <div class="phone-shot phone-shot-sky">
                   <picture>
-                    <source media="(max-width: 640px)" srcset="assets/shots/phone-clear-780.webp?v=2d48ea32" width="780" height="1688" />
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-daily-anaheim-780.webp?v=7fd69cf1" width="780" height="1688" />
                     <img
-                      src="assets/shots/daily-clear-900.webp?v=09f4d272"
-                      srcset="assets/shots/daily-clear-900.webp?v=09f4d272 900w, assets/shots/daily-clear-1600.webp?v=a18fc30a 1600w"
+                      src="assets/shots/daily-anaheim-900.webp?v=55c139d4"
+                      srcset="assets/shots/daily-anaheim-900.webp?v=55c139d4 900w, assets/shots/daily-anaheim-1600.webp?v=ca9bdc11 1600w"
                       sizes="94vw"
                       width="1600"
                       height="900"
@@ -194,10 +192,10 @@
                 <p class="replay-line" aria-hidden="true">Replay of May&nbsp;17, 2019</p>
                 <div class="phone-shot">
                   <picture>
-                    <source media="(max-width: 640px)" srcset="assets/shots/phone-radar-780.webp?v=15b8ce2c" width="780" height="1688" />
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-radar-culbertson-780.webp?v=08157a1b" width="780" height="1688" />
                     <img
-                      src="assets/shots/storm-replay-dark-900.webp?v=d357d01a"
-                      srcset="assets/shots/storm-replay-dark-900.webp?v=d357d01a 900w, assets/shots/storm-replay-dark-1600.webp?v=c46257fc 1600w"
+                      src="assets/shots/storm-culbertson-dark-900.webp?v=8bb50164"
+                      srcset="assets/shots/storm-culbertson-dark-900.webp?v=8bb50164 900w, assets/shots/storm-culbertson-dark-1600.webp?v=759634e3 1600w"
                       sizes="94vw"
                       width="1600"
                       height="900"
@@ -225,10 +223,10 @@
               <figure class="shot step-shot">
                 <div class="phone-shot">
                   <picture>
-                    <source media="(max-width: 640px)" srcset="assets/shots/phone-uav-780.webp?v=bcd62438" width="780" height="1688" />
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-uav-knoxville-780.webp?v=c154bf31" width="780" height="1688" />
                     <img
-                      src="assets/shots/uav-pilot-900.webp?v=db89dccd"
-                      srcset="assets/shots/uav-pilot-900.webp?v=db89dccd 900w, assets/shots/uav-pilot-1600.webp?v=f60437e9 1600w"
+                      src="assets/shots/uav-knoxville-900.webp?v=b41513f5"
+                      srcset="assets/shots/uav-knoxville-900.webp?v=b41513f5 900w, assets/shots/uav-knoxville-1600.webp?v=71e26e74 1600w"
                       sizes="94vw"
                       width="1600"
                       height="900"
@@ -256,10 +254,10 @@
               <figure class="shot step-shot">
                 <div class="phone-shot">
                   <picture>
-                    <source media="(max-width: 640px)" srcset="assets/shots/phone-air-map-780.webp?v=2c8bf269" width="780" height="1688" />
+                    <source media="(max-width: 640px)" srcset="assets/shots/phone-air-sioux-falls-780.webp?v=e807b878" width="780" height="1688" />
                     <img
-                      src="assets/shots/air-map-900.webp?v=ad9bfa07"
-                      srcset="assets/shots/air-map-900.webp?v=ad9bfa07 900w, assets/shots/air-map-1600.webp?v=dbea7695 1600w"
+                      src="assets/shots/air-sioux-falls-900.webp?v=c2f2ef04"
+                      srcset="assets/shots/air-sioux-falls-900.webp?v=c2f2ef04 900w, assets/shots/air-sioux-falls-1600.webp?v=6af12e7c 1600w"
                       sizes="94vw"
                       width="1600"
                       height="900"
@@ -278,10 +276,10 @@
               <div class="window window-tour" id="tour-window" data-active="0">
                 <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span id="tour-caption">Daily</span></div>
                 <div class="tour-shots">
-                  <img src="assets/shots/daily-clear-1600.webp?v=a18fc30a" srcset="assets/shots/daily-clear-900.webp?v=09f4d272 900w, assets/shots/daily-clear-1600.webp?v=a18fc30a 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Daily in Anaheim, California: 60 degrees, dry and sunny for the rest of the day, no warnings, the temperature hour by hour, and the radar map." data-shot="0" class="on" loading="lazy" />
-                  <img src="assets/shots/storm-replay-dark-1600.webp?v=c46257fc" srcset="assets/shots/storm-replay-dark-900.webp?v=d357d01a 900w, assets/shots/storm-replay-dark-1600.webp?v=c46257fc 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Radar with a tornado warning: the storm on the map with the warning areas, lightning and storm reports, its path toward the town, and the arrival time, 5:48 PM." data-shot="1" loading="lazy" />
-                  <img src="assets/shots/uav-pilot-1600.webp?v=f60437e9" srcset="assets/shots/uav-pilot-900.webp?v=db89dccd 900w, assets/shots/uav-pilot-1600.webp?v=f60437e9 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="UAV pilot in Knoxville, Tennessee: a score of 100 out of 100, good to fly, with the factors behind it and the best window, 2 to 5 PM." data-shot="2" loading="lazy" />
-                  <img src="assets/shots/air-map-1600.webp?v=dbea7695" srcset="assets/shots/air-map-900.webp?v=ad9bfa07 900w, assets/shots/air-map-1600.webp?v=dbea7695 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Air quality in Sioux Falls, South Dakota: the US air quality index is 75, moderate, with a map of it around the town and the cleanest two hours, Wednesday 1 to 3 PM." data-shot="3" loading="lazy" />
+                  <img src="assets/shots/daily-anaheim-1600.webp?v=ca9bdc11" srcset="assets/shots/daily-anaheim-900.webp?v=55c139d4 900w, assets/shots/daily-anaheim-1600.webp?v=ca9bdc11 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Daily in Anaheim, California: 60 degrees, dry and sunny for the rest of the day, no warnings, the temperature hour by hour, and the radar map." data-shot="0" class="on" loading="lazy" />
+                  <img src="assets/shots/storm-culbertson-dark-1600.webp?v=759634e3" srcset="assets/shots/storm-culbertson-dark-900.webp?v=8bb50164 900w, assets/shots/storm-culbertson-dark-1600.webp?v=759634e3 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Radar with a tornado warning: the storm on the map with the warning areas, lightning and storm reports, its path toward the town, and the arrival time, 5:48 PM." data-shot="1" loading="lazy" />
+                  <img src="assets/shots/uav-knoxville-1600.webp?v=71e26e74" srcset="assets/shots/uav-knoxville-900.webp?v=b41513f5 900w, assets/shots/uav-knoxville-1600.webp?v=71e26e74 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="UAV pilot in Knoxville, Tennessee: a score of 100 out of 100, good to fly, with the factors behind it and the best window, 2 to 5 PM." data-shot="2" loading="lazy" />
+                  <img src="assets/shots/air-sioux-falls-1600.webp?v=6af12e7c" srcset="assets/shots/air-sioux-falls-900.webp?v=c2f2ef04 900w, assets/shots/air-sioux-falls-1600.webp?v=6af12e7c 1600w" sizes="(min-width: 1200px) 636px, 55vw" width="1600" height="900" alt="Air quality in Sioux Falls, South Dakota: the US air quality index is 75, moderate, with a map of it around the town and the cleanest two hours, Wednesday 1 to 3 PM." data-shot="3" loading="lazy" />
                 </div>
               </div>
               <p class="shot-note" id="tour-note">Real weather in Anaheim, California, on December&nbsp;22, 2026. <span>Map © OpenStreetMap contributors, © CARTO.</span></p>
@@ -321,17 +319,17 @@
                 <p class="phone-clock">4:47</p>
                 <ul class="notes" id="notes">
                   <li class="note note-red">
-                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>now</time></span>
+                    <span class="note-app"><img src="assets/icon.svg?v=ca865716" srcset="assets/icon-small.svg?v=21981a74 2x" alt="" width="16" height="16" />Storm Central<time>now</time></span>
                     <strong>Tornado Warning: Home</strong>
                     <span>Cleveland County until 5:15 PM CDT. You are inside the warned area. Take shelter now.</span>
                   </li>
                   <li class="note note-orange">
-                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
+                    <span class="note-app"><img src="assets/icon.svg?v=ca865716" srcset="assets/icon-small.svg?v=21981a74 2x" alt="" width="16" height="16" />Storm Central<time>2 min ago</time></span>
                     <strong>Storm heading toward Work</strong>
                     <span>Arriving in about 18 min. Hail up to 1.75 in, moving northeast at 35 mph.</span>
                   </li>
                   <li class="note">
-                    <span class="note-app"><img src="assets/icon.svg?v=223db86e" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
+                    <span class="note-app"><img src="assets/icon.svg?v=ca865716" srcset="assets/icon-small.svg?v=21981a74 2x" alt="" width="16" height="16" />Storm Central<time>12 min ago</time></span>
                     <strong>Rain starting in about 20 min</strong>
                     <span>Moderate rain, lasting about 45 min.</span>
                   </li>
@@ -358,10 +356,10 @@
             <div class="window">
               <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Professional mode</span></div>
               <picture>
-                <source media="(max-width: 640px)" srcset="assets/shots/pro-storm-small-960.webp?v=326736d1" width="960" height="960" />
+                <source media="(max-width: 640px)" srcset="assets/shots/pro-culbertson-small-960.webp?v=232da1aa" width="960" height="960" />
                 <img
-                  src="assets/shots/pro-replay-1600.webp?v=7dda7819"
-                  srcset="assets/shots/pro-replay-900.webp?v=df40de02 900w, assets/shots/pro-replay-1600.webp?v=7dda7819 1600w, assets/shots/pro-replay-2400.webp?v=87cd1a0c 2400w"
+                  src="assets/shots/pro-culbertson-1600.webp?v=f398dc8b"
+                  srcset="assets/shots/pro-culbertson-900.webp?v=15d2d76c 900w, assets/shots/pro-culbertson-1600.webp?v=f398dc8b 1600w, assets/shots/pro-culbertson-2400.webp?v=a633bbdb 2400w"
                   sizes="(max-width: 1200px) 94vw, 1120px"
                   width="1600"
                   height="900"
@@ -422,6 +420,104 @@
         </div>
       </section>
 
+      <!-- Stormy: the app's own language, and what it saves (measured, see README.md). -->
+      <section class="stormy" id="stormy" aria-labelledby="stormy-title">
+        <div class="section-head reveal">
+          <h2 id="stormy-title">Its own language for radar</h2>
+          <p>
+            One radar scan is millions of numbers. Storm Central works through them in Stormy, a small programming language made for this app.
+            It does the same math about 2 to 7 times as fast as the JavaScript it replaced.
+          </p>
+        </div>
+        <div class="stormy-grid">
+          <div class="stormy-code reveal">
+            <div class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>example.stormy</span></div>
+              <pre tabindex="0" aria-label="A short Stormy program that marks rotation"><code><span class="c"># Marks rotation in heavy rain: wind toward</span>
+<span class="c"># the radar right beside wind away from it.</span>
+<b>export</b> <b>fn</b> rotation(
+  rain: sweep[f32 dBZ?],
+  wind: sweep[f32 kt?],
+  distance: [f32 km],
+  <b>out</b> found: sweep[u8],
+) {
+  <b>let</b> n = wind.radials
+  <b>for</b> r <b>in</b> 0..n {
+    <b>let</b> left = wind[(r + n - 3) % n]
+    <b>let</b> right = wind[(r + 3) % n]
+    <b>each</b> g <b>in</b> 0..wind.gates {
+      <b>let</b> dbz = rain[r, g] <b>else</b> <b>skip</b>
+      <b>let</b> a = left[g] <b>else</b> <b>skip</b>
+      <b>let</b> b = right[g] <b>else</b> <b>skip</b>
+      <b>let</b> across = distance[g] * (3 deg <b>to</b> rad <b>as</b> number)
+      <b>let</b> turn = (b - a) / across
+      <b>if</b> turn &gt; 6 kt/km <b>and</b> dbz &gt; 30 dBZ { found[r, g] = 1 }
+    }
+  }
+}</code></pre>
+            </div>
+            <p>
+              Stormy knows what the numbers mean. Adding knots to meters per second is a mistake it finds before the code ever runs, and a
+              gate without data can't pass for calm air.
+            </p>
+          </div>
+          <div class="stormy-times reveal">
+            <table>
+              <caption><div><b>Time for the same radar math</b> <span class="was">JavaScript</span><span class="now">Stormy</span></div></caption>
+              <thead class="sr">
+                <tr><th scope="col">Step</th><th scope="col">Time</th><th scope="col">Times as fast</th></tr>
+              </thead>
+              <tbody>
+              <tr>
+                <th scope="row">Building the 3D storm view</th>
+                <td><span class="was"><i style="width: 100.0%"></i><span class="sr">JavaScript: </span>218 ms</span><span class="now"><i style="width: 14.0%"></i><span class="sr">Stormy: </span>31 ms</span></td>
+                <td>7.1×</td>
+              </tr>
+              <tr>
+                <th scope="row">Measuring how storms move</th>
+                <td><span class="was"><i style="width: 57.7%"></i><span class="sr">JavaScript: </span>126 ms</span><span class="now"><i style="width: 13.1%"></i><span class="sr">Stormy: </span>29 ms</span></td>
+                <td>4.4×</td>
+              </tr>
+              <tr>
+                <th scope="row">Finding rotation</th>
+                <td><span class="was"><i style="width: 51.0%"></i><span class="sr">JavaScript: </span>111 ms</span><span class="now"><i style="width: 14.9%"></i><span class="sr">Stormy: </span>33 ms</span></td>
+                <td>3.4×</td>
+              </tr>
+              <tr>
+                <th scope="row">Unpacking one radar picture</th>
+                <td><span class="was"><i style="width: 90.3%"></i><span class="sr">JavaScript: </span>197 ms</span><span class="now"><i style="width: 29.3%"></i><span class="sr">Stormy: </span>64 ms</span></td>
+                <td>3.1×</td>
+              </tr>
+              <tr>
+                <th scope="row">Unfolding wind speeds</th>
+                <td><span class="was"><i style="width: 38.3%"></i><span class="sr">JavaScript: </span>84 ms</span><span class="now"><i style="width: 13.6%"></i><span class="sr">Stormy: </span>30 ms</span></td>
+                <td>2.8×</td>
+              </tr>
+              <tr>
+                <th scope="row">Drawing the next hour</th>
+                <td><span class="was"><i style="width: 69.3%"></i><span class="sr">JavaScript: </span>151 ms</span><span class="now"><i style="width: 33.6%"></i><span class="sr">Stormy: </span>73 ms</span></td>
+                <td>2.1×</td>
+              </tr>
+              <tr>
+                <th scope="row">Finding tornado debris</th>
+                <td><span class="was"><i style="width: 22.1%"></i><span class="sr">JavaScript: </span>48 ms</span><span class="now"><i style="width: 12.6%"></i><span class="sr">Stormy: </span>28 ms</span></td>
+                <td>1.7×</td>
+              </tr>
+              </tbody>
+            </table>
+            <p>
+              In the app it adds up: a loop of six full-detail radar pictures is ready in under a second. It used to take 2 to 9 seconds, partly
+              because whole radar files were downloaded. Now the app fetches only the parts it needs.
+            </p>
+            <p class="stormy-how">
+              Measured in Chromium on real scans of the May&nbsp;17, 2019 tornado storms. Both versions gave the same answers. The chart leaves
+              downloads out, and your computer's times will differ.
+            </p>
+            <a class="text-link" href="https://github.com/KingCreeper531/StormCentral/blob/main/docs/STORMY.md">Read how Stormy works</a>
+          </div>
+        </div>
+      </section>
+
       <!-- Numbers count up as they come into view. -->
       <section class="numbers" aria-label="Storm Central in numbers">
         <div class="numbers-grid">
@@ -436,7 +532,7 @@
       <section class="news" id="news" aria-labelledby="news-title" data-news="6">
         <div class="section-head reveal">
           <h2 id="news-title">The latest weather news</h2>
-          <p>The newest stories on severe storms, hurricanes, winter weather, flooding, heat and wildfires, from NOAA, NASA and news outlets across the country.</p>
+          <p>The newest stories on severe storms, hurricanes, winter weather, flooding, heat and wildfires, from the National Weather Service, NOAA, NASA and news outlets across the country.</p>
         </div>
         <ul class="news-list news-grid" aria-busy="true">
           <li class="news-skeleton"></li>
@@ -546,12 +642,12 @@
         </div>
         <figure class="shot video-shot reveal">
           <div class="video" id="video">
-            <video id="trailer-video" preload="none" muted loop playsinline poster="assets/trailer-new-design-poster.webp?v=88d34066" width="1920" height="1080">
-              <source media="(max-width: 640px)" src="assets/trailer-new-design-small.mp4?v=ebef9e53" type="video/mp4" />
-              <source src="assets/trailer-new-design.mp4?v=a4163545" type="video/mp4" />
+            <video id="trailer-video" preload="none" muted loop playsinline poster="assets/trailer-new-logo-poster.webp?v=3995c443" width="1920" height="1080">
+              <source media="(max-width: 640px)" src="assets/trailer-new-logo-small.mp4?v=f50680b4" type="video/mp4" />
+              <source src="assets/trailer-new-logo.mp4?v=25e4af2a" type="video/mp4" />
               <track kind="captions" srclang="en" label="English" src="assets/trailer-new-design.vtt?v=7f3731ea" />
             </video>
-            <button class="video-play" id="video-play" type="button" aria-label="Play the trailer"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></button>
+            <button class="video-play" id="video-play" type="button" aria-label="Play the trailer"><svg class="i play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="i pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
           </div>
           <button class="btn btn-primary video-sound" id="video-sound" type="button" hidden>
             <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path class="when-off" d="m22 9-6 6M16 9l6 6"/><path class="when-on" d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728"/></svg>
@@ -645,7 +741,7 @@
         </div>
 
         <p class="dl-foot reveal">
-          <span id="dl-version">Latest version: 0.7.0.</span>
+          <span id="dl-version">Latest version: 0.8.0.</span>
           <a href="https://github.com/KingCreeper531/StormCentral/releases">Release notes and older versions</a>.
         </p>
       </section>
@@ -654,7 +750,7 @@
     <footer class="footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <a class="brand" href="#top"><img src="assets/icon.svg?v=223db86e" alt="" width="28" height="28" /><span>Storm Central</span></a>
+          <a class="brand" href="#top"><img src="assets/icon.svg?v=ca865716" alt="" width="28" height="28" /><span>Storm Central</span></a>
           <p>
             Storm Central is not an official warning system. Always follow the National Weather Service and your local emergency management.
           </p>
@@ -677,7 +773,7 @@
 
     <script src="vendor/lenis.min.js?v=8e5c3404" defer></script>
     <script src="vendor/qrcode.min.js?v=7129a2da" defer></script>
-    <script src="main.js?v=e30df8a2" defer></script>
-    <script src="news.js?v=24f20c18" defer></script>
+    <script src="main.js?v=e365441e" defer></script>
+    <script src="news.js?v=321e4ad4" defer></script>
   </body>
 </html>

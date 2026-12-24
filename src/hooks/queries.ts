@@ -5,8 +5,11 @@
  * doesn't bust the cache; refetch intervals come from the mode registry so
  * the active mode polls its feeds hard while everything else idles.
  */
-import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient } from "@tanstack/react-query";
+import { useContext } from "react";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
+import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
+import { PollAs } from "./poll-as";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
@@ -29,17 +32,18 @@ import type { StormReportsResponse } from "@/lib/feeds/storm-reports";
 import type { TropicalResponse } from "@/lib/feeds/tropical";
 import { bearingDeg, haversineKm, measuredFrom, type BBox, type LatLon } from "@/lib/geo";
 import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
-import { pollFor, type Feed, type ModeId } from "@/modes/registry";
+import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
+import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { keepFailedSources } from "@/lib/alerts";
+import { joinHazards, keepFailedSources } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
-import type { NewsResponse } from "@/lib/feeds/news";
+import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
@@ -70,6 +74,7 @@ export const qk = {
   products: (site: string) => ["products", site] as const,
   kp: ["kp"] as const,
   news: ["news"] as const,
+  newsStory: (id: string) => ["news", "story", id] as const,
   stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
@@ -102,7 +107,8 @@ function keepSameArea(loc: LatLon) {
 }
 
 function usePoll(feed: Feed) {
-  const mode = useAppStore((s) => s.mode);
+  const open = useAppStore((s) => s.mode);
+  const mode = useContext(PollAs) ?? open;
   const hydrated = useAppStore((s) => s.hydrated);
   const interval = pollFor(feed, mode);
   return { enabled: hydrated && interval !== false, refetchInterval: interval === false ? undefined : interval };
@@ -120,9 +126,9 @@ export function useForecast() {
     queryFn: ({ signal }) => loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
     enabled,
     // After a failed load (the service busy, the connection gone), keep trying every minute
-    // instead of waiting for the next scheduled refresh.
+    // instead of waiting for the next scheduled refresh; while the NWS stands in, look for Open-Meteo every three.
     refetchInterval: (q) =>
-      !enabled ? false : q.state.status === "error" ? 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
+      !enabled ? false : q.state.status === "error" ? 60_000 : q.state.data?.source === "nws" ? 3 * 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
     staleTime: google ? 30 * 60_000 : 5 * 60_000,
     placeholderData: keepSameArea(loc),
   });
@@ -206,27 +212,39 @@ export function useNationalAlerts(force = false) {
   });
 }
 
+const US_HAZARDS = ["nws", "spc", "wpc"] as const;
+const FOREIGN_HAZARDS = ["eccc", "dwd"] as const;
+/** The app on a phone loads the map itself, on battery and maybe a slow connection: it asks less often. */
+const HAZARDS_MS = IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000;
+/** The server keeps the US map ready (feeds/held-shapes.ts) and only sends it again when something changed. */
+const US_MAP_MS = IS_STATIC_BUNDLE ? HAZARDS_MS : 60_000;
+
 /**
  * Every hazard polygon (watches, advisories, statements, marine, SPC/WPC
- * discussions, other countries' warnings) for the radar maps. Polls gently:
- * these products change far less often than storm-based warnings.
+ * discussions, other countries' warnings) for the radar maps. Each source is
+ * asked for on its own and drawn as it arrives (joinHazards). Polls gently:
+ * these products change far less often than storm-based warnings. `us`: with
+ * no US kind picked, only the other countries' warnings are asked for.
  */
-export function useHazards(enabled: boolean) {
+export function useHazards(enabled: boolean, us = true) {
   const hydrated = useAppStore((s) => s.hydrated);
   const intl = useAppStore((s) => s.radar.intlAlerts);
-  const sources = intl ? "nws,spc,wpc,eccc,dwd" : "nws,spc,wpc";
-  return useQuery({
-    queryKey: ["hazards", sources] as const,
-    queryFn: async ({ signal, client, queryKey }) => {
-      const next = await getJson<HazardsResponse>(`/api/hazards?sources=${sources}`, { signal, timeoutMs: 40_000 });
-      const last = client.getQueryState<HazardsResponse>(queryKey);
-      return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
-    },
-    enabled: hydrated && enabled,
-    // On the phone app the feed runs on the device (a couple of MB per refresh): poll less.
-    refetchInterval: IS_STATIC_BUNDLE ? 5 * 60_000 : 2 * 60_000,
-    staleTime: 90_000,
-    placeholderData: keepPreviousData,
+  return useQueries({
+    queries: [...(us ? US_HAZARDS : []), ...(intl ? FOREIGN_HAZARDS : [])].map((source) => ({
+      queryKey: ["hazards", source] as const,
+      queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
+        // A slow phone may need most of a minute for the US map.
+        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
+        const last = client.getQueryState<HazardsResponse>(queryKey);
+        return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+      },
+      enabled: hydrated && enabled,
+      // The US map isn't whole yet, or old: soon again.
+      refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
+        data?.failed.includes("nws") || data?.asOf ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
+      staleTime: source === "nws" ? 45_000 : 90_000,
+    })),
+    combine: joinHazards,
   });
 }
 
@@ -303,6 +321,30 @@ export function useNews() {
   });
 }
 
+/** The story to show: as the list or its own answer has it now, else as it was when it was opened here. */
+export function storyOnPage(id: string | null | undefined, listed: NewsItem | undefined, asked: NewsItem | null | undefined, open: NewsItem | null): NewsItem | null {
+  return listed ?? asked ?? (open && open.id === id ? open : null);
+}
+
+/**
+ * One news story. The list has places for only so many, so a story that isn't in it is asked for by itself. One that
+ * is being read stays, also when a refresh no longer has it.
+ */
+export function useNewsStory(id: string | null | undefined) {
+  const news = useNews();
+  const listed = news.data?.items.find((i) => i.id === id);
+  const asked = useQuery({
+    queryKey: qk.newsStory(id || "-"),
+    queryFn: ({ signal }) => getJson<NewsStoryResponse>(`/api/news?id=${encodeURIComponent(id!)}`, { signal, timeoutMs: 25_000 }),
+    enabled: !!id && !news.isPending && !listed,
+    staleTime: 5 * 60_000,
+  });
+  const [open, setOpen] = useState<NewsItem | null>(null);
+  const item = storyOnPage(id, listed, asked.data?.item, open);
+  if (item && item !== open) setOpen(item);
+  return { item, isPending: !!id && !item && (news.isPending || asked.isPending), error: item ? null : asked.error };
+}
+
 /** One place's storm history on one storm day (/history). Past days don't change, so it's kept for the session. */
 export function useStormHistory(q: { lat: number; lon: number; date: string } | null) {
   return useQuery({
@@ -342,7 +384,8 @@ export function useRivers() {
     ...riversQuery(loc, radius),
     select: (d) => ({ ...d, sites: measuredFrom(d.sites, loc) }),
     enabled,
-    refetchInterval,
+    // An older copy comes first, so nobody waits for USGS.
+    refetchInterval: (q) => pollAgain(refetchInterval, q.state),
     staleTime: 5 * 60_000,
   });
 }
@@ -464,7 +507,8 @@ export function useClimate() {
     queryKey: qk.climate(loc),
     queryFn: ({ signal }) => getJson<ClimateResponse>(`/api/climate?lat=${lat}&lon=${lon}`, { signal, timeoutMs: 60_000 }),
     enabled,
-    staleTime: 24 * 3_600_000,
+    // Without normals (they couldn't be had just then) it's worth asking again soon.
+    staleTime: (q) => (q.state.data && !hasNormals(q.state.data) ? 5 * 60_000 : 24 * 3_600_000),
     gcTime: 24 * 3_600_000,
     retry: 1,
   });

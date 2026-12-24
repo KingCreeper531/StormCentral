@@ -1,7 +1,7 @@
 # The daily health check (shorts/health.ts): the YouTube refresh token and the latest
-# upload, the Anthropic key, the website and app, and failed posting runs. A
-# problem fails the run, so GitHub sends one email; the run's summary lists
-# every check. Checks whose secrets aren't set are skipped.
+# upload, the Anthropic key, the website and app with its database, and failed posting runs. A
+# problem fails the run; the run's summary lists every check. Checks whose
+# secrets aren't set are skipped.
 name: Health check
 
 on:

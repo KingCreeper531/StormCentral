@@ -7,7 +7,8 @@ import { isProProductId, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, satellite
 import { fillTileUrl, pixelAt, tileBbox, tileZoom, valueFromColor, wrapLon } from "./sample";
 import { DEFAULT_PRO_SERVER, PRO_SERVER, proServerFrom } from "./server";
 import { arrivals, minutesUntil, motionFrom, stormMotion, toaFan } from "./storm-tools";
-import { frameAt, syncTime } from "./sync";
+import { loopLength } from "./loop-length";
+import { createProSync, firstFrame, frameAt, setTimeline, syncTime } from "./sync";
 
 describe("sync clock", () => {
   it("shows each pane the newest frame at or before the clock", () => {
@@ -17,6 +18,66 @@ describe("sync clock", () => {
     expect(frameAt(times, 50)).toBe(0);
     expect(frameAt([], 50)).toBe(-1);
     expect(syncTime({ timeline: times, index: 5 })).toBe(300);
+  });
+
+  it("loads the newest frame first, or beside a stopped loop the one for its moment", () => {
+    const loop = { timeline: [100, 200, 300], index: 1, playing: false };
+    const times = [90, 190, 290, 310];
+    expect(firstFrame(times, loop, false)).toBe(1);
+    expect(firstFrame(times, { ...loop, playing: true }, false)).toBe(3);
+    // The pane that sets the times, and a loop that has none yet.
+    expect(firstFrame(times, loop, true)).toBe(3);
+    expect(firstFrame(times, { ...loop, timeline: [], index: 0 }, false)).toBe(3);
+    // Every scan is later than that moment.
+    expect(firstFrame([220, 320], loop, false)).toBe(0);
+    expect(firstFrame([], loop, false)).toBe(-1);
+  });
+
+  it("keeps the moment on screen when the loop's times change, and rests when they don't", () => {
+    const sync = createProSync();
+    let changes = 0;
+    sync.subscribe(() => changes++);
+    setTimeline(sync, [100, 200, 300]);
+    expect(sync.getState()).toMatchObject({ timeline: [100, 200, 300], index: 2 });
+    sync.setState({ index: 1 });
+    changes = 0;
+    // The same times in a new list: a satellite panel on its own makes one each time it answers.
+    setTimeline(sync, [100, 200, 300]);
+    expect(changes).toBe(0);
+    setTimeline(sync, [200, 300, 400]);
+    expect(sync.getState()).toMatchObject({ timeline: [200, 300, 400], index: 0 });
+    setTimeline(sync, [500, 600]);
+    expect(sync.getState().index).toBe(1);
+    setTimeline(sync, []);
+    expect(sync.getState()).toMatchObject({ timeline: [], index: 0 });
+  });
+
+  it("stands on the newest scan until the newer one is in, and leaves an older one only once nobody is there", () => {
+    const stopped = (index: number) => {
+      const sync = createProSync();
+      setTimeline(sync, [100, 200, 300]);
+      sync.setState({ playing: false, index });
+      return sync;
+    };
+    const newest = stopped(2);
+    expect(setTimeline(newest, [200, 300, 400])).toBe(true);
+    expect(newest.getState().index).toBe(1);
+    // The same times again while it waits: it goes on waiting.
+    expect(setTimeline(newest, [200, 300, 400], { next: true })).toBe(true);
+    expect(setTimeline(stopped(1), [200, 300, 400])).toBe(false);
+    expect(setTimeline(stopped(1), [200, 300, 400], { left: true })).toBe(true);
+  });
+});
+
+describe("loop length", () => {
+  it("offers what the device and the layout can play", () => {
+    expect(loopLength(20, "2x2", 20)).toEqual({ count: 20, choices: [6, 8, 10, 12, 16, 20] });
+    expect(loopLength(20, "3x3", 20)).toEqual({ count: 8, choices: [6, 8] });
+    expect(loopLength(20, "1x2", 6)).toEqual({ count: 6, choices: [6] });
+    expect(loopLength(10, "1x1", 20).count).toBe(10);
+    // A length saved by an older version that isn't offered now.
+    expect(loopLength(14, "1x1", 20).count).toBe(12);
+    expect(loopLength(4, "1x1", 20).count).toBe(6);
   });
 });
 

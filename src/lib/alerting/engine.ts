@@ -11,7 +11,7 @@ import type { WidgetNote } from "../widget-note";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
-import { translate, translator, type Lang } from "../i18n/core";
+import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
@@ -19,6 +19,7 @@ import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
+import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {
   now(): number;
@@ -37,7 +38,7 @@ const SEEN_KEY = "seen-alerts";
 /** How dangerous each seen warning was (dangerLevel), to tell an update that escalates it. */
 const LEVEL_KEY = "seen-alert-levels";
 const FIRED_KEY = "fired-rules";
-/** At most this many warning notifications per check; the rest are marked seen. */
+/** At most this many warning notifications per check; one more names the rest. */
 const MAX_PER_CHECK = 5;
 
 function readJson<T>(io: EngineIO, key: string, fallback: T): T {
@@ -73,15 +74,17 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
 /** "… 4:45 p. m.." → "… 4:45 p. m.": Spanish clock times already end in a period. */
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
-function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, lang: Lang = "en"): AppNotification {
+function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
+  const lang = cfg.lang ?? "en";
+  const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const from = start != null && untilFromIso(a.onset!, now, lang);
+  const from = start != null && until(a.onset!, now);
   const when = !from
-    ? translate(lang, "Until {time}.", { time: untilFromIso(end, now, lang) })
+    ? translate(lang, "Until {time}.", { time: until(end, now) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
-      : translate(lang, "From {start} until {time}.", { start: from, time: untilFromIso(end, start!, lang) });
+      : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
   // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
   const tags = a.tags.filter((t) => t !== "PDS").map((t) => translate(lang, t.charAt(0) + t.slice(1).toLowerCase()));
   const lead = [
@@ -90,9 +93,21 @@ function warningNotification(a: WeatherAlert, place: SavedPlace, now: number, la
   ].filter(Boolean).join(" ");
   const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
   return {
-    id: hashId(`${a.id}@${place.id}`),
+    id: hashId(`${a.id}@${spotOf(place)}`),
     title: translate(lang, "{event}: {place}", { event: eventName(lang, a.event), place: place.name }),
     body: [lead, oneStop(when), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
+    kind: "warning",
+  };
+}
+
+/** The warnings past the first few of a check, by name with their places, the most dangerous first. */
+function restNotification(rest: { a: WeatherAlert; place: SavedPlace }[], lang: Lang): AppNotification {
+  const places = new Map<string, Set<string>>();
+  for (const { a, place } of rest) places.set(a.event, (places.get(a.event) ?? new Set()).add(place.name));
+  return {
+    id: hashId(`more:${rest.map(({ a, place }) => `${a.id}@${spotOf(place)}`).join()}`),
+    title: translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
+    body: [...places].map(([event, names]) => `${eventName(lang, event)}: ${[...names].join("; ")}.`).join(" "),
     kind: "warning",
   };
 }
@@ -125,7 +140,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   const levels = readJson<Record<string, number>>(io, LEVEL_KEY, {});
   const fresh: { a: WeatherAlert; place: SavedPlace }[] = [];
 
-  for (const place of cfg.places) {
+  for (const place of watchedPlaces(cfg)) {
     let list: WeatherAlert[];
     try {
       list = await io.fetchAlerts(place.lat, place.lon);
@@ -150,8 +165,10 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   }
 
   fresh.sort((x, y) => y.a.rank - x.a.rank);
-  for (const { a, place } of fresh.slice(0, MAX_PER_CHECK)) {
-    const n = warningNotification(a, place, now, cfg.lang ?? "en");
+  const rest = fresh.slice(MAX_PER_CHECK);
+  const list = fresh.slice(0, MAX_PER_CHECK).map(({ a, place }) => warningNotification(a, place, now, cfg));
+  if (rest.length) list.push(restNotification(rest, cfg.lang ?? "en"));
+  for (const n of list) {
     await io.notify(n);
     sent.push(n);
   }
@@ -174,7 +191,7 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   const def = metricDef(rule.metric);
   const off = f.utcOffsetSeconds;
   const day = dayKeyAt(hit.t, off);
-  const vars = { metric: t(def.label), value: formatMetric(def.kind, hit.v, cfg.units), time: clockAt(hit.t, off, lang) };
+  const vars = { metric: t(def.label), value: formatMetric(def.kind, hit.v, cfg.units), time: clockAt(hit.t, off, lang, cfg.clock === "24") };
   const body = oneStop(
     hit.t <= now
       ? t("{metric} {value} now.", vars)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
 import type { IncomingStorm } from "../storm-eta";
@@ -88,6 +89,19 @@ describe("lightning", () => {
     expect(await checkLightning(c, t.io)).toHaveLength(0); // cooling down
   });
 
+  it("goes by the distance unit, not the temperature's", async () => {
+    const c = (temp: "F" | "C", distance: "mi" | "km") => cfg({ lightning: { enabled: true, radiusKm: 16 } }, { units: { temp, wind: "mph", distance, precip: "in" } });
+    const near = () => io({ fetchLightningKm: async () => 15 }).io;
+    expect((await checkLightning(c("C", "mi"), near()))[0]!.body).toContain("about 9 mi away");
+    expect((await checkLightning(c("F", "km"), near()))[0]!.body).toContain("about 15 km away");
+  });
+
+  it("tells once about a place that's both selected and saved", async () => {
+    const here = { id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 };
+    const c = cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places: [here, { ...here, id: "s" }] });
+    expect(await checkLightning(c, io({ fetchLightningKm: async () => 5 }).io)).toHaveLength(1);
+  });
+
   it("does nothing when off or when notifications are off", async () => {
     const t = io({ fetchLightningKm: async () => 2 });
     expect(await checkLightning(cfg(), t.io)).toHaveLength(0);
@@ -112,6 +126,35 @@ describe("spotter reports", () => {
     expect(sent.map((n) => n.title)).toEqual(["Hail reported 8 mi from Norman, OK", "Dangerous weather reported 8 mi from Norman, OK"]);
     expect(sent[0]!.body).toBe("Spotter One: Quarter size hail falling now");
     expect(await checkSpotterReports(c, t.io)).toHaveLength(0);
+  });
+
+  it("says when nothing backs up a tornado yet, and keeps quiet about what doesn't fit the radar", async () => {
+    const fits = { level: "fits" as const, reasons: [{ kind: "rotation" as const, km: 5, deg: 270, at: NOW }] };
+    const misfit = { level: "misfit" as const, reasons: [{ kind: "no-storm" as const, km: 100 }] };
+    const unsure = { level: "unconfirmed" as const, reasons: [{ kind: "not-seen" as const }] };
+    const tornado = (id: string, over: Partial<PostDto> = {}) => post({ id, category: "tornado", body: "Funnel to the west", ...over });
+    const reports = [
+      tornado("new", { createdAt: NOW - 3_000, unconfirmed: true }),
+      tornado("unsure", { check: unsure, unconfirmed: true }),
+      tornado("seen", { check: unsure, verifications: 1 }),
+      tornado("fits", { check: fits }),
+      post({ id: "misfit", check: misfit }),
+      post({ id: "just posted", createdAt: NOW - 3_000 }),
+      post({ id: "hail", check: unsure }),
+    ];
+    const t = io({ fetchNearbyReports: async () => reports });
+    const c = cfg({ spotter: { enabled: true, radiusKm: 40 } }, { places: [{ id: "current", name: "Norman, OK", lat: 35.22, lon: -97.44 }] });
+    expect((await checkSpotterReports(c, t.io)).map((n) => n.body)).toEqual([
+      "Not confirmed yet. Spotter One: Funnel to the west",
+      "Not confirmed yet. Spotter One: Funnel to the west",
+      "Spotter One: Funnel to the west",
+      "Spotter One: Funnel to the west",
+      "Spotter One: Quarter size hail falling now",
+    ]);
+    // Somebody confirmed it, and the other one has been looked at: now they count.
+    reports[4] = post({ id: "misfit", check: { level: "unconfirmed", reasons: [...misfit.reasons, { kind: "cleared" }] } });
+    reports[5] = post({ id: "just posted", createdAt: NOW - 3_000, check: fits });
+    expect(await checkSpotterReports(c, t.io)).toHaveLength(2);
   });
 
   it("needs a spotter network", async () => {
@@ -140,6 +183,30 @@ describe("morning briefing", () => {
     expect(await checkBriefing(c, early.io)).toBeNull();
     const late = io({ localClock: () => ({ minutes: 10 * 60 + 1, day: "2026-10-13" }) });
     expect(await checkBriefing(c, late.io)).toBeNull();
+  });
+
+  it("still comes when its time falls between the last check of the day and midnight", async () => {
+    const c = cfg({ briefing: { enabled: true, time: "23:58" } });
+    let at = { minutes: 23 * 60 + 56, day: "2026-10-13" };
+    const t = io({ localClock: () => at });
+    expect(await checkBriefing(c, t.io)).toBeNull();
+    at = { minutes: 1, day: "2026-10-14" };
+    expect(await checkBriefing(c, t.io)).not.toBeNull();
+    at = { minutes: 6, day: "2026-10-14" };
+    expect(await checkBriefing(c, t.io)).toBeNull();
+    // Its next turn is that evening.
+    at = { minutes: 23 * 60 + 59, day: "2026-10-14" };
+    expect(await checkBriefing(c, t.io)).not.toBeNull();
+  });
+
+  it("is never for a selected location that isn't watched, even when a custom alert uses it", async () => {
+    const c = cfg({ watchCurrent: false, briefing: { enabled: true, time: "07:00" } });
+    expect((await checkBriefing(c, io().io))?.title).toBe("Today in Home");
+    expect(await checkBriefing({ ...c, places: c.places.slice(0, 1) }, io().io)).toBeNull();
+  });
+
+  it("writes times on the 24-hour clock when that's chosen", () => {
+    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 15:00.");
   });
 });
 
@@ -242,6 +309,12 @@ describe("storms heading your way", () => {
     expect(await checkStorms(c, x)).toHaveLength(0);
     storms = [...storms, storm({ id: "b", level: 3, etaMin: 30 })];
     expect(await checkStorms(c, x)).toHaveLength(2);
+  });
+
+  it("gives hail in the rain unit and the time on the chosen clock", async () => {
+    const { io: x } = io({ fetchIncomingStorms: async () => [storm()] });
+    const [n] = await checkStorms(cfg({ storms: { enabled: true } }, { units: { temp: "C", wind: "kmh", distance: "mi", precip: "in" }, clock: "24" }), x);
+    expect(n!.body).toMatch(/^Arriving around \d\d:\d\d \(in about 20 min\)\. Hail up to 1\.25 in possible\./);
   });
 
   it("calls out rotation", async () => {

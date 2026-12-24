@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/all";
 import type { WeatherAlert } from "../api/types";
 import type { Forecast } from "../api/open-meteo";
 import { alertCategory, alertMatchesLevel, checkRules, checkWarnings, keepLastGood, widgetSnapshot, type EngineIO } from "./engine";
 import { clockAt, clockFromIso, dayKeyAt, hashId, untilFromIso } from "./format";
-import { describeRule, firstHit, fromDisplay, toDisplay } from "./metrics";
+import { describeRule, firstHit, fromDisplay, METRICS, retype, ruleReach, toDisplay } from "./metrics";
 import type { AppNotification, WatchConfig } from "./types";
 import { translator } from "../i18n/core";
 
@@ -136,12 +137,35 @@ describe("checkWarnings", () => {
     expect((await checkWarnings({ ...cfg(), places: one }, io)).sent).toHaveLength(1);
   });
 
-  it("caps a burst at five notifications", async () => {
-    const many = Array.from({ length: 8 }, (_, i) => alert(`w${i}`, "Severe Thunderstorm Warning"));
-    const { io } = fakeIO({ "35.22": many });
-    expect((await checkWarnings(cfg(), io)).sent).toHaveLength(5);
-    // The rest were marked seen, not queued for the next check.
-    expect((await checkWarnings(cfg(), io)).sent).toHaveLength(0);
+  it("caps a burst at five notifications and names the rest in one more", async () => {
+    const places = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `Town ${i}`, lat: 30 + i, lon: -97 }));
+    const feed = Object.fromEntries(places.map((p, i) => [p.lat.toFixed(2), i < 7 ? [alert("tor", "Tornado Warning")] : [alert("svr", "Severe Thunderstorm Warning"), alert("tor", "Tornado Warning")]]));
+    const { io } = fakeIO(feed);
+    const { sent } = await checkWarnings({ ...cfg(), places }, io);
+    expect(sent.slice(0, 5).map((n) => n.title)).toEqual([0, 1, 2, 3, 4].map((i) => `Tornado Warning: Town ${i}`));
+    expect(sent.slice(5).map((n) => [n.title, n.body])).toEqual([["4 more warnings for your places", "Tornado Warning: Town 5; Town 6; Town 7. Severe Thunderstorm Warning: Town 7."]]);
+    // Told, not queued for the next check.
+    expect((await checkWarnings({ ...cfg(), places }, io)).sent).toHaveLength(0);
+  });
+
+  it("tells about a place once when it's both selected and saved", async () => {
+    const here = { id: "current", name: "Norman, OK", lat: 35.222, lon: -97.439 };
+    const saved = { id: "s", name: "Norman, OK", lat: 35.2226, lon: -97.4395 };
+    const feed: Record<string, WeatherAlert[]> = { "35.22": [alert("tor", "Tornado Warning")] };
+    expect((await checkWarnings({ ...cfg(), places: [here, saved] }, fakeIO(feed).io)).sent).toHaveLength(1);
+    // Saved after it was told about the selected location: the same notification, which takes the first one's place.
+    const { io } = fakeIO(feed);
+    const [first] = (await checkWarnings({ ...cfg(), places: [here] }, io)).sent;
+    expect((await checkWarnings({ ...cfg(), places: [here, { ...here, id: "s" }] }, io)).sent).toEqual([first]);
+    // Not watching the selected location: only the saved places.
+    expect((await checkWarnings({ ...cfg({ watchCurrent: false }), places: [here] }, fakeIO(feed).io)).sent).toHaveLength(0);
+  });
+
+  it("uses the 24-hour clock when that's chosen", async () => {
+    const tor = alert("tor", "Tornado Warning", { expires: "2026-05-20T16:45:00-05:00" });
+    const one = cfg().places.slice(0, 1);
+    expect((await checkWarnings({ ...cfg(), places: one, clock: "24" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Until 16:45\. /);
+    expect((await checkWarnings({ ...cfg(), places: one, clock: "24", lang: "es" }, fakeIO({ "35.22": [tor] }).io)).sent[0]!.body).toMatch(/^Hasta las 16:45\. /);
   });
 });
 
@@ -235,6 +259,8 @@ describe("format and metrics", () => {
     expect(clockFromIso("2026-05-20T16:45:00-05:00")).toBe("4:45 PM");
     expect(clockFromIso("2026-05-20T09:00:00-05:00", "es")).toBe("9 a. m.");
     expect(clockFromIso("2026-05-20T21:00:00Z", "es")).toBe("9 p. m. UTC");
+    expect(clockAt(NOW, -5 * 3600, "en", true)).toBe("16:00");
+    expect(clockFromIso("2026-05-20T01:05:00-05:00", "es", true)).toBe("01:05");
     // A watch that ends on another day says which, by the issuing office's calendar.
     const issued = Date.parse("2026-12-21T23:30:00-08:00");
     expect(untilFromIso("2026-12-21T23:45:00-08:00", issued)).toBe("11:45 PM");
@@ -259,7 +285,36 @@ describe("format and metrics", () => {
     expect(describeRule("temp", "below", 0, units)).toBe("Temperature below 32°F");
     const es = translator("es");
     expect(describeRule("bite", "above", 70, units, es)).toBe("Índice de picada por encima de 70");
-    expect(describeRule("gust", "above", 17.9, { temp: "C", wind: "kmh" }, es)).toBe("Ráfagas de viento por encima de 64 km/h");
+    expect(describeRule("gust", "above", 17.9, { temp: "C", wind: "kmh" }, es)).toBe("Ráfagas de viento por encima de 64.4 km/h");
+  });
+
+  it("shows a threshold as it was typed", () => {
+    const units = { temp: "C" as const, wind: "mph" as const };
+    expect(describeRule("gust", "above", fromDisplay("wind", 17.6, units), units)).toBe("Wind gusts above 17.6 mph");
+    expect(describeRule("gust", "above", fromDisplay("wind", 40, units), units)).toBe("Wind gusts above 40 mph");
+    expect(describeRule("temp", "below", 5.5, units)).toBe("Temperature below 5.5°C");
+    expect(describeRule("precipProb", "above", 70, units)).toBe("Chance of rain above 70%");
+  });
+
+  it("carries a typed number over to other units", () => {
+    const us = { temp: "F" as const, wind: "mph" as const };
+    const metric = { temp: "C" as const, wind: "kmh" as const };
+    expect(retype("temp", "5", metric, us)).toBe("41");
+    expect(retype("wind", "40", us, metric)).toBe("64.4");
+    expect(retype("temp", "", metric, us)).toBe("");
+    expect(retype("score", "70", metric, us)).toBe("70");
+    expect(retype("wind", "17.65", us, us)).toBe("17.65");
+  });
+
+  it("knows thresholds that can never, or always, be met", () => {
+    expect(ruleReach("precipProb", "above", 150)).toBe("never");
+    expect(ruleReach("precipProb", "above", 100)).toBe("never");
+    expect(ruleReach("uv", "above", -3)).toBe("always");
+    expect(ruleReach("bite", "below", 0)).toBe("never");
+    expect(ruleReach("flyability", "below", 120)).toBe("always");
+    expect(ruleReach("precipProb", "above", 0)).toBeNull();
+    expect(ruleReach("temp", "below", -40)).toBeNull();
+    for (const m of METRICS) expect(ruleReach(m.id, m.defaultOp, m.defaultValue)).toBeNull();
   });
 
   it("finds the first hour that meets a threshold", () => {

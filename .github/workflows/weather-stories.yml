@@ -1,15 +1,22 @@
 # Storm Central's weather stories: twice a day, gathers the official weather data and has Claude Haiku write
 # the day's stories from it (stories/main.ts). Stories that pass the fact check are added to stories.json on
-# the stories-data branch, which the app and the website read. That branch holds only that file and two
-# vercel.json files that turn Vercel off for it (Vercel reads vercel.json from the branch it builds, so main's
-# "deploy main only" doesn't apply there): a run never touches main or starts a deploy.
+# the stories-data branch, which the app and the website read, and their maps go to the stories-pictures branch.
+# Those branches hold only that and two vercel.json files that turn Vercel off for them (Vercel reads vercel.json
+# from the branch it builds, so main's "deploy main only" doesn't apply there): a run never touches main or starts
+# a deploy. stories-pictures is always one single commit: pictures of stories that are gone would otherwise stay
+# in its history, some 250 MB a year.
 name: Weather stories
 on:
   schedule:
-    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones).
+    # About 6:25 AM and 5:25 PM Eastern (UTC: GitHub's cron has no time zones). GitHub often starts these hours late:
+    # an outside timer does it on time (shorts/cron-job-org.ts), and these write only what isn't out yet.
     - cron: "25 11 * * *"
     - cron: "25 22 * * *"
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Started by the outside timer
+        default: "false"
 permissions:
   contents: write
 concurrency:
@@ -18,7 +25,7 @@ concurrency:
 jobs:
   stories:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -28,34 +35,54 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build
-        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/stories.mjs" --log-level=warning --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
+        run: npx esbuild stories/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=stories/out/stories.mjs --log-level=warning --external:playwright-core --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
       - name: Get the published stories
         run: |
-          # The stories-data branch: one file, stories.json. The first run starts it.
-          if git fetch --depth=1 origin stories-data; then
-            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
-            git -C "$RUNNER_TEMP/data" switch -c stories-data
-          else
-            git worktree add --orphan -b stories-data "$RUNNER_TEMP/data"
-          fi
+          # The stories-data branch has stories.json, stories-pictures its pictures. The first run starts them.
+          for branch in stories-data stories-pictures; do
+            if git fetch --depth=1 origin "$branch"; then
+              git worktree add "$RUNNER_TEMP/$branch" FETCH_HEAD
+              git -C "$RUNNER_TEMP/$branch" switch -c "$branch"
+            elif [ -z "$(git ls-remote --heads origin "$branch")" ]; then
+              git worktree add --orphan -b "$branch" "$RUNNER_TEMP/$branch"
+            else
+              echo "::error::Couldn't get the $branch branch."; exit 1
+            fi
+          done
       - name: Write the stories
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          STORIES_FILE: ${{ runner.temp }}/data/stories.json
+          STORIES_FILE: ${{ runner.temp }}/stories-data/stories.json
+          STORIES_PICTURES: ${{ runner.temp }}/stories-pictures
           STORIES_OUT_DIR: ${{ runner.temp }}/run
+          STORIES_SCHEDULE: ${{ github.event.schedule }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::The ANTHROPIC_API_KEY repository secret isn't set."; exit 1; fi
-          node "$RUNNER_TEMP/stories.mjs"
-          cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"
+          node stories/out/stories.mjs
+          if [ -d "$RUNNER_TEMP/run" ]; then cat "$RUNNER_TEMP"/run/*.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Publish
-        working-directory: ${{ runner.temp }}/data
+        working-directory: ${{ runner.temp }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          message="Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)"
           # Vercel builds every pushed branch unless that branch's own vercel.json says not to: one for the app
           # (the repo root) and one for the website (its project builds from website/).
-          mkdir -p website
-          for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$f"; done
-          git add stories.json vercel.json website/vercel.json
-          git commit -m "Weather stories, $(date -u +%Y-%m-%dT%H:%MZ)" || { echo "No new stories."; exit 0; }
-          git push origin stories-data
+          for branch in stories-data stories-pictures; do
+            mkdir -p "$branch/website"
+            for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$branch/$f"; done
+            git -C "$branch" add -A
+          done
+          new() { ! git -C "$1" rev-parse -q --verify HEAD > /dev/null || ! git -C "$1" diff --cached --quiet HEAD; }
+          # The pictures first, so no story is out before its own. One fresh commit with this run's files takes the
+          # place of the last one, unless something else was published since this run began.
+          if new stories-pictures; then
+            cd stories-pictures
+            before="$(git rev-parse -q --verify HEAD || true)"
+            commit="$(git commit-tree "$(git write-tree)" -m "$message")"
+            git push --force-with-lease="stories-pictures:$before" origin "$commit:refs/heads/stories-pictures"
+            cd ..
+          fi
+          if ! new stories-data; then echo "No new stories."; exit 0; fi
+          git -C stories-data commit -m "$message"
+          git -C stories-data push origin stories-data

@@ -3,9 +3,25 @@ import { describe, expect, it } from "vitest";
 import { addonSearchUrl, resolveManifest } from "./github";
 import { FEATURED_PLUGINS, FEATURED_THEMES } from "./featured";
 import { AddonError, expandTileUrl, parseAddon, themeVars, type PluginAddon, type RasterLayer } from "./manifest";
+import { ES } from "@/lib/i18n/es";
 import { newerVersion, withBundled } from "@/store/addons-store";
 
 const src = { id: "x", homepage: null };
+
+describe("the add-ons made for Storm Central", () => {
+  it("have their words in Spanish", () => {
+    const words = [...FEATURED_PLUGINS.flatMap((p) => [p.name, p.description, ...p.layers.map((l) => l.name)]), ...FEATURED_THEMES.map((t) => t.description)];
+    expect(words.filter((w) => w && !ES[w])).toEqual([]);
+  });
+
+  it("ask for boundary tiles where the weather service has them, also when added before", () => {
+    const now = FEATURED_PLUGINS.find((p) => p.name === "Map boundaries")!;
+    const tiles = (p: PluginAddon) => p.layers.flatMap((l) => (l.kind === "raster" ? l.tiles : []));
+    expect(tiles(now).every((u) => u.startsWith("https://mesonet.agron.iastate.edu/c/tile.py/"))).toBe(true);
+    const old = { ...now, version: "1.0.0", layers: now.layers.map((l) => (l.kind === "raster" ? { ...l, tiles: l.tiles.map((u) => u.replace("/c/", "/cache/")) } : l)) };
+    expect(tiles(withBundled(old))).toEqual(tiles(now));
+  });
+});
 
 describe("resolveManifest", () => {
   it("handles owner/repo and repository links", () => {

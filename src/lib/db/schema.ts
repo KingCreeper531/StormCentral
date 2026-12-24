@@ -118,7 +118,7 @@ export const comments = sqliteTable(
     createdAt: integer("created_at").notNull(),
     hidden: integer("hidden").notNull().default(0),
   },
-  (t) => [index("comments_post_idx").on(t.postId, t.createdAt)],
+  (t) => [index("comments_post_idx").on(t.postId, t.createdAt), index("comments_user_idx").on(t.userId, t.createdAt)],
 );
 
 /** One person blocking another: neither sees the other's reports or comments, and they can't interact. */
@@ -160,6 +160,54 @@ export const flags = sqliteTable(
     index("flags_target_idx").on(t.targetType, t.targetId, t.status),
     index("flags_status_idx").on(t.status, t.createdAt),
   ],
+);
+
+/**
+ * What the auto mod (server/automod) and the info checker (server/report-check) passed on to the moderators: a report
+ * or comment waiting out of sight, or an account whose name or bio needs a look. One row per thing and reason. A `kept`
+ * row remembers what a moderator let through, by `print` (automod/text letThroughPrint), so the same text isn't held again.
+ */
+export const automodHolds = sqliteTable(
+  "automod_holds",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    reason: text("reason").notNull(),
+    /** The words, link or count it went by, for the moderators only. */
+    found: text("found"),
+    print: text("print").notNull(),
+    status: text("status").notNull().default("open"),
+    createdAt: integer("created_at").notNull(),
+    resolvedAt: integer("resolved_at"),
+  },
+  (t) => [
+    uniqueIndex("automod_holds_once_idx").on(t.targetType, t.targetId, t.reason),
+    index("automod_holds_status_idx").on(t.status, t.createdAt),
+    index("automod_holds_print_idx").on(t.print, t.status),
+    index("automod_holds_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * What the info checker found for a report (lib/report-check): whether it fits the radar, warnings and other data of
+ * its place and time, and what it went by. No row: nothing to check, or posted before there was a checker. `mping` is
+ * what the spotter picked for mPING while a report that doesn't fit waits for a person to confirm it.
+ */
+export const reportChecks = sqliteTable(
+  "report_checks",
+  {
+    postId: text("post_id")
+      .primaryKey()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    level: text("level").notNull(),
+    reasons: text("reasons").notNull(),
+    checkedAt: integer("checked_at").notNull(),
+    mping: text("mping"),
+  },
 );
 
 /**
@@ -249,7 +297,7 @@ export const liveDrawing = sqliteTable("live_drawing", {
 export const userSettings = sqliteTable("user_settings", {
   userId: text("user_id").primaryKey(),
   data: text("data").notNull(),
-  /** When the device that sent them last changed them (epoch ms): the newest change wins. */
+  /** When the device that sent them last changed them (epoch ms), always later than the one before: it names that change. */
   changedAt: integer("changed_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -339,6 +387,7 @@ CREATE TABLE IF NOT EXISTS comments (
   hidden INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS comments_post_idx ON comments(post_id, created_at);
+CREATE INDEX IF NOT EXISTS comments_user_idx ON comments(user_id, created_at);
 CREATE TABLE IF NOT EXISTS blocks (
   blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -360,6 +409,29 @@ CREATE TABLE IF NOT EXISTS flags (
 CREATE UNIQUE INDEX IF NOT EXISTS flags_once_idx ON flags(reporter_id, target_type, target_id);
 CREATE INDEX IF NOT EXISTS flags_target_idx ON flags(target_type, target_id, status);
 CREATE INDEX IF NOT EXISTS flags_status_idx ON flags(status, created_at);
+CREATE TABLE IF NOT EXISTS automod_holds (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  found TEXT,
+  print TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS automod_holds_once_idx ON automod_holds(target_type, target_id, reason);
+CREATE INDEX IF NOT EXISTS automod_holds_status_idx ON automod_holds(status, created_at);
+CREATE INDEX IF NOT EXISTS automod_holds_print_idx ON automod_holds(print, status);
+CREATE INDEX IF NOT EXISTS automod_holds_user_idx ON automod_holds(user_id);
+CREATE TABLE IF NOT EXISTS report_checks (
+  post_id TEXT PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+  level TEXT NOT NULL,
+  reasons TEXT NOT NULL,
+  checked_at INTEGER NOT NULL,
+  mping TEXT
+);
 CREATE TABLE IF NOT EXISTS spotter_warnings (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -423,7 +495,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
+export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

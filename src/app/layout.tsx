@@ -1,16 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { IS_STATIC_BUNDLE, PUBLIC_APP_URL } from "@/lib/platform";
 import { FRAME_COLOR, THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
 import "./globals.css";
 
+/**
+ * `geist/font/mono`, except that a page doesn't fetch it (71 KB) before it knows whether it has anything to show in it:
+ * Daily usually has nothing, and the other modes ask for it before they show (shell/mode-parts).
+ */
+const GeistMono = localFont({
+  src: "../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Roboto Mono", "Menlo", "Monaco", "Liberation Mono", "DejaVu Sans Mono", "Courier New", "monospace"],
+  weight: "100 900",
+});
+
 const TITLE = "Storm Central — Open-data weather, radar & spotter network";
 const DESCRIPTION =
   "Immersive forecasts, live NEXRAD radar, severe-weather warnings, drone & angler modes, air quality, and a community spotter network — built entirely on open data.";
-/** The landing site's 1200×630 share card. */
-const SHARE_IMAGE = { url: "https://www.stormcentralwx.com/assets/og.png", width: 1200, height: 630, alt: "Storm Central" };
+/** The landing site's share card. */
+const SHARE_IMAGE = { url: "https://www.stormcentralwx.com/assets/og-4.jpg", width: 1280, height: 640, alt: "Storm Central" };
 
 export const metadata: Metadata = {
   // Canonical and Open Graph URLs resolve against the hosted app, whichever copy (desktop, a preview) serves the page.

@@ -1,8 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { HttpError } from "../api/http";
+import { browserMayShowOld, edgeHeaders } from "./edge-cache";
 
-const cacheControl = (maxAgeSec: number) => `public, max-age=${Math.min(maxAgeSec, 60)}, s-maxage=${maxAgeSec}, stale-while-revalidate=${maxAgeSec * 2}`;
+/** `old`: a browser may show its copy for two more lifetimes while it asks again (`browserMayShowOld`). */
+const cacheControl = (maxAgeSec: number, old = false) => `public, max-age=${Math.min(maxAgeSec, 60)}, s-maxage=${maxAgeSec}${old ? `, stale-while-revalidate=${maxAgeSec * 2}` : ""}`;
 
 /** Uniform JSON response with CDN-friendly caching. */
 export function jsonResponse(data: unknown, maxAgeSec: number, init: ResponseInit = {}) {
@@ -28,10 +30,12 @@ function write(data: unknown) {
  * A feed's JSON with CDN caching and an ETag: when a poll finds the data
  * unchanged, the browser gets an empty 304 instead of the whole payload
  * again (the hazard map alone is hundreds of kilobytes every 2 minutes).
+ * A few feeds may be shown past their lifetime while the new answer loads (edge-cache.ts).
  */
 export function cachedJsonResponse(req: Request, data: unknown, maxAgeSec: number) {
   const { body, etag } = write(data);
-  const headers = { "Cache-Control": cacheControl(maxAgeSec), ETag: etag };
+  const path = new URL(req.url).pathname;
+  const headers = { "Cache-Control": cacheControl(maxAgeSec, browserMayShowOld(path, maxAgeSec)), ...edgeHeaders(path, maxAgeSec), ETag: etag };
   const match = req.headers.get("if-none-match");
   if (match && match.split(",").some((t) => t.trim().replace(/^W\//, "") === etag)) return new Response(null, { status: 304, headers });
   return new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });

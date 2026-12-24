@@ -20,6 +20,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createLog } from "./log.mjs";
+import { isOutside, openOutsidePage } from "./outside.mjs";
+import { parseOutsideRequest } from "./outside-url.mjs";
+import { isTall, newPictureBounds, savedPicture } from "./picture.mjs";
 import { startLocalServer } from "./server.mjs";
 import { openSettings, parseSettingsPatch, publicSettings } from "./settings.mjs";
 import { appIcon, createTray, parseTrayStatus } from "./tray.mjs";
@@ -49,6 +52,7 @@ const IPC = {
   setSettings: "stormcentral:set-settings",
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
+  openOutsidePage: "stormcentral:open-outside-page",
 };
 
 const log = createLog(path.join(app.getPath("logs"), "main.log"));
@@ -57,7 +61,7 @@ const settings = openSettings(path.join(app.getPath("userData"), "settings.json"
 let mainWindow = null;
 /** @type {ReturnType<typeof createTray> | null} */
 let tray = null;
-/** Set once a real quit starts (tray Quit, File → Quit, an update install, sign-out), so closing isn't turned into hiding. */
+/** Set once a real quit starts (tray Quit, File → Quit, an update install, sign-out), so closing isn't turned into hiding and nothing is asked twice. */
 let isQuitting = false;
 /** Origin the UI is served from; anything else opens in the default browser. */
 let appOrigin = "";
@@ -67,8 +71,10 @@ let appUrl = "";
 let started = false;
 /** macOS: a stormcentral:// link launched the app, so it starts with a window even at login. */
 let openedFromLink = false;
-/** Professional-mode panels popped out of the workspace onto other monitors. */
+/** Professional-mode panels popped out of the workspace onto other monitors, and the window with an outside page (outside.mjs). */
 const popouts = new Set();
+/** Broadcast mode's picture: it's on air, so it doesn't go away with the main window. @type {Set<BrowserWindow>} */
+const pictures = new Set();
 
 /** @param {unknown} value */
 function httpsUrl(value) {
@@ -105,7 +111,8 @@ function openExternal(url) {
 /** The app's dark frame colour (FRAME_COLOR in src/lib/theme.ts): the window while the page loads, and these pages. */
 const FRAME = "#101c34";
 
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="56" height="56"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0b1220"/></radialGradient></defs><rect width="64" height="64" rx="14" fill="#000"/><circle cx="32" cy="32" r="22" fill="url(#g)" opacity=".35"/><circle cx="32" cy="32" r="22" fill="none" stroke="#38bdf8" stroke-opacity=".5" stroke-width="1.5"/><circle cx="32" cy="32" r="14" fill="none" stroke="#38bdf8" stroke-opacity=".35" stroke-width="1.5"/><path d="M32 32 L49 18 A22 22 0 0 1 54 32 Z" fill="#38bdf8" opacity=".55"/><path d="M35 14 L26 34 h7 l-4 16 L41 28 h-7 z" fill="#fde047"/></svg>`;
+/** branding/icon-small.svg on its rounded tile; inline, because these pages may not load anything. */
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-512 -512 1024 1024" width="56" height="56"><defs><linearGradient id="upper" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#3b78ec"/><stop offset="1" stop-color="#1f53c6"/></linearGradient><linearGradient id="lower" gradientUnits="userSpaceOnUse" x1="-385" y1="-585" x2="385" y2="585"><stop stop-color="#285ece"/><stop offset="1" stop-color="#1e50b5"/></linearGradient><clipPath id="tile"><path transform="translate(-512 -512)" d="M368.64 0L655.36 0C784.396 0 848.914 0 898.199 25.112A230.4 230.4 0 0 1 998.888 125.801C1024 175.086 1024 239.604 1024 368.64L1024 655.36C1024 784.396 1024 848.914 998.888 898.199A230.4 230.4 0 0 1 898.199 998.888C848.914 1024 784.396 1024 655.36 1024L368.64 1024C239.604 1024 175.086 1024 125.801 998.888A230.4 230.4 0 0 1 25.112 898.199C0 848.914 0 784.396 0 655.36L0 368.64C0 239.604 0 175.086 25.112 125.801A230.4 230.4 0 0 1 125.801 25.112C175.086 0 239.604 0 368.64 0Z"/></clipPath></defs><g clip-path="url(#tile)"><rect x="-512" y="-512" width="1024" height="1024" fill="url(#lower)"/><path fill="url(#upper)" d="M-865 -213C-817 -33 -727 105 -627 200C-527 294 -418 347 -318 368A348 348 0 0 0 -196.1 294.9A420 420 0 1 1 318 -368C418 -347 527 -294 627 -200C727 -105 817 33 865 213V-900H-900Z"/><path fill="#133072" d="M318 -368A420 420 0 1 0 -196.1 294.9A348 348 0 0 1 -318 368A420 420 0 1 0 196.1 -294.9A348 348 0 0 1 318 -368Z"/><path fill="#07122e" d="M189.3 -364.1A346.2 346.2 0 0 0 -142.8 241.6L-189.3 364.1A346.2 346.2 0 0 0 142.8 -241.6Z"/><path fill="#ffdd3d" stroke="#ffdd3d" stroke-width="28" stroke-linejoin="bevel" d="M318 -368A534 534 0 0 0 -252 50H-48A446 446 0 0 1 -318 368A534 534 0 0 0 252 -50H48A446 446 0 0 1 318 -368Z"/></g></svg>`;
 
 /** @param {string} body */
 const page = (body) =>
@@ -162,12 +169,16 @@ function createWindow({ hidden }) {
     win.once("ready-to-show", () => win.show());
   }
   win.on("close", (event) => {
-    if (isQuitting || !keepsRunningInTray()) return;
+    if (isQuitting) return;
+    if (!keepsRunningInTray()) {
+      if (staysOnAir()) event.preventDefault();
+      return;
+    }
     event.preventDefault();
     win.hide();
     showTrayHintOnce();
   });
-  // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it.
+  // Pop-out panels follow the workspace that drives them: hidden with it, back with it, gone with it. The picture on air doesn't.
   win.on("hide", () => popouts.forEach((w) => !w.isDestroyed() && w.hide()));
   win.on("show", () => popouts.forEach((w) => !w.isDestroyed() && w.showInactive()));
   win.on("closed", () => popouts.forEach((w) => !w.isDestroyed() && w.close()));
@@ -241,9 +252,26 @@ function showTrayHintOnce() {
   trayHint.show();
 }
 
-function quitFromTray() {
-  isQuitting = true;
-  app.quit();
+/**
+ * True when someone is on air and wants to stay there: the picture would go
+ * with the app, and viewers see it. Asked before the last way back is gone.
+ */
+function staysOnAir() {
+  const open = [...pictures].filter((w) => !w.isDestroyed());
+  if (!open.length) return false;
+  const opts = /** @type {import("electron").MessageBoxSyncOptions} */ ({
+    type: "warning",
+    buttons: ["Stay on air", "End the broadcast"],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+    message: "You're on air",
+    detail: "Broadcast mode's picture closes with Storm Central. Your streaming program has nothing to show then.",
+  });
+  // The main window may be hidden, but the picture is there to be asked on.
+  if (dialog.showMessageBoxSync(mainWindow?.isVisible() ? mainWindow : open[0], opts) === 0) return true;
+  open.forEach((w) => w.destroy());
+  return false;
 }
 
 /**
@@ -319,7 +347,19 @@ function registerIpc() {
   });
   ipcMain.handle(IPC.installUpdate, (event) => {
     if (!fromApp(event)) throw new Error("Not allowed");
+    if (staysOnAir()) return false;
     return installUpdateFromPage();
+  });
+  ipcMain.handle(IPC.openOutsidePage, (event, payload) => {
+    if (!fromApp(event)) throw new Error("Not allowed");
+    const request = parseOutsideRequest(payload);
+    if (!request) return false;
+    const win = openOutsidePage(request, { home: mainWindow, log });
+    if (!popouts.has(win)) {
+      popouts.add(win);
+      win.on("closed", () => popouts.delete(win));
+    }
+    return true;
   });
 }
 
@@ -330,13 +370,14 @@ function hardenSessions() {
   session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => ALLOWED_PERMISSIONS.has(permission) && isAppUrl(origin));
 }
 
-// ─── Pop-out panels (Professional mode on several monitors) ─────────────────
+// ─── Pop-out panels (Professional mode on several monitors) and Broadcast mode's picture ─────────────────
 
-/** `/pro-window?view=p2` → "p2" (a pane, or "panel"), or null for any other address. @param {string} url */
+/** `/pro-window?view=p2` → "p2" (a pane, or "panel"), `/broadcast?desk=…` → "picture", or null for any other address. @param {string} url */
 function popoutKey(url) {
   if (!isAppUrl(url)) return null;
   try {
     const u = new URL(url);
+    if (u.pathname === "/broadcast" && u.searchParams.has("desk")) return "picture";
     const view = u.searchParams.get("view") ?? "";
     return u.pathname === "/pro-window" && /^(p[1-9]|panel)$/.test(view) ? view : null;
   } catch {
@@ -345,34 +386,42 @@ function popoutKey(url) {
 }
 
 /**
- * Where a pop-out opens: where it was last time; the first time, filling a
- * monitor other than the workspace's (the point of popping it out), or beside
- * it when there's only one.
- * @param {string} key
+ * Where a pop-out opens, and whether its page rather than its frame gets that
+ * size (`inner`): where it was last time; the first time, filling a monitor
+ * other than the workspace's (the point of popping it out), or beside it when
+ * there's only one. Broadcast mode's picture has a place for each of its two
+ * shapes, and fills nothing.
+ * @param {string} key @param {boolean} tall
  */
-function popoutPlacement(key) {
-  const file = path.join(app.getPath("userData"), `popout-${key}.json`);
-  const saved = loadWindowState(file);
-  if (saved.bounds.x !== undefined) return { file, ...saved };
+function popoutPlacement(key, tall) {
+  const picture = key === "picture";
+  const file = path.join(app.getPath("userData"), `popout-${picture ? (tall ? "picture-tall" : "picture-wide") : key}.json`);
+  const last = loadWindowState(file);
+  const saved = picture ? savedPicture(last, tall) : last.bounds.x === undefined ? null : last;
+  if (saved) return { file, ...saved, inner: false };
   const home = mainWindow && !mainWindow.isDestroyed() ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay();
   const other = screen.getAllDisplays().find((d) => d.id !== home.id);
   const area = (other ?? home).workArea;
+  if (picture) return { file, bounds: newPictureBounds(tall, area), maximized: false, inner: true };
   const width = Math.min(1100, area.width);
   const height = Math.min(820, area.height);
   const bounds = { x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.round((area.height - height) / 2), width, height };
-  return { file, bounds, maximized: Boolean(other) };
+  return { file, bounds, maximized: Boolean(other), inner: false };
 }
 
 app.on("web-contents-created", (_e, contents) => {
+  // Another site's page, and the bar above it: outside.mjs says where those may go.
+  if (isOutside(contents)) return;
   // Links to other sites open in the default browser; the window only ever shows the app.
-  contents.setWindowOpenHandler(({ url }) => {
+  contents.setWindowOpenHandler(({ url, features }) => {
     const key = popoutKey(url);
     if (key) {
-      const { bounds } = popoutPlacement(key);
+      const { bounds, inner } = popoutPlacement(key, isTall(features));
       return {
         action: "allow",
         overrideBrowserWindowOptions: {
           ...bounds,
+          useContentSize: inner,
           minWidth: 320,
           minHeight: 240,
           backgroundColor: "#0e0f11", // no frame in a pop-out: the dark page (--color-page in globals.css)
@@ -388,14 +437,15 @@ app.on("web-contents-created", (_e, contents) => {
     else openExternal(url);
     return { action: "deny" };
   });
-  contents.on("did-create-window", (win, { url }) => {
+  contents.on("did-create-window", (win, { url, options }) => {
     const key = popoutKey(url);
     if (!key) return;
-    const { file, maximized } = popoutPlacement(key);
+    const { file, maximized } = popoutPlacement(key, Number(options.height) > Number(options.width));
     if (maximized) win.maximize();
     trackWindowState(win, file);
-    popouts.add(win);
-    win.on("closed", () => popouts.delete(win));
+    const group = key === "picture" ? pictures : popouts;
+    group.add(win);
+    win.on("closed", () => group.delete(win));
     log(`pop-out opened: ${key}`);
   });
   contents.on("will-navigate", (event, url) => {
@@ -404,6 +454,22 @@ app.on("web-contents-created", (_e, contents) => {
     openExternal(url);
   });
   contents.on("will-attach-webview", (event) => event.preventDefault());
+  // A page that wants to stay gets no question of its own here, the window would just not close: preventDefault lets it go.
+  // The picture on air wants to (leave-guard.ts), so that one is asked for.
+  contents.on("will-prevent-unload", (event) => {
+    const win = BrowserWindow.fromWebContents(contents);
+    if (isQuitting || !win || !pictures.has(win)) return event.preventDefault();
+    const answer = dialog.showMessageBoxSync(win, {
+      type: "warning",
+      buttons: ["Stay on air", "Close the picture"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+      message: "This picture is on air",
+      detail: "Your streaming program has nothing to show without it.",
+    });
+    if (answer === 1) event.preventDefault();
+  });
 });
 
 function showAbout() {
@@ -540,7 +606,7 @@ async function start() {
   const startHidden = (START_HIDDEN || (IS_MAC && app.getLoginItemSettings().wasOpenedAtLogin)) && !openedFromLink;
   mainWindow = openMainWindow({ hidden: startHidden });
   try {
-    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onQuit: quitFromTray, log });
+    tray = createTray({ onOpen: showWindow, onCheckForUpdates: checkForUpdatesFromMenu, onQuit: () => app.quit(), log });
   } catch (err) {
     // No tray (some Linux desktops): closing quits, and a hidden start would leave no way back in.
     log(`tray unavailable: ${err instanceof Error ? err.message : err}`);
@@ -573,7 +639,8 @@ if (process.platform === "win32" && !process.windowsStore) app.setAppUserModelId
 if (app.isPackaged) app.setAsDefaultProtocolClient("stormcentral");
 // Let Chromium fall back to software WebGL when the GPU is missing or blocklisted
 // (VMs, remote desktop), so the radar map still renders. Chrome gates this for the
-// open web; it's fine here because the window only ever shows the app's own UI.
+// open web; it's fine here because the app's windows only show its own UI, and the
+// one for outside pages has no WebGL (outside.mjs).
 app.commandLine.appendSwitch("enable-unsafe-swiftshader");
 
 if (!app.requestSingleInstanceLock()) {
@@ -584,7 +651,10 @@ if (!app.requestSingleInstanceLock()) {
     if (started && !argv.includes("--hidden")) showWindow();
   });
   // Every quit path ends here first (tray, File → Quit, electron-updater's quitAndInstall), so closing isn't turned into hiding.
-  app.on("before-quit", () => (isQuitting = true));
+  app.on("before-quit", (event) => {
+    if (!isQuitting && staysOnAir()) event.preventDefault();
+    else isQuitting = true;
+  });
   nativeUpdater.on("before-quit-for-update", () => (isQuitting = true));
   app.on("window-all-closed", () => {
     // macOS apps stay open in the Dock with no windows; the Dock icon opens a new one (activate).

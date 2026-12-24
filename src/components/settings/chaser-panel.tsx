@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
 import { parseStream, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
 import { useT } from "@/lib/i18n/use-t";
@@ -17,6 +18,7 @@ import { Segmented } from "../ui/segmented";
  * default; the beacon in Providers does the sending while it's on.
  */
 export function ChaserPanel() {
+  const userId = useSession().data?.id ?? null;
   const sharing = useChaserStore((s) => s.sharing);
   const hours = useChaserStore((s) => s.hours);
   const until = useChaserStore((s) => s.until);
@@ -26,24 +28,30 @@ export function ChaserPanel() {
   const setHours = useChaserStore((s) => s.setHours);
   const stream = useChaserStore((s) => s.stream);
   const setStream = useChaserStore((s) => s.setStream);
+  const streamRefused = useChaserStore((s) => s.streamRefused);
   const streamOk = !stream.trim() || !!parseStream(stream);
   const showChasers = useAppStore((s) => s.radar.showChasers);
   const setRadar = useAppStore((s) => s.setRadar);
   const now = useNow(30_000);
   const t = useT();
 
-  const state =
-    status === "denied"
-      ? t("Location permission is off. Allow it for Storm Central to share your position.")
-      : status === "error"
-        ? t("Couldn't send your position. Retrying with the next fix.")
-        : status === "live" && lastSentAt
-          ? t("Live: last sent {ago}.", { ago: timeAgo(lastSentAt, now, t) })
-          : t("Waiting for a GPS fix.");
+  // Why nobody sees the position yet, under the switch.
+  const waiting =
+    status === "live"
+      ? null
+      : status === "denied"
+        ? t("Not sharing: location permission is off. Allow it for Storm Central to share your position.")
+        : status === "vague"
+          ? t("Not sharing: your position is too vague. It needs GPS, or a clearer view of the sky.")
+          : status === "soon"
+            ? t("Your position goes out again in a few seconds.")
+            : status === "error"
+              ? t("Not sharing: couldn't send your position. Trying again.")
+              : t("Not sharing yet: waiting for a GPS fix.");
 
   return (
     <Section title={t("Storm chasing")}>
-      <Toggle label={t("Share my location as a storm chaser")} checked={sharing} onChange={(on) => setSharing(on)} />
+      <Toggle label={t("Share my location as a storm chaser")} checked={sharing} onChange={(on) => setSharing(on ? userId : null)} waiting={waiting} />
       <p className="note mt-1">
         {t(
           "While this is on and Storm Central is open, signed-in spotters see your live position, speed and heading on the radar map. It turns off by itself after the time below, and your position is deleted when you stop or sign out.",
@@ -76,14 +84,17 @@ export function ChaserPanel() {
           className="h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent aria-[invalid=true]:border-nogo pointer-coarse:h-11 pointer-coarse:text-base"
         />
         <p id="chaser-stream-hint" className="note mt-1">
-          {streamOk
-            ? t("Your channel or a live video link. Spotters who tap your marker get a Watch live button.")
-            : t("That isn't a YouTube channel or live video link.")}
+          {streamOk && streamRefused
+            ? t("Your link isn't on the map: that channel's name can't be shown here.")
+            : streamOk
+              ? t("Your channel or a live video link. Spotters who tap your marker get a Watch live button.")
+              : t("That isn't a YouTube channel or live video link.")}{" "}
+          {!sharing && t("Shown while you share your location.")}
         </p>
       </div>
-      {sharing && until != null && (
+      {sharing && until != null && status === "live" && lastSentAt && (
         <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2">
-          {t("Sharing until {time}.", { time: clockIn(undefined, until, t.locale) })} {state}
+          {t("Sharing until {time}.", { time: clockIn(undefined, until, t.locale) })} {t("Live: last sent {ago}.", { ago: timeAgo(lastSentAt, now, t) })}
         </p>
       )}
       {!showChasers && (

@@ -2,13 +2,16 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import type { ActivityItem, CommentDto, ConditionsSnapshot, FeedResponse, PostDto } from "../community";
-import { avatarUrl, conditionsSchema, MAX_VIEW_POSTS } from "../community";
+import { avatarUrl, MAX_VIEW_POSTS } from "../community";
+import { conditionsSchema } from "../community-schemas";
 import { isDeveloper } from "../auth/session";
 import { grantedTrusted, isTrusted } from "./roles-repo";
 import { getDb } from "../db/client";
-import { comments, flags, media, posts, users, verifications } from "../db/schema";
+import { automodHolds, comments, flags, media, posts, reportChecks, users, verifications } from "../db/schema";
 import { haversineKm, type BBox, type LatLon } from "../geo";
 import { NWS_BONUS, parseNwsRef } from "../nws-match";
+import { needsCaution, parseCheck, UNCONFIRMED_FOR_MS } from "../report-check";
+import { holdRow, NEW_ACCOUNT_MS, openHolds, quoted, type Hold } from "./automod";
 
 const PAGE = 20;
 
@@ -82,6 +85,9 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
   if (q.sort === "user") where.push(eq(users.username, q.username));
 
   const verifyCount = sql<number>`(SELECT COUNT(*) FROM verifications v WHERE v.post_id = ${posts.id})`;
+  // By somebody whose account is neither new nor suspended: a throwaway one's word takes no warning off an alert.
+  const confirmedSql = sql<number>`EXISTS (SELECT 1 FROM verifications v JOIN users vu ON vu.id = v.user_id
+    WHERE v.post_id = ${posts.id} AND vu.created_at <= ${now - NEW_ACCOUNT_MS} AND (vu.suspended_until IS NULL OR vu.suspended_until <= ${now}))`;
   // Counts only the comments this viewer would see.
   const commentCount = sql<number>`(SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.user_id WHERE c.post_id = ${posts.id}
     AND (c.user_id = ${viewerId ?? ""} OR (c.hidden = 0 AND (cu.suspended_until IS NULL OR cu.suspended_until <= ${now})))
@@ -99,10 +105,14 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
       comments: commentCount,
       mediaWidth: media.width,
       mediaHeight: media.height,
+      checkLevel: reportChecks.level,
+      checkReasons: reportChecks.reasons,
+      confirmed: confirmedSql,
     })
     .from(posts)
     .innerJoin(users, eq(posts.userId, users.id))
     .leftJoin(media, eq(posts.mediaId, media.id))
+    .leftJoin(reportChecks, eq(reportChecks.postId, posts.id))
     .where(and(...where))
     .orderBy(...(q.sort === "top" ? [desc(verifyCount), desc(posts.createdAt)] : [desc(posts.createdAt), desc(posts.id)]))
     .limit(limit + 1);
@@ -120,6 +130,10 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
       )
     : new Set<string>();
 
+  const held = await openHolds(
+    "post",
+    page.filter((r) => r.post.userId === viewerId && r.post.hidden !== 0).map((r) => r.post.id),
+  );
   const trusted = await grantedTrusted();
   let out: PostDto[] = page.map((r) => ({
     id: r.post.id,
@@ -146,7 +160,11 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
     viewerVerified: mine.has(r.post.id),
     isOwn: viewerId === r.post.userId,
     hidden: r.post.hidden !== 0,
+    held: held.get(r.post.id)?.reason,
+    heldFor: quoted(held.get(r.post.id)),
     nws: parseNwsRef(r.post.nwsReport),
+    check: checkOf(r, now),
+    unconfirmed: needsCaution({ category: r.post.category, body: r.post.body, confirmed: !!r.post.nwsReport || !!Number(r.confirmed), check: parseCheck(r.checkLevel, r.checkReasons) }) || undefined,
   }));
 
   if (q.sort === "nearby") {
@@ -157,6 +175,12 @@ export async function listPosts(q: FeedQuery, viewerId: string | null, moderator
   const last = page.at(-1);
   const hasMore = rows.length > limit && q.sort !== "top" && q.sort !== "bbox";
   return { posts: out, nextCursor: hasMore && last ? `${last.post.createdAt}_${last.post.id}` : null };
+}
+
+/** What the info checker found, for the card: nothing beside the NWS's own word, and "not confirmed yet" is over after a day. */
+function checkOf(r: { post: { createdAt: number; nwsReport: string | null }; checkLevel: string | null; checkReasons: string | null }, now: number): PostDto["check"] {
+  const check = r.post.nwsReport ? null : parseCheck(r.checkLevel, r.checkReasons);
+  return check && (check.level !== "unconfirmed" || now - r.post.createdAt < UNCONFIRMED_FOR_MS) ? check : undefined;
 }
 
 function parseConditions(json: string | null): ConditionsSnapshot | null {
@@ -187,6 +211,10 @@ export async function createPost(input: {
   precise?: boolean;
   conditions: ConditionsSnapshot | null;
   image: { bytes: Uint8Array; mime: string; width: number | null; height: number | null } | null;
+  /** The auto mod isn't sure of it: stored out of everyone else's sight, with a place in the moderators' queue. */
+  hold?: Hold | null;
+  /** The same, but it's up while they look. */
+  flag?: Hold | null;
 }) {
   const db = await getDb();
   const now = Date.now();
@@ -219,7 +247,10 @@ export async function createPost(input: {
       mediaId,
       conditions: input.conditions ? JSON.stringify(input.conditions) : null,
       createdAt: now,
+      hidden: input.hold ? 1 : 0,
     });
+    const look = input.hold ?? input.flag;
+    if (look) await tx.insert(automodHolds).values(holdRow(look, input.userId, "post", id, now));
   });
   return id;
 }
@@ -253,7 +284,9 @@ export async function deletePost(postId: string, mediaId: string | null) {
   const children = [
     db.delete(flags).where(and(eq(flags.targetType, "post"), eq(flags.targetId, postId))),
     db.delete(flags).where(and(eq(flags.targetType, "comment"), inArray(flags.targetId, commentIds.length ? commentIds : [""]))),
+    db.delete(automodHolds).where(or(and(eq(automodHolds.targetType, "post"), eq(automodHolds.targetId, postId)), and(eq(automodHolds.targetType, "comment"), inArray(automodHolds.targetId, commentIds.length ? commentIds : [""])))),
     db.delete(verifications).where(eq(verifications.postId, postId)),
+    db.delete(reportChecks).where(eq(reportChecks.postId, postId)),
     db.delete(comments).where(eq(comments.postId, postId)),
     db.delete(posts).where(eq(posts.id, postId)),
   ] as const;
@@ -355,6 +388,10 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     .where(and(eq(comments.postId, postId), visible(viewerId, comments.hidden, comments.userId, Date.now()), notBlocked(viewerId, comments.userId)))
     .orderBy(desc(comments.createdAt), desc(comments.id))
     .limit(200);
+  const held = await openHolds(
+    "comment",
+    rows.filter((r) => r.c.userId === viewerId && r.c.hidden !== 0).map((r) => r.c.id),
+  );
   const trusted = await grantedTrusted();
   return rows.reverse().map((r) => ({
     id: r.c.id,
@@ -370,13 +407,19 @@ export async function listComments(postId: string, viewerId: string | null): Pro
     },
     isOwn: r.c.userId === viewerId,
     hidden: r.c.hidden !== 0,
+    held: held.get(r.c.id)?.reason,
+    heldFor: quoted(held.get(r.c.id)),
   }));
 }
 
-export async function addComment(postId: string, userId: string, body: string) {
+/** `hold`: out of sight until a moderator lets it through. `flag`: up, and they look at it. */
+export async function addComment(postId: string, userId: string, body: string, { hold, flag }: { hold?: Hold | null; flag?: Hold | null } = {}) {
   const db = await getDb();
   const id = randomUUID();
-  await db.insert(comments).values({ id, postId, userId, body, createdAt: Date.now() });
+  const now = Date.now();
+  const insert = db.insert(comments).values({ id, postId, userId, body, createdAt: now, hidden: hold ? 1 : 0 });
+  const look = hold ?? flag;
+  await (look ? db.batch([insert, db.insert(automodHolds).values(holdRow(look, userId, "comment", id, now))]) : insert);
   return id;
 }
 
@@ -388,7 +431,11 @@ export async function getComment(id: string) {
 
 export async function deleteComment(id: string) {
   const db = await getDb();
-  await db.batch([db.delete(flags).where(and(eq(flags.targetType, "comment"), eq(flags.targetId, id))), db.delete(comments).where(eq(comments.id, id))]);
+  await db.batch([
+    db.delete(flags).where(and(eq(flags.targetType, "comment"), eq(flags.targetId, id))),
+    db.delete(automodHolds).where(and(eq(automodHolds.targetType, "comment"), eq(automodHolds.targetId, id))),
+    db.delete(comments).where(eq(comments.id, id)),
+  ]);
 }
 
 export async function getMedia(id: string) {

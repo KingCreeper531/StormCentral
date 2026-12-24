@@ -1,13 +1,13 @@
 /**
- * Sets up cron-job.org to start the Shorts workflows on time (GitHub often
+ * Sets up cron-job.org to start the Shorts and the weather stories on time (GitHub often
  * starts its own schedules late or drops them; those stay as a backup, and
  * each kind still posts once a day). Run by the "Set up cron-job.org"
- * workflow: creates one cron-job.org job per Short, or updates the ones it
+ * workflow: creates one cron-job.org job for each, or updates the ones it
  * made before (found by title), through cron-job.org's REST API.
  *
  * Environment (the workflow passes each secret under the names it might have been saved as):
  *   CRONJOB_API_KEY (or CRON_JOB_API_KEY, CRONJOB_ORG_API_KEY, CRON_JOB_ORG_API_KEY, CRONJOB_KEY, CRON_API_KEY)
- *                     cron-job.org → Settings → API (no IP restriction: GitHub's runners change address)
+ *                     a cron-job.org API key (no IP restriction: GitHub's runners change address)
  *   SHORTS_DISPATCH_TOKEN (or DISPATCH_TOKEN, GH_PAT, PAT)
  *                     a fine-grained GitHub token for this repository with Actions: Read and write,
  *                     which cron-job.org sends to start the workflows
@@ -52,7 +52,7 @@ interface Plan {
   wdays?: number[];
 }
 
-/** When each Short starts, Eastern time (shorts/README.md has the same table). */
+/** When each starts, Eastern time. */
 const PLANS: Plan[] = [
   { name: "outlook", workflow: "youtube-shorts.yml", inputs: { kind: "outlook" }, hours: [9], minutes: [12] },
   { name: "tropical", workflow: "youtube-shorts.yml", inputs: { kind: "tropical" }, hours: [11], minutes: [40] },
@@ -68,11 +68,12 @@ const PLANS: Plan[] = [
   { name: "snow", workflow: "youtube-shorts.yml", inputs: { kind: "snow" }, hours: [9], minutes: [50] },
   // Five minutes after GitHub's own every-10-minutes schedule, so together they look every 5.
   { name: "breaking", workflow: "youtube-breaking.yml", inputs: {}, hours: EVERY, minutes: [5, 15, 25, 35, 45, 55] },
+  { name: "stories", workflow: "weather-stories.yml", inputs: {}, hours: [6, 17], minutes: [25] },
   // Every hour: videos that had no voice to read them (retry.ts).
   { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
 ];
 
-/** The cron-job.org jobs that start each Short through GitHub's workflow-dispatch API. */
+/** The cron-job.org jobs that start each through GitHub's workflow-dispatch API. */
 export function desiredJobs(repo: string, token: string): CronJob[] {
   return PLANS.map((p) => ({
     title: `${PREFIX} ${p.name}`,
@@ -153,7 +154,7 @@ async function main() {
   if (key) console.log(`cron-job.org API key: the ${key.name} secret.`);
   if (token) console.log(`GitHub token for cron-job.org to send: the ${token.name} secret.`);
   const missing = [!key && "a cron-job.org API key secret (CRONJOB_API_KEY)", !token && "a GitHub token secret (SHORTS_DISPATCH_TOKEN)", !repo && "REPO"].filter(Boolean);
-  if (missing.length) throw new Error(`Missing ${missing.join(" and ")}; see shorts/README.md, "A reliable schedule".`);
+  if (missing.length) throw new Error(`Missing ${missing.join(" and ")}.`);
   const { created, updated, deleted } = await syncJobs(key!.value, desiredJobs(repo!, token!.value));
   console.log(`\nDone: ${created} created, ${updated} updated, ${deleted} deleted. They're listed at https://console.cron-job.org/jobs.`);
 }

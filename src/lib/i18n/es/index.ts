@@ -31,20 +31,25 @@
  *   Theme = Tema · Light / Dark / System = Claro / Oscuro / Sistema · Units = Unidades · Widget = Widget
  *   Update = Actualizar (noun: Actualización) · Download = Descargar · Install = Instalar
  */
+import { ADDONS } from "./addons";
 import { ALERTS } from "./alerts";
 import { AVIATION } from "./aviation";
+import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
+import { LAYERS } from "./layers";
 import { LIB } from "./lib";
 import { MAP } from "./map";
+import { MAP_DETAIL } from "./map-detail";
 import { MARINE } from "./marine";
 import { MODES } from "./modes";
 import { NEWS } from "./news";
 import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
+import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
@@ -59,6 +64,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...MODES,
   ...RADAR,
   ...MAP,
+  ...MAP_DETAIL,
   ...MARINE,
   ...COMMUNITY,
   ...SETTINGS,
@@ -67,8 +73,12 @@ export const ES: Readonly<Record<string, string>> = {
   ...PRO,
   ...GUIDE,
   ...AVIATION,
+  ...BROADCAST,
   ...NEWS,
   ...HISTORY,
   ...OPENING,
+  ...ADDONS,
+  ...PRIVACY,
   ...SENTENCES,
+  ...LAYERS,
 };

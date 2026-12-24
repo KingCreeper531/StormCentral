@@ -1,5 +1,6 @@
 import type { Lang } from "../i18n/lang";
-import type { TempUnit, WindUnit } from "../weather/units";
+import type { ClockPref } from "../clock";
+import type { DistanceUnit, PrecipUnit, TempUnit, WindUnit } from "../weather/units";
 
 /** A place the user wants warnings and custom alerts for. */
 export interface SavedPlace {
@@ -87,7 +88,10 @@ export interface WatchConfig {
   /** Places to check, the current location already resolved (id CURRENT_PLACE_ID). */
   places: SavedPlace[];
   rules: AlertRule[];
-  units: { temp: TempUnit; wind: WindUnit };
+  /** `distance` and `precip` (hail too) are missing from settings an older version saved: those go by the temperature. */
+  units: { temp: TempUnit; wind: WindUnit; distance?: DistanceUnit; precip?: PrecipUnit };
+  /** The 12/24-hour choice. Missing, or "auto": 12-hour, as in the app. */
+  clock?: ClockPref;
   drone: { altitudeM: number; profileId: string };
   /**
    * The spotter network this app talks to, for nearby-report alerts: its

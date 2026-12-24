@@ -28,7 +28,7 @@ const g = globalThis as typeof globalThis & { __stormcentralDb?: Promise<DbHandl
 
 async function connect(url: string, authToken?: string): Promise<Client> {
   if (url.startsWith("file:") || url === ":memory:") {
-    if (process.env.VERCEL) throw new Error("A file: DATABASE_URL can't work on Vercel: connect a Turso database (Storage tab), then redeploy.");
+    if (process.env.VERCEL) throw new Error("A file: DATABASE_URL can't work on Vercel: set DATABASE_URL to a Turso (libSQL) database.");
     const file = url.slice("file:".length);
     if (file && !file.startsWith(":memory:")) mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
     return (await import("@libsql/client")).createClient({ url, authToken });
@@ -46,16 +46,19 @@ export async function openDb(url: string, authToken?: string): Promise<DbHandle>
   return { client, db: drizzle({ client, schema }) };
 }
 
+/** The configured database's address, if there is one. */
+export const databaseUrl = () => process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || undefined;
+
 /**
  * DATABASE_URL / DATABASE_AUTH_TOKEN, or the TURSO_* names that Vercel's Turso
- * integration sets, so connecting a database in the Vercel dashboard is enough.
+ * integration sets, so either pair works.
  */
 function dbConfig(): { url: string; authToken?: string } {
-  const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL;
+  const url = databaseUrl();
   const authToken = process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || undefined;
   if (url) return { url, authToken };
   // Serverless hosts have no writable disk for the local SQLite fallback.
-  if (process.env.VERCEL) throw new Error("No database configured: connect a Turso database to this Vercel project (Storage tab), then redeploy.");
+  if (process.env.VERCEL) throw new Error("No database configured: set DATABASE_URL (or TURSO_DATABASE_URL) to a Turso (libSQL) database.");
   return { url: "file:./data/stormcentral.db" };
 }
 

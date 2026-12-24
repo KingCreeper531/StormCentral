@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { whyFailed } from "@/lib/api/http";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
@@ -25,12 +27,12 @@ export function EmptyState({ icon, title, children }: { icon?: React.ReactNode; 
   );
 }
 
-/** `what` is English ("the forecast") and translated here, like the error's message. */
+/** `what` is English ("the forecast") and translated here, like the reason. */
 export function ErrorNote({ error, what }: { error: unknown; what: string }) {
   const t = useT();
   return (
     <p className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 text-xs text-ink-2">
-      {t("Couldn't load {what}.", { what: t(what) })} {error instanceof Error ? t(error.message) : ""}
+      {t("Couldn't load {what}.", { what: t(what) })} {t(whyFailed(error))}
     </p>
   );
 }
@@ -38,20 +40,52 @@ export function ErrorNote({ error, what }: { error: unknown; what: string }) {
 /**
  * Switch with its label. The whole row is the touch target (44 px tall on
  * touch screens); the track grows to 24×44 there so the state reads at a glance.
+ * `hideLabel`: the label is for screen readers only (a row already shows it).
+ *
+ * A switch never says "on" and does nothing. `waiting`: it's on, and shows once
+ * something else is there; the track is drawn hollow, with what it waits for
+ * under it. `blocked`: it can't work here at all; greyed out, with why under it.
+ * `noteId`: the row writes that itself, in the element with this id.
  */
-/** `hideLabel`: the label is for screen readers only (a row already shows it). */
-export function Toggle({ checked, onChange, label, hideLabel = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; hideLabel?: boolean }) {
-  return (
-    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] text-ink-2 pointer-coarse:min-h-11 [.page-section_&]:text-sm [.page-section_&]:text-ink">
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hideLabel = false,
+  waiting,
+  blocked,
+  noteId,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hideLabel?: boolean;
+  waiting?: React.ReactNode;
+  blocked?: React.ReactNode;
+  noteId?: string;
+}) {
+  const own = useId();
+  const id = noteId ?? own;
+  const note = blocked || (checked ? waiting : null);
+  const hollow = checked && !!note;
+  const row = (
+    <label
+      className={cn(
+        "flex min-h-10 items-center justify-between gap-3 text-[0.8125rem] text-ink-2 pointer-coarse:min-h-11 [.page-section_&]:text-sm [.page-section_&]:text-ink",
+        blocked ? "cursor-default" : "cursor-pointer",
+      )}
+    >
       <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-describedby={note ? id : undefined}
+        disabled={!!blocked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative h-5 w-9 shrink-0 rounded-full transition-colors pointer-coarse:h-6 pointer-coarse:w-11 forced-colors:border",
-          checked ? "bg-accent" : "bg-surface-3",
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 pointer-coarse:h-6 pointer-coarse:w-11 forced-colors:border",
+          hollow ? "bg-transparent shadow-[inset_0_0_0_2px_var(--color-line-strong)]" : checked ? "bg-accent" : "bg-surface-3",
         )}
       >
         {/* Anchored at the left edge: a button centres its content, so an unanchored knob starts mid-track. */}
@@ -59,11 +93,21 @@ export function Toggle({ checked, onChange, label, hideLabel = false }: { checke
           aria-hidden
           className={cn(
             "absolute top-0.5 left-0.5 size-4 rounded-full transition-transform pointer-coarse:size-5 forced-colors:bg-[ButtonText]",
-            checked ? "translate-x-4 bg-surface-1 pointer-coarse:translate-x-5" : "translate-x-0 bg-white",
+            checked ? "translate-x-4 pointer-coarse:translate-x-5" : "translate-x-0",
+            hollow ? "bg-ink-3" : checked ? "bg-surface-1" : "bg-white",
           )}
         />
       </button>
     </label>
+  );
+  if (!note || noteId) return row;
+  return (
+    <div>
+      {row}
+      <div id={id} className="label -mt-1 pb-2">
+        {note}
+      </div>
+    </div>
   );
 }
 
@@ -91,7 +135,7 @@ export function Row({ label, value, sub, className }: { label: React.ReactNode; 
       <span className="min-w-0 text-sm text-ink-2">{label}</span>
       <span className="text-right">
         <span className="text-sm font-semibold text-ink tabular">{value}</span>
-        {sub && <span className="block text-[13px] text-ink-2 tabular">{sub}</span>}
+        {sub && <span className="block text-[0.8125rem] text-ink-2 tabular">{sub}</span>}
       </span>
     </div>
   );

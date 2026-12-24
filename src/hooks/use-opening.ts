@@ -16,6 +16,7 @@ import { useAppStore } from "@/store/app-store";
 import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
+import { usePlaceZone } from "./use-place-zone";
 
 const NO_ALERTS: readonly WeatherAlert[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
@@ -55,11 +56,11 @@ export interface OpeningModel {
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
 function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = useAppStore((s) => s.mode);
-  const showCells = useAppStore((s) => s.radar.showCells);
+  const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
   // Radar loads every storm cell for its map already: the same sums as the server's, on the same data. Where it
-  // doesn't (the cells are off), it asks the server like Daily.
-  const from = !wanted || archived ? "none" : mode === "severe" && showCells ? "cells" : mode === "severe" || mode === "daily" ? "server" : "none";
+  // doesn't (the cells and the rotation triangles are off), it asks the server like Daily.
+  const from = !wanted || archived ? "none" : mode === "severe" && loaded ? "cells" : mode === "severe" || mode === "daily" ? "server" : "none";
   const eta = useIncomingStorms(from === "server");
   const cells = useStormCells(false);
   const lat = r2(place.lat);
@@ -101,9 +102,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const now = useNow(60_000);
   const forecast = useForecast();
   const online = useOnline();
-  const timeZone = forecast.data?.timezone;
+  const timeZone = usePlaceZone();
   const local = useLocalAlerts();
   const national = useNationalAlerts();
+  const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
 
@@ -133,10 +135,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
+        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
         say,
       ),
-    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
+    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

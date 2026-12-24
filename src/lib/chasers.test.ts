@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RADAR, normalizeRadar } from "@/store/app-store";
 import { normalizeChaser } from "@/store/chaser-store";
-import { motionOf, positionSchema, roundCoord, SEND_INTERVAL_MS, SEND_MIN_GAP_MS, shouldSend } from "./chasers";
+import { MIN_UPDATE_MS, motionOf, retryMs, roundCoord, SEND_INTERVAL_MS, SEND_MIN_GAP_MS, shouldSend } from "./chasers";
+import { positionSchema } from "./chasers-schema";
 
 const T0 = Date.UTC(2026, 4, 20, 21);
 const HERE = { lat: 35.2226, lon: -97.4395 };
@@ -9,6 +10,14 @@ const HERE = { lat: 35.2226, lon: -97.4395 };
 const NORTH = { lat: 35.2271, lon: -97.4395 };
 /** About 100 m north of HERE. */
 const NEAR = { lat: 35.2235, lon: -97.4395 };
+
+describe("retryMs", () => {
+  it("waits as long as the server asks, else as long as one update takes", () => {
+    expect(retryMs(9)).toBe(9000);
+    expect(retryMs(undefined)).toBe(MIN_UPDATE_MS);
+    expect(retryMs(3600)).toBe(60_000);
+  });
+});
 
 describe("shouldSend", () => {
   it("sends the first fix at once", () => {
@@ -73,10 +82,12 @@ describe("settings", () => {
   });
 
   it("restores sharing only inside its window", () => {
-    expect(normalizeChaser({ sharing: true, hours: 4, until: T0 + 60_000, stream: "@mychase" }, T0)).toEqual({ sharing: true, hours: 4, until: T0 + 60_000, stream: "@mychase" });
-    expect(normalizeChaser({ sharing: true, hours: 4, until: T0 - 1 }, T0)).toEqual({ sharing: false, hours: 4, until: null, stream: "" });
-    expect(normalizeChaser({ sharing: true, hours: 4, until: null }, T0).sharing).toBe(false);
+    expect(normalizeChaser({ sharing: true, by: "u1", hours: 4, until: T0 + 60_000, stream: "@mychase" }, T0)).toEqual({ sharing: true, by: "u1", hours: 4, until: T0 + 60_000, stream: "@mychase" });
+    expect(normalizeChaser({ sharing: true, by: "u1", hours: 4, until: T0 - 1 }, T0)).toEqual({ sharing: false, by: null, hours: 4, until: null, stream: "" });
+    expect(normalizeChaser({ sharing: true, by: "u1", hours: 4, until: null }, T0).sharing).toBe(false);
+    // Whose it is isn't known (saved before that was kept): off, rather than for whoever signs in next.
+    expect(normalizeChaser({ sharing: true, hours: 4, until: T0 + 60_000 }, T0).sharing).toBe(false);
     expect(normalizeChaser({ hours: 7 as never }, T0).hours).toBe(4);
-    expect(normalizeChaser(null, T0)).toEqual({ sharing: false, hours: 4, until: null, stream: "" });
+    expect(normalizeChaser(null, T0)).toEqual({ sharing: false, by: null, hours: 4, until: null, stream: "" });
   });
 });

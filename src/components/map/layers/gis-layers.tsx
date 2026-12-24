@@ -241,7 +241,11 @@ function GisLayer({ config, onPick }: { config: GisLayerConfig; onPick: (e: MapL
 
   useLayerClick(
     ids.map((x) => x.spec.id),
-    (e) => onPick(e, data?.title ?? config.name),
+    (e) => {
+      onPick(e, data?.title ?? config.name);
+      // Its card is all it has, and a file can cover a whole state: a warning or a mark under it still opens.
+      return false;
+    },
   );
   return null;
 }

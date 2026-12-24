@@ -1,0 +1,141 @@
+# Max value trails: the strongest value each gate had so far. trail.ts explains it.
+#
+# Two ways to add a scan. In both, radial `r` of the trail lies on radial `radial[r]` of the scan (below 0: on none),
+# and its gates `from` up to `to` on the scan's gates `shift` farther.
+
+# The first way: every scan has the same levels, evenly spaced, so the levels themselves can be compared. A higher one
+# is a higher value, and for signed products the one farther from the middle is stronger (`middle` is twice the level
+# that stands for 0). Levels outside `low` to `high` are no value.
+fn stronger(now: [u8], out best: [u8], signed: bool, middle: i32, low: i32, high: i32) {
+  if signed {
+    each i in 0..best.length {
+      let l = now[i]
+      let b = best[i]
+      if l >= low and l <= high and (b == 0 or abs(2 * l - middle) > abs(2 * b - middle)) { best[i] = u8(l) }
+    }
+    return
+  }
+  each i in 0..best.length {
+    let l = now[i]
+    best[i] = u8(max(best[i], if l >= low and l <= high { l } else { 0 }))
+  }
+}
+
+fn reach(best: [u8]) -> (i32, i32) {
+  var lowest = 0x7fffffff
+  var highest = 0
+  each i in 0..best.length {
+    let b = best[i]
+    lowest = min(lowest, if b == 0 { 0x7fffffff } else { b })
+    highest = max(highest, b)
+  }
+  return lowest, highest
+}
+
+# Gives back the lowest and the highest level of the trail.
+export fn add(now: grid[u8], radial: [i32], from: i32, to: i32, shift: i32, signed: bool, middle: i32, low: i32, high: i32, out best: grid[u8]) -> (i32, i32) {
+  var lowest = 0x7fffffff
+  var highest = 0
+  for r in 0..best.rows {
+    let q = radial[r]
+    let mine = best[r]
+    if q >= 0 {
+      let theirs = now[q]
+      stronger(theirs[from + shift..to + shift], mine[from..to], signed, middle, low, high)
+    }
+    let a, b = reach(mine)
+    lowest = min(lowest, a)
+    highest = max(highest, b)
+  }
+  return lowest, highest
+}
+
+# The levels moved `down`, where there are any.
+export fn move(best: [u8], down: i32, out to: [u8]) {
+  each i in 0..to.length {
+    let b = best[i]
+    to[i] = u8(if b == 0 { 0 } else { b - down })
+  }
+}
+
+# The second way, for scans whose levels stand for different values: `of` has a number for each level, two for each
+# strength from the weakest up, the odd one of them for a value below 0. 0 is no value.
+fn stronger8(now: [u8], of: [u16], out best: [u16]) {
+  each i in 0..best.length {
+    let n = of[now[i]]
+    let b = best[i]
+    best[i] = u16(if n >> 1 > b >> 1 { n } else { b })
+  }
+}
+
+fn stronger16(now: [u16], of: [u16], out best: [u16]) {
+  each i in 0..best.length {
+    let n = of[now[i]]
+    let b = best[i]
+    best[i] = u16(if n >> 1 > b >> 1 { n } else { b })
+  }
+}
+
+export fn rank8(now: grid[u8], of: [u16], radial: [i32], from: i32, to: i32, shift: i32, out best: grid[u16]) {
+  for r in 0..best.rows {
+    let q = radial[r]
+    if q >= 0 {
+      let mine = best[r]
+      let theirs = now[q]
+      stronger8(theirs[from + shift..to + shift], of, mine[from..to])
+    }
+  }
+}
+
+export fn rank16(now: grid[u16], of: [u16], radial: [i32], from: i32, to: i32, shift: i32, out best: grid[u16]) {
+  for r in 0..best.rows {
+    let q = radial[r]
+    if q >= 0 {
+      let mine = best[r]
+      let theirs = now[q]
+      stronger16(theirs[from + shift..to + shift], of, mine[from..to])
+    }
+  }
+}
+
+fn endsOf(best: [u16]) -> (i32, i32, i32, i32) {
+  var a = 0x7fffffff
+  var b = 0
+  var c = 0x7fffffff
+  var d = 0
+  each i in 0..best.length {
+    let n = best[i]
+    let odd = n & 1 != 0
+    a = min(a, if n == 0 or odd { 0x7fffffff } else { n })
+    b = max(b, if odd { 0 } else { n })
+    c = min(c, if odd { n } else { 0x7fffffff })
+    d = max(d, if odd { n } else { 0 })
+  }
+  return a, b, c, d
+}
+
+# The weakest and the strongest number of the trail for values from 0 up, then for those below 0. The lowest and the
+# highest value are among them.
+export fn ends(best: grid[u16]) -> (i32, i32, i32, i32) {
+  var a = 0x7fffffff
+  var b = 0
+  var c = 0x7fffffff
+  var d = 0
+  for r in 0..best.rows {
+    let e, f, g, h = endsOf(best[r])
+    a = min(a, e)
+    b = max(b, f)
+    c = min(c, g)
+    d = max(d, h)
+  }
+  return a, b, c, d
+}
+
+# The level for each number.
+export fn write8(best: [u16], levels: [u8], out to: [u8]) {
+  each i in 0..to.length { to[i] = u8(levels[best[i]]) }
+}
+
+export fn write16(best: [u16], levels: [u16], out to: [u16]) {
+  each i in 0..to.length { to[i] = u16(levels[best[i]]) }
+}

@@ -10,9 +10,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Native notifications (warnings, lightning, nearby reports, morning briefing) and in-app updates.
+        // Native notifications (warnings, lightning, nearby reports, morning briefing), in-app updates, other sites' pages.
         registerPlugin(StormAlertsPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(OutsidePagePlugin.class);
         super.onCreate(savedInstanceState);
         Notifier.ensureChannels(this);
         AlertsScheduler.ensure(this);

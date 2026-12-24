@@ -1,12 +1,16 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
+import { useId } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { isDefaultStyle, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
+import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useProStore } from "@/store/pro-store";
 import { Button } from "../ui/button";
 import { MapPresets } from "./map-presets";
+import { PhotoChoice } from "./photo-choice";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
@@ -73,7 +77,7 @@ function Slider({ id, label, aside, min, max, step, value, onChange }: { id: str
 }
 
 /** Colour and width for a kind of line, shown while it's on. */
-function LineDetails({ id, name, line, onChange }: { id: string; name: string; line: Omit<LineStyle, "show">; onChange: (patch: Partial<LineStyle>) => void }) {
+function LineDetails({ id, name, line, onChange }: { id: string; name: string; line: Omit<LineStyle, "show">; onChange: (patch: Partial<Omit<LineStyle, "show">>) => void }) {
   const t = useT();
   return (
     <div className="space-y-2 pb-3">
@@ -89,13 +93,21 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 /**
  * The map's look (lib/map/style.ts), for every map in the app: basemap,
- * terrain shading and 3D, borders, roads, labels and colours.
+ * terrain shading and 3D, borders, roads, labels and colours. Turning on 3D
+ * brings its shading along (lib/needs.ts): the slider above it moves.
  */
-export function MapStyleControls() {
+export function MapStyleControls({ zoom, onAir = false }: { /** The zoom of the map beside the controls, when there is one. */ zoom?: () => number | null; /** For the picture of Broadcast mode, which leaves the small names out (lib/broadcast/map-style.ts). */ onAir?: boolean }) {
   const t = useT();
+  const quiet = useId();
+  const left = onAir && { blocked: true, noteId: quiet };
   const style = useMapStyleStore((s) => s.style);
   const set = useMapStyleStore((s) => s.setStyle);
   const reset = useMapStyleStore((s) => s.reset);
+  // The satellite map hides the basemap's own land, water, parks and buildings.
+  const onRadar = useAppStore((s) => s.radar.satelliteMap);
+  const onPanel = useProStore((s) => s.panes.some((p) => p.satelliteMap));
+  const covered = onRadar || onPanel;
+  const setRadar = useAppStore((s) => s.setRadar);
   const line = (key: "countries" | "states") => (patch: Partial<LineStyle>) => set({ [key]: { ...style[key], ...patch } } as Partial<MapStyle>);
 
   return (
@@ -123,15 +135,20 @@ export function MapStyleControls() {
         id="map-hillshade"
         label={t("Terrain shading")}
         aside={style.hillshade > 0 ? pct(style.hillshade) : t("Off")}
-        min={0}
+        min={style.terrain3d ? LEAST_SHADE_IN_3D : 0}
         max={1}
         step={0.1}
         value={style.hillshade}
         onChange={(hillshade) => set({ hillshade })}
       />
+      {style.terrain3d && style.hillshade <= LEAST_SHADE_IN_3D && <p className="label -mt-3">{t("3D terrain needs some shading to be seen.")}</p>}
       <div>
         <Toggle label={t("3D terrain")} checked={style.terrain3d} onChange={(terrain3d) => set({ terrain3d })} />
-        <p className="label">{t("On the radar map. Tilt it with a right-click drag or two fingers; the compass button turns it back flat.")}</p>
+        <p className="label">
+          {onAir
+            ? t("Tilt and turn the map with the right mouse button, two fingers, or Shift and the arrow keys. A button with the other tools lays it flat again.")
+            : t("On the radar map, with terrain shading. Tilt and turn it with the right mouse button, two fingers, or Shift and the arrow keys. The north arrow by the zoom buttons lays it flat again.")}
+        </p>
         {style.terrain3d && (
           <div className="mt-2">
             <Slider
@@ -163,13 +180,14 @@ export function MapStyleControls() {
             onChange={(show) => set({ counties: { ...style.counties, show } })}
             options={[
               { value: "off", label: t("Off") },
-              { value: "near", label: t("Zoomed in"), title: t("From about city scale, as the map draws them") },
-              { value: "always", label: t("Always"), title: t("US counties at every zoom") },
+              { value: "near", label: t("Zoomed in") },
+              { value: "always", label: t("Always") },
             ]}
           />
         </div>
+        {style.counties.show === "near" && <p className="label pb-2">{t("Drawn from about city scale. Always shows US counties at every zoom.")}</p>}
         {style.counties.show !== "off" && (
-          <LineDetails id="map-counties" name={t("Counties")} line={style.counties} onChange={(patch) => set({ counties: { ...style.counties, ...patch, show: style.counties.show } })} />
+          <LineDetails id="map-counties" name={t("Counties")} line={style.counties} onChange={(patch) => set({ counties: changeCounties(style.counties, patch, zoom?.() ?? null) })} />
         )}
       </div>
 
@@ -188,25 +206,52 @@ export function MapStyleControls() {
       />
       {style.roads !== "off" && <ColorChoice label={t("Road color")} value={style.roadColor} presets={ROAD_COLORS} onChange={(roadColor) => set({ roadColor })} />}
 
+      <div className="-mt-1">
+        <Toggle label={t("Streets and houses through the radar")} checked={style.streetLines} onChange={(streetLines) => set({ streetLines })} />
+        <p className="label">{t("See which streets are under the storm: thin lines over the radar when you zoom in.")}</p>
+      </div>
+
+      {covered && (
+        <>
+          <Heading>{t("Satellite map")}</Heading>
+          <PhotoChoice />
+        </>
+      )}
+
       <Heading>{t("Labels")}</Heading>
+      {onAir && (
+        <p id={quiet} className="label -mt-2">
+          {t("The picture has town names of its own. Smaller names and buildings stay off it, so it's clear in a small video.")}
+        </p>
+      )}
       <div className="-mt-2">
         <Toggle label={t("Cities and places")} checked={style.placeLabels} onChange={(placeLabels) => set({ placeLabels })} />
-        <Toggle label={t("Road names")} checked={style.roadLabels} onChange={(roadLabels) => set({ roadLabels })} />
-        <Toggle label={t("Rivers, lakes and seas")} checked={style.waterLabels} onChange={(waterLabels) => set({ waterLabels })} />
-        <Toggle label={t("Airports, parks and peaks")} checked={style.poiLabels} onChange={(poiLabels) => set({ poiLabels })} />
+        <Toggle label={t("Road names")} checked={style.roadLabels} onChange={(roadLabels) => set({ roadLabels })} {...left} />
+        <Toggle label={t("Rivers, lakes and seas")} checked={style.waterLabels} onChange={(waterLabels) => set({ waterLabels })} {...left} />
+        <Toggle label={t("Airports, parks and peaks")} checked={style.poiLabels} onChange={(poiLabels) => set({ poiLabels })} {...left} />
       </div>
-      <Slider
-        id="map-label-size"
-        label={t("Label size")}
-        aside={pct(style.labelSize)}
-        min={LIMITS.labelSize[0]}
-        max={LIMITS.labelSize[1]}
-        step={0.1}
-        value={style.labelSize}
-        onChange={(labelSize) => set({ labelSize })}
-      />
+      {!onAir && (
+        <Slider
+          id="map-label-size"
+          label={t("Label size")}
+          aside={pct(style.labelSize)}
+          min={LIMITS.labelSize[0]}
+          max={LIMITS.labelSize[1]}
+          step={0.1}
+          value={style.labelSize}
+          onChange={(labelSize) => set({ labelSize })}
+        />
+      )}
 
       <Heading>{t("Land and water")}</Heading>
+      {covered && (
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="label min-w-0 flex-1">{t("The satellite map covers these.")}</p>
+          <Button size="sm" onClick={() => setRadar({ satelliteMap: false })}>
+            {t("Turn off the satellite map")}
+          </Button>
+        </div>
+      )}
       <div className="space-y-1.5">
         <p className="label">{t("Water")}</p>
         <ColorChoice label={t("Water color")} value={style.water} presets={WATER_COLORS} onChange={(water) => set({ water })} />
@@ -217,7 +262,7 @@ export function MapStyleControls() {
       </div>
       <div className="-mt-1">
         <Toggle label={t("Parks, woods and land use")} checked={style.landcover} onChange={(landcover) => set({ landcover })} />
-        <Toggle label={t("Buildings")} checked={style.buildings} onChange={(buildings) => set({ buildings })} />
+        <Toggle label={t("Buildings")} checked={style.buildings} onChange={(buildings) => set({ buildings })} {...left} />
       </div>
 
       {!isDefaultStyle(style) && (

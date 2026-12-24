@@ -7,14 +7,17 @@ import type { TempUnit, WindUnit } from "../weather/units";
 
 const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
 
-/** "3 PM" / "3:30 PM" (Spanish: "3 p. m.") for an epoch time at a fixed UTC offset (seconds). */
-export function clockAt(epochMs: number, utcOffsetSec: number, lang: "en" | "es" = "en"): string {
-  const d = new Date(epochMs + utcOffsetSec * 1000);
-  const h = d.getUTCHours();
-  const m = d.getUTCMinutes();
-  const h12 = h % 12 === 0 ? 12 : h % 12;
+/** "3 PM" / "3:30 PM", in Spanish "3 p. m.", on a 24-hour clock "15:00". */
+function clockText(h: number, m: number, lang: "en" | "es", h24: boolean): string {
+  if (h24) return `${pad(h)}:${pad(m)}`;
   const ampm = lang === "es" ? (h < 12 ? "a. m." : "p. m.") : h < 12 ? "AM" : "PM";
-  return `${h12}${m ? `:${pad(m)}` : ""} ${ampm}`;
+  return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${pad(m)}` : ""} ${ampm}`;
+}
+
+/** The clock for an epoch time at a fixed UTC offset (seconds). */
+export function clockAt(epochMs: number, utcOffsetSec: number, lang: "en" | "es" = "en", h24 = false): string {
+  const d = new Date(epochMs + utcOffsetSec * 1000);
+  return clockText(d.getUTCHours(), d.getUTCMinutes(), lang, h24);
 }
 
 /** The device's UTC offset (seconds) at an instant. */
@@ -29,19 +32,14 @@ export function dayKeyAt(epochMs: number, utcOffsetSec: number): string {
 /**
  * Clock time from an ISO timestamp with its own offset ("2026-10-07T15:12:00-05:00"),
  * shown in that offset: NWS alert times carry the issuing office's local offset.
- * "3:12 PM" (Spanish: "3:12 p. m.").
+ * "3:12 PM" (Spanish: "3:12 p. m.", 24-hour: "15:12").
  */
-export function clockFromIso(iso: string, lang: "en" | "es" = "en"): string {
+export function clockFromIso(iso: string, lang: "en" | "es" = "en", h24 = false): string {
   const m = /T(\d{2}):(\d{2})/.exec(iso);
   const ms = Date.parse(iso);
   const off = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
-  if (m && off) {
-    const h = Number(m[1]);
-    const min = Number(m[2]);
-    const ampm = lang === "es" ? (h < 12 ? "a. m." : "p. m.") : h < 12 ? "AM" : "PM";
-    return `${h % 12 === 0 ? 12 : h % 12}${min ? `:${m[2]}` : ""} ${ampm}`;
-  }
-  return Number.isFinite(ms) ? clockAt(ms, 0, lang) + " UTC" : iso;
+  if (m && off) return clockText(Number(m[1]), Number(m[2]), lang, h24);
+  return Number.isFinite(ms) ? clockAt(ms, 0, lang, h24) + " UTC" : iso;
 }
 
 const WEEKDAYS = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], es: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"] } as const;
@@ -56,8 +54,8 @@ const MONTHS = {
  * week away on). In Spanish with its article, "las 12 p. m.",
  * "el mié a las 12 p. m.". The page's own version is untilIn (weather/view).
  */
-export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en"): string {
-  const clock = clockFromIso(iso, lang);
+export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en", h24 = false): string {
+  const clock = clockFromIso(iso, lang, h24);
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return clock;
   const off = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
@@ -72,7 +70,7 @@ export function untilFromIso(iso: string, now: number, lang: "en" | "es" = "en")
           ? `${d.getUTCDate()} ${MONTHS.es[d.getUTCMonth()]}`
           : `${MONTHS.en[d.getUTCMonth()]} ${d.getUTCDate()}`;
   if (lang === "es") {
-    const at = `${/^1\D/.test(clock) ? "la" : "las"} ${clock}`;
+    const at = `${/^0?1\D/.test(clock) ? "la" : "las"} ${clock}`;
     return day ? `el ${day} a ${at}` : at;
   }
   return day ? `${day} ${clock}` : clock;

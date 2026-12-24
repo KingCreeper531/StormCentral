@@ -29,17 +29,16 @@ const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), 
 const remoteUrl = process.env.STORMCENTRAL_URL || null;
 
 /**
- * Microsoft Store package (MSIX/AppX). The identity comes from Partner Center
- * → the app → Product management → Product identity. It isn't secret (every
- * Store package carries it); the MSIX_* environment variables override it,
- * e.g. for a fork with its own Store listing. The Store signs the package
+ * Microsoft Store package (MSIX/AppX). The identity isn't secret (every Store
+ * package carries it); the MSIX_* environment variables override it, e.g. for
+ * a fork with its own Store listing. The Store signs the package
  * itself, so no certificate is needed.
  */
 const MSIX = {
   identityName: process.env.MSIX_IDENTITY_NAME || "StormCentral.8571E95C8232",
   publisher: process.env.MSIX_PUBLISHER || "CN=52BC6B8C-96DD-4277-9BD0-4F00E72C021D",
   publisherDisplayName: process.env.MSIX_PUBLISHER_DISPLAY_NAME || "StormCentral",
-  // Must match the name reserved in Partner Center.
+  // Must match the name reserved in the Store.
   displayName: process.env.MSIX_DISPLAY_NAME || "Storm Central",
 };
 // SKIP_MSIX=1 leaves it out (a release that shouldn't go to the Store).
@@ -78,7 +77,8 @@ const config = {
   electronLanguages: ["en-US"],
   win: {
     target: [{ target: "nsis", arch: ["x64"] }, ...(buildMsix ? [{ target: "appx", arch: ["x64"] }] : [])],
-    icon: "icon.png",
+    // Drawn for every size from 16 to 256 px, not scaled down from one picture.
+    icon: "icon.ico",
     extraResources: serverResources,
     // Optional signing: set CSC_LINK / CSC_KEY_PASSWORD secrets and electron-builder signs automatically.
   },
@@ -95,7 +95,10 @@ const config = {
     deleteAppDataOnUninstall: false,
   },
   // The Store package: same app; updates come from the Store (desktop/updater.mjs checks process.windowsStore).
-  // Tile and logo images are in desktop/resources/appx/.
+  // Tile and logo images are in desktop/resources/appx/. The taskbar and the start menu take the
+  // Square44x44Logo.targetsize-* files. Every size is there three times, all the same: without the
+  // _altform-unplated one (dark taskbar) or the _altform-lightunplated one (light taskbar),
+  // Windows puts a square in backgroundColor behind the icon.
   appx: {
     applicationId: "StormCentral",
     displayName: MSIX.displayName,
@@ -118,8 +121,8 @@ const config = {
     // only, because the server's native module is.
     target: [{ target: "dmg", arch: remoteUrl ? ["universal"] : [process.arch === "arm64" ? "arm64" : "x64"] }],
     category: "public.app-category.weather",
-    // electron-builder turns the 1024 px PNG into the .icns.
-    icon: "icon.png",
+    // With the margin a Mac icon has, and the small drawing at 16 and 32 pt.
+    icon: "icon.icns",
     // "-" signs ad hoc: no certificate, but Apple silicon runs it (an unsigned arm64 app shows
     // as "damaged"). Never left unset: unset, electron-builder looks for a certificate in the
     // keychain and skips signing entirely when there's none. CI has no certificate (no CSC_LINK,

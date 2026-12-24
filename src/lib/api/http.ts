@@ -1,37 +1,35 @@
-export class HttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly url?: string,
-  ) {
-    super(message);
-    this.name = "HttpError";
-  }
-}
+import { HttpError, isTransient, usedUp } from "./http-error";
 
-/**
- * Whether a failed request is worth trying again: a dropped connection, a
- * timeout, a rate limit or a busy server (Open-Meteo answers "overloaded" with
- * a 429 or 503). Other client errors (bad parameters, 404) won't fix themselves.
- */
-export function isTransient(err: unknown): boolean {
-  if (!(err instanceof HttpError)) return true;
-  return err.status === 408 || err.status === 425 || err.status === 429 || err.status >= 500;
-}
+export { HttpError, isTransient };
 
 /** A request that ran out its time (or was cancelled), as opposed to one that failed fast. */
 export const isTimeout = (err: unknown) => err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
 
 /**
- * Runs `run`, and once more after `delayMs` if it failed fast for a reason
- * that may pass (a dropped connection, a 5xx or 429). A timeout isn't tried
- * again: the caller already waited its whole budget, and clients retry later.
+ * Why something couldn't be loaded, in words for the person reading it (English; the caller translates). What browsers and
+ * other services say ("Failed to fetch", "Upstream 503 for services.swpc.noaa.gov") helps nobody; a sentence of our own stays.
  */
-export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750): Promise<T> {
+export function whyFailed(err: unknown): string {
+  if (isTimeout(err)) return "It took too long to answer. Try again in a moment.";
+  if (err instanceof TypeError) return "Check your connection and try again."; // what fetch() throws without one
+  if (err instanceof HttpError) {
+    if (usedUp(err)) return "Too many requests from this connection for now. Try again later.";
+    if (/^[A-Z].*\.$/.test(err.message) && !/^Upstream\b/.test(err.message)) return err.message;
+  }
+  return "The service isn't answering right now. Try again in a few minutes.";
+}
+
+/**
+ * Runs `run`, and once more after `delayMs` if it failed fast for a reason
+ * that may pass (a dropped connection, a 5xx or 429; `mayPass` can be
+ * stricter). A timeout isn't tried again: the caller already waited its whole
+ * budget, and clients retry later.
+ */
+export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass: (err: unknown) => boolean = isTransient): Promise<T> {
   try {
     return await run();
   } catch (err) {
-    if (isTimeout(err) || !isTransient(err)) throw err;
+    if (isTimeout(err) || !mayPass(err)) throw err;
     await new Promise((r) => setTimeout(r, delayMs));
     return run();
   }
@@ -63,16 +61,23 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
     const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs)), withTimeout(signal, timeoutMs));
+    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs));
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
+}
+
+/** Gets the code of those feeds before the first of them is asked for. */
+export function warmBrowserFeeds() {
+  if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile") void import("../feeds/browser").catch(() => {}); // getJson() asks again
 }
 
 /** The /api feeds the web app runs in the browser (feeds/browser.ts lists the same ones). */
 export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-history)\/?(\?|$)/;
 
-async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal): Promise<T> {
+/** `begun` is called once the answer begins to arrive. */
+async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
   const res = await fetch(url, { ...init, signal });
+  begun?.();
   if (!res.ok) {
     let detail = "";
     try {

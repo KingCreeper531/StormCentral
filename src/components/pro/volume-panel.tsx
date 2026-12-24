@@ -4,16 +4,20 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Camera, Crosshair, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
+import { useStormCells } from "@/hooks/queries";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { useStormWind } from "@/hooks/use-storm-wind";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/isosurface";
-import { buildSurfacesOffThread } from "@/lib/pro/isosurface-client";
-import { listLevel2 } from "@/lib/pro/nexrad/aws";
+import { INBOUND, MS_TO_KT, OUTBOUND, shellColor, surfaceBox } from "@/lib/pro/surface-look";
+import { buildSurfacesOffThread, volumePointsOffThread } from "@/lib/pro/isosurface-client";
+import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import { modelPoint } from "@/lib/pro/model";
 import { paletteScale } from "@/lib/pro/palettes";
-import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf, volumePoints } from "@/lib/pro/volume3d";
+import { meanCellMotion, type Motion } from "@/lib/pro/storm-tools";
+import { asStormMotion, type StormMotion } from "@/lib/pro/wind/motion";
+import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "@/lib/pro/volume3d";
 import { saveExport } from "@/lib/radar/export-loop";
 import type { RadarSite } from "@/lib/radar/site-utils";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
@@ -24,6 +28,7 @@ import { IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { usePro } from "./pro-context";
+import { useWindSurfaces, VolumeWind } from "./volume-wind";
 import { VolumeCanvas, type SceneSurface, type VolumeCanvasHandle, type VolumeScene } from "./volume-canvas";
 
 const zulu = (ms: number) => {
@@ -40,6 +45,19 @@ function useSettled<T>(value: T, ms = 150): T {
   }, [value, ms]);
   return settled;
 }
+
+/** For what's made on this device from the volume that's already here. */
+const MADE_HERE = {
+  // No signal needed. Only the worker itself may still have to be downloaded: if that fails, it's tried again when the signal is back.
+  networkMode: "always",
+  refetchOnReconnect: true,
+  staleTime: Infinity,
+  // Megabytes for each setting.
+  gcTime: 30_000,
+  retry: 0,
+  // The old ones stay up while new ones are made.
+  placeholderData: keepPreviousData,
+} as const;
 
 /** Sheet colours (RGBA, 0–1): the freezing level blue, −20 °C violet. */
 const ZERO_C: [number, number, number, number] = [0.22, 0.74, 0.97, 0.16];
@@ -60,14 +78,15 @@ type Cut = { axis: "off" | "x" | "y" | "z"; at: number };
 const rgbCss = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
 /**
- * The 3D volume tool: the newest Level II volume of the workspace's radar
+ * The 3D volume tool: the newest finished Level II volume of the workspace's radar
  * around a spot, as shaded reflectivity surfaces (lib/pro/isosurface, built
  * in a worker) with optional velocity shells, or every gate as a point
  * (lib/pro/volume3d); with a height scale, the model's 0 °C and −20 °C
- * levels, county lines on the ground and a cut-away plane, in the side panel
- * or expanded over the panels.
+ * levels, county lines on the ground and a cut-away plane, and on request the
+ * wind inside the storm from two radars (volume-wind.tsx), in the side panel or
+ * expanded over the panels.
  */
-export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | null; site: RadarSite; until: number | null; onPoint: (p: LatLon) => void }) {
+export function VolumePanel({ point, site, until, marked = null, known = null, onPoint }: { point: LatLon | null; site: RadarSite; until: number | null; /** The storm's motion as the person drew it, and one from cells or a warning (m/s). */ marked?: Motion | null; known?: StormMotion | null; onPoint: (p: LatLon) => void }) {
   const t = useT();
   const fmt = useFormat();
   const imperial = fmt.units.height === "ft";
@@ -83,29 +102,30 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
   const surfacesView = settings.view === "surfaces";
   const velocityOn = surfacesView && settings.velocity;
 
-  // The newest volume (at or before the archive time).
+  // The newest volume that's all there (at or before the archive time).
   const list = useQuery({
     queryKey: ["vol3d-list", site.icao, until],
-    queryFn: ({ signal }) => listLevel2(site.icao, (until ?? Date.now()) - 45 * 60_000, signal, until ?? undefined),
-    refetchInterval: until != null ? false : 120_000,
-    staleTime: until != null ? Infinity : 60_000,
+    queryFn: ({ signal }) => finishedVolumes(site.icao, 45, until, signal),
+    refetchInterval: until != null ? false : 60_000,
+    staleTime: until != null ? Infinity : 30_000,
     retry: 1,
   });
   const file = list.data?.at(-1);
+  const name = file && volumeName(file.files);
   // Volumes from before 2008 don't say where the radar is, or how high: the site table's ground height stands in.
   const heightM = NEXRAD_SITES.find((s) => s[0] === site.icao)?.[5];
   const volume = useQuery({
-    queryKey: ["vol3d", file?.url],
-    queryFn: () => decodeVolume(file!.url, "REF", { lat: site.lat, lon: site.lon, heightM }),
+    queryKey: ["vol3d", name],
+    queryFn: () => decodeVolume(file!.files, "REF", { lat: site.lat, lon: site.lon, heightM }),
     enabled: !!file,
     staleTime: Infinity,
-    // Tens of megabytes: let go soon after the panel closes (the decoder keeps the last two).
+    // Tens of megabytes: let go soon after the panel closes (the decoder keeps the last four).
     gcTime: 30_000,
     retry: 1,
   });
   const velVolume = useQuery({
-    queryKey: ["vol3d-vel", file?.url],
-    queryFn: () => decodeVolume(file!.url, "VEL", { lat: site.lat, lon: site.lon, heightM }),
+    queryKey: ["vol3d-vel", name],
+    queryFn: () => decodeVolume(file!.files, "VEL", { lat: site.lat, lon: site.lon, heightM }),
     enabled: !!file && velocityOn,
     staleTime: Infinity,
     gcTime: 30_000,
@@ -120,31 +140,40 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
   });
   const counties = useQuery({ queryKey: ["vol3d-counties"], queryFn: countyLines, enabled: settings.counties, staleTime: Infinity, gcTime: 5 * 60_000, retry: 0 });
 
+  // The wind inside the storm. Nothing of it is loaded while its switch is off.
+  const echo = useMemo(() => (file && volume.data ? { files: file.files, sweeps: volume.data.sweeps } : null), [file, volume.data]);
+  const windMs = useSettled(settings.windMs);
+  const windOn = surfacesView && settings.wind;
+  // The storm cells' motion, for when the panels don't know one. Cells are live only.
+  const cells = useStormCells(windOn && until == null).data?.cells;
+  const cellMotion = useMemo(() => (until == null && cells ? asStormMotion(meanCellMotion(cells, { lat: site.lat, lon: site.lon })) : null), [until, cells, site.lat, site.lon]);
+  const wind = useStormWind({ on: windOn, point, echo, until, ms: windMs, marked, known: known ?? cellMotion });
+
   const threshold = useSettled(settings.threshold);
-  const points = useMemo(
-    () => (!surfacesView && volume.data && point ? volumePoints(volume.data.sweeps, { focus: point, radiusKm: settings.radiusKm, threshold, scale, fill: settings.fill }) : null),
-    [surfacesView, volume.data, point, settings.radiusKm, threshold, settings.fill, scale],
-  );
+  const allGates = useQuery({
+    queryKey: ["vol3d-points", name, point?.lat, point?.lon, settings.radiusKm, threshold, settings.fill, scale],
+    queryFn: () => volumePointsOffThread({ key: `${name}|REF`, sweeps: volume.data!.sweeps }, { focus: point!, radiusKm: settings.radiusKm, threshold, scale, fill: settings.fill }),
+    enabled: !surfacesView && !!volume.data && !!point,
+    ...MADE_HERE,
+  });
+  const points = (!surfacesView && point && volume.data && allGates.data) || null;
+  const pointTops = useMemo(() => (points ? { echo: topOf(points, threshold), core: threshold <= 50 ? topOf(points, 50) : null } : null), [points, threshold]);
 
   // The shells shown, lowest first; built again once the sliders settle (their opacity needs no rebuild).
   const levelsKey = useSettled([...new Set(settings.shells.filter((s) => s.on).map((s) => s.dbz))].sort((a, b) => a - b).join(","));
   const velocityMs = useSettled(settings.velocityMs);
   const velSweeps = velocityOn ? (velVolume.data?.sweeps ?? null) : null;
   const surfaces = useQuery({
-    queryKey: ["vol3d-surfaces", file?.url, point?.lat, point?.lon, settings.radiusKm, levelsKey, velSweeps ? velocityMs : null],
+    queryKey: ["vol3d-surfaces", name, point?.lat, point?.lon, settings.radiusKm, levelsKey, velSweeps ? velocityMs : null],
     queryFn: () =>
-      buildSurfacesOffThread({ key: `${file!.url}|REF`, sweeps: volume.data!.sweeps }, velSweeps ? { key: `${file!.url}|VEL`, sweeps: velSweeps } : null, {
+      buildSurfacesOffThread({ key: `${name}|REF`, sweeps: volume.data!.sweeps }, velSweeps ? { key: `${name}|VEL`, sweeps: velSweeps } : null, {
         focus: point!,
         radiusKm: settings.radiusKm,
         levels: levelsKey ? levelsKey.split(",").map(Number) : [],
         velocityMs: velSweeps ? velocityMs : null,
       }),
     enabled: surfacesView && !!volume.data && !!point && (!velocityOn || !!velVolume.data || velVolume.isError),
-    staleTime: Infinity,
-    gcTime: 30_000,
-    retry: 0,
-    // The old shells stay up while new ones are built.
-    placeholderData: keepPreviousData,
+    ...MADE_HERE,
   });
   const shellSet = surfacesView ? surfaces.data : undefined;
 
@@ -161,11 +190,12 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     }
     return out;
   }, [shellSet, settings.shells, scale, velocityOn]);
+  const windSurfaces = useWindSurfaces(wind, settings, dark);
 
   const levels = useMemo(() => (settings.levels && until == null ? freezingLevels(model.data?.sounding ?? null) : { zero: null, minus20: null }), [model.data, settings.levels, until]);
   const lowestShell = shellSet && settings.shells.filter((s) => s.on && shellSet.levels.includes(s.dbz)).sort((a, b) => a.dbz - b.dbz)[0];
-  const echoTop = surfacesView ? (lowestShell ? (shellSet.ref[shellSet.levels.indexOf(lowestShell.dbz)]?.top ?? null) : null) : points ? topOf(points, threshold) : null;
-  const coreTop = surfacesView ? (shellSet?.top50 ?? null) : points && threshold <= 50 ? topOf(points, 50) : null;
+  const echoTop = surfacesView ? (lowestShell ? (shellSet.ref[shellSet.levels.indexOf(lowestShell.dbz)]?.top ?? null) : null) : (pointTops?.echo ?? null);
+  const coreTop = surfacesView ? (shellSet?.top50 ?? null) : (pointTops?.core ?? null);
   const ground = (volume.data?.sweeps[0]?.heightM ?? heightM ?? 0) / 1000;
   const top = Math.max(ground + 6, Math.ceil(Math.max(echoTop ?? 0, levels.minus20 ?? 0, 12) + 1));
   const radar = volume.data?.sweeps[0] ?? site;
@@ -187,7 +217,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     const at = cut.axis === "z" ? ground + cut.at * (top - ground) : -R + cut.at * 2 * R;
     return {
       points,
-      surfaces: sceneSurfaces,
+      surfaces: windSurfaces.length ? [...sceneSurfaces, ...windSurfaces] : sceneSurfaces,
       box: box && box.half < R ? box.half : null,
       radiusKm: R,
       exaggeration: settings.exaggeration,
@@ -203,7 +233,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
       labels,
       dark,
     };
-  }, [points, sceneSurfaces, box, levels, settings.radiusKm, settings.exaggeration, ground, top, imperial, fmt, site.icao, dark, outlines, cut, point, volume.data, radar]);
+  }, [points, sceneSurfaces, windSurfaces, box, levels, settings.radiusKm, settings.exaggeration, ground, top, imperial, fmt, site.icao, dark, outlines, cut, point, volume.data, radar]);
 
   const noShells = surfacesView && shellSet && sceneSurfaces.every((s) => !s.mesh.indices.length);
   const status = !point
@@ -220,13 +250,17 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
               : !shellSet
                 ? t("Building the surfaces…")
                 : !sceneSurfaces.length
-                  ? t("Turn on a surface to see the storm.")
-                  : noShells
+                  ? windOn ? null : t("Turn on a surface to see the storm.")
+                  : noShells && !windSurfaces.length
                     ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: lowestShell?.dbz ?? settings.shells[0]!.dbz })
                     : null
-            : points && !points.count
-              ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
-              : null;
+            : allGates.isError
+              ? t("The points couldn't be made.")
+              : !points
+                ? t("Loading every tilt of the volume…")
+                : !points.count
+                  ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
+                  : null;
 
   const shownLevels = settings.shells.filter((s) => s.on).map((s) => s.dbz);
   const label = !point
@@ -237,7 +271,9 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
 
   const snapshot = async () => {
     const time = zulu(volume.data?.sweeps[0]?.time ?? Date.now());
-    const blob = await view.current?.snapshot(`${site.icao} ${time}`);
+    // What's worked out and not measured says so in the picture too.
+    const from = wind.state === "ready" ? `. ${t("Wind worked out from {a} and {b}, not measured", { a: wind.radars[0]!.icao, b: wind.radars[1]!.icao })}` : "";
+    const blob = await view.current?.snapshot(`${site.icao} ${time}${from}`);
     if (!blob) return;
     await saveExport({ blob, mimeType: "image/png", filename: `${site.icao}-3d-${time}.png`, width: 0, height: 0, frames: 1 }, undefined, t);
   };
@@ -246,7 +282,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
     <div className={cn("relative overflow-hidden rounded-[var(--radius-control)] border border-line", expanded ? "min-h-0 flex-1" : "h-[320px]")}>
       <VolumeCanvas ref={view} scene={scene} label={label} unsupported={t("This device can't draw the 3D view (it needs WebGL 2).")} className="absolute inset-0" />
       {status && <p className="pointer-events-none absolute inset-x-3 top-11 rounded-[4px] bg-surface-1/90 px-2 py-1.5 text-[12px] text-ink-2">{status}</p>}
-      {surfacesView && surfaces.isFetching && shellSet && <p className="pointer-events-none absolute bottom-2 left-14 text-[11px] text-ink-2">{t("Building the surfaces…")}</p>}
+      {surfacesView && shellSet && (surfaces.isFetching || wind.state === "solving") && <p className="pointer-events-none absolute bottom-2 left-14 text-[11px] text-ink-2">{surfaces.isFetching ? t("Building the surfaces…") : t("Working out the wind…")}</p>}
       <div className="absolute top-1.5 right-1.5 flex gap-1">
         <IconButton size="sm" variant="secondary" label={t("Zoom in")} onClick={() => view.current?.zoom(0.8)}>
           <ZoomIn className="size-3.5" aria-hidden />
@@ -353,6 +389,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
           )}
         </div>
       )}
+      {surfacesView && <VolumeWind wind={wind} settings={settings} ground={ground} at={until} onChange={set} />}
       <div>
         <p className="label mb-1">{t("Around the spot")}</p>
         <Segmented
@@ -425,7 +462,7 @@ export function VolumePanel({ point, site, until, onPoint }: { point: LatLon | n
   );
 
   const facts = volume.data && (points || shellSet) && (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+    <dl className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1 text-[12px]">
       <dt className="text-ink-2">{t("Volume")}</dt>
       <dd className="text-ink tabular">
         {site.icao} {zulu(volume.data.sweeps[0]?.time ?? 0)}, {t.plural(volume.data.sweeps.length, "{n} tilt", "{n} tilts")} ({volume.data.sweeps[0]?.elevation}°–{volume.data.sweeps.at(-1)?.elevation}°)

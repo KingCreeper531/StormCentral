@@ -31,7 +31,7 @@
  *   SHORTS_SNOW_UNTIL      snow: end the 24 hours at this past time (ISO) instead of now, to make an old storm's (testing)
  *   SHORTS_REVIEW_UNTIL    review: end the week at this past time (ISO) instead of now, to make an old week's (testing)
  *   SHORTS_SKIP_QUIET=true outlook: no video on days under SHORTS_OUTLOOK_MIN_LEVEL (default 2, Slight); weekly: none for a week without a risk
- *                          (on by default in the workflow: look-alike "nothing today" posts drag the channel down)
+ *                          (on by default in the workflow: no look-alike "nothing today" posts)
  *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts). With one, a
  *                          video whose narration fails isn't posted
  *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural; "offline" for the backup voice)
@@ -236,7 +236,7 @@ async function main() {
             const scope = err instanceof YouTubeError && err.status === 403;
             console.warn(
               `::warning::Couldn't add the video to "${v.playlist}": ${err instanceof Error ? err.message : err}` +
-                (scope ? " (the refresh token needs the https://www.googleapis.com/auth/youtube scope for playlists; see shorts/README.md)" : ""),
+                (scope ? " (the refresh token needs the https://www.googleapis.com/auth/youtube scope for playlists)" : ""),
             );
           },
         );

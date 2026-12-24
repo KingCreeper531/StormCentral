@@ -24,6 +24,7 @@ import pluginEarthquakes from "../../../examples/addons/plugins/earthquakes/stor
 import pluginBoundaries from "../../../examples/addons/plugins/boundaries/stormcentral.json";
 import pluginEarthViews from "../../../examples/addons/plugins/earth-views/stormcentral.json";
 import { GITHUB_REPO } from "../platform";
+import type { Translator } from "../i18n/core";
 import { parseAddon, type PluginAddon, type ThemeAddon } from "./manifest";
 
 const RAW = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/examples/addons`;
@@ -61,3 +62,8 @@ export const FEATURED_PLUGINS: PluginAddon[] = [
   ...load<PluginAddon>("plugins/boundaries", pluginBoundaries),
   ...load<PluginAddon>("plugins/earth-views", pluginEarthViews),
 ];
+
+const OURS = new Set([...FEATURED_THEMES, ...FEATURED_PLUGINS].map((a) => a.id));
+
+/** An add-on's words in the person's language: the ones made for Storm Central are translated, anyone else's stay as their author wrote them. */
+export const addonText = (id: string, text: string, t: Translator): string => (OURS.has(id) ? t(text) : text);

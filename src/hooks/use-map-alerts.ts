@@ -3,10 +3,11 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, inEffect, visibleHazards } from "@/lib/alerts";
+import { alertsUnknown, hazardsIncomplete, inEffect, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { spotterAlert } from "@/lib/warngen/alerts";
 import { useArchivedAlerts, useHazards, useNationalAlerts, useSpotterWarnings } from "./queries";
+import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
@@ -19,11 +20,14 @@ const NONE: WeatherAlert[] = [];
  * `all` is ordered hazards first, so storm-based warnings paint on top.
  * `warnings` are the storm-based ones still in effect; `warningsFailed` says
  * they couldn't be loaded (or are old), so an empty list proves nothing.
+ * `shown` says whether the caller draws them at all, when that isn't the
+ * radar page's own switch (Professional mode's panels have theirs).
  */
-export function useMapAlerts() {
-  const { showWarnings, alertKinds, intlAlerts, showSpotter } = useAppStore(
+export function useMapAlerts(shown?: boolean) {
+  const { showWarnings: onRadar, alertKinds, intlAlerts, showSpotter } = useAppStore(
     useShallow((s) => ({ showWarnings: s.radar.showWarnings, alertKinds: s.radar.alertKinds, intlAlerts: s.radar.intlAlerts, showSpotter: s.radar.showSpotterWarnings })),
   );
+  const showWarnings = shown ?? onRadar;
   // Looking back at the radar archive: the warnings in effect then, and nothing else.
   const archiveAt = useAppStore((s) => s.archiveAt);
   const archived = useArchivedAlerts(archiveAt);
@@ -33,14 +37,15 @@ export function useMapAlerts() {
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffect(national.data?.alerts ?? NONE, now), [national.data, now]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
-  const hazardsOn = archiveAt == null && showWarnings && alertKinds.length > 0;
-  const hazardsQ = useHazards(hazardsOn);
+  const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
+  const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   const hazards = useMemo(
     () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), warnings, alertKinds, intlAlerts) : NONE),
     [hazardsQ.data, warnings, now, hazardsOn, alertKinds, intlAlerts],
   );
-  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet.
-  const hazardsFailed = hazardsOn && (alertsUnknown(hazardsQ, liveNow) || (hazardsQ.data?.failed ?? []).some((s) => !hazardsQ.data?.kept?.[s]));
+  // The first load usually takes a few seconds: only a longer one is worth a word.
+  const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
+  const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
   const spotter = useMemo(
     () => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => spotterAlert(w)) : []),

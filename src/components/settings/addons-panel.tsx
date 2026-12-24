@@ -4,20 +4,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, ExternalLink, Layers, Palette, Puzzle, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ADDON_TOPICS, fetchAddon, MANIFEST_FILE, searchAddons } from "@/lib/addons/github";
-import { FEATURED_PLUGINS, FEATURED_THEMES } from "@/lib/addons/featured";
+import { addonText, FEATURED_PLUGINS, FEATURED_THEMES } from "@/lib/addons/featured";
 import { AddonError, type PluginAddon, type ThemeAddon } from "@/lib/addons/manifest";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { cn } from "@/lib/utils";
-import { useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
+import { nothingChosen, useAddonsStore, type InstalledPlugin } from "@/store/addons-store";
 import { Button, IconButton, TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 
 const GUIDE = `https://github.com/${GITHUB_REPO}/tree/main/examples/addons#readme`;
-const errText = (e: unknown, t: Translator) => (e instanceof AddonError ? t(e.message) : t("Something went wrong. Try again."));
+const errText = (e: unknown, t: Translator) => (e instanceof AddonError ? t(e.text, e.vars) : t("Something went wrong. Try again."));
 
 /** Four colour chips that preview a theme. */
 function Swatch({ theme, className }: { theme: Pick<ThemeAddon, "colors" | "base">; className?: string }) {
@@ -47,12 +47,12 @@ export function ThemePicker({ onBrowse }: { onBrowse: () => void }) {
       aria-checked={active === id}
       onClick={() => setActive(id)}
       className={cn(
-        "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-[13px] transition-colors",
+        "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-[0.8125rem] transition-colors",
         active === id ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
       )}
     >
       {swatch}
-      <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+      <span className="min-w-0 flex-1 font-medium break-words">{label}</span>
       {active === id && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
     </button>
   );
@@ -141,7 +141,7 @@ function BrowseList({ onInstall, busy }: { onInstall: (repo: string) => void; bu
   const t = useT();
   if (!open) {
     return (
-      <Button size="sm" className="mt-3" onClick={() => setOpen(true)}>
+      <Button size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 text-left whitespace-normal" onClick={() => setOpen(true)}>
         <Puzzle className="size-4" aria-hidden /> {t("Browse community add-ons")}
       </Button>
     );
@@ -223,6 +223,8 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
   const setLayerVisible = useAddonsStore((s) => s.setLayerVisible);
   const remove = useAddonsStore((s) => s.remove);
   const t = useT();
+  const say = (text: string) => addonText(p.id, text, t);
+  const name = say(p.name);
   return (
     <li className="py-3">
       <div className="flex items-start gap-3">
@@ -231,13 +233,13 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-ink">
-            {p.name}
+            {name}
             {p.version && <span className="font-normal text-ink-2"> {p.version}</span>}
           </span>
-          <span className="block truncate note">{p.description ?? p.layers.map((l) => l.name).join(", ")}</span>
+          <span className="block truncate note">{p.description ? say(p.description) : p.layers.map((l) => say(l.name)).join(", ")}</span>
         </span>
         <SourceLink href={p.homepage} />
-        <IconButton label={t("Remove {name}", { name: p.name })} size="sm" variant="danger" onClick={() => remove(p.id)}>
+        <IconButton label={t("Remove {name}", { name })} size="sm" variant="danger" onClick={() => remove(p.id)}>
           <Trash2 className="size-4" aria-hidden />
         </IconButton>
       </div>
@@ -252,7 +254,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   key={l.id}
                   type="button"
                   aria-pressed={on}
-                  disabled={!p.enabled}
+                  disabled={!p.enabled && !nothingChosen(p)}
                   onClick={() => setLayerVisible(p.id, l.id, !on)}
                   className={cn(
                     "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[0.78125rem] transition-colors disabled:opacity-40 pointer-coarse:min-h-11",
@@ -260,7 +262,7 @@ function PluginRow({ p }: { p: InstalledPlugin }) {
                   )}
                 >
                   {on && <Check className="size-3.5 text-accent" aria-hidden />}
-                  {l.name}
+                  {say(l.name)}
                 </button>
               );
             })}
@@ -328,9 +330,9 @@ function FeaturedPlugins() {
               <Layers className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-ink">{p.name}</span>
-              <span className="block note">{p.description}</span>
-              <span className="block truncate text-[0.78125rem] text-ink-2">{p.layers.map((l) => l.name).join(", ")}</span>
+              <span className="block text-sm font-medium text-ink">{t(p.name)}</span>
+              <span className="block note">{p.description && t(p.description)}</span>
+              <span className="block truncate text-[0.78125rem] text-ink-2">{p.layers.map((l) => t(l.name)).join(", ")}</span>
             </span>
             <Button size="sm" variant={added ? "ghost" : "secondary"} disabled={added} onClick={() => addPlugin(p)}>
               {added ? (
@@ -368,14 +370,14 @@ function FeaturedPanel() {
               role="radio"
               aria-checked={on}
               onClick={() => (on ? setActive(null) : wearTheme(th))}
-              title={th.description ?? undefined}
+              title={th.description ? t(th.description) : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[13px] transition-colors",
+                "flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-2 text-left text-[0.8125rem] transition-colors",
                 on ? "border-accent bg-surface-2 text-ink" : "border-line text-ink-2 hover:border-line-strong",
               )}
             >
               <Swatch theme={th} />
-              <span className="min-w-0 flex-1 truncate font-medium">{th.name}</span>
+              <span className="min-w-0 flex-1 font-medium break-words">{th.name}</span>
               {on && <Check className="size-4 shrink-0 text-accent" aria-hidden />}
             </button>
           );

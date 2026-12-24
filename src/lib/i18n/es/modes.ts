@@ -27,7 +27,6 @@ export const MODES: Record<string, string> = {
   "Model forecast, not observed": "Pronóstico del modelo, no observado",
   "Extrapolated, not observed": "Extrapolado, no observado",
   Future: "Futuro",
-  Extrapolated: "Extrapolado",
   "Mosaic (rolling)": "Mosaico (continuo)",
   "Multi-radar national mosaic, 1 km": "Mosaico nacional multirradar, 1 km",
   "Over your location, {when}": "Sobre tu ubicación, {when}",
@@ -69,7 +68,6 @@ export const MODES: Record<string, string> = {
   "the NHC storms": "las tormentas del NHC",
   "the NEXRAD storm cells": "las celdas de tormenta de NEXRAD",
   "the NWS storm reports": "los reportes de tormentas del NWS",
-  "HRRR forecast": "Pronóstico HRRR",
   "No connection: the radar pictures can't be loaded.": "Sin conexión: no se pueden cargar las imágenes de radar.",
   "The radar pictures couldn't be loaded. Trying again automatically.": "No se pudieron cargar las imágenes de radar. Se vuelve a intentar automáticamente.",
   "Radar index unavailable for {product}. Try another product or site.":

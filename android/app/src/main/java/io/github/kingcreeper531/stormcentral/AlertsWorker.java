@@ -173,9 +173,59 @@ public final class AlertsWorker extends Worker {
         return out;
     }
 
-    private static boolean imperial(JSONObject cfg) {
+    private static String unit(JSONObject cfg, String what, String missing) {
         JSONObject units = cfg.optJSONObject("units");
-        return units == null || !"C".equals(units.optString("temp", "F"));
+        return units == null ? missing : units.optString(what, missing);
+    }
+
+    private static boolean fahrenheit(JSONObject cfg) {
+        return !"C".equals(unit(cfg, "temp", "F"));
+    }
+
+    /** Miles, not kilometres. Settings saved by an older version go by the temperature. */
+    private static boolean miles(JSONObject cfg) {
+        return "mi".equals(unit(cfg, "distance", fahrenheit(cfg) ? "mi" : "km"));
+    }
+
+    /** Hail in inches, not millimetres (the rain unit). */
+    private static boolean inches(JSONObject cfg) {
+        return "in".equals(unit(cfg, "precip", fahrenheit(cfg) ? "in" : "mm"));
+    }
+
+    /**
+     * Places to check: the selected location when asked, and the saved ones. Selected and saved can be the same
+     * spot; the saved one stands for both then (watchedPlaces in lib/alerting/watch.ts).
+     */
+    private static List<Place> watched(List<Place> all, boolean watchCurrent) {
+        List<Place> out = new ArrayList<>();
+        for (Place p : all) {
+            if (CURRENT_PLACE.equals(p.id) && (!watchCurrent || sameSpot(all, p) != null)) continue;
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** Where a place is, for a notification's id: the same news for the same spot replaces what's showing. */
+    private static String spot(Place p) {
+        return String.format(Locale.US, "%.2f,%.2f", p.lat, p.lon);
+    }
+
+    /** The other of a selected and a saved place within a kilometre of each other, or null. */
+    private static Place sameSpot(List<Place> all, Place p) {
+        for (Place q : all) {
+            if (CURRENT_PLACE.equals(p.id) == CURRENT_PLACE.equals(q.id)) continue;
+            double dy = (p.lat - q.lat) * 111.2;
+            double dx = (p.lon - q.lon) * 111.2 * Math.cos(Math.toRadians(p.lat));
+            if (dx * dx + dy * dy < 1) return q;
+        }
+        return null;
+    }
+
+    /** The place the briefing and rain are for: the selected location while it's watched, else the first saved one. */
+    private static Place homePlace(List<Place> all, boolean watchCurrent) {
+        for (Place p : all) if (watchCurrent && CURRENT_PLACE.equals(p.id)) return p;
+        for (Place p : all) if (!CURRENT_PLACE.equals(p.id)) return p;
+        return null;
     }
 
     // ---- The run ------------------------------------------------------------
@@ -190,8 +240,8 @@ public final class AlertsWorker extends Worker {
 
         List<Place> all = places(cfg);
         boolean watchCurrent = settings.optBoolean("watchCurrent", true);
-        List<Place> warningPlaces = new ArrayList<>();
-        for (Place p : all) if (watchCurrent || !CURRENT_PLACE.equals(p.id)) warningPlaces.add(p);
+        List<Place> warningPlaces = watched(all, watchCurrent);
+        Place home = homePlace(all, watchCurrent);
 
         int sent = 0;
         int warnings = 0;
@@ -233,7 +283,7 @@ public final class AlertsWorker extends Worker {
         JSONObject briefing = settings.optJSONObject("briefing");
         if (briefing != null && briefing.optBoolean("enabled", false)) {
             try {
-                if (checkBriefing(ctx, cfg, briefing, all, now)) sent++;
+                if (checkBriefing(ctx, cfg, briefing, home, now)) sent++;
             } catch (Exception e) {
                 problems.append(" morning briefing failed;");
             }
@@ -242,7 +292,7 @@ public final class AlertsWorker extends Worker {
         JSONObject rain = settings.optJSONObject("rain");
         if (rain != null && rain.optBoolean("enabled", false)) {
             try {
-                if (checkRain(ctx, cfg, rain, all, now)) sent++;
+                if (checkRain(ctx, cfg, rain, home, now)) sent++;
             } catch (Exception e) {
                 problems.append(" rain check failed;");
             }
@@ -360,6 +410,7 @@ public final class AlertsWorker extends Worker {
             if (was >= 0 && level <= was) continue;
 
             boolean es = Lang.spanish(cfg);
+            boolean h24 = WeatherWidgetData.use24Hour(ctx);
             StringBuilder body = new StringBuilder();
             if (emergency) body.append(text.contains("TORNADO EMERGENCY") ? Lang.pick(es, "Tornado emergency. ", "Emergencia de tornado. ") : Lang.pick(es, "Flash flood emergency. ", "Emergencia de inundación repentina. "));
             if (text.contains("PARTICULARLY DANGEROUS SITUATION")) body.append(Lang.pick(es, "Particularly dangerous situation. ", "Situación particularmente peligrosa. "));
@@ -367,17 +418,17 @@ public final class AlertsWorker extends Worker {
                 // Sent ahead of time (lib/alert-when.ts): "From Wed 6:00 AM until 6:00 PM."
                 long start = str(props, "onset").isEmpty() ? WeatherWidgetData.NO_TIME : WeatherWidgetData.parseIso(str(props, "onset"));
                 boolean ahead = start != WeatherWidgetData.NO_TIME && start > now;
-                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es));
+                if (ahead) body.append(Lang.pick(es, "From ", "Desde ")).append(until(start, now, es, h24));
                 // A flood without an end: its message can expire before the water rises.
-                if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es));
-                else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es));
+                if (!ahead) body.append(Lang.pick(es, "Until ", "Hasta ")).append(until(ends, now, es, h24));
+                else if (ends > start && !text.contains("UNTIL FURTHER NOTICE")) body.append(Lang.pick(es, " until ", " hasta ")).append(until(ends, start, es, h24));
                 // Spanish clock times already end in a period.
                 body.append(body.charAt(body.length() - 1) == '.' ? " " : ". ");
             }
             String detail = (str(props, "headline").isEmpty() ? str(props, "areaDesc") : str(props, "headline")).replaceAll("\\s+", " ").trim();
             if (detail.length() > 160) detail = detail.substring(0, 157) + "…";
             body.append(detail);
-            if (Notifier.show(ctx, id("warn:" + key), Notifier.WARNINGS, Lang.event(es, event) + ": " + p.name, body.toString().trim())) sent++;
+            if (Notifier.show(ctx, id("warn:" + key.substring(0, key.lastIndexOf('@') + 1) + spot(p)), Notifier.WARNINGS, Lang.event(es, event) + ": " + p.name, body.toString().trim())) sent++;
         }
         // Forget warnings an hour after they end.
         Iterator<String> it = seen.keys();
@@ -411,14 +462,14 @@ public final class AlertsWorker extends Worker {
         if (nearest == null) return false;
         last.put(p.id, now);
         writeJson(ctx, LIGHTNING_AT, last);
-        boolean mi = imperial(cfg);
+        boolean mi = miles(cfg);
         boolean es = Lang.spanish(cfg);
         double d = mi ? nearest / 1.609 : nearest;
         String unit = mi ? "mi" : "km";
         String dist = d < 1.5
                 ? (mi ? Lang.pick(es, "within a mile", "a menos de una milla") : Lang.pick(es, "within a kilometre", "a menos de un kilómetro"))
                 : Lang.fill(Lang.pick(es, "about {n} {unit} away", "a unos {n} {unit}"), "n", Math.round(d), "unit", unit);
-        return Notifier.show(ctx, id("lightning:" + p.id + ":" + (now / LIGHTNING_COOLDOWN_MS)), Notifier.LIGHTNING,
+        return Notifier.show(ctx, id("lightning:" + spot(p) + ":" + (now / LIGHTNING_COOLDOWN_MS)), Notifier.LIGHTNING,
                 Lang.fill(Lang.pick(es, "Lightning near {place}", "Rayos cerca de {place}"), "place", p.name),
                 Lang.fill(Lang.pick(es, "Lightning detected {distance} in the last 15 minutes. When thunder roars, go indoors.",
                         "Se detectaron rayos {distance} en los últimos 15 minutos. Si oyes truenos, entra a un lugar cerrado."), "distance", dist));
@@ -468,7 +519,7 @@ public final class AlertsWorker extends Worker {
         if (mutedArr != null) for (int i = 0; i < mutedArr.length(); i++) muted.add(mutedArr.optString(i).toLowerCase(Locale.US));
 
         JSONObject seen = readJson(ctx, SEEN_REPORTS);
-        boolean mi = imperial(cfg);
+        boolean mi = miles(cfg);
         int sent = 0;
         for (Place p : places) {
             String url = base + "/api/posts?sort=nearby&lat=" + fmt(p.lat) + "&lon=" + fmt(p.lon) + "&radiusKm=" + Math.round(radiusKm);
@@ -505,7 +556,10 @@ public final class AlertsWorker extends Worker {
                 String text = str(post, "body").replaceAll("\\s+", " ").trim();
                 if (text.length() > 140) text = text.substring(0, 137) + "…";
                 String name = str(author, "displayName").isEmpty() ? Lang.pick(es, "A spotter", "Un observador") : str(author, "displayName");
-                if (Notifier.show(ctx, id("report:" + postId), Notifier.SPOTTER, title, name + ": " + text)) sent++;
+                String said = name + ": " + text;
+                // Nothing backs it up yet: told at once, and told that. The server decides (needsCaution in lib/report-check).
+                if (post.optBoolean("unconfirmed")) said = Lang.pick(es, "Not confirmed yet.", "Aún sin confirmar.") + " " + said;
+                if (Notifier.show(ctx, id("report:" + postId), Notifier.SPOTTER, title, said)) sent++;
             }
         }
         Iterator<String> it = seen.keys();
@@ -545,34 +599,39 @@ public final class AlertsWorker extends Worker {
         return c.getTimeInMillis();
     }
 
-    private static boolean checkBriefing(Context ctx, JSONObject cfg, JSONObject briefing, List<Place> all, long now) throws Exception {
-        long at = briefingAt(briefing, now);
-        if (now < at || now - at > BRIEFING_WINDOW_MS) return false;
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
-        SharedPreferences prefs = prefs(ctx);
-        if (today.equals(prefs.getString(BRIEFING_DAY, ""))) return false;
-        Place place = null;
-        for (Place p : all) if (CURRENT_PLACE.equals(p.id)) place = p;
-        if (place == null && !all.isEmpty()) place = all.get(0);
-        if (place == null) return false;
+    /** The same clock time a day earlier. */
+    private static long dayEarlier(long at) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(at);
+        c.add(Calendar.DAY_OF_MONTH, -1);
+        return c.getTimeInMillis();
+    }
 
-        String body = briefingText(cfg, place, prefs.getString("forecastModel", ""));
+    private static boolean checkBriefing(Context ctx, JSONObject cfg, JSONObject briefing, Place place, long now) throws Exception {
+        long at = briefingAt(briefing, now);
+        // Before today's time it can still be yesterday's turn: 11:58 PM is often only noticed after midnight.
+        if (now < at) at = dayEarlier(at);
+        if (now - at > BRIEFING_WINDOW_MS) return false;
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(at));
+        SharedPreferences prefs = prefs(ctx);
+        if (place == null || today.equals(prefs.getString(BRIEFING_DAY, ""))) return false;
+
+        String body = briefingText(cfg, place, prefs.getString("forecastModel", ""), WeatherWidgetData.use24Hour(ctx));
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
                 Lang.fill(Lang.pick(Lang.spanish(cfg), "Today in {place}", "Hoy en {place}"), "place", place.name), body);
     }
 
-    static String briefingText(JSONObject cfg, Place p, String model) throws Exception {
+    static String briefingText(JSONObject cfg, Place p, String model, boolean h24) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
-        JSONObject f = new JSONObject(get(url, "application/json"));
-        JSONObject d = f.getJSONObject("daily");
-        boolean mi = imperial(cfg);
+        JSONObject res = new JSONObject(get(url, "application/json"));
+        JSONObject d = res.getJSONObject("daily");
+        boolean f = fahrenheit(cfg);
         boolean es = Lang.spanish(cfg);
-        JSONObject units = cfg.optJSONObject("units");
-        String wind = units == null ? "mph" : units.optString("wind", "mph");
+        String wind = unit(cfg, "wind", "mph");
 
         StringBuilder s = new StringBuilder();
         int code = d.getJSONArray("weather_code").optInt(0, -1);
@@ -580,14 +639,14 @@ public final class AlertsWorker extends Worker {
         double hi = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
         double lo = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
-            s.append(Lang.fill(Lang.pick(es, "High {hi}, low {lo}.", "Máxima de {hi}, mínima de {lo}."), "hi", temp(hi, mi), "lo", temp(lo, mi))).append(" ");
+            s.append(Lang.fill(Lang.pick(es, "High {hi}, low {lo}.", "Máxima de {hi}, mínima de {lo}."), "hi", temp(hi, f), "lo", temp(lo, f))).append(" ");
         } else if (!Double.isNaN(hi)) {
-            s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, mi))).append(" ");
+            s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
         }
 
         int pop = d.getJSONArray("precipitation_probability_max").optInt(0, 0);
         if (pop >= 20) {
-            String peak = peakRainHour(f, es);
+            String peak = peakRainHour(res, es, h24);
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
                     : Lang.fill(Lang.pick(es, "{pop}% chance of rain.", "{pop}% de probabilidad de lluvia."), "pop", pop)).append(" ");
@@ -603,8 +662,8 @@ public final class AlertsWorker extends Worker {
         return s.toString().trim();
     }
 
-    /** The hour with the highest rain chance still ahead today, as "3 PM" (or "3 p. m."). */
-    private static String peakRainHour(JSONObject f, boolean es) {
+    /** The hour with the highest rain chance still ahead today, as "3 PM" ("3 p. m.", or "15:00"). */
+    private static String peakRainHour(JSONObject f, boolean es, boolean h24) {
         JSONObject h = f.optJSONObject("hourly");
         if (h == null) return null;
         JSONArray time = h.optJSONArray("time");
@@ -626,6 +685,7 @@ public final class AlertsWorker extends Worker {
         Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         c.setTimeInMillis((time.optLong(best) + offset) * 1000);
         int hour = c.get(Calendar.HOUR_OF_DAY);
+        if (h24) return String.format(Locale.US, "%02d:00", hour);
         return (hour % 12 == 0 ? 12 : hour % 12) + " " + Lang.ampm(es, hour < 12);
     }
 
@@ -671,7 +731,7 @@ public final class AlertsWorker extends Worker {
         return new double[] {startsIn, endsIn, peak, horizon};
     }
 
-    private static boolean checkRain(Context ctx, JSONObject cfg, JSONObject rain, List<Place> all, long now) throws Exception {
+    private static boolean checkRain(Context ctx, JSONObject cfg, JSONObject rain, Place place, long now) throws Exception {
         SharedPreferences prefs = prefs(ctx);
         long last;
         try {
@@ -679,11 +739,7 @@ public final class AlertsWorker extends Worker {
         } catch (Exception e) {
             last = 0;
         }
-        if (now - last < RAIN_COOLDOWN_MS) return false;
-        Place place = null;
-        for (Place p : all) if (CURRENT_PLACE.equals(p.id)) place = p;
-        if (place == null && !all.isEmpty()) place = all.get(0);
-        if (place == null) return false;
+        if (place == null || now - last < RAIN_COOLDOWN_MS) return false;
 
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(place.lat) + "&longitude=" + fmt(place.lon)
                 + "&minutely_15=precipitation&forecast_minutely_15=13&past_minutely_15=1&current=temperature_2m&timeformat=unixtime&timezone=auto";
@@ -764,9 +820,8 @@ public final class AlertsWorker extends Worker {
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
         boolean es = Lang.spanish(cfg);
-        boolean mi = imperial(cfg);
-        JSONObject units = cfg.optJSONObject("units");
-        String windUnit = units == null ? "mph" : units.optString("wind", "mph");
+        boolean h24 = WeatherWidgetData.use24Hour(ctx);
+        String windUnit = unit(cfg, "wind", "mph");
         int sent = 0;
         for (Place p : places) {
             JSONArray storms;
@@ -803,9 +858,9 @@ public final class AlertsWorker extends Worker {
             long arrives = s.optLong("arrivesAt", now);
             int eta = Math.max(1, s.optInt("etaMin", 1));
             StringBuilder body = new StringBuilder(Lang.fill(Lang.pick(es, "Arriving around {time} (in about {n} min).", "Llega cerca de las {time} (en unos {n} min)."),
-                    "time", clock(arrives, es), "n", roundMinutes(eta)));
+                    "time", clock(arrives, es, h24), "n", roundMinutes(eta)));
             if (hail >= 0.5) {
-                String size = mi ? (Math.round(hail * 100) / 100.0) + " in" : Math.round(hail * 25.4) + " mm";
+                String size = inches(cfg) ? (Math.round(hail * 100) / 100.0) + " in" : Math.round(hail * 25.4) + " mm";
                 body.append(" ").append(Lang.fill(Lang.pick(es, "Hail up to {size} possible.", "Posible granizo de hasta {size}."), "size", size));
             }
             double kt = s.optDouble("speedKt", 0);
@@ -815,7 +870,7 @@ public final class AlertsWorker extends Worker {
                         "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", windText(kt * 1.852, windUnit)));
             }
             if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
-            if (Notifier.show(ctx, id("storm:" + key), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) sent++;
+            if (Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) sent++;
         }
         Iterator<String> it = seen.keys();
         List<String> stale = new ArrayList<>();
@@ -902,11 +957,12 @@ public final class AlertsWorker extends Worker {
         return o == null || o.isNull(key) ? "" : o.optString(key, "");
     }
 
-    /** "4:05 PM" / "4:05 p. m." on the phone's clock. */
-    static String clock(long ms, boolean es) {
+    /** "4:05 PM" / "4:05 p. m." / "16:05" in the phone's zone. */
+    static String clock(long ms, boolean es, boolean h24) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(ms);
         int h = c.get(Calendar.HOUR_OF_DAY);
+        if (h24) return String.format(Locale.US, "%02d:%02d", h, c.get(Calendar.MINUTE));
         return String.format(Locale.US, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, c.get(Calendar.MINUTE), Lang.ampm(es, h < 12));
     }
 
@@ -914,13 +970,13 @@ public final class AlertsWorker extends Worker {
      * When something ends, to go after "until": the clock, and the day too when that isn't today (untilFromIso in
      * lib/alerting/format.ts). In Spanish with its article.
      */
-    static String until(long ms, long now, boolean es) {
+    static String until(long ms, long now, boolean es, boolean h24) {
         Calendar end = Calendar.getInstance();
         end.setTimeInMillis(ms);
         Calendar today = Calendar.getInstance();
         today.setTimeInMillis(now);
-        String at = clock(ms, es);
-        if (es) at = (at.startsWith("1:") ? "la " : "las ") + at;
+        String at = clock(ms, es, h24);
+        if (es) at = (at.startsWith("1:") || at.startsWith("01:") ? "la " : "las ") + at;
         if (end.get(Calendar.YEAR) == today.get(Calendar.YEAR) && end.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)) return at;
         String pattern = Math.abs(ms - now) < 6 * 24 * HOUR ? "EEE" : es ? "d MMM" : "MMM d";
         String day = new SimpleDateFormat(pattern, es ? new Locale("es", "US") : Locale.US).format(end.getTime());

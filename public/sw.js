@@ -18,11 +18,11 @@ let putsSinceTrim = 0;
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  // The "server isn't answering" page has to be on hand before it's needed.
+  // The "server isn't answering" page has to be on hand before it's needed. "reload": browsers keep the icon for hours.
   event.waitUntil(
     caches
       .open(FALLBACK)
-      .then((cache) => cache.addAll(FALLBACK_FILES))
+      .then((cache) => cache.addAll(FALLBACK_FILES.map((url) => new Request(url, { cache: "reload" }))))
       .catch(() => {}),
   );
 });
@@ -34,6 +34,8 @@ self.addEventListener("activate", (event) => {
         if (name.startsWith("radar-tiles-") && name !== CACHE) await caches.delete(name);
         if (name.startsWith("app-shell-") && name !== SHELL) await caches.delete(name);
       }
+      // Earlier versions kept the icon here for good.
+      await (await caches.open(SHELL)).delete(ICON);
       await trimShell();
       await trim(true);
       await self.clients.claim();
@@ -62,7 +64,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") event.respondWith(shellPage(request, event));
-  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor)\//.test(url.pathname) || url.pathname === "/icon.svg") {
+  else if (url.pathname + url.search === ICON) event.respondWith(appIcon(event));
+  else if (url.pathname.startsWith("/_next/static/") || /^\/(icons|vendor)\//.test(url.pathname)) {
     event.respondWith(shellAsset(request, event));
   }
 });
@@ -123,7 +126,9 @@ async function trim(purgeExpired) {
 const SHELL = "app-shell-v1";
 const SHELL_MAX = 400;
 const FALLBACK = "fallback-v1";
-const FALLBACK_FILES = ["/offline.html", "/icon.svg"];
+/** The app's icon, on every page and on the "server isn't answering" page. */
+const ICON = "/icon.svg";
+const FALLBACK_FILES = ["/offline.html", ICON];
 
 async function shellPage(request, event) {
   const cache = await caches.open(SHELL);
@@ -148,11 +153,26 @@ async function serverDownPage() {
   return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+/** The icon keeps its name when it changes: the kept one shows at once, and the newest is fetched for the next time. */
+async function appIcon(event) {
+  const cache = await caches.open(FALLBACK);
+  const newest = fetch(ICON, { cache: "no-cache" }).then(async (response) => {
+    if (response.ok) await cache.put(ICON, response.clone());
+    return response;
+  });
+  const hit = await cache.match(ICON);
+  if (!hit) return newest;
+  event.waitUntil(newest.catch(() => {}));
+  return hit;
+}
+
 async function shellAsset(request, event) {
   const cache = await caches.open(SHELL);
-  // The fallback cache holds the icon the "server isn't answering" page shows.
-  const hit = (await cache.match(request)) || (await caches.match(request, { cacheName: FALLBACK }));
-  if (hit) return hit;
+  const hit = await cache.match(request);
+  // A kept answer has the address it was first asked under, with what's after its #. Next starts all web workers from
+  // one script and says there which code to run, so each of them would run the first one's (or an older release's).
+  // An answer without an address gets the one that's asked for now.
+  if (hit) return request.destination === "worker" ? new Response(hit.body, hit) : hit;
   const response = await fetch(request);
   if (response.ok && response.type === "basic") {
     event.waitUntil(cache.put(request, response.clone()).then(() => (Math.random() < 0.05 ? trimShell() : undefined)));

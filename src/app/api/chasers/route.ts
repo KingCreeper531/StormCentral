@@ -1,6 +1,8 @@
 import { getSessionUser } from "@/lib/auth/session";
-import { MIN_UPDATE_MS, parseStream, positionSchema, type ChasersResponse } from "@/lib/chasers";
-import { firstIssue } from "@/lib/community";
+import { MIN_UPDATE_MS, parseStream, type ChasersResponse } from "@/lib/chasers";
+import { positionSchema } from "@/lib/chasers-schema";
+import { firstIssue } from "@/lib/community-schemas";
+import { streamProblem } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { listChasers, pruneChasers, stopSharing, upsertPosition } from "@/lib/server/chaser-repo";
 import { forbidden, sameOrigin, suspended, tooMany, unauthorized } from "@/lib/server/guard";
@@ -46,8 +48,10 @@ export async function PUT(req: Request) {
   const now = Date.now();
   if (parsed.data.until <= now) return badRequest("Sharing has already ended");
   if (parsed.data.stream && !parseStream(parsed.data.stream)) return badRequest("That isn't a YouTube channel or live video link");
-  const expiresAt = await upsertPosition(user.id, parsed.data, now);
-  return Response.json({ expiresAt }, { headers: noStore });
+  // The position goes on the map either way: people nearby count on it. A channel with a foul name doesn't.
+  const problem = streamProblem(parsed.data.stream);
+  const expiresAt = await upsertPosition(user.id, problem ? { ...parsed.data, stream: null } : parsed.data, now);
+  return Response.json({ expiresAt, streamProblem: problem ?? undefined }, { headers: noStore });
 }
 
 /** DELETE /api/chasers: stop sharing; my position is deleted. */

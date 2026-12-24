@@ -2,7 +2,7 @@
  * Runs future-radar jobs on one shared worker (nowcast.worker.ts). Only the
  * newest job matters: starting one supersedes the rest.
  */
-import type { NowcastJob, NowcastResponse } from "./nowcast";
+import type { NowcastJob, NowcastResponse } from "./nowcast-view";
 
 let worker: Worker | null = null;
 /** Set when the worker can't start here: no more attempts this session. */

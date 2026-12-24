@@ -7,6 +7,7 @@ import type { WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import type { PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
+import { US_STATES } from "./us-states";
 
 /**
  * NWS hazard map colours (weather.gov's watch/warning/advisory legend) for
@@ -260,6 +261,8 @@ interface RawAlertFeature {
     expires: string;
     ends?: string | null;
     areaDesc?: string;
+    /** The codes of its counties ("WVC039") or forecast zones ("MNZ083"). */
+    geocode?: { UGC?: string[] } | null;
     senderName?: string;
     description?: string | null;
     instruction?: string | null;
@@ -310,6 +313,18 @@ export function impactTags(w: ImpactTags): { tags: string[]; bonus: number } {
   return { tags, bonus };
 }
 
+/** The states of an alert whose area list names forecast zones, which come without: "Le Sueur; Rice; Blue Earth". */
+function zoneStates(areaDesc: string | undefined, codes: readonly string[] | undefined): string[] {
+  if (!codes?.length || /, [A-Z]{2}(?:;|$)/.test(areaDesc ?? "")) return [];
+  return [...new Set(codes.map((c) => c.slice(0, 2)))].filter((s) => s in US_STATES);
+}
+
+/** Where an alert is, for a small card: its first county or forecast zone, with the state, which zones come without. */
+export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">): string {
+  const area = a.areaDesc.split(";")[0]!.trim();
+  return area && a.states?.length ? `${area}, ${a.states.join("/")}` : area;
+}
+
 export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
   const p = f.properties;
   const params = p.parameters;
@@ -335,6 +350,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     .filter((at): at is string => typeof at === "string" && Date.parse(at) < Date.parse(p.sent))
     .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
 
+  const states = zoneStates(p.areaDesc, p.geocode?.UGC);
   const geometry =
     f.geometry && (f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon")
       ? (f.geometry as PolygonalGeometry)
@@ -353,6 +369,7 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
     expires: p.expires,
     ends: p.ends ?? null,
     areaDesc: p.areaDesc ?? "",
+    ...(states.length ? { states } : {}),
     sender: p.senderName ?? "National Weather Service",
     description,
     instruction: p.instruction ?? null,
@@ -384,14 +401,19 @@ export type { RawAlertFeature };
 
 /**
  * Hazard-map polygons to draw next to the storm-based warnings: the kinds the
- * user picked, other countries' only when wanted, and nothing the warnings
- * feed already has (it carries the full text).
+ * user picked, other countries' only when wanted (all of theirs when no kind is
+ * picked beside them), and nothing the warnings feed already has (it carries
+ * the full text).
  */
 export function visibleHazards(hazards: readonly WeatherAlert[], warnings: readonly WeatherAlert[], kinds: readonly AlertCategory[], intl: boolean): WeatherAlert[] {
   const have = new Set(warnings.map((a) => a.id));
   const want = new Set(kinds);
   return hazards.filter(
-    (a) => a.geometry && !have.has(a.id) && want.has(a.category ?? alertCategory(a.event)) && (intl || (a.source !== "eccc" && a.source !== "dwd")),
+    (a) => {
+      const foreign = a.source === "eccc" || a.source === "dwd";
+      if (!a.geometry || have.has(a.id) || (foreign && !intl)) return false;
+      return want.has(a.category ?? alertCategory(a.event)) || (foreign && !want.size);
+    },
   );
 }
 
@@ -401,18 +423,66 @@ const KEEP_MS = 15 * 60_000;
 /**
  * An answer with a source missing would wipe that source's watches and
  * advisories off the map: keep the ones from the last answer (`before`, loaded
- * at `loadedAt`) that haven't ended, for a while.
+ * at `loadedAt`) that haven't ended, for a while. When the answer says which
+ * US alerts it lacks (`missing`), exactly those are kept, for as long as they're out.
+ * When the server's US list is old itself (`asOf`), it counts as kept since then.
  */
 export function keepFailedSources(next: HazardsResponse, before: HazardsResponse | undefined, loadedAt: number, now = Date.now()): HazardsResponse {
+  if (next.asOf) next = { ...next, kept: { nws: next.asOf } };
   if (!next.failed.length || !before) return next;
-  const kept: NonNullable<HazardsResponse["kept"]> = {};
+  const on = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) > now;
+  const lacking = next.missing && new Set(next.missing);
+  const held = lacking ? before.alerts.filter((a) => on(a) && lacking.delete(a.id)) : [];
+  // It isn't known what's out, and the last answer lacked some shapes itself: what it lacked is still missing.
+  const missing = lacking ? [...lacking] : next.failed.includes("nws") ? before.missing : undefined;
+  const kept: NonNullable<HazardsResponse["kept"]> = { ...next.kept };
   for (const source of next.failed) {
-    const at = before.failed.includes(source) ? before.kept?.[source] : loadedAt;
+    if (source === "nws" && lacking) continue;
+    const at = before.kept?.[source] ?? (before.failed.includes(source) && !(source === "nws" && missing) ? undefined : loadedAt);
     if (at != null && now - at < KEEP_MS) kept[source] = at;
   }
-  if (!Object.keys(kept).length) return next;
-  const old = before.alerts.filter((a) => a.source && a.source in kept && Date.parse(a.ends ?? a.expires) > now);
-  return { ...next, alerts: [...next.alerts, ...old].sort((a, b) => b.rank - a.rank), kept };
+  if (!Object.keys(kept).length && !lacking) return next;
+  const have = new Set(next.alerts.map((a) => a.id));
+  const old = before.alerts.filter((a) => a.source && a.source in kept && !have.has(a.id) && on(a));
+  return {
+    ...next,
+    alerts: [...next.alerts, ...held, ...old].sort((a, b) => b.rank - a.rank),
+    failed: lacking && !lacking.size ? next.failed.filter((s) => s !== "nws") : next.failed,
+    kept,
+    ...(missing && { missing }),
+  };
+}
+
+type LoadState = Parameters<typeof alertsUnknown>[0];
+
+/** The hazard map's sources, each loaded on its own, as one answer: whatever is here so far, and the state of each. */
+export function joinHazards(sources: readonly (LoadState & { data?: HazardsResponse })[]) {
+  const here = sources.filter((q) => q.data);
+  const answers = here.map((q) => q.data!);
+  const data: HazardsResponse | undefined = answers.length
+    ? {
+        alerts: answers.flatMap((d) => d.alerts).sort((a, b) => b.rank - a.rank),
+        updated: answers.map((d) => d.updated).sort()[0]!,
+        failed: answers.flatMap((d) => d.failed),
+        missing: answers.flatMap((d) => d.missing ?? []),
+        kept: Object.assign({}, ...answers.map((d) => d.kept)) as NonNullable<HazardsResponse["kept"]>,
+      }
+    : undefined;
+  return {
+    data,
+    /** When the oldest of them was loaded. */
+    dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
+    /** Whether one of them has no answer at all yet, good or bad. */
+    waiting: here.length < sources.length,
+    sources: sources.map((q): LoadState => ({ data: !!q.data, error: q.error, errorUpdateCount: q.errorUpdateCount, failureCount: q.failureCount, fetchStatus: q.fetchStatus, dataUpdatedAt: q.dataUpdatedAt })),
+  };
+}
+
+/** Whether the hazard map may be missing something: a source that can't be loaded, or shapes that aren't here yet. */
+export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazards>, now: number): boolean {
+  const kept = data?.kept ?? {};
+  // A source that failed but still shows its last polygons (`kept`) isn't missing anything yet, while those aren't old.
+  return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - at > STALE_MS);
 }
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */

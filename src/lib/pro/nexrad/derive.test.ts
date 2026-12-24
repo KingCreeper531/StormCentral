@@ -2,12 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { destination, haversineKm } from "../../geo";
-import { debris, deriveKey, deriveLevel2, markTilts } from "./derive";
+import { dealiasSweep } from "./dealias";
+import { cutParts, debris, deriveLevel2, markTilts } from "./derive";
 import { gunzipIfNeeded } from "./gzip";
-import { parseLevel2 } from "./level2";
+import { parseLevel2, recordSize, unpackRecord, VOLUME_HEADER } from "./level2";
 import { NROT_MIN_KM, nrotField } from "./nrot";
 import { gateValues } from "./polar";
+import { deriveKey, type CutPart } from "./protocol";
+import type { Sweep } from "./sweep";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
+import { bzip2 } from "./testing";
+import { RadarVolume, VolumeShelf } from "./volume";
 
 const DEG = Math.PI / 180;
 
@@ -93,9 +98,10 @@ describe("debris signatures, end to end", () => {
 
 describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear air and showers)", () => {
   const file = new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06")));
+  const volume = RadarVolume.of(file);
 
-  it("NROT stays small in ordinary echo", () => {
-    const r = deriveLevel2(file, "KTLX_cut1_V06", 0.5, { kind: "nrot" });
+  it("NROT stays small in ordinary echo", async () => {
+    const r = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, { kind: "nrot" });
     const v = gateValues(r.sweep!);
     let n = 0, big = 0, extreme = 0;
     for (const x of v) {
@@ -110,8 +116,8 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
     expect(extreme / n).toBeLessThan(0.015);
   });
 
-  it("PTDS is high only in non-meteorological echo, and no signature is flagged", () => {
-    const r = deriveLevel2(file, "KTLX_cut1_V06", 0.5, { kind: "tds" });
+  it("PTDS is high only in non-meteorological echo, and no signature is flagged", async () => {
+    const r = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, { kind: "tds" });
     const rho = parseLevel2(file, "RHO", 0.5).sweep!;
     expect(r.sweep!.nRadials).toBe(rho.nRadials);
     expect(r.sweep!.nGates).toBe(rho.nGates);
@@ -131,9 +137,9 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
     expect(over95).toBeLessThan(50);
   });
 
-  it("SRV is the dealiased velocity less the motion along each beam, and the products are cached per volume", () => {
+  it("SRV is the dealiased velocity less the motion along each beam, and the products are cached per volume", async () => {
     const motion = { kind: "srv", towardDeg: 60, speedKt: 30 } as const;
-    const a = deriveLevel2(file, "KTLX_cut1_V06", 0.5, motion);
+    const a = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, motion);
     const vel = parseLevel2(file, "VEL", 0.5).sweep!;
     const v = gateValues(vel);
     const s = gateValues(a.sweep!);
@@ -143,11 +149,39 @@ describe("derived Level II products on a real volume (KTLX 19 Oct 2026, clear ai
       expect(Math.abs(s[i]! - (v[i]! - 30 * Math.cos((az - 60) * DEG)))).toBeLessThan(1);
     }
     // A copy each time (the caller moves it to the main thread).
-    const b = deriveLevel2(file, "KTLX_cut1_V06", 0.5, motion);
+    const b = await deriveLevel2(volume, "KTLX_cut1_V06", 0.5, motion);
     expect(b.sweep).not.toBe(a.sweep);
     expect(b.sweep!.data).toEqual(a.sweep!.data);
     expect(deriveKey(motion)).toBe("srv60/30");
     expect(deriveKey({ kind: "srv", towardDeg: 359.6, speedKt: 30.2 })).toBe("srv0/30");
+  });
+});
+
+describe("debris in a volume that's still being scanned", () => {
+  it("isn't finished before the wind has come", async () => {
+    // The lowest tilt is scanned twice: rain first (seven records with the scan pattern), then the wind.
+    const bytes = new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX_cut1_V06")));
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const pieces: Uint8Array[] = [];
+    for (let from = 0, to = VOLUME_HEADER; to < bytes.length; from = to) {
+      to += 4 + recordSize(dv, to);
+      pieces.push(bytes.subarray(from, to));
+    }
+    // The file ends early in the wind scan: one more piece, whose last radial says it's the scan's end.
+    const last = unpackRecord(pieces.at(-1)!.subarray(4))!;
+    const size = (p: number) => 12 + 2 * new DataView(last.buffer, last.byteOffset).getUint16(p + 12);
+    let p = 0;
+    while (p + size(p) < last.length) p += size(p);
+    last[p + 28 + 21] = 2;
+    const packed = bzip2(last);
+    const end = new Uint8Array(4 + packed.length);
+    new DataView(end.buffer).setInt32(0, packed.length);
+    end.set(packed, 4);
+    pieces.push(end);
+    const shelf = new VolumeShelf({ get: async (url) => new Response(pieces[Number(url)] as BodyInit) });
+    const urls = pieces.map((_, i) => `${i}`);
+    const finished = async (n: number) => (await deriveLevel2(shelf.live(urls.slice(0, n)), `first ${n}`, 0.5, { kind: "tds" })).complete;
+    expect([await finished(7), await finished(8), await finished(pieces.length)]).toEqual([false, false, true]);
   });
 });
 
@@ -156,13 +190,13 @@ describe("derived Level II products on a volume from before dual-pol (KTLX 10 Ma
   const read = () => gunzipIfNeeded(new Uint8Array(readFileSync(join(__dirname, "__fixtures__", "KTLX20050510_000351_cut12.gz"))));
 
   it("says there's no dual-pol data for debris", async () => {
-    const r = deriveLevel2(await read(), "KTLX20050510", 0.5, { kind: "tds" }, { site });
+    const r = await deriveLevel2(RadarVolume.of(await read()), "KTLX20050510", 0.5, { kind: "tds" }, { site });
     expect(r.sweep).toBeNull();
     expect(r.error).toBe("This volume has no dual-pol data");
   });
 
   it("works out NROT on 1° radials (5 × 5 patch), blank next to the radar", async () => {
-    const r = deriveLevel2(await read(), "KTLX20050510", 0.5, { kind: "nrot" }, { site });
+    const r = await deriveLevel2(RadarVolume.of(await read()), "KTLX20050510", 0.5, { kind: "nrot" }, { site });
     const s = r.sweep!;
     const v = gateValues(s);
     let n = 0, extreme = 0;
@@ -174,5 +208,54 @@ describe("derived Level II products on a volume from before dual-pol (KTLX 10 Ma
     }
     expect(n).toBeGreaterThan(90_000);
     expect(extreme / n).toBeLessThan(0.0005);
+  });
+});
+
+describe("several parts of one cut, for radar layers", () => {
+  const file = (name: string) => new Uint8Array(readFileSync(join(__dirname, "__fixtures__", name)));
+
+  it("gives each part asked for as it's decoded, and rotation unrounded", async () => {
+    const volume = RadarVolume.of(file("KTLX_cut1_V06"));
+    const { cut, cuts } = await cutParts(volume, 0.5, ["REF", "ROT", "RHO", "ZDR"]);
+    const direct = (m: "REF" | "VEL" | "RHO" | "ZDR") => parseLevel2(file("KTLX_cut1_V06"), m, 0.5).sweep!;
+    const vel = dealiasSweep(direct("VEL"));
+    // Compared as bytes: going through millions of numbers one by one takes seconds.
+    const bytes = (a: ArrayBufferView) => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+    const same = (a: Sweep, b: Sweep) => a.nGates === b.nGates && bytes(a.azStart).equals(bytes(b.azStart)) && bytes(a.table).equals(bytes(b.table)) && bytes(a.data).equals(bytes(b.data));
+    expect(same(cut!.VEL!, vel)).toBe(true);
+    expect(bytes(cut!.ROT!).equals(bytes(nrotField(vel)))).toBe(true);
+    for (const m of ["REF", "RHO", "ZDR"] as const) expect([m, same(cut![m]!, direct(m))]).toEqual([m, true]);
+    expect(cuts.length).toBeGreaterThan(0);
+    // Its own arrays each time: the caller moves them to another thread.
+    const again = (await cutParts(volume, 0.5, ["REF", "ROT"])).cut!;
+    expect(again.RHO).toBeUndefined();
+    for (const k of ["REF", "VEL"] as const) expect(again[k]!.data.buffer).not.toBe(cut![k]!.data.buffer);
+    expect(again.ROT!.buffer).not.toBe(cut!.ROT!.buffer);
+  });
+  it("waits for the wind of a volume that's still being scanned", async () => {
+    // The lowest tilt is scanned twice: rain first (seven records with the scan pattern), then the wind.
+    const bytes = file("KTLX_cut1_V06");
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const pieces: Uint8Array[] = [];
+    for (let from = 0, to = VOLUME_HEADER; to < bytes.length; from = to) {
+      to += 4 + recordSize(dv, to);
+      pieces.push(bytes.subarray(from, to));
+    }
+    const shelf = new VolumeShelf({ get: async (url) => new Response(pieces[Number(url)] as BodyInit) });
+    const urls = pieces.map((_, i) => `${i}`);
+    const after = async (n: number, parts: CutPart[]) => {
+      const { cut, complete } = await cutParts(shelf.live(urls.slice(0, n)), 0.5, parts);
+      return { rain: cut!.REF.nRadials, wind: cut!.VEL?.nRadials ?? 0, complete };
+    };
+    expect(await after(5, ["REF", "ROT"])).toEqual({ rain: 480, wind: 0, complete: false });
+    expect(await after(7, ["REF"])).toEqual({ rain: 720, wind: 0, complete: true });
+    expect(await after(7, ["REF", "ROT"])).toEqual({ rain: 720, wind: 0, complete: false });
+    expect(await after(8, ["REF", "ROT"])).toEqual({ rain: 720, wind: 120, complete: false });
+  });
+  it("leaves out what the volume doesn't have", async () => {
+    const volume = RadarVolume.of(await gunzipIfNeeded(file("KTLX20050510_000351_cut12.gz")));
+    const { cut } = await cutParts(volume, 0.5, ["REF", "VEL", "RHO", "ZDR"], { lat: 35.333, lon: -97.278 });
+    expect(Object.keys(cut!).sort()).toEqual(["REF", "VEL"]);
+    expect((await cutParts(volume, 9, ["REF"], { lat: 35.333, lon: -97.278 })).cut).toBeNull();
   });
 });

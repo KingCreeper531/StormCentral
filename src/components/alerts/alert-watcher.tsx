@@ -16,6 +16,7 @@ import { nativeAlerts, nativeAlertsAvailable } from "@/lib/native/storm-alerts";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { PERMISSION_EVENT, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
+import { roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -30,6 +31,8 @@ const WARNING_EVERY_MS = 2 * 60_000;
 const RULES_EVERY_MS = 30 * 60_000;
 /** Lightning, nearby reports and the briefing (each fetches only when it has something to do). */
 const EXTRAS_EVERY_MS = 5 * 60_000;
+/** How long settings stay as they are before the checks that go by them run again. */
+const SETTLE_MS = 1500;
 const KV_PREFIX = "stormcentral:alerts:kv:";
 /** Engine state shared with the Android background runner, so a warning isn't announced twice. */
 const SHARED_KV_KEYS = ["seen-alerts", "fired-rules", "lightning-at", "seen-reports", "briefing-day", "rain-notified", "rain-checked", "storms-seen", "activity-since"];
@@ -48,6 +51,7 @@ export function useWatchConfig(): WatchConfig | null {
   const location = useAppStore((s) => s.location);
   const units = useAppStore((s) => s.units);
   const drone = useAppStore((s) => s.drone);
+  const clock = useAppStore((s) => s.clock);
   // Nearby-report alerts need the spotter network, who's signed in and whom they blocked.
   const { data: session } = useSession();
   const blocked = useQuery({
@@ -62,13 +66,14 @@ export function useWatchConfig(): WatchConfig | null {
   return useMemo(() => {
     if (!hydrated) return null;
     const usesCurrent = settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID);
-    const watched = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon }, ...places] : places;
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon }, ...places] : places;
     return {
       settings,
-      // Warnings for the current location only when asked; rules may still use it.
-      places: watched,
+      // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
+      places: known,
       rules,
-      units: { temp: units.temp, wind: units.wind },
+      units: { temp: units.temp, wind: units.wind, distance: units.distance, precip: units.precip },
+      clock,
       drone: { altitudeM: drone.altitudeM, profileId: drone.profileId },
       community:
         COMMUNITY_ENABLED && typeof window !== "undefined"
@@ -78,7 +83,7 @@ export function useWatchConfig(): WatchConfig | null {
       server: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) ? window.location.origin : null,
       lang,
     };
-  }, [hydrated, places, settings, rules, location, units.temp, units.wind, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
+  }, [hydrated, places, settings, rules, location, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
@@ -90,11 +95,6 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
   return widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
-}
-
-/** Warning checks skip the current location unless the user asked to watch it. */
-function warningConfig(cfg: WatchConfig): WatchConfig {
-  return cfg.settings.watchCurrent ? cfg : { ...cfg, places: cfg.places.filter((p) => p.id !== CURRENT_PLACE_ID) };
 }
 
 const pageIO: EngineIO = {
@@ -288,6 +288,22 @@ export function AlertWatcher() {
   }, [nativeChecks]);
   const nativeKey = nativeChecks ? nativeFeatures.join(",") : "";
 
+  // A round whose settings changed runs right away: an extra switched on is told within seconds, not on its next turn.
+  const rounds = useRef<{ run: Record<Round, () => void>; by: Record<Round, string> | null } | null>(null);
+  const keys = useMemo(() => cfg && roundKeys(cfg), [cfg]);
+  useEffect(() => {
+    if (!keys) return;
+    // After the last of a few quick changes (typing a time, stepping through distances).
+    const t = setTimeout(() => {
+      const r = rounds.current;
+      if (!r) return;
+      const changed = ROUNDS.filter((id) => r.by?.[id] !== keys[id]);
+      r.by = keys;
+      for (const id of changed) r.run[id]();
+    }, SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [keys]);
+
   // ── Run the engine in the page: web, Windows, and Android while open ──
   // Starts as soon as both the setting and the permission are on (the
   // permission prompt usually answers after the switch is flipped).
@@ -307,7 +323,7 @@ export function AlertWatcher() {
       const mine = (f: NativeFeature) => !byNative.has(f);
       const warnings = () => {
         const c = cfgRef.current;
-        if (c && !stopped && active() && mine("warnings")) void run((io) => checkWarnings(warningConfig(c), io)).catch(() => {});
+        if (c && !stopped && active() && mine("warnings")) void run((io) => checkWarnings(c, io)).catch(() => {});
       };
       const extras = () => {
         const c = cfgRef.current;
@@ -336,6 +352,7 @@ export function AlertWatcher() {
         const c = cfgRef.current;
         if (c && !stopped && active() && c.rules.some((r) => r.enabled) && c.settings.custom !== false) void run((io) => checkRules(c, io)).catch(() => {});
       };
+      rounds.current = { run: { warnings, extras, rules }, by: cfgRef.current && roundKeys(cfgRef.current) };
       warnings();
       rules();
       extras();
@@ -366,6 +383,7 @@ export function AlertWatcher() {
     }
     return () => {
       stopped = true;
+      rounds.current = null;
       timers.forEach(clearInterval);
       cleanups.forEach((f) => f());
       release?.();

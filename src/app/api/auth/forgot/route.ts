@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { createResetToken, RESET_MINUTES } from "@/lib/auth/reset";
-import { firstIssue, forgotSchema } from "@/lib/community";
+import { firstIssue, forgotSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";

@@ -1,14 +1,16 @@
 "use client";
 
 import type { Feature, FeatureCollection } from "geojson";
-import type { MapStyleImageMissingEvent, Map as MlMap } from "maplibre-gl";
+import type { MapStyleImageMissingEvent } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
 import { mapLook, wordColors } from "@/lib/map-mark-colors";
 import { PATH_EVENTS, samePlaces, stormPaths, townsInPath, type PathPlace, type PathTown } from "@/lib/storm-path";
 import { clockIn } from "@/lib/weather/view";
 import { useStormPathStore } from "@/store/storm-path-store";
+import { basemapPlaces } from "../basemap-places";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { pathCallout } from "./storm-path-callout";
 import { PATH_SRC, pathCalloutId, stormPathLayers, stormPathPaint } from "./storm-path-style";
@@ -17,36 +19,6 @@ import { useMarkColors } from "./use-mark-colors";
 
 /** Callouts per path: the soonest towns, so the map stays readable. */
 const MAX_CALLOUTS = 8;
-const SIZE: Record<string, number> = { city: 0, town: 1, village: 2 };
-
-/**
- * The basemap's towns in the tiles on screen: the towns a path can name, with no data of our own. Both tile
- * schemas: Protomaps (CARTO's now: "places", kind locality, kind_detail city/town/village) and OpenMapTiles
- * (MapTiler: "place", class city/town/village).
- */
-function basemapPlaces(map: MlMap): PathPlace[] {
-  const source = Object.entries(map.getStyle()?.sources ?? {}).find(([, s]) => s.type === "vector")?.[0];
-  if (!source) return [];
-  const seen = new Set<string>();
-  const out: PathPlace[] = [];
-  const features = [
-    ...map.querySourceFeatures(source, { sourceLayer: "places" }).filter((f) => f.properties?.kind === "locality").map((f) => [f, f.properties?.kind_detail] as const),
-    ...map.querySourceFeatures(source, { sourceLayer: "place" }).map((f) => [f, f.properties?.class] as const),
-  ];
-  for (const [f, detail] of features) {
-    const p = f.properties ?? {};
-    const size = SIZE[String(detail)];
-    const name = String(p["name:en"] || p.name_en || p["name:latin"] || p.name || "");
-    if (size == null || !name || f.geometry.type !== "Point") continue;
-    const [lon, lat] = f.geometry.coordinates as [number, number];
-    // The same town comes from every tile it sits near.
-    const key = `${name}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ name, size, lat, lon });
-  }
-  return out;
-}
 
 /**
  * Storm tracking for every warned storm that's moving: its path an hour ahead
@@ -65,7 +37,7 @@ export function StormPathLayer({
   alerts: WeatherAlert[];
   selectedId: string | null;
   now: number;
-  timeZone?: string;
+  timeZone: PlaceZone;
   /** A warning whose storm is already on the map as an arrow (StormMarksLayer): no second path for it. Its towns still go to the details. */
   except?: string | null;
 }) {

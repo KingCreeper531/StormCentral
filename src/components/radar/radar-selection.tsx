@@ -15,22 +15,29 @@ import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { placeById } from "@/lib/place-signs";
+import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
+import type { StormPlace } from "@/lib/places/places";
+import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
 import { IconButton } from "../ui/button";
 import { AlertDetail } from "./alert-detail";
 import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
+import { PlaceDetail } from "./place-detail";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import type { RadarData } from "./use-radar-data";
 import { WebcamDetail } from "./webcam-detail";
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
-export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory";
+export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place";
 export interface Selection {
   kind: SelectionKind;
   id: string;
+  /** A storm cell that was picked as a radar-detected rotation. */
+  rotation?: boolean;
 }
 
 /** The selection with the thing itself. */
@@ -38,13 +45,21 @@ export type ActiveSelection =
   | { kind: "alert"; id: string; alert: WeatherAlert }
   | { kind: "post"; id: string; post: PostDto }
   | { kind: "lsr"; id: string; report: StormReport }
-  | { kind: "cell"; id: string; cell: StormCell }
+  | { kind: "cell"; id: string; cell: StormCell; /** It was picked as a rotation, and the newest scan no longer shows one. */ ended: boolean }
   | { kind: "storm"; id: string; storm: TropicalStorm }
   | { kind: "chaser"; id: string; chaser: ChaserDto }
   | { kind: "cam"; id: string; cam: RadarData["camList"][number] }
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
+  | { kind: "place"; id: string; place: StormPlace }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
+
+/**
+ * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
+ * don't open by themselves when a later scan has it again. While the list is on its way nothing is known yet.
+ */
+export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "allCells">) =>
+  sel?.kind === "cell" && !d.cells.isFetching && !d.allCells.some((c) => c.id === sel.id);
 
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
@@ -66,8 +81,9 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         return report ? { kind, id, report } : null;
       }
       case "cell": {
-        const cell = d.cellList.find((c) => c.id === id);
-        return cell ? { kind, id, cell } : null;
+        // A rotation's details stay open when the next scan has the storm without one, on a map of rotations alone too.
+        const cell = d.allCells.find((c) => c.id === id);
+        return cell && (layers.showCells || cell.tvs || sel.rotation) ? { kind, id, cell, ended: !!sel.rotation && !cell.tvs } : null;
       }
       case "storm": {
         const storm = d.storms.find((s) => s.id === id);
@@ -88,6 +104,10 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
       // The airport's card loads its own reports, so it stays open after panning its dot out of view.
       case "airport":
         return layers.showAviation ? { kind, id } : null;
+      case "place": {
+        const place = placeById(id);
+        return place && layers.signs.includes(place.kind) ? { kind, id, place } : null;
+      }
       case "advisory": {
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
         return advisory ? { kind, id, advisory } : null;
@@ -106,7 +126,7 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
     case "lsr":
       return t(reportTitle(a.report.typeText));
     case "cell":
-      return t("Radar storm cell");
+      return t(a.cell.tvs ? TVS_TITLE[a.cell.tvs] : "Radar storm cell");
     case "storm":
       return stormTitle(a.storm.classification, a.storm.name, t);
     case "chaser":
@@ -117,6 +137,8 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
       return a.buoy.name;
     case "airport":
       return a.id;
+    case "place":
+      return placeTitle(a.place, t);
     case "advisory":
       return advisoryTitle(a.advisory, t);
   }
@@ -139,6 +161,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
       return t(a.buoy.kind === "buoy" ? "Buoy {id}" : "Station {id}", { id: a.buoy.id });
     case "airport":
       return t("Airport weather");
+    case "place":
+      return a.place.name ? t(PLACE_KINDS[a.place.kind as keyof typeof PLACE_KINDS].one) : t("Tap for details");
     default:
       return t("Tap for details");
   }
@@ -155,12 +179,15 @@ export function SelectionDetail({
   active: a,
   data: d,
   opening,
+  onFocus,
   onClose,
   className = "p-4",
 }: {
   active: ActiveSelection;
   data: RadarData;
   opening: OpeningModel;
+  /** Shows another one in its place, on the map too. */
+  onFocus?: (kind: SelectionKind, id: string, lon: number, lat: number) => void;
   onClose?: () => void;
   className?: string;
 }) {
@@ -170,7 +197,7 @@ export function SelectionDetail({
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
     case "alert":
-      return <AlertDetail alert={a.alert} {...common} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
     case "post":
       return (
         <>
@@ -190,7 +217,7 @@ export function SelectionDetail({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
@@ -201,6 +228,8 @@ export function SelectionDetail({
       return <BuoyDetail buoy={a.buoy} location={loc} {...common} />;
     case "airport":
       return <AirportDetail id={a.id} {...common} />;
+    case "place":
+      return <PlaceDetail place={a.place} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "advisory":
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
   }

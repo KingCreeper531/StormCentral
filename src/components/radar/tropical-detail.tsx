@@ -95,8 +95,8 @@ export function TropicalDetail({
 
       {s.forecast.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">
-          <h4 className="text-[13px] font-semibold text-ink">{t("Forecast")}</h4>
-          <table className="mt-1.5 w-full text-[13px] tabular">
+          <h4 className="text-[0.8125rem] font-semibold text-ink">{t("Forecast")}</h4>
+          <table className="mt-1.5 w-full text-[0.8125rem] tabular">
             <thead>
               <tr className="text-left">
                 <th scope="col" className="label pb-1 font-normal">
@@ -135,7 +135,7 @@ export function TropicalDetail({
             href={s.advisoryUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-[color-mix(in_srgb,var(--color-accent)_80%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
+            className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[color-mix(in_srgb,var(--color-accent)_80%,var(--color-ink))] hover:underline pointer-coarse:min-h-11"
           >
             {s.advisory?.number ? t("NHC advisory {n}", { n: s.advisory.number }) : t("NHC advisory")}
             <ExternalLink className="size-3.5" aria-hidden />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mercatorY, type LatLon } from "./geo";
-import { freeRect, inRing, placeLabels, rectHitsArea, rectsOverlap, segmentHitsRect, segmentsCross, type LabelScene, type LabelSpot, type Pt } from "./map-labels";
+import { freeRect, inRing, placeLabels, rectHitsArea, rectsOverlap, sceneKey, segmentHitsRect, segmentsCross, type LabelScene, type LabelSpot, type Pt } from "./map-labels";
 import { kmPerPx, stormArrow, type StormMark } from "./map-marks";
 
 const NOW = Date.UTC(2023, 3, 20, 0, 35);
@@ -133,6 +133,17 @@ describe("placeLabels", () => {
     expect(rectsOverlap(b!.box, { x: report.x - 9, y: report.y - 9, w: 18, h: 18 })).toBe(false);
   });
 
+  it("has no line to a storm's middle that would end under the triangle there", () => {
+    const s = scene({ width: 984, height: 792, zoom: 7, anchor: [0.5, 0.5] });
+    const marks = s.marks.map((m) => ({ ...m, tailGap: 19 }));
+    const spots = placeLabels({ ...s, marks, blocks: marks.map((m) => ({ x: m.tail.x - 14, y: m.tail.y - 10, w: 28, h: 26 })) });
+    expect(spots.length).toBeGreaterThan(0);
+    for (const l of spots) {
+      const { tail } = marks.find((m) => m.id === l.id)!;
+      if (l.leader) expect(Math.hypot(l.leader.to.x - tail.x, l.leader.to.y - tail.y)).toBeGreaterThanOrEqual(18.9);
+    }
+  });
+
   it("works without a warning or a place", () => {
     const s = scene(DAILY_DESKTOP);
     const spots = placeLabels({ ...s, area: [], place: null });
@@ -150,6 +161,71 @@ describe("placeLabels", () => {
     const t0 = performance.now();
     placeLabels({ ...s, area: [ring] });
     expect(performance.now() - t0).toBeLessThan(400);
+  });
+
+  it("doesn't work through the signs of the whole country for a map of one county", () => {
+    const s = scene(RADAR_DESKTOP);
+    // A day's storm reports, thousands of pixels off the map.
+    const away = Array.from({ length: 20_000 }, (_, i) => ({ x: 6000 + 2500 * Math.cos(i), y: -5000 + 2500 * Math.sin(i * 1.7) }));
+    const alone = placeLabels(s);
+    const t0 = performance.now();
+    expect(placeLabels({ ...s, soft: away })).toEqual(alone);
+    expect(performance.now() - t0).toBeLessThan(400);
+  });
+
+  it("still sees a sign at the very edge of the map", () => {
+    const s = scene(RADAR_DESKTOP);
+    const [core] = placeLabels(s);
+    const line = core!.leader!;
+    // One right on the line, one just off the free map: both as if they were alone.
+    const on = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 };
+    const edge = { x: freeRect(s).x - 8, y: core!.box.y + 10 };
+    for (const sign of [on, edge]) {
+      const [moved] = placeLabels({ ...s, soft: [sign] });
+      check(s, [moved!]);
+      expect(segmentHitsRect(moved!.leader!.from, moved!.leader!.to, { x: sign.x - 15, y: sign.y - 15, w: 30, h: 30 })).toBe(false);
+    }
+  });
+
+  it("gives the same answer when it's asked again with nothing moved, so it needn't be asked", () => {
+    for (const view of [DAILY_DESKTOP, RADAR_DESKTOP, DAILY_PHONE, RADAR_PHONE]) {
+      const s = scene({ ...view, soft: [{ x: 90, y: 90 }, { x: 300, y: 200 }] });
+      const first = placeLabels(s);
+      expect(placeLabels({ ...s, prev: first })).toEqual(first);
+    }
+  });
+});
+
+describe("sceneKey", () => {
+  const sameScene = (a: LabelScene, b: LabelScene) => sceneKey(a) === sceneKey(b);
+  const s = scene({ ...RADAR_DESKTOP, soft: [{ x: 90, y: 90 }] });
+  it("is true for the same map built again, whatever the labels were", () => {
+    expect(sameScene(s, structuredClone(s))).toBe(true);
+    expect(sameScene(s, { ...structuredClone(s), prev: placeLabels(s) })).toBe(true);
+    expect(sameScene(s, { ...s, padding: { top: 0 }, blocks: [...s.blocks!] })).toBe(true);
+  });
+  it("doesn't mind signs that are far off the map", () => {
+    expect(sameScene(s, { ...s, soft: [{ x: 9000, y: 90 }, ...s.soft!, { x: 90, y: -4000 }] })).toBe(true);
+  });
+  it.each<[string, (s: LabelScene) => LabelScene]>([
+    ["the map's size", (x) => ({ ...x, width: x.width + 1 })],
+    ["the covered edges", (x) => ({ ...x, padding: { left: 10 } })],
+    ["a card over the map", (x) => ({ ...x, blocks: [...x.blocks!, { x: 1, y: 2, w: 3, h: 4 }] })],
+    ["a card that moved", (x) => ({ ...x, blocks: x.blocks!.map((b) => ({ ...b, y: b.y + 1 })) })],
+    ["the warning's area", (x) => ({ ...x, area: x.area!.map((r) => r.map((p) => ({ x: p.x + 0.5, y: p.y }))) })],
+    ["no warning any more", (x) => ({ ...x, area: [] })],
+    ["a storm", (x) => ({ ...x, marks: x.marks.map((m) => ({ ...m, head: { x: m.head.x, y: m.head.y - 1 } })) })],
+    ["one storm fewer", (x) => ({ ...x, marks: x.marks.slice(1) })],
+    ["the storms' order", (x) => ({ ...x, marks: [...x.marks].reverse() })],
+    ["a label's size", (x) => ({ ...x, marks: x.marks.map((m) => ({ ...m, sizes: { ...m.sizes, tag: { w: 80, h: 24 } } })) })],
+    ["a form that's gone", (x) => ({ ...x, marks: x.marks.map((m) => ({ ...m, sizes: { short: m.sizes.short!, tag: m.sizes.tag! } })) })],
+    ["the place", (x) => ({ ...x, place: { ...x.place!, at: { x: 1, y: 1 } } })],
+    ["the place's name", (x) => ({ ...x, place: { ...x.place!, name: null } })],
+    ["no place", (x) => ({ ...x, place: null })],
+    ["a sign", (x) => ({ ...x, soft: [{ x: 91, y: 90 }] })],
+  ])("notices %s", (_, change) => {
+    expect(sameScene(s, change(s))).toBe(false);
+    expect(sameScene(change(s), s)).toBe(false);
   });
 });
 

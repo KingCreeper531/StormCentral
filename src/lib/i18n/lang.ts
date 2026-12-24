@@ -24,5 +24,19 @@ export function resolveLang(pref: LangPref, deviceLangs: readonly string[] = [])
   return "en";
 }
 
+/** The device's languages, best first; none on the server. */
+export const deviceLangs = (): readonly string[] => (typeof navigator === "undefined" ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]);
+
+/** The language the page is about to be in, from the saved settings as they lie in storage (store/app-store), before the store has read them. */
+export function savedLang(saved: string | null, device: readonly string[] = deviceLangs()): Lang {
+  let pref: unknown;
+  try {
+    pref = (JSON.parse(saved ?? "{}") as { state?: { language?: unknown } } | null)?.state?.language;
+  } catch {
+    /* unreadable: the app starts with its defaults then */
+  }
+  return resolveLang(isLangPref(pref) ? pref : "auto", device);
+}
+
 /** BCP 47 locale for Intl dates and numbers (US conventions in both languages). */
 export const localeFor = (lang: Lang) => (lang === "es" ? "es-US" : "en-US");

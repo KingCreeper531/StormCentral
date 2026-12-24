@@ -2,7 +2,10 @@
  * Uploading to the Storm Central channel with the YouTube Data API: an access
  * token from the stored refresh token (OAuth), a resumable upload with the
  * Spanish title and description as a localization, then the video added to
- * its playlist. Node's fetch only, no SDK. Setup: shorts/README.md.
+ * its playlist. Node's fetch only, no SDK. The credentials are YT_CLIENT_ID,
+ * YT_CLIENT_SECRET and YT_REFRESH_TOKEN (scope
+ * https://www.googleapis.com/auth/youtube; youtube.upload alone can't add to
+ * playlists).
  */
 import { readFileSync, statSync } from "node:fs";
 

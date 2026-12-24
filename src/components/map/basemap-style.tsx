@@ -1,20 +1,23 @@
 "use client";
 
-import { NavigationControl, type GeoJSONSourceSpecification, type Map as MlMap, type SkySpecification } from "maplibre-gl";
-import { useEffect, useMemo } from "react";
+import type { AddLayerObject, FilterSpecification, GeoJSONSourceSpecification, Map as MlMap, SkySpecification } from "maplibre-gl";
+import { useEffect, useMemo, useRef } from "react";
 import {
   basemapOps,
   countyLineColor,
   countyLineWidth,
-  hillshadePaint,
+  DEFAULT_MAP_STYLE,
   insertionPoints,
   isPlain,
   MAX_PITCH,
+  placeNamesOfOurOwn,
   skyFor,
   START_PITCH,
-  TERRAIN_SOURCE,
+  type MapStyle,
 } from "@/lib/map/style";
+import { groundOf, hillshadePaint } from "@/lib/map/shading";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { elevationSource } from "./elevation-protocol";
 import { mapAlive, SLOTS, useMapContext } from "./map-view";
 
 type LayoutProp = Parameters<MlMap["setLayoutProperty"]>[1];
@@ -45,12 +48,20 @@ function removeSource(map: MlMap, id: string) {
 
 /**
  * Applies the map style (lib/map/style.ts) to the map it's mounted in: the
- * basemap's borders, roads, labels and colours, terrain shading, county
- * lines when zoomed out and, where `allow3d`, 3D terrain with tilting.
+ * basemap's borders, roads, labels and colours, terrain shading
+ * (lib/map/shading.ts), county lines when zoomed out and, where `allow3d`,
+ * 3D terrain with tilting. `restyle` has the last word on how the basemap
+ * looks (broadcast mode).
  */
-export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
-  const { map, baseLayers, dark, satellite } = useMapContext();
-  const style = useMapStyleStore((s) => s.style);
+export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?: (style: MapStyle, dark: boolean) => MapStyle }) {
+  const { map, baseLayers, dark, satellite, font } = useMapContext();
+  const chosen = useMapStyleStore((s) => s.style);
+  const style = useMemo(() => restyle?.(chosen, dark || satellite) ?? chosen, [restyle, chosen, dark, satellite]);
+  // For what is drawn a moment later, in the colours of then.
+  const latest = useRef(style);
+  useEffect(() => {
+    latest.current = style;
+  });
   const points = useMemo(() => insertionPoints(baseLayers), [baseLayers]);
 
   // The basemap's own layers.
@@ -58,31 +69,46 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     if (!mapAlive(map)) return;
     for (const op of basemapOps(baseLayers, style, { dark, satellite })) {
       if (!map.getLayer(op.id)) continue;
+      if (op.filter) map.setFilter(op.id, op.filter as FilterSpecification);
       for (const [prop, value] of Object.entries(op.layout)) map.setLayoutProperty(op.id, prop as LayoutProp, value as never);
       for (const [prop, value] of Object.entries(op.paint)) map.setPaintProperty(op.id, prop as PaintProp, value as never);
     }
   }, [map, baseLayers, style, dark, satellite]);
 
+  // Names of airports and peaks, on basemaps without them.
+  const { poiLabels, labelSize } = style;
+  useEffect(() => {
+    if (!mapAlive(map)) return;
+    const own = placeNamesOfOurOwn(baseLayers, { ...DEFAULT_MAP_STYLE, poiLabels, labelSize }, { dark, satellite }, font);
+    if (!own) return;
+    for (const layer of own.layers) map.addLayer(layer as unknown as AddLayerObject, own.before && map.getLayer(own.before) ? own.before : undefined);
+    return () => {
+      if (mapAlive(map)) for (const layer of own.layers) removeLayer(map, layer.id as string);
+    };
+  }, [map, baseLayers, poiLabels, labelSize, dark, satellite, font]);
+
   // Terrain shading.
   const shade = style.hillshade;
-  // The layer stays while only its strength changes.
+  const ground = groundOf({ satellite, land: style.land, dark });
+  // The layer stays while only its strength or colours change.
   const shading = shade > 0;
+  const paint = useRef<Record<string, unknown>>({});
+  useEffect(() => {
+    paint.current = hillshadePaint(shade, ground);
+    if (!mapAlive(map) || !map.getLayer(HILLSHADE)) return;
+    for (const [prop, value] of Object.entries(paint.current)) map.setPaintProperty(HILLSHADE, prop as PaintProp, value as never);
+  }, [map, shade, ground]);
   useEffect(() => {
     if (!mapAlive(map) || !shading) return;
-    map.addSource(DEM_SHADE, { ...TERRAIN_SOURCE, tiles: [...TERRAIN_SOURCE.tiles] });
+    map.addSource(DEM_SHADE, elevationSource());
     const before = points.hillshade && map.getLayer(points.hillshade) ? points.hillshade : SLOTS.base;
-    const paint = hillshadePaint(useMapStyleStore.getState().style.hillshade, dark);
-    map.addLayer({ id: HILLSHADE, type: "hillshade", source: DEM_SHADE, paint: paint as never }, map.getLayer(before) ? before : undefined);
+    map.addLayer({ id: HILLSHADE, type: "hillshade", source: DEM_SHADE, paint: paint.current as never }, map.getLayer(before) ? before : undefined);
     return () => {
       if (!mapAlive(map)) return;
       removeLayer(map, HILLSHADE);
       removeSource(map, DEM_SHADE);
     };
-  }, [map, shading, points.hillshade, dark]);
-  useEffect(() => {
-    if (!mapAlive(map) || !map.getLayer(HILLSHADE)) return;
-    for (const [prop, value] of Object.entries(hillshadePaint(shade, dark))) map.setPaintProperty(HILLSHADE, prop as PaintProp, value as never);
-  }, [map, shade, dark]);
+  }, [map, shading, points.hillshade]);
 
   // County lines when zoomed out, handing over to the basemap's own at its county zoom. On a plain map they're all there is.
   const allCounties = style.counties.show === "always" || (isPlain(baseLayers) && style.counties.show !== "off");
@@ -101,7 +127,7 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
           minzoom: 3.5,
           maxzoom: points.countyMinzoom,
           layout: { "line-join": "round" },
-          paint: { "line-color": countyLineColor(baseLayers, useMapStyleStore.getState().style, dark), "line-width": countyLineWidth(useMapStyleStore.getState().style.counties.width) as never },
+          paint: { "line-color": countyLineColor(baseLayers, latest.current, dark), "line-width": countyLineWidth(latest.current.counties.width) as never },
         },
         map.getLayer(before) ? before : undefined,
       );
@@ -121,33 +147,58 @@ export function BasemapStyle({ allow3d }: { allow3d: boolean }) {
     map.setPaintProperty(COUNTIES, "line-width", countyLineWidth(countyWidth) as never);
   }, [map, countyColor, countyWidth]);
 
-  // 3D terrain: the map tilts (right-drag, two fingers, or the compass control) while it's on.
-  const terrain = allow3d && style.terrain3d;
+  // Nobody turns a flat map by accident: Shift with the arrow keys and two fingers would, with no way back in sight.
   useEffect(() => {
+    if (!mapAlive(map)) return;
+    map.keyboard.disableRotation();
+    map.touchZoomRotate.disableRotation();
+  }, [map]);
+  // 3D terrain: the map tilts and turns (right-drag, two fingers, Shift with the arrow keys) while it's on. The page
+  // has the button that lays it flat again (hooks/use-map-tilt).
+  const terrain = allow3d && style.terrain3d;
+  const begun = useRef<MlMap | null>(null);
+  useEffect(() => {
+    // A map made while 3D is on already has the tilt it should have, also a flat one (map-view.tsx).
+    const fresh = begun.current !== map;
+    begun.current = map;
     if (!mapAlive(map) || !terrain) return;
-    map.addSource(DEM_3D, { ...TERRAIN_SOURCE, tiles: [...TERRAIN_SOURCE.tiles] });
-    map.setTerrain({ source: DEM_3D, exaggeration: useMapStyleStore.getState().style.exaggeration });
-    map.setSky(skyFor(dark) as SkySpecification);
+    const tiltable = map.getMaxPitch() > 0;
+    map.addSource(DEM_3D, elevationSource());
+    map.setTerrain({ source: DEM_3D, exaggeration: latest.current.exaggeration });
     map.setMaxPitch(MAX_PITCH);
     map.dragRotate.enable();
     map.touchPitch.enable();
-    const compass = new NavigationControl({ showZoom: false, showCompass: true, visualizePitch: true });
-    map.addControl(compass, "bottom-right");
+    map.keyboard.enableRotation();
+    map.touchZoomRotate.enableRotation();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (map.getPitch() < 5) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    if (map.getPitch() < 5 && !(fresh && tiltable)) map.easeTo({ pitch: START_PITCH, duration: reduced ? 0 : 900 });
+    // In 3D, MapLibre keeps the ground as pictures. It paints them anew when a value is set but not while the value
+    // fades, so they would stay as they were when the fade began: another radar scan, or the old colors.
+    const fading = () => {
+      if (map.style.hasTransitions()) map.terrain?.tileManager.releaseAllRTT();
+    };
+    map.on("render", fading);
     return () => {
+      map.off("render", fading);
       if (!mapAlive(map)) return;
-      map.removeControl(compass);
       map.setTerrain(null);
       removeSource(map, DEM_3D);
       map.dragRotate.disable();
       map.touchPitch.disable();
+      map.keyboard.disableRotation();
+      map.touchZoomRotate.disableRotation();
       // Back to flat and north up; tilting stays locked once it's there.
       map.easeTo({ pitch: 0, bearing: 0, duration: reduced ? 0 : 600 });
       map.once("moveend", () => {
-        if (mapAlive(map) && !map.getTerrain()) map.setMaxPitch(0);
+        if (!mapAlive(map) || map.getTerrain()) return;
+        // Another move can cut this one short: then the rest at once, as nothing else would turn a flat map back.
+        if (map.getBearing()) map.setBearing(0);
+        map.setMaxPitch(0);
       });
     };
+  }, [map, terrain]);
+  useEffect(() => {
+    if (mapAlive(map) && terrain) map.setSky(skyFor(dark) as SkySpecification);
   }, [map, terrain, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {

@@ -40,7 +40,10 @@ describe("storm motion for storm-relative velocity", () => {
     expect(resolveSrvMotion(auto, {})).toBeNull();
     // Typed in as FROM 240° at 30 kt: it moves toward 60°.
     expect(resolveSrvMotion({ source: "typed", fromDeg: 240, speedKt: 30 }, { cells })).toEqual({ towardDeg: 60, speedKt: 30, source: "typed" });
-    expect(resolveSrvMotion({ ...auto, source: "warning" }, { cells })).toBeNull();
+    // Nothing selected or drawn yet: the automatic one stays until there is.
+    expect(resolveSrvMotion({ ...auto, source: "warning" }, { cells })).toEqual({ ...cells, source: "cells" });
+    expect(resolveSrvMotion({ ...auto, source: "warning" }, { cells, warning })!.source).toBe("warning");
+    expect(resolveSrvMotion({ ...auto, source: "vector" }, {})).toBeNull();
     const v = resolveSrvMotion({ ...auto, source: "vector" }, { vector })!;
     expect(v.towardDeg).toBeCloseTo(90, 0);
     expect(v.speedKt).toBeCloseTo(9.11 / 1.852 / (1 / 6), 0);

@@ -28,6 +28,24 @@ describe("clockIn", () => {
     expect(s.length).toBeGreaterThan(plain(elsewhere).length);
   });
 
+  it("names the device's zone while the place's isn't known, unless the device's was asked for", () => {
+    const s = clockIn(null, at);
+    expect(s.startsWith(plain(device))).toBe(true);
+    expect(s.length).toBeGreaterThan(plain(device).length);
+    setTimePrefs({ zone: "device" });
+    expect(clockIn(null, at)).toBe(plain(device));
+  });
+
+  it("tells the two 1 o'clocks apart when daylight saving ends, and names no zone around them", () => {
+    setTimePrefs({ zone: "auto" });
+    const local = (iso: string) => clockIn("America/Chicago", iso, "en-US").replace(/\s/g, " ");
+    expect(local("2026-11-01T06:18:00Z")).toBe("1:18 AM CDT");
+    expect(local("2026-11-01T07:15:00Z")).toBe("1:15 AM CST");
+    const alike = new Date("2026-11-01T05:30:00Z").getTimezoneOffset() === 300;
+    expect(local("2026-11-01T05:30:00Z")).toBe(alike ? "12:30 AM" : "12:30 AM CDT");
+    expect(local("2026-11-01T08:15:00Z").startsWith("2:15 AM")).toBe(true);
+  });
+
   it("accepts ISO strings and Dates, and survives an unknown zone", () => {
     expect(clockIn(elsewhere, new Date(at).toISOString())).toBe(clockIn(elsewhere, new Date(at)));
     expect(clockIn("Not/AZone", at)).toBe(plain(device));

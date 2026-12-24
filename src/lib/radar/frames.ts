@@ -1,7 +1,7 @@
 import type { Translator } from "../i18n/core";
 import type { SweepImageData } from "../pro/nexrad/sweep-layer";
 import { clockIn } from "../weather/view";
-import { nowcastLabel } from "./nowcast";
+import { nowcastLabel } from "./nowcast-view";
 
 /**
  * Radar frame descriptors. A frame is one immutable raster tile pyramid for a
@@ -69,6 +69,59 @@ export function ridgeTileUrl(site: string, product: string, time: Date): string 
   return `${IEM_TILE_ROOT}/ridge::${site}-${product}-${compactUtc(time)}/{z}/{x}/{y}.png`;
 }
 
+/** Frames stand a whole number of these apart: NOAA has a new national scan about every 2 minutes. */
+const LOOP_STEP_MS = 2 * 60_000;
+
+/**
+ * Which scans a loop of `count` frames over `spanMs` shows, oldest first, from
+ * `times` (oldest first): all of them when they fit, always ending on the newest.
+ *
+ * Otherwise the newest and, going back, the scan nearest each mark of a clock
+ * that is the same for everybody (every 6 minutes for the usual loops). When a
+ * new scan comes in, one or two frames change and the others stay. Counted back
+ * from the newest instead, every frame would move on to the scan next to it each
+ * time, one this device hasn't loaded yet and NOAA hasn't drawn for anybody.
+ *
+ * The scan nearest a mark never changes: marks stand between two scans, and
+ * later ones are further away.
+ */
+export function loopTimes(times: readonly number[], count: number, spanMs: number): number[] {
+  const newest = times.at(-1);
+  if (newest === undefined) return [];
+  const inSpan = times.filter((t) => t >= newest - spanMs);
+  if (inSpan.length <= count) return inSpan;
+  // NOAA lists 2 hours; a longer loop makes do with those.
+  const span = Math.min(spanMs, newest - times[0]!);
+  // Half a step more than there are steps between the frames: that's how far back they can reach.
+  const step = Math.max(1, Math.round(span / (count - 0.5) / LOOP_STEP_MS)) * LOOP_STEP_MS;
+  const picked = [newest];
+  let close: number | undefined;
+  for (let mark = Math.floor(newest / step) * step; picked.length < count && mark >= times[0]!; mark -= step) {
+    const t = times.reduce((best, x) => (Math.abs(x - mark) < Math.abs(best - mark) ? x : best));
+    if (t >= picked.at(-1)!) continue;
+    // Hardly older than the newest: leave it out, or the loop's last step would be much shorter than the others.
+    if (newest - t < step / 2) close = t;
+    else picked.push(t);
+  }
+  // The list was too short for that: better a short step than a frame too few.
+  if (close !== undefined && picked.length < count) picked.splice(1, 0, close);
+  return picked.reverse();
+}
+
+/**
+ * A loop's new list of frames, with the scan on screen (`before[index]`) kept
+ * in it when it's no longer one of them, so that there's a picture until
+ * another scan's is in. Not across loops: another radar, product or day has
+ * none of the frames there were.
+ */
+export function withScanOnScreen(list: RadarFrame[], before: readonly RadarFrame[], index: number): RadarFrame[] {
+  const shown = before[index];
+  if (!shown || shown.forecast || list.some((f) => f.id === shown.id)) return list;
+  const known = new Set(before.map((f) => f.id));
+  const next = list.findIndex((f) => !f.forecast && f.time > shown.time);
+  return next >= 0 && list.some((f) => known.has(f.id)) ? [...list.slice(0, next), shown, ...list.slice(next)] : list;
+}
+
 export function framesFromScans(
   scans: readonly string[],
   site: string,
@@ -91,13 +144,9 @@ export function framesFromScans(
   }
   frames.sort((a, b) => a.time - b.time);
   if (!spanMs || frames.length <= count) return frames.slice(-count);
-  // A longer history in the same number of frames: evenly spaced scans over
-  // the span, always ending on the newest.
-  const newest = frames[frames.length - 1]!.time;
-  const inSpan = frames.filter((f) => f.time >= newest - spanMs);
-  if (inSpan.length <= count) return inSpan;
-  const step = (inSpan.length - 1) / (count - 1);
-  return Array.from({ length: count }, (_, i) => inSpan[Math.round(i * step)]!);
+  // A longer history in the same number of frames.
+  const shown = new Set(loopTimes(frames.map((f) => f.time), count, spanMs));
+  return frames.filter((f) => shown.has(f.time));
 }
 
 /**
@@ -139,4 +188,17 @@ export function frameBudget(deviceMemoryGb: number | undefined): number {
   if (deviceMemoryGb <= 2) return 8;
   if (deviceMemoryGb <= 4) return 12;
   return 20;
+}
+
+/** The most frames this device's loop holds. */
+export const deviceFrameBudget = (): number => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined);
+
+/**
+ * The loop lengths to choose from on a device that holds `budget` frames, and the one a saved length comes to there.
+ * That one is always among them: it may have been picked on a device that offers others.
+ */
+export function frameChoices(saved: number, budget: number): { value: number; choices: number[] } {
+  const value = Math.min(saved, budget);
+  const usual = [6, 12, 18, 24].filter((n) => n < budget);
+  return { value, choices: [...new Set([...usual, value, budget])].sort((a, b) => a - b) };
 }

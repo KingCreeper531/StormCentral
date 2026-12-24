@@ -12,14 +12,20 @@ import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
 import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
+import { mayAlert } from "@/lib/report-check";
+import { checkLabel } from "@/lib/report-check-text";
+import { areaAt } from "@/lib/radar/areas";
+import type { TvsDetection } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { nearbyFeed } from "../community/nearby-feed";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { ReportMarkIcon } from "../map/layers/mark-icons";
+import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
+import { TvsLayer } from "../map/layers/tvs-layer";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
@@ -33,6 +39,7 @@ const ZOOM = 6;
 const SPOTTER_MS = 30 * 60_000;
 const SPOTTER_KM = 40;
 const NONE: PostDto[] = [];
+const NO_ROTATIONS: TvsDetection[] = [];
 
 /** The place and some 15 km around it, for a view of the storms near it. */
 function around({ lat, lon }: LatLon): PolygonalGeometry {
@@ -78,13 +85,15 @@ function useCredits(map: MlMap | null) {
   return map ? { open, toggle: () => setOpen((o) => !o) } : null;
 }
 
-/** The newest report from someone nearby, over the map of a storm. */
+/** The newest report from someone nearby, over the map of a storm, with what backs it up so far. */
 function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
   const t = useT();
   const fmt = useFormat();
   const min = Math.max(0, Math.round((now - p.createdAt) / 60_000));
   const who = t(badgeFor(p.author).name);
   const distance = fmt.distanceKm(p.distanceKm);
+  const standing = p.nws ? "Confirmed by NWS" : p.check ? checkLabel(p.check) : null;
+  const small = [isGenericPlace(p.place) ? null : p.place, standing && t(standing)].filter(Boolean).map((s) => `${s}. `).join("");
   return (
     <Link
       href="/community"
@@ -98,7 +107,8 @@ function SpotterNote({ post: p, now }: { post: PostDto; now: number }) {
         <b className="block font-[650] text-pretty">{min < 1 ? t("{who}, {distance} away, just now", { who, distance }) : t("{who}, {distance} away, {n} min ago", { who, distance, n: min })}</b>
         <span className="line-clamp-3 break-words">{p.body}</span>
         <small className="mt-[3px] block text-[0.78125rem] leading-[1.0625rem] text-frame-ink-2">
-          {isGenericPlace(p.place) ? t("Not an official warning.") : `${p.place}. ${t("Not an official warning.")}`}
+          {small}
+          {t("Not an official warning.")}
         </small>
       </span>
     </Link>
@@ -132,11 +142,15 @@ export default function RadarStage({
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const setMode = useAppStore((s) => s.setMode);
+  const showRotation = useAppStore((s) => s.showRotation);
   const router = useRouter();
   const alerts = useMapAlerts().all;
-  const loop = useRadarLoop({ site: null, product: "N0Q", frameCount: 10, speed: 1, crossfade: true });
-  const box = useInView(loop);
   const [map, setMap] = useState<MlMap | null>(null);
+  const whole = useRadarLoop({ site: null, product: "N0Q", over: { map, place: loc }, frameCount: 10, speed: 1, crossfade: true });
+  // The map may reach a radar at its edge: at the place there's none all the same, and no time that says otherwise.
+  const seen = useMemo(() => areaAt(loc) !== null, [loc]);
+  const loop: RadarLoop = seen ? whole : { ...whole, frames: [], index: 0, playing: false, isLoading: false, unavailable: "nowhere" };
+  const box = useInView(loop);
   const credits = useCredits(chips ? null : map);
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
   // Storms on their way without a warning: just as close, or their dashed arrows would be specks beside the place.
@@ -144,8 +158,11 @@ export default function RadarStage({
   const frame = useWarningFrame({ map, alert: m.lead ?? near, place, marks: m.marks, now: m.marksAt, openingZoom: ZOOM, movable: false });
   const radiusKm = useAppStore((s) => s.radiusKm);
   const feed = useFeed(nearbyFeed(loc, radiusKm), spotters && storm);
-  const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
+  const newest = spotters && storm ? feed.data?.pages[0]?.posts.filter((p) => !p.hidden && mayAlert(p, now) && now - p.createdAt < SPOTTER_MS && (p.distanceKm ?? Infinity) <= SPOTTER_KM).sort((a, b) => b.createdAt - a.createdAt)[0] : undefined;
   const posts = useMemo(() => (newest ? [newest] : NONE), [newest]);
+  // This page doesn't load every storm cell: the ones that come near the place are what it knows of.
+  const showTvs = useAppStore((s) => s.radar.showTvs);
+  const rotations = useMemo(() => (showTvs ? m.marks.flatMap(({ cell, tvs, scan }): TvsDetection[] => (cell && tvs && scan ? [{ id: cell, tvs, ...scan }] : [])) : NO_ROTATIONS), [showTvs, m.marks]);
   const open = () => setMode("severe");
   const buttons = useRef<HTMLDivElement>(null);
   // The buttons on the small map cover its lower edge: the place stands in the middle of what is free.
@@ -168,10 +185,12 @@ export default function RadarStage({
         )}
       >
         <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
+          <BesideRadarLayers loop={loop} opacity={0.8} />
           <RadarLayer {...loop.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
-          {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} onSelect={() => router.push("/community")} />}
-          <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} />
+          {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
+          <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />
+          {rotations.length > 0 && <TvsLayer detections={rotations} marks={m.marks} place={place} onSelect={showRotation} />}
           <UserMarker lat={loc.lat} lon={loc.lon} storms={m.marks} />
         </MapView>
         {newest && <SpotterNote post={newest} now={now} />}

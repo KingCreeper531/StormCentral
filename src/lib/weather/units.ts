@@ -23,6 +23,22 @@ export const UNIT_PRESETS = {
   metric: { temp: "C", wind: "kmh", pressure: "hPa", distance: "km", precip: "mm", height: "m" },
 } as const satisfies Record<string, UnitPrefs>;
 
+const UNIT_CHOICES: { [K in keyof UnitPrefs]: readonly UnitPrefs[K][] } = {
+  temp: ["F", "C"],
+  wind: ["mph", "kmh", "ms", "kn"],
+  pressure: ["inHg", "hPa"],
+  distance: ["mi", "km"],
+  precip: ["in", "mm"],
+  height: ["ft", "m"],
+};
+
+/** Saved units with `fallback`'s for any that aren't there or that this version doesn't know. */
+export function cleanUnits(saved: unknown, fallback: UnitPrefs): UnitPrefs {
+  const s = (saved ?? {}) as Partial<Record<keyof UnitPrefs, unknown>>;
+  const known = <K extends keyof UnitPrefs>(k: K): UnitPrefs[K] => UNIT_CHOICES[k].find((v) => v === s[k]) ?? fallback[k];
+  return { temp: known("temp"), wind: known("wind"), pressure: known("pressure"), distance: known("distance"), precip: known("precip"), height: known("height") };
+}
+
 const IMPERIAL_REGIONS = new Set(["US", "LR", "MM", "PR", "GU", "VI", "AS", "MP", "UM"]);
 /** US time zones, for browsers that report a language without a region ("en"). */
 const US_ZONE = /^(America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu|US\/.+)$/;
@@ -56,6 +72,21 @@ export function convertWind(ms: number, unit: WindUnit) {
     default:
       return ms;
   }
+}
+
+/** What US warnings and storm reports are written in, in metres a second. */
+export const MPH_TO_MS = 0.44704;
+export const KT_TO_MS = 0.514444;
+
+/** The whole set these units are, or "custom" for a mix. */
+export function presetOf(u: UnitPrefs): keyof typeof UNIT_PRESETS | "custom" {
+  const same = (p: UnitPrefs) => (Object.keys(p) as (keyof UnitPrefs)[]).every((k) => p[k] === u[k]);
+  return same(UNIT_PRESETS.imperial) ? "imperial" : same(UNIT_PRESETS.metric) ? "metric" : "custom";
+}
+
+/** The °F / °C switch: US and Metric are swapped whole, a mix of the person's own keeps everything but the temperature. */
+export function switchTemperature(u: UnitPrefs, temp: TempUnit): UnitPrefs {
+  return presetOf(u) === "custom" ? { ...u, temp } : { ...UNIT_PRESETS[temp === "F" ? "imperial" : "metric"] };
 }
 
 export function convertPressure(hPa: number, unit: PressureUnit) {

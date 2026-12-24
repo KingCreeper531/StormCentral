@@ -116,26 +116,79 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     .slice(0, limit);
 }
 
-/** Fallback: USGS Water Data OGC API "latest-continuous" collection. */
-export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, limit = 8): RiverSite[] {
-  const features = (raw as { features?: unknown[] })?.features;
-  if (!Array.isArray(features)) return [];
-  const sites = new Map<string, RiverSite>();
-  for (const f of features as { geometry?: { coordinates?: number[] }; properties?: Record<string, unknown> }[]) {
+// ─── USGS Water Data API (api.waterdata.usgs.gov) ───────────────────────────
+
+/** One reading, as the "latest-continuous" and "continuous" collections send it. */
+interface WaterDataReading {
+  geometry?: { coordinates?: number[] } | null;
+  properties?: { monitoring_location_id?: string; parameter_code?: string; time_series_id?: string; time?: string; value?: string | number | null; unit_of_measure?: string };
+}
+
+interface WaterDataSeries {
+  site: string;
+  code: keyof typeof PARAMS;
+  unit: string;
+  points: { t: number; v: number }[];
+  at?: number[];
+}
+
+/** WaterServices never sent a gauge without a reading in its two days; this service lists every gauge's last one, even from 2014. */
+const GAUGE_SILENT_MS = 2 * 86_400_000;
+
+/** The readings by sensor (a site can have two for one parameter). A river under ice has no value: not a flow of 0. */
+function waterDataSeries(raw: unknown, now: number): WaterDataSeries[] {
+  const features = (raw as { features?: WaterDataReading[] })?.features;
+  const out = new Map<string, WaterDataSeries>();
+  for (const f of Array.isArray(features) ? features : []) {
     const p = f.properties ?? {};
-    const id = String(p.monitoring_location_id ?? "").replace(/^USGS-/, "");
-    const [lon, lat] = f.geometry?.coordinates ?? [];
-    const code = String(p.parameter_code ?? "") as keyof typeof PARAMS;
-    const v = Number(p.value);
-    const t = Date.parse(String(p.time ?? ""));
-    if (!id || lat == null || lon == null || !(code in PARAMS) || !Number.isFinite(v) || !Number.isFinite(t)) continue;
-    const site =
-      sites.get(id) ??
-      ({ id, name: `USGS ${id}`, lat, lon, distanceKm: haversineKm(origin, { lat, lon }), discharge: null, gageHeight: null, waterTemp: null } as RiverSite);
-    site[PARAMS[code]] = buildParam([{ t, v }], String(p.unit_of_measure ?? ""));
-    sites.set(id, site);
+    const site = p.monitoring_location_id?.replace(/^USGS-/, "");
+    const code = p.parameter_code as keyof typeof PARAMS;
+    const t = Date.parse(p.time ?? "");
+    if (!site || !(code in PARAMS) || p.value == null || p.value === "" || !Number.isFinite(Number(p.value)) || !(now - t < GAUGE_SILENT_MS)) continue;
+    const key = `${site}:${code}:${p.time_series_id}`;
+    // "ft^3/s" here, "ft3/s" in WaterServices: the app typesets the second.
+    if (!out.has(key)) out.set(key, { site, code, unit: (p.unit_of_measure ?? "").replace("^", ""), points: [], at: f.geometry?.coordinates });
+    out.get(key)!.points.push({ t, v: Number(p.value) });
   }
-  return [...sites.values()].filter((s) => s.discharge || s.gageHeight).sort((a, b) => a.distanceKm - b.distanceKm).slice(0, limit);
+  return [...out.values()];
+}
+
+/** Puts each sensor's readings on its site; of two sensors for one parameter, the one heard from last. */
+function readingsBySite(series: WaterDataSeries[]) {
+  const sites = new Map<string, Partial<Record<ParamKey, RiverParam>>>();
+  for (const s of series) {
+    const site = sites.get(s.site) ?? {};
+    const param = buildParam(s.points, s.unit);
+    const known = site[PARAMS[s.code]];
+    if (param && (!known || param.latestTime > known.latestTime)) site[PARAMS[s.code]] = param;
+    sites.set(s.site, site);
+  }
+  return sites;
+}
+
+/** A gauge's id in the Water Data API. USGS's own go without the prefix in the app, as WaterServices has them; a few belong to others ("USCE-…"). */
+export const waterDataId = (id: string) => (id.includes("-") ? id : `USGS-${id}`);
+
+/** The "latest-continuous" collection: the nearest gauges with their newest readings only, and no names. */
+export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = Date.now(), limit = 8): RiverSite[] {
+  const series = waterDataSeries(raw, now).filter((s) => s.at?.length === 2);
+  const at = new Map(series.map((s) => [s.site, { lat: s.at![1]!, lon: s.at![0]! }]));
+  return [...readingsBySite(series)]
+    .map(([id, r]): RiverSite => ({ id, name: `USGS ${id}`, ...at.get(id)!, distanceKm: haversineKm(origin, at.get(id)!), discharge: r.discharge ?? null, gageHeight: r.gageHeight ?? null, waterTemp: r.waterTemp ?? null }))
+    .filter((s) => s.discharge || s.gageHeight)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, limit);
+}
+
+/** Those gauges with their last two days ("continuous") and their names ("monitoring-locations"): what WaterServices gives in one answer. */
+export function addUsgsHistory(sites: RiverSite[], history: unknown, names: unknown, now = Date.now()): RiverSite[] {
+  const readings = readingsBySite(waterDataSeries(history, now));
+  const places = (names as { features?: { id?: string; properties?: { monitoring_location_name?: string } }[] })?.features;
+  const nameOf = new Map((Array.isArray(places) ? places : []).map((f) => [f.id, f.properties?.monitoring_location_name]));
+  return sites.map((s) => {
+    const name = nameOf.get(waterDataId(s.id));
+    return { ...s, ...readings.get(s.id), name: name ? titleCase(name) : s.name };
+  });
 }
 
 const SMALL = new Set(["at", "near", "nr", "of", "the", "and", "abv", "blw", "bl", "ab"]);
@@ -215,6 +268,9 @@ export interface SpcParsed {
 }
 
 /** Categorical levels, lowest first. Fills and strokes are SPC's own, used when a file omits them. */
+/** The outlook's probabilities are for within 25 miles of a point. */
+export const OUTLOOK_RADIUS_KM = 25 * 1.609344;
+
 export const SPC_CATEGORICAL = {
   TSTM: { rank: 1, name: "General thunderstorms", fill: "#c1e9c1", stroke: "#55bb55" },
   MRGL: { rank: 2, name: "Marginal risk", fill: "#66a366", stroke: "#005500" },

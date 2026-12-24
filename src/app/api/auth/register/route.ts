@@ -2,17 +2,27 @@ import { randomUUID } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import { createSession, isReservedUsername } from "@/lib/auth/session";
-import { firstIssue, registerSchema } from "@/lib/community";
+import { firstIssue, registerSchema } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
+import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
 import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
+const HOUR = 60 * 60_000;
+/** From one address. */
+const ACCOUNTS_PER_HOUR = 5;
+const TRIES_PER_HOUR = 40;
+
+const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
+
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const rl = await rateLimit(`register:${clientIp(req)}`, 5, 60 * 60_000);
-  if (!rl.ok) return tooMany(rl.retryAfterSec);
+  const ip = clientIp(req);
+  // Room for typing mistakes, but not for trying out which names and emails are taken.
+  const tries = await rateLimit(`register-try:${ip}`, TRIES_PER_HOUR, HOUR);
+  if (!tries.ok) return tryLater(tries.retryAfterSec);
 
   const body = await readJson(req);
   if (body instanceof Response) return body;
@@ -20,6 +30,9 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: firstIssue(parsed.error) }, { status: 400 });
   const { username, email, password, displayName } = parsed.data;
   if (isReservedUsername(username)) return Response.json({ error: "That username is reserved" }, { status: 409 });
+
+  const checked = await reviewProfile({ names: displayName ? [username, displayName] : [username] });
+  if (checked.refused) return Response.json({ error: checked.refused, reason: checked.reason }, { status: 400 });
 
   const db = await getDb();
   const clash = await db
@@ -31,6 +44,10 @@ export async function POST(req: Request) {
     const field = clash[0]!.username.toLowerCase() === username.toLowerCase() ? "username" : "email";
     return Response.json({ error: `That ${field} is already registered` }, { status: 409 });
   }
+
+  // Only what would make an account counts as one.
+  const made = await rateLimit(`register:${ip}`, ACCOUNTS_PER_HOUR, HOUR);
+  if (!made.ok) return tryLater(made.retryAfterSec);
 
   const id = randomUUID();
   try {
@@ -48,6 +65,7 @@ export async function POST(req: Request) {
     if (!/unique/i.test(`${err} ${(err as { cause?: unknown })?.cause}`)) throw err;
     return Response.json({ error: "That username or email is already registered" }, { status: 409 });
   }
+  if (checked.holds.length) await replaceProfileHolds(id, checked.holds);
   await createSession(id);
   return Response.json({ user: { id, username, displayName: displayName || username } }, { status: 201 });
 }

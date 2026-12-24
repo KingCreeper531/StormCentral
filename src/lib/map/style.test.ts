@@ -1,7 +1,12 @@
+import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
+import { SLOTS } from "@/components/map/map-view";
+import CARTO_STYLES from "./__fixtures__/carto-styles.json";
+import { streetKinds, streetLines } from "./street-lines";
 import {
   basemapOps,
   basemapUrl,
+  changeCounties,
   countyLineColor,
   DARK_LAND,
   DARK_WATER,
@@ -11,10 +16,15 @@ import {
   isDefaultStyle,
   isPlain,
   layerGroup,
+  namesAboveGround,
   normalizeMapStyle,
+  placeNamesOfOurOwn,
   plainStyle,
   resolveBasemap,
   scaleSize,
+  startPitch,
+  START_PITCH,
+  statesWhenZoomedOut,
   type BaseLayer,
   type MapStyle,
 } from "./style";
@@ -265,7 +275,7 @@ describe("basemapOps", () => {
   it("colours road fills but not their casings", () => {
     const ops = basemapOps(CARTO, style({ roadColor: "#facc15" }), { dark: false, satellite: false });
     expect(op(ops, "road_mot_fill_noramp")!.paint["line-color"]).toBe("#facc15");
-    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toBeUndefined();
+    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toBe("#000");
   });
 
   it("scales every label", () => {
@@ -306,5 +316,154 @@ describe("insertionPoints and county lines", () => {
     expect(countyLineColor(CARTO, style(), true)).toBe("#222");
     expect(countyLineColor(CARTO, style({ counties: { show: "always", color: "#facc15", width: 1 } }), true)).toBe("#facc15");
     expect(countyLineColor([], style(), false)).toBe("#a3acb9");
+  });
+});
+
+/** The lines of CARTO's dark-matter style as served in December 2026 that the settings must reach. */
+const STATE_FILTER = ["any", ["all", ["==", ["get", "kind_detail"], 4], [">=", ["zoom"], 6]], ["all", ["==", ["get", "kind"], "macroregion"], ["<", ["zoom"], 6]]];
+const LINES: BaseLayer[] = [
+  { id: "boundary_state", type: "line", "source-layer": "boundaries", minzoom: 4, filter: STATE_FILTER, paint: { "line-color": "#333", "line-width": 1 } },
+  { id: "road_mot_case_noramp", type: "line", "source-layer": "roads", minzoom: 5, paint: { "line-color": { stops: [[5, "#1a1a1a"], [12, "#232323"]] } } },
+  { id: "tunnel_mot_case", type: "line", "source-layer": "roads", minzoom: 5, paint: { "line-color": "#232323" } },
+  { id: "road_mot_fill_noramp", type: "line", "source-layer": "roads", minzoom: 10, paint: { "line-color": "#494949" } },
+  { id: "tunnel_mot_fill", type: "line", "source-layer": "roads", minzoom: 10, paint: { "line-color": "#414758" } },
+  { id: "road_mot_case_ramp", type: "line", "source-layer": "roads", minzoom: 12, paint: { "line-color": "#1a1a1a" } },
+  { id: "road_mot_fill_ramp", type: "line", "source-layer": "roads", minzoom: 12, paint: { "line-color": "#414758" } },
+  { id: "boundary_country_outline", type: "line", "source-layer": "boundaries", minzoom: 6, filter: ["==", ["get", "kind_detail"], 2], paint: { "line-color": "#2C353C", "line-width": 8 } },
+  { id: "boundary_country_inner", type: "line", "source-layer": "boundaries", filter: ["==", ["get", "kind_detail"], 2], paint: { "line-color": "#666", "line-width": 1.5 } },
+  { id: "poi_park", type: "symbol", source: "protomaps", "source-layer": "pois", minzoom: 15, filter: ["==", ["get", "kind"], "park"] },
+];
+const CTX = { dark: true, satellite: false };
+
+describe("what the settings reach at the radar's own zoom", () => {
+  it("draws state lines below zoom 6 too", () => {
+    const states = op(basemapOps(LINES, style(), CTX), "boundary_state")!;
+    expect(states.filter).toEqual(["any", ["==", ["get", "kind_detail"], 4], ["all", ["==", ["get", "kind"], "macroregion"], ["<", ["zoom"], 6]]]);
+    // Filters without that limit stay as they are, and nothing else gets one.
+    expect(statesWhenZoomedOut(["==", ["get", "kind_detail"], 4])).toEqual(["==", ["get", "kind_detail"], 4]);
+    expect(basemapOps(CARTO, style(), CTX).some((o) => "filter" in o)).toBe(false);
+  });
+
+  it("colors a road's outline while it's all there is of the road", () => {
+    const ops = basemapOps(LINES, style({ roadColor: "#f97316" }), CTX);
+    expect(op(ops, "road_mot_case_noramp")!.paint["line-color"]).toEqual({ stops: [[9.99, "#f97316"], [10, "#1a1a1a"], [12, "#232323"]] });
+    expect(op(ops, "tunnel_mot_case")!.paint["line-color"]).toEqual({ stops: [[9.99, "#f97316"], [10, "#232323"]] });
+    expect(op(ops, "road_mot_fill_noramp")!.paint["line-color"]).toBe("#f97316");
+    // An outline that always has its fill stays an outline, and the map's own colour puts everything back.
+    expect(op(ops, "road_mot_case_ramp")!.paint["line-color"]).toBe("#1a1a1a");
+    const back = basemapOps(LINES, style(), CTX);
+    expect(op(back, "road_mot_case_noramp")!.paint["line-color"]).toEqual({ stops: [[5, "#1a1a1a"], [12, "#232323"]] });
+  });
+
+  it("keeps a picked country color to the line itself", () => {
+    const ops = basemapOps(LINES, style({ countries: { show: true, color: "#f472b6", width: 3 } }), CTX);
+    expect(op(ops, "boundary_country_inner")!.paint).toEqual({ "line-color": "#f472b6", "line-width": 4.5 });
+    expect(op(ops, "boundary_country_outline")!.paint).toEqual({});
+    const off = basemapOps(LINES, style({ countries: { show: false, color: null, width: 1 } }), CTX);
+    expect(op(off, "boundary_country_outline")!.layout.visibility).toBe("none");
+  });
+
+  it("names airports and peaks where the basemap doesn't", () => {
+    const own = placeNamesOfOurOwn(LINES, style(), CTX, ["Font"])!;
+    expect(own.before).toBe("poi_park");
+    expect(own.layers.map((l) => [l.id, l.source, l.minzoom])).toEqual([["own-airports", "protomaps", 10], ["own-peaks", "protomaps", 11]]);
+    expect(placeNamesOfOurOwn(LINES, style({ poiLabels: false }), CTX, ["Font"])).toBeNull();
+    expect(placeNamesOfOurOwn(CARTO, style(), CTX, ["Font"])).toBeNull();
+    const named: BaseLayer[] = [...LINES, { id: "poi_airport", type: "symbol", source: "protomaps", "source-layer": "pois", filter: ["==", ["get", "kind"], "aerodrome"] }];
+    expect(placeNamesOfOurOwn(named, style(), CTX, ["Font"])).toBeNull();
+  });
+
+  it("shows county lines at every zoom when their look is changed from too far out to see them", () => {
+    const near = DEFAULT_MAP_STYLE.counties;
+    expect(changeCounties(near, { color: "#ffffff" }, 6)).toEqual({ show: "always", color: "#ffffff", width: 1 });
+    expect(changeCounties(near, { color: "#ffffff" }, 10).show).toBe("near");
+    expect(changeCounties(near, { width: 2 }, null).show).toBe("near");
+    expect(changeCounties({ ...near, show: "always" }, { width: 2 }, 6)).toEqual({ show: "always", color: null, width: 2 });
+  });
+});
+
+describe("the tilt a map in 3D starts with", () => {
+  it("is the usual one when 3D and the basemap change together: the map before couldn't tilt", () => {
+    expect(startPitch({ pitch: 0, tiltable: false })).toBe(START_PITCH);
+    expect(startPitch(null)).toBe(START_PITCH);
+  });
+  it("stays as it was for another basemap, also flat", () => {
+    expect(startPitch({ pitch: 0, tiltable: true })).toBe(0);
+    expect(startPitch({ pitch: 35, tiltable: true })).toBe(35);
+  });
+});
+
+describe("namesAboveGround", () => {
+  /** What the map ends up as: the names moved up, then our layers under the first name. */
+  const stacked = (layers: { id: string; type: string }[]) => {
+    const { early, next } = namesAboveGround(layers);
+    const ids = layers.map((l) => l.id).filter((id) => !early.includes(id));
+    ids.splice(next ? ids.indexOf(next) : ids.length, 0, ...early);
+    ids.splice(early[0] || next ? ids.indexOf((early[0] ?? next)!) : ids.length, 0, "radar", "warnings");
+    return ids;
+  };
+  const land = { id: "land", type: "background" }, road = { id: "road", type: "line" }, houses = { id: "houses", type: "fill" };
+  const river = { id: "river name", type: "symbol" }, town = { id: "town name", type: "symbol" };
+
+  it("puts radar and warnings over every road and building, also where a river's name comes before them (CARTO's light styles)", () => {
+    expect(stacked([land, river, road, houses, town])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+  });
+
+  it("changes nothing where all names come last (CARTO's dark style)", () => {
+    expect(namesAboveGround([land, road, houses, river, town])).toEqual({ early: [], next: "river name" });
+    expect(stacked([land, road, houses, river, town])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+  });
+
+  it("keeps the names on top when the last layer isn't one, and copes with a map without names", () => {
+    expect(stacked([land, river, road, town, houses])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
+    expect(stacked([land])).toEqual(["land", "radar", "warnings"]);
+  });
+});
+
+/** Every layer of CARTO's three styles as served on December 23, 2026, in order (id, type, source, zooms; a filter only where a test asks it). */
+describe.each(Object.entries(CARTO_STYLES) as [string, BaseLayer[]][])("what is over and under the radar on CARTO's %s", (name, layers) => {
+  const slots = Object.values(SLOTS);
+  const underNames = slots.slice(0, slots.indexOf(SLOTS.warnings) + 1);
+  const { early, next } = namesAboveGround(layers);
+  const streets = streetLines(layers, streetKinds({ on: true, onAir: false, satellite: false, saveData: false }), name !== "dark-matter");
+  // As components/map/map-view.tsx does it: the early names move up, our slots go under the first name, a layer goes under its slot.
+  const stack = layers.map((l) => l.id).filter((id) => !early.includes(id));
+  stack.splice(next ? stack.indexOf(next) : stack.length, 0, ...early);
+  stack.splice(stack.indexOf(early[0] ?? next!), 0, ...underNames);
+  stack.splice(stack.indexOf(SLOTS.radar), 0, "radar");
+  stack.splice(stack.indexOf(SLOTS.streets), 0, ...streets.map((l) => l.id));
+  const radar = stack.indexOf("radar");
+  const at = (id: string) => stack.indexOf(id);
+
+  it("keeps every layer of the basemap, one time", () => {
+    expect(layers.length).toBeGreaterThan(80);
+    expect(stack.filter((id) => layers.some((l) => l.id === id)).sort()).toEqual(layers.map((l) => l.id).sort());
+  });
+
+  it("has no road, building, water or other ground over the radar but our thin lines", () => {
+    expect(layers.filter((l) => l.type !== "symbol" && at(l.id) > radar).map((l) => l.id)).toEqual([]);
+    const over = stack.slice(radar + 1).filter((id) => !layers.some((l) => l.id === id) && !slots.includes(id as (typeof slots)[number]));
+    expect(over).toEqual(streets.map((l) => l.id));
+    expect(over).toHaveLength(8);
+  });
+
+  it("has no name under the radar, our lines or the warnings", () => {
+    const names = layers.filter((l) => l.type === "symbol");
+    expect(names.length).toBeGreaterThan(20);
+    expect(names.filter((l) => at(l.id) < at(SLOTS.warnings)).map((l) => l.id)).toEqual([]);
+  });
+
+  it("names a river over the radar: North Fork Kentucky River at Hazard, KY", () => {
+    const river = { type: 2, properties: { kind: "river", name: "North Fork Kentucky River" } };
+    const drawnBy = layers.filter((l) => l.type === "symbol" && l["source-layer"] === "water" && featureFilter(l.filter as never, "filter").filter({ zoom: 13 } as never, river as never));
+    expect(drawnBy.map((l) => l.id)).toEqual(["waterway_label"]);
+    expect(at("waterway_label")).toBeGreaterThan(at(SLOTS.warnings));
+    // The light styles have it under their roads, which is why it's moved.
+    expect(early).toEqual(name === "dark-matter" ? [] : ["waterway_label"]);
+  });
+
+  it("draws our lines from the source and layers the basemap has its streets and houses in", () => {
+    expect(new Set(streets.map((l) => l.source))).toEqual(new Set(["protomaps"]));
+    for (const l of streets) expect(layers.some((b) => b.source === l.source && b["source-layer"] === l["source-layer"])).toBe(true);
   });
 });

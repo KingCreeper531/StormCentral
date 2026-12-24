@@ -10,14 +10,17 @@ import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeacon } from "@/components/community/chaser-beacon";
 import { isTransient, retryDelay } from "@/lib/api/http";
+import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useChaserStore } from "@/store/chaser-store";
+import { savedLang } from "@/lib/i18n/lang";
 import { useLang } from "@/lib/i18n/use-t";
-import { useAppStore } from "@/store/app-store";
+import { loadWords } from "@/lib/i18n/words";
+import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
 /** Only small, location-scoped feeds are persisted for instant cold starts. */
 const PERSISTED = new Set(["forecast", "air", "kp", "climate"]);
@@ -30,6 +33,12 @@ export function browserStorage(): Storage | undefined {
     return undefined;
   }
 }
+
+/** The saved settings as they lie in storage: null when there are none, or when site data is blocked. */
+const savedSettings = () => browserStorage()?.getItem(APP_STORE_KEY) ?? null;
+
+// A page in another language than English needs its words: they come in while React goes over the server's markup.
+if (typeof window !== "undefined") void loadWords(savedLang(savedSettings()));
 
 interface RestorableStore {
   persist?: { rehydrate: () => unknown };
@@ -77,6 +86,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     restoreStores();
+    // Android: a link to the website that opened the app goes to its page.
+    void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production" && !IS_STATIC_BUNDLE) {
       navigator.serviceWorker.register("/sw.js").catch(() => {

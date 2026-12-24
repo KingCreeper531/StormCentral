@@ -26,15 +26,16 @@ npm run dev                  # http://localhost:3000
 | `npm run desktop:dist:mac` | Mac app (.dmg; on a Mac). Universal with `STORMCENTRAL_URL` set, as releases are; without it, for this Mac's chip with the local server |
 | `npm run android:build` | Android app (static export + Capacitor) |
 
-Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. On Vercel, connect a Turso database.
+Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
 
+- Want to help? [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? [SECURITY.md](SECURITY.md).
+- Documents and comments here are for people who use or change the code. Notes about running the project's own site, channel, servers or store listings don't belong in this repository.
 - How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Design system: [docs/DESIGN.md](docs/DESIGN.md).
 - YouTube Shorts and Radar School: [shorts/README.md](shorts/README.md).
 - Weather stories (Claude Haiku writes the day's news from official data): [stories/README.md](stories/README.md).
 - The landing page at stormcentralwx.com: [website/README.md](website/README.md).
 - Pro data server: [pro-server/README.md](pro-server/README.md).
-- Daily health check, nightly database backups and the weather stories run: [docs/OPERATIONS.md](docs/OPERATIONS.md).
-- Your own server (Pro data server, 24/7 YouTube live stream, local AI) in one command: [vps/README.md](vps/README.md).
+- A server that runs the web app, the Pro data server, the live stream and local AI: [vps/setup.sh](vps/setup.sh) (what it does is at the top of the script).
 
 ## Repository layout
 
@@ -49,11 +50,11 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 | `stories/` | The twice-daily weather stories |
 | `stream/` | The 24/7 YouTube live stream |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
-| `vps/` | One-command setup for your own server |
+| `vps/` | One-command setup for a self-hosted server |
 | `scripts/` | Build, vendoring and maintenance scripts |
 | `examples/addons/` | Example themes and plugins (see Themes and plugins below) |
-| `docs/` | The design system and operations |
-| `branding/`, `store-assets/` | Channel art and app store listings |
+| `docs/` | The design system |
+| `branding/`, `store-assets/` | Channel art and app store pictures |
 
 ## Themes and plugins
 
@@ -125,16 +126,18 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Terrain shading and 3D terrain | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, USGS 3DEP, GMTED, ETOPO1 and others) |
 | County lines when zoomed out | [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) cartographic boundaries via [us-atlas](https://github.com/topojson/us-atlas) |
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
+| Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
+| Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
-| River discharge, stage, water temperature | [USGS Water Services](https://waterservices.usgs.gov) (OGC API fallback) |
+| River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |
 | River forecast points, flood stages and forecast crests | [NOAA National Water Prediction Service](https://water.noaa.gov) |
 | Forecaster notes (Area Forecast Discussion) | [api.weather.gov](https://www.weather.gov/documentation/services-web-api) |
 | Daily normals (1991–2020) and records | [NOAA ACIS](https://www.rcc-acis.org) (threaded NWS climate sites) |
 | Active wildfires | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com) |
 | Storm history reports (/history): hail estimates, storm reports and warnings at an address on a past day, and the radar picture | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu): NEXRAD storm attributes archive, `lsrs_by_point`, `sbw_by_point` and RadMap; street addresses from the [U.S. Census Bureau geocoder](https://geocoding.geo.census.gov) |
-| Weather news | [NOAA](https://www.noaa.gov/news), [NASA Earth Observatory](https://earthobservatory.nasa.gov) natural hazards, [Yale Climate Connections](https://yaleclimateconnections.org) and [Google News](https://news.google.com) RSS feeds (headlines and links; NOAA's and NASA's public-domain stories in full) |
-| Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)) |
+| Weather news | [NOAA](https://www.noaa.gov/news), [NASA](https://science.nasa.gov) stories about weather and climate, [Yale Climate Connections](https://yaleclimateconnections.org) and [Google News](https://news.google.com) RSS feeds (headlines and links; NOAA's and NASA's public-domain stories in full), the [Storm Prediction Center](https://www.spc.noaa.gov)'s outlooks and [National Weather Service](https://www.weather.gov/documentation/services-web-api) offices' picture stories in full |
+| Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
 | Reverse geocoding | BigDataCloud free client API |

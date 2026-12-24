@@ -6,7 +6,7 @@ import { T } from "@/components/ui/t";
 
 export const metadata: Metadata = {
   title: "Weather news",
-  description: "The newest weather stories: severe storms, hurricanes, winter storms, flooding, heat, wildfires and climate, from NOAA, NASA and news outlets.",
+  description: "The newest weather stories: severe storms, hurricanes, winter storms, flooding, heat, wildfires and climate, with pictures, from the National Weather Service, NOAA, NASA and news outlets.",
   alternates: { canonical: "/news" },
 };
 

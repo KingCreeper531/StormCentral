@@ -1,16 +1,15 @@
 /**
- * The daily health check (.github/workflows/health.yml): one run, one email
- * when something needs you, instead of a stream of "run failed" emails or a
- * silent outage. It checks the things that have broken before:
+ * The daily health check (.github/workflows/health.yml): one run that fails
+ * when something is wrong, instead of a stream of failed runs or a silent
+ * outage. It checks the things that have broken before:
  *
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
- *   - the website and the app answering
+ *   - the website and the app answering, and the app's database
  *   - failed runs of the posting workflows in the last day
  *
- * Problems fail the run (GitHub emails the failure); warnings only show in
- * the run's summary. Every check is skipped, not failed, when its secret
- * isn't set.
+ * Problems fail the run; warnings only show in the run's summary. Every check
+ * is skipped, not failed, when its secret isn't set.
  */
 import { appendFileSync } from "node:fs";
 import { ANTHROPIC_API, ANTHROPIC_VERSION } from "./anthropic";
@@ -57,7 +56,7 @@ async function youtube(env: Record<string, string | undefined>, f: Fetch): Promi
   try {
     token = await accessToken(creds);
   } catch (err) {
-    return [{ name: "YouTube refresh token", level: "problem", detail: `Rejected: ${err instanceof Error ? err.message : err}. Make a new refresh token (shorts/README.md).` }];
+    return [{ name: "YouTube refresh token", level: "problem", detail: `Rejected: ${err instanceof Error ? err.message : err}. The YT_REFRESH_TOKEN secret needs a new refresh token, made with the same YT_CLIENT_ID and YT_CLIENT_SECRET.` }];
   }
   const out: Check[] = [{ name: "YouTube refresh token", level: "ok", detail: "Works." }];
   const api = "https://www.googleapis.com/youtube/v3";
@@ -78,23 +77,59 @@ async function anthropicKey(env: Record<string, string | undefined>, f: Fetch): 
   if (res.ok) return { name, level: "ok", detail: "Works." };
   // A rejected key stops the weather stories altogether: a problem. Anything else (Anthropic busy or down) is passing.
   return res.status === 401 || res.status === 403
-    ? { name, level: "problem", detail: `Rejected (${res.status}): no weather stories until the ANTHROPIC_API_KEY secret has a working key (console.anthropic.com → API keys).` }
+    ? { name, level: "problem", detail: `Rejected (${res.status}): no weather stories until the ANTHROPIC_API_KEY secret has a working key.` }
     : { name, level: "warn", detail: `Anthropic answered ${res.status}; the weather stories and Shorts narration may fail until it recovers.` };
 }
 
+const APP = "https://app.stormcentralwx.com";
+
 async function sites(f: Fetch): Promise<Check[]> {
   return Promise.all(
-    ["https://www.stormcentralwx.com", "https://app.stormcentralwx.com"].map(async (url) => {
+    ["https://www.stormcentralwx.com", APP].map(async (url) => {
       const name = url.replace("https://", "");
+      const ask = (address: string) => f(address, { redirect: "follow", signal: AbortSignal.timeout(20_000) });
       try {
         const t0 = Date.now();
-        const res = await f(url, { redirect: "follow", signal: AbortSignal.timeout(20_000) });
-        return res.ok ? { name, level: "ok" as const, detail: `Up (${Date.now() - t0} ms).` } : { name, level: "problem" as const, detail: `Answered ${res.status}.` };
+        const res = await ask(url);
+        const detail = `Up (${Date.now() - t0} ms).`;
+        if (!res.ok) return { name, level: "problem" as const, detail: `Answered ${res.status}.` };
+        // The app's page can be Cloudflare's copy (next.config.ts), so the server itself is asked as well: this is never kept.
+        if (url === APP) {
+          const health = await ask(`${APP}/api/health`);
+          if (!health.ok || !(await health.text()).includes('"ok":true')) return { name, level: "problem" as const, detail: `The page loads, but its server doesn't say it's up (${health.status}).` };
+        }
+        return { name, level: "ok" as const, detail };
       } catch (err) {
         return { name, level: "problem" as const, detail: `Down: ${err instanceof Error ? err.message : err}` };
       }
     }),
   );
+}
+
+interface Health {
+  /** Null when none is configured; versions before December 2026 don't say. */
+  database?: "up" | "down" | "checking" | null;
+}
+
+/** The app counts as up without its database (radar and warnings don't need one), so that is a check of its own. */
+async function database(f: Fetch): Promise<Check> {
+  const name = "Database (sign-in, spotter posts, profiles)";
+  const ask = async () => {
+    const res = await f(`${APP}/api/health`, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) throw new Error(`the app's server answered ${res.status}`);
+    return ((await res.json()) as Health).database;
+  };
+  let state = await ask();
+  // The server looks at its database after answering, and gives up on it after 10 seconds.
+  for (let i = 0; i < 4 && state === "checking"; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    state = await ask();
+  }
+  if (state === "down") {
+    return { name, level: "problem", detail: "The app's server can't use its database. Sign-in, spotter posts and profiles don't work; radar and warnings do. DATABASE_URL or DATABASE_AUTH_TOKEN may be wrong, or the database itself is down." };
+  }
+  if (state === "checking") return { name, level: "warn", detail: "The app's server didn't say whether its database works." };
+  return state === "up" ? { name, level: "ok", detail: "Works." } : { name, level: "skip", detail: "The app's server has no database to report on." };
 }
 
 async function workflows(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
@@ -139,6 +174,7 @@ export async function runChecks(env: Record<string, string | undefined> = proces
       safe("YouTube", youtube(env, f)),
       safe("Anthropic API key", anthropicKey(env, f)),
       safe("Sites", sites(f)),
+      safe("Database", database(f)),
       safe("Posting workflows", workflows(env, f, now)),
     ])
   ).flat();

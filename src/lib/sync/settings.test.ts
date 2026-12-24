@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { applySettings, collect, fingerprint, MAX_SETTINGS_CHARS, SECTIONS, validateSettings, type SyncedSettings } from "./settings";
 
 /** A device's local storage as a map. */
@@ -28,6 +28,15 @@ describe("collect", () => {
     expect(s.sections.broadcast).toEqual({ name: "My WX", accent: "#ff0000" });
     // Nothing stored yet: no section.
     expect(s.sections.pro).toBeUndefined();
+  });
+
+  it("takes every setting Professional mode saves, dealiasing and storm motion too", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+    const { useProStore } = await import("@/store/pro-store");
+    const { partialize } = useProStore.persist.getOptions();
+    const saved = partialize!(useProStore.getState()) as Record<string, unknown>;
+    const s = collect(device({ "stormcentral:pro": { state: saved, version: 1 } }).get);
+    expect(Object.keys(s.sections.pro!).sort()).toEqual(Object.keys(saved).sort());
   });
 
   it("skips damaged storage", () => {
@@ -78,7 +87,7 @@ describe("validateSettings", () => {
   });
 
   it("covers every store section", () => {
-    expect(SECTIONS.map((s) => s.id)).toEqual(["app", "mapStyle", "palettes", "pro", "alerts", "addons", "layers", "broadcast"]);
+    expect(SECTIONS.map((s) => s.id)).toEqual(["app", "mapStyle", "palettes", "pro", "alerts", "addons", "layers", "radarLayers", "broadcast"]);
   });
 });
 

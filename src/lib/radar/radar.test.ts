@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import "../i18n/all";
 import { translator } from "../i18n/core";
-import { compactUtc, frameLabel, framesFromScans, frameBudget, iemSiteId, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans } from "./frames";
-import { RadarLayerManager, type RadarMap } from "./layer-manager";
-import { crossfadeFor, frameDelayMs, nextPlayableIndex, stepIndex } from "./playback";
+import { compactUtc, frameLabel, framesFromScans, frameBudget, frameChoices, iemSiteId, loopTimes, mosaicOffsetFrames, MOSAIC_SITE, mayNameScans, withScanOnScreen, type RadarFrame } from "./frames";
+import { RadarLayerManager, type BufferStatus, type RadarMap } from "./layer-manager";
+import { crossfadeFor, frameDelayMs, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopPlace } from "./playback";
 import { familiesAvailable, resolveTilts, siteProducts } from "./products";
-import { getSite, nearestSites } from "./site-utils";
+import { getSite, nearestSites, radarTown } from "./site-utils";
 import type { Sweep } from "../pro/nexrad/sweep";
 
 describe("frames", () => {
@@ -39,6 +40,15 @@ describe("frames", () => {
     );
     expect(f[0]!.maxzoom).toBe(10);
     expect(framesFromScans(["2026-10-07T14:10Z"], MOSAIC_SITE, "N0Q", 5)[0]!.maxzoom).toBe(8);
+  });
+
+  it("spreads a longer history over the same scans as the one before", () => {
+    const at = (i: number) => new Date(Date.parse("2026-10-07T10:00Z") + i * 300_000).toISOString();
+    const loop = (n: number) => framesFromScans(Array.from({ length: n }, (_, i) => at(i)), MOSAIC_SITE, "N0Q", 12, 120 * 60_000);
+    const [before, after] = [loop(49), loop(50)];
+    expect(after).toHaveLength(12);
+    expect(after.at(-1)!.time).toBe(Date.parse(at(49)));
+    expect(after.filter((f) => !before.some((b) => b.id === f.id)).length).toBeLessThanOrEqual(2);
   });
 
   it("builds offset mosaic frames oldest → newest", () => {
@@ -84,6 +94,91 @@ describe("sites", () => {
   it("finds the nearest WSR-88D", () => {
     expect(nearestSites({ lat: 35.22, lon: -97.44 })[0]!.icao).toBe("KTLX");
     expect(getSite("klot")?.place).toMatch(/Chicago/);
+    // The storm cells come with the short ids.
+    expect([radarTown("GLD"), radarTown("KGLD"), radarTown("JUA"), radarTown("XYZ")]).toEqual(["Goodland", "Goodland", expect.stringMatching(/San Juan/), "XYZ"]);
+  });
+});
+
+describe("which scans a loop shows", () => {
+  /** NOAA's national scans: about every 2 minutes, never exactly (seconds between them, Dec 23, 2026). */
+  const GAPS = [120, 126, 118, 121, 107, 135, 119, 116, 116, 125, 125, 109, 131, 105, 126, 114, 129, 108, 123, 132, 108, 130, 122, 113, 106, 125, 135, 115];
+  const scans = (gaps: readonly number[], n: number) => {
+    let t = Date.parse("2026-12-23T00:00:12Z");
+    return Array.from({ length: n }, (_, i) => (i ? (t += gaps[i % gaps.length]! * 1000) : t));
+  };
+  const national = scans(GAPS, 200);
+  /** What the server lists when scan `k` is the newest: a little more than the loop needs, and never more than NOAA's 60 scans. */
+  const loopAt = (k: number, count: number, minutes: number, times = national) =>
+    loopTimes(times.slice(Math.max(0, k - 59), k + 1).filter((t) => t >= times[k]! - (Math.max(minutes, count * 6) + 15) * 60_000), count, minutes * 60_000);
+  const missing = (a: readonly number[], b: readonly number[]) => a.filter((t) => !b.includes(t));
+
+  it("always ends on the newest, oldest first, in as many frames as asked for", () => {
+    for (let k = 60; k < national.length; k++) {
+      const loop = loopAt(k, 12, 60);
+      expect(loop).toHaveLength(12);
+      expect(loop.at(-1)).toBe(national[k]);
+      expect(loop).toEqual([...loop].sort((a, b) => a - b));
+      expect(new Set(loop).size).toBe(12);
+    }
+  });
+
+  it("has as many frames as asked for, whatever the settings", () => {
+    // The choices in the radar's settings and the most a device may hold (frameBudget): the latest scans, 2 hours, 4 hours.
+    for (const count of [6, 8, 12, 15, 18, 20])
+      for (const minutes of [count * 5, 120, 240])
+        for (let k = 60; k < national.length; k++) {
+          const loop = loopAt(k, count, minutes);
+          expect(`${count} over ${minutes}: ${loop.length}`).toBe(`${count} over ${minutes}: ${count}`);
+          if (minutes >= 120) expect(loop.at(-1)! - loop[0]!).toBeGreaterThan(94 * 60_000);
+        }
+  });
+
+  it("keeps its scans when a new one arrives", () => {
+    for (let k = 61; k < national.length; k++) {
+      // The new scan, and at most one it had left out for being so close to the newest.
+      expect(missing(loopAt(k, 12, 60), loopAt(k - 1, 12, 60)).length).toBeLessThanOrEqual(2);
+      // Whoever opened it 10 minutes ago has most of it.
+      expect(missing(loopAt(k, 12, 60), loopAt(k - 5, 12, 60)).length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("shows everybody the same scans, however long their loop is", () => {
+    for (let k = 60; k < national.length; k++) {
+      const radar = loopAt(k, 12, 60);
+      // Daily's map, a small phone, and a Pro loop.
+      for (const [count, minutes] of [[10, 50], [8, 40], [15, 75], [18, 90]] as const) {
+        const other = loopAt(k, count, minutes);
+        expect(other.slice(-Math.min(12, other.length))).toEqual(radar.slice(-Math.min(12, other.length)));
+      }
+    }
+  });
+
+  it("keeps the steps between scans alike", () => {
+    for (let k = 60; k < national.length; k++) {
+      const loop = loopAt(k, 12, 60);
+      const steps = loop.slice(1).map((t, i) => (t - loop[i]!) / 60_000);
+      expect(Math.min(...steps)).toBeGreaterThan(2.9);
+      expect(Math.max(...steps)).toBeLessThan(9.1);
+    }
+  });
+
+  it("shows every scan when they fit", () => {
+    const slow = scans([420], 40);
+    expect(loopAt(30, 12, 72, slow)).toEqual(slow.filter((t) => t <= slow[30]! && t >= slow[30]! - 72 * 60_000));
+    expect(loopTimes([], 12, 3_600_000)).toEqual([]);
+    expect(loopTimes(national.slice(0, 1), 12, 3_600_000)).toEqual(national.slice(0, 1));
+    expect(loopTimes(national.slice(0, 40), 1, 3_600_000)).toEqual([national[39]]);
+  });
+
+  it("copes with a radar that was off, and with less history than asked for", () => {
+    const gap = national.filter((t) => t < national[80]! || t > national[95]!);
+    const loop = loopTimes(gap.slice(0, 100), 12, 60 * 60_000);
+    expect(new Set(loop).size).toBe(loop.length);
+    expect(loop.at(-1)).toBe(gap[99]);
+    // NOAA lists 2 hours; a 4-hour loop spreads its frames over those.
+    const two = loopTimes(national.slice(100, 160), 12, 240 * 60_000);
+    expect(two.length).toBeGreaterThanOrEqual(11);
+    expect(two[0]! - national[100]!).toBeLessThan(12 * 60_000);
   });
 });
 
@@ -109,6 +204,106 @@ describe("playback", () => {
     expect(nextPlayableIndex(0, [])).toBe(0);
   });
 
+  it("passes over frames whose pictures failed", () => {
+    // In the middle, and on the newest scan: there's nothing to wait for.
+    expect(nextPlayableIndex(0, [true, false, true], [false, true, false])).toBe(2);
+    expect(nextPlayableIndex(1, [true, true, false], [false, false, true])).toBe(0);
+    // One that is on its way is still waited for.
+    expect(nextPlayableIndex(1, [true, true, false, false], [false, false, false, true])).toBe(1);
+    expect(nextPlayableIndex(0, [false, false], [true, true])).toBe(0);
+  });
+
+  it("keeps its place when new scans arrive, and goes on to the newest when it stands there", () => {
+    const list = (observed: number[], forecast: number[] = []) => ({ keys: [...observed, ...forecast], live: observed.length });
+    const before = list([10, 16, 22, 28], [38, 48]);
+    const after = list([16, 22, 28, 34], [44, 54]);
+    const place = (index: number, next = false) => ({ index, next });
+    const playing = { playing: true, left: false }, standing = { playing: false, left: false };
+    // Playing, or looking at an earlier scan: the same scan, wherever it is now.
+    expect(placeAfterUpdate(before, place(3), after, playing)).toEqual(place(2));
+    expect(placeAfterUpdate(before, place(1), after, standing)).toEqual(place(0));
+    // Standing still on the newest: on to the one that is the newest now, once its pictures are in.
+    expect(placeAfterUpdate(before, place(3), after, standing)).toEqual(place(2, true));
+    expect(newestIsIn(after, [true, true, true, false, true, true])).toBe(false);
+    expect(newestIsIn(after, [true, true, true, true, false, false])).toBe(true);
+    // Not told by the readiness of another list.
+    expect(newestIsIn(after, [true, true, true, true])).toBe(false);
+    // Another one comes in while it waits: still waiting, now for that one.
+    expect(placeAfterUpdate(after, place(2, true), list([22, 28, 34, 40]), standing)).toEqual(place(1, true));
+    // The scan left the loop, or it was a forecast that has been made anew: the newest observed one.
+    expect(placeAfterUpdate(before, place(0), after, playing)).toEqual(place(3));
+    expect(placeAfterUpdate(before, place(4), after, standing)).toEqual(place(3));
+    // The first scans, only a forecast added, and none at all.
+    expect(placeAfterUpdate(list([]), place(0), list([10, 16]), playing)).toEqual(place(1));
+    expect(placeAfterUpdate(list([10, 16]), place(1), list([10, 16], [26]), standing)).toEqual(place(1));
+    expect(placeAfterUpdate(before, place(3), list([]), standing)).toEqual(place(0));
+  });
+
+  it("goes on to the newest scan from an older one that has been left alone", () => {
+    const list = (...keys: number[]) => ({ keys, live: keys.length });
+    const before = list(10, 16, 22, 28), after = list(16, 22, 28, 34), left = { playing: false, left: true };
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, left)).toEqual({ index: 0, next: true });
+    // Not without a newer scan (only the forecast changed), and a loop that plays goes on by itself.
+    expect(placeAfterUpdate(before, { index: 1, next: false }, before, left)).toEqual({ index: 1, next: false });
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, { playing: true, left: true })).toEqual({ index: 0, next: false });
+  });
+
+  it("stays on a scan that was chosen for viewers, the newest one too, however long that takes", () => {
+    const list = (...keys: number[]) => ({ keys, live: keys.length });
+    const before = list(10, 16, 22, 28), after = list(16, 22, 28, 34), chosen = { playing: false, left: true, stays: true };
+    expect(placeAfterUpdate(before, { index: 1, next: false }, after, chosen)).toEqual({ index: 0, next: false });
+    expect(placeAfterUpdate(before, { index: 3, next: false }, after, chosen)).toEqual({ index: 2, next: false });
+    // A list without it (another radar): there's nothing to stay on.
+    expect(placeAfterUpdate(before, { index: 1, next: false }, list(40, 46), chosen)).toEqual({ index: 1, next: false });
+  });
+
+  /** A loop of 12 national scans, two minutes apart, with scan `k` the newest. */
+  const times = Array.from({ length: 160 }, (_, i) => Date.parse("2026-12-23T00:00:12Z") + i * 121_000);
+  const loopOf = (k: number): RadarFrame[] => loopTimes(times.slice(Math.max(0, k - 43), k + 1), 12, 60 * 60_000).map((time) => ({ id: `s${time}`, time, tileUrl: "", maxzoom: 8 }));
+  const keysOf = (frames: readonly RadarFrame[]) => ({ keys: frames.map((f) => f.id), live: frames.length });
+  /** What the radar's loop does with a new list (hooks/use-radar-loop). */
+  const update = (frames: RadarFrame[], place: LoopPlace, list: RadarFrame[], playing: boolean, left = false) => {
+    const next = withScanOnScreen(list, frames, place.index);
+    return { frames: next, place: placeAfterUpdate(keysOf(frames), place, keysOf(next), { playing, left: left || next !== list }) };
+  };
+
+  it("keeps the scan on screen until the next one's pictures are in, and never for good", () => {
+    for (let k = 50; k < 100; k++)
+      for (const more of [1, 2, 3, 5, 10]) {
+        const was = loopOf(k);
+        const { frames, place } = update(was, { index: 11, next: false }, loopOf(k + more), false);
+        // Still the picture there is, under its own time, and on its way to the newest.
+        expect(frames[place.index]!.time).toBe(times[k]);
+        expect(frames.at(-1)!.time).toBe(times[k + more]);
+        expect(place.next).toBe(true);
+        expect(frames.map((f) => f.time)).toEqual([...frames.map((f) => f.time)].sort((a, b) => a - b));
+        // With the one after that it's gone from the list.
+        const on = update(frames, { index: frames.length - 1, next: false }, loopOf(k + more + 1), false);
+        expect(on.frames.length).toBeLessThanOrEqual(13);
+        expect(on.frames.some((f) => f.time === times[k]) && !loopOf(k + more + 1).some((f) => f.time === times[k])).toBe(false);
+      }
+  });
+
+  it("goes on from a paused scan that has dropped out of the loop", () => {
+    const was = loopOf(60);
+    const { frames, place } = update(was, { index: 0, next: false }, loopOf(70), false);
+    expect(frames[place.index]!.id).toBe(was[0]!.id);
+    expect(place.next).toBe(true);
+    // While playing, the clock goes on from it by itself.
+    expect(update(was, { index: 0, next: false }, loopOf(70), true).place).toEqual({ index: 0, next: false });
+  });
+
+  it("takes nothing along to another loop", () => {
+    const list = loopOf(60);
+    // Another radar or product, and a day in the archive that ends before the scan on screen.
+    expect(withScanOnScreen(list.map((f) => ({ ...f, id: `${f.id}-other` })), loopOf(59), 11)).toHaveLength(12);
+    const archive = loopOf(55);
+    expect(withScanOnScreen(archive, list, 11)).toBe(archive);
+    // Nor a forecast frame: it's made anew with each scan.
+    const forecast = { ...list[11]!, id: "later", time: list[11]!.time + 600_000, forecast: true };
+    expect(withScanOnScreen(loopOf(61), [...list, forecast], 12)).toHaveLength(12);
+  });
+
   it("dwells on the newest frame and caps crossfades", () => {
     expect(frameDelayMs(4, 5, 1)).toBeGreaterThan(frameDelayMs(3, 5, 1) * 3);
     expect(crossfadeFor(4, true)).toBeLessThan(BASE_GUARD);
@@ -122,7 +317,8 @@ function mockMap() {
   const layers: { id: string; paint: Record<string, unknown> }[] = [];
   const loaded = new Set<string>();
   const handlers = new Map<string, Set<(e: unknown) => void>>();
-  const map: RadarMap & { layers: typeof layers; loaded: Set<string>; emit: (t: string, e?: unknown) => void } = {
+  const map: RadarMap & { sources: typeof sources; layers: typeof layers; loaded: Set<string>; emit: (t: string, e?: unknown) => void } = {
+    sources,
     layers,
     loaded,
     addSource: (id, s) => sources.set(id, s),
@@ -173,10 +369,13 @@ describe("RadarLayerManager", () => {
     expect(map.layers.some((l) => l.id.endsWith("00"))).toBe(false);
     expect(map.layers).toHaveLength(3);
 
-    map.loaded.add(`radar-src-${frame(15).id}`);
-    map.emit("sourcedata");
+    // The one on screen comes in first, then the new one.
+    for (const m of [5, 15]) {
+      map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+    }
     expect(mgr.isReady(2)).toBe(true);
-    expect(statuses.at(-1)).toBe(1);
+    expect(statuses.at(-1)).toBe(2);
 
     mgr.setCrisp(true);
     expect(map.layers.every((l) => l.paint["raster-resampling"] === "nearest")).toBe(true);
@@ -202,13 +401,60 @@ describe("RadarLayerManager", () => {
     expect(pictures).toBe(false);
     map.emit("sourcedata", { sourceId: src(0), tile: {} });
     expect(pictures).toBe(true);
-    // A later scan that fails leaves the pictures there are; without those there's nothing again.
+    // A new list asks again for what failed: no telling, until that fails as well.
     mgr.sync([frame(5), frame(10)]);
+    expect(pictures).toBeNull();
+    map.emit("error", { sourceId: src(5), tile: {} });
     expect(pictures).toBe(false);
     // Loaded without a tile, and without an error: nothing to draw here (outside the coverage).
     map.loaded.add(src(15));
     mgr.sync([frame(15)]);
     expect(pictures).toBeNull();
+    mgr.destroy();
+  });
+
+  it("asks again for pictures that failed, once the list changes", () => {
+    const map = mockMap();
+    let status: BufferStatus | undefined;
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn(), onStatus: (s) => (status = s) });
+    const src = (m: number) => `radar-src-${frame(m).id}`;
+    const opacity = (m: number) => map.layers.find((l) => l.id.endsWith(frame(m).id))!.paint["raster-opacity"];
+    const loop = [0, 5, 10, 15].map(frame);
+    mgr.sync(loop);
+    mgr.show(3);
+    // The connection goes: nothing of one scan, a hole in two others, one of them on screen.
+    for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
+    for (const m of [0, 5, 15]) map.emit("sourcedata", { sourceId: src(m), tile: {} });
+    for (const m of [5, 10, 15]) map.emit("error", { sourceId: src(m), tile: {} });
+    expect(status!.failed).toEqual([false, false, true, false]);
+    expect(status!.ready).toEqual([true, true, false, true]);
+    const were = new Map([0, 5, 10, 15].map((m) => [m, map.sources.get(src(m))]));
+    const anew = (m: number) => map.sources.get(src(m)) !== were.get(m);
+    // Steps of the loop ask for nothing.
+    mgr.sync(loop);
+    mgr.show(3);
+    expect([5, 10, 15].some(anew)).toBe(false);
+    // The next scan does. The one on screen keeps the pictures it has for as long as it's there.
+    mgr.sync([0, 5, 10, 15, 20].map(frame));
+    mgr.show(3);
+    expect([0, 5, 10, 15].filter(anew)).toEqual([5, 10]);
+    expect(opacity(15)).toBe(0.85);
+    mgr.show(4);
+    mgr.sync([5, 10, 15, 20, 25].map(frame));
+    expect(anew(15)).toBe(true);
+    // One that came in whole stays.
+    for (const m of [5, 10, 15, 20]) map.emit("sourcedata", { sourceId: src(m), tile: {} });
+    const whole = map.sources.get(src(10));
+    // Empty on screen, there's nothing to lose: it comes back in the same place.
+    map.loaded.add(src(25));
+    map.emit("error", { sourceId: src(25), tile: {} });
+    mgr.show(4);
+    const empty = map.sources.get(src(25));
+    mgr.sync([10, 15, 20, 25, 30].map(frame));
+    mgr.show(3);
+    expect(map.sources.get(src(25))).not.toBe(empty);
+    expect(opacity(25)).toBe(0.85);
+    expect(map.sources.get(src(10))).toBe(whole);
     mgr.destroy();
   });
 
@@ -275,7 +521,7 @@ describe("RadarLayerManager", () => {
     map.loaded.clear();
     map.emit("movestart");
     map.emit("moveend");
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(750);
     expect(loading()).toEqual(["05", "10", "15"]);
     mgr.show(5);
     expect(loading()).toEqual(["05", "10", "15", "25"]);
@@ -285,7 +531,38 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
-  it("loads only the visible frame while the map moves, then resumes", () => {
+  it("gives the frame on screen a head start", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const start = () => {
+      const map = mockMap();
+      // Drawn on the next frame, as in a browser: the frame to show is known by then.
+      const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16) });
+      mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+      mgr.show(5);
+      vi.advanceTimersByTime(20);
+      return { map, mgr, loading: () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length };
+    };
+    // Its pictures come quickly: the next ones follow at once.
+    const quick = start();
+    expect(quick.loading()).toBe(1);
+    quick.map.loaded.add(`radar-src-${frame(25).id}`);
+    quick.map.emit("sourcedata");
+    vi.advanceTimersByTime(20);
+    expect(quick.loading()).toBe(4);
+    quick.mgr.destroy();
+
+    // They take as long as NOAA needs to draw a new scan (0.3 to 0.7 s): scans it has already drawn don't take the line away meanwhile.
+    const slow = start();
+    vi.advanceTimersByTime(600);
+    expect(slow.loading()).toBe(1);
+    // Longer: the others don't wait for the last of them.
+    vi.advanceTimersByTime(150);
+    expect(slow.loading()).toBe(3);
+    slow.mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("loads only the visible frame while the map moves, then resumes", async () => {
     vi.useFakeTimers();
     const map = mockMap();
     const statuses: boolean[][] = [];
@@ -297,6 +574,7 @@ describe("RadarLayerManager", () => {
     expect(statuses.at(-1)).toEqual([true, true, true]);
 
     map.emit("movestart");
+    await Promise.resolve();
     const vis = (suffix: string) => map.layers.find((l) => l.id.endsWith(suffix))!.paint["layout:visibility"];
     expect([vis("00"), vis("05"), vis("10")]).toEqual(["none", "none", "visible"]);
     expect(statuses.at(-1)).toEqual([false, false, true]);
@@ -312,6 +590,69 @@ describe("RadarLayerManager", () => {
     mgr.destroy();
     vi.useRealTimers();
   });
+
+  /** A loop of six with the newest shown; `loaded`: how many are in. */
+  const loading = (loaded: number) => {
+    const map = mockMap();
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => fn() });
+    const loop = [0, 5, 10, 15, 20, 25].map(frame);
+    mgr.sync(loop);
+    mgr.show(5);
+    for (const f of loop.slice(6 - loaded)) {
+      map.loaded.add(`radar-src-${f.id}`);
+      map.emit("sourcedata");
+    }
+    const visible = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
+    /** A resize or a jump: the map says it started and ended in one go. */
+    const at = (type?: "resize") => {
+      map.emit("movestart");
+      if (type) map.emit(type);
+      map.emit("moveend");
+    };
+    return { map, mgr, visible, at };
+  };
+
+  it("doesn't wait after a move that is over at once", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { mgr, visible, at } = loading(1);
+    expect(visible()).toBe(4);
+    // Another place: the newest scan and the next three, right away.
+    at();
+    expect(visible()).toBe(4);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("loads the scan on screen first in a new size as well", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { map, mgr, visible, at } = loading(6);
+    expect(visible()).toBe(6);
+    // A larger window: every scan needs pictures it doesn't have.
+    map.loaded.clear();
+    at("resize");
+    expect(visible()).toBe(1);
+    map.loaded.add(`radar-src-${frame(25).id}`);
+    map.emit("sourcedata");
+    expect(visible()).toBe(4);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
+
+  it("waits for the end of a row of jumps (a map that follows another one)", async () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const { mgr, visible, at } = loading(6);
+    expect(visible()).toBe(6);
+    for (let i = 0; i < 5; i++) {
+      at();
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+      if (i) expect(visible()).toBe(1);
+    }
+    vi.advanceTimersByTime(600);
+    expect(visible()).toBe(6);
+    mgr.destroy();
+    vi.useRealTimers();
+  });
 });
 
 describe("siteProducts", () => {
@@ -324,5 +665,21 @@ describe("siteProducts", () => {
   it("assumes IEM's usual pair until its list arrives, and adds nothing NOAA lacks", () => {
     expect([...siteProducts("TJUA", undefined)].sort()).toEqual(["N0B", "N0S"]);
     expect(familiesAvailable(siteProducts("TJUA", []))).toEqual(["reflectivity", "srv"]);
+  });
+});
+
+describe("frameChoices", () => {
+  it("offers only the loop lengths the device holds, and names the one a saved length comes to", () => {
+    expect(frameChoices(12, 20)).toEqual({ value: 12, choices: [6, 12, 18, 20] });
+    expect(frameChoices(24, 20)).toEqual({ value: 20, choices: [6, 12, 18, 20] });
+    expect(frameChoices(24, 15)).toEqual({ value: 15, choices: [6, 12, 15] });
+    expect(frameChoices(12, 12)).toEqual({ value: 12, choices: [6, 12] });
+    expect(frameChoices(12, 8)).toEqual({ value: 8, choices: [6, 8] });
+  });
+
+  it("offers a length picked on a device that holds fewer, which is what plays here", () => {
+    expect(frameChoices(15, 20)).toEqual({ value: 15, choices: [6, 12, 15, 18, 20] });
+    expect(frameChoices(8, 20)).toEqual({ value: 8, choices: [6, 8, 12, 18, 20] });
+    expect(frameChoices(8, 12)).toEqual({ value: 8, choices: [6, 8, 12] });
   });
 });

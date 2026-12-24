@@ -118,6 +118,9 @@ const TOP: ReadonlySet<DailyPanelId> = new Set(["storms", "hero", "nowcast", "ho
 /** Of those, what has its place in the opening itself, beside the warning or on the sky. */
 const OPENING: ReadonlySet<DailyPanelId> = new Set(["storms", "hero", "radar"]);
 
+/** These lead the page as its opening whichever comes first and whatever column they have: a warning or a storm, then the temperature. */
+const LEAD: ReadonlySet<DailyPanelId> = new Set(["storms", "hero"]);
+
 export interface DailyPage {
   /**
    * Panels drawn at the top of the page as one piece: the opening (storm
@@ -156,7 +159,9 @@ export function dailyPage(visible: readonly DailyItem[]): DailyPage {
   const lead = visible.filter((x) => TOP.has(x.id));
   const rest = visible.filter((x) => !TOP.has(x.id));
   const ids = (items: readonly DailyItem[]) => new Set(items.map((x) => x.id));
-  if (visible.slice(0, lead.length).every((x) => TOP.has(x.id)) && untouched(lead)) {
+  const first = visible.findIndex((x) => !LEAD.has(x.id));
+  const leading = first < 0 ? visible.length : first;
+  if (visible.slice(0, lead.length).every((x) => TOP.has(x.id)) && untouched(lead.slice(leading))) {
     if (!untouched(rest)) return { top: ids(lead), designed: null, saved: rest };
     // The ten days are the last row of the band.
     const days = rest.filter((x) => x.id === "outlook");
@@ -165,4 +170,13 @@ export function dailyPage(visible: readonly DailyItem[]): DailyPage {
   const n = visible.findIndex((x) => !OPENING.has(x.id));
   const cut = n < 0 ? visible.length : n;
   return { top: ids(visible.slice(0, cut)), designed: null, saved: visible.slice(cut) };
+}
+
+/** Whether left, right or full width changes anything for this panel where it stands: at the head of the page it's always full width. */
+export function columnMatters(visible: readonly DailyItem[], id: DailyPanelId): boolean {
+  const drawn = (col: DailyColumn) => {
+    const page = dailyPage(visible.map((x) => (x.id === id ? { ...x, col } : x)));
+    return JSON.stringify([[...page.top].sort(), page.designed && [...page.designed].sort(), page.saved]);
+  };
+  return new Set((["main", "side", "full"] as const).map(drawn)).size > 1;
 }

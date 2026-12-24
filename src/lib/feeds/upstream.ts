@@ -6,7 +6,7 @@ import { HttpError, retryOnce, withTimeout } from "../api/http";
  * several government APIs don't send CORS headers. A request that fails fast
  * (a dropped connection, a busy server) is tried once more (retryOnce).
  */
-export const USER_AGENT = process.env.NWS_USER_AGENT ?? "StormCentral/0.1 (github.com/KingCreeper531/StormCentral)";
+export const USER_AGENT = process.env.NWS_USER_AGENT ?? "StormCentral (github.com/KingCreeper531/StormCentral)";
 
 export interface UpstreamRequest {
   headers: Record<string, string>;
@@ -43,13 +43,14 @@ export function featuresOf<F>(answer: { features?: F[] }): F[] {
   return answer.features;
 }
 
-export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000 }: { headers?: Record<string, string>; timeoutMs?: number } = {}) {
+/** `mayPass`: which failures are worth a second try (retryOnce's own rule by default). */
+export function upstreamJson<T>(url: string, { headers, timeoutMs = 12_000, mayPass }: { headers?: Record<string, string>; timeoutMs?: number; mayPass?: (err: unknown) => boolean } = {}) {
   const req = {
     // Browsers won't let scripts set User-Agent (and it would force a CORS preflight).
     headers: { ...(typeof window === "undefined" && { "User-Agent": USER_AGENT }), Accept: "application/json", ...headers },
     timeoutMs,
   };
-  return retryOnce(() => transport(url, req)) as Promise<T>;
+  return retryOnce(() => transport(url, req), undefined, mayPass) as Promise<T>;
 }
 
 /** Resolves with the body as text; rejects with `HttpError` on a non-2xx status. */

@@ -28,12 +28,23 @@ const KIND_SWATCH: Record<AlertCategory, string> = {
 /**
  * Which hazard-map polygons the radar maps draw next to storm-based
  * warnings, plus other countries' warnings. Chips, so all seven fit in a
- * narrow panel.
+ * narrow panel. `waiting`: the warnings themselves are off, so nothing is
+ * ticked; picking a kind brings back the saved ones with it.
  */
-export function AlertKindsPicker({ settings, onChange, compact = false }: { settings: Pick<RadarSettings, "alertKinds" | "intlAlerts">; onChange: (r: Partial<RadarSettings>) => void; compact?: boolean }) {
+export function AlertKindsPicker({
+  settings,
+  onChange,
+  waiting = false,
+  compact = false,
+}: {
+  settings: Pick<RadarSettings, "alertKinds" | "intlAlerts">;
+  onChange: (r: Partial<RadarSettings>) => void;
+  waiting?: boolean;
+  compact?: boolean;
+}) {
   const t = useT();
   const on = new Set(settings.alertKinds);
-  const toggle = (k: AlertCategory) => onChange({ alertKinds: ALERT_CATEGORIES.filter((c) => (c === k ? !on.has(c) : on.has(c))) });
+  const toggle = (k: AlertCategory) => onChange({ alertKinds: ALERT_CATEGORIES.filter((c) => (c === k ? waiting || !on.has(c) : on.has(c))) });
   const chip = (checked: boolean, label: string, swatch: string, onClick: () => void, key: string) => (
     <button
       key={key}
@@ -42,7 +53,7 @@ export function AlertKindsPicker({ settings, onChange, compact = false }: { sett
       aria-checked={checked}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 text-[12px] transition-colors pointer-coarse:h-9",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] transition-colors pointer-coarse:h-9",
         compact ? "h-6" : "h-7",
         checked ? "border-line-strong bg-surface-3 text-ink" : "border-line bg-transparent text-ink-3 hover:text-ink",
       )}
@@ -54,8 +65,8 @@ export function AlertKindsPicker({ settings, onChange, compact = false }: { sett
   );
   return (
     <div role="group" aria-label={t("Hazard polygons")} className="flex flex-wrap gap-1.5">
-      {ALERT_CATEGORIES.map((k) => chip(on.has(k), t(ALERT_KIND_LABEL[k]), KIND_SWATCH[k], () => toggle(k), k))}
-      {chip(settings.intlAlerts, t("Canada & Germany"), "#dc2626", () => onChange({ intlAlerts: !settings.intlAlerts }), "intl")}
+      {ALERT_CATEGORIES.map((k) => chip(!waiting && on.has(k), t(ALERT_KIND_LABEL[k]), KIND_SWATCH[k], () => toggle(k), k))}
+      {chip(!waiting && settings.intlAlerts, t("Canada & Germany"), "#dc2626", () => onChange({ intlAlerts: waiting || !settings.intlAlerts }), "intl")}
     </div>
   );
 }

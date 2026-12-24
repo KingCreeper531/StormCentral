@@ -59,7 +59,7 @@ export const OPENING: Record<string, string> = {
   "Heaviest rain and hail": "Lluvia más fuerte y granizo",
   "Heaviest rain": "Lluvia más fuerte",
   "{distance} {side} now.": "Ahora a {distance} {side}.",
-  "Possible tornado.": "Posible tornado.",
+  "Radar-detected rotation.": "Rotación detectada por el radar.",
   "Hail up to {size}.": "Granizo de hasta {size}.",
   "Rotation passes {side}": "La rotación pasa {side} de aquí",
   "{distance} {side} now, {closest} {closestSide} at its closest.": "Ahora a {distance} {side}, a {closest} {closestSide} en su punto más cercano.",
@@ -122,6 +122,9 @@ export const OPENING: Record<string, string> = {
     "El Servicio Nacional de Meteorología no cubre este lugar, así que no podemos decirte que no hay avisos.",
   "No warnings for {place}": "Sin avisos para {place}",
   "No warnings for your area": "Sin avisos para tu zona",
+  "No warnings for {place} right now": "Sin avisos para {place} en este momento",
+  "No warnings for your area right now": "Sin avisos para tu zona en este momento",
+  "This is about today, not the time on the map. {checked}": "Esto es de hoy, no del momento que muestra el mapa. {checked}",
 
   // ─── warning-advice.ts: what to do now ─────────────────────────────────────
   "Take cover now": "Refúgiate ahora",

@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const saved = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => saved.get(k) ?? null,
+  setItem: (k: string, v: string) => void saved.set(k, v),
+  removeItem: (k: string) => void saved.delete(k),
+});
+const { UNIT_PRESETS } = await import("@/lib/weather/units");
+const { DEFAULT_LOCATION, DEFAULT_RADAR, normalizeRadar, useAppStore } = await import("./app-store");
+const radar = () => useAppStore.getState().radar;
+const set = (r: Parameters<ReturnType<typeof useAppStore.getState>["setRadar"]>[0]) => useAppStore.getState().setRadar(r);
+
+describe("a link to the Pro workspace", () => {
+  it("opens the radar and remembers why while Professional mode is off", () => {
+    useAppStore.setState({ mode: "daily", professional: false, proAsked: false });
+    useAppStore.getState().setMode("professional");
+    expect(useAppStore.getState()).toMatchObject({ mode: "severe", proAsked: true });
+    useAppStore.getState().setProfessional(true);
+    useAppStore.getState().setMode("professional");
+    expect(useAppStore.getState()).toMatchObject({ mode: "professional", proAsked: false });
+  });
+});
+
+describe("radar settings that need another one", () => {
+  beforeEach(() => useAppStore.setState({ radar: DEFAULT_RADAR }));
+
+  it("turns warnings on with the storm tracks, and leaves them on after", () => {
+    set({ showWarnings: false, showTracks: false });
+    set({ showTracks: true });
+    expect(radar()).toMatchObject({ showTracks: true, showWarnings: true });
+    set({ showTracks: false });
+    expect(radar().showWarnings).toBe(true);
+  });
+
+  it("keeps the tracks waiting when only the warnings go off", () => {
+    set({ showWarnings: false });
+    expect(radar()).toMatchObject({ showTracks: true, showWarnings: false });
+  });
+
+  it("goes to reflectivity for the next hour, and to the mosaic for the next six", () => {
+    set({ nowcast: false, future: false, source: "site", site: "KSRX", family: "velocity" });
+    set({ nowcast: true });
+    expect(radar()).toMatchObject({ source: "site", site: "KSRX", family: "reflectivity" });
+    set({ family: "velocity" });
+    set({ future: true });
+    expect(radar()).toMatchObject({ source: "mosaic", site: "KSRX", family: "reflectivity", nowcast: true });
+  });
+
+  it("lets a person pick a radar or velocity while those are on", () => {
+    set({ source: "site", family: "velocity" });
+    expect(radar()).toMatchObject({ source: "site", family: "velocity", nowcast: true, future: true });
+  });
+});
+
+describe("the switch for radar-detected rotation", () => {
+  it("is on, also for settings saved before it was there", () => {
+    expect(DEFAULT_RADAR.showTvs).toBe(true);
+    const { showTvs, ...old } = { ...DEFAULT_RADAR, showCells: false };
+    expect(showTvs).toBe(true);
+    expect(normalizeRadar(old as typeof DEFAULT_RADAR)).toMatchObject({ showCells: false, showTvs: true });
+  });
+
+  it("stays off once someone switches it off, apart from the storm dots", () => {
+    set({ showTvs: false });
+    expect(normalizeRadar(radar())).toMatchObject({ showTvs: false, showCells: DEFAULT_RADAR.showCells });
+  });
+});
+
+describe("saved settings this version can't read", () => {
+  const load = async (state: object) => {
+    saved.set("stormcentral:v1", JSON.stringify({ version: 1, state }));
+    await useAppStore.persist.rehydrate();
+    return useAppStore.getState();
+  };
+
+  it("opens on the last good place when the saved one isn't a place", async () => {
+    useAppStore.setState({ location: DEFAULT_LOCATION });
+    for (const location of [null, "Tulsa", { lat: null, lon: "x", name: 5 }, { lat: 36.1, lon: -95.9 }, { lat: 999, lon: 0, name: "Nowhere" }]) {
+      expect((await load({ location })).location).toEqual(DEFAULT_LOCATION);
+    }
+    const tulsa = { lat: 36.15, lon: -95.99, name: "Tulsa, OK", source: "search" };
+    expect((await load({ location: tulsa })).location).toEqual(tulsa);
+  });
+
+  it("keeps the units it knows and replaces the ones it doesn't", async () => {
+    useAppStore.setState({ units: { ...UNIT_PRESETS.imperial } });
+    expect((await load({ units: { temp: "K", wind: 7, pressure: "hPa" } })).units).toEqual({ ...UNIT_PRESETS.imperial, pressure: "hPa" });
+  });
+
+  it("falls back for a radar, drone or air choice that doesn't exist", async () => {
+    useAppStore.setState({ radar: DEFAULT_RADAR });
+    const s = await load({
+      airLayer: "o3",
+      drone: { profileId: 3, altitudeM: "high" },
+      radar: { family: "nope", tilt: 9, frames: "x", speed: 99, opacity: null, history: "9h", satellite: "none", warningsView: "grid", showCells: false },
+    });
+    expect(s.airLayer).toBe("us_aqi");
+    expect(s.drone).toEqual({ profileId: "sub250", altitudeM: 120 });
+    expect(s.radar).toEqual({ ...DEFAULT_RADAR, showCells: false });
+  });
+});
+
+describe("the satellite map in color or in black and white", () => {
+  const open = async (saved: object, panes?: object[]) => {
+    if (panes) localStorage.setItem("stormcentral:pro", JSON.stringify({ state: { panes }, version: 1 }));
+    localStorage.setItem("stormcentral:v1", JSON.stringify({ state: { radar: saved }, version: 1 }));
+    await useAppStore.persist.rehydrate();
+    localStorage.removeItem("stormcentral:pro");
+    return radar().photos;
+  };
+  beforeEach(() => useAppStore.setState({ radar: DEFAULT_RADAR }));
+
+  it("starts in black and white", async () => {
+    expect(DEFAULT_RADAR.photos).toBe("gray");
+    expect(await open({ satelliteMap: false })).toBe("gray");
+    set({ satelliteMap: true });
+    expect(radar().photos).toBe("gray");
+    // Saved now, with the choice: on the next visit it isn't taken for a map from before.
+    const saved = JSON.parse(localStorage.getItem("stormcentral:v1")!).state.radar;
+    expect(await open(saved)).toBe("gray");
+  });
+
+  it("stays in color for who had it on before there was a choice", async () => {
+    expect(await open({ satelliteMap: true })).toBe("color");
+    useAppStore.setState({ radar: DEFAULT_RADAR });
+    expect(await open({ satelliteMap: false }, [{ satelliteMap: false }, { satelliteMap: true }])).toBe("color");
+    set({ photos: "gray" });
+    expect(radar()).toMatchObject({ photos: "gray" });
+  });
+});
+
+it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
+  expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
+  expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+});

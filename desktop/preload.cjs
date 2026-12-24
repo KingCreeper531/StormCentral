@@ -17,6 +17,7 @@ const CHANNEL = {
   setSettings: "stormcentral:set-settings",
   checkUpdates: "stormcentral:check-updates",
   installUpdate: "stormcentral:install-update",
+  openOutsidePage: "stormcentral:open-outside-page",
 };
 
 /** @param {unknown} v */
@@ -24,6 +25,9 @@ const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v)
 
 contextBridge.exposeInMainWorld("stormcentralDesktop", {
   platform: process.platform,
+
+  /** Broadcast mode's picture may open in a window of its own (main.mjs, popoutKey). */
+  pictureWindow: true,
 
   /** @param {{ text: string, tooltip: string, iconDataUrl?: string, badge?: "red" | "orange" }} status */
   setTrayStatus(status) {
@@ -51,6 +55,13 @@ contextBridge.exposeInMainWorld("stormcentralDesktop", {
   /** Restarts into a downloaded update (macOS: opens the newer version's download). @returns {Promise<boolean>} */
   installUpdate() {
     return ipcRenderer.invoke(CHANNEL.installUpdate);
+  },
+
+  /** Opens another site's page in a window of its own, with no way into the app. @param {string} url @param {{ bar?: string, lang?: string }} [look] @returns {Promise<boolean>} */
+  openOutsidePage(url, look) {
+    if (typeof url !== "string") return Promise.reject(new TypeError("openOutsidePage expects an address"));
+    const { bar, lang } = isObject(look) ? look : {};
+    return ipcRenderer.invoke(CHANNEL.openOutsidePage, { url, bar: typeof bar === "string" ? bar : undefined, lang: typeof lang === "string" ? lang : undefined });
   },
 
   /** @returns {Promise<{ closeToTray: boolean, launchAtLogin: boolean }>} */

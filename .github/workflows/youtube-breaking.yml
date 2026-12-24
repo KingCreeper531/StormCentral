@@ -1,4 +1,4 @@
-# Breaking-news Shorts (shorts/README.md, "Breaking news"): every 10 minutes
+# Breaking-news Shorts (shorts/kinds/breaking.ts): every 10 minutes
 # a quick look, with no browser, for a Tornado or Flash Flood Emergency, an
 # Extreme Wind Warning, a PDS tornado warning or watch, or an SPC High Risk
 # that hasn't been posted. Only then is the renderer installed and the Short

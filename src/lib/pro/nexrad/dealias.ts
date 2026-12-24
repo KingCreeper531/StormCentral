@@ -26,28 +26,36 @@
  * each radial unfolds with its own Nyquist velocity. Nothing is filled in or
  * smoothed: every gate keeps its measured value plus a whole number of folds.
  * The result is re-encoded on the sweep's own value scale, on 16-bit levels
- * when the unfolded values reach past the 8-bit ones. A noisy super-res sweep
- * takes about 70 ms at 720 × 1200 gates, 110 ms at the full 720 × 1832, on
- * one core of a busy test machine (dealias.test.ts).
+ * when the unfolded values reach past the 8-bit ones.
+ *
+ * One sweep alone can't always tell. In a tornado's rotation the wind can
+ * change by almost two Vn from one gate to the next, which looks like no change
+ * at all, and through that hole a folded area counts as part of its
+ * surroundings. So a whole volume (`unfoldVolume`, for the 3D view) unfolds its
+ * tilts together:
+ *
+ *  1. Mean wind. A uniform wind for every km of height, from all beams of all
+ *     tilts. It's found from the raw values: a fold is one full turn of the
+ *     phase the radar measures, so a wind can be compared with folded gates
+ *     without knowing their folds. Every gate gets the fold nearest to it,
+ *     except the ground's: a small echo of its own that mostly stands still (a
+ *     hill, towers, a wind farm) keeps its raw values.
+ *  2. Regions as above, but broken where that fold changes too. All regions of
+ *     all tilts get their folds at once: those with the shortest walls between
+ *     regions, the least difference from the tilt below at the same place, and
+ *     (weakly) from the mean wind. That's a minimum cut, so the best answer
+ *     doesn't depend on where it starts. With so many regions that it would
+ *     take many seconds, every tilt is unfolded alone after all.
+ *  3. Once more, with regions that also break where the tilts above and below
+ *     have another fold.
+ *  4. Streaks, as above.
+ *
+ * All steps are written in Stormy: `stormy/kernels/dealias.stormy`.
  */
-import type { Sweep } from "./sweep";
+import { dealias, type Dealias } from "@/lib/stormy/kernels/dealias";
+import type { Input } from "@/lib/stormy/runtime";
+import { azimuthIndex, slantRange, type Sweep } from "./sweep";
 
-/** Neighbours closer than this (× Vn) are one region. */
-const JOIN = 0.4;
-/** A region's fold is only taken when its boundary then matches within this (× Vn) on average. */
-const AMBIGUOUS = 0.7;
-const MAX_FOLDS = 4;
-const BAND_KM = 20;
-/** Azimuth bins for the VAD fit, and how many of each quadrant's must have data. */
-const AZ_BINS = 36;
-const MIN_QUADRANT_BINS = 5;
-const MIN_BIN_GATES = 4;
-/** Areas with fewer gates aren't fitted on their own; under MIN_CHECK_GATES they aren't compared either. */
-const MIN_FIT_GATES = 2000;
-const MIN_CHECK_GATES = 10;
-/** The fits and checks read every third gate along the radial: plenty for a mean wind. */
-const STRIDE = 3;
-const STREAK_PASSES = 3;
 const DEG = Math.PI / 180;
 
 /**
@@ -74,480 +82,55 @@ export function clockwise(s: Pick<Sweep, "nRadials" | "azStart" | "azWidth">): {
   return { next, prev, centre };
 }
 
-/** A max-heap of (region, boundary length) for the region pass. Stale entries are skipped when popped. */
-class Heap {
-  private ids: number[] = [];
-  private keys: number[] = [];
-  get size() {
-    return this.ids.length;
-  }
-  push(id: number, key: number) {
-    const { ids, keys } = this;
-    let i = ids.length;
-    ids.push(id);
-    keys.push(key);
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (keys[p]! >= key) break;
-      ids[i] = ids[p]!;
-      keys[i] = keys[p]!;
-      i = p;
-    }
-    ids[i] = id;
-    keys[i] = key;
-  }
-  /** The top entry's id and key; call only when not empty. */
-  pop(): [number, number] {
-    const { ids, keys } = this;
-    const top: [number, number] = [ids[0]!, keys[0]!];
-    const id = ids.pop()!;
-    const key = keys.pop()!;
-    const n = ids.length;
-    if (n) {
-      let i = 0;
-      for (;;) {
-        const l = 2 * i + 1;
-        if (l >= n) break;
-        const c = l + 1 < n && keys[l + 1]! > keys[l]! ? l + 1 : l;
-        if (keys[c]! <= key) break;
-        ids[i] = ids[c]!;
-        keys[i] = keys[c]!;
-        i = c;
-      }
-      ids[i] = id;
-      keys[i] = key;
-    }
-    return top;
-  }
+/** What each level stands for (NaN: no data, range folded). */
+function worthOf(s: Sweep): Float32Array {
+  const values = Float32Array.from(s.table);
+  for (const sp of s.special) if (sp.level < values.length) values[sp.level] = NaN;
+  return values;
 }
 
-/** Least-squares a + b cos θ + c sin θ through azimuth bins' means; null without data all round. */
-function vadFit(sum: Float64Array, count: Float64Array, at: number): { a: number; b: number; c: number } | null {
-  const quadrants = [0, 0, 0, 0];
-  // Normal equations for [1, cos, sin].
-  let n = 0, sc = 0, ss = 0, scc = 0, sss = 0, scs = 0, y = 0, yc = 0, ys = 0;
-  for (let k = 0; k < AZ_BINS; k++) {
-    const m = count[at + k]!;
-    if (m < MIN_BIN_GATES) continue;
-    quadrants[Math.floor((k * 4) / AZ_BINS)]!++;
-    const th = ((k + 0.5) * 2 * Math.PI) / AZ_BINS;
-    const c = Math.cos(th);
-    const s = Math.sin(th);
-    const v = sum[at + k]! / m;
-    n++;
-    sc += c;
-    ss += s;
-    scc += c * c;
-    sss += s * s;
-    scs += c * s;
-    y += v;
-    yc += v * c;
-    ys += v * s;
-  }
-  if (quadrants.some((q) => q < MIN_QUADRANT_BINS)) return null;
-  // Cramer's rule on the 3×3 system.
-  const det3 = (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  const D = det3(n, sc, ss, sc, scc, scs, ss, scs, sss);
-  if (Math.abs(D) < 1e-9) return null;
-  return {
-    a: det3(y, sc, ss, yc, scc, scs, ys, scs, sss) / D,
-    b: det3(n, y, ss, sc, yc, scs, ss, ys, sss) / D,
-    c: det3(n, sc, y, sc, scc, yc, ss, scs, ys) / D,
-  };
-}
-
-/**
- * Each gate's fold count n (the unfolded value is v + 2n·Vn), or null when
- * the sweep doesn't carry Nyquist velocities (Level III, other moments).
- */
-export function velocityFolds(s: Sweep): Int8Array | null {
-  const { nRadials: R, nGates: G, nyquist } = s;
-  if (!nyquist || nyquist.length !== R || !R || !G) return null;
-  const N = R * G;
+/** Works the folds out within a Stormy job, from the sweep's levels on 16 bits into `out`. */
+function findFolds(stormy: Dealias, s: Sweep, nyquist: Float32Array, levels: Input<Uint16Array>, out: Input<Int8Array>) {
   const { next, prev, centre } = clockwise(s);
+  stormy.folds({ data: levels, radials: s.nRadials, gates: s.nGates, next, prev }, worthOf(s), nyquist, centre, s.firstGateKm, s.gateKm, out);
+}
 
-  // Values (NaN: no data, range folded, or a radial without a Nyquist velocity).
-  const lut = Float32Array.from(s.table);
-  for (const sp of s.special) if (sp.level < lut.length) lut[sp.level] = NaN;
-  const v = new Float32Array(N);
-  for (let r = 0; r < R; r++) {
-    const ok = nyquist[r]! > 0;
-    for (let i = r * G, end = i + G; i < end; i++) v[i] = ok ? lut[s.data[i]!]! : NaN;
-  }
+/** The sweep's Nyquist velocities; null when it doesn't carry them (Level III, other moments). */
+const nyquistOf = ({ nyquist, nRadials, nGates }: Sweep) => (nyquist && nyquist.length === nRadials && nRadials && nGates ? nyquist : null);
 
-  // ── 1. Regions: runs of gates along each radial, then runs joined across radials (union-find) ──
-  const run = new Int32Array(N).fill(-1);
-  let nRun = 0;
-  for (let r = 0; r < R; r++) {
-    const t = JOIN * nyquist[r]!;
-    let cur = -1;
-    for (let g = 0, i = r * G; g < G; g++, i++) {
-      const vi = v[i]!;
-      if (vi !== vi) cur = -1;
-      else {
-        if (cur < 0 || !(Math.abs(vi - v[i - 1]!) < t)) cur = nRun++;
-        run[i] = cur;
-      }
-    }
-  }
-  const parent = new Int32Array(nRun);
-  for (let k = 0; k < nRun; k++) parent[k] = k;
-  const find = (k: number) => {
-    while (parent[k] !== k) {
-      const p = parent[parent[k]!]!;
-      parent[k] = p;
-      k = p;
-    }
-    return k;
-  };
-  for (let r = 0; r < R; r++) {
-    const vn = nyquist[r]!;
-    const q = next[r]!;
-    // Across radials only where both unfold alike (the same Nyquist velocity).
-    if (q < 0 || !(Math.abs(nyquist[q]! - vn) < 0.02 * vn)) continue;
-    const t = JOIN * vn;
-    let lastA = -1;
-    let lastB = -1;
-    for (let g = 0, i = r * G, j = q * G; g < G; g++, i++, j++) {
-      const a = run[i]!;
-      const b = run[j]!;
-      if (a < 0 || b < 0 || (a === lastA && b === lastB) || !(Math.abs(v[i]! - v[j]!) < t)) continue;
-      // Once two runs are joined, the rest of their side-by-side gates have nothing to add.
-      lastA = a;
-      lastB = b;
-      const x = find(a);
-      const y = find(b);
-      if (x < y) parent[y] = x;
-      else if (y < x) parent[x] = y;
-    }
-  }
-  // Regions numbered 0..nReg-1 by their root run.
-  const idOf = new Int32Array(nRun).fill(-1);
-  let nReg = 0;
-  for (let k = 0; k < nRun; k++) if (find(k) === k) idOf[k] = nReg++;
-  for (let k = 0; k < nRun; k++) idOf[k] = idOf[find(k)]!;
-  // Each gate's region, in place of its run.
-  const region = run;
-  const regSum = new Float64Array(nReg);
-  const regVn = new Float64Array(nReg);
-  const regSize = new Int32Array(nReg);
-  for (let r = 0, i = 0; r < R; r++) {
-    const vn = nyquist[r]!;
-    for (let g = 0; g < G; g++, i++) {
-      const k = run[i]!;
-      const id = k < 0 ? -1 : idOf[k]!;
-      region[i] = id;
-      if (id < 0) continue;
-      regSum[id]! += v[i]!;
-      regVn[id]! += vn;
-      regSize[id]!++;
-    }
-  }
-
-  // ── Region boundaries: per pair, the gate pairs' count and sums of each side's value and Nyquist ──
-  const edgeOf = new Map<number, number>();
-  const eA: number[] = [], eB: number[] = [], eC: number[] = [], eSA: number[] = [], eSB: number[] = [], eNA: number[] = [], eNB: number[] = [];
-  let lastKey = -1;
-  let lastEdge = -1;
-  const pair = (i: number, j: number, vnI: number, vnJ: number) => {
-    const ri = region[i]!;
-    const rj = region[j]!;
-    if (ri < 0 || rj < 0 || ri === rj) return;
-    // Stored lower region first.
-    const flip = ri > rj;
-    const a = flip ? rj : ri;
-    const b = flip ? ri : rj;
-    const key = a * nReg + b;
-    let e = key === lastKey ? lastEdge : edgeOf.get(key);
-    if (e === undefined) {
-      e = eA.length;
-      edgeOf.set(key, e);
-      eA.push(a);
-      eB.push(b);
-      eC.push(0);
-      eSA.push(0);
-      eSB.push(0);
-      eNA.push(0);
-      eNB.push(0);
-    }
-    lastKey = key;
-    lastEdge = e;
-    eC[e]!++;
-    eSA[e]! += flip ? v[j]! : v[i]!;
-    eSB[e]! += flip ? v[i]! : v[j]!;
-    eNA[e]! += flip ? vnJ : vnI;
-    eNB[e]! += flip ? vnI : vnJ;
-  };
-  for (let r = 0; r < R; r++) {
-    const vn = nyquist[r]!;
-    const q = next[r]!;
-    const vq = q >= 0 ? nyquist[q]! : 0;
-    for (let g = 0, i = r * G, j = q * G; g < G; g++, i++, j++) {
-      const id = region[i]!;
-      if (id < 0) continue;
-      if (g + 1 < G && region[i + 1] !== id) pair(i, i + 1, vn, vn);
-      if (q >= 0 && region[j] !== id) pair(i, j, vn, vq);
-    }
-  }
-  const nEdge = eA.length;
-  // Adjacency (CSR).
-  const degree = new Int32Array(nReg + 1);
-  for (let e = 0; e < nEdge; e++) {
-    degree[eA[e]! + 1]!++;
-    degree[eB[e]! + 1]!++;
-  }
-  for (let k = 0; k < nReg; k++) degree[k + 1]! += degree[k]!;
-  const adj = new Int32Array(2 * nEdge);
-  const fill = degree.slice(0, nReg);
-  for (let e = 0; e < nEdge; e++) {
-    adj[fill[eA[e]!]!++] = e;
-    adj[fill[eB[e]!]!++] = e;
-  }
-
-  // ── 2. Region folds, area by area ──
-  const comp = new Int32Array(nReg).fill(-1);
-  const fold = new Int8Array(nReg);
-  const done = new Uint8Array(nReg);
-  const accS = new Float64Array(nReg);
-  const accW = new Float64Array(nReg);
-  const accC = new Float64Array(nReg);
-  const heap = new Heap();
-  /** Region `b` now has fold n: its unfinished neighbours learn what their side of the boundary should match. */
-  const relax = (b: number, n: number) => {
-    for (let k = degree[b]!; k < degree[b + 1]!; k++) {
-      const e = adj[k]!;
-      const own = eA[e] === b;
-      const x = own ? eB[e]! : eA[e]!;
-      if (done[x]) continue;
-      // Σ(x's raw value − b's unfolded value) and Σ x's Nyquist: x's fold m leaves a mean mismatch of (S + 2m·W) / C.
-      accS[x]! += own ? eSB[e]! - eSA[e]! - 2 * n * eNA[e]! : eSA[e]! - eSB[e]! - 2 * n * eNB[e]!;
-      accW[x]! += own ? eNB[e]! : eNA[e]!;
-      accC[x]! += eC[e]!;
-      heap.push(x, accC[x]!);
-    }
-  };
-  let nComp = 0;
-  const stack: number[] = [];
-  for (let start = 0; start < nReg; start++) {
-    if (comp[start]! >= 0) continue;
-    // The area's regions, and its seed: the largest whose mean is within Vn/2 of zero (else the largest).
-    const c = nComp++;
-    comp[start] = c;
-    stack.push(start);
-    let seed = start, seedNear = -1, nearSize = -1;
-    while (stack.length) {
-      const x = stack.pop()!;
-      if (regSize[x]! > regSize[seed]!) seed = x;
-      if (Math.abs(regSum[x]!) < 0.5 * regVn[x]! && regSize[x]! > nearSize) [seedNear, nearSize] = [x, regSize[x]!];
-      for (let k = degree[x]!; k < degree[x + 1]!; k++) {
-        const e = adj[k]!;
-        const y = eA[e] === x ? eB[e]! : eA[e]!;
-        if (comp[y]! < 0) {
-          comp[y] = c;
-          stack.push(y);
-        }
-      }
-    }
-    if (seedNear >= 0) seed = seedNear;
-    done[seed] = 1;
-    relax(seed, 0);
-    while (heap.size) {
-      const [x, key] = heap.pop();
-      if (done[x] || key !== accC[x]) continue;
-      const n = Math.round(-accS[x]! / (2 * accW[x]!));
-      const miss = Math.abs(accS[x]! + 2 * n * accW[x]!) / accC[x]!;
-      // Ambiguous: keep its raw values (it may still be settled by a later neighbour).
-      if (miss > AMBIGUOUS * (accW[x]! / accC[x]!) || Math.abs(n) > MAX_FOLDS) continue;
-      fold[x] = n;
-      done[x] = 1;
-      relax(x, n);
-    }
-  }
-
-  // ── 3. Anchoring to the environmental wind ──
-  const folds = new Int8Array(N);
-  const u = new Float32Array(N);
-  /** The area of each region whose fold is settled (-1: ambiguous). */
-  const settled = new Int32Array(nReg);
-  for (let id = 0; id < nReg; id++) settled[id] = done[id] ? comp[id]! : -1;
-  const areaOf = (i: number) => {
-    const id = region[i]!;
-    return id < 0 ? -1 : settled[id]!;
-  };
-  const compGates = new Float64Array(nComp);
-  const compVn = new Float64Array(nComp);
-  for (let r = 0, i = 0; r < R; r++) {
-    const vn = nyquist[r]!;
-    for (let g = 0; g < G; g++, i++) {
-      const id = region[i]!;
-      if (id >= 0 && done[id]) {
-        const c = comp[id]!;
-        folds[i] = fold[id]!;
-        compGates[c]!++;
-        compVn[c]! += vn;
-      }
-      u[i] = v[i]! + 2 * folds[i]! * vn;
-    }
-  }
-  const unfold = () => {
-    for (let r = 0, i = 0; r < R; r++) for (let g = 0, w = 2 * nyquist[r]!; g < G; g++, i++) u[i] = v[i]! + folds[i]! * w;
-  };
-  const nBands = Math.ceil((s.firstGateKm + G * s.gateKm) / BAND_KM);
-  const band = new Int32Array(G);
-  for (let g = 0; g < G; g++) {
-    const km = s.firstGateKm + g * s.gateKm;
-    band[g] = km < 5 ? -1 : Math.floor(km / BAND_KM);
-  }
-  const bin = new Int32Array(R);
-  for (let r = 0; r < R; r++) bin[r] = Math.floor((centre[r]! / 360) * AZ_BINS) % AZ_BINS;
-  /** u is out of date. */
-  let stale = false;
-  const shift = (c: number, k: number) => {
-    for (let i = 0; i < N; i++) if (areaOf(i) === c) folds[i]! += k;
-    stale = true;
-  };
-  // Areas big enough to fit on their own.
-  const big = new Int32Array(nComp).fill(-1);
-  let nBig = 0;
-  for (let c = 0; c < nComp; c++) if (compGates[c]! >= MIN_FIT_GATES) big[c] = nBig++;
-  const cell = nBands * AZ_BINS;
-  const sum = new Float64Array(Math.max(1, nBig) * cell);
-  const cnt = new Float64Array(sum.length);
-  for (let r = 0; r < R; r++) {
-    for (let g = 0, i = r * G; g < G; g += STRIDE, i += STRIDE) {
-      const c = areaOf(i);
-      const b = band[g]!;
-      if (c < 0 || b < 0 || big[c]! < 0) continue;
-      const at = big[c]! * cell + b * AZ_BINS + bin[r]!;
-      sum[at]! += u[i]!;
-      cnt[at]!++;
-    }
-  }
-  const anchored = new Uint8Array(nComp);
-  for (let c = 0; c < nComp; c++) {
-    if (big[c]! < 0) continue;
-    const terms: number[] = [];
-    for (let b = 0; b < nBands; b++) {
-      const fit = vadFit(sum, cnt, big[c]! * cell + b * AZ_BINS);
-      if (fit) terms.push(fit.a);
-    }
-    if (!terms.length) continue;
-    anchored[c] = 1;
-    terms.sort((x, y) => x - y);
-    const a = terms[terms.length >> 1]!;
-    const k = Math.round(-a / ((2 * compVn[c]!) / compGates[c]!));
-    if (k) shift(c, k);
-  }
-  // The anchored areas' fit (shifted as above) checks the rest, band by band.
-  if (anchored.some((x) => !x) && anchored.some((x) => x)) {
-    if (stale) unfold();
-    stale = false;
-    const all = new Float64Array(cell);
-    const allN = new Float64Array(cell);
-    for (let r = 0; r < R; r++) {
-      for (let g = 0, i = r * G; g < G; g += STRIDE, i += STRIDE) {
-        const c = areaOf(i);
-        const b = band[g]!;
-        if (c < 0 || b < 0 || !anchored[c]) continue;
-        const at = b * AZ_BINS + bin[r]!;
-        all[at]! += u[i]!;
-        allN[at]!++;
-      }
-    }
-    const fits = Array.from({ length: nBands }, (_, b) => vadFit(all, allN, b * AZ_BINS));
-    const res = new Float64Array(nComp);
-    const resN = new Float64Array(nComp);
-    const resVn = new Float64Array(nComp);
-    for (let r = 0; r < R; r++) {
-      const cos = Math.cos(centre[r]! * DEG);
-      const sin = Math.sin(centre[r]! * DEG);
-      for (let g = 0, i = r * G; g < G; g += STRIDE, i += STRIDE) {
-        const c = areaOf(i);
-        const b = band[g]!;
-        const fit = b >= 0 ? fits[b] : null;
-        if (c < 0 || anchored[c] || !fit) continue;
-        res[c]! += u[i]! - (fit.a + fit.b * cos + fit.c * sin);
-        resN[c]!++;
-        resVn[c]! += nyquist[r]!;
-      }
-    }
-    for (let c = 0; c < nComp; c++) {
-      if (resN[c]! < MIN_CHECK_GATES) continue;
-      const off = res[c]! / resN[c]!;
-      const vn = resVn[c]! / resN[c]!;
-      const k = Math.round(-off / (2 * vn));
-      if (k && Math.abs(off + 2 * k * vn) < 0.5 * vn) shift(c, k);
-    }
-  }
-
-  // ── 4. Streaks: gates at odds with their neighbourhood's median ──
-  if (stale) unfold();
-  const near = new Float64Array(14);
-  /** The pass a gate is next worth settling in (its neighbourhood changed in the one before). */
-  const recheck = new Uint8Array(N);
-  let pass = 0;
-  /** Unfold gate i (radial r, gate g) to its neighbourhood's median if a whole fold clearly gets it there. */
-  const settle = (i: number, r: number, g: number): boolean => {
-    const vn = nyquist[r]!;
-    const ui = u[i]!;
-    let m = 0;
-    for (let row = 0; row < 3; row++) {
-      const q = row === 0 ? prev[r]! : row === 1 ? r : next[r]!;
-      if (q < 0) continue;
-      for (let h = Math.max(0, g - 2), o = q * G; h <= Math.min(G - 1, g + 2); h++) {
-        if (row === 1 && h === g) continue;
-        const x = u[o + h]!;
-        if (x !== x) continue;
-        // Insertion sort as they come.
-        let k = m++;
-        while (k > 0 && near[k - 1]! > x) {
-          near[k] = near[k - 1]!;
-          k--;
-        }
-        near[k] = x;
-      }
-    }
-    if (m < 5) return false;
-    const d = (m & 1 ? near[m >> 1]! : (near[(m >> 1) - 1]! + near[m >> 1]!) / 2) - ui;
-    if (Math.abs(d) <= vn) return false;
-    const k = Math.round(d / (2 * vn));
-    const f = folds[i]! + k;
-    if (!k || Math.abs(d - 2 * k * vn) >= 0.5 * vn || Math.abs(f) > MAX_FOLDS) return false;
-    folds[i] = f;
-    u[i] = ui + 2 * k * vn;
-    // Its neighbourhood is worth another look next pass.
-    for (let row = 0; row < 3; row++) {
-      const q = row === 0 ? prev[r]! : row === 1 ? r : next[r]!;
-      if (q >= 0) for (let h = Math.max(0, g - 2), o = q * G; h <= Math.min(G - 1, g + 2); h++) recheck[o + h] = pass + 1;
-    }
-    return true;
-  };
-  // Candidates: gates that a neighbour disagrees with by more than Vn. Later passes only revisit those near a change.
-  const odd: number[] = [];
-  let changed = 0;
-  for (let r = 0; r < R; r++) {
-    const vn = nyquist[r]!;
-    const p = prev[r]! * G;
-    const q = next[r]! * G;
-    for (let g = 0, i = r * G; g < G; g++, i++) {
-      const ui = u[i]!;
-      if (ui !== ui) continue;
-      if (
-        (g > 0 && Math.abs(u[i - 1]! - ui) > vn) ||
-        (g + 1 < G && Math.abs(u[i + 1]! - ui) > vn) ||
-        (p >= 0 && Math.abs(u[p + g]! - ui) > vn) ||
-        (q >= 0 && Math.abs(u[q + g]! - ui) > vn)
-      ) {
-        odd.push(i);
-        if (settle(i, r, g)) changed++;
-      }
-    }
-  }
-  for (pass = 1; pass < STREAK_PASSES && changed; pass++) {
-    changed = 0;
-    for (const i of odd) if (recheck[i] === pass && settle(i, (i / G) | 0, i % G)) changed++;
-  }
+/** Each gate's fold count n (the unfolded value is v + 2n·Vn), or null for a sweep without Nyquist velocities. */
+export function velocityFolds(s: Sweep): Int8Array | null {
+  const nyquist = nyquistOf(s);
+  if (!nyquist) return null;
+  const folds = new Int8Array(s.nRadials * s.nGates);
+  dealias.run((stormy) => findFolds(stormy, s, nyquist, new Uint16Array(s.data), folds));
   return folds;
+}
+
+/** How many levels a whole fold is on each radial; null for a sweep that can't be unfolded. */
+function foldSteps(s: Sweep): Float64Array | null {
+  const nyquist = nyquistOf(s);
+  // The value scale is linear from level 2 (Level II's: 0 below threshold, 1 range folded).
+  const step = s.table[3]! - s.table[2]!;
+  // 2nVn in level steps (rounded: under half a step off, finer than the data).
+  return nyquist && step > 0 ? Float64Array.from(nyquist, (vn) => (2 * vn) / step) : null;
+}
+
+/** The sweep with these folds taken out, within a Stormy job; itself when there are none. */
+function withFolds(stormy: Dealias, s: Sweep, per: Float64Array, levels: Input<Uint16Array>, folds: Input<Int8Array>): Sweep {
+  const { table, nRadials: rows, nGates: cols } = s;
+  const [any, lo, hi] = stormy.reach({ data: levels, rows, cols }, { data: folds, rows, cols }, per);
+  const fits = lo >= 2 && hi < table.length;
+  // Past the original levels: 16-bit levels, moved up so the lowest is 2, on the same scale extended.
+  const up = fits ? 0 : 2 - Math.min(2, lo);
+  if (!any || hi + up > 65535) return s;
+  const data = new Uint16Array(rows * cols);
+  stormy.write({ data: levels, rows, cols }, { data: folds, rows, cols }, per, up, data);
+  if (fits) return { ...s, data: s.data instanceof Uint8Array ? new Uint8Array(data) : data };
+  const step = table[3]! - table[2]!;
+  const longer = new Float32Array(Math.max(table.length, hi + up + 1)).fill(NaN);
+  for (let l = 2; l < longer.length; l++) longer[l] = table[2]! + (l - up - 2) * step;
+  return { ...s, data, table: longer };
 }
 
 /**
@@ -555,44 +138,117 @@ export function velocityFolds(s: Sweep): Int8Array | null {
  * without Nyquist velocities, or with nothing folded, come back as they are.
  */
 export function dealiasSweep(s: Sweep): Sweep {
-  const folds = velocityFolds(s);
-  const { table, nyquist, nRadials: R, nGates: G } = s;
-  // The value scale is linear from level 2 (Level II's: 0 below threshold, 1 range folded).
-  const step = table[3]! - table[2]!;
-  if (!folds || !nyquist || !(step > 0)) return s;
-  // Levels after unfolding: 2nVn in level steps (rounded: under half a step off, finer than the data).
-  const per = Float64Array.from(nyquist, (vn) => (2 * vn) / step);
-  let any = false;
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (let r = 0, i = 0; r < R; r++) {
-    for (let g = 0; g < G; g++, i++) {
-      const raw = s.data[i]!;
-      if (raw < 2) continue;
-      const f = folds[i]!;
-      const l = f ? raw + Math.round(f * per[r]!) : raw;
-      if (f) any = true;
-      if (l < lo) lo = l;
-      if (l > hi) hi = l;
-    }
-  }
-  if (!any) return s;
-  const fits = lo >= 2 && hi < table.length;
-  // Past the original levels: 16-bit levels, moved up so the lowest is 2, on the same scale extended.
-  const up = fits ? 0 : 2 - Math.min(2, lo);
-  if (hi + up > 65535) return s;
-  const data = fits ? new (s.data.constructor as typeof Uint8Array | typeof Uint16Array)(R * G) : new Uint16Array(R * G);
-  for (let r = 0, i = 0; r < R; r++) {
-    for (let g = 0; g < G; g++, i++) {
-      const raw = s.data[i]!;
-      const f = folds[i]!;
-      data[i] = raw < 2 ? raw : (f ? raw + Math.round(f * per[r]!) : raw) + up;
-    }
-  }
-  let out = table;
-  if (!fits) {
-    out = new Float32Array(Math.max(table.length, hi + up + 1)).fill(NaN);
-    for (let l = 2; l < out.length; l++) out[l] = table[2]! + (l - up - 2) * step;
-  }
-  return { ...s, data, table: out };
+  const nyquist = nyquistOf(s);
+  const per = foldSteps(s);
+  if (!nyquist || !per) return s;
+  return dealias.run((stormy) => {
+    const levels = stormy.hold(new Uint16Array(s.data));
+    const folds = stormy.hold(new Int8Array(s.nRadials * s.nGates));
+    findFolds(stormy, s, nyquist, levels, folds);
+    return withFolds(stormy, s, per, levels, folds);
+  });
 }
+
+// ── A whole volume ──────────────────────────────────────────────────────────
+
+/** 4/3 effective earth radius, as in sweep.ts. */
+const KA = (4 / 3) * 6371.0088;
+/** The mean wind's layers, one for each km from 0 to 20. */
+const LAYERS = 21;
+
+/** Per gate of a tilt: how far along the ground it is, how high above the sea (km), and the cosine of the beam's slope there. */
+export function gatePlaces(s: Pick<Sweep, "nGates" | "firstGateKm" | "gateKm" | "elevation" | "heightM">) {
+  const ground = new Float64Array(s.nGates);
+  const height = new Float64Array(s.nGates);
+  const flat = new Float64Array(s.nGates);
+  const up = s.elevation * DEG;
+  for (let g = 0; g < s.nGates; g++) {
+    const slant = s.firstGateKm + g * s.gateKm;
+    const h = Math.sqrt(slant * slant + KA * KA + 2 * slant * KA * Math.sin(up)) - KA;
+    ground[g] = KA * Math.asin((slant * Math.cos(up)) / (KA + h));
+    height[g] = h + s.heightM / 1000;
+    flat[g] = Math.cos(up + ground[g]! / KA);
+  }
+  return { ground, height, flat };
+}
+
+type Places = ReturnType<typeof gatePlaces>;
+
+/** The radials and gates of the tilt `other` over the same places as a tilt's own (-1: none), and how far up or down that is (km). */
+function besideOf(centre: Float64Array, places: Places, other: Sweep, otherPlaces: Places) {
+  const azimuths = azimuthIndex(other);
+  const radial = Int32Array.from(centre, (az) => azimuths[Math.floor(az * 10) % 3600] ?? -1);
+  const gate = new Int32Array(places.ground.length).fill(-1);
+  const apart = new Float64Array(gate.length);
+  for (let g = 0; g < gate.length; g++) {
+    const h = Math.round((slantRange(places.ground[g]!, other.elevation) - other.firstGateKm) / other.gateKm);
+    if (!(h >= 0 && h < other.nGates)) continue;
+    gate[g] = h;
+    apart[g] = Math.abs(otherPlaces.height[h]! - places.height[g]!);
+  }
+  return { radial, gate, apart };
+}
+
+/** Lists one after another, and where each starts (one more at the end). */
+function joined<A extends Float64Array | Int32Array | Float32Array | Uint16Array>(kind: { new (n: number): A }, lists: readonly ArrayLike<number>[]): { all: A; from: Int32Array } {
+  const from = new Int32Array(lists.length + 1);
+  lists.forEach((l, i) => (from[i + 1] = from[i]! + l.length));
+  const all = new kind(from[lists.length]!);
+  lists.forEach((l, i) => all.set(l, from[i]!));
+  return { all, from };
+}
+
+/** The mean wind of a volume, knots toward the east and north, for every km of height above the sea from 0. */
+export interface MeanWind {
+  east: Float64Array;
+  north: Float64Array;
+}
+
+/**
+ * All tilts of one volume (lowest first) with their velocities unfolded
+ * together (see the top of this file), and the mean wind that came with it
+ * (null when each had to be unfolded alone). Tilts that can't be unfolded, or
+ * have nothing folded, come back as they are.
+ */
+export function unfoldVolumeWithWind(sweeps: readonly Sweep[]): { sweeps: Sweep[]; wind: MeanWind | null } {
+  const tilts = sweeps.flatMap((s, at) => {
+    const nyquist = nyquistOf(s);
+    const per = foldSteps(s);
+    return nyquist && per ? [{ s, at, nyquist, per, ...clockwise(s), places: gatePlaces(s) }] : [];
+  });
+  if (!tilts.length) return { sweeps: [...sweeps], wind: null };
+  const beside = (step: number) =>
+    tilts.map((t, i) => {
+      const o = tilts[i + step];
+      return o ? besideOf(t.centre, t.places, o.s, o.places) : { radial: new Int32Array(t.s.nRadials).fill(-1), gate: new Int32Array(t.s.nGates).fill(-1), apart: new Float64Array(t.s.nGates) };
+    });
+  const [below, above] = [beside(-1), beside(1)];
+  const worth = joined(Float32Array, tilts.map((t) => worthOf(t.s)));
+  const nyquist = joined(Float32Array, tilts.map((t) => t.nyquist));
+  const layer = joined(Float64Array, tilts.map((t) => t.places.height.map((h) => Math.min(LAYERS - 1.001, Math.max(0, h)))));
+  const gates = Int32Array.from(tilts, (t) => t.s.nGates);
+  const of = <A extends Float64Array | Int32Array>(kind: { new (n: number): A }, lists: readonly ArrayLike<number>[]) => joined(kind, lists).all;
+
+  const together = dealias.run((stormy) => {
+    const levels = joined(Uint16Array, tilts.map((t) => t.s.data));
+    const folds = stormy.room(Int8Array, levels.all.length);
+    const wind: MeanWind = { east: new Float64Array(LAYERS), north: new Float64Array(LAYERS) };
+    const could = stormy.volume_folds(
+      levels.all, worth.all, worth.from, nyquist.from, gates, layer.from, levels.from, nyquist.all,
+      of(Int32Array, tilts.map((t) => t.next)), of(Int32Array, tilts.map((t) => t.prev)), of(Float64Array, tilts.map((t) => t.centre)),
+      layer.all, of(Float64Array, tilts.map((t) => t.places.flat)),
+      of(Int32Array, below.map((b) => b.radial)), of(Int32Array, below.map((b) => b.gate)), of(Float64Array, below.map((b) => b.apart)),
+      of(Int32Array, above.map((b) => b.radial)), of(Int32Array, above.map((b) => b.gate)), of(Float64Array, above.map((b) => b.apart)),
+      folds, wind.east, wind.north,
+    );
+    if (!could) return null;
+    const found = folds.array.slice();
+    const out = [...sweeps];
+    tilts.forEach((t, i) => (out[t.at] = withFolds(stormy, t.s, t.per, levels.all.subarray(levels.from[i]!, levels.from[i + 1]!), found.subarray(levels.from[i]!, levels.from[i + 1]!))));
+    return { sweeps: out, wind };
+  });
+  return together ?? { sweeps: sweeps.map(dealiasSweep), wind: null };
+}
+
+/** All tilts of one volume with their velocities unfolded together. */
+export const unfoldVolume = (sweeps: readonly Sweep[]): Sweep[] => unfoldVolumeWithWind(sweeps).sweeps;

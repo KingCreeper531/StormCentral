@@ -1,0 +1,130 @@
+"use client";
+
+import { createJSONStorage, type PersistOptions, type PersistStorage } from "zustand/middleware";
+import { mergeChanges, sameJson } from "@/lib/merge";
+
+/**
+ * persist's options for settings that several open tabs or windows write to.
+ * Each keeps them in memory, so a plain save would put back everything another
+ * tab has changed since: here every save writes only what this tab changed
+ * itself, over what is stored by then.
+ *
+ * `upgrade`: settings an older version stored, as this one stores them, for a
+ * store whose `merge` reads those differently. A save would otherwise mix the
+ * two, and the next visit couldn't tell which it has.
+ */
+export function sharedSettings<S, P>({ upgrade = (saved) => saved, ...options }: PersistOptions<S, P> & Required<Pick<PersistOptions<S, P>, "partialize" | "merge">> & { upgrade?: (saved: P) => P }): PersistOptions<S, P> {
+  const { partialize, merge } = options;
+  // None when site data is blocked: the store then runs on its defaults.
+  const json = createJSONStorage<P>(() => localStorage);
+  if (!json) return { ...options, storage: undefined };
+  /**
+   * This tab's settings as last loaded or saved: whatever differs from them is its own change. Taken after the store's
+   * checks and defaults, or a setting that wasn't stored yet would count as this tab's choice.
+   */
+  let mine: P | undefined;
+  let loading = false;
+  /** What is stored now, or null when there is nothing to join with. */
+  const stored = (name: string, version?: number): P | null => {
+    try {
+      const other = json.getItem(name) as Awaited<ReturnType<typeof json.getItem>>;
+      return other && other.version === version ? upgrade(other.state) : null;
+    } catch {
+      return null; // Unreadable.
+    }
+  };
+  return {
+    ...options,
+    storage: {
+      ...json,
+      getItem: (name) => {
+        const saved = json.getItem(name);
+        loading = true;
+        return saved;
+      },
+      setItem: (name, value) => {
+        const theirs = mine === undefined ? null : stored(name, value.version);
+        json.setItem(name, theirs ? { ...value, state: mergeChanges(mine, value.state, theirs, "mine") } : value);
+        // Only now: a change that couldn't be saved (no room) goes with the next save.
+        mine = value.state;
+      },
+    },
+    merge: (saved, current) => {
+      const state = merge(saved, current);
+      // Not when followOtherTabs only checks another tab's settings with it.
+      if (loading) mine = partialize(state);
+      loading = false;
+      return state;
+    },
+  };
+}
+
+/** What a store's `persist` says of itself, whatever it holds. */
+export interface TakingStore {
+  persist?: {
+    getOptions(): { storage?: { [K in keyof PersistStorage<unknown>]: (name: string, value: never) => unknown }; version?: number; partialize?: (state: never) => unknown };
+    setOptions(o: object): void;
+    rehydrate(): unknown;
+  };
+}
+
+/**
+ * Takes over another window's copy of these settings (`partialize`d), as if
+ * they had just been loaded: through the store's own checks, with nothing
+ * written, and none of it counting as changed in this window.
+ */
+export function takeSettings(store: TakingStore, state: unknown) {
+  const { persist } = store;
+  const { storage, version = 0 } = persist?.getOptions() ?? {};
+  if (!persist || !storage) return;
+  persist.setOptions({
+    storage: {
+      ...storage,
+      getItem: (name: string) => {
+        // So that sharedSettings knows it's a load.
+        void (storage as PersistStorage<unknown>).getItem(name);
+        return { state, version };
+      },
+    },
+  });
+  try {
+    // At once: this storage answers without a promise.
+    void persist.rehydrate();
+  } finally {
+    persist.setOptions({ storage });
+  }
+}
+
+interface FollowingStore<S> {
+  getState: () => S;
+  setState: (patch: Partial<S>) => void;
+  persist?: { getOptions: () => { name?: string; merge?: (saved: unknown, current: S) => S } };
+}
+
+/**
+ * Take over at once what another tab changes, for settings one tab acts on for
+ * all of them (notifications, sharing a position) and the few every tab should
+ * show alike. `keys`: the saved settings to follow; the rest stay this tab's own.
+ */
+export function followOtherTabs<S extends object>(store: FollowingStore<S>, keys: readonly (keyof S)[]) {
+  if (typeof window === "undefined") return;
+  // No storage, nothing to follow.
+  const { name, merge } = store.persist?.getOptions() ?? {};
+  if (!name || !merge) return;
+  window.addEventListener("storage", (e) => {
+    if (e.key !== name) return;
+    let saved: unknown;
+    try {
+      saved = (JSON.parse(localStorage.getItem(name) ?? "null") as { state?: unknown } | null)?.state;
+    } catch {
+      /* unreadable: keep what this tab has */
+    }
+    if (!saved) return;
+    const now = store.getState();
+    // Through the store's own checks, like anything read from storage.
+    const checked = merge(saved, now);
+    const patch: Partial<S> = {};
+    for (const k of keys) if (!sameJson(checked[k], now[k])) patch[k] = checked[k];
+    if (Object.keys(patch).length) store.setState(patch);
+  });
+}

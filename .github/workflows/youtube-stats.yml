@@ -1,6 +1,6 @@
 # How the YouTube channel's videos are doing, by kind (playlist): views, likes,
 # and watch time when the refresh token allows it. Read-only; the report is the
-# run's summary. Run it from the Actions tab (YouTube stats → Run workflow).
+# run's summary.
 name: YouTube stats
 on:
   workflow_dispatch:
