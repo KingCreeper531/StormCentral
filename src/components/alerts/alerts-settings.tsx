@@ -22,6 +22,7 @@ import { useSession } from "@/hooks/queries";
 import { useSyncOn } from "@/hooks/use-settings-sync";
 import { MAX_PLACES, MAX_RULES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button, IconButton } from "../ui/button";
 import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
@@ -455,7 +456,7 @@ function PlacesPanel() {
     const timer = setTimeout(() => setTerm(q.trim()), 250);
     return () => clearTimeout(timer);
   }, [q]);
-  const results = useQuery({ queryKey: ["place-search", term], queryFn: ({ signal }) => searchPlaces(term, signal), enabled: term.length >= 2, staleTime: 60_000 });
+  const results = useQuery({ queryKey: ["place-search", term], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
   // What the search found, else what was just done.
@@ -552,13 +553,17 @@ function PlacesPanel() {
                       }}
                     >
                       <Plus className="size-4 shrink-0 text-ink-2" aria-hidden />
-                      <span className="truncate">{name}</span>
+                      <span className="min-w-0 break-words">
+                        {name}
+                        {r.beside && ` (${t("near {place}", { place: r.beside })})`}
+                      </span>
                     </button>
                   </li>
                 );
               })}
             </ul>
           )}
+          {!!results.data?.length && <PlaceCredit className="mt-1.5" />}
         </div>
       )}
     </Section>

@@ -1,8 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { create } from "zustand";
+import { readEarlyStorms } from "@/hooks/queries";
 import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
-import { modesAhead, openingMode, type Connection } from "@/modes/ahead";
+import type { Connection } from "@/lib/connection";
+import { askRest } from "@/lib/early";
+import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
@@ -34,15 +38,25 @@ export function loadOpeningCode() {
     /* site data is blocked: the app starts with its defaults */
   }
   const mode = openingMode(window.location.search, saved);
-  void preloadPart(MODE_CODE[mode]);
+  void preloadPart(MODE_CODE[mode]).then(askRest);
   warmBrowserFeeds();
   if (mode !== "daily") loadFiguresFont();
+}
+
+/** What decides the radar's first tab is read while the radar's code comes in. */
+export function useEarlyStorms() {
+  const qc = useQueryClient();
+  useEffect(() => readEarlyStorms(qc), [qc]);
 }
 
 /** The screen in front has this long to itself before other modes' code is asked for. */
 const FIRST_SCREEN_MS = 4000;
 /** While its feeds are still on their way, look again after this. */
 const BUSY_MS = 1000;
+
+const useQuiet = create(() => ({ quiet: false }));
+/** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
+export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
 
 /** Once the open mode has settled, the others' code comes in while nothing else goes on: the first switch to each is as quick as the next. */
 export function useModesAhead(mode: ModeId, ready: boolean) {
@@ -55,6 +69,7 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let idle: number | undefined;
     const next = async () => {
+      useQuiet.setState({ quiet: true });
       const id = left.shift();
       if (!id) return;
       loadFiguresFont();

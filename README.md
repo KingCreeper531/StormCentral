@@ -93,7 +93,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 
 | Data | Source |
 |---|---|
-| Forecast, nowcast, recent rainfall, air quality and smoke, pollen, geocoding | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
+| Forecast, nowcast, recent rainfall, air quality and smoke, pollen | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Best match in the contiguous US: NOAA's National Blend of Models, HRRR and GFS, mixed and corrected in the app | NOAA (public domain), through [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Radar: MRMS national mosaic, super-resolution NEXRAD reflectivity and velocity | [NOAA/NWS GeoServer](https://opengeo.ncep.noaa.gov) (radar.weather.gov's backend) |
 | Other radar products, and radar fallback | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu) |
@@ -140,7 +140,7 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Storm Central's own weather stories | Written by Claude Haiku from SPC, WPC, NWS, NHC, NIFC and IEM data ([stories/](stories/README.md)); maps from SPC, NHC, NWS and the [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), state outlines from the U.S. Census Bureau |
 | Live cameras | [Caltrans](https://cwwp2.dot.ca.gov/documentation/cctv/cctv.htm) and [Iowa DOT](https://data.iowadot.gov/) traffic, [ALERTCalifornia](https://cameras.alertcalifornia.org) (UC San Diego) wildfire, [USGS](https://api.waterdata.usgs.gov/docs/nims/) river and [USGS AshCam](https://volcview.wr.usgs.gov) volcano cameras; images load from each owner, credited on the card |
 | GNSS orbital elements | [CelesTrak](https://celestrak.org) |
-| Reverse geocoding | BigDataCloud free client API |
+| Place search and the names of positions (our own lists, `src/lib/place-search`) | [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); selected, shortened and put together with the others), [US Census Bureau](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html) gazetteer, population estimates, cartographic boundaries and TIGER/Line water, [USGS GNIS](https://www.usgs.gov/tools/geographic-names-information-system-gnis), [NWS forecast zones](https://www.weather.gov/gis/PublicZones). When our server doesn't answer: [Open-Meteo](https://open-meteo.com) and BigDataCloud |
 | Forecast models you can pick (ECMWF, ECMWF AI, GFS, NBM, ICON, GEM, UK Met Office, Météo-France, JMA) | [Open-Meteo](https://open-meteo.com) |
 | Google forecast (each person's own key) | [Google Maps Platform Weather API](https://developers.google.com/maps/documentation/weather) |
 

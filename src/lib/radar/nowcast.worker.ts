@@ -2,7 +2,7 @@
 /**
  * Future radar off the main thread: draws two recent scans of each radar the
  * map shows onto a Web Mercator grid over the view (the same CORS-open tiles,
- * or one WMS image), measures how the echoes moved, and renders the frames
+ * or one WMS image for a tilted map), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
 import { advectFrames, echoCover, echoIntensity, layOver, leadFade, motionField, type Motion } from "./nowcast";
@@ -13,6 +13,7 @@ import {
   tileUrl,
   tileZoom,
   tilesFor,
+  wmsTileUrl,
   wmsUrl,
   type Grid,
   type NowcastJob,
@@ -43,6 +44,14 @@ async function bitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | n
   }
 }
 
+/** A tile that failed is asked for once more, this long after the others are in. */
+const AGAIN_MS = 1_000;
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((ok, stop) => {
+    const timer = setTimeout(ok, ms);
+    signal.addEventListener("abort", () => (clearTimeout(timer), stop(signal.reason as Error)), { once: true });
+  });
+
 interface Scan {
   picture: ImageData;
   /** How strong its echoes are, for the motion: of the whole picture, also where only a part of it is shown (`whole`). */
@@ -51,49 +60,67 @@ interface Scan {
 }
 
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
-async function draw(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
+async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal): Promise<Scan | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
-  if (src.template.includes("{bbox-epsg-3857}")) {
+  const wms = src.template.includes("{bbox-epsg-3857}");
+  const canada = scaleOf(src.template) === "canada";
+  const scan = (): Scan => {
+    const picture = ctx.getImageData(0, 0, g.width, g.height);
+    if (canada) recolor(picture.data, "canada", "noaa");
+    const echoes = echoIntensity(picture.data, g.width, g.height);
+    // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
+    if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
+    return { picture, echoes, whole: canada };
+  };
+  /** One picture of it all. */
+  const whole = async () => {
     const bmp = await bitmap(wmsUrl(src.template, g), signal);
     if (!bmp) return null;
     ctx.drawImage(bmp, 0, 0, g.width, g.height);
     bmp.close();
-  } else {
-    const z = tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
-    const cover = tilesFor(g, z, src.tileSize);
-    const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
-    const mctx = mosaic.getContext("2d");
-    if (!mctx) return null;
-    mctx.imageSmoothingEnabled = false;
-    const bmps = await Promise.all(cover.tiles.map((t) => bitmap(tileUrl(src.template, t), signal)));
-    let drawn = 0;
-    bmps.forEach((bmp, i) => {
-      if (!bmp) return;
-      const t = cover.tiles[i]!;
-      mctx.drawImage(bmp, t.px, t.py, src.tileSize, src.tileSize);
-      bmp.close();
-      drawn++;
-    });
-    // Most of the view missing would read as storms dying: better no future at all.
-    if (drawn < cover.tiles.length * 0.75) return null;
-    ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+    return scan();
+  };
+  // Canada's as one picture too: that's how it was measured.
+  if (wms && (tilesAt === null || canada)) return whole();
+
+  const z = wms ? Math.max(src.minzoom, Math.min(src.maxzoom, tilesAt!)) : tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
+  const cover = tilesFor(g, z, src.tileSize);
+  const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
+  const mctx = mosaic.getContext("2d");
+  if (!mctx) return null;
+  mctx.imageSmoothingEnabled = false;
+  const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal);
+  let bmps = await Promise.all(cover.tiles.map(tile));
+  if (wms && !bmps.every(Boolean)) {
+    await pause(AGAIN_MS, signal);
+    bmps = await Promise.all(bmps.map((bmp, i) => bmp ?? tile(cover.tiles[i]!)));
+    // NOAA has every tile, a dry one as well: a hole is a failure, and storms in it would be gone for the next hour.
+    if (!bmps.every(Boolean)) {
+      for (const bmp of bmps) bmp?.close();
+      return whole();
+    }
   }
-  const picture = ctx.getImageData(0, 0, g.width, g.height);
-  const canada = scaleOf(src.template) === "canada";
-  if (canada) recolor(picture.data, "canada", "noaa");
-  const echoes = echoIntensity(picture.data, g.width, g.height);
-  // As on the map (recolor.worker.ts): only where NOAA's end, and in NOAA's colours.
-  if (canada) keepBeyondNoaa(picture.data, g.width, [g.west, g.south, g.east, g.north]);
-  return { picture, echoes, whole: canada };
+  let drawn = 0;
+  bmps.forEach((bmp, i) => {
+    if (!bmp) return;
+    const t = cover.tiles[i]!;
+    mctx.drawImage(bmp, t.px, t.py, src.tileSize, src.tileSize);
+    bmp.close();
+    drawn++;
+  });
+  // The others leave out what lies outside their radars. Most of the view missing would read as storms dying: better no future at all.
+  if (drawn < cover.tiles.length * 0.75) return null;
+  ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+  return scan();
 }
 
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
   const failed = { id: job.id, ok: false, gap: "failed" } as const;
-  const drawn = await Promise.all(job.layers.map(async (layer) => ({ layer, scans: await Promise.all([draw(layer.older, g, signal), draw(layer.newer, g, signal)]) })));
+  const drawn = await Promise.all(job.layers.map(async (layer) => ({ layer, scans: await Promise.all([draw(layer.older, g, job.tilesAt, signal), draw(layer.newer, g, job.tilesAt, signal)]) })));
   const without: string[] = [];
   const layers: { layer: NowcastLayer; newest: ImageData; perMin: Motion | null; echoes: boolean }[] = [];
   for (const { layer, scans } of drawn) {
@@ -143,7 +170,7 @@ const KEEP = 8;
 
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await draw(src, g, signal));
+  const scan = small.get(key) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);

@@ -19,6 +19,8 @@ export async function register() {
       if (!process.env.ON_DEMAND) {
         const { keepReady } = await import("./lib/server/ready");
         keepReady();
+        const { readInQuiet } = await import("./lib/server/place-search");
+        readInQuiet();
       }
     } catch (err) {
       console.error("[start] going on without the quick answers:", err instanceof Error ? err.message : err);

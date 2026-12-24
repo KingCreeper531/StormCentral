@@ -11,6 +11,9 @@ import { trueNow } from "./true-time";
 
 export const NWS = "https://api.weather.gov/alerts/active";
 export const HEADERS = { Accept: "application/geo+json" };
+/** Every storm-based warning in the country, and every alert over a point ("35.223,-97.440"). lib/opening-boot asks for them too. */
+export const nationalAlertsUrl = () => `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
+export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_type=alert,update&point=${point}`;
 /**
  * Warnings are only worth showing while they're current. The server may repeat its last answer for 3 minutes when
  * the NWS fails; an app or browser not at all, so it falls back to the server (feeds/browser.ts) or reports the
@@ -45,7 +48,7 @@ export const listNow = (changed: string | undefined) => (typeof window === "unde
 /** Everybody's storm-based warnings. */
 export const national = async (): Promise<AlertsResponse> =>
   withAge(await cached("alerts:national", 45_000, async () => {
-    const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
+    const url = nationalAlertsUrl();
     const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
     hearList(raw.updated);
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated)).filter((a) => a.geometry);
@@ -60,7 +63,7 @@ export async function ownList(p: LatLon): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
   return withAge(await cached(`alerts:${point}`, 60_000, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(pointAlertsUrl(point), { headers: HEADERS });
     hearList(raw.updated);
     return fresh({ alerts: normalizeAlerts(featuresOf(raw), listNow(raw.updated)), updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) });
   }, STALE));

@@ -63,7 +63,7 @@ export function PlaceHeader({ tone = "frame", right, className }: { tone?: Frame
         title={t("Search places")}
         className="peer absolute inset-0"
       />
-      <span aria-hidden className="pointer-events-none relative line-clamp-2 min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]" style={{ fontSize: fitName(placeName, "21px", "6.4cqi", "80px") }}>
+      <span aria-hidden data-place-name="header" className="pointer-events-none relative line-clamp-2 min-w-0 grow leading-[1.2] font-[650] tracking-[-0.02em]" style={{ fontSize: fitName(placeName, "21px", "6.4cqi", "80px") }}>
         {placeName}
       </span>
       {clock && <time className="pointer-events-none relative shrink-0 text-sm whitespace-nowrap text-ink-2 tabular @max-[15em]:sr-only">{clock}</time>}
