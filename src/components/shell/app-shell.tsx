@@ -27,7 +27,7 @@ import { OpenInApp } from "./open-in-app";
 import { ProOffNotice } from "./pro-off-notice";
 import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
-import { loadOpeningCode, MODE_CODE, useModesAhead } from "./mode-parts";
+import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
@@ -122,6 +122,7 @@ export function AppShell() {
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
   const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
+  useEarlyStorms();
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();

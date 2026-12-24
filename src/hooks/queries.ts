@@ -35,7 +35,8 @@ import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
-import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { askedEarly, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { noaaTimesPath } from "@/lib/radar/noaa";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -416,29 +417,36 @@ export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical") 
   });
 }
 
-/** Official NWS local storm reports over the last `hours`. */
-/** `end`: the reports of the hours before this past time (the archive) instead of now. */
+const stormReportsQuery = (hours: number, end: number | null) => ({
+  queryKey: qk.stormReports(hours, end),
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
+  staleTime: end != null ? Infinity : 60_000,
+});
+
+/** Official NWS local storm reports over the last `hours`. `end`: those of the hours before this past time (the archive) instead of now. */
 export function useStormReports(enabled: boolean, hours = 6, end: number | null = null) {
   const { enabled: polling, refetchInterval } = usePoll("stormReports");
   return useQuery({
-    queryKey: qk.stormReports(hours, end),
-    queryFn: ({ signal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
+    ...stormReportsQuery(hours, end),
     enabled: enabled && (polling || end != null),
     refetchInterval: end != null ? false : refetchInterval,
-    staleTime: end != null ? Infinity : 60_000,
     placeholderData: keepPreviousData,
   });
 }
+
+const stormCellsQuery = {
+  queryKey: qk.stormCells,
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormCellsResponse>(STORM_CELLS_PATH, { signal, timeoutMs: 25_000 }),
+  staleTime: 60_000,
+};
 
 /** Latest NEXRAD storm-cell attributes (hail, rotation, motion). */
 export function useStormCells(enabled: boolean) {
   const { enabled: polling, refetchInterval } = usePoll("stormCells");
   return useQuery({
-    queryKey: qk.stormCells,
-    queryFn: ({ signal }) => getJson<StormCellsResponse>(STORM_CELLS_PATH, { signal, timeoutMs: 25_000 }),
+    ...stormCellsQuery,
     enabled: enabled && polling,
     refetchInterval,
-    staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 }
@@ -605,6 +613,15 @@ export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
     void qc.prefetchQuery({ queryKey: qk.gnss(loc), queryFn: ({ signal }) => getJson<GnssResponse>(`/api/gnss?lat=${q4(loc.lat)}&lon=${q4(loc.lon)}`, { signal }), ...opts });
   }
   if (mode === "angler") void qc.prefetchQuery({ ...riversQuery(loc, useAppStore.getState().radiusKm), ...opts });
+}
+
+/**
+ * Reads the reports and storms the page asked for with itself (lib/opening-boot) while the radar's code is still on its
+ * way. They decide which tab its panel opens on: there when it's drawn first, it doesn't change tabs a moment later.
+ */
+export function readEarlyStorms(qc: QueryClient) {
+  if (askedEarly(stormReportsPath(LSR_HOURS))) void qc.prefetchQuery(stormReportsQuery(LSR_HOURS, null));
+  if (askedEarly(STORM_CELLS_PATH)) void qc.prefetchQuery(stormCellsQuery);
 }
 
 /** Strong radar storms heading for the selected location within the hour (every 2 minutes while the page shows). */
