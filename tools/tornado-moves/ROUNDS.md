@@ -56,3 +56,14 @@ Only explains, on the 140 days, same rows and truth as the gate. The version nam
 - **One more number, `near_right`:** km to the nearest strong echo (45 dBZ and more, at least 32 km2 in one piece) in the quarter to the storm's right, 15 to 100 km away; none: 100.
 - Three fits: `near_right` alone, and `end` and `near_right` together. **It is the place itself** if `end` stays clear of 1 (95%) beside `near_right`; **it is only the distance** if `end` isn't clear any more and `near_right` is. Anything else: can't be told apart.
 - Shown beside it: the amount of strong echo on the right and on the left as two numbers.
+
+**Its result (23:17 UTC, 36,127 rows; odds ratios for a standard deviation, 95% ranges): the place itself, not the distance.**
+
+| fit | |
+|---|---|
+| `end` alone | 0.66 (0.57 to 0.79) |
+| `near_right` alone | 1.17 (1.01 to 1.33) |
+| both together | `end` 0.66 (0.56 to 0.79), `near_right` 1.00 (0.88 to 1.17) |
+| strong echo on the right, on the left | 0.79 (0.67 to 0.93), 1.44 (1.20 to 1.72) |
+
+Both sides count, the strong echo on the left at least as much as the free side on the right. Half of the rows have no strong echo on the right at all. This explains only; the version to be counted stays as named.

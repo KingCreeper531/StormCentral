@@ -8,8 +8,8 @@ import pandas as pd
 from scipy import ndimage
 from scipy.stats import norm, rankdata
 
-import gate as G
-import measure as M
+import measure as M  # before gate: its folders hold an older judge.py
+import gate as G  # isort: skip
 
 
 def day(a):
