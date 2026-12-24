@@ -287,6 +287,13 @@ function Barometer({ f, now }: { f: Forecast; now: number }) {
   const to = Math.min(f.hourly.time.length, i0 + 25);
   const idx = Array.from({ length: to - from }, (_, k) => from + k);
   const tend = tendencyAt(f.hourly.pressureMsl, i0);
+  // The National Weather Service's forecast, which stands in when Open-Meteo doesn't answer, has none.
+  if (f.current.pressureMsl == null && idx.every((i) => f.hourly.pressureMsl[i] == null))
+    return (
+      <Section title={t("Barometer")}>
+        <p className="text-sm text-ink-2">{t("The forecast we have right now has no pressure in it.")}</p>
+      </Section>
+    );
   return (
     <Section title={t("Barometer")} subtitle={t("Sea-level pressure, past and next 24 h")}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
