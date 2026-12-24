@@ -8,13 +8,14 @@
  */
 import type { BBox } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
-import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
+import { BLEND_RUN_URL, blendUrl, europeUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
+import { EUROPE_MODELS, parseEurope, type EuropeModels } from "../eu-mix";
 import { in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
-export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
+export { blendUrl, europeUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
 
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
@@ -38,6 +39,12 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
 
 export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
   return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
+}
+
+export async function fetchEuropeModels(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<EuropeModels> {
+  const models = parseEurope(await getJson<RawForecast>(europeUrl(lat, lon, EUROPE_MODELS), { signal, timeoutMs: 15_000, cache }));
+  if (!models) throw new Error("no models for Europe");
+  return models;
 }
 
 /** When the National Blend's newest run at Open-Meteo began (epoch ms). */

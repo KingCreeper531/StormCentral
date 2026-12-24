@@ -1,11 +1,12 @@
 import { HttpError, withTimeout } from "./api/http";
-import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
+import { fetchBlend, fetchBlendRun, fetchEuropeModels, fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
-import { mixUs, runTooOld, type Blend } from "./us-mix";
+import { europe, inEurope, mixEurope } from "./eu-mix";
+import { mixUs, runTooOld } from "./us-mix";
 import { in48States } from "./us-outline";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
@@ -91,7 +92,8 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
 export const BLEND_WAIT_MS = 1_500;
 /** A Blend this old still goes in when the next one doesn't come, so the page doesn't change forecasts for that. */
 const BLEND_KEEP_MS = 3 * 3_600_000;
-const blends = new Map<string, { at: number; blend: Blend }>();
+type Mixer = (base: Forecast) => Forecast;
+const blends = new Map<string, { at: number; mix: Mixer }>();
 /** When its newest run began: the same for every place, asked at most every half hour. */
 const RUN_KEEP_MS = 30 * 60_000;
 let run: { at: number; began: Promise<number | null> } | null = null;
@@ -115,36 +117,44 @@ function blendRun(): Promise<number | null> {
   return run.began;
 }
 
+/** What to mix in at a place, still to be asked for; null where the best match stays as it is. */
+function mixerFor(lat: number, lon: number): ((signal: AbortSignal, cache?: RequestCache) => Promise<Mixer>) | null {
+  if (in48States(lat, lon)) return (s, cache) => fetchBlend(lat, lon, s, cache).then((blend) => (base) => mixUs(base, blend));
+  if (europe.on && inEurope(lat, lon)) return (s, cache) => fetchEuropeModels(lat, lon, s, cache).then((models) => (base) => mixEurope(base, models));
+  return null;
+}
+
 /**
- * The best match, with the National Blend mixed in (lib/us-mix) in the 48 states. Everything is asked for at once, and
+ * The best match, with the National Blend mixed in (lib/us-mix) in the 48 states, and in Europe other models (lib/eu-mix). Everything is asked for at once, and
  * the page shows what is there once: a Blend that's late never changes a forecast somebody is reading. It is still
  * waited for behind the page, for the next refresh; on a slow phone it would otherwise never arrive.
  */
 async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
-  if (!in48States(lat, lon)) return fetchSteady(lat, lon, signal, t);
+  const ask = mixerFor(lat, lon);
+  if (!ask) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-  const began = soon(blendRun(), RUN_WAIT_MS);
-  const asked = firstAnswer<Blend>(
+  const began = in48States(lat, lon) ? soon(blendRun(), RUN_WAIT_MS) : null;
+  const asked = firstAnswer<Mixer>(
     [
-      { after: 0, run: (s) => fetchBlend(lat, lon, s) },
-      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, s, "no-store"), onlyIfSlow: true },
+      { after: 0, run: (s) => ask(s) },
+      { after: AGAIN_MS / 2, run: (s) => ask(s, "no-store"), onlyIfSlow: true },
     ],
     signal,
   )
-    .then(async (blend) => {
+    .then(async (mix) => {
       if (runTooOld(await began, Date.now())) return null;
       blends.delete(place);
-      blends.set(place, { at: Date.now(), blend });
+      blends.set(place, { at: Date.now(), mix });
       if (blends.size > 20) blends.delete(blends.keys().next().value!);
-      return blend;
+      return mix;
     })
     .catch(() => null);
   const base = await fetchSteady(lat, lon, signal, t);
   if (base.source === "nws") return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
-  const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend) : base;
+  const mix = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.mix : null);
+  return mix ? mix(base) : base;
 }
 
 /**

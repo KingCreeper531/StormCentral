@@ -8,6 +8,8 @@
  *
  * Everything here has to agree: a day's low and high are the lowest and highest of its hours, and icons go with the
  * chance of rain. Runs in the Android background runner too.
+ *
+ * The mixing itself (`mixBy`) takes its numbers as `Rules`: Europe (lib/eu-mix) has others.
  */
 import type { Forecast } from "./api/forecast-shape";
 import { withDayChances } from "./day-chance";
@@ -17,7 +19,8 @@ type Series = (number | null)[];
 /** The National Blend's part. */
 export type Blend = Pick<Forecast, "hourly" | "daily">;
 
-interface Mix {
+export interface Mix {
+  /** How much the blend counts: the National Blend here. */
   nbm: number;
   base: number;
   add: number;
@@ -31,6 +34,18 @@ interface Step {
   low: Mix;
   wind: Mix;
   gust: Mix;
+}
+
+/** What a region's mix goes by. */
+export interface Rules {
+  step: (daysAhead: number) => { high: Mix; low: Mix; wind: Mix; gust: Mix };
+  /** Today's high and low: one that has been or is at hand, and one from four hours ahead. */
+  today: Record<"high" | "low", { been: Mix; ahead: Mix }>;
+  /** A last word on a high as mixed (°C), given the best match's own. */
+  high: (mixed: number, m: Mix, daysAhead: number, base: number) => number;
+  /** How much the best match counts in an hour's temperature and wind, by hours ahead. */
+  tempShare: (hoursAhead: number) => number;
+  windShare: (hoursAhead: number) => number;
 }
 
 const HOUR = 3600;
@@ -87,6 +102,18 @@ function baseShare(hoursAhead: number): number {
 /** …and in its wind, which HRRR and GFS help with all the way. */
 const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
 
+const US: Rules = {
+  step: stepFor,
+  today: TODAY,
+  high: (mixed, m, daysAhead) => {
+    if (daysAhead > COLD_DAYS) return mixed;
+    const { warmer } = m as HighMix;
+    return mixed - warmer * (1 - inCold(mixed - warmer));
+  },
+  tempShare: baseShare,
+  windShare: baseWindShare,
+};
+
 /** Hours on either side of a day's top or bottom that are bent towards it. */
 const BEND = 3;
 
@@ -125,8 +152,11 @@ function covers(nbm: Blend, now: number): boolean {
   return n >= 24;
 }
 
-/** The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were. */
-export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): Forecast {
+/** The best match with the National Blend mixed in (pure). */
+export const mixUs = (base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): Forecast => mixBy(US, base, nbm, now);
+
+/** The best match with a blend mixed in (pure). Hours and days the blend doesn't have stay as they were. */
+export function mixBy(rules: Rules, base: Forecast, nbm: Blend, now: number): Forecast {
   if (!covers(nbm, now)) return base;
   const h = base.hourly;
   const time = h.time;
@@ -150,16 +180,16 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
   const nGust = blend("gust10");
   const hourly: Forecast["hourly"] = {
     ...h,
-    temp: mixed("temp", baseShare, nTemp),
-    rh: mixed("rh", baseShare),
-    dewPoint: mixed("dewPoint", baseShare),
-    feelsLike: mixed("feelsLike", baseShare),
+    temp: mixed("temp", rules.tempShare, nTemp),
+    rh: mixed("rh", rules.tempShare),
+    dewPoint: mixed("dewPoint", rules.tempShare),
+    feelsLike: mixed("feelsLike", rules.tempShare),
     precipProb: taken("precipProb"),
     precip: taken("precip"),
     snowfall: taken("snowfall"),
     code: taken("code"),
-    wind10: mixed("wind10", baseWindShare, nWind),
-    gust10: mixed("gust10", baseWindShare, nGust),
+    wind10: mixed("wind10", rules.windShare, nWind),
+    gust10: mixed("gust10", rules.windShare, nGust),
   };
 
   const d = base.daily;
@@ -183,7 +213,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     for (let j = Math.max(0, i - BEND + 1); j < Math.min(time.length, i + BEND); j++) if (has[j]) bend[key][j]! += by * (1 - Math.abs(j - i) / BEND) * whole(j);
   };
   const plan = days.map(({ k, hours }) => {
-    const s = stepFor(k - today);
+    const s = rules.step(k - today);
     const where = (series: Series, best: (...v: number[]) => number) => hours.find((i) => series[i] === extreme(series, hours, best))!;
     const top = where(hourly.temp, Math.max);
     const bottom = where(hourly.temp, Math.min);
@@ -192,13 +222,10 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     /** The day's figure from both sources' own, never inside what its hours have. */
     const figure = (which: "high" | "low", i: number, best: (...v: number[]) => number) => {
       const [a, b] = [extreme(nTemp, hours, best), extreme(h.temp, hours, best)];
-      const of = (m: Mix | HighMix) => {
-        const whole = apply(m, a, b);
-        return "warmer" in m && k - today <= COLD_DAYS ? whole - m.warmer * (1 - inCold(whole - m.warmer)) : whole;
-      };
+      const of = (m: Mix) => (which === "high" ? rules.high(apply(m, a, b), m, k - today, b) : apply(m, a, b));
       if (k > today) return best(of(s[which]), hourly.temp[i]!);
       const ahead = Math.min(1, Math.max(0, (time[i]! - now) / (4 * HOUR)));
-      return best((1 - ahead) * of(TODAY[which].been) + ahead * of(TODAY[which].ahead), hourly.temp[i]!);
+      return best((1 - ahead) * of(rules.today[which].been) + ahead * of(rules.today[which].ahead), hourly.temp[i]!);
     };
     const high = figure("high", top, Math.max);
     const low = figure("low", bottom, Math.min);

@@ -11,6 +11,9 @@ describe("the credit under the forecast", () => {
     expect(at({ source: "ecmwf" })).toBe("{openMeteo}, {licence}");
     expect(at({ us: false, lat: 48.9, lon: 2.4 })).toBe("{openMeteo}, {licence}");
   });
+  it("names the models that are mixed in in Europe", () => {
+    expect(at({ mixed: "europe", us: false })).toMatch(/ECMWF's IFS and AIFS and the German Weather Service's ICON; temperatures combined and adjusted/);
+  });
   it("says that it fills the gaps in Google's forecast", () => {
     expect(at({ source: "google" })).toBe("Google's forecast, with gaps filled from {name}, {licence}");
   });

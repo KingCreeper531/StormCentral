@@ -194,6 +194,9 @@ export const LIB: Record<string, string> = {
   "In the 48 states, NOAA's National Blend mixed with its HRRR and GFS models and corrected by how far off they have been. Elsewhere, Open-Meteo's blend of the best national models.":
     "En los 48 estados contiguos, la Combinación Nacional de la NOAA mezclada con sus modelos HRRR y GFS y corregida según cuánto se han equivocado. En otros lugares, la combinación de Open-Meteo de los mejores modelos nacionales.",
   "NOAA via Open-Meteo": "NOAA a través de Open-Meteo",
+  "ECMWF and DWD via Open-Meteo": "ECMWF y DWD a través de Open-Meteo",
+  "In the 48 states, NOAA's National Blend mixed with its HRRR and GFS models and corrected by how far off they have been. In most of Europe, temperatures mixed from ECMWF's two models, Germany's ICON and the area's own model. Elsewhere, Open-Meteo's blend of the best national models.":
+    "En los 48 estados contiguos, la Combinación Nacional de la NOAA mezclada con sus modelos HRRR y GFS y corregida según cuánto se han equivocado. En la mayor parte de Europa, temperaturas mezcladas de los dos modelos del ECMWF, el ICON de Alemania y el modelo propio de la zona. En otros lugares, la combinación de Open-Meteo de los mejores modelos nacionales.",
   "Google's Weather API, with your own API key.": "La API Weather de Google, con tu propia clave de API.",
   "ECMWF (Europe)": "ECMWF (Europa)",
   "The European Centre's global model, widely rated the most accurate.": "El modelo global del Centro Europeo, considerado por muchos el más preciso.",

@@ -230,6 +230,8 @@ export const DAILY: Record<string, string> = {
   "Weather data by Open-Meteo.com": "Datos de Open-Meteo.com",
   "{openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central.":
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; adaptados por Storm Central.",
+  "{openMeteo}, {licence}, with ECMWF's IFS and AIFS and the German Weather Service's ICON; temperatures combined and adjusted by Storm Central.":
+    "{openMeteo}, {licence}, con los modelos IFS y AIFS del ECMWF e ICON del Servicio Meteorológico Alemán; temperaturas combinadas y ajustadas por Storm Central.",
   "{openMeteo}, {licence}, with NOAA's National Blend; adjusted by Storm Central.":
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
   "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",

@@ -15,6 +15,7 @@ export function creditText(f: Forecast): string | null {
   if (f.source === "nws") return null;
   // Google's lies over Open-Meteo's, which stays wherever Google has nothing (lib/google-weather).
   if (f.source === "google") return "Google's forecast, with gaps filled from {name}, {licence}";
+  if (f.mixed === "europe") return "{openMeteo}, {licence}, with ECMWF's IFS and AIFS and the German Weather Service's ICON; temperatures combined and adjusted by Storm Central.";
   if (f.mixed) return "{openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central.";
   // The day's chance of rain is worked out from the National Blend's hours.
   if (worksOutDays(f)) return "{openMeteo}, {licence}, with NOAA's National Blend; adjusted by Storm Central.";

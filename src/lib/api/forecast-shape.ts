@@ -105,8 +105,8 @@ export interface Forecast {
   minutely15: { time: number[]; precip: Series } | null;
   /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
-  /** NOAA's National Blend is mixed in (lib/us-mix). */
-  mixed?: true;
+  /** NOAA's National Blend is mixed in (lib/us-mix), or in Europe ECMWF's models and ICON (lib/eu-mix). */
+  mixed?: true | "europe";
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */
   us?: boolean;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
@@ -206,6 +206,19 @@ export const blendUrl = (lat: number, lon: number) =>
     forecast_days: 10,
     hourly: BLEND_HOURLY,
     daily: "weather_code",
+  })}`;
+
+/** ECMWF's IFS and AIFS and Germany's ICON for a place in Europe (lib/eu-mix), on the same hours as the forecast. */
+export const europeUrl = (lat: number, lon: number, models: readonly string[]) =>
+  `${FORECAST_URL}?${qs({
+    models,
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    timezone: "auto",
+    timeformat: "unixtime",
+    past_days: 1,
+    forecast_days: 10,
+    hourly: "temperature_2m",
   })}`;
 
 /** Which run that is: Open-Meteo's own note about the model, about 1 KB. */

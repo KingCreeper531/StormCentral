@@ -9,14 +9,14 @@
  * The runner has fetch, timers, console and Capacitor's KV/notification APIs,
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
- * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix,
+ * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix, lib/eu-mix,
  * lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
 import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
-import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
+import { airQualityUrl, blendUrl, europeUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
@@ -26,6 +26,7 @@ import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
+import { europe, EUROPE_MODELS, inEurope, mixEurope, parseEurope } from "../../lib/eu-mix";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { in48States } from "../../lib/us-outline";
 
@@ -105,6 +106,12 @@ const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race
 
 /** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
 async function fetchMixed(lat: number, lon: number) {
+  if (europe.on && inEurope(lat, lon)) {
+    const asked = within(BLEND_MS, getJson(europeUrl(lat, lon, EUROPE_MODELS)).then(parseEurope));
+    const base = await fetchSteady(lat, lon);
+    const models = await asked;
+    return models && base.source !== "nws" ? mixEurope(base, models) : base;
+  }
   if (!in48States(lat, lon)) return fetchSteady(lat, lon);
   const blend = within(BLEND_MS, getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)));
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
