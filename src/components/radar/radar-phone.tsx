@@ -24,6 +24,7 @@ import { frameTimeLabel } from "./radar-timeline";
 import { BAR_UNIT, PlayButton } from "./time-bar";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+import { ReadingLine, useReadingText } from "./reading-line";
 
 /**
  * The sheet lies over the time bar when it's open, so its header keeps play, pause and the frame's time. Beside the
@@ -137,6 +138,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
+        <ReadingLine className="border-b border-line px-4 py-2.5" />
         <TabBody tab={tab} data={d} selection={selection} actions={actions} />
       </div>
     </Sheet>
@@ -157,6 +159,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
+  // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
+  const reading = useReadingText();
   const top = ranked[0];
   // A 360-pixel phone at twice the text size: even one storm would lie over "What to do". The open sheet has them.
   const tiny = useMediaQuery("(max-width: 11.75rem)");
@@ -168,6 +172,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
         <StormTracking model={opening} size="minutes" glance mapped={mapped && "keyed"} />
+        <ReadingLine className="sr-only" />
       </div>
     );
   }
@@ -185,7 +190,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
-  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
     <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
       {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}

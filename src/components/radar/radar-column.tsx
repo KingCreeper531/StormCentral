@@ -16,6 +16,7 @@ import { DetailBox, DetailHeader, PanelTabs, TabBody, type PanelActions } from "
 import { SelectionDetail, type ActiveSelection, type Selection } from "./radar-selection";
 import type { RadarData } from "./use-radar-data";
 import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
+import { ReadingLine } from "./reading-line";
 
 /** The warning's line at the top while its slab is scrolled away; the tabs stop under it. Taller with larger text. */
 const LINE_H = 44;
@@ -100,6 +101,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
             </div>
             <StormTracking model={opening} mapped={mapped && "keyed"} className={cn((opening.opening.kind === "storm" || opening.opening.kind === "unknown") && "border-t border-line")} />
             <CheckLine model={opening} className="border-t-0 px-4 md:px-6" />
+            <ReadingLine className="border-t border-line px-4 py-2.5 md:px-6" />
           </div>
           <div ref={tabs} className="sticky z-[2] border-y border-line bg-surface-1" style={{ top: lineH }}>
             <PanelTabs items={items} value={tab} onChange={choose} />

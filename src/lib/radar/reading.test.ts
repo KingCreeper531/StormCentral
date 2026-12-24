@@ -1,0 +1,141 @@
+import { inflateSync } from "node:zlib";
+import { describe, expect, it } from "vitest";
+import "../i18n/all";
+import { translator } from "../i18n/core";
+import { NOAA_REFLECTIVITY } from "../pro/scales";
+import { echoIntensity, motionField, uniformMotion } from "./nowcast";
+import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
+import cuts from "./reading-cuts.json";
+import { readingWords } from "./reading-words";
+import { dbzOf } from "./recolor";
+
+const N = 200;
+/** A picture with boxes of rain: middle x, middle y (km east and south of the place), width, height, dBZ. */
+function picture(...boxes: [number, number, number, number, number][]) {
+  const d = new Float32Array(N * N).fill(NaN);
+  for (const [cx, cy, w, h, v] of boxes) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(N / 2 + cy - Math.floor(h / 2) + y) * N + N / 2 + cx - Math.floor(w / 2) + x] = v;
+  return d;
+}
+/** Everything moves this many km a minute east and south. */
+const moves = (u: number, v = 0) => uniformMotion({ cols: 4, rows: 4, block: 48, ox: 4, oy: 4 }, u, v);
+
+describe("readPicture", () => {
+  it("gives a time to rain that's near and wide enough", () => {
+    const r = readPicture(picture([-20, 0, 20, 60, 45]), N, moves(1));
+    expect(r).toMatchObject({ here: null, coming: { strength: 2 } });
+    expect(r.coming!.minutes).toBeGreaterThanOrEqual(7);
+    expect(r.coming!.minutes).toBeLessThanOrEqual(10);
+    expect(r.coming!.deg).toBeCloseTo(270, -1);
+  });
+
+  it("doesn't count on a narrow shower far away", () => {
+    const r = readPicture(picture([-45, 0, 6, 6, 45]), N, moves(1));
+    expect(r.coming).toBeNull();
+    expect(r.nearest).toMatchObject({ going: "here" });
+  });
+
+  it("tells away from past", () => {
+    expect(readPicture(picture([40, 0, 20, 20, 30]), N, moves(1)).nearest!.going).toBe("away");
+    expect(readPicture(picture([-40, 40, 20, 20, 30]), N, moves(1)).nearest!.going).toBe("past");
+    expect(readPicture(picture([40, 0, 20, 20, 30]), N, moves(0.05)).nearest!.going).toBe("nowhere");
+    expect(readPicture(picture([40, 0, 20, 20, 30]), N, null).nearest!.going).toBeNull();
+  });
+
+  it("says when rain over the place ends", () => {
+    const r = readPicture(picture([0, 0, 20, 60, 52]), N, moves(1));
+    expect(r.here).toBe(3);
+    expect(r.ends).toBeGreaterThanOrEqual(11);
+    expect(r.ends).toBeLessThanOrEqual(14);
+    // A gap of a few minutes isn't the end of it.
+    expect(readPicture(picture([0, 0, 20, 60, 30], [-19, 0, 10, 60, 30]), N, moves(1)).ends).toBeGreaterThan(20);
+  });
+
+  it("doesn't pass a storm's light front edge off as the storm", () => {
+    const storm = picture([-14, 0, 6, 60, 25], [-27, 0, 20, 60, 55]);
+    expect(readPicture(storm, N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: true });
+    expect(readPicture(picture([-14, 0, 6, 60, 25]), N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: false });
+  });
+
+  it("leaves out what's smaller than 12 square kilometers, and never calls faint echoes nothing", () => {
+    expect(MIN_ECHO_KM2).toBe(12);
+    expect(readPicture(picture([20, 0, 3, 3, 60]), N, null)).toMatchObject({ nearest: null, faint: false });
+    expect(readPicture(picture([20, 0, 4, 3, 60]), N, null).nearest).not.toBeNull();
+    expect(readPicture(picture([20, 0, 30, 30, 12]), N, null)).toMatchObject({ nearest: null, faint: true });
+  });
+});
+
+/** As the worker reads it: from the colors, not the values. */
+function read(cut: (typeof cuts)["arrives"]): Reading {
+  const raw = inflateSync(Buffer.from(cut.scans, "base64"));
+  const { stops } = NOAA_REFLECTIVITY;
+  const painted = [0, 1].map((k) => {
+    const out = new Uint8ClampedArray(320 * 320 * 4);
+    for (let i = 0; i < 320 * 320; i++) {
+      const v = raw[k * 320 * 320 + i]!;
+      if (v < 2) continue;
+      const n = parseInt(stops[Math.max(0, Math.min(stops.length - 1, Math.round(v / 2 - 30 - stops[0]!.value)))]!.color.slice(1), 16);
+      out.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4);
+    }
+    return out;
+  });
+  const [older, newer] = painted.map((p) => echoIntensity(p, 320, 320));
+  const m = motionField(older!, newer!, 320, 320, 2, { pixelKm: 1 });
+  return readPicture(dbzOf(painted[1]!), 320, m && { ...m, u: m.u.map((x) => x / cut.gapMin), v: m.v.map((x) => x / cut.gapMin) });
+}
+
+describe("real pictures of NOAA", () => {
+  it("Michigan, June 2022: the rain came after 8 minutes", () => {
+    const r = read(cuts.arrives);
+    expect(Math.abs(r.coming!.minutes - 7.83)).toBeLessThan(5);
+  });
+  it("Hawaii, September 2026: the rain came after 8 minutes", () => {
+    const r = read(cuts.hawaii);
+    expect(Math.abs(r.coming!.minutes - 7.95)).toBeLessThan(10);
+  });
+  it("leaves out lone specks, and no rain came", () => {
+    expect(read(cuts.specks)).toMatchObject({ here: null, coming: null, nearest: null, faint: false });
+  });
+});
+
+describe("readingWords", () => {
+  const base: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, moving: true, heavier: false };
+  const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { ageMin, kind, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
+
+  it("counts from now, not from the scan", () => {
+    const coming = { km: 19.3, deg: 270, strength: 3 as const, minutes: 14 };
+    expect(say({ coming }).text).toBe("Heavy rain 12 mi west, moving toward you, here in about 15 minutes (our estimate).");
+    expect(say({ coming }, "en", 6).text).toBe("Heavy rain 12 mi west, moving toward you, here in about 8 minutes (our estimate).");
+    expect(say({ coming }, "en", 13).text).toBe("Heavy rain 12 mi west, about to get here (our estimate).");
+    expect(say({ coming }, "es").text).toBe("Lluvia fuerte a 12 mi al oeste, viene hacia ti y llega en unos 15 minutos (estimación nuestra).");
+  });
+
+  it("gives no minutes beyond a quarter of an hour", () => {
+    expect(say({ coming: { km: 32, deg: 270, strength: 3, minutes: 25 } }).text).toBe("Heavy rain 20 mi west, moving toward you.");
+    expect(say({ here: 1, ends: 40 }).text).toBe("Light rain here now.");
+    expect(say({ here: 1, ends: 10 }).text).toBe("Light rain here now, ending in about 10 minutes (our estimate).");
+  });
+
+  it("says when stronger rain comes behind it", () => {
+    expect(say({ here: 1, heavier: true }).text).toBe("Light rain here now. Heavier rain follows.");
+    expect(say({ here: 1, heavier: true }, "es").text).toBe("Lluvia ligera aquí ahora. Después viene lluvia más fuerte.");
+  });
+
+  it("speaks of the radar only when there's nothing", () => {
+    expect(say({}).text).toBe("Radar shows nothing within 60 mi.");
+    expect(say({ faint: true }).text).toBe("Radar shows only faint echoes within 60 mi. They may not reach the ground.");
+    expect(say({ nearest: { km: 48, deg: 0, strength: 1, going: "away" } }, "en", 0, "snow").text).toBe("Snow 30 mi north, moving away.");
+  });
+
+  it("means the same while only the minutes and miles change", () => {
+    const at = (km: number, minutes: number) => say({ coming: { km, deg: 270, strength: 3, minutes } }).meaning;
+    expect(at(20, 14)).toBe(at(12, 9));
+    expect(at(40, 30)).not.toBe(at(20, 14));
+    expect(say({ here: 1 }).meaning).not.toBe(say({ here: 3 }).meaning);
+  });
+
+  it("has every sentence in Spanish", () => {
+    const e = { km: 20, deg: 45, strength: 2 as const };
+    const all: Partial<Reading>[] = [{ here: 4 }, { here: 2, ends: 1 }, { here: 2, ends: 9 }, { coming: { ...e, minutes: 1 } }, { coming: { ...e, minutes: 9 } }, { coming: { ...e, minutes: 50 } }, ...(["here", "away", "past", "nowhere", null] as const).map((going) => ({ nearest: { ...e, going } })), { faint: true }, {}];
+    for (const r of all) for (const kind of ["rain", "snow"] as const) expect(say(r, "es", 0, kind).text).not.toMatch(/rain|snow|here|moving|radar shows|northeast/i);
+  });
+});

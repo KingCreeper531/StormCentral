@@ -20,8 +20,11 @@ import {
   type NowcastRequest,
   type NowcastResponse,
   type NowcastSource,
+  type ReadingJob,
+  type ReadingResponse,
 } from "./nowcast-view";
-import { keepBeyondNoaa, recolor, scaleOf } from "./recolor";
+import { readingGrid, readPicture } from "./reading";
+import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -134,8 +137,24 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   return { id: job.id, ok: true, frames, without };
 }
 
+async function read(job: ReadingJob, signal: AbortSignal): Promise<ReadingResponse> {
+  const g = readingGrid(job.lat, job.lon);
+  const [older, newer] = await Promise.all([draw(job.older, g, signal), draw(job.newer, g, signal)]);
+  if (!older || !newer) return { id: job.id, reading: null };
+  const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
+  const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin), v: m.v.map((x) => x / job.gapMin) };
+  return { id: job.id, reading: readPicture(dbzOf(newer.picture.data), g.width, perMin) };
+}
+
 self.onmessage = (e: MessageEvent<NowcastRequest>) => {
   const msg = e.data;
+  if (msg.type === "read") {
+    read(msg, AbortSignal.timeout(30_000)).then(
+      (res) => self.postMessage(res),
+      () => self.postMessage({ id: msg.id, reading: null } satisfies ReadingResponse),
+    );
+    return;
+  }
   if (msg.type === "cancel") {
     controllers.get(msg.id)?.abort();
     controllers.delete(msg.id);
