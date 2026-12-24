@@ -53,6 +53,18 @@ So one core is enough, and about 1.2 GB of memory at the very most. The lists of
 
 **Disk:** a file for each calculation, 0.1 MB in the biggest hour, so a few MB a day at the most. Nothing else is kept.
 
+## The bucket: Cloudflare R2 (documents read 2026-12-24, 22:17 UTC; nothing set up)
+| Wanted (LIVE.md, part 3) | What the documents say |
+|---|---|
+| Nothing overwritten or deleted for a year | [Bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/) prevent both, for a number of days, until a date or without end, also for one folder only |
+| Written only if the name isn't there | [`If-None-Match: *`](https://developers.cloudflare.com/r2/api/s3/conditional-operations/) does that |
+| A key for this bucket and nothing else | ["Object Read & Write" for chosen buckets](https://developers.cloudflare.com/r2/api/tokens/). There is no key that may only write. That such a key can't change the lock follows from its description, but isn't said outright |
+| The provider sets the upload time | `uploaded` is "the time the object was uploaded", and no field to set it is listed. That it can never be set isn't said outright: to be tried once |
+| Nobody can lift the lock | **Not given.** A rule can be removed again, and no kind of lock is described that the account's owner can't lift |
+| Cost | [Free up to](https://developers.cloudflare.com/r2/pricing/) 10 GB, 1 million writes and 10 million reads a month, for the whole account. This run needs about 22,000 writes and well under 1 GB a month |
+
+So the lock alone isn't the proof. If someone lifted it, the chain, the outside time stamps and the daily public hash would show a file that was changed or is gone.
+
 ## Not known yet
 - Whether a replay gives path 1's own chances: that needs its learned files (`compare.py`).
 - How late Iowa State's storm lists come in real life. Tests assume 7.5 minutes; live, a list counts from when it was read.
