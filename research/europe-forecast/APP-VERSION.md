@@ -27,7 +27,8 @@ A look back at 26 November to 23 December with the version that still had the UK
 ## Weak spots
 
 - **High up.** From 1,000 m, highs for today to day 2 were 2 to 7 % better, for today and tomorrow within chance. They fade back to best match's between 750 and 1,250 m. Between 500 and 1,000 m there is no fade, because on these days the mix was better there (above 500 m 10 %, 8 to 13, for tomorrow). In the closed December days it was not shown to be (1 %, -8 to 6).
-- **Warm days.** On the choosing days they were caught as often as by best match or more often: 30 °C or more, tomorrow 0.83 against 0.82, day 3 0.80 against 0.76. So there is no fade. From 38 °C the error for tomorrow is a little larger (1.42 against 1.34 °C).
+- **Warm days.** On the choosing days they were caught as often as by best match or more often: 30 °C or more, tomorrow 0.83 against 0.82, day 3 0.80 against 0.76. So there is no fade.
+- **Heat.** Without a rule, the mix's error for tomorrow was a little larger from 38 °C on (1.41 against 1.34 °C). So a high of 38 °C or more in best match is never shown lower, and the rule comes in gradually from 36 °C. June to 6 October, days of 40 °C or more: error for tomorrow 1.40 against 1.56 °C, day 3 1.70 against 2.00 °C; 27 of 49 were called for tomorrow against 24, with 7 false alarms against 4. The rule was chosen on these same days. About half of the days of 40 °C are still missed.
 - **The live answer has not been tried.** Open-Meteo's daily limit was used up on the day this was written. The app already asks for the three models by these names as sources of their own; all three in one request was not tried.
 - Only runs from 00 UTC were tested. Today's high or low is left to best match once it is at hand.
 - All places are airports.
@@ -42,7 +43,8 @@ Not: the UK and Ireland (best match is Met Office data there, CC BY-SA; it takes
 
 | | Browser | Own server |
 |---|---|---|
-| Needs | one more request per forecast (3 models, 1 variable) from each person's own free allowance; may count as up to 3 calls | about 520 MB per run with 3 models, 50 s on 2 cores, 0.75 GB of memory, 0.4 GB of disk |
+| Memory, measured again | – | **264 MB at the peak**, 53 s on 2 cores at the lowest priority, 490 MB down, one file of 131 MB (`code/run_eu.py`: one command, field by field, only the running sum kept) |
+| Needs | one more request per forecast (3 models, 1 variable) from each person's own free allowance; may count as up to 3 calls | about 490 MB per run with 3 models, two processor cores for a minute, 0.2 GB of disk |
 | Runs a day | – | 2 to 4 |
 | Depends on Open-Meteo | yes, as the app does today | no, if ICON comes from Germany's own server |
 | Gain | table above | about the same |
