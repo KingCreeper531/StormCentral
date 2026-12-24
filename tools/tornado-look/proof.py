@@ -62,18 +62,30 @@ def plain(x):
     return x.item() if hasattr(x, "item") else str(x)
 
 
-def count(work):
-    frozen = proof_draw.frozen()
-    tor, pick, random, days = load(work)
-    war = list({w["id"]: w for w in truth.warnings(sorted(glob.glob(f"{work}/warn/*.zip")))}.values())
-    war.sort(key=lambda w: w["t0"])
-    js, net, ps, there, volumes, without = [], {}, {}, {}, {}, 0
+def warnings(work):
+    # The yearly files overlap by a day.
+    war = {w["id"]: w for w in truth.warnings(sorted(glob.glob(f"{work}/warn/*.zip")))}
+    return sorted(war.values(), key=lambda w: w["t0"])
+
+
+def scored(work):
+    """The jobs, cell → score, what happened to the volumes, cells without a volume file."""
+    js, net, volumes, without = [], {}, {}, 0
     for o in sorted(glob.glob(f"{work}/vol??.json")):
         js += json.load(open(o))
         without += json.load(open(o[:-5] + ".info"))[1]
         s, n = run.read_scores(o[:-5])
         net |= s
         volumes = {k: volumes.get(k, 0) + v for k, v in n.items()}
+    return js, net, volumes, without
+
+
+def count(work):
+    frozen = proof_draw.frozen()
+    tor, pick, random, days = load(work)
+    war = warnings(work)
+    js, net, volumes, without = scored(work)
+    ps, there = {}, {}
     for o in sorted(glob.glob(f"{work}/ps??.json")):
         ps |= run.read_probtor(o[:-5])
         there |= json.load(open(o[:-5] + ".info"))[1]
