@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Eraser, Redo2, Undo2 } from "lucide-react";
+import { colorName } from "@/lib/color-names";
 import { DRAW_COLORS, DRAW_WIDTHS } from "@/lib/draw/shapes";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
@@ -30,7 +31,7 @@ export function DrawBar({ touch = false, className }: { /** For a finger: the wo
           <button
             key={c}
             type="button"
-            aria-label={t("Color {c}", { c })}
+            aria-label={t("Color {c}", { c: t(colorName(c)) })}
             aria-pressed={s.color === c}
             onClick={() => s.setColor(c)}
             className={cn("size-8 rounded-[5px] border border-black/30 pointer-coarse:size-11", s.color === c && "shadow-[0_0_0_2px_var(--color-surface-1),0_0_0_4px_var(--color-accent)]")}
