@@ -149,7 +149,7 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       case "temp":
         return { t, v: f.hourly.temp[i] ?? null };
       case "gust":
-        return { t, v: f.hourly.gust10[i] ?? null };
+        return { t, v: f.hourly.gust10[fallsIn(f, i)] ?? null };
       case "precipProb":
         return { t, v: f.hourly.precipProb[fallsIn(f, i)] ?? null };
       case "uv":

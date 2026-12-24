@@ -9,7 +9,7 @@ import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
-import { fallsIn, skyIn, skyName } from "@/lib/weather/hour-row";
+import { fallsIn, skyName } from "@/lib/weather/hour-row";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
 import { iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
@@ -195,7 +195,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
             {idx.map((i, k) => {
               const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;
               const temp = f.hourly.temp[i];
-              const code = f.hourly.code[skyIn(f, i)];
+              const code = f.hourly.code[fallsIn(f, i)];
               const sky = t(skyName(code));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
               const plotted = look !== "flat" && temp != null;

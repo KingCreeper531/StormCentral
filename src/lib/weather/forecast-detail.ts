@@ -8,7 +8,7 @@
 import type { Forecast } from "../api/open-meteo";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
-import { fallsIn, skyIn, skyName } from "./hour-row";
+import { fallsIn, skyName } from "./hour-row";
 import { hourWord } from "./hour-word";
 import { precipKind } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
@@ -99,8 +99,8 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const h = f.hourly;
   const at = h.time[i]! * 1000;
   const r = fallsIn(f, i);
-  const code = h.code[skyIn(f, i)];
-  const from = h.time[r]! * 1000 - (f.source === "google" ? 0 : HOUR);
+  const code = h.code[r];
+  const from = at;
   const name = at <= now ? t("Now") : fmtIn(f.timezone, { hour: "numeric" }, t.locale).format(at);
   const lines: string[] = [];
   const pop = h.precipProb[r];
@@ -122,7 +122,7 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const temp = finite(h.temp[i]) ? fmt.temp(h.temp[i]) : null;
   const feels = finite(h.feelsLike[i]) ? fmt.temp(h.feelsLike[i]) : null;
   if (temp) lines.push(feels && feels !== temp ? t("{temp}, feels like {feels}.", { temp, feels }) : `${temp}.`);
-  const wind = windLine(finite(h.wind10[i]) ? fmt.wind(h.wind10[i]) : null, h.dir10[i], finite(h.gust10[i]) ? fmt.wind(h.gust10[i]) : null, t);
+  const wind = windLine(finite(h.wind10[i]) ? fmt.wind(h.wind10[i]) : null, h.dir10[i], finite(h.gust10[r]) ? fmt.wind(h.gust10[r]) : null, t);
   if (wind) lines.push(wind);
   return { title: `${name}: ${t(skyName(code))}`, lines: lines.map(oneStop) };
 }

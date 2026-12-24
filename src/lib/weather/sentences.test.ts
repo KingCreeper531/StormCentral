@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import type { AirQuality, Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
-import { withDayChances } from "../day-chance";
+import { chanceIn, withDayChances } from "../day-chance";
 import { translator } from "../i18n/core";
 import { airLine, hoursHeading, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type Say } from "./sentences";
 import { fallsIn } from "./hour-row";
@@ -114,15 +114,16 @@ describe("quietHeading", () => {
     expect(q(9, { hourly: wetHours(17, 19, { p: null }) })).toBe("Rain from about 4 PM. 72° by 3 PM.");
     expect(q(9, { hourly: wetHours(17, 19, { code: 95 }) })).toMatch(/^98% chance of thunderstorms from about 4 PM\./);
     expect(q(9, { hourly: { ...wetHours(17, 19, { code: 73 }), temp: () => -4 } })).toBe("98% chance of snow from about 4 PM.");
-    // Google gives the hour that starts then.
-    expect(q(9, { source: "google", hourly: wetHours(17, 19) })).toMatch(/^80% chance of rain from about 5 PM\./);
+    expect(q(9, { source: "google", hourly: wetHours(17, 19) })).toMatch(/^80% chance of rain from about 4 PM\./);
   });
   it("stands above an hour that says the same", () => {
     // Rain from 8 PM: 26% in the hour before, 60% from 8 to 9, more after it.
     const f = forecast({ now: MIDNIGHT + 9 * HOUR, hourly: { ...wetHours(21, 24), precipProb: (h) => (h === 20 ? 26 : h === 21 ? 60 : h > 21 && h <= 24 ? 85 : 2) } });
     const day = f.daily.precipProbMax[0]!;
     expect(day).toBeGreaterThan(90);
-    expect(plain(quietHeading(f, say(9)))).toMatch(new RegExp(`^${day}% chance of rain from about 8 PM\\.`));
+    const from8 = chanceIn(f, [21, 22, 23, 24])!;
+    expect(day - from8).toBeLessThan(10);
+    expect(plain(quietHeading(f, say(9)))).toMatch(new RegExp(`^${from8}% chance of rain from about 8 PM\\.`));
     expect(f.hourly.precipProb[fallsIn(f, 20)]).toBe(60); // the column "8 PM"
     expect(f.hourly.precipProb[fallsIn(f, 19)]).toBe(26); // the column "7 PM"
   });
@@ -380,11 +381,9 @@ describe("windLine", () => {
     expect(w(9.6, { gust10: (h) => mph(h <= 18 ? 28 : 12) })).toEqual(["Breezy until 6 PM", "West wind, gusts to 28 mph"]);
   });
   it("knows which hour a gust belongs to", () => {
-    // The strongest of the hour before 6 PM (Google: of the hour from 6 PM on); this hour's own gusts are in the next figure.
+    // The strongest of the hour before 6 PM; this hour's own gusts are in the next figure.
     const gust10 = (h: number) => mph(h === 18 ? 35 : h === 9 ? 60 : 5);
     expect(w(9.6, { gust10 })).toEqual(["Windy from 5 to 6 PM", "West wind, gusts to 35 mph"]);
-    const f = forecast({ now: MIDNIGHT + 10 * HOUR, source: "google", hourly: { gust10 } });
-    expect(plain(windLine(f, say(10))!.title)).toBe("Windy from 6 to 7 PM");
     // Steady wind is a reading at its time.
     expect(w(9, { gust10: () => null, wind10: (h) => mph(h >= 13 && h < 18 ? 27 : 5) })![0]).toBe("Windy from 1 to 6 PM");
   });
@@ -580,7 +579,7 @@ describe("a few hundred odd forecasts", () => {
       };
       const H = f.hourly;
       const spans = H.time.map((x, i) => {
-        const from = x * 1000 - (f.source === "google" ? 0 : HOUR);
+        const from = x * 1000 - HOUR;
         return { i, from, to: from + HOUR, mm: H.precip[i], p: H.precipProb[i], snow: (H.snowfall[i] ?? 0) >= 0.07 };
       });
       const Q = (f.minutely15?.time ?? []).map((x, i) => ({ from: x * 1000 - HOUR / 4, to: x * 1000, mm: f.minutely15!.precip[i] })).filter((x) => x.to > now);
@@ -658,7 +657,12 @@ describe("a few hundred odd forecasts", () => {
           // From Google the likeliest hour's; else at least that of the hour it starts in.
           if (p && google) expect(spans.some((x) => x.p === Number(p)), `${where}: ${head}`).toBe(true);
           else if (p) expect(Number(p), `${where}: ${head}`).toBeGreaterThanOrEqual(spans.find((x) => x.from === start)?.p ?? 0);
-          if (p && !google && !night) expect(Number(p), `${where}: the day says something else`).toBe(ofToday);
+          // What the hours from there on have, never more; the day's figure is at most a few points higher.
+          if (p && !google) {
+            const on = H.time.map((_, i) => i).filter((i) => H.time[i]! * 1000 > start && H.time[i]! * 1000 <= until);
+            expect(Number(p), `${where}: ${head}`).toBe(Math.round(chanceIn(f, on)!));
+            if (!night) expect(ofToday! - Number(p), `${where}: ${head}`).toBeLessThan(11);
+          }
           // The hours' row under it: the column of that hour is one with rain, not the one before.
           const column = H.time.indexOf(start / 1000);
           if (p && column >= 0) expect(H.precipProb[fallsIn(f, column)], `${where}: ${head}`).toBeGreaterThanOrEqual(50);
@@ -796,7 +800,7 @@ describe("a few hundred odd forecasts", () => {
         count("wind");
         // Each gust with the hour it was the strongest of; steady wind from its reading on.
         const gusty = /usts to/.test(wind.detail!);
-        const early = gusty && f.source !== "google" ? HOUR : 0;
+        const early = gusty ? HOUR : 0;
         const xs = H.time.map((x, i) => ({ from: x * 1000 - early, v: (gusty ? H.gust10 : H.wind10)[i], steady: H.wind10[i] ?? 0 })).filter((x) => x.from + HOUR > now && x.from < endOfDay);
         const most = Math.max(...xs.map((x) => x.v!));
         const tail = wind.title.replace(/^(Light wind|Breezy|Windy|Very windy) /, "");

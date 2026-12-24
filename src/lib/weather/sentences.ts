@@ -127,10 +127,10 @@ interface Hour {
 const WET_SCENES = new Set(["drizzle", "rain", "freezing", "snow", "storm", "hail"]);
 const sceneOf = (code: number | null | undefined) => (finite(code) ? describeCode(code).scene : null);
 
-/** Google gives each hour's rain from its time on, the others up to its time. */
+/** Each hour's rain is what falls up to its time. */
 function hourOf(f: Forecast, i: number): Hour {
   const { precip, precipProb, snowfall, code } = f.hourly;
-  const start = at(f, i) - (f.source === "google" ? 0 : HOUR);
+  const start = at(f, i) - HOUR;
   const mm = precip[i];
   const chance = finite(precipProb[i]) ? precipProb[i]! : null;
   const cm = snowfall[i] ?? 0;
@@ -346,12 +346,13 @@ function maySooner(f: Forecast, now: number, at: number, list: readonly Hour[]):
 const byQuarters = (f: Forecast, now: number, at: number) => quarters(f, now).some((x) => x.mm >= WET_MM && x.from === at);
 
 /**
- * "70% chance of rain from about 4 PM.": the chance that it falls at all, as the day has it below, said before the time.
- * After it ("rain from about 4 PM, 70% chance") it was read as that hour's, which has a smaller one of its own. Null while
- * 15-minute figures have it, which come without a chance, or when the hours have none.
+ * "70% chance of rain from about 4 PM.": the chance from that hour on, said before the time. After it ("rain from about
+ * 4 PM, 70% chance") it was read as that one hour's, which has a smaller one of its own. The day's figure can be a few
+ * points higher, for the hours before; when it's more than a few, no time is named (`maySooner`). Null while 15-minute
+ * figures have the rain, which come without a chance, or when the hours have none.
  */
 function startsAbout(f: Forecast, { t, now }: Say, rain: { at: number; kind: Kind }, list: readonly Hour[]): string | null {
-  const p = byQuarters(f, now, rain.at) ? null : chanceFrom(f, now, list);
+  const p = byQuarters(f, now, rain.at) ? null : chanceFrom(f, rain.at, list);
   return p == null ? null : t("{p}% chance of {what} from about {time}.", { p: Math.round(p), what: t(NOUN[rain.kind]), time: atHour(f.timezone, rain.at, t) });
 }
 
@@ -729,9 +730,9 @@ export function windLine(f: Forecast, say: Say): FactLine | null {
   if (i0 < 0) return null;
   const end = nextMidnight(f, now);
   const { gust10, wind10, dir10 } = f.hourly;
-  // Gusts are the strongest of the hour before their time (Google: of the hour from it on); steady wind is a reading at its time.
+  // Gusts are the strongest of the hour before their time; steady wind is a reading at its time.
   const read = (gusts: boolean) => {
-    const before = gusts && f.source !== "google" ? HOUR : 0;
+    const before = gusts ? HOUR : 0;
     const list = slots(f, at(f, i0) + before, end - HOUR + before);
     return list?.every((i) => finite((gusts ? gust10 : wind10)[i])) ? { list, before } : null;
   };

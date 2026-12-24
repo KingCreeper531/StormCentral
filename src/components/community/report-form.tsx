@@ -136,7 +136,7 @@ export function ReportForm() {
             tempC: f.current.temp,
             code: f.current.code,
             windMs: f.current.windSpeed,
-            gustMs: f.hourly.gust10[i] ?? f.current.windGust,
+            gustMs: f.hourly.gust10[fallsIn(f, i)] ?? f.current.windGust,
             precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
             precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),

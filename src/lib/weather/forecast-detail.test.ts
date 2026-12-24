@@ -77,7 +77,6 @@ describe("a tapped hour", () => {
     f.hourly.precipProb[13] = 30;
     const at = { ...say(), now: NOW + 25 * 60_000 };
     expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
-    expect(text(hourDetail({ ...f, source: "google" }, 12, at))).toContain("87% chance of rain from noon to 1 PM");
   });
   it("in Spanish and in millimetres", () => {
     expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
@@ -86,9 +85,6 @@ describe("a tapped hour", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
     expect(at3({ source: "ecmwf" })).toContain("The forecast has about 0.04 in for the hour.");
     expect(at3({ pop: 0, mm: 0, code: 1 })).toBe("3 PM: Mostly clear | Little chance of rain. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
-  });
-  it("Google's hour begins at its time", () => {
-    expect(at3({ source: "google" })).toContain("from 3 to 4 PM");
   });
   it("calls snow by its name, without a depth nobody could check", () => {
     expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 3 to 4 PM\. \| If it snows, most likely light\. \| 27°/);
