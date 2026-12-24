@@ -116,8 +116,8 @@ def ways(q, w, extra=()):
     p, m = folds(q, w, ["one", "two"], Line)
     res["line"] = q[keep].assign(score=p)
     print("line, one of five:", m[0].said(["one", "two"]))
-    p, _ = folds(q, w, ["one", "two"], Trees)
-    res["trees"] = q[keep].assign(score=p)
+    for draw in (0, 1):
+        res[f"trees {draw + 1}"] = q[keep].assign(score=folds(q, w, ["one", "two"], lambda *a: Trees(*a, draw))[0])
     for name in extra:
         c = [f"{name}_{n}" for n in INPUTS[name][0]]
         res[f"line+{name}"] = q[keep].assign(score=folds(q, w, ["one", "two", *c], Line)[0])
@@ -136,10 +136,13 @@ def main(work, listed, out, one, two, *more):
     for k, v in ways(q, w, more).items():
         v.to_parquet(f"{out}/{k}.parquet")
         res[k] = C.Counted(truth, days, v)
-    big = max(days, key=lambda d: sum(x["day"] == d for x in truth.near(d)[0]))
-    for leave in ((), (big,)):
-        print(f"\n{len(days) - len(leave)} days" + (f", without the biggest ({big})" if leave else ""))
-        print(C.shown(C.compare(res, w, base="two", without=leave)), flush=True)
+    big = sorted(days, key=lambda d: -sum(x["day"] == d for x in truth.near(d)[0]))[:3]
+    better = max(("one", "two"), key=lambda k: C.compare({k: res[k]}, w, (2.7,)).right[0])
+    for leave in ((), big):
+        print(f"\n{len(days) - len(leave)} days" + (f", without {', '.join(leave)}" if leave else "") + f"; against the better path alone ({better})")
+        print(C.shown(C.compare({k: v for k, v in res.items() if not k.startswith("trees")}, w, base=better, without=leave)))
+        print("\nagainst the line")
+        print(C.shown(C.compare({k: v for k, v in res.items() if k.startswith(("line", "trees"))}, w, base="line", without=leave)), flush=True)
 
 
 if __name__ == "__main__":

@@ -58,9 +58,13 @@ def test_join(work):
     q = join.table(one, two, truth, days)
     w = dict.fromkeys(days, 1.0)
     res = {k: C.Counted(truth, days, v) for k, v in join.ways(q, w).items()}
-    t = C.compare(res, w, (2.5,), "two").set_index("list")
+    t = C.compare(res, w, (2.7,), "two").set_index("list")
     print(C.shown(t.reset_index()))
     assert t.right["line"] > max(t.right["one"], t.right["two"]) + 3
+    with tempfile.TemporaryDirectory() as f:
+        one.to_parquet(f"{f}/one.parquet"), two.to_parquet(f"{f}/two.parquet")
+        open(f"{f}/days.txt", "w").write("\n".join(days))
+        join.main(work, f"{f}/days.txt", f"{f}/out", f"{f}/one.parquet", f"{f}/two.parquet")
     x = q.assign(one=r.permutation(q.one), two=r.permutation(q.two))
     p, _ = join.folds(x, w, ["one", "two"], join.Line)
     assert abs(np.corrcoef(p, x.y)[0, 1]) < 0.1
