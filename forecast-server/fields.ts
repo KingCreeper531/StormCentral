@@ -6,6 +6,10 @@ export interface Field {
   whole?: true;
   /** From the HRRR instead of the Blend, moved to the Blend's points. */
   hrrr?: true;
+  /** Only for the weather along a drive: not read for a place's forecast, and a run is good without it. */
+  drive?: true;
+  /** Of the HRRR's four points around each of ours the nearest, not a mean: fog at one of them would disappear in it. */
+  nearest?: true;
   /** Its line in the index (.idx), from the name on; HH stands for the file's hour and H-n for n hours before it. */
   line: string;
   /** The files that are read: those at every `every`th hour of the day (UTC), up to and with hour `until`. */
@@ -60,6 +64,14 @@ export const HRRR_FIELDS: readonly Field[] = [
   { id: "hrrr-temp", hrrr: true, line: "TMP:2 m above ground:HH hour fcst:", every: 1, until: 48, unit: 0.1, plus: KELVIN, between: DEGREES },
   { id: "hrrr-wind", hrrr: true, line: "WIND:10 m above ground:H-1-HH hour max fcst:", every: 1, until: 48, unit: 0.1, between: SPEED },
   { id: "hrrr-gust", hrrr: true, line: "GUST:surface:HH hour fcst:", every: 1, until: 48, unit: 0.1, between: SPEED },
+];
+
+/** For the weather along a drive, with FORECAST_DRIVE=1: the chances (%) of snow, freezing rain and sleet, and the HRRR's visibility, which sees more of the fog. */
+export const DRIVE_FIELDS: readonly Field[] = [
+  { id: "snow-chance", drive: true, line: "PTYPE:surface:HH hour fcst:prob >=5 <7:prob fcst 1/1", every: 1, until: 48, unit: 1, between: PERCENT },
+  { id: "freezing-chance", drive: true, line: "PTYPE:surface:HH hour fcst:prob >=3 <4:prob fcst 1/1", every: 1, until: 48, unit: 1, between: PERCENT },
+  { id: "sleet-chance", drive: true, line: "PTYPE:surface:HH hour fcst:prob >=8 <9:prob fcst 1/1", every: 1, until: 48, unit: 1, between: PERCENT },
+  { id: "hrrr-vis", drive: true, hrrr: true, nearest: true, line: "VIS:surface:HH hour fcst:", every: 1, until: 48, unit: 10, between: [0, 300_000] },
 ];
 
 /** How a period is written: "18-24", but whole days as "1-2 day" are never asked for. */
