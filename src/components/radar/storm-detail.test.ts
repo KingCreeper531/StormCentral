@@ -126,3 +126,12 @@ describe("whether a storm comes to the place", () => {
     expect(detail(far)).not.toContain("Stationary");
   });
 });
+
+describe("where a tornado would be, seen from the triangle", () => {
+  it("isn't at it, and to the right", () => {
+    expect(detail(near)).toMatch(/If there is a tornado, it usually isn't at this mark but about 5 mi from it, most often to the right/);
+    // Not counted for the other kind, and nothing of it without a triangle.
+    expect(detail({ ...near, tvs: "ETVS" })).not.toContain("If there is a tornado");
+    expect(detail({ ...near, tvs: null })).not.toContain("If there is a tornado");
+  });
+});

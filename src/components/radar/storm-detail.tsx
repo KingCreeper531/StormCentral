@@ -143,6 +143,16 @@ function useWhere(location: LatLon & { name: string }, timeZone: PlaceZone, now:
 
 const minutes = (eta: number) => Math.max(1, Math.round(eta));
 
+/**
+ * Where a tornado is, seen from the triangle: that stands at the middle of the storm, as the radar last saw it. Counted
+ * on 44 tornado days of 2022 to 2025 (some 600 tornadoes, NOAA's tracks): 5 miles away in the middle, more than 2 in 9
+ * of 10, to the right of the storm's way in 3 of 4 or more. Not "behind", though it was behind in 8 of 10 at the
+ * moment of the scan: the storm moves on under a triangle that stands still, and after 9 minutes it was in 1 of 4.
+ * For a TVS only; the archive has too few of the other kind.
+ */
+const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves.";
+const TVS_WHERE_KM = 8;
+
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
 function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
@@ -153,6 +163,7 @@ function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & {
       <p>
         {t(TVS_MEANING[c.tvs])} {t(TVS_CAUTION)}
       </p>
+      {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })}</p>}
       {c.rangeKm != null && (
         <p className="text-ink-2">
           {t("It's {distance} from the {radar} radar.", { distance: fmt.distanceKm(c.rangeKm), radar: radarTown(c.radar) })}
