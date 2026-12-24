@@ -8,11 +8,14 @@ const quietMs = () => (window.location.pathname === "/" ? 4000 : 2000);
 
 let soon = false;
 let waiting = false;
+let quiet = false;
 const told = new Set<() => void>();
 
 function begin() {
-  if (soon) return;
-  soon = true;
+  if (quiet) return;
+  quiet = true;
+  // Someone who saves data gets the rest when they ask for it.
+  soon = !slowConnection();
   told.forEach((fn) => fn());
 }
 
@@ -20,8 +23,6 @@ function begin() {
 function wait() {
   if (waiting) return;
   waiting = true;
-  // Someone who saves data gets the rest when they ask for it.
-  if (slowConnection()) return;
   const idle = () => setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(begin, { timeout: 5000 }) : begin()), quietMs());
   if (document.readyState === "complete") idle();
   else window.addEventListener("load", idle, { once: true });
@@ -38,3 +39,6 @@ const subscribe = (fn: () => void) => {
  * page behind a link), so the first tap finds it there.
  */
 export const useSoon = () => useSyncExternalStore(subscribe, () => soon, () => false);
+
+/** The same, also for people who save data: for what has to work in a page left open for days, when this version's files are gone (the steps in a warning, the notification checks). */
+export const useQuiet = () => useSyncExternalStore(subscribe, () => quiet, () => false);

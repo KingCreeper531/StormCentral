@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useDialogPart } from "@/hooks/use-dialog-part";
+import { useQuiet } from "@/hooks/use-soon";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import { announceNew, type Said } from "@/lib/opening-tracks";
@@ -70,7 +71,8 @@ const loadSheets = () => import("./warning-sheets").then((m) => m.WarningSheets)
 function Sheets({ model }: { model: OpeningModel }) {
   const t = useT();
   const open = useWarningSheet((s) => !!s.view);
-  const { Part, failed, retry } = useDialogPart(loadSheets, open, model.opening.alerts.length > 0);
+  const quiet = useQuiet();
+  const { Part, failed, retry } = useDialogPart(loadSheets, open, quiet || model.opening.alerts.length > 0);
   if (Part) return <Part model={model} />;
   return failed ? <DialogFailed name={t("What to do now")} onRetry={retry} onClose={closeWarningSheet} /> : null;
 }
