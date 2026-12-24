@@ -7,6 +7,8 @@ import { readingGrid } from "./reading";
 const template = (scan: string) => `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=2026-05-06T20:${scan}:00Z`;
 let asked: { scan: string; width: number; box: number[] }[];
 let serves: (a: { width: number }) => boolean;
+/** Never answers. */
+let hangs: (a: { width: number; scan: string }) => boolean;
 let posted: (ReadingResponse | NowcastResponse)[];
 
 class Canvas {
@@ -42,13 +44,15 @@ beforeEach(() => {
   vi.resetModules();
   [asked, posted] = [[], []];
   serves = () => true;
+  hangs = () => false;
   vi.stubGlobal("self", { postMessage: (m: ReadingResponse | NowcastResponse) => posted.push(m) });
   vi.stubGlobal("OffscreenCanvas", Canvas);
   vi.stubGlobal("createImageBitmap", async () => ({ close: () => {} }));
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, { signal }: { signal: AbortSignal }) => {
     const q = new URL(url).searchParams;
     const a = { scan: q.get("time")!.slice(14, 16), width: Number(q.get("width")), box: q.get("bbox")!.split(",").map(Number) };
     asked.push(a);
+    if (hangs(a)) await new Promise((_, stop) => signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true }));
     return { ok: serves(a), blob: async () => new Blob() };
   });
 });
@@ -89,4 +93,28 @@ it("asks for one picture of it all when a tile can't be had, there's no map yet,
     expect(whole()).toEqual(["00", "15"]);
     expect(asked).toHaveLength(2);
   }
+});
+
+it("doesn't wait for good for a tile that hangs", async () => {
+  await mapAt();
+  hangs = (a) => a.width === 512 && a.scan === "15";
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    expect((await read()).reading).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(asked.filter((a) => a.width === readingGrid(LAT, LON).width).map((a) => a.scan)).toEqual(["15"]);
+});
+
+it("doesn't go by a map of a while ago: it shows something else by now, or nothing of this radar", async () => {
+  await mapAt();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 6 * 60_000);
+  try {
+    await read();
+  } finally {
+    clock.mockRestore();
+  }
+  expect(asked.map((a) => a.width)).toEqual([320, 320]);
 });
