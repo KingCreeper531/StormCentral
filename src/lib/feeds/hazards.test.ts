@@ -255,12 +255,11 @@ describe("hazardsFeed", () => {
     vi.useRealTimers();
   });
 
-  it("keeps an answer without one of its sources only briefly", () => {
+  it("may only be kept for seconds: a cancelled warning mustn't linger in the CDN, and a half-loaded US map even less", () => {
     const maxAge = hazardsFeed.maxAge as (p: URLSearchParams, d: unknown) => number;
     const abroad = new URLSearchParams("sources=eccc,dwd");
-    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(180);
-    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(30);
-    // A cancelled US warning mustn't linger in the CDN, and a half-loaded map even less.
+    expect(maxAge(abroad, { alerts: [], failed: [] })).toBe(15);
+    expect(maxAge(abroad, { alerts: [], failed: ["dwd"] })).toBe(15);
     expect(maxAge(new URLSearchParams(), { alerts: [], failed: [] })).toBe(15);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: ["nws"] })).toBe(5);
     expect(maxAge(new URLSearchParams("sources=nws"), { alerts: [], failed: [], asOf: NOW })).toBe(5);
