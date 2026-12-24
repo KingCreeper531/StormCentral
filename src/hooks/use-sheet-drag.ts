@@ -8,10 +8,10 @@ const MOVING_MS = 30;
 
 /**
  * Moves the sheet: `ref` goes on it, `grab` on what it's taken by. `end`: how far down it goes. `rest`: where it is when
- * nobody holds it, and it glides there whenever that changes. `onLetGo` gets where it was let go and the finger's speed
- * (px a second), and says where it goes from there.
+ * nobody holds it, and it glides there whenever that changes. `letGo` gets where it was let go and the finger's speed
+ * (px a second), and says where it goes from there, and how to tell the page (`then`).
  */
-export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: number; /** Not on a phone. */ off: boolean; onLetGo: (y: number, speed: number) => number }) {
+export function useSheetDrag({ rest, end, off, letGo }: { rest: number; end: number; /** Not on a phone. */ off: boolean; letGo: (y: number, speed: number) => { to: number; then?: () => void } }) {
   const ref = useRef<HTMLDivElement>(null);
   // Only for the first drawing: from then on it's moved without React.
   const [first] = useState(rest);
@@ -19,9 +19,9 @@ export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: n
   const frame = useRef(0);
   const goal = useRef<number | null>(null);
   const holding = useRef<(() => void) | null>(null);
-  const now = useRef({ rest, end, onLetGo });
+  const now = useRef({ rest, end, letGo });
   useEffect(() => {
-    now.current = { rest, end, onLetGo };
+    now.current = { rest, end, letGo };
   });
 
   const put = useCallback((y: number, speed: number) => {
@@ -110,8 +110,16 @@ export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: n
         // The last bit of the way may still wait for its frame.
         follow();
         release();
-        const { rest, onLetGo } = now.current;
-        glideTo(dragging ? onLetGo(place.current.y, fingerSpeed(trace)) : rest);
+        const { rest, letGo } = now.current;
+        if (!dragging) return glideTo(rest);
+        const { to, then } = letGo(place.current.y, fingerSpeed(trace));
+        glideTo(to);
+        // In a frame of its own: told within the touch itself, React would draw the whole page before the sheet moves on.
+        if (then) requestAnimationFrame(then);
+        // A mouse that lets go of the handle also clicks it: that was the drag's end, not a press.
+        const press = (c: MouseEvent) => (c.stopPropagation(), c.preventDefault());
+        window.addEventListener("click", press, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", press, true));
       };
       holding.current = release;
       window.addEventListener("pointermove", move, true);
