@@ -1,0 +1,5 @@
+map | dB apart over 5 km across a border | beside it, on one radar | extra at the border (95% range over storms)
+noaa:base                4.41 | 4.22 | +5% (+2 to +7) | 55665 places
+noaa:hsr                 4.81 | 4.72 | +2% (-1 to +5) | 67642 places
+maps/s0L/{frame}.npz     5.98 | 5.49 | +9% (+4 to +13) | 59922 places
+maps/s5L/{frame}.npz     5.59 | 5.47 | +2% (-1 to +5) | 58725 places

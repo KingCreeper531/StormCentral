@@ -1,0 +1,43 @@
+
+30 moments, 13 storms, 60014 station reports: 6930 with rain or snow falling, 53084 dry.
+The map shows something = 5 dBZ or more at the station. RIGHT: 50 = pure chance, about 90 = as good as a second rain sensor a few km away.
+
+AS SHOWN
+map                     RIGHT     95% range  rain seen  dry right  clear sky  near rain  blind %  age it states, min 10/50/90%
+noaa:base                81.8   77.7- 84.8       67.9       95.7       99.2       75.9      0.0  1.2 / 1.8 / 3.0
+v1                       79.3   75.1- 82.3       61.1       97.6       99.6       84.8      0.0  1.7 / 4.1 / 7.8
+now                      79.4   75.3- 82.3       61.3       97.5       99.6       84.8      0.0  1.7 / 4.1 / 7.8
+f0                       79.6   75.5- 82.5       61.7       97.5       99.7       85.5      0.0  1.7 / 4.1 / 7.8
+
+v1 against noaa:base: sees more at equal false echo, but as shown it is worse
+   rain seen at EQUAL FALSE ECHO (2.4% of dry stations): 61.1% against 55.1%, +6.0 (+3.1 to +8.9); better in 10, worse in 2, same in 1 storms
+   as shown: RIGHT -2.5 (-4.1 to -1.5); empty under a clear sky +0.37 (-0.18 to +1.06); empty where it is dry near rain +8.8 (+5.8 to +12.7)
+
+now against noaa:base: sees more at equal false echo, but as shown it is worse
+   rain seen at EQUAL FALSE ECHO (2.5% of dry stations): 61.3% against 55.2%, +6.0 (+3.1 to +9.2); better in 11, worse in 2, same in 0 storms
+   as shown: RIGHT -2.4 (-4.0 to -1.3); empty under a clear sky +0.40 (-0.14 to +1.08); empty where it is dry near rain +8.9 (+5.9 to +12.9)
+
+f0 against noaa:base: sees more at equal false echo, but as shown it is worse
+   rain seen at EQUAL FALSE ECHO (2.5% of dry stations): 61.7% against 55.6%, +6.1 (+3.1 to +9.8); better in 11, worse in 2, same in 0 storms
+   as shown: RIGHT -2.2 (-3.7 to -1.1); empty under a clear sky +0.43 (-0.11 to +1.10); empty where it is dry near rain +9.6 (+6.3 to +13.6)
+
+                                        reports  noaa:base        v1       now        f0  | rain seen at equal false echo, difference to noaa:base: v1, now, f0
+(+ or -: surely better or worse than the first; few: under 40 reports)
+RIGHT by distance (reports = wet stations)
+  0 to 50 km from a radar                  1629      85.6      80.2-     80.6-     81.8-  |   +5.1     +6.5     +8.9 +
+  50 to 100 km from a radar                2948      83.8      82.3-     82.3-     82.2-  |   +8.8 +   +8.3 +   +8.4 +
+  100 to 150 km from a radar               1817      79.6      78.2-     78.2-     78.0-  |   +5.9 +   +5.6 +   +4.1  
+  150 to 200 km from a radar                455      66.3      64.3-     64.4-     64.5-  |   -1.4     -1.0     -1.5  
+  more than 200 km                           81      59.2      57.5      56.6      56.1   |   +4.7     -2.1     -2.6  
+RIGHT by land
+  flat (under 200 m)                       5227      82.0      80.0-     80.1-     80.4-  |   +7.7 +   +7.8 +   +8.2 +
+  hills (200 to 500 m)                     1114      83.3      80.7-     80.7-     80.3-  |   +1.8     +1.5     +0.3  
+  mountains (500 m and more)                589      74.3      68.8-     69.1-     69.2-  |   -5.5     -3.6     -4.0  
+    mountains in the West                   408      69.4      65.2-     65.4-     65.5-  |   -4.5     -1.7     -3.3  
+    mountains, over 100 km out              316      69.0      66.3-     66.6-     66.9   |   -1.6     +1.0     +1.6  
+RIGHT at the edge of rain (here a sharp and fresh map shows)
+  rain began or ended within 10 min        1145      56.5      57.1      57.2      57.6   |   -0.1     +0.3     +1.0  
+  no change within 10 min                  5785      84.4      82.0-     82.2-     82.3-  |   +7.2 +   +7.2 +   +7.0 +
+RIGHT by coast
+  at the sea or a gulf (40 km)              895      87.4      84.3-     84.1-     84.7-  |   +9.8 +  +10.4 +  +13.3 +
+  inland                                   6035      80.9      78.5-     78.7-     78.8-  |   +5.4 +   +5.4 +   +5.3 +

@@ -1,0 +1,357 @@
+{
+ "note": "One frame = one moment, whole country. Hours picked from station reports only; minute and second drawn (seed 20261223), except 03:50 on May 17, 2025, the minute from PLAN.md. set = practice: tune as you like. set = exam: other storms, only for the last test of a finished map.",
+ "frames": [
+  {
+   "id": "tornado-250517-02",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T02:42:35Z"
+  },
+  {
+   "id": "tornado-250517-03",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T03:50:00Z"
+  },
+  {
+   "id": "tornado-250517-05",
+   "case": "tornado",
+   "name": "Tornado night, Kentucky, birds in the air",
+   "kind": "tornado night",
+   "set": "practice",
+   "time": "2025-05-17T05:04:35Z"
+  },
+  {
+   "id": "bigwinter-260125-06",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T06:46:50Z"
+  },
+  {
+   "id": "bigwinter-260125-14",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T14:06:06Z"
+  },
+  {
+   "id": "bigwinter-260125-21",
+   "case": "bigwinter",
+   "name": "Wide winter storm with ice, Texas to New England",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-01-25T21:07:10Z"
+  },
+  {
+   "id": "sierra-260217-12",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T12:35:41Z"
+  },
+  {
+   "id": "sierra-260217-16",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T16:17:32Z"
+  },
+  {
+   "id": "sierra-260217-20",
+   "case": "sierra",
+   "name": "Mountain snow, California and the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-02-17T20:01:45Z"
+  },
+  {
+   "id": "northwest-251210-03",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T03:21:02Z"
+  },
+  {
+   "id": "northwest-251210-10",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T10:41:19Z"
+  },
+  {
+   "id": "northwest-251210-18",
+   "case": "northwest",
+   "name": "River of rain into Washington, Canadian border, snow in the Midwest",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-12-10T18:32:02Z"
+  },
+  {
+   "id": "rockies-261205-12",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-05T12:04:54Z"
+  },
+  {
+   "id": "rockies-261213-07",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-13T07:31:59Z"
+  },
+  {
+   "id": "rockies-261213-12",
+   "case": "rockies",
+   "name": "Snow in the Rockies",
+   "kind": "mountain snow",
+   "set": "practice",
+   "time": "2026-12-13T12:33:55Z"
+  },
+  {
+   "id": "noreaster-260223-07",
+   "case": "noreaster",
+   "name": "Blizzard on the East Coast",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2026-02-23T07:32:34Z"
+  },
+  {
+   "id": "noreaster-260223-12",
+   "case": "noreaster",
+   "name": "Blizzard on the East Coast",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2026-02-23T12:02:40Z"
+  },
+  {
+   "id": "lakes-251110-08",
+   "case": "lakes",
+   "name": "Snow showers off the Great Lakes",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-11-10T08:18:21Z"
+  },
+  {
+   "id": "lakes-251110-12",
+   "case": "lakes",
+   "name": "Snow showers off the Great Lakes",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2025-11-10T12:48:04Z"
+  },
+  {
+   "id": "hurricane-240927-01",
+   "case": "hurricane",
+   "name": "Hurricane Helene comes ashore in Florida",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2024-09-27T01:45:46Z"
+  },
+  {
+   "id": "hurricane-240927-03",
+   "case": "hurricane",
+   "name": "Hurricane Helene comes ashore in Florida",
+   "kind": "coast and border",
+   "set": "practice",
+   "time": "2024-09-27T03:11:16Z"
+  },
+  {
+   "id": "summer-260620-22",
+   "case": "summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "practice",
+   "time": "2026-06-20T22:43:27Z"
+  },
+  {
+   "id": "summer-260820-23",
+   "case": "summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "practice",
+   "time": "2026-08-20T23:19:32Z"
+  },
+  {
+   "id": "birds-261008-04",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-10-08T04:01:06Z"
+  },
+  {
+   "id": "birds-261008-06",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-10-08T06:41:47Z"
+  },
+  {
+   "id": "birds-260512-05",
+   "case": "birds",
+   "name": "Clear night with birds on the move",
+   "kind": "clear night, birds",
+   "set": "practice",
+   "time": "2026-05-12T05:55:31Z"
+  },
+  {
+   "id": "quiet-261202-09",
+   "case": "quiet",
+   "name": "Nearly dry winter day",
+   "kind": "little rain",
+   "set": "practice",
+   "time": "2026-12-02T09:04:40Z"
+  },
+  {
+   "id": "quiet-261202-12",
+   "case": "quiet",
+   "name": "Nearly dry winter day",
+   "kind": "little rain",
+   "set": "practice",
+   "time": "2026-12-02T12:29:00Z"
+  },
+  {
+   "id": "spring-260405-15",
+   "case": "spring",
+   "name": "Wide light rain, East",
+   "kind": "wide rain",
+   "set": "practice",
+   "time": "2026-04-05T15:01:29Z"
+  },
+  {
+   "id": "today-261223-18",
+   "case": "today",
+   "name": "Rain East, snow Midwest, Dec 23",
+   "kind": "wide winter storm",
+   "set": "practice",
+   "time": "2026-12-23T18:13:36Z"
+  },
+  {
+   "id": "x-autumn-261016-05",
+   "case": "x-autumn",
+   "name": "Autumn front",
+   "kind": "wide rain",
+   "set": "exam",
+   "time": "2026-10-16T05:22:41Z"
+  },
+  {
+   "id": "x-may-260507-05",
+   "case": "x-may",
+   "name": "Rain and storms at night, East",
+   "kind": "wide rain",
+   "set": "exam",
+   "time": "2026-05-07T05:26:51Z"
+  },
+  {
+   "id": "x-jan-260110-12",
+   "case": "x-jan",
+   "name": "Snow in the Midwest, rain in the South",
+   "kind": "wide winter storm",
+   "set": "exam",
+   "time": "2026-01-10T12:18:47Z"
+  },
+  {
+   "id": "x-dec16-261216-12",
+   "case": "x-dec16",
+   "name": "Snow and rain, East",
+   "kind": "wide winter storm",
+   "set": "exam",
+   "time": "2026-12-16T12:40:16Z"
+  },
+  {
+   "id": "x-lakes-261219-12",
+   "case": "x-lakes",
+   "name": "Snow off the lakes, rain on the West Coast",
+   "kind": "coast and border",
+   "set": "exam",
+   "time": "2026-12-19T12:06:47Z"
+  },
+  {
+   "id": "x-lakes2-260212-08",
+   "case": "x-lakes2",
+   "name": "Snow showers, Northeast",
+   "kind": "coast and border",
+   "set": "exam",
+   "time": "2026-02-12T08:03:01Z"
+  },
+  {
+   "id": "x-west1-251226-20",
+   "case": "x-west1",
+   "name": "Rain and mountain snow in the West, ice in the East",
+   "kind": "mountain snow",
+   "set": "exam",
+   "time": "2025-12-26T20:56:37Z"
+  },
+  {
+   "id": "x-west2-261120-09",
+   "case": "x-west2",
+   "name": "Mountain snow",
+   "kind": "mountain snow",
+   "set": "exam",
+   "time": "2026-11-20T09:46:19Z"
+  },
+  {
+   "id": "x-west3-261013-05",
+   "case": "x-west3",
+   "name": "Rain in the West",
+   "kind": "mountain rain",
+   "set": "exam",
+   "time": "2026-10-13T05:05:55Z"
+  },
+  {
+   "id": "x-west3-260208-12",
+   "case": "x-west3",
+   "name": "Rain in the West",
+   "kind": "mountain rain",
+   "set": "exam",
+   "time": "2026-02-08T12:33:48Z"
+  },
+  {
+   "id": "x-summer-260715-21",
+   "case": "x-summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "exam",
+   "time": "2026-07-15T21:36:07Z"
+  },
+  {
+   "id": "x-summer-260805-23",
+   "case": "x-summer",
+   "name": "Summer thunderstorms",
+   "kind": "summer storms",
+   "set": "exam",
+   "time": "2026-08-05T23:36:38Z"
+  },
+  {
+   "id": "x-quiet-261110-12",
+   "case": "x-quiet",
+   "name": "Nearly dry day",
+   "kind": "little rain",
+   "set": "exam",
+   "time": "2026-11-10T12:08:43Z"
+  },
+  {
+   "id": "x-spring-260418-15",
+   "case": "x-spring",
+   "name": "Spring front",
+   "kind": "wide rain",
+   "set": "exam",
+   "time": "2026-04-18T15:28:25Z"
+  }
+ ]
+}

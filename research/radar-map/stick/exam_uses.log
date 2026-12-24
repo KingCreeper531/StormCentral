@@ -1,0 +1,2 @@
+2026-12-24 01:01 UTC | noaa:hsr noaa:base v1 ./beat/reach/maps/safe/{frame}.npz ./beat/reach/maps/safe+est/{frame}.npz | reach: finished whole maps, rule frozen (reach/data/frozen.sha1). Only look, two runs of the same maps:  1 of 2, against the lowest beam
+2026-12-24 01:02 UTC | noaa:base noaa:hsr v1 ./beat/reach/maps/safe/{frame}.npz ./beat/reach/maps/safe+est/{frame}.npz | reach: finished whole maps, rule frozen (reach/data/frozen.sha1). Only look, two runs of the same maps:  2 of 2, against the base map

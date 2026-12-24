@@ -1,0 +1,6 @@
+map | dB apart over 5 km across a border | beside it, on one radar | extra at the border (95% range over storms)
+Traceback (most recent call last):
+  File "./beat/fresh/border.py", line 35, in <module>
+    for _ in range(1000): x=f(np.concatenate([A[C==U[i]] for i in r.integers(0,len(U),len(U))])); q.append(100*(x[0]/x[1]-1))
+                              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: need at least one array to concatenate

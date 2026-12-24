@@ -1,0 +1,10 @@
+bigwinter-260125-06 step 1.31 -> 0.69 dB, offsets middle size 0.8, largest 2.5, 164 pairs; pair by pair 1.49 -> 0.86; steps of 3 dB and more 12% -> 4%
+bigwinter-260125-14 step 1.51 -> 0.94 dB, offsets middle size 1.0, largest 5.2, 122 pairs; pair by pair 1.66 -> 1.14; steps of 3 dB and more 16% -> 7%
+hurricane-240927-01 step 1.54 -> 0.67 dB, offsets middle size 0.8, largest 2.2, 121 pairs; pair by pair 1.68 -> 0.58; steps of 3 dB and more 17% -> 7%
+hurricane-240927-03 step 1.64 -> 0.57 dB, offsets middle size 0.8, largest 2.8, 121 pairs; pair by pair 1.61 -> 0.43; steps of 3 dB and more 14% -> 2%
+northwest-251210-03 step 1.17 -> 0.67 dB, offsets middle size 0.6, largest 1.7, 36 pairs; pair by pair 1.04 -> 0.69; steps of 3 dB and more 3% -> 0%
+rockies-261213-12 step 1.56 -> 0.81 dB, offsets middle size 0.6, largest 1.9, 52 pairs; pair by pair 1.67 -> 0.48; steps of 3 dB and more 19% -> 4%
+summer-260620-22 step 1.91 -> 0.78 dB, offsets middle size 0.7, largest 2.8, 78 pairs; pair by pair 2.03 -> 0.55; steps of 3 dB and more 18% -> 5%
+tornado-250517-03 step 2.50 -> 1.26 dB, offsets middle size 0.9, largest 4.6, 59 pairs; pair by pair 2.69 -> 1.01; steps of 3 dB and more 34% -> 11%
+pull 300.0 all: step 1.64 -> 0.80 dB, smaller in 8 of 8; steps of 3 dB and more 17% -> 5%
+pull 1000.0 all: step 1.64 -> 0.92 dB, smaller in 8 of 8; steps of 3 dB and more 17% -> 6%

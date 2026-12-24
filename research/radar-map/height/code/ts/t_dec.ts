@@ -1,0 +1,3 @@
+import { readVolume } from "./vol"; import { readFileSync } from "node:fs";
+const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
+for (const f of process.argv.slice(2)) { const b = new Uint8Array(readFileSync(f)); for (let k = 0; k < 3; k++) { const t = cpu(), v = readVolume(b, ["REF", "RHO"]); console.log(f.split("/").at(-1), (b.length / 1e6).toFixed(1), "MB cpu", (cpu() - t).toFixed(0), "ms; clock bz", v.ms.bz.toFixed(0), "rest", v.ms.rest.toFixed(0), "bad", v.bad); if (k === 2) console.log(v.site, v.vcp, v.lat.toFixed(3), v.lon.toFixed(3), v.h, v.cuts.map((c) => `${c.el}:${c.rows}${c.ref ? "R" + c.ref.ng : ""}${c.rho ? "C" + c.rho.ng : ""}${c.vel ? "V" : ""}`).join(" ")); } }

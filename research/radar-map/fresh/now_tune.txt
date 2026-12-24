@@ -1,0 +1,42 @@
+BWI-260520-21 6
+DAL-260321-05 6
+DAL-261007-14 6
+DFW-260808-12 8
+DTW-261027-07 8
+EWR-260430-05 14
+FLL-260604-17 14
+IAD-260719-17 14
+IAH-260430-19 14
+IAH-260917-11 14
+JFK-260311-07 14
+MCI-260321-03 14
+MCI-260719-22 14
+MDW-261126-20 20
+MEM-260704-18 20
+MIA-260704-12 20
+MKE-261007-12 20
+OKC-260301-04 20
+OKC-260614-10 25
+PBI-260331-00 25
+PIT-261027-08 25
+TPA-260907-18 25
+25 moments, 5 hours; age of our scan, min: 2.8 of NOAA's files 2.5 / 2.7 | speed m/s 11
+map                  likeness  same place 30+ %   20+ %   40+ %  km off km behind min behind  likeness when pushed right
+noaa base               0.808              26.2    59.5    13.2    3.33      2.81        4.3                       0.848
+noaa hsr                0.810              23.6    58.7     9.4    3.63      3.56        5.9                       0.887
+ours                    0.871              28.7    65.3    12.6    1.87      1.87        2.8                       0.900
+ours, one arrow         0.899              35.2    67.9    17.6    0.96     -0.41       -0.6                       0.905
+ours, field             0.900              35.6    68.0    17.4    1.03     -0.42       -0.7                       0.906
+noaa base, moved        0.832              31.8    62.1    19.5    2.21      1.06        1.5                       0.848
+noaa hsr, moved         0.861              30.7    61.9    13.8    1.84      1.59        2.6                       0.888
+ours - noaa base                       likeness +0.063 (+0.040 to +0.086)   same place 30+ +0.025 (+0.001 to +0.041)
+ours - noaa hsr                        likeness +0.061 (+0.024 to +0.092)   same place 30+ +0.052 (+0.006 to +0.091)
+ours, field - ours                     likeness +0.028 (+0.006 to +0.047)   same place 30+ +0.069 (+0.014 to +0.106)
+ours, one arrow - ours                 likeness +0.028 (+0.004 to +0.049)   same place 30+ +0.065 (+0.009 to +0.109)
+ours, field - ours, one arrow          likeness +0.000 (-0.003 to +0.004)   same place 30+ +0.004 (-0.009 to +0.026)
+ours, field - noaa base                likeness +0.091 (+0.067 to +0.112)   same place 30+ +0.094 (+0.032 to +0.142)
+ours, field - noaa hsr                 likeness +0.090 (+0.031 to +0.132)   same place 30+ +0.120 (+0.038 to +0.182)
+noaa base, moved - noaa base           likeness +0.024 (+0.001 to +0.042)   same place 30+ +0.055 (+0.017 to +0.090)
+noaa hsr, moved - noaa hsr             likeness +0.051 (+0.022 to +0.072)   same place 30+ +0.071 (+0.055 to +0.091)
+ours, field - noaa base, moved         likeness +0.067 (+0.031 to +0.102)   same place 30+ +0.038 (-0.008 to +0.061)
+ours, field - noaa hsr, moved          likeness +0.039 (+0.009 to +0.061)   same place 30+ +0.049 (-0.027 to +0.100)

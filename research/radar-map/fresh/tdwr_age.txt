@@ -1,0 +1,2 @@
+storms 32 hours: newest normal low scan 2.5 min old on average, airport radar's 1.5, newest of both 1.2 | airport radar: a low scan every 60 s, in the store after 45 s
+wide 16 hours: newest normal low scan 5.9 min old on average, airport radar's 5.7, newest of both 4.6 | airport radar: a low scan every 360 s, in the store after 74 s

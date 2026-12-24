@@ -1,0 +1,87 @@
+
+30 moments, 13 storms, 60014 station reports: 6930 with rain or snow falling, 53084 dry.
+The map shows something = 5 dBZ or more at the station. RIGHT: 50 = pure chance, about 90 = as good as a second rain sensor a few km away.
+
+AS SHOWN
+map                     RIGHT     95% range  rain seen  dry right  clear sky  near rain  blind %  age it states, min 10/50/90%
+noaa:hsr                 81.9   78.5- 84.4       66.6       97.3       99.9       82.3      0.0  1.3 / 2.0 / 2.9
+noaa:base                81.8   77.7- 84.8       67.9       95.7       99.2       75.9      0.0  1.2 / 1.8 / 3.0
+v1                       79.3   75.1- 82.3       61.1       97.6       99.6       84.8      0.0  1.7 / 4.1 / 7.8
+now                      79.4   75.3- 82.3       61.3       97.5       99.6       84.8      0.0  1.7 / 4.1 / 7.8
+f0                       79.6   75.5- 82.5       61.7       97.5       99.7       85.5      0.0  1.7 / 4.1 / 7.8
+f10                      78.8   74.3- 81.8       60.4       97.1       99.6       81.9      0.0  1.7 / 4.1 / 7.8
+
+noaa:base against noaa:hsr: LOSES
+   rain seen at EQUAL FALSE ECHO (2.7% of dry stations): 57.4% against 66.6%, -9.1 (-13.4 to -5.8); better in 1, worse in 12, same in 0 storms
+   as shown: RIGHT -0.1 (-1.3 to +1.3); empty under a clear sky -0.66 (-1.30 to -0.18); empty where it is dry near rain -6.4 (-10.9 to -2.9)
+
+v1 against noaa:hsr: LOSES
+   rain seen at EQUAL FALSE ECHO (2.4% of dry stations): 61.1% against 64.3%, -3.2 (-7.1 to -0.7); better in 0, worse in 11, same in 2 storms
+   as shown: RIGHT -2.6 (-3.8 to -1.9); empty under a clear sky -0.29 (-0.56 to -0.03); empty where it is dry near rain +2.4 (+0.5 to +4.4)
+
+now against noaa:hsr: LOSES
+   rain seen at EQUAL FALSE ECHO (2.5% of dry stations): 61.3% against 64.5%, -3.2 (-6.8 to -0.9); better in 0, worse in 12, same in 1 storms
+   as shown: RIGHT -2.5 (-3.7 to -1.8); empty under a clear sky -0.26 (-0.53 to -0.03); empty where it is dry near rain +2.5 (+0.5 to +4.6)
+
+f0 against noaa:hsr: LOSES
+   rain seen at EQUAL FALSE ECHO (2.5% of dry stations): 61.7% against 64.8%, -3.1 (-6.6 to -0.7); better in 1, worse in 9, same in 3 storms
+   as shown: RIGHT -2.3 (-3.4 to -1.6); empty under a clear sky -0.23 (-0.47 to -0.02); empty where it is dry near rain +3.2 (+1.4 to +4.9)
+
+f10 against noaa:hsr: LOSES
+   rain seen at EQUAL FALSE ECHO (2.7% of dry stations): 59.0% against 66.6%, -7.6 (-11.8 to -4.7); better in 0, worse in 12, same in 1 storms
+   as shown: RIGHT -3.2 (-4.8 to -2.2); empty under a clear sky -0.31 (-0.59 to -0.05); empty where it is dry near rain -0.4 (-3.0 to +2.3)
+
+                                        reports   noaa:hsr noaa:base        v1       now        f0       f10  | rain seen at equal false echo, difference to noaa:hsr: noaa:base, v1, now, f0, f10
+(+ or -: surely better or worse than the first; few: under 40 reports)
+RIGHT by distance (reports = wet stations)
+  0 to 50 km from a radar                  1629      84.8      85.6      80.2-     80.6-     81.8-     81.1-  |  -12.3 -   -7.2     -5.7     -3.3    -10.4 -
+  50 to 100 km from a radar                2948      84.2      83.8      82.3-     82.3-     82.2-     80.7-  |  -11.5 -   -2.1     -2.7     -2.5     -8.7 -
+  100 to 150 km from a radar               1817      80.0      79.6      78.2-     78.2-     78.0-     77.9-  |   -6.4 -   -2.1     -2.2     -3.4     -4.2 -
+  150 to 200 km from a radar                455      67.2      66.3      64.3-     64.4-     64.5-     64.7-  |   -1.9     -2.1     -1.7     -2.5     -1.3  
+  more than 200 km                           81      60.1      59.2      57.5      56.6-     56.1-     56.2   |   +1.1     -0.7     -4.2     -4.3     -3.2  
+RIGHT by land
+  flat (under 200 m)                       5227      82.0      82.0      80.0-     80.1-     80.4-     79.4-  |  -10.7 -   -2.8 -   -2.7 -   -2.4     -8.2 -
+  hills (200 to 500 m)                     1114      83.8      83.3      80.7-     80.7-     80.3-     79.4-  |   -4.5 -   -2.2     -2.6     -3.8     -8.2 -
+  mountains (500 m and more)                589      75.5      74.3      68.8-     69.1-     69.2-     69.9-  |   -2.3     -9.1     -4.4     -5.8     -9.4  
+    mountains in the West                   408      71.7      69.4-     65.2-     65.4-     65.5-     66.2-  |   -4.2     -5.5     -0.7     -2.7    -10.0  
+    mountains, over 100 km out              316      70.1      69.0      66.3-     66.6-     66.9      68.4   |   -2.1     -1.5     +1.6     +1.9     +2.7  
+RIGHT at the edge of rain (here a sharp and fresh map shows)
+  rain began or ended within 10 min        1145      57.4      56.5      57.1      57.2      57.6      51.9-  |   -0.3     +0.2     +0.5     +1.3    -11.3 -
+  no change within 10 min                  5785      84.8      84.4      82.0-     82.2-     82.3-     82.0-  |  -10.9 -   -3.7 -   -3.7 -   -3.9 -   -6.3 -
+RIGHT by coast
+  at the sea or a gulf (40 km)              895      86.4      87.4      84.3-     84.1-     84.7      83.9-  |  -14.2 -   -4.2     -4.2     -0.7     -6.5  
+  inland                                   6035      81.2      80.9      78.5-     78.7-     78.8-     78.0-  |   -8.3 -   -3.1 -   -3.1 -   -3.1 -   -7.8 -
+  near Canada (north of 47.5)               272      72.5      73.8      70.5      70.6      71.9      70.7   |   +0.7     +1.8     +1.9     +4.5     +1.3  
+RIGHT by storm
+  tornado                                   389      77.6      78.7      73.6      74.0      74.1      71.6   |  -14.7    -14.1    -13.1    -15.1    -21.6  
+  bigwinter                                2058      86.0      85.8      84.4      84.4      84.4      84.3   |   -5.1     -0.1     -0.9     -1.7     -4.7  
+  sierra                                    311      78.4      76.2      71.2      71.4      71.7      69.1   |  -15.0    -10.7     -9.8    -11.7    -18.1  
+  northwest                                 850      80.7      78.4      77.9      77.7      78.1      77.6   |  -11.9     -2.0     -2.4     -2.4     -7.6  
+  rockies                                   512      77.1      75.5      72.6      73.4      73.7      72.2   |  -11.9     -5.0     -3.8     -1.6    -12.6  
+  noreaster                                 661      74.6      72.8      72.8      73.3      73.2      73.1   |   -6.5     -2.3     -1.4     +0.6     +0.4  
+  lakes                                     358      76.8      77.3      73.1      74.0      74.4      74.1   |   -7.4     -5.9     -3.7     +3.1     -4.3  
+  hurricane                                 585      86.7      91.3      85.5      85.3      85.8      84.4   |   -8.1     -3.3     -2.7     -2.3     -8.3  
+  summer                                    206      87.5      89.8      86.2      86.0      86.5      84.5   |   -5.9     -2.2     -1.9     -0.5     -5.6  
+  birds                                      91      79.7      85.8      76.0      76.5      79.4      75.4   |   +1.1     -8.5    -11.0    -12.9    -14.3  
+  quiet                                     142      80.0      80.6      72.6      72.3      71.9      71.9   |   -3.9    -13.9    -13.5    -15.3    -17.2  
+  spring                                    238      83.9      85.7      82.7      81.9      81.9      82.3   |   -5.5     +0.4     -1.3     +0.0     -3.8  
+  today                                     529      83.2      81.7      80.9      81.1      80.7      79.2   |   -9.8     -3.0     -3.0     -3.2     -5.9  
+Of the stations with this, how many have echo on the map:
+  rain                                     2861      74.1      78.4+     67.8-     67.8-     68.5-     66.0-  |   -1.4     -4.9 -   -5.0 -   -4.5 -   -9.2 -
+    light rain                             1564      73.1      76.2      64.6-     64.6-     64.3-     61.6-  |   -4.3     -6.6 -   -6.8 -   -7.3 -  -12.7 -
+    moderate or heavy rain                  517      94.6      95.9      89.4-     89.4-     89.0-     84.3-  |   +0.0     -4.8 -   -4.9 -   -5.3 -  -10.9 -
+  snow                                     3219      64.7      62.9-     59.9-     60.2-     60.5-     60.4-  |  -16.2 -   -1.6     -1.6     -1.7 -   -6.1 -
+  ice or mixed                              119      68.9      76.5      64.7      64.7      67.2      67.2   |   -2.5     -2.5     -2.7     -0.4     -3.7  
+  drizzle, or 'unknown' from the sensor     730      44.9      47.3      39.0-     40.0-     39.3-     37.7-  |   -9.4 -   -3.8     -3.1     -4.1     -8.4 -
+Of the dry stations, how many are empty on the map:
+  dry, clear sky (birds, clutter)         27522      99.9      99.2-     99.6-     99.6-     99.7-     99.6-
+  dry, clouds, no rain within 40 km       23488      97.4      95.2-     97.6      97.6      97.6      97.3 
+  dry, but rain within 40 km               2223      82.3      75.9-     84.8+     84.8+     85.5+     81.9 
+
+Strength, rain in the gauge at that moment (order: 1 = more echo always means more rain, 0 = no link; off: dB above the usual rain formula; only good for comparing maps):
+  noaa:hsr              582 stations, order 0.54, off -4.3 dB; 6 mm/h and more: 98 stations, off -5.4 dB
+  noaa:base             601 stations, order 0.51, off -6.8 dB; 6 mm/h and more: 100 stations, off -8.1 dB
+  v1                    525 stations, order 0.52, off -4.1 dB; 6 mm/h and more: 90 stations, off -4.4 dB
+  now                   528 stations, order 0.52, off -4.4 dB; 6 mm/h and more: 90 stations, off -5.0 dB
+  f0                    535 stations, order 0.51, off -4.7 dB; 6 mm/h and more: 92 stations, off -4.9 dB
+  f10                   508 stations, order 0.39, off -5.4 dB; 6 mm/h and more: 89 stations, off -6.9 dB

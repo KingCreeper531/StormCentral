@@ -1,0 +1,2 @@
+base 85 maps, 19 hours: weight of the normal radars 0.38, of the airport radar 0.062 (10/90%: -0.00 to 0.17); likeness to normal 0.676, to airport 0.473; airport more alike in 4
+hsr 80 maps, 17 hours: weight of the normal radars 0.54, of the airport radar 0.105 (10/90%: 0.03 to 0.28); likeness to normal 0.760, to airport 0.555; airport more alike in 5

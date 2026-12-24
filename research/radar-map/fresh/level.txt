@@ -1,0 +1,18 @@
+28 moments, 1430 pairs of neighbours at the same height
+place by place, dB apart: as scanned 3.25, at one time 2.96; over 10 dB 3.7% -> 2.5%
+20+ dBZ on one and under 10 on the other: 15330 -> 11327 places
+the steady step between two neighbours (middle difference): 1.90 dB as scanned, 1.88 at one time
+circles of three: 797 what is left over, middle 0.88 dB; one step alone 1.38; if the steps were pure chance: 2.38
+same moment (can't lose, only the limit) (pull 300): 28 moments, step 1.88 -> 0.91 dB, smaller in 28
+same moment (can't lose, only the limit) (pull 2000): 28 moments, step 1.88 -> 1.37 dB, smaller in 28
+Jan 25: from 06 UTC, used at 14 and 21 (pull 300): 2 moments, step 1.70 -> 1.65 dB, smaller in 1
+Jan 25: from 06 UTC, used at 14 and 21 (pull 2000): 2 moments, step 1.70 -> 1.63 dB, smaller in 2
+Jan 25: from 06 and 14, used at 21 (pull 300): 1 moments, step 1.89 -> 1.90 dB, smaller in 0
+Jan 25: from 06 and 14, used at 21 (pull 2000): 1 moments, step 1.89 -> 1.80 dB, smaller in 1
+one moment of a storm for the others of the same storm (pull 300): 21 moments, step 1.85 -> 1.61 dB, smaller in 15
+one moment of a storm for the others of the same storm (pull 2000): 21 moments, step 1.85 -> 1.67 dB, smaller in 17
+Dec 2 to 13, 2026 for Dec 23 (pull 300): 1 moments, step 1.99 -> 1.86 dB, smaller in 1
+Dec 2 to 13, 2026 for Dec 23 (pull 2000): 1 moments, step 1.99 -> 1.83 dB, smaller in 1
+all other storms, months apart (pull 300): 28 moments, step 1.88 -> 1.61 dB, smaller in 23
+all other storms, months apart (pull 2000): 28 moments, step 1.88 -> 1.63 dB, smaller in 25
+offsets from all moments: middle size 0.6 dB, 90% 1.6 [(5.2, 'KGYX'), (2.6, 'KFSD'), (2.2, 'KEOX'), (2.1, 'KCXX'), (-2.1, 'KUEX'), (-1.9, 'KBGM'), (1.9, 'KMRX'), (-1.8, 'KVWX'), (1.7, 'KCAE'), (1.7, 'KCBW'), (1.7, 'KDTX'), (-1.7, 'KEWX'), (-1.7, 'KHTX'), (-1.6, 'KATX')]

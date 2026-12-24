@@ -1,0 +1,9 @@
+17 pairs of neighbours, 10 hours
+step now, mean size: 1.44 dB
+taken from 3 to 8 min before: step 1.48 -> 0.47 dB (461 cases)
+taken from 8 to 15 min before: step 1.55 -> 0.52 dB (541 cases)
+taken from 15 to 25 min before: step 1.47 -> 0.65 dB (670 cases)
+taken from 25 to 35 min before: step 1.52 -> 0.80 dB (496 cases)
+taken from 35 to 50 min before: step 1.52 -> 1.03 dB (584 cases)
+taken from 50 to 90 min before: step 1.55 -> 1.44 dB (621 cases)
+taken from the middle of the last 3 to 6 scans: step 1.48 -> 0.48 dB (241 cases)

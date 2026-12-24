@@ -1,0 +1,5 @@
+130 left-out scans, 11 hours, last scan 3.1 min before, next 3.1 after
+last scan as it is           both 20+ 79.1%  both 40+ 41.1%  dB off 4.70  likeness 0.943
+last scan moved              both 20+ 86.5%  both 40+ 53.4%  dB off 2.92  likeness 0.972
+both, just faded             both 20+ 85.0%  both 40+ 50.3%  dB off 3.12  likeness 0.973
+both, moved to each other    both 20+ 90.7%  both 40+ 62.9%  dB off 1.96  likeness 0.987

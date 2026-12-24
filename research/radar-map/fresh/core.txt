@@ -1,0 +1,3 @@
+20 dBZ and more, cells near borders: 2.5 km 71997 6 km 71176 -1.1% | elsewhere -0.0%
+40 dBZ and more, cells near borders: 2.5 km 3543 6 km 3369 -4.9% | elsewhere -0.0%
+50 dBZ and more, cells near borders: 2.5 km 272 6 km 255 -6.2% | elsewhere -0.3%

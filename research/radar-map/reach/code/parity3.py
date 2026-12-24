@@ -1,0 +1,9 @@
+"""The final rule (15+ dBZ also judged without the forecast, estimate where every beam is over 3 km up): server's map against python. python3 parity3.py B <frame>"""
+from final import *
+import json; i=sys.argv[2]; P=json.load(open(H+f"/../maps/safe/{i}.pts.json")); f=[k for k,x in enumerate(L.FR) if x.id==i][0]; x=L.FR[f]; M=pickle.load(open(H+"/../data/final.pkl","rb"))
+p={n:M[n]["model"].predict_proba(L.M[:,[c.index(k) for k in M[n]["cols"]]])[:,1] for n in("ours","ours without forecast")}; val=np.nan_to_num(L.g("val"),nan=-99); km=L.g("km"); vm=np.nan_to_num(L.g("vm1"),nan=-10); h=km<2.2; ring=np.fmax(np.nan_to_num(L.g("m4"),nan=-10),np.nan_to_num(L.g("m4N1B"),nan=-10)); some=(vm>-9.99)|(h&(ring>-9.99)); base=np.where(h,np.maximum(val,ring),val)
+sh=lambda n:np.where((p[n]>=M[n]["p0"])&some,np.maximum(base,M[n]["D"][(p[n]*2000).astype(int)]),-99); a,b=sh("ours"),sh("ours without forecast"); v=np.where((val>=15)&(a<5),np.maximum(a,b),a); est=(np.nan_to_num(L.g("agl"),nan=99)>3)&(v<5)&(p["ours"]>=.922)
+o=np.nonzero(L.fi==f)[0][:x.ns]; t=K.truth(x.f); q=np.array([P.get(k,[255,0,"",np.nan,0]) for k in t["id"]],object); lv=np.nan_to_num(K.dbz(q[:,0].astype(int)),nan=-99); se=q[:,4].astype(int)&(lv<5)
+print("stations",len(o),"wet",int(t["wet"].sum()),"| shown differs at",int(((lv>=5)!=(v[o]>=5)).sum()),"| kept only by the trees without forecast: python",int(((a[o]<5)&(v[o]>=5)).sum()),"| estimate: python",int(est[o].sum()),"server",int(se.sum()),"differ",int((est[o]!=(se>0)).sum()))
+w=t["wet"]
+for n,z in(("server",lv),("server+estimate",np.where(se>0,6,lv)),("python",v[o]),("python+estimate",np.where(est[o],6,v[o])),("hsr",x.noaa["hsr"][:x.ns]),("base",x.noaa["base"][:x.ns])): z=np.nan_to_num(z,nan=-99.); print(f"  {n:16s} rain seen {100*np.mean(z[w]>=5):.1f} dry empty {100*np.mean(z[~w]<5):.1f}")

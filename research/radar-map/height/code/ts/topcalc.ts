@@ -1,0 +1,10 @@
+/** Storm tops and strongest echo at the airport radars' moments. node topcalc.mjs <practice|exam> <name> '<rule>' <lag s> -> ../data/topsw/<id>.<name>.gz (u8, km*10) and .<name>.comp.gz (u8, dBZ = v / 2 - 33) */
+import { load, type Pack } from "./pack"; import { block, tables, inReach, RULE, type Env, type Box, type Tables, type Rule } from "./cube"; import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"; import { gunzipSync, gzipSync } from "node:zlib";
+const [which, name, rj, lag, ext0] = process.argv.slice(2), ext = ext0 ?? "b", step = ext === "a" ? 0.01 : 0.005, rule: Rule & { back?: number } = { ...RULE, ...JSON.parse(rj ?? "{}") }, L = JSON.parse(readFileSync("../data/list_tops.json", "utf8")), C = JSON.parse(readFileSync("../data/topcases.json", "utf8")) as { s: string; h: string; set: string }[], B = JSON.parse(readFileSync("../data/tops_box.json", "utf8")); mkdirSync("../data/topsw", { recursive: true });
+const f = new Float32Array(245000).fill(4), env: Env = { rows: 350, cols: 700, lat0: 55, lon0: -130, step: 0.1, zero: f, m20: f.map(() => 7.5) }; let n = 0;
+for (const c of C) {
+  const id = c.s + c.h, l = L[id]; if (c.set !== which || !l?.meta || !B[id]) continue; const [no, we, h, w] = B[id] as number[], box: Box = { north: no!, west: we!, step, rows: Math.round(h! / step), cols: Math.round(w! / step) }, now = new Map<string, { p: Pack; t: Tables; age: number }>();
+  for (const [k, , end] of l.vols as [string, number, number][]) { if (end > +lag!) continue; const q = `../data/tops/${k.split("/").at(-1)}.${ext}.gz`; if (!existsSync(q)) continue; const p = load(gunzipSync(readFileSync(q))); if (p.el.length < 3) continue; now.set(k.split("/")[3]!, { p, t: tables(p, rule), age: +lag! - end }); }
+  const o = block(box, inReach(box, [...now.values()]), env, rule); writeFileSync(`../data/topsw/${id}.${name}.gz`, gzipSync(o.top18)); writeFileSync(`../data/topsw/${id}.${name}.comp.gz`, gzipSync(o.comp)); n++;
+}
+console.log(name, rj, lag, n, "moments");

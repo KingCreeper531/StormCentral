@@ -1,0 +1,13 @@
+NOAA base: map time to bucket, s 10/50/90: 56 62 70 ; map time to picture server: 67 76 84 (69 maps)
+margin 0.003  | radars 22
+  ours store 2.3/2.8 (middle/avg) | noaa store 3.7/4.1 | fresher by 1.30 (1.14 to 1.43); newer 36%, same 64%, older 0% | known 99% of the time
+  ours store 2.3/2.8 (middle/avg) | hsr store 5.0/5.4 | fresher by 2.63 (2.46 to 2.81); newer 63%, same 37%, older 0% | known 100% of the time
+  ours ready 3.0/3.4 (middle/avg) | noaa ready 4.0/4.4 | fresher by 1.01 (0.84 to 1.15); newer 29%, same 71%, older 1% | known 99% of the time
+margin 0.01  | radars 22
+  ours store 2.4/2.8 (middle/avg) | noaa store 3.7/4.1 | fresher by 1.29 (1.10 to 1.43); newer 36%, same 64%, older 0% | known 98% of the time
+  ours store 2.3/2.8 (middle/avg) | hsr store 5.0/5.4 | fresher by 2.63 (2.47 to 2.82); newer 63%, same 37%, older 0% | known 98% of the time
+  ours ready 3.0/3.4 (middle/avg) | noaa ready 4.1/4.5 | fresher by 1.00 (0.81 to 1.15); newer 28%, same 71%, older 1% | known 98% of the time
+margin 0 any | radars 22
+  ours store 2.3/2.8 (middle/avg) | noaa store 3.7/4.1 | fresher by 1.30 (1.15 to 1.43); newer 36%, same 64%, older 0% | known 100% of the time
+  ours store 2.3/2.8 (middle/avg) | hsr store 5.0/5.5 | fresher by 2.64 (2.47 to 2.83); newer 63%, same 37%, older 0% | known 100% of the time
+  ours ready 2.9/3.4 (middle/avg) | noaa ready 4.0/4.4 | fresher by 1.01 (0.85 to 1.15); newer 29%, same 71%, older 1% | known 100% of the time

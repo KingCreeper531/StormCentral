@@ -1,0 +1,8 @@
+tornado-250517-03 76 MB in {"radars":142,"raw":31510478,"right":7456083,"early":7264115,"shownWrong":235106,"missing":427074,"wrong20":19171,"missing20":50092,"right20":3451949,"noneWrong":24054395}
+most shown by mistake [["KARX",114126,15591,20294],["KMPX",165697,10190,10856],["KGRR",194724,9688,9711],["KGGW",37214,7355,6848],["KAPX",423956,6987,12204]]  97 s
+noreaster-260223-12 32 MB in {"radars":137,"raw":7344116,"right":5871377,"early":5780564,"shownWrong":97994,"missing":188807,"wrong20":12437,"missing20":20868,"right20":1536053,"noneWrong":1472739}
+most shown by mistake [["KRTX",323987,9529,16846],["KATX",198671,7329,15907],["KDOX",404373,7042,7974],["KENX",379872,5313,3692],["KGYX",265559,5270,6728]]  97 s
+summer-260620-22 55 MB in {"radars":140,"raw":14074108,"right":8089262,"early":7919462,"shownWrong":128155,"missing":297955,"wrong20":10166,"missing20":44236,"right20":4274740,"noneWrong":5984846}
+most shown by mistake [["KHGX",235026,9449,8944],["KCRP",193077,6045,6566],["KMXX",291956,5462,10152],["KMOB",179782,5262,10637],["KGRK",104710,5209,5843]]  85 s
+birds-261008-04 82 MB in {"radars":140,"raw":39138636,"right":2769095,"early":2665272,"shownWrong":243614,"missing":347437,"wrong20":15197,"missing20":40163,"right20":1084304,"noneWrong":36369541}
+most shown by mistake [["KUEX",63429,19646,24279],["KDDC",73789,14807,11741],["KTWX",32144,14611,9767],["KDLH",95940,11464,12749],["KMVX",29277,11220,10009]]  101 s

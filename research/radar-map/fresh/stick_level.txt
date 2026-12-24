@@ -1,0 +1,64 @@
+(./beat/fresh/maps/f0/{frame}.npz: 30 moments, only the 8 that every map has are used)
+(./beat/fresh/maps/s0/{frame}.npz: 10 moments, only the 8 that every map has are used)
+
+8 moments, 6 storms, 15964 station reports: 2677 with rain or snow falling, 13287 dry.
+The map shows something = 5 dBZ or more at the station. RIGHT: 50 = pure chance, about 90 = as good as a second rain sensor a few km away.
+
+AS SHOWN
+map                     RIGHT     95% range  rain seen  dry right  clear sky  near rain  blind %  age it states, min 10/50/90%
+f0                       84.3   80.0- 86.1       71.9       96.7       99.7       82.9      0.0  1.6 / 3.8 / 7.7
+s0                       84.3   80.1- 86.1       72.0       96.7       99.7       82.9      0.0  1.6 / 3.8 / 7.7
+s0L                      84.3   80.1- 86.1       71.8       96.7       99.7       82.9      0.0  1.6 / 3.8 / 7.7
+
+s0 against f0: no sure difference
+   rain seen at EQUAL FALSE ECHO (3.3% of dry stations): 72.0% against 71.7%, +0.3 (+0.0 to +0.7); better in 0, worse in 0, same in 6 storms
+   as shown: RIGHT +0.1 (-0.0 to +0.2); empty under a clear sky +0.00 (+0.00 to +0.00); empty where it is dry near rain +0.0 (+0.0 to +0.0)
+
+s0L against f0: no sure difference
+   rain seen at EQUAL FALSE ECHO (3.3% of dry stations): 71.8% against 71.4%, +0.5 (-0.0 to +0.9); better in 0, worse in 0, same in 6 storms
+   as shown: RIGHT +0.0 (-0.1 to +0.2); empty under a clear sky +0.00 (+0.00 to +0.00); empty where it is dry near rain +0.0 (+0.0 to +0.0)
+
+                                        reports         f0        s0       s0L  | rain seen at equal false echo, difference to f0: s0, s0L
+(+ or -: surely better or worse than the first; few: under 40 reports)
+RIGHT by distance (reports = wet stations)
+  0 to 50 km from a radar                   648      84.9      84.9      84.8   |   +0.0     +1.2  
+  50 to 100 km from a radar                1159      86.9      87.1      87.0   |   +0.3     +0.2  
+  100 to 150 km from a radar                691      83.2      83.1      83.1   |   -0.1     +0.8  
+  150 to 200 km from a radar                159      67.0      67.1      67.1   |   +0.6     +0.6  
+  more than 200 km                           20      67.3      67.3      67.3   |   +0.0     +0.0     few
+RIGHT by land
+  flat (under 200 m)                       2191      85.3      85.3      85.3   |   +0.3     +0.3  
+  hills (200 to 500 m)                      325      83.6      83.6      83.5   |   +0.0     +0.8  
+  mountains (500 m and more)                161      70.1      71.0      71.0   |   +1.9     +1.9  
+    mountains in the West                    94      61.2      61.2      61.2   |   +0.0     +0.0  
+    mountains, over 100 km out              100      66.6      66.6      66.6   |   +0.0     +1.0  
+RIGHT at the edge of rain (here a sharp and fresh map shows)
+  rain began or ended within 10 min         352      63.1      63.1      63.1   |   +0.0     -0.0  
+  no change within 10 min                  2325      86.4      86.5      86.5   |   +0.4     +0.6  
+RIGHT by coast
+  at the sea or a gulf (40 km)              281      86.7      86.7      86.7   |   +0.5     +0.5  
+  inland                                   2396      83.9      84.0      83.9   |   +0.1     +0.4  
+  near Canada (north of 47.5)                82      74.1      74.1      74.1   |   +0.0     +0.0  
+RIGHT by storm
+  tornado                                   116      77.4      77.4      77.4   |   +0.0     +0.0  
+  bigwinter                                1436      85.2      85.3      85.2   |   +0.4     +0.5  
+  northwest                                 261      82.6      82.6      82.6   |   +0.0     +0.4  
+  rockies                                   175      77.6      77.9      77.9   |   +0.6     +0.6  
+  hurricane                                 585      85.8      85.9      85.9   |   +0.2     +0.4  
+  summer                                    104      86.0      86.0      86.0   |   +0.0     +0.0  
+Of the stations with this, how many have echo on the map:
+  rain                                     1042      73.9      74.1      74.1   |   +0.3 +   +0.5 +
+    light rain                              496      68.5      69.0      69.0   |   +0.5 +   +0.8 +
+    moderate or heavy rain                  210      90.0      90.5      90.5   |   +0.6     +0.7  
+  snow                                     1270      74.4      74.4      74.2   |   +0.2     +0.4  
+  ice or mixed                               70      65.7      65.7      65.7   |   +0.0     +0.0  
+  drizzle, or 'unknown' from the sensor     295      55.3      55.6      55.3   |   +0.7 +   +0.9  
+Of the dry stations, how many are empty on the map:
+  dry, clear sky (birds, clutter)          6516      99.7      99.7      99.7 
+  dry, clouds, no rain within 40 km        6141      96.7      96.7      96.8 
+  dry, but rain within 40 km                671      82.9      82.9      82.9 
+
+Strength, rain in the gauge at that moment (order: 1 = more echo always means more rain, 0 = no link; off: dB above the usual rain formula; only good for comparing maps):
+  f0                    204 stations, order 0.61, off -5.5 dB; 6 mm/h and more: 49 stations, off -6.9 dB
+  s0                    205 stations, order 0.61, off -5.4 dB; 6 mm/h and more: 49 stations, off -6.9 dB
+  s0L                   205 stations, order 0.62, off -5.4 dB; 6 mm/h and more: 49 stations, off -6.9 dB
