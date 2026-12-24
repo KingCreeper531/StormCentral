@@ -2,9 +2,10 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useHotkeys } from "@/hooks/use-hotkeys";
+import { AskedFrom } from "@/hooks/use-panel-focus";
 import { usePart } from "@/hooks/use-part";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -65,14 +66,24 @@ export function MapTool<P extends object>({ load, open, onClose, map = null, pro
   const { Part, failed, gone, retry } = useDialogPart(load, open);
   const waiting = open && !Part;
   useHotkeys({ Escape: onClose }, waiting);
+  const asked = useRef<Element | null>(null);
+  useEffect(() => {
+    if (waiting) asked.current = document.activeElement;
+    else if (!open) asked.current = null;
+  }, [waiting, open]);
   useEffect(() => {
     if (!waiting || !map) return;
     claimClicks(map, true);
     return () => claimClicks(map, false);
   }, [waiting, map]);
   if (!open) return null;
-  if (Part) return <Part {...props} />;
-  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[calc(var(--slab-h,0px)+12px)]" /> : null;
+  if (Part)
+    return (
+      <AskedFrom value={asked}>
+        <Part {...props} />
+      </AskedFrom>
+    );
+  return failed ? <LoadFailed gone={gone} onRetry={retry} onClose={onClose} className="top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,50%)] translate-x-[var(--map-tools-shift,-50%)]" /> : null;
 }
 
 /** Distance and bearing. Inside the map: it takes its clicks. */

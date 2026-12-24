@@ -18,7 +18,7 @@ const CLEAR_MS = 15_000;
  */
 export function Reading({ archived, warned, storm = null }: { archived: boolean; warned: boolean; /** The one the arrival line tells of: the same words and the same time here. */ storm?: StormWords | null }) {
   const { loop } = useLoop();
-  const said = useRadarReading(loop, archived, storm?.from === "arriving" ? storm : null);
+  const said = useRadarReading(loop, archived, storm?.passes ? null : storm);
   const live = useRef<HTMLDivElement>(null);
   const words = useRef("");
   const place = useAppStore((s) => `${s.location.lat},${s.location.lon}`);

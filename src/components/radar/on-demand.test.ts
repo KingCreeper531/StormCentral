@@ -11,6 +11,7 @@ vi.mock("@/hooks/use-dialog-part", () => ({ useDialogPart: () => ({ Part: page.P
 vi.mock("@/hooks/use-hotkeys", () => ({ useHotkeys: (keys: Record<string, () => void>, on = true) => void (page.keys = on ? keys : {}) }));
 vi.mock("../map/layers/use-layer-click", async (real) => ({ ...(await real<object>()), claimClicks: (_: MlMap, on: boolean) => void page.claimed.push(on) }));
 
+vi.stubGlobal("document", { activeElement: null });
 const onClose = vi.fn();
 const draw = (open: boolean) => renderToStaticMarkup(createElement(MapTool, { load: async () => () => null, open, onClose, map: {} as MlMap, props: {} }));
 beforeEach(() => {

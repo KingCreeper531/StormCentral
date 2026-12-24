@@ -352,7 +352,7 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.warning} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}

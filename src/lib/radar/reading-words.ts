@@ -148,8 +148,8 @@ interface How extends Around {
   falls?: "rain" | "snow" | "ice" | null;
   /** The clock so many minutes from now, "12:35 PM". */
   clock: (minutes: number) => string;
-  /** The storm of the arrival line (lib/opening.ts), when there is one: its words, "Strong storm about 12:35 PM", and the minutes until then. Both lines have one time that way. */
-  track?: { title: string; minutes: number; hail: boolean } | null;
+  /** The storm of the arrival line (lib/opening.ts), when there is one: its words, "Strong storm about 12:35 PM", and the minutes until then. Both lines have one time that way. `title` null: a warned storm, whose heading ("Tornado Warning approaching") has the time. */
+  track?: { title: string | null; minutes: number; hail: boolean } | null;
 }
 type Part = Pick<ReadingSaid, "text" | "meaning">;
 
@@ -212,7 +212,10 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const lines = track ? Math.max(1, track.minutes) : null;
   /** The two are one storm: then it has the line's words and time. Else each has its own. */
   const oneStorm = lines !== null && mine !== null && Math.abs(lines - mine) <= SAME_MIN;
-  const may = !strongHere && r.strongIn === null && r.strongMay && kind === "rain" && (lines === null || lines > MAY_MIN + SAME_MIN);
+  /** Its time stands in the heading right above: here only what may come well before it. */
+  const warned = track?.title === null;
+  const lineSays = () => (track!.title === null ? t("A strong storm may be here about {time} (our estimate).", { time: how.clock(lines!) }) : t("{storm} (our estimate).", { storm: track!.title }));
+  const may = !warned && !strongHere && r.strongIn === null && r.strongMay && kind === "rain" && (lines === null || lines > MAY_MIN + SAME_MIN);
   const soon = strongHere ? null : mine !== null || lines !== null ? Math.min(mine ?? Infinity, lines ?? Infinity) : null;
   let saysFar = false;
   let owned = false;
@@ -220,19 +223,21 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (owned) return;
     owned = true;
     // The arrival line knows of a storm that this picture doesn't have.
-    if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: t("{storm} (our estimate).", { storm: track.title }), meaning: "strong" });
+    if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: lineSays(), meaning: "strong" });
     saysFar = !r.here && !r.coming && !r.nearest;
     // That it ends soon isn't worth a word when more is on its way.
-    parts.push(first(track || soon !== null || may ? { ...r, ends: null } : r, how, kind, names, oneStorm));
+    parts.push(first(track || soon !== null || may ? { ...r, ends: null } : r, how, kind, names, oneStorm || warned));
     /** What gets heavier is the line's storm. */
     const lineSoon = lines !== null && lines <= MAY_MIN + SAME_MIN;
     const n = r.heavierIn === null ? 0 : r.heavierIn - how.ageMin;
-    if (r.strongIn !== null && kind === "rain" && mine !== null && !oneStorm) parts.push({ text: t("A strong storm may be here about {time} (our estimate).", { time: how.clock(mine) }), meaning: "strong" });
+    if (warned && mine !== null && !oneStorm) {
+      if (kind === "rain" && mine < lines!) parts.push({ text: t("Heavy rain may be here before the storm, about {time} (our estimate).", { time: how.clock(mine) }), meaning: "strong" });
+    } else if (r.strongIn !== null && kind === "rain" && mine !== null && !oneStorm) parts.push({ text: t("A strong storm may be here about {time} (our estimate).", { time: how.clock(mine) }), meaning: "strong" });
     else if (may) parts.push({ text: t("A strong storm may be here within half an hour (our estimate)."), meaning: "strong-may" });
     else if (n >= 2 && !lineSoon) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
     else if ((r.heavier || r.heavierIn) && !lineSoon) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
     // One that's here may be the line's own, a little early.
-    if (track && (!strongHere || track.minutes > SAME_MIN)) parts.push({ text: t("{storm} (our estimate).", { storm: track.title }), meaning: "strong-line" });
+    if (track && !warned && (!strongHere || track.minutes > SAME_MIN)) parts.push({ text: lineSays(), meaning: "strong-line" });
   };
 
   // A strong storm on its way comes before anything an airport says.

@@ -18,7 +18,6 @@ import { LayerPart } from "../map/layers/layer-part";
 import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
-import { later } from "../ui/later";
 import { ArchiveStrip } from "./archive-strip";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
@@ -28,9 +27,8 @@ import { SnowLegend } from "./snow-legend";
 import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
-const SickRadarNote = later(() => import("./sick-radar-note").then((m) => m.SickRadarNote));
-const WaveLegend = later(() => import("./wave-legend").then((m) => m.WaveLegend));
-
+const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
+const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
 const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
@@ -126,7 +124,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
       {layers.ownMap && !OWN_MAP_HIDDEN && !loop.unavailable && !loop.foreign && <OwnMapLine now={d.now} caption={!legends} />}
-      {site && <SickRadarNote icao={site.icao} warned={d.alerts.ranked.length > 0} brief={!legends && led} setRadar={setRadar} />}
+      {site && <LayerPart load={sickRadarNote} props={{ icao: site.icao, alerts: d.alerts, brief: !legends && led, setRadar }} />}
       <CoverageNote data={d} />
       {loop.offline && loop.liveCount > 0 && (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
@@ -171,7 +169,7 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place leads the page, red or orange. */ led?: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place, or a storm on its way: a phone's map has to show both, so the notes on it are short. */ led?: boolean; onPickDate: () => void; className?: string }) {
   const t = useT();
   const { layers, timeZone, waves, model } = d;
   return (
@@ -190,13 +188,13 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
         <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
-          <FloodZonesKey data={d} variant="line" />
+          {!calm && <FloodZonesKey data={d} variant="line" />}
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />
         </div>
       )}
       <LoopNotes data={d} legends={legends} led={led} />
-      {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
+      {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
     </div>

@@ -357,6 +357,14 @@ describe("readingWords", () => {
     // "May" is about this storm where the line has it soon, and another where it's much later.
     expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 25 } }).text).toBe("Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).");
     expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 50 } }).text).toBe("Light rain here now. A strong storm may be here within half an hour (our estimate). Rain and hail about 12:35\u00a0PM (our estimate).");
+    // A warned storm's time stands in the heading above: here no second one, no end and no "may", only what comes well before it.
+    const warned = { title: null, minutes: 35, hail: false };
+    expect(say({ here: 1, ends: 7, strongMay: true }, { track: warned })).toMatchObject({ text: "Light rain here now.", weather: "storm", danger: { minutes: 35 } });
+    expect(say({ here: 1, strongIn: 12, strongMay: true }, { track: warned })).toMatchObject({ text: "Light rain here now. Heavy rain may be here before the storm, about 12:10 PM (our estimate).", danger: { minutes: 10 } });
+    expect(say({ here: 1, strongIn: 12, strongMay: true }, { track: { ...warned, minutes: 18 } }).text).toBe("Light rain here now.");
+    expect(say({ here: 1, strongIn: 28 }, { track: { ...warned, minutes: 5 } }).text).toBe("Light rain here now.");
+    expect(say({ coming: { ...nearest, strength: 3, minutes: 12 } }, { track: warned }).text).toBe("Heavy rain 40 mi northeast, moving toward you. Heavy rain may be here before the storm, about 12:10 PM (our estimate).");
+    expect(say({}, { track: warned }).text).toBe("A strong storm may be here about 12:35 PM (our estimate).");
     // Its time has run out and the storm is late: then it's told once it's here.
     const by = new Told();
     const heard = ([[12, 1], [4, 1], [0, 1], [0, 3]] as const).map(([minutes, here], i) => {

@@ -339,6 +339,8 @@ export interface StormWords {
   note: string;
   /** When it arrives, or is closest. */
   at: number;
+  /** `at` is when it's closest: the radar's track has it go by. */
+  passes?: boolean;
   alert?: WeatherAlert;
   storm?: IncomingStorm | PassingStorm;
 }
@@ -380,7 +382,7 @@ export function passingWords(s: PassingStorm, place: LatLon, say: Speaking): Sto
   const n = minutesTo(s.passesAt, now);
   const where = whereNow(s, place, say);
   const detail = n >= 1 ? t("Closest in {n} min, {distance} {side} now. Our estimate from radar.", { n, ...where }) : t("Closest now. Our estimate from radar.");
-  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, storm: s };
+  return { from: "passing", title, detail, note: t("Follow official warnings."), at: s.passesAt, passes: true, storm: s };
 }
 
 /**
@@ -397,6 +399,7 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
     detail: tracked?.detail ?? t("Arrival in about {n} min. Our estimate from the storm's motion in the warning.", { n }),
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
+    passes: tracked?.passes,
     alert: a,
   };
 }

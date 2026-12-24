@@ -122,7 +122,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Sto
     // The temperature is the place's own: the forecast corrects it for the height.
     // To five minutes: it's an estimate, and shouldn't change with every scan.
     const clock = (minutes: number) => atHour(timeZone, Math.round((now + minutes * 60_000) / 300_000) * 300_000, t);
-    const track = arrives && { title: arrives.title, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
+    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
     const around = { temp, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));

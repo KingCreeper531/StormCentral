@@ -2,6 +2,8 @@
  * Asks a worker of its own whether a radar's scans show the ground (sick-radar.ts). Every scan is looked at once,
  * however many views show it. Loaded with the line that says so (components/radar/sick-radar-note.tsx), not before.
  */
+import { nearAlerts } from "../abroad";
+import type { WeatherAlert } from "../api/types";
 import { areaAt } from "./areas";
 import { noaaFrame, noaaLayerFor, noaaTilesUsable } from "./noaa";
 import { readingGrid } from "./reading";
@@ -65,4 +67,12 @@ export function showsGround(icao: string, time: number): Promise<boolean | null>
   if (known.size > KEEP) known.delete(known.keys().next().value!);
   void answer.then((sick) => sick === null && known.delete(key));
   return answer;
+}
+
+/** How far from the radar a warning is in its picture. */
+const PICTURE_KM = 230;
+/** Whether a warning is in effect in this radar's picture: a false one is no reason to doubt it. */
+export function warnedInPicture(icao: string, alerts: readonly WeatherAlert[]): boolean {
+  const radar = getSite(icao);
+  return !!radar && nearAlerts(alerts, [], radar, PICTURE_KM).length > 0;
 }
