@@ -30,8 +30,8 @@ import { usePart } from "@/hooks/use-part";
 import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
 
-/** Nearer to a warning's outline than this, a place is at its edge: positions are rounded. */
-const EDGE_KM = 1.5;
+/** Nearer to a warning's outline than this (2 miles), a place is at its edge: a phone's position can be off by that much. */
+const EDGE_KM = 3.2;
 
 /** Whether the warning holds for the person's place, and what its outline is: some took it for the storm. */
 function Covers({ alert: a, place, own, past }: { alert: WeatherAlert; place: Place; own: boolean; past: boolean }) {
