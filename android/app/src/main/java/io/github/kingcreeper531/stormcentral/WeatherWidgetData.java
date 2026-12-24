@@ -47,6 +47,8 @@ final class WeatherWidgetData {
     /** The background runner's label, which names its SharedPreferences file. */
     static final String PREFS = "io.github.kingcreeper531.stormcentral.alerts";
     static final String KEY = "widget";
+    /** Today's readings so far ({@link StoredForecast#seen}). */
+    private static final String SEEN = "widget-seen";
 
     /** Returned by {@link #parseIso} for a missing or unreadable time. */
     static final long NO_TIME = IsoTime.NONE;
@@ -268,7 +270,16 @@ final class WeatherWidgetData {
         long now = System.currentTimeMillis();
         JSONObject stored = storedForecast(context, lat, lon, now);
         JSONObject fresh = fetchChosen(context, lat, lon, stored != null);
-        if (stored != null) StoredForecast.fill(fresh, stored, now);
+        if (stored != null) {
+            // The snapshot's own reading too: the app may have written it since the last refresh.
+            JSONObject last = read(context);
+            double[] place = coordinates(last);
+            boolean same = place != null && Math.abs(place[0] - lat) <= 1e-4 && Math.abs(place[1] - lon) <= 1e-4;
+            JSONObject seen = StoredForecast.seen(pref(context, SEEN), stored, now,
+                    same ? last.optJSONObject("now") : null, fresh.optJSONObject("now"));
+            prefs(context).edit().putString(SEEN, seen.toString()).apply();
+            StoredForecast.fill(fresh, stored, seen, now);
+        }
         return fresh;
     }
 
