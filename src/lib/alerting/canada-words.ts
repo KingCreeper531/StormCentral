@@ -37,7 +37,7 @@ function frenchWhen(a: WeatherAlert, now: number): string {
  * is, or all of it (the device cuts it where it has no more room). Which one their licence wants is this one line.
  */
 export type Shown = "first" | "excerpt" | "whole";
-const SHOWN: Shown = "first";
+const SHOWN: Shown = "excerpt";
 
 const firstParagraph = (text: string) => text.split(/\n\s*\n/)[0]!.replace(/\s+/g, " ").trim();
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");

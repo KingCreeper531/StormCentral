@@ -92,15 +92,16 @@ describe("the times", () => {
 
 describe("the notification", () => {
   const now = Date.parse(F.times[1]);
-  it("has Canada's name and first paragraph, whole, and says when", () => {
+  it("has Canada's name and first paragraph, says that it's an excerpt, and when", () => {
     const en = canadaNotification(at("replaces")[0]!, "White River", now, "en", false);
     expect(en.title).toBe("Snow squall warning: White River");
-    expect(en.body).toBe("Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. Lake effect snow squalls are expected beginning Thursday afternoon or evening. (Environment Canada)");
+    expect(en.body).toBe("Orange. From 11 AM until Fri 11 PM. White River - Dubreuilville. Excerpt: \"Lake effect snow squalls are expected beginning Thursday afternoon or evening.\" Full text: weather.gc.ca. (Environment Canada)");
   });
-  it("can have the whole text, or say that it's an excerpt and where the rest is", () => {
+  it("can also have the whole text, or the first paragraph alone", () => {
     const [en, fr] = [at("replaces")[0]!, at("replaces", 1, "fr")[0]!];
     expect(canadaNotification(en, "White River", now, "en", false, "whole").body).toContain(en.said!.text);
     expect(canadaNotification(en, "White River", now, "en", false, "excerpt").body).toContain('Excerpt: "Lake effect snow squalls are expected beginning Thursday afternoon or evening." Full text: weather.gc.ca.');
+    expect(canadaNotification(en, "White River", now, "en", false, "first").body).not.toContain("Excerpt");
     expect(canadaNotification(fr, "White River", now, "en", false, "excerpt").body).toMatch(/Extrait : « [^»]+ » Texte complet : meteo\.gc\.ca\./);
     // One paragraph is all there is.
     expect(canadaNotification({ ...en, said: { ...en.said!, text: "Only this." } }, "White River", now, "en", false, "excerpt").body).not.toContain("Excerpt");
