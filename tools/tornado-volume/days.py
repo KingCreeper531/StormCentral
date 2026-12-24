@@ -19,6 +19,8 @@ import pandas as pd
 import whole as W
 
 L, K = W.L, W.K
+# Tilts that every storm pattern (12, 112, 212, 215) has; each only once, the volume's first.
+FIXED = (0.5, 0.9, 1.3, 1.8, 2.4, 3.1, 4.0, 5.1, 6.4, 8.0, 10.0)
 LEAST, HOLD, PIECE = 0.03, 600, 12  # PIECE: volumes read in one go
 _unpack, _kept = L._unpack, {}
 
@@ -61,9 +63,25 @@ def measure(buf, r, start, zero):
     m = max(c["end"] for c in cuts) + W.CALC_S
     if m - start > 900:
         return None
-    rot = W.turning(W.newest(cuts, "VEL", m), at)
+    one = three(W.newest(cuts, "VEL", m), W.newest(cuts, "ZDR", m), at, zero)
+    vel, zdr = fixed(cuts, "VEL"), fixed(cuts, "ZDR")
+    two = three(vel, zdr, at, zero)
+    return dict(m=m, m_f=max((c["end"] for c in (*vel, *zdr)), default=m) + W.CALC_S, **one, **{k + "_f": v for k, v in two.items()})
+
+
+def three(vel, zdr, at, zero):
+    rot = W.turning(vel, at)
     mid = [q["vrot"] for q in W.heights(rot, 3, 6)]
-    return dict(m=m, depth=W.depth(rot) if len(rot) >= 3 else np.nan, mid=float(np.mean(mid)) if mid else np.nan, column=W.column(W.newest(cuts, "ZDR", m), at, zero))
+    return dict(depth=W.depth(rot) if len(rot) >= 3 else np.nan, mid=float(np.mean(mid)) if mid else np.nan, column=W.column(zdr, at, zero))
+
+
+def fixed(cuts, field):
+    out = []
+    for e in FIXED:
+        c = [c for c in cuts if field in c and abs(c["el"] - e) <= 0.19]
+        if c:
+            out.append(min(c, key=lambda c: c["end"]))
+    return out
 
 
 def site(a):
@@ -103,7 +121,7 @@ def site(a):
                     print("broken:", name, s, k, n, type(e).__name__, e, flush=True)
                     continue
                 if o:
-                    out.append(dict(day=name, storm=n, site=s, start=k, counts=max(o["m"], r.t)) | o)
+                    out.append(dict(day=name, storm=n, site=s, start=k, counts=max(o["m"], r.t), counts_f=max(o["m_f"], r.t)) | o)
     return name, out, size, bad
 
 
@@ -138,7 +156,7 @@ if __name__ == "__main__":
             got.setdefault(name, []).extend(out)
             size, bad, values, left[name] = size + b, bad + w, values + len(out), left[name] - 1
             if not left[name]:
-                o = pd.DataFrame(got.pop(name), columns=["day", "storm", "site", "start", "counts", "m", "depth", "mid", "column"])
+                o = pd.DataFrame(got.pop(name), columns=["day", "storm", "site", "start", "counts", "counts_f", "m", "m_f", "depth", "mid", "column", "depth_f", "mid_f", "column_f"])
                 o.to_parquet(f"{folder}/{name}.part")
                 os.rename(f"{folder}/{name}.part", f"{folder}/{name}.parquet")
                 done += 1

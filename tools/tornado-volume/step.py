@@ -1,8 +1,9 @@
 """
 net-line, and net-line with depth, mid and column, learned in the usual folds.
 
-  python step.py <whole folder> <values folder> <days.txt> <old.parquet> <new.parquet>
+  python step.py <whole folder> <values folder> <days.txt> <old.parquet> <new.parquet> [fixed]
 
+fixed: the three from only the tilts that every storm pattern has, repeated low scans left out.
 <whole folder>: 2023.parquet to 2025.parquet of storms/whole (tornado-tables). Writes both as the common judge reads them, at the
 list's places (use gain.py --listed).
 """
@@ -22,9 +23,11 @@ THREE = ["depth", "mid", "column"]
 OLD_S = 12 * 60
 
 
-def join(d, folder):
+def join(d, folder, fixed=False):
     """The newest value of each storm that could be known at the row's time."""
     v = pd.concat([pd.read_parquet(f) for f in glob.glob(f"{folder}/*.parquet")])
+    if fixed:
+        v = v.drop(columns=["counts", "m", *THREE]).rename(columns=lambda c: c.removesuffix("_f"))
     v = v[v.day.isin(set(d.day))].dropna(subset=THREE, how="all")
     v = v.astype({"storm": "int64", "counts": "float64"}).sort_values(["counts", "m"], kind="stable")
     a = d[["day", "storm", "known"]].assign(row=np.arange(len(d))).astype({"storm": "int64", "known": "float64"}).sort_values("known", kind="stable")
@@ -48,7 +51,7 @@ def held_out(x, y, day):
 
 
 if __name__ == "__main__":
-    whole, values, listed, old, new = sys.argv[1:]
+    whole, values, listed, old, new, *fixed = sys.argv[1:]
     days = set(open(listed).read().split())
     d = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(f"{whole}/20*.parquet"))])
     d["day"] = d.day.astype(str)
@@ -57,7 +60,7 @@ if __name__ == "__main__":
     p = np.clip(d["first"].to_numpy(float), 1e-5, 1 - 1e-5)
     x = d[BASE].to_numpy(float).copy()
     x[:, 0], x[:, 1] = np.log(p / (1 - p)), np.nan_to_num(x[:, 1])
-    z, y = join(d, values), d._y.to_numpy() > 0
+    z, y = join(d, values, bool(fixed)), d._y.to_numpy() > 0
     print(len(d), "rows,", round(100 * np.isfinite(z[:, 0]).mean(), 1), "of 100 with the three;", round(100 * np.isfinite(z[d["second"].to_numpy() >= 0.1, 0]).mean(), 1), "of 100 where the kept chance is 0.1 or more")
     for name, q, cols in ((old, x, BASE), (new, np.c_[x, z], BASE + THREE)):
         s, w = held_out(q, y, d.day.to_numpy())

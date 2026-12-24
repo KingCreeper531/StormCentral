@@ -46,15 +46,19 @@ def altitude(buf):
 
 
 def freezing(t, places):
-    """Height of 0 C above the sea, km, at [(lat, lon)], from the HRRR run begun at least 2 h before."""
+    """Height of 0 C above the sea, km, at [(lat, lon)], from the newest HRRR run (begun 2 to 5 h before) that was uploaded by the hour of t."""
     import eccodes as E
     import pyproj
 
-    for lag in (3, 4, 5):
+    for lag in (3, 4, 5, 6):
         run = dt.datetime.fromtimestamp((t // 3600 - lag + 1) * 3600, UTC)
         key = f"{HRRR}/hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrfsfcf{lag:02d}.grib2"
         idx = radar.get(key + ".idx")
         if idx is None:
+            continue
+        # Only what was there at the hour's start; a file copied days later has lost its time and counts 2 hours after its run.
+        up = dt.datetime.strptime(idx.headers["Last-Modified"], "%a, %d %b %Y %H:%M:%S %Z").replace(tzinfo=UTC).timestamp()
+        if (up if up < run.timestamp() + 86400 else run.timestamp() + 7200) > t // 3600 * 3600:
             continue
         rows = [l.split(":") for l in idx.text.strip().split("\n")]
         i = next((i for i, l in enumerate(rows) if l[3] == "HGT" and l[4] == "0C isotherm"), None)

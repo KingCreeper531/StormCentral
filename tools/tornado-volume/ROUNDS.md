@@ -81,3 +81,11 @@ How the reader was checked: a made-up vortex of 20 m/s reads 18.9 at every heigh
 - **The one number: right marks at 2.7 a day, "net-line and three" minus net-line,** both at `at_tornado`. It counts if the 99.5% range is above zero and the middle value without the three biggest days as well.
 - Shown beside it, deciding nothing: a tornado still to come, on the ground, just over; before a warning; tornadoes found.
 - The network's `n_wide` and `n_chip` for the 280 days aren't in the shared tables. They are asked for only if step 1 passes.
+
+### Changed before anything was counted (2026-12-24, 22:57 UTC), after the keeper read the plan
+The reading of the 140 days was stopped after two minutes and begun again; none of its values had been looked at.
+- **The scan pattern is part of the rule now.** People choose it, and how closely it spaces its tilts changes `depth` and `mid` a little. So the same volumes are read a second time with only the tilts that every storm pattern has (0.5, 0.9, 1.3, 1.8, 2.4, 3.1, 4.0, 5.1, 6.4, 8.0, 10.0 degrees), each once, repeated low scans left out. **Step 2 passes only if that version also has more right marks than net-line** (middle value above zero, with and without the three biggest days). In step 1 it is shown. It is the same try. On four trial days the two readings agree with a correlation of 0.87 (depth), 0.90 (mid) and 1.00 (column).
+- The melting level counts from the forecast file's real upload.
+- `same_day.py` shows in step 1 how the three do against quiet storms of the same day. It decides nothing.
+- Net-line in step 1 has all five of the network's values, from `storms/whole`. Learned again here it gives the same 177 right marks at 2.7 a day as the kept one. For step 2 they are in `newer-days-extra.parquet`.
+- If step 1 passes, its number goes to the keeper before the 280 days are read.
