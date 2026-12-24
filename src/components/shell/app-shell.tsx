@@ -36,6 +36,7 @@ import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { useShownMode } from "./use-shown-mode";
 
 const ModeLoading = () => (
   <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -157,7 +158,7 @@ export function AppShell() {
   // saved mode comes with the settings, and the default one mustn't show for a moment first.
   const opened = useDeferredValue(hydrated, false);
   const next = useDeferredValue(wanted);
-  const mode = opened ? next : wanted;
+  const mode = useShownMode(opened ? next : wanted, opened);
   useEarlyStorms();
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
