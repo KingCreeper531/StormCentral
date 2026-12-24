@@ -139,7 +139,7 @@ def daily(P, r):
     return np.array([v @ (r[a] - W @ r[c]) for d, a, c, W, w, v in P])
 
 
-def summary(P, e, B=4000, seed=1, by="unit"):
+def summary(P, e, B=20000, seed=1, by="unit"):
     """Weighted mean, range and p from drawing whole units again."""
     w = np.array([p[4] for p in P])
     u = np.array([META[p[0]][by] for p in P])
@@ -150,11 +150,11 @@ def summary(P, e, B=4000, seed=1, by="unit"):
     q = np.random.default_rng(seed).integers(len(U), size=(B, len(U)))
     b = N[q].sum(1) / W[q].sum(1)
     b = m + (b - m) * np.sqrt(len(U) / max(len(U) - 1, 1))
-    lo, hi = np.percentile(b, [2.5, 97.5])
+    lo, hi, lo4, hi4 = np.percentile(b, [2.5, 97.5, .625, 99.375])
     p = min(1, 2 * min((b <= 0).mean(), (b >= 0).mean()) + 1 / B)
     big = U[np.argmax(W)]
     k = U != big
-    return dict(m=m, lo=lo, hi=hi, p=p, se=b.std(), units=len(U), days=len(P), smoky=sum(len(x[1]) for x in P),
+    return dict(m=m, lo=lo, hi=hi, lo4=lo4, hi4=hi4, p=p, se=b.std(), units=len(U), days=len(P), smoky=sum(len(x[1]) for x in P),
                 big=big, nobig=N[k].sum() / W[k].sum() if k.any() else np.nan)
 
 

@@ -29,13 +29,21 @@ If 1 or 2 shows something and 3 or 4 doesn't, smoke goes together with bigger or
 
 ## What counts (on the closed days)
 - **Yes (more or less):** the 95% range, corrected for four ideas (Holm), leaves out zero; and the same direction with a range that leaves out zero when whole spells are the unit; and the same direction without the biggest unit; and neither fake's range leaves out zero, and neither fake is bigger than half the result.
-- **No difference that matters:** the whole range lies within 10% for hail, 15% for flashes, and the fakes are quiet.
+- **No difference that matters:** the whole range, widened for four ideas (98.75%), lies between -9.1% and +10% for hail, -13% and +15% for flashes, and the ranges of both fakes hold zero. If yes and no both fit, it counts as yes, with its small size.
 - **Everything else: undecided.**
 
 ## Also given, never decisive
 Smoke near the ground (10 ug/m3 and up) instead of the column; some smoke (30-60) and much (over 60) apart; only places where the satellite measured the haze too; counting storms more whose surroundings occur both with and without smoke; the plain unmatched difference.
 
 ## Made-up data first
-- Wholly made up (`madeup.py`, results in `madeup.txt`): see README.
-- Real storms, made-up smoke (`power.py`): see README.
-If an effect of 30% in flashes or 15% in hail couldn't be found 8 times in 10 on the closed days, the test ends there: can't be decided.
+Wholly made up (`madeup.txt`) and real storms with made-up smoke (`power.txt`): numbers in README.
+The test was to end there if 30% in flashes or 15% in hail couldn't be found 8 times in 10 on the closed days. It can (15% and 7%), so it went on.
+
+# Final rules for the closed days
+Written after the open days, before any closed storm was downloaded. `real.py closed` prints the verdicts; nothing in the scripts changes after this.
+- Everything above stays, with the same limits (30 and 10 mg/m2, 800 km, 2 hours).
+- Made stricter after the open days: "no difference" now uses the wider range. Unchanged: "yes".
+- Tried on the open days and **not** taken over, with its numbers in `open.txt`: thick smoke (60+) had +16% hail and +30% flashes, but the smoke of *tomorrow* did "better" (+27% and +37%). So that's the weather that comes with such smoke. It's printed again for the closed days with its fakes and decides nothing.
+- Also printed, decides nothing: near-ground smoke, some smoke, satellite haze, overlap weights, nothing matched.
+- Closed days are run once. If the program breaks, the repair is written down here.
+- What may be said at most: "In places where NOAA's model shows smoke, storms with the same energy had X% (range) more/less/no clear difference". Not "smoke causes", nothing about what smoke does in all, nothing about where it's safe.

@@ -1,0 +1,4 @@
+storms in smoke: satellite haze over 0.4 at 78%, under 0.25 at 5%; clean storms: over 0.4 at 37%
+same-day difference in haze at the storms used: 0.19
+other foldings, lmesh ['+3.4%', '+4.1%']
+other foldings, lfl ['+3.8%', '+4.1%']

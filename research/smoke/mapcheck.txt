@@ -1,0 +1,8 @@
+places with both 4017549
+HRRR 0-3 mg/m2: 2276013 places, haze median 0.16, middle half 0.09-0.25, over 0.4: 7%
+HRRR 3-10 mg/m2: 1000443 places, haze median 0.23, middle half 0.15-0.33, over 0.4: 14%
+HRRR 10-30 mg/m2: 491378 places, haze median 0.31, middle half 0.21-0.44, over 0.4: 31%
+HRRR 30-60 mg/m2: 150526 places, haze median 0.44, middle half 0.31-0.65, over 0.4: 57%
+HRRR 60-120 mg/m2: 73176 places, haze median 0.61, middle half 0.43-0.88, over 0.4: 80%
+HRRR 120-1000000000 mg/m2: 26013 places, haze median 0.84, middle half 0.61-1.33, over 0.4: 92%
+same day, in smoke minus clean: median +0.31 on 247 days, hazier in smoke on 99%, by 0.1 or more on 95%
