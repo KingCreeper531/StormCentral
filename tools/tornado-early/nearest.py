@@ -60,6 +60,9 @@ def one(a):
         fs, bad = read(day, tmp)
         D = O.Day(tmp, day)
     d = D.d
+    if not len(d["t"]):  # the archive misses some days of 2020 and 2021: the loader leaves the other columns empty
+        pd.DataFrame({"p_km": np.full(len(q), np.nan, np.float32), "p_mid": np.full(len(q), np.nan, np.float32), "_row": q._row.to_numpy()}).to_parquet(o)
+        return day, len(q), len(fs), bad, "no storms"
     x = X.table(D)
     x = {"p_" + k: v for k, v in x.items() if k not in SKIP}
     for k in ("ptor", "psev", "phail", "pwind"):
@@ -103,7 +106,7 @@ def one(a):
             far[rows[r]], mid[rows[r]] = y[j], m[r][near[j]]
             if y[j] <= FAR:
                 pick[rows[r]] = i[near[j]]
-    out = {k: np.where(pick >= 0, v[pick], np.nan).astype(np.float32) for k, v in x.items()} if len(d["t"]) else {k: np.full(len(q), np.nan, np.float32) for k in x}
+    out = {k: np.where(pick >= 0, v[pick], np.nan).astype(np.float32) for k, v in x.items()}
     out |= {"p_km": far.astype(np.float32), "p_mid": np.where(pick >= 0, mid, np.nan).astype(np.float32), "_late": late.astype(np.float32), "_row": q._row.to_numpy()}
     pd.DataFrame(out).to_parquet(o + ".part", compression="zstd")
     os.rename(o + ".part", o)
