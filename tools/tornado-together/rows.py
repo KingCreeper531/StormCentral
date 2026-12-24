@@ -25,10 +25,11 @@ sys.path[:0] = [os.path.join(HERE, x) for x in ("../tornado-early", "../tornado-
 
 NEAR_KM, OLD_S, KM = 10, 600, 111.195
 NEED = ["day", "t", "lat", "lon", "east", "north", "score", "id"]
-OTHER_NAMES = {"blend": "score", "chance": "score", "p": "score", "time": "t", "seen": "t", "track": "id"}
+OTHER_NAMES = {"blend": "score", "chance": "score", "p": "score", "time": "t", "seen": "t", "track": "id", "second": "score", "storm": "id"}
 # Path 2's table holds one in five of the rows under 0.01, but every right one of them. Whether such a row is there would tell the
-# truth, so all rows under it go out, for both paths.
+# truth, so all of its rows under this go out. Path 1's rows are chosen by its first chance alone, which is known at the time.
 FLOOR = 0.01
+AHEAD_S = 40  # path 1's places are those 40 seconds before `known`
 listed = lambda f: open(os.path.join(HERE, "..", f)).read().split()
 
 
@@ -42,17 +43,23 @@ def allowed(days):
     return sorted(d for d in set(days) if d in free and d not in shut)
 
 
-def load(path, only=None, floor=FLOOR):
+def load(path, only=None):
     """A source's rows on allowed days only. Rows of closed days are dropped here, before anything is counted."""
     files = sorted(glob.glob(f"{path}/*.parquet") + glob.glob(f"{path}/*.csv*")) if os.path.isdir(path) else [path]
     parts = [pd.read_parquet(f) if f.endswith(".parquet") else pd.read_csv(f, dtype={"day": str, "id": str}) for f in files]
     q = pd.concat(parts, ignore_index=True)
+    if "known" in q:
+        q["t"] = (q.known - pd.Timestamp(0, tz="UTC")).dt.total_seconds()
+        north, east = q.north * AHEAD_S / 1000 / KM, q.east * AHEAD_S / 1000 / KM / np.cos(np.radians(q.lat))
+        q["lat"], q["lon"] = q.lat + north, q.lon + east
     q = q.rename(columns={a: b for a, b in OTHER_NAMES.items() if a in q and b not in q})
     q["day"] = q.day.astype(str)
     q["id"] = q.id.astype(str) if "id" in q else ""
     ok = set(allowed(q.day.unique()))
     q = q[q.day.isin(ok & set(only) if only is not None else ok)]
-    return (q[q.score >= floor] if "score" in q and floor else q).reset_index(drop=True)
+    if "stands_for" in q:
+        q = q[q.score >= FLOOR]
+    return q.reset_index(drop=True)
 
 
 def beside(a, b, columns, pick="score", km=NEAR_KM, old=OLD_S):

@@ -20,10 +20,29 @@ The rules of `../tornado-proof/RULES.md` hold. The 120 closed days, the off-limi
 2. `line`: a straight line on both chances (log odds) and whether each path says anything.
 3. `trees`: small trees on the same four columns.
 
-**What counts as a gain**, on the choosing days, in folds:
-- The base is the better path alone at 2.5 marks a day.
-- `line` is kept if it has more right marks at 2.5 marks a day with the whole 90% range above zero, also without the biggest day, and isn't worse at 4 and 7.
+**What counts as a gain** (changed 2026-12-24, 19:00 UTC, still before any result: the keeper's `../tornado-proof/GAIN.md` came in and is stricter than what stood here). The one number is **right marks at 2.7 marks a day**, on open days outside the compare days, in folds.
+- `line` is kept if it has more of them than the better path alone, with the 99% range of the difference above zero (10,000 draws of blocks of 5 days), and still more without the three biggest days.
 - `trees`, or anything bigger, replaces the line only if the same holds against the line, for two random draws.
 - A new input is kept if the same holds against the version without it. Each is tested once, when its session says that it is ready.
+- What only passes at 90% is a lead: once more, unchanged, on days not looked at for it.
 - Right marks before a warning or without one are reported every time. They decide nothing alone, but no version is a candidate under 10 of 100.
-- Every idea is written here before its result, and is listed with it.
+- At most ten ideas, each written here before its result. At most five looks at the compare days.
+
+## The tables, and which days there are (19:00 UTC)
+Version 1 of both, from branch `tornado-tables`. Path 1's chance is its second step (`second`); on its older days (2020 to 2022) only its first step, because the network may have learned from those days.
+
+| Days | Path 1 | Path 2 | Both |
+|---|---|---|---|
+| Open, with the network's looks | 140 | 120 | **12** |
+| Open, path 1 without the network | 663 | 120 | 59 |
+| Compare days | 198 | 80 | 79 |
+
+Twelve days are too few to teach even a line. More overlap has to come first: path 1's network on path 2's 48 other open days of 2023 to 2025, and path 2's fields on path 1's 128 other newer days.
+
+**Two traps in the tables.**
+- Path 2's table holds one in five of its rows under 0.01, but *every* right one of them. As a neighbor, such a row would tell the truth merely by being there. All of its rows under 0.01 are dropped.
+- Path 2's files that came 30 minutes or more late still count as 2 minutes late on 12 of its days, most of them in June 2025 (found by the keeper). Its next version is to fix that; until then its numbers are a little too good.
+
+**Counted again here first:** path 2 alone on its 80 compare days gives 28.5 of 100 right at 1.8 marks a day and 19.0 found; its log says 28.2 and 19.4. The small difference is the way between two thresholds.
+
+**First count, how different they are:** on the 12 and the 59 open days, and on the 79 compare days (look 1 of 5; nothing is chosen by it). Path 1's folds and path 2's are the same.
