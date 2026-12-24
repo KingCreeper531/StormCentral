@@ -155,6 +155,14 @@ describe("wind farms", () => {
     const j = judged(look((az, km) => Math.max(storm(az, km), farm(az, km)), storm), table({ strong }));
     expect(at(withoutFarms(j), 90, 60)).toBe(64);
   });
+  it("are taken away whole where the radar's classes see no rain around", () => {
+    const birds = product(CLASSES, () => 10);
+    expect(at(withoutFarms(judged(look(farm, () => 0, { classes: birds }), table({ strong }))), 90, 60)).toBe(-99);
+    // Also one no table knows, on a humid morning that bends the beam down to it, with a little echo above.
+    expect(withoutFarms(judged(look(farm, (az, km) => (farm(az, km) ? levelOf(28) : 0), { classes: birds, tops: product(TOPS, () => 19) }))).every((v) => v < 5)).toBe(true);
+    // The same echo with a storm above it stays.
+    expect(at(withoutFarms(judged(look(farm, farm, { classes: birds }), table({ strong }))), 90, 60)).toBe(64);
+  });
   it("are found without the table as well, where nothing in them is like rain", () => {
     const alike = (level: number): Level3Product => ({ ...product(SCAN, (az, km) => (near(az, km, 90, 60, 6) ? level : 0)), code: 161, table: Float32Array.from({ length: 256 }, (_, i) => i / 200) });
     const known = judged(look(farm, () => 0, { alike: alike(100) }));
