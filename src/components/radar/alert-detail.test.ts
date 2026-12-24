@@ -37,6 +37,16 @@ describe("a warning's full text", () => {
     expect(detail({ replaced: true }, storm)).not.toContain("Projected arrival");
   });
 
+  it("stays, without a word about loading, when asking again fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ["alertText", FREEZE.id];
+    client.setQueryData(queryKey, { alert: { ...FREEZE, lean: false, description: "Sub-freezing temperatures as low as 29 expected." }, text: null, replaced: false });
+    await client.fetchQuery({ queryKey, queryFn: () => Promise.reject(new Error("no signal")) }).catch(() => {});
+    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert: FREEZE, now: NOW, timeZone: "America/Los_Angeles" })));
+    expect(html).toContain("Sub-freezing");
+    expect(html).not.toContain("load the full text");
+  });
+
   it("says nothing of the kind of one that stands, or when an older server doesn't know", () => {
     expect(detail({ replaced: false })).not.toContain(SINCE);
     expect(detail({})).toContain("Sub-freezing");

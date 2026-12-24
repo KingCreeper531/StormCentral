@@ -66,6 +66,15 @@ describe("one message by its id", () => {
     expect(await load({ ...WARNING, id: id("e2265c550a16cea861fc7330035f39ca048c6713"), messageType: "Cancel" } as typeof WARNING)).toMatchObject({ replaced: true });
     expect(await load({ ...WARNING, id: id("0") })).toMatchObject({ replaced: false });
   });
+
+  it("is asked for anew by the time an open warning asks again, a minute later", async () => {
+    vi.useFakeTimers({ now: Date.parse(WARNING.sent), toFake: ["Date"] });
+    const mine = { ...WARNING, id: id("1") };
+    expect(await load(mine)).toMatchObject({ replaced: false });
+    vi.setSystemTime(Date.now() + 60_000);
+    expect(await load({ ...mine, ...REPLACED })).toMatchObject({ replaced: true });
+    vi.useRealTimers();
+  });
 });
 
 describe("the radar archive", () => {

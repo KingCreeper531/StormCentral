@@ -34,7 +34,7 @@ export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loadin
     if (q.data.text) return { ...given, description: q.data.text, lean: false };
     return given;
   }, [given, q.data]);
-  return { alert, loading: !!given.lean && q.isFetching && !q.data, failed: !!given.lean && q.isError, replaced: !!given.lean && !!q.data?.replaced };
+  return { alert, loading: !!given.lean && q.isFetching && !q.data, failed: !!given.lean && q.isError && !q.data, replaced: !!given.lean && !!q.data?.replaced };
 }
 
 /** A human-readable page for the product, where one exists. */

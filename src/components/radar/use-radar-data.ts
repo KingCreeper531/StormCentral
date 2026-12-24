@@ -179,8 +179,11 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
   const warningsLoading = !national.data || (!archived && !local.data);
-  // The location's own zone alerts are today's.
-  const localAlerts = useMemo(() => (archived ? [] : inEffect(here, liveNow)), [archived, here, liveNow]);
+  // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
+  const localAlerts = useMemo(() => {
+    const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));
+    return archived ? [] : inEffect(here, liveNow).filter((a) => !replaced.has(a.id));
+  }, [archived, here, liveNow, national.data]);
   const ranked = useMemo<RankedAlert[]>(() => {
     const out = new Map<string, RankedAlert>();
     for (const a of warnings) {

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { environmentManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { qk, useAlertsHere, useLocalAlerts } from "./queries";
+import { qk, useAlertsHere, useAlertText, useLocalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -155,5 +155,69 @@ describe("while a new position's own answer is on its way", () => {
     const { model, radar } = at(destination(EDGE, 200, 0.12), { asked: EDGE, alerts: [] });
     expect(model.opening).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
     expect(radar.alerts.warningsLoading).toBe(true);
+  });
+});
+
+describe("a warning that is over", () => {
+  it("doesn't come back from a national list older than the place's own answer", () => {
+    const own = { asked: EDGE, alerts: [] };
+    expect(at(EDGE, { asked: null, alerts: [alert({})], min: 6 }, own).model.opening).toMatchObject({ kind: "quiet", alerts: [], noWarnings: {} });
+    // A list that's being kept up to date is as good as the answer: it may have the warning first.
+    expect(at(EDGE, { asked: null, alerts: [alert({})], min: 1 }, own).model.opening.alerts.map((a) => a.id)).toEqual(["flood"]);
+  });
+
+  it("isn't in the radar's list any more once the national one has its update", () => {
+    const north: PolygonalGeometry = { type: "Polygon", coordinates: [[[-85.7, 31.5], [-85.5, 31.5], [-85.5, 31.3], [-85.7, 31.3], [-85.7, 31.5]]] };
+    const update: Answer = { asked: null, alerts: [alert({ id: "update", geometry: north, references: ["flood"] })] };
+    const inside = (r: RadarData) => r.alerts.ranked.filter((x) => x.inside).map((x) => x.alert.id);
+    expect(inside(at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], min: 1 }, update).radar)).toEqual(["watch"]);
+    expect(inside(at(destination(EDGE, 200, 2.3), { asked: EDGE, alerts: [alert({})], min: 1 }, update).radar)).toEqual([]);
+  });
+});
+
+/** Runs what a page asks for as a browser does, from `NOW` on; how often it asked in the minutes that follow. */
+async function asked(use: () => unknown, answer: unknown, minutes: number): Promise<number> {
+  vi.stubGlobal("window", {});
+  environmentManager.setIsServer(() => false);
+  vi.useFakeTimers({ now: NOW });
+  Object.assign(useAppStore.getInitialState(), { hydrated: true, mode: "daily", location: { ...EDGE, name: "Here", source: "gps" } });
+  vi.mocked(getJson).mockClear().mockImplementation(async () => answer as never);
+  const client = new QueryClient();
+  const Page = () => {
+    use();
+    return null;
+  };
+  renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+  const [query] = client.getQueryCache().getAll();
+  const stop = new QueryObserver(client, query!.options as QueryObserverOptions).subscribe(() => {});
+  await vi.advanceTimersByTimeAsync(minutes * 60_000 + 1000);
+  const n = vi.mocked(getJson).mock.calls.length;
+  stop();
+  client.clear();
+  return n;
+}
+
+describe("what the page asks for again by itself", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    environmentManager.setIsServer(() => true);
+    Object.assign(useAppStore.getInitialState(), { hydrated: false, mode: "daily" });
+    vi.mocked(getJson).mockReset().mockImplementation(async () => ({ alerts: [], updated: "" }) as never);
+  });
+  const answer = (...alerts: WeatherAlert[]) => ({ alerts, updated: "" });
+
+  it("is the place's warnings, every minute while a storm warning is out there: it can be cancelled any moment", async () => {
+    expect(await asked(useLocalAlerts, answer(alert({})), 4)).toBe(5);
+    expect(await asked(useLocalAlerts, answer(), 4)).toBe(1);
+    expect(await asked(useLocalAlerts, answer(WATCH), 4)).toBe(1);
+    expect(await asked(useLocalAlerts, answer(alert({ ends: new Date(NOW + 90_000).toISOString() })), 4)).toBe(3);
+  });
+
+  it("is the open warning's text, until the NWS has replaced it", async () => {
+    const lean = alert({ id: "urn:oid:2.49.0.1.840.0.1.001.1", source: "nws", lean: true });
+    expect(await asked(() => useAlertText(lean), { alert: lean, text: null, replaced: false }, 3)).toBe(4);
+    expect(await asked(() => useAlertText(lean), { alert: lean, text: null, replaced: true }, 3)).toBe(1);
+    const discussion = { ...lean, source: "spc" as const, url: "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240040-KWNS-ACUS11-SWOMCD" };
+    expect(await asked(() => useAlertText(discussion), { alert: null, text: "MD" }, 3)).toBe(1);
   });
 });

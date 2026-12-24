@@ -43,7 +43,7 @@ State is split three ways, and each kind lives in exactly one place:
 | Feed | Daily | Severe | UAV | Angler | Air |
 |---|---|---|---|---|---|
 | Forecast (Open-Meteo) | 10 min | 5 min | 10 min | 10 min | 10 min |
-| Local alerts | 5 min | **60 s** | 5 min | 5 min | 5 min |
+| Local alerts (60 s everywhere while a storm-based warning is out for the place) | 5 min | **60 s** | 5 min | 5 min | 5 min |
 | National warning polygons | — | **45 s** | — | — | — |
 | Radar scan index | 2 min | **60 s** | — | — | — |
 | Kp / GNSS | — | — | 15 / 10 min | — | — |

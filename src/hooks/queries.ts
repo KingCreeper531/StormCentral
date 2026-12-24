@@ -42,7 +42,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { joinHazards, keepFailedSources, lastKnown, type SpotAnswer } from "@/lib/alerts";
+import { inEffect, joinHazards, keepFailedSources, lastKnown, POLYGON_EVENTS, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -175,6 +175,8 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
   });
 }
 
+/** The NWS cancels and updates its storm-based warnings within minutes. */
+const isStormBased = (a: WeatherAlert) => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
@@ -193,7 +195,7 @@ export function useLocalAlerts() {
       return answer;
     },
     enabled,
-    refetchInterval,
+    refetchInterval: ({ state }) => (refetchInterval && inEffect(state.data?.alerts ?? [], Date.now()).some(isStormBased) ? Math.min(refetchInterval, 60_000) : refetchInterval),
     staleTime: 60_000,
   });
 }
@@ -292,7 +294,8 @@ export function useAlertText(alert: WeatherAlert | null | undefined) {
     queryKey: ["alertText", id ?? product ?? "-"] as const,
     queryFn: ({ signal }) => getJson<AlertTextResponse>(id ? `/api/alerts?id=${encodeURIComponent(id)}` : `/api/alerts?product=${encodeURIComponent(product!)}`, { signal }),
     enabled: !!(id || product),
-    // An alert can be updated or cancelled any minute, and its answer says so.
+    // An alert can be updated or cancelled any minute, and its answer says so, also while it's open.
+    refetchInterval: ({ state }) => id != null && !state.data?.replaced && 60_000,
     staleTime: id ? 60_000 : 10 * 60_000,
     retry: 1,
   });
