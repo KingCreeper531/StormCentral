@@ -518,7 +518,6 @@ export const RADAR: Record<string, string> = {
   "Play model forecast": "Reproducir el pronóstico del modelo",
   "Forecast hour": "Hora del pronóstico",
   "Updating…": "Actualizando…",
-  "Open-Meteo forecast": "Pronóstico de Open-Meteo",
   "The model map couldn't load. Open-Meteo may be busy.": "No se pudo cargar el mapa del modelo. Puede que Open-Meteo esté saturado.",
 
   // ─── the radar page: legend, tools, time bar, reports (components/radar) ───

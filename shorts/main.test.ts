@@ -1,0 +1,110 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Video } from "./video";
+
+// One whole run after another, with stand-ins for the data, the drawing, the voice and YouTube.
+const world = vi.hoisted(() => ({
+  made: [] as string[],
+  /** What goes wrong for a video, by its key: "draw", "voice" or "upload". */
+  wrong: {} as Record<string, string>,
+  up: [] as string[],
+  uploading: () => {},
+}));
+const keyOf = (file: string) => path.basename(file, ".mp4");
+const fail = (at: string, file: string) => {
+  if (world.wrong[keyOf(file)] === at) throw new Error(`${at} failed`);
+};
+vi.mock("./render", () => ({ renderShort: async (_page: string, _data: unknown, out: string) => fail("draw", out), renderStill: async () => {} }));
+vi.mock("./voice", () => ({
+  BREAKING: {},
+  USUAL: {},
+  DEFAULT_VOICE: "andrew",
+  readyOffline: () => {},
+  seconds: async () => 20,
+  addVoice: async (file: string) => (fail("voice", file), []),
+}));
+vi.mock("./youtube", async (original) => ({
+  ...(await original<typeof import("./youtube")>()),
+  credentialsFromEnv: () => ({ clientId: "", clientSecret: "", refreshToken: "" }),
+  accessToken: async () => "token",
+  addToPlaylist: async () => {},
+  uploadVideo: async (file: string) => {
+    fail("upload", file);
+    world.uploading();
+    world.up.push(keyOf(file));
+    return "FAKEFAKE001";
+  },
+}));
+const kind = async (): Promise<Video[]> =>
+  world.made.map((key) => ({ key, template: "tropical.html", title: key, description: "", tags: [], playlist: "", es: { title: key, description: "" }, data: { storm: { title: key, stage: "Hurricane", forecast: [] } } }));
+vi.mock("./kinds/tropical", () => ({ tropicalKind: kind }));
+vi.mock("./kinds/recap", () => ({ recapKind: kind }));
+vi.mock("./kinds/breaking", () => ({ breakingKind: kind }));
+
+describe("a scheduled run", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "short-run-"));
+    Object.assign(world, { made: [], wrong: {}, up: [], uploading: () => {} });
+    for (const f of ["log", "warn", "error"] as const) vi.spyOn(console, f).mockImplementation(() => {});
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    rmSync(dir, { recursive: true });
+  });
+
+  /** Runs `shorts` the way the workflow does; returns its last outputs and whether the run failed. */
+  const go = async (name: string, now: string, day: string) => {
+    vi.setSystemTime(now);
+    const out = path.join(dir, "outputs");
+    writeFileSync(out, "");
+    const env = { SHORTS_KIND: name, SHORTS_DAY: day, SHORTS_UPLOAD: "1", SHORTS_LATEST: "0", SHORTS_AI: "", SHORTS_REPLACE: "", SHORTS_VOICE: "true", SHORTS_OUT_DIR: dir, SHORTS_STATE_DIR: dir, GITHUB_OUTPUT: out };
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const exit = vi.spyOn(process, "exit").mockClear().mockImplementation((() => {}) as never);
+    vi.resetModules();
+    await (await import("./main")).done;
+    const outputs = Object.fromEntries(readFileSync(out, "utf8").trim().split("\n").map((l) => l.split("=")));
+    return { ...outputs, failed: exit.mock.calls.length > 0 };
+  };
+
+  it("isn't stopped by last night's recap, which was up after the next storm day had begun", async () => {
+    world.made = ["recap"];
+    world.uploading = () => vi.setSystemTime("2026-12-23T12:01:00Z");
+    expect(await go("recap", "2026-12-23T11:50:00Z", "2026-12-22")).toMatchObject({ posted: "true", failed: false });
+    world.uploading = () => {};
+    expect(await go("recap", "2026-12-24T03:15:00Z", "2026-12-23")).toMatchObject({ posted: "true", failed: false });
+    expect(world.up).toEqual(["recap", "recap"]);
+    // The same day's still goes up once.
+    await go("recap", "2026-12-24T04:15:00Z", "2026-12-23");
+    expect(world.up).toHaveLength(2);
+  });
+
+  it.each(["upload", "draw", "voice"])("is made again within the hour for the storm whose %s failed, and only for that one", async (what) => {
+    world.made = ["tropical-kirk", "tropical-sara"];
+    world.wrong = { "tropical-kirk": what };
+    expect(await go("tropical", "2026-10-02T15:40:00Z", "2026-10-02")).toMatchObject({ uploaded: "true", posted: "false", retry: "true", failed: false });
+    world.wrong = {};
+    expect(await go("tropical", "2026-10-02T16:25:00Z", "2026-10-02")).toMatchObject({ posted: "true", retry: "false", failed: false });
+    expect(world.up).toEqual(["tropical-sara", "tropical-kirk"]);
+  });
+
+  it("keeps the memory as it was when YouTube didn't take its only video", async () => {
+    world.made = ["tropical-kirk"];
+    world.wrong = { "tropical-kirk": "upload" };
+    expect(await go("tropical", "2026-10-02T15:40:00Z", "2026-10-02")).toMatchObject({ posted: "false", retry: "true", remember: "false", failed: false });
+  });
+
+  it("leaves breaking news without a voice to the next check, but says when it can't be uploaded", async () => {
+    world.made = ["breaking-tornado"];
+    world.wrong = { "breaking-tornado": "voice" };
+    expect(await go("breaking", "2026-05-20T19:00:00Z", "2026-05-20")).toMatchObject({ posted: "false", failed: false });
+    world.wrong = { "breaking-tornado": "upload" };
+    expect(await go("breaking", "2026-05-20T19:05:00Z", "2026-05-20")).toMatchObject({ posted: "false", failed: true });
+    expect(world.up).toEqual([]);
+  });
+});

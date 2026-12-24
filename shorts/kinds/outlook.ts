@@ -16,7 +16,7 @@ import {
   titleForEs,
   type GeoCollection,
 } from "../meta";
-import { forRegion, outlookHook } from "../narration";
+import { forRegion, outlookHook, summarySeconds } from "../narration";
 import { getJson, readVendor } from "../source";
 import type { Kind, KindContext } from "../video";
 
@@ -91,6 +91,7 @@ export const outlookKind: Kind = async (ctx) => {
     console.log(`${o.risk ? `Only a ${o.risk} risk` : "No severe risk"} today (under level ${minLevel}); no video (SHORTS_SKIP_QUIET).`);
     return [];
   }
+  const summary = o.summary || "Severe thunderstorms are not expected today.";
   return [
     {
       key: "outlook",
@@ -111,7 +112,8 @@ export const outlookKind: Kind = async (ctx) => {
           code: o.risk ? RISK_CODES[o.risk] : null,
           level: o.risk ? RISKS.indexOf(o.risk) + 1 : 0,
           region,
-          summary: o.summary || "Severe thunderstorms are not expected today.",
+          summary,
+          summarySeconds: summarySeconds(summary),
           date: outlookDay(f.issued),
           hook: outlookHook({ risk: o.risk ? o.risk.charAt(0) + o.risk.slice(1).toLowerCase() : null, level: o.risk ? RISKS.indexOf(o.risk) + 1 : 0, region }, hazards.tornado).lines,
         },

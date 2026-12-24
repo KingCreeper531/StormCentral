@@ -12,6 +12,7 @@ import type { AirQuality, Forecast } from "../api/open-meteo";
 import { begunFirst, endAfter, openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
+import { calledEvent, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
@@ -95,8 +96,9 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, place: S
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
       : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
-  // "TORNADO POSSIBLE" → "Tornado possible", then into the person's language.
-  const tags = a.tags.filter((t) => t !== "PDS").map((t) => t.charAt(0) + t.slice(1).toLowerCase());
+  const called = calledEvent(a);
+  // What the title says already isn't said again.
+  const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
   const flood = [null, "Moderate flooding", "Major flooding"][floodLevel(a)];
   if (flood) tags.push(flood);
   const lead = [
@@ -106,7 +108,7 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, place: S
   const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
   return {
     id: hashId(idOf(news, place)),
-    title: translate(lang, "{event}: {place}", { event: eventName(lang, a.event), place: place.name }),
+    title: translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
     body: [lead, oneStop(when), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
     kind: "warning",
   };
@@ -115,7 +117,7 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, place: S
 /** The warnings past the first few of a check, by name with their places, the most dangerous first. */
 function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang): AppNotification {
   const places = new Map<string, Set<string>>();
-  for (const { news, place } of rest) places.set(news.a.event, (places.get(news.a.event) ?? new Set()).add(place.name));
+  for (const { news, place } of rest) places.set(calledEvent(news.a), (places.get(calledEvent(news.a)) ?? new Set()).add(place.name));
   return {
     id: hashId(`more:${rest.map(({ news, place }) => idOf(news, place)).join()}`),
     title: translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
