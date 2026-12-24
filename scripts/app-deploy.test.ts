@@ -82,7 +82,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
-        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; }; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -343,6 +343,19 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(paused);
     expect(deploy().status).toBe(0);
     expect(existsSync(paused)).toBe(false);
+  });
+
+  it("doesn't start our own radar map again when somebody switched it off during the build", () => {
+    const paused = path.join(dir, "paused");
+    rmSync(paused, { force: true });
+    rmSync(path.join(dir, "restarted"), { force: true });
+    // It still ran when the build began; from then on it's off.
+    writeFileSync(path.join(dir, "map-off"), "");
+    commit("switched off");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\n");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of [paused, path.join(dir, "map-off")]) rmSync(f);
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {
