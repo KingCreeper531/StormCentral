@@ -59,6 +59,8 @@ export const DRONE_PROFILES: readonly DroneProfile[] = [
 export interface DroneConditions {
   /** Wind, gusts, temperature and rain chance are null when the forecast has none: a caution, never calm. */
   windAtAltitudeMs: number | null;
+  /** Worked out from the wind near the ground: a caution at best, for the wind up there can be twice that. */
+  windEstimated?: boolean;
   gustMs: number | null;
   precipProbPct: number | null;
   precipMm: number;
@@ -81,8 +83,9 @@ export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translat
   else f.push({
     key: "wind",
     label: t("Wind at altitude"),
-    status: wRatio >= 1 ? "no-go" : wRatio >= 0.7 ? "caution" : "go",
-    detail: t("{pct}% of airframe limit", { pct: Math.round(wRatio * 100) }),
+    status: wRatio >= 1 ? "no-go" : wRatio >= 0.7 || c.windEstimated ? "caution" : "go",
+    detail: t(c.windEstimated ? "About {pct}% of airframe limit, estimated from the wind near the ground" : "{pct}% of airframe limit", { pct: Math.round(wRatio * 100) }),
+    ...(c.windEstimated && wRatio < 0.7 && { unknown: true as const }),
   });
   const gRatio = c.gustMs == null ? null : c.gustMs / p.maxWindMs;
   if (gRatio == null) unknown("gust", "Gusts");

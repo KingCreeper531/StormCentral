@@ -65,6 +65,8 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   const result: ScoreResult = droneFlyability(
     {
       windAtAltitudeMs: atAlt?.speedMs ?? null,
+      // The National Weather Service, which stands in for Open-Meteo, has no wind above the ground.
+      windEstimated: !prof.some((p) => p.heightM > WIND_LEVELS[0]) && o.altitudeM > WIND_LEVELS[0],
       gustMs: gustAtAlt,
       precipProbPct: f.hourly.precipProb[i] ?? null,
       precipMm: f.hourly.precip[i] ?? 0,
