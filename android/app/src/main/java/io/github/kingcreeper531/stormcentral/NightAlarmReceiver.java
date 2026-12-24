@@ -11,8 +11,8 @@ public final class NightAlarmReceiver extends BroadcastReceiver {
     static final String AWAKE = "io.github.kingcreeper531.stormcentral.NIGHT_AWAKE";
     /** The notification is gone: swiped away, or taken down by Android after its time. */
     static final String AWAY = "io.github.kingcreeper531.stormcentral.NIGHT_AWAY";
-    /** Its time is up. */
-    static final String END = "io.github.kingcreeper531.stormcentral.NIGHT_END";
+    /** Time to look at it: whether it can be heard, or whether its time is up. */
+    static final String LOOK = "io.github.kingcreeper531.stormcentral.NIGHT_LOOK";
     /** A test was asked for ten seconds ago. */
     static final String TEST = "io.github.kingcreeper531.stormcentral.NIGHT_TEST";
 
@@ -39,8 +39,8 @@ public final class NightAlarmReceiver extends BroadcastReceiver {
             case AWAY:
                 NightAlarm.away(ctx);
                 break;
-            case END:
-                NightAlarm.timeUp(ctx);
+            case LOOK:
+                NightAlarm.look(ctx);
                 break;
             case TEST:
                 NightAlarm.ringTest(ctx);

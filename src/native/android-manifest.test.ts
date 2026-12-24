@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const manifest = readFileSync(path.resolve(import.meta.dirname, "../../android/app/src/main/AndroidManifest.xml"), "utf8");
+const file = (name: string) => readFileSync(path.resolve(import.meta.dirname, "../../android/app", name), "utf8");
+const manifest = file("src/main/AndroidManifest.xml");
 
 describe("Android manifest", () => {
   it("keeps the app's data (the signed-in session among it) out of device backups", () => {
@@ -11,25 +12,30 @@ describe("Android manifest", () => {
   });
 
   it("keeps the keys for warnings and the alarm's switch on one phone, also when a new one takes over the old one's data", () => {
-    const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../../android/app", file), "utf8");
     expect(manifest).toContain('android:dataExtractionRules="@xml/data_extraction_rules"');
-    const rules = read("src/main/res/xml/data_extraction_rules.xml");
+    const rules = file("src/main/res/xml/data_extraction_rules.xml");
     // The files' names as Android has them: the app's, and what each class adds.
-    const app = /applicationId "([\w.]+)"/.exec(read("build.gradle"))?.[1];
-    const files = ["PushState", "NightAlarm"].map((c) => /getSharedPreferences\(ctx\.getPackageName\(\) \+ "([\w.]+)"/.exec(read(`src/main/java/io/github/kingcreeper531/stormcentral/${c}.java`))?.[1]);
+    const app = /applicationId "([\w.]+)"/.exec(file("build.gradle"))?.[1];
+    const files = ["PushState", "NightAlarm"].map((c) => /getSharedPreferences\(ctx\.getPackageName\(\) \+ "([\w.]+)"/.exec(file(`src/main/java/io/github/kingcreeper531/stormcentral/${c}.java`))?.[1]);
     expect(files).toEqual([".push", ".night"]);
-    expect(read("build.gradle")).not.toContain("applicationIdSuffix");
+    expect(file("build.gradle")).not.toContain("applicationIdSuffix");
     for (const part of ["cloud-backup", "device-transfer"]) {
       const lines = new RegExp(`<${part}>([\\s\\S]*?)</${part}>`).exec(rules)?.[1]?.trim().split(/\n\s*/);
       expect(lines, part).toEqual(files.map((end) => `<exclude domain="sharedpref" path="${app}${end}.xml" />`));
     }
   });
 
-  it("lets the alarm for tornado warnings show over the lock screen and vibrate, and only the app start it", () => {
-    for (const right of ["USE_FULL_SCREEN_INTENT", "VIBRATE"]) expect(manifest).toContain(`<uses-permission android:name="android.permission.${right}" />`);
-    for (const part of ["NightAlarmActivity", "NightAlarmReceiver"]) expect(new RegExp(`<\\w+\\b(?=[^>]*"\\.${part}")[^>]*>`).exec(manifest)?.[0], part).toContain('android:exported="false"');
-    // It asks for no more than that: no alarm-clock right, no service that plays.
-    expect(manifest).not.toMatch(/EXACT_ALARM|FOREGROUND_SERVICE|ACCESS_NOTIFICATION_POLICY|WAKE_LOCK/);
+  it("has the alarm for tornado warnings, and the rights only it needs, in trial builds alone", () => {
+    const trial = file("src/trial/AndroidManifest.xml");
+    const rights = [...trial.matchAll(/<uses-permission android:name="android\.permission\.(\w+)"/g)].map((m) => m[1]);
+    expect(rights).toEqual(["USE_FULL_SCREEN_INTENT", "VIBRATE", "USE_EXACT_ALARM"]);
+    // Only the app starts it.
+    for (const part of ["NightAlarmActivity", "NightAlarmReceiver"]) expect(new RegExp(`<\\w+\\b(?=[^>]*"\\.${part}")[^>]*>`).exec(trial)?.[0], part).toContain('android:exported="false"');
+    expect(manifest).not.toMatch(/NightAlarm|FULL_SCREEN_INTENT|VIBRATE|EXACT_ALARM/);
+    expect(manifest + trial).not.toMatch(/FOREGROUND_SERVICE|ACCESS_NOTIFICATION_POLICY|WAKE_LOCK/);
+    expect(file("build.gradle")).toMatch(/if \(fastWarnings\) \{\s+debug\.manifest\.srcFile 'src\/trial\/AndroidManifest\.xml'\s+release\.manifest\.srcFile 'src\/trial\/AndroidManifest\.xml'\s+\}/);
+    // Without them it's not offered, nor does it ring.
+    expect(file("src/main/java/io/github/kingcreeper531/stormcentral/NightAlarm.java")).toMatch(/static boolean possible\(\) \{\s+return BuildConfig\.FAST_WARNINGS && /);
   });
 
   it("takes messages from Google Play services only", () => {

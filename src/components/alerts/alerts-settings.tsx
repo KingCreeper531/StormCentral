@@ -47,7 +47,7 @@ function useWatching() {
   const { lat, lon } = useAppStore((s) => s.location);
   const name = usePlaceName();
   const all = { settings, places: [{ id: CURRENT_PLACE_ID, name, lat, lon }, ...saved] };
-  return { here: { name, lat, lon }, watched: watchedPlaces(all), home: homePlace(all) };
+  return { here: { name, lat, lon }, saved, watched: watchedPlaces(all), home: homePlace(all) };
 }
 
 type Notifications = ReturnType<typeof usePermission>;
@@ -139,7 +139,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
   const settings = useAlertsStore((s) => s.settings);
   const setSettings = useAlertsStore((s) => s.setSettings);
   const addPlace = useAlertsStore((s) => s.addPlace);
-  const { here, watched } = useWatching();
+  const { here, watched, saved } = useWatching();
   // A custom alert brings its own place.
   const hasRules = useAlertsStore((s) => s.settings.custom !== false && s.rules.some((r) => r.enabled));
   const nativeChecks = useNativeStatus();
@@ -245,7 +245,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           night={nativeChecks.status.night}
           fast={nativeChecks.status.push?.state === "ready"}
           settings={settings}
-          unwatched={unwatched}
+          places={saved.map((p) => p.name)}
           here={here.name}
           onNotify={() => setEnabled(true)}
           onSettings={setSettings}

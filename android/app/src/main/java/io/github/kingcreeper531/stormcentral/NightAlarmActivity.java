@@ -57,10 +57,12 @@ public final class NightAlarmActivity extends Activity {
     /** "Close" comes where "I'm awake" was. It waits this long before it does something. */
     private static final long PAUSE_MS = 1_000L;
 
+    /** Whether somebody has it before them, or could. What it says is kept up to date then, also after "I'm awake". */
+    static volatile boolean onScreen;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable look = this::look;
     private boolean es;
-    private boolean test;
     /** Stopped, by a button, by itself or because the warning is over. What it said stays until it's closed. */
     private boolean done;
     private long doneAt;
@@ -74,8 +76,10 @@ public final class NightAlarmActivity extends Activity {
     private LinearLayout root;
     private ScrollView scroll;
     private LinearLayout texts;
-    private LinearLayout buttons;
+    /** What ended the sound. Above everything else, and read out by a screen reader when it appears. */
     private TextView note;
+    private LinearLayout warnings;
+    private LinearLayout buttons;
     private Button awake;
     private Button open;
 
@@ -107,22 +111,28 @@ public final class NightAlarmActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (NightAlarm.ringing(this) || opening) look();
-        else finish();
+        onScreen = true;
+        if (NightAlarm.ringing(this) || opening) {
+            look();
+        } else {
+            // An old notification. Whatever it plays ends with it.
+            NightAlarm.stop(this, "time");
+            finish();
+        }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        onScreen = false;
         handler.removeCallbacks(look);
-        boolean own = player != null;
         quiet();
         if (isChangingConfigurations() || opening) return;
         if (done) {
             // In the morning, last night's warning is gone.
             finish();
-        } else if (own) {
-            // Without this on the screen, only Android's own sound can go on.
+        } else {
+            // Without this on the screen, only Android's own sound can go on, and it may have ended.
             Context ctx = getApplicationContext();
             new Thread(() -> {
                 // Until Android has noticed that this one is gone.
@@ -136,19 +146,24 @@ public final class NightAlarmActivity extends Activity {
     private void look() {
         handler.removeCallbacks(look);
         if (NightAlarm.ringing(this)) {
-            show();
+            done = false;
             vibrate();
             listen();
         } else if (!done) {
-            stopped();
+            // Android takes the notification down at the same moment, and may not have said so yet.
+            NightAlarm.timeUp(this);
+            done = true;
+            doneAt = SystemClock.elapsedRealtime();
+            quiet();
         }
+        show();
         handler.postDelayed(look, LOOK_MS);
     }
 
     // ---- Sound ------------------------------------------------------------------
 
     private void listen() {
-        if (player != null || !Boolean.FALSE.equals(NightAlarm.playing(this)) || !NightCheck.heard(this)) {
+        if (player != null || NightAlarm.playing(this) || !NightCheck.heard(this)) {
             silent = 0;
         } else if (++silent >= SILENT_LOOKS) {
             silent = 0;
@@ -213,18 +228,19 @@ public final class NightAlarmActivity extends Activity {
     private void press() {
         if (done) {
             // Not the second of two quick taps, or one that was meant for an alarm that has just stopped.
-            if (SystemClock.elapsedRealtime() - doneAt > PAUSE_MS) finish();
+            if (SystemClock.elapsedRealtime() - doneAt <= PAUSE_MS) return;
+            NightAlarm.stop(this, "awake");
+            finish();
             return;
         }
         NightAlarm.stop(this, "awake");
-        stopped();
+        look();
     }
 
     private void open() {
         // Opened by the notification's button: the text is there while the phone asks to be unlocked.
-        if (NightAlarm.ringing(this)) show();
         NightAlarm.stop(this, "awake");
-        stopped();
+        look();
         KeyguardManager lock = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && lock != null && lock.isKeyguardLocked()) {
             opening = true;
@@ -259,48 +275,50 @@ public final class NightAlarmActivity extends Activity {
     // ---- What it shows --------------------------------------------------------------
 
     private void show() {
-        test = NightAlarm.testing(this);
-        long at = System.currentTimeMillis();
-        List<NightRules.Part> parts = test ? new ArrayList<>() : NightRules.parts(NightAlarm.items(this), at, es, WeatherWidgetData.use24Hour(this));
-        String now = test ? NightRules.testTitle(es) : NightRules.title(parts) + "\n" + NightRules.text(parts);
-        if (now.equals(shown) && !done) return;
+        boolean test = NightAlarm.testing(this);
+        List<NightRules.Part> parts = test ? new ArrayList<>() : NightAlarm.parts(this, es);
+        String why = done ? NightAlarm.stopped(this) : "";
+        String says = test ? NightRules.testTitle(es) : NightRules.title(parts, es) + "\n" + NightRules.text(parts);
+        String now = says + "\n" + why + done;
+        if (now.equals(shown)) return;
         shown = now;
-        done = false;
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (done) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         color(test ? TEST_COLOR : WARNING_COLOR);
         // Read out by a screen reader when it opens.
-        setTitle(now);
-        texts.removeAllViews();
-        texts.addView(text("Storm Central", 16, false));
+        setTitle(says);
+        warnings.removeAllViews();
         if (test) {
-            texts.addView(heading(NightRules.testTitle(es)), below(12));
-            texts.addView(text(NightRules.testText(es), 22, false), below(12));
+            warnings.addView(heading(NightRules.testTitle(es), 34));
+            warnings.addView(text(NightRules.testText(es), 22, false), below(12));
         }
+        int several = 0;
+        for (NightRules.Part p : parts) several += p.warnings.size();
+        // The name, the place and what's known about it: smaller for several, or on a small phone. What to do never is.
+        int[] size = several > 1 ? new int[] {26, 20, 18} : getResources().getConfiguration().screenHeightDp < 700 ? new int[] {30, 22, 20} : new int[] {34, 26, 22};
         for (NightRules.Part p : parts) {
             for (int i = 0; i < p.warnings.size(); i++) {
-                texts.addView(heading(p.warnings.get(i)), below(texts.getChildCount() == 1 ? 12 : 20));
-                texts.addView(text(p.place, 26, true), below(4));
-                if (!p.details.get(i).isEmpty()) texts.addView(text(p.details.get(i), 22, false), below(4));
+                warnings.addView(heading(p.warnings.get(i), size[0]), below(warnings.getChildCount() == 0 ? 0 : 20));
+                warnings.addView(text(p.place, size[1], true), below(size[0] / 10));
+                if (!p.details.get(i).isEmpty()) warnings.addView(text(p.details.get(i), size[2], false), below(size[0] / 10));
+                // Right under the worst one there, so that it's on the screen whatever else follows. Not once it's over.
+                if (i == 0 && !"ended".equals(why)) warnings.addView(advice(p.advice), below(size[0] / 2 - 4));
             }
-            TextView advice = text(p.advice, 22, true);
-            advice.setPadding(dp(16), dp(14), dp(16), dp(14));
-            advice.setBackground(rounded(0x33000000, 0));
-            texts.addView(advice, below(16));
         }
-        note.setVisibility(View.GONE);
-        awake.setText(NightRules.awake(es));
+        String sentence = done ? NightRules.stopped(why, test, es) : "";
+        note.setVisibility(sentence.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!sentence.contentEquals(note.getText())) {
+            note.setText(sentence);
+            scroll.scrollTo(0, 0);
+        }
+        awake.setText(done ? NightRules.close(es) : NightRules.awake(es));
     }
 
-    /** It's quiet now. The text stays, with what ended the sound where nobody pressed anything. */
-    private void stopped() {
-        done = true;
-        doneAt = SystemClock.elapsedRealtime();
-        quiet();
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        String why = NightRules.stopped(NightAlarm.stopped(this), test, es);
-        note.setText(why);
-        note.setVisibility(why.isEmpty() ? View.GONE : View.VISIBLE);
-        awake.setText(NightRules.close(es));
+    private TextView advice(String words) {
+        TextView v = text(words, 22, true);
+        v.setPadding(dp(16), dp(12), dp(16), dp(12));
+        v.setBackground(rounded(0x33000000, 0));
+        return v;
     }
 
     @SuppressWarnings("deprecation")
@@ -319,7 +337,15 @@ public final class NightAlarmActivity extends Activity {
 
         texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(24), dp(24), dp(24), dp(16));
+        texts.setPadding(dp(24), dp(16), dp(24), dp(16));
+        texts.addView(text("Storm Central", 16, false));
+        note = text("", 20, true);
+        note.setVisibility(View.GONE);
+        note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        texts.addView(note, below(12));
+        warnings = new LinearLayout(this);
+        warnings.setOrientation(LinearLayout.VERTICAL);
+        texts.addView(warnings, below(12));
         scroll = new ScrollView(this);
         scroll.addView(texts);
         root.addView(scroll);
@@ -328,8 +354,6 @@ public final class NightAlarmActivity extends Activity {
         buttons.setOrientation(LinearLayout.VERTICAL);
         buttons.setGravity(Gravity.BOTTOM);
         buttons.setPadding(dp(24), dp(8), dp(24), dp(24));
-        note = text("", 18, false);
-        buttons.addView(note);
         awake = button(NightRules.awake(es), 28);
         awake.setBackground(rounded(Color.WHITE, 0));
         awake.setOnClickListener(v -> press());
@@ -361,11 +385,11 @@ public final class NightAlarmActivity extends Activity {
         arrange(c);
     }
 
-    private TextView heading(String words) {
-        TextView v = text(words, 34, true);
+    private TextView heading(String words, int size) {
+        TextView v = text(words, size, true);
         // Large already: at twice the size "Emergencia" wouldn't fit on a line.
         float scale = Math.min(getResources().getConfiguration().fontScale, 1.3f);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 34 * scale);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size * scale);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) v.setAccessibilityHeading(true);
         return v;
     }

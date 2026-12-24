@@ -15,6 +15,7 @@ import android.media.AudioPlaybackConfiguration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
 import androidx.core.app.NotificationCompat;
@@ -33,8 +34,9 @@ import java.util.List;
  * {@link NightRules} picks. Off until it's switched on, and only in trial builds.
  *
  * <p>It's a notification in a channel of its own that Android plays over and over at the alarm volume, also on silent and
- * in Do Not Disturb, and that opens {@link NightAlarmActivity} over the lock screen. No service: the regular check may
- * not start one while the app is closed. Android's player goes on when this app is gone.
+ * in Do Not Disturb, and that opens {@link NightAlarmActivity} over the lock screen. Android's player goes on when this
+ * app is gone. But the sound of any other notification, or a phone call, ends it. So a clock looks twice a minute whether
+ * it can still be heard, also while the phone sleeps and without a network.
  *
  * <p>Android plays one sound of an app per second and mutes the rest, and an update that's muted ends the sound that is
  * playing. So the alarm comes before the ordinary notifications, which make no sound while it rings
@@ -49,16 +51,27 @@ final class NightAlarm {
     static final long TEST_IN_MS = 9_500L;
 
     private static final String ON = "on";
-    /** What it rings for ({@link NightRules}), since when and until when (epoch ms). */
-    private static final String RINGING = "ringing";
+    private static final String RINGS = "rings";
+    /** What it rings for ({@link NightRules}), or last did. Since when and until when, by the time since the phone started, and which start that was. */
+    private static final String ITEMS = "items";
     private static final String TEST = "test";
     private static final String SINCE = "since";
     private static final String UNTIL = "until";
+    private static final String BOOT = "boot";
+    /** What {@link NightRules#due} keeps about the warnings. */
+    private static final String KNOWN = "known";
     /** Why it last stopped: "awake", "ended" (the warning) or "time". */
     private static final String STOPPED = "stopped";
     /** The last test: when it was asked for, and when it rang. */
     private static final String TEST_AT = "test-at";
     private static final String TEST_RANG = "test-rang";
+
+    /** For the background runner, which shares the file with the settings and reads only text: until when it rings (epoch ms). */
+    private static final String FOR_THE_RUNNER = "night-until";
+
+    /** How often it's looked at while it rings, where Android runs clocks on time, and where it may put them off by three quarters. */
+    private static final long LOOK_MS = 30_000L;
+    private static final long INEXACT_LOOK_MS = 60_000L;
 
     /** Android wants a second between two sounds of an app, and can take a fifth of one to get to a notification. */
     private static final long BETWEEN_SOUNDS_MS = 1_500L;
@@ -79,13 +92,24 @@ final class NightAlarm {
     }
 
     static boolean on(Context ctx) {
-        return BuildConfig.FAST_WARNINGS && state(ctx).getBoolean(ON, false);
+        return possible() && state(ctx).getBoolean(ON, false);
+    }
+
+    /** Before Android 8 nobody can tell whether the alarm is heard, and Android doesn't end it by itself. */
+    private static boolean possible() {
+        return BuildConfig.FAST_WARNINGS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
     }
 
     static void turn(Context ctx, boolean on) {
+        if (on && !possible()) return;
         state(ctx).edit().putBoolean(ON, on).commit();
-        if (on) ensureChannel(ctx);
-        else stop(ctx, "awake");
+        if (on) {
+            ensureChannel(ctx);
+        } else {
+            stop(ctx, "awake");
+            forgetTest(ctx);
+            state(ctx).edit().remove(KNOWN).commit();
+        }
     }
 
     /** By its name, not its number: the numbers change from build to build, and a channel keeps what it was made with. */
@@ -114,53 +138,88 @@ final class NightAlarm {
     // ---- Ringing ----------------------------------------------------------------
 
     /**
-     * Rings for those of a place's news that it's for. To be called before their ordinary notifications are shown.
-     * {@code listed}: what else is on there, as far as it's known. {@code now}: by the clock the warnings are judged by.
+     * Rings for what {@link NightRules#due} finds at a place. To be called before the ordinary notifications are shown.
+     * {@code listed}: everything the NWS lists there, or null when only our server's message is known, which says nothing
+     * about flash flood warnings. {@code now}: by the clock the warnings are judged by.
      */
-    static void tell(Context ctx, JSONObject cfg, String placeName, Collection<WarningRules.News> news, Collection<JSONObject> listed, JSONObject told, long now) {
+    static void tell(Context ctx, JSONObject cfg, String place, Collection<WarningRules.News> news, List<JSONObject> alerts, List<JSONObject> listed, JSONObject told, long now) {
         if (!on(ctx) || !Notifier.allowed(ctx)) return;
         try {
-            long at = System.currentTimeMillis();
-            List<JSONObject> items = new ArrayList<>();
-            for (WarningRules.News n : news) {
-                if (!NightRules.rings(n.props)) continue;
-                boolean flood = NightRules.flood(listed, now) || NightRules.floodTold(told, n.place, now);
-                items.add(NightRules.item(n, placeName, flood, Lang.spanish(cfg), now, at));
-            }
-            if (items.isEmpty()) return;
             synchronized (LOCK) {
-                JSONArray before = ringing(ctx) && !testing(ctx) ? items(ctx) : new JSONArray();
-                start(ctx, NightRules.add(before, items, at), false, at);
+                SharedPreferences s = state(ctx);
+                String before = s.getString(KNOWN, "{}");
+                JSONObject known = new JSONObject(before);
+                NightRules.forget(known, now);
+                // The phone restarted while it rang, which ends every sound. If the warning is still on, it rings again.
+                if (s.getBoolean(RINGS, false) && !sameStart(ctx)) {
+                    if (!s.getBoolean(TEST, false)) NightRules.again(known, saved(ctx), now);
+                    s.edit().remove(RINGS).commit();
+                }
+                boolean flood = listed == null || NightRules.flood(listed, now);
+                List<JSONObject> items = NightRules.due(known, news, alerts, told, place, NightRules.saved(cfg), flood, Lang.spanish(cfg), now, SystemClock.elapsedRealtime());
+                if (items.isEmpty()) {
+                    if (!known.toString().equals(before)) s.edit().putString(KNOWN, known.toString()).commit();
+                    return;
+                }
+                long at = SystemClock.elapsedRealtime();
+                JSONArray all = NightRules.add(ringing(ctx) && !testing(ctx) ? items(ctx) : new JSONArray(), items, at);
+                s.edit().putString(ITEMS, all.toString()).putBoolean(TEST, false).commit();
+                // One that was asked for a moment ago would only confuse now.
+                forgetTest(ctx);
+                start(ctx, NightRules.until(all, at) - at);
+                // Noted afterwards: should the app end in between, it rings once more rather than never.
+                s.edit().putString(KNOWN, known.toString()).commit();
             }
             AlertsScheduler.whileRinging(ctx, false);
+            if (listed == null) AlertsScheduler.look(ctx);
         } catch (JSONException | RuntimeException e) {
             // Whatever goes wrong with the alarm, the ordinary notifications still come.
         }
     }
 
-    /** Rings anew from here on, for all of these. */
-    private static void start(Context ctx, JSONArray items, boolean test, long at) {
-        long until = test ? at + NightRules.TEST_RINGS_MS : NightRules.until(items, at);
-        state(ctx).edit().putString(RINGING, items.toString()).putBoolean(TEST, test).putLong(SINCE, at).putLong(UNTIL, until).remove(STOPPED).commit();
+    /** Rings anew from here on. */
+    private static void start(Context ctx, long forMs) {
+        long at = SystemClock.elapsedRealtime();
+        state(ctx).edit().putBoolean(RINGS, true).putLong(SINCE, at).putLong(UNTIL, at + forMs).putInt(BOOT, starts(ctx)).remove(STOPPED).commit();
+        AlertsWorker.prefs(ctx).edit().putString(FOR_THE_RUNNER, String.valueOf(System.currentTimeMillis() + forMs)).apply();
+        // Before the sound: should the app end in between, the clock rings.
+        lookLater(ctx);
         post(ctx);
-        // For Android 7, which doesn't take it down by itself, and in case it was forgotten.
-        wake(ctx, NightAlarmReceiver.END, until - at + 1_000);
     }
 
-    /** What a check of a place says about the warnings it rings for: stops when none is left there. */
-    static void checked(Context ctx, JSONObject cfg, String place, List<WarningRules.News> since, Collection<JSONObject> listed, long now, long changed) {
+    /** Whether a check has something to say to it: while it rings, and while its screen is still open afterwards. */
+    static boolean asks(Context ctx) {
+        return !testing(ctx) && (ringing(ctx) || (NightAlarmActivity.onScreen && sameStart(ctx) && saved(ctx).length() > 0 && !"ended".equals(stopped(ctx))));
+    }
+
+    /** What a check of a place says about the warnings it rings for, or did: it stops when none is left. */
+    static void checked(Context ctx, JSONObject cfg, String placeId, List<JSONObject> all, JSONObject told, long now, long changed) {
         synchronized (LOCK) {
-            if (!ringing(ctx) || testing(ctx)) return;
+            if (!asks(ctx)) return;
+            JSONObject place = null;
+            for (JSONObject p : NightRules.saved(cfg)) if (placeId.equals(p.optString("id"))) place = p;
+            if (place == null) return;
             try {
-                boolean es = Lang.spanish(cfg);
-                long at = System.currentTimeMillis();
-                JSONArray before = items(ctx);
-                JSONArray left = NightRules.left(before, place, since, NightRules.flood(listed, now), es, now, at, changed);
+                SharedPreferences s = state(ctx);
+                boolean rings = ringing(ctx);
+                JSONArray before = rings ? items(ctx) : saved(ctx);
+                String was = before.toString();
+                JSONArray left = NightRules.left(before, place, all, told, Lang.spanish(cfg), now, SystemClock.elapsedRealtime(), changed);
+                if (left.toString().equals(was)) return;
+                JSONArray gone = NightRules.gone(new JSONArray(was), left);
+                if (rings && gone.length() > 0) {
+                    JSONObject known = new JSONObject(s.getString(KNOWN, "{}"));
+                    NightRules.again(known, gone, now);
+                    s.edit().putString(KNOWN, known.toString()).commit();
+                }
                 if (left.length() == 0) {
-                    stop(ctx, "ended");
-                } else if (!left.toString().equals(before.toString())) {
-                    long until = Math.min(state(ctx).getLong(UNTIL, 0), NightRules.until(left, state(ctx).getLong(SINCE, at)));
-                    state(ctx).edit().putString(RINGING, left.toString()).putLong(UNTIL, until).commit();
+                    // Its text stays, for a screen that's open.
+                    if (rings) stop(ctx, "ended");
+                    else s.edit().putString(STOPPED, "ended").commit();
+                } else {
+                    s.edit().putString(ITEMS, left.toString()).commit();
+                    if (!rings) return;
+                    s.edit().putLong(UNTIL, Math.min(s.getLong(UNTIL, 0), NightRules.until(left, s.getLong(SINCE, 0)))).commit();
                     post(ctx);
                 }
             } catch (JSONException | RuntimeException e) {
@@ -169,18 +228,43 @@ final class NightAlarm {
         }
     }
 
-    /** Rings again if it should be ringing and nothing can be heard: another app's sound ends it. */
+    /** Rings again if it should be ringing and nothing can be heard. */
     static void again(Context ctx) {
         synchronized (LOCK) {
-            if (ringing(ctx) && Boolean.FALSE.equals(playing(ctx))) post(ctx);
+            if (!ringing(ctx)) return;
+            // One that was put up a moment ago can still be on its way.
+            waitSince(postedAt);
+            if (!showing(ctx) || (NightCheck.heard(ctx) && !playing(ctx))) post(ctx);
         }
     }
 
+    /** The clock while it rings: ends it when its time is up, else sees to it that it's heard. */
+    static void look(Context ctx) {
+        synchronized (LOCK) {
+            timeUp(ctx);
+            if (!ringing(ctx)) return;
+            lookLater(ctx);
+            again(ctx);
+        }
+    }
+
+    private static void lookLater(Context ctx) {
+        AlarmManager alarms = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (alarms == null) return;
+        // The trial build has the right to exact ones from Android 13 on. Before 12 nobody needs it.
+        boolean exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms();
+        long left = state(ctx).getLong(UNTIL, 0) - SystemClock.elapsedRealtime();
+        wake(ctx, NightAlarmReceiver.LOOK, Math.min(exact ? LOOK_MS : INEXACT_LOOK_MS, Math.max(0, left)), exact);
+    }
+
+    /** Also when it isn't ringing as far as this app knows: nobody who pressed a button may be left with a sound. */
     static void stop(Context ctx, String why) {
         synchronized (LOCK) {
-            boolean was = state(ctx).contains(RINGING);
-            state(ctx).edit().remove(RINGING).remove(TEST).putString(STOPPED, was ? why : state(ctx).getString(STOPPED, why)).commit();
+            SharedPreferences s = state(ctx);
+            if (s.getBoolean(RINGS, false)) s.edit().remove(RINGS).putString(STOPPED, why).commit();
+            AlertsWorker.prefs(ctx).edit().remove(FOR_THE_RUNNER).apply();
             NotificationManagerCompat.from(ctx).cancel(ID);
+            forget(ctx, NightAlarmReceiver.LOOK);
             postedAt = NEVER;
         }
     }
@@ -201,7 +285,7 @@ final class NightAlarm {
     }
 
     private static boolean over(Context ctx) {
-        return System.currentTimeMillis() >= state(ctx).getLong(UNTIL, 0) - 500;
+        return state(ctx).getBoolean(RINGS, false) && sameStart(ctx) && SystemClock.elapsedRealtime() >= state(ctx).getLong(UNTIL, 0) - 500;
     }
 
     static String stopped(Context ctx) {
@@ -211,36 +295,53 @@ final class NightAlarm {
     /** Whether it's ringing now, for a warning or as a test. */
     static boolean ringing(Context ctx) {
         SharedPreferences s = state(ctx);
-        long at = System.currentTimeMillis();
-        // Never longer than it may, also after somebody has set the clock back.
-        if (!s.contains(RINGING) || at >= s.getLong(UNTIL, 0) || at < s.getLong(SINCE, 0) - 1_000) return false;
-        return SystemClock.elapsedRealtime() - postedAt < 5_000 || showing(ctx);
+        return s.getBoolean(RINGS, false) && sameStart(ctx) && SystemClock.elapsedRealtime() < s.getLong(UNTIL, 0);
     }
 
+    private static int starts(Context ctx) {
+        return Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+    }
+
+    /** Whether the phone hasn't restarted since it began to ring: its times are counted from there. */
+    private static boolean sameStart(Context ctx) {
+        SharedPreferences s = state(ctx);
+        return s.getInt(BOOT, 0) == starts(ctx) && SystemClock.elapsedRealtime() >= s.getLong(SINCE, 0);
+    }
+
+    /** Whether it rings as a test, or last did. */
     static boolean testing(Context ctx) {
         return state(ctx).getBoolean(TEST, false);
     }
 
-    /** What it rings for now, without what's over. */
-    static JSONArray items(Context ctx) {
+    /** What it rings for, or last did. */
+    private static JSONArray saved(Context ctx) {
         try {
-            return NightRules.on(new JSONArray(state(ctx).getString(RINGING, "[]")), System.currentTimeMillis());
+            return new JSONArray(state(ctx).getString(ITEMS, "[]"));
         } catch (JSONException e) {
             return new JSONArray();
         }
     }
 
-    /** Android takes notifications down when the phone restarts. */
+    /** What it rings for now, without what's over. */
+    private static JSONArray items(Context ctx) {
+        return NightRules.on(saved(ctx), SystemClock.elapsedRealtime());
+    }
+
+    /** For its texts, also when it has stopped. */
+    static List<NightRules.Part> parts(Context ctx, boolean es) {
+        return NightRules.parts(ringing(ctx) ? items(ctx) : saved(ctx), System.currentTimeMillis(), es, WeatherWidgetData.use24Hour(ctx));
+    }
+
     private static boolean showing(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null) for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == ID) return true;
         return false;
     }
 
-    /** Whether something plays as an alarm now. Null when there's no telling (Android 7). */
-    static Boolean playing(Context ctx) {
+    /** Whether something plays as an alarm now. */
+    static boolean playing(Context ctx) {
         AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-        if (audio == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
+        if (audio == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
         for (AudioPlaybackConfiguration c : audio.getActivePlaybackConfigurations()) if (c.getAudioAttributes().getUsage() == AudioAttributes.USAGE_ALARM) return true;
         return false;
     }
@@ -274,9 +375,8 @@ final class NightAlarm {
         ensureChannel(ctx);
         boolean es = Lang.spanish(ctx);
         boolean test = testing(ctx);
-        long at = System.currentTimeMillis();
-        List<NightRules.Part> parts = test ? new ArrayList<>() : NightRules.parts(items(ctx), at, es, WeatherWidgetData.use24Hour(ctx));
-        String title = test ? NightRules.testTitle(es) : NightRules.title(parts);
+        List<NightRules.Part> parts = test ? new ArrayList<>() : parts(ctx, es);
+        String title = test ? NightRules.testTitle(es) : NightRules.title(parts, es);
         String text = test ? NightRules.testText(es) : NightRules.text(parts);
         PendingIntent screen = screen(ctx, NightAlarmActivity.SHOW);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
@@ -296,9 +396,7 @@ final class NightAlarm {
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setGroup(CHANNEL)
-                .setTimeoutAfter(Math.max(1, state(ctx).getLong(UNTIL, 0) - at));
-        // Android 7 has no channels.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) b.setSound(sound(ctx), AudioManager.STREAM_ALARM).setVibrate(VIBRATION);
+                .setTimeoutAfter(Math.max(1, state(ctx).getLong(UNTIL, 0) - SystemClock.elapsedRealtime()));
         Notification n = b.build();
         n.flags |= Notification.FLAG_INSISTENT;
         waitSince(soundAt);
@@ -320,30 +418,52 @@ final class NightAlarm {
         return PendingIntent.getBroadcast(ctx, 0, new Intent(ctx, NightAlarmReceiver.class).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static void wake(Context ctx, String action, long inMs) {
+    /** Comes while the phone sleeps too. */
+    private static void wake(Context ctx, String action, long inMs, boolean exact) {
         AlarmManager alarms = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        // Needs no special right, and comes while the phone sleeps too.
-        if (alarms != null) alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + inMs, broadcast(ctx, action));
+        if (alarms == null) return;
+        long at = SystemClock.elapsedRealtime() + inMs;
+        try {
+            if (exact) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, broadcast(ctx, action));
+                return;
+            }
+        } catch (SecurityException e) {
+            // The right to exact ones was taken away this moment.
+        }
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, broadcast(ctx, action));
+    }
+
+    private static void forget(Context ctx, String action) {
+        AlarmManager alarms = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (alarms != null) alarms.cancel(broadcast(ctx, action));
     }
 
     // ---- The test -------------------------------------------------------------------
 
     /** Rings in ten seconds the way a warning would: with the app closed or the phone locked, from the background. */
     static void test(Context ctx) {
+        if (!on(ctx)) return;
         ensureChannel(ctx);
         state(ctx).edit().putLong(TEST_AT, System.currentTimeMillis()).remove(TEST_RANG).commit();
-        wake(ctx, NightAlarmReceiver.TEST, TEST_IN_MS);
+        wake(ctx, NightAlarmReceiver.TEST, TEST_IN_MS, false);
     }
 
-    /** The ten seconds are over. An alarm for a warning goes on instead. */
+    private static void forgetTest(Context ctx) {
+        state(ctx).edit().remove(TEST_AT).remove(TEST_RANG).commit();
+        forget(ctx, NightAlarmReceiver.TEST);
+    }
+
+    /** The ten seconds are over. */
     static void ringTest(Context ctx) {
         synchronized (LOCK) {
-            long at = System.currentTimeMillis();
-            // Switched off meanwhile, or so late that nobody expects it any more.
-            if (!on(ctx) || at - state(ctx).getLong(TEST_AT, 0) > NightRules.RINGS_MS || (ringing(ctx) && !testing(ctx))) return;
-            start(ctx, new JSONArray(), true, at);
+            long now = System.currentTimeMillis();
+            // Switched off or forgotten meanwhile, or so late that nobody expects it any more.
+            if (!on(ctx) || now - state(ctx).getLong(TEST_AT, 0) > NightRules.RINGS_MS || (ringing(ctx) && !testing(ctx))) return;
+            state(ctx).edit().putString(ITEMS, "[]").putBoolean(TEST, true).commit();
+            start(ctx, NightRules.TEST_RINGS_MS);
             // Not when the settings keep it quiet: the page says so then.
-            if (NightCheck.heard(ctx)) state(ctx).edit().putLong(TEST_RANG, at).commit();
+            if (NightCheck.heard(ctx)) state(ctx).edit().putLong(TEST_RANG, now).commit();
         }
     }
 
@@ -351,7 +471,9 @@ final class NightAlarm {
 
     static JSONObject status(Context ctx) throws JSONException {
         SharedPreferences s = state(ctx);
-        JSONObject r = new JSONObject().put("on", on(ctx)).put("problems", NightCheck.problems(ctx));
+        // Where it can't be offered, or where the phone has a list of its own to be taken off.
+        String phone = !possible() ? "old" : "samsung".equalsIgnoreCase(Build.MANUFACTURER) ? "samsung" : "";
+        JSONObject r = new JSONObject().put("on", on(ctx)).put("problems", NightCheck.problems(ctx)).put("phone", phone);
         if (s.contains(TEST_AT)) {
             JSONObject test = new JSONObject().put("at", s.getLong(TEST_AT, 0));
             if (s.contains(TEST_RANG)) test.put("rang", s.getLong(TEST_RANG, 0));

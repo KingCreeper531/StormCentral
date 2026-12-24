@@ -5,10 +5,15 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
@@ -17,12 +22,14 @@ import java.util.regex.Pattern;
  * When the alarm for tornado warnings rings, what for, and what it says ({@link NightAlarm} does the ringing).
  *
  * <p>Only a warning that is told anyway can ring: {@link WarningRules} decides what is news. Of those it's the tornado
- * and extreme wind warnings and the flash flood emergencies whose outline has the place in it.
+ * and extreme wind warnings and the flash flood emergencies whose outline has a saved place in it. Not the place that's
+ * only selected in the app: people look up storms elsewhere all the time.
  *
  * <p>What it rings for is a list of these: {@code event}, {@code place} (as in {@link WarningRules.News}), {@code name}
- * of the place, {@code called} (the kind, in English), {@code kind}, {@code flood} (a flash flood warning there too),
- * {@code says}, {@code ends} (epoch ms by the phone's clock, or none), {@code until} (as the NWS writes it) and
- * {@code at} (when it began to ring for this one).
+ * of the place, {@code called} (the kind, in English), {@code kind}, {@code flood} (a flash flood warning there too, or
+ * nobody knows), {@code says}, {@code sent} and {@code until} (as the NWS writes them), {@code ends} (none without an end)
+ * and {@code at} (when it began to ring for this one). The last two go by the time since the phone started, which nobody
+ * sets forward or back.
  *
  * <p>Nothing of Android in here, so NightRulesTest runs without a phone.
  */
@@ -32,13 +39,27 @@ final class NightRules {
     static final long RINGS_MS = 5 * 60_000L;
     static final long TEST_RINGS_MS = 60_000L;
 
-    /** Whether the place is in the outline of a warning: noted with its properties where they're read. */
-    static final String INSIDE = "storm-central:inside";
+    /** The outline of a warning (GeoJSON), noted with its properties where they're read. One that goes by zones has none. */
+    static final String AREA = "storm-central:area";
 
-    /** A flash flood warning among what was told about ({@link WarningRules}). */
-    private static final Pattern FLASH_FLOOD = Pattern.compile("^\\d+\\.\\w{4}\\.FF\\.W\\.\\d+@.*", Pattern.DOTALL);
+    /** The place that's selected in the app, among the settings' places (CURRENT_PLACE_ID in src/lib/alerting/types.ts). */
+    private static final String SELECTED = "current";
+    /** The level of a warning that doesn't ring for a place. */
+    private static final double NONE = -1;
+    /** What was noted about a warning is kept this long past its end, as in {@link WarningRules}. */
+    private static final long KEEP_MS = 48 * 3_600_000L;
+
+    /**
+     * How the NWS announces an emergency: "...FLASH FLOOD EMERGENCY FOR ROSWELL..." or "This is a FLASH FLOOD EMERGENCY for".
+     * Not every text with the words does: "a Flash Flood Emergency may be issued", or "remains in effect for" another county.
+     */
+    private static final String ANNOUNCED = "\\bTHIS IS AN? %1$s EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?)%1$s EMERGENCY FOR\\b(?![^.]*\\bCANCEL)";
+    private static final Pattern TORNADO_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "TORNADO"));
+    private static final Pattern FLOOD_EMERGENCY = Pattern.compile(String.format(ANNOUNCED, "FLASH FLOOD"));
 
     private NightRules() {}
+
+    // ---- Which warnings, and where ----------------------------------------------
 
     /** Whether a point is in a GeoJSON shape. Without a shape there's no telling. */
     static boolean inside(JSONObject geometry, double lat, double lon) {
@@ -49,47 +70,170 @@ final class NightRules {
         }
     }
 
+    /** By the NWS's tag for it, or announced in its text or headline: this warning's own emergency, not one it only mentions. */
+    private static boolean emergency(JSONObject props, String tag, Pattern announced) {
+        if (WarningRules.is(props, tag, "CATASTROPHIC")) return true;
+        JSONObject more = props.optJSONObject("parameters");
+        JSONArray headline = more == null ? null : more.optJSONArray("NWSheadline");
+        return announced.matcher(WarningRules.text(props)).find() || (headline != null && announced.matcher(headline.optString(0, "").toUpperCase(Locale.US)).find());
+    }
+
     /** What to do about a warning it rings for: "tornado", "wind" or "flood". "" for one it doesn't ring for. */
     static String kind(JSONObject props) {
-        String danger = WarningRules.danger(props);
-        if (danger.equals("tornado")) return danger;
-        if ("Extreme Wind Warning".equals(WarningRules.str(props, "event"))) return "wind";
-        return danger.equals("flood") && WarningRules.floodEmergency(props) ? danger : "";
+        String event = WarningRules.str(props, "event");
+        if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
+        if ("Tornado Warning".equals(event) || emergency(props, "tornadoDamageThreat", TORNADO_EMERGENCY)) return "tornado";
+        if ("Extreme Wind Warning".equals(event)) return "wind";
+        return emergency(props, "flashFloodDamageThreat", FLOOD_EMERGENCY) ? "flood" : "";
     }
 
-    static boolean rings(JSONObject props) {
-        return props.optBoolean(INSIDE, false) && !kind(props).isEmpty();
-    }
-
-    /** Whether a flash flood warning was told about at a place that still goes on: nobody should be sent to a basement then. */
-    static boolean floodTold(JSONObject told, String place, long now) {
-        for (Iterator<String> it = told.keys(); it.hasNext(); ) {
-            String key = it.next();
-            if (key.endsWith("@" + place) && FLASH_FLOOD.matcher(key).matches() && told.optLong(key, 0) > now) return true;
+    /** The name it goes by, in English. */
+    private static String called(JSONObject props) {
+        switch (kind(props)) {
+            case "flood":
+                return "Flash Flood Emergency";
+            case "tornado":
+                return emergency(props, "tornadoDamageThreat", TORNADO_EMERGENCY) ? "Tornado Emergency" : "Tornado Warning";
+            default:
+                return WarningRules.str(props, "event");
         }
-        return false;
     }
 
-    /** Whether one of these is a flash flood warning that's on. */
+    /** How dangerous it is at a spot, as in {@link WarningRules#dangerLevel}, or {@link #NONE} where it doesn't ring. */
+    static double level(JSONObject props, double lat, double lon) {
+        String kind = kind(props);
+        if (kind.isEmpty() || !inside(props.optJSONObject(AREA), lat, lon)) return NONE;
+        if (called(props).endsWith("Emergency")) return 3;
+        return WarningRules.dangerousSituation(props) ? 2 : WarningRules.is(props, "tornadoDetection", "OBSERVED") ? 1 : 0;
+    }
+
+    /** Whether one of these is a flash flood warning that's on: nobody should be sent to a basement then. */
     static boolean flood(Collection<JSONObject> alerts, long now) {
         for (JSONObject props : alerts) if (WarningRules.danger(props).equals("flood") && WarningRules.inEffect(props, now)) return true;
         return false;
     }
 
+    /** The places it rings for, with their {@code id}, {@code name}, {@code lat} and {@code lon}: the saved ones. */
+    static List<JSONObject> saved(JSONObject cfg) {
+        List<JSONObject> out = new ArrayList<>();
+        JSONArray places = cfg.optJSONArray("places");
+        if (places != null) for (JSONObject p : list(places)) if (p.has("lat") && p.has("lon") && !WarningRules.str(p, "id").isEmpty() && !SELECTED.equals(p.optString("id"))) out.add(p);
+        return out;
+    }
+
+    private static double level(JSONObject props, JSONObject place) {
+        return level(props, place.optDouble("lat"), place.optDouble("lon"));
+    }
+
+    // ---- What to ring for ---------------------------------------------------------
+
     /**
-     * {@code now}: by the clock the warning's times are judged by, which can be the server's. {@code at}: by the phone's.
+     * What there is to ring for once a place's warnings are known: what's news there ({@code news}), and what has become
+     * bad enough since it was told about, like a warning whose outline has grown over the place.
+     *
+     * <p>{@code known} is what this keeps between two calls: how bad a warning was at a place when it was last looked at
+     * ("event@place"), and how bad and where one was that rang ("event"). So the alarm never comes twice for the same: the
+     * other saved places in the outline are in it from the start, not when their own list arrives half a minute later.
+     *
+     * <p>{@code alerts}: those there. {@code flood}: a flash flood warning is on, or nobody knows. {@code now}: by
+     * the clock the warnings' times are judged by, which can be the server's. {@code at}: the time since the phone started.
      */
-    static JSONObject item(WarningRules.News n, String placeName, boolean flood, boolean es, long now, long at) throws JSONException {
-        long ends = WarningRules.endOf(n.props);
+    static List<JSONObject> due(JSONObject known, Collection<WarningRules.News> news, List<JSONObject> alerts, JSONObject told, String place, List<JSONObject> saved, boolean flood, boolean es, long now, long at) throws JSONException {
+        List<JSONObject> out = new ArrayList<>();
+        JSONObject here = byId(saved, place);
+        if (here == null) return out;
+        Map<String, JSONObject> events = new LinkedHashMap<>();
+        for (JSONObject props : alerts) {
+            if (!WarningRules.inEffect(props, now)) continue;
+            // Known by its event's number, or without one by the message it updates.
+            List<String> names = WarningRules.namesOf(props, told, place);
+            String event = names.get(0);
+            for (String name : names) if (known.has(name + "@" + place) && !known.has(event + "@" + place)) event = name;
+            if (above(props, events.get(event), here)) events.put(event, props);
+        }
+        for (Map.Entry<String, JSONObject> e : events.entrySet()) {
+            String event = e.getKey();
+            JSONObject props = e.getValue();
+            double level = level(props, here);
+            boolean isNews = false;
+            for (WarningRules.News n : news) isNews |= n.event.equals(event) || n.props == props;
+            JSONObject rang = known.optJSONObject(event);
+            double before = noted(known, event, place);
+            // Told about while the alarm was off: only when it gets worse.
+            if (Double.isNaN(before)) before = isNews ? NONE : level;
+            // It has rung for this one, and the place was in its outline then.
+            if (rang != null && rang.optDouble("level") >= level && inside(rang.optJSONObject("area"), here.optDouble("lat"), here.optDouble("lon"))) before = level;
+            note(known, event, place, Math.max(before, level), props, now);
+            if (level <= before) continue;
+            known.put(event, new JSONObject().put("level", level).put("ends", endOf(props, now)).put("area", props.optJSONObject(AREA)));
+            out.add(item(event, here, props, flood, es, now, at));
+            for (JSONObject other : saved) {
+                double there = level(props, other);
+                if (other == here || there == NONE || noted(known, event, other.optString("id")) >= there) continue;
+                note(known, event, other.optString("id"), there, props, now);
+                out.add(item(event, other, props, flood, es, now, at));
+            }
+        }
+        return out;
+    }
+
+    /** Of two messages about one warning the one that's worse at the place counts, then the newer. */
+    private static boolean above(JSONObject props, JSONObject other, JSONObject place) {
+        if (other == null) return true;
+        int more = Double.compare(level(props, place), level(other, place));
+        return more > 0 || (more == 0 && IsoTime.parse(WarningRules.str(props, "sent")) > IsoTime.parse(WarningRules.str(other, "sent")));
+    }
+
+    private static JSONObject byId(List<JSONObject> saved, String place) {
+        for (JSONObject p : saved) if (place.equals(p.optString("id"))) return p;
+        return null;
+    }
+
+    private static double noted(JSONObject known, String event, String place) {
+        JSONObject is = known.optJSONObject(event + "@" + place);
+        return is == null ? Double.NaN : is.optDouble("level");
+    }
+
+    private static void note(JSONObject known, String event, String place, double level, JSONObject props, long now) throws JSONException {
+        known.put(event + "@" + place, new JSONObject().put("level", level).put("ends", endOf(props, now)));
+    }
+
+    private static long endOf(JSONObject props, long now) {
+        long ends = WarningRules.endOf(props);
+        return ends == IsoTime.NONE ? now : ends;
+    }
+
+    /** It wasn't heard to the end: the warning had left the list, or the phone restarted. Should it be there again, it rings again. */
+    static void again(JSONObject known, JSONArray items, long now) throws JSONException {
+        for (JSONObject item : list(items)) {
+            known.remove(item.optString("event"));
+            known.put(item.optString("event") + "@" + item.optString("place"), new JSONObject().put("level", NONE).put("ends", Math.max(now, IsoTime.parse(item.optString("until")))));
+        }
+    }
+
+    /** Drops what ended long enough ago. */
+    static void forget(JSONObject known, long now) {
+        List<String> gone = new ArrayList<>();
+        for (Iterator<String> it = known.keys(); it.hasNext(); ) {
+            String key = it.next();
+            JSONObject is = known.optJSONObject(key);
+            if (is == null || is.optLong("ends", 0) + KEEP_MS < now) gone.add(key);
+        }
+        for (String key : gone) known.remove(key);
+    }
+
+    private static JSONObject item(String event, JSONObject place, JSONObject props, boolean flood, boolean es, long now, long at) throws JSONException {
+        long ends = WarningRules.endOf(props);
         JSONObject item = new JSONObject()
-                .put("event", n.event)
-                .put("place", n.place)
-                .put("name", placeName)
-                .put("called", WarningText.event(n.props))
-                .put("kind", kind(n.props))
-                .put("flood", flood || "flood".equals(kind(n.props)))
-                .put("says", WarningText.says(n.props, es))
-                .put("until", WarningRules.endText(n.props))
+                .put("event", event)
+                .put("place", place.optString("id"))
+                .put("name", place.optString("name"))
+                .put("called", called(props))
+                .put("kind", kind(props))
+                .put("flood", flood || "flood".equals(kind(props)))
+                .put("says", WarningText.says(props, es))
+                .put("sent", WarningRules.str(props, "sent"))
+                .put("until", WarningRules.endText(props))
                 .put("at", at);
         return ends == IsoTime.NONE ? item : item.put("ends", ends - now + at);
     }
@@ -107,24 +251,49 @@ final class NightRules {
     }
 
     /**
-     * What it still rings for after a check of a place. {@code since}: what there is to say now about the warnings told
-     * about there ({@link WarningRules#sinceTold}). {@code changed}: when the NWS's list last did, by the phone's clock: one
-     * from before a warning began to ring says nothing about it, as one of the NWS's servers can be behind the others.
+     * What it still rings for after a check of a place. {@code all}: everything the NWS lists there. {@code changed}: when
+     * that list last did, like {@code at} by the time since the phone started. One from before a warning began to ring
+     * doesn't end it, as one of the NWS's servers can be behind the others.
      */
-    static JSONArray left(JSONArray ringing, String place, List<WarningRules.News> since, boolean flood, boolean es, long now, long at, long changed) throws JSONException {
+    static JSONArray left(JSONArray ringing, JSONObject place, List<JSONObject> all, JSONObject told, boolean es, long now, long at, long changed) throws JSONException {
         JSONArray out = new JSONArray();
         for (JSONObject item : list(ringing)) {
             if (!on(item, at)) continue;
-            WarningRules.News news = null;
-            for (WarningRules.News n : since) if (n.place.equals(place) && place.equals(item.optString("place")) && n.event.equals(item.optString("event"))) news = n;
-            if (news == null || item.optLong("at") >= changed) {
+            if (!item.optString("place").equals(place.optString("id"))) {
                 out.put(item);
-            } else if (news.props != null && rings(news.props)) {
-                JSONObject next = item(news, item.optString("name"), flood, es, now, at).put("at", item.optLong("at"));
+                continue;
+            }
+            JSONObject latest = null;
+            boolean listed = false;
+            for (JSONObject props : all) {
+                if (!WarningRules.namesOf(props, told, item.optString("place")).contains(item.optString("event"))) continue;
+                listed = true;
+                if (WarningRules.inEffect(props, now) && above(props, latest, place)) latest = props;
+            }
+            boolean newer = item.optLong("at") < changed;
+            // That there's no flash flood warning too, only a newer list can say.
+            boolean flood = flood(all, now) || (!newer && item.optBoolean("flood"));
+            boolean older = latest != null && IsoTime.parse(WarningRules.str(latest, "sent")) < IsoTime.parse(item.optString("sent"));
+            if (older || (latest == null && !newer) || (!listed && !WarningRules.LISTED_TO_THE_END.matcher(item.optString("event")).find())) {
+                // Nothing newer about it than what it rings for.
+                out.put(item.put("flood", flood || "flood".equals(item.optString("kind"))));
+            } else if (latest != null && level(latest, place) != NONE) {
+                JSONObject next = item(item.optString("event"), place, latest, flood, es, now, at).put("at", item.optLong("at"));
                 // The same end comes out a little different with every check.
                 if (next.has("ends") && item.has("ends") && Math.abs(next.optLong("ends") - item.optLong("ends")) < 60_000) next.put("ends", item.optLong("ends"));
                 out.put(next);
             }
+        }
+        return out;
+    }
+
+    /** Those of the first that aren't in the second any more. */
+    static JSONArray gone(JSONArray before, JSONArray left) {
+        JSONArray out = new JSONArray();
+        for (JSONObject item : list(before)) {
+            boolean still = false;
+            for (JSONObject l : list(left)) still |= same(item, l);
+            if (!still) out.put(item);
         }
         return out;
     }
@@ -159,9 +328,10 @@ final class NightRules {
 
     // ---- What it says ---------------------------------------------------------
 
-    /** A place on the alarm's screen: its warnings, and one line on what to do there. */
+    /** One or more places with the same warnings, and one line on what to do there. */
     static final class Part {
-        final String place;
+        String place;
+        /** The worst first. */
         final List<String> warnings = new ArrayList<>();
         /** For each: until when, and what makes it worse than others. */
         final List<String> details = new ArrayList<>();
@@ -172,15 +342,18 @@ final class NightRules {
         }
     }
 
+    /** {@code at}: the time of day. */
     static List<Part> parts(JSONArray ringing, long at, boolean es, boolean h24) {
+        List<JSONObject> items = list(ringing);
+        Collections.sort(items, (a, b) -> Integer.compare(rank(a), rank(b)));
         List<Part> out = new ArrayList<>();
         Set<String> places = new LinkedHashSet<>();
-        for (JSONObject item : list(ringing)) places.add(item.optString("place"));
+        for (JSONObject item : items) places.add(item.optString("place"));
         for (String place : places) {
             Part part = null;
             Set<String> kinds = new LinkedHashSet<>();
             boolean flood = false;
-            for (JSONObject item : list(ringing)) {
+            for (JSONObject item : items) {
                 if (!place.equals(item.optString("place"))) continue;
                 if (part == null) part = new Part(item.optString("name"));
                 part.warnings.add(named(item.optString("called"), es));
@@ -191,9 +364,17 @@ final class NightRules {
             }
             if (part == null) continue;
             part.advice = advice(kinds, flood, es);
-            out.add(part);
+            Part like = null;
+            for (Part p : out) if (p.warnings.equals(part.warnings) && p.details.equals(part.details) && p.advice.equals(part.advice)) like = p;
+            if (like == null) out.add(part);
+            else like.place += ", " + part.place;
         }
         return out;
+    }
+
+    /** The worst first. */
+    private static int rank(JSONObject item) {
+        return item.optString("called").equals("Tornado Emergency") ? 0 : Arrays.asList("tornado", "wind", "flood").indexOf(item.optString("kind")) + 1;
     }
 
     /** Those there are ({@link #kind}), as in {@link Lang}, which needs a phone. */
@@ -243,24 +424,23 @@ final class NightRules {
                 : "If you are where water can collect, move to high ground right away. Never walk or drive through flood water.";
     }
 
-    /** "Tornado Warning: Home", and for several "Tornado Warning, Flash Flood Emergency: Home, Cabin". */
-    static String title(List<Part> parts) {
-        Set<String> warnings = new LinkedHashSet<>();
-        Set<String> places = new LinkedHashSet<>();
-        for (Part p : parts) {
-            warnings.addAll(p.warnings);
-            places.add(p.place);
-        }
-        return join(warnings, ", ") + ": " + join(places, ", ");
+    /** "Tornado Warning: Home". Where the places have different ones, only the first, so that none is taken for another's: "Tornado Warning: Home (and 1 more)". */
+    static String title(List<Part> parts, boolean es) {
+        if (parts.isEmpty()) return "";
+        int more = 0;
+        for (Part p : parts.subList(1, parts.size())) more += p.warnings.size();
+        return join(parts.get(0).warnings, ", ") + ": " + parts.get(0).place + (more == 0 ? "" : (es ? " (y " : " (and ") + more + (es ? " más)" : " more)"));
     }
 
-    /** For one warning: until when, and what to do. For several, each with its name and place first. */
+    /** For one warning: until when, and what to do. For several, each with its name and place first, and what to do under the worst of a place. */
     static String text(List<Part> parts) {
         List<String> lines = new ArrayList<>();
         boolean one = parts.size() == 1 && parts.get(0).warnings.size() == 1;
         for (Part p : parts) {
-            for (int i = 0; i < p.warnings.size(); i++) lines.add((one ? "" : p.warnings.get(i) + ", " + p.place + ": ") + p.details.get(i));
-            lines.add(p.advice);
+            for (int i = 0; i < p.warnings.size(); i++) {
+                lines.add((one ? "" : p.warnings.get(i) + ", " + p.place + ": ") + p.details.get(i));
+                if (i == 0) lines.add(p.advice);
+            }
         }
         return join(lines, one ? " " : "\n").trim();
     }
@@ -298,20 +478,18 @@ final class NightRules {
     }
 
     /**
-     * Said once it's quiet, for the ones nobody stopped: "time" or "ended". Never that all is well: another warning can be
-     * on, or the same one next door.
+     * Said once it's quiet, unless somebody pressed the button ("awake"): the warning is over ("ended"), or else its time
+     * was up. Never that all is well: another warning can be on, or the same one next door.
      */
     static String stopped(String why, boolean test, boolean es) {
-        if ("time".equals(why)) {
-            return test ? (es ? "La prueba se detuvo sola después de un minuto." : "The test stopped by itself after a minute.")
-                    : (es ? "La alarma se detuvo sola. El aviso puede seguir vigente." : "The alarm stopped by itself. The warning can still be on.");
-        }
+        if ("awake".equals(why)) return "";
         if ("ended".equals(why)) {
             return es
                     ? "La alarma se detuvo: este aviso terminó o ya no abarca tu lugar. Revisa en Storm Central si hay otros."
                     : "The alarm stopped: this warning has ended or no longer covers your place. Check Storm Central for others.";
         }
-        return "";
+        return test ? (es ? "La prueba se detuvo sola después de un minuto." : "The test stopped by itself after a minute.")
+                : (es ? "La alarma se detuvo sola. El aviso puede seguir vigente." : "The alarm stopped by itself. The warning can still be on.");
     }
 
     /** The volume is too low to count on. {@code least}: the lowest Android allows, which on most phones isn't 0. */

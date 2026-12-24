@@ -15,6 +15,7 @@ import { Toggle } from "../ui/misc";
 
 /** What Android's settings keep it from, and the name of the page to change that on. */
 const PROBLEM: Record<NightProblem, { says: string; button: string }> = {
+  unused: { says: "Android puts away apps that nobody opens for a few months. Then nothing is checked and nothing rings. On the app's page, switch off the setting for unused apps.", button: "App settings" },
   notifications: { says: "Storm Central's notifications are off, so nothing can ring.", button: "Notification settings" },
   channel: { says: "The alarm's own notification category is off or has no sound.", button: "Alarm category settings" },
   channelLow: { says: "The alarm's own notification category is set low, so it can't open over the lock screen.", button: "Alarm category settings" },
@@ -24,12 +25,21 @@ const PROBLEM: Record<NightProblem, { says: string; button: string }> = {
   volume: { says: "The alarm volume is all the way down.", button: "Sound settings" },
   volumeLow: { says: "The alarm volume is below half.", button: "Sound settings" },
   restricted: { says: "Android doesn't let Storm Central run in the background, so nothing is checked while it's closed.", button: "App settings" },
-  battery: { says: "Battery optimization can delay the checks by an hour or more.", button: "Allow background activity" },
-  screen: { says: "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification.", button: "Allow it" },
+  battery: { says: "Battery optimization can delay the checks by an hour or more. After about a week without opening Storm Central, Android may check only once a day.", button: "Allow background activity" },
+  screen: { says: "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification, and the next sound from another app ends it.", button: "Allow it" },
+  offline: { says: "The phone has no connection, or is in flight mode. No warning gets through.", button: "Connection settings" },
 };
 
+const BOX = "mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note";
 /** For very large text. */
 const WRAPS = "h-auto min-h-8 max-w-full py-1 text-left whitespace-normal";
+
+/** The same for a screen reader, once and not every second. */
+function testSpoken(test: NativeNight["test"], now: number, t: Translator): string | null {
+  const is = nightTest(test, now);
+  if (is === "rang") return t("The test rang.");
+  return typeof is === "number" || is === "now" ? t("It rings in 10 seconds. Lock the phone now.") : testLine(test, now, t);
+}
 
 function testLine(test: NativeNight["test"], now: number, t: Translator): string | null {
   const is = nightTest(test, now);
@@ -48,7 +58,7 @@ export function NightAlarm({
   night,
   fast,
   settings,
-  unwatched,
+  places,
   here,
   onNotify,
   onSettings,
@@ -59,8 +69,8 @@ export function NightAlarm({
   /** Our server wakes the phone for warnings. */
   fast: boolean;
   settings: AlertSettings;
-  /** No place is being watched. */
-  unwatched: boolean;
+  /** The names of the saved places: the only ones it rings for. */
+  places: string[];
   /** The selected location, to save as the first place. */
   here: string;
   onNotify: () => void;
@@ -99,7 +109,7 @@ export function NightAlarm({
 
   const ways = [
     !settings.enabled && { id: "notify", silent: true, says: t("Notify me is off, so nothing is checked."), button: t("Turn on Notify me"), press: onNotify },
-    unwatched && { id: "places", silent: true, says: t("No place is being watched now."), button: t("Save {name}", { name: here }), press: onSave },
+    places.length === 0 && { id: "places", silent: true, says: t("It rings only for saved places, not for one you just look at, and none is saved."), button: t("Save {name}", { name: here }), press: onSave },
     muted.length > 0 && {
       id: "kinds",
       silent: true,
@@ -108,15 +118,24 @@ export function NightAlarm({
       press: () => onSettings({ categories: { ...settings.categories, ...Object.fromEntries(muted.map((k) => [k, true])) } }),
     },
     // One that a later build knows about has no words here.
-    ...night.problems.filter((p) => PROBLEM[p]).map((p) => ({ id: p, silent: nightSilent(p), says: t(PROBLEM[p].says), button: t(PROBLEM[p].button), press: () => open(p) })),
+    ...night.problems.filter((p) => PROBLEM[p]).map((p) => ({ id: p, silent: nightSilent(p, fast), says: t(PROBLEM[p].says), button: t(PROBLEM[p].button), press: () => open(p) })),
   ].filter((w) => !!w);
 
+  if (night.phone === "old")
+    return (
+      <div className={BOX}>
+        <p className="font-medium text-ink">{t("Wake me for tornado warnings")}</p>
+        <p className="mt-1">{t("This alarm needs Android 8 or newer.")}</p>
+      </div>
+    );
+
   return (
-    <div className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
+    <div className={BOX}>
       <Toggle label={t("Wake me for tornado warnings")} checked={night.on} onChange={(on) => void change(nativeAlerts.nightSwitch({ on }))} />
+      {night.on && places.length > 0 && <p className="mb-1.5 font-medium text-ink">{t("Rings for: {places}", { places: places.join(", ") })}</p>}
       <p>
         {t(
-          "An alarm that rings over the lock screen, also on silent, when a place you watch in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.",
+          "An alarm that rings over the lock screen, also on silent, when one of your saved places in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.",
         )}
       </p>
       <p className="mt-2 font-medium text-ink">{t("Only an extra. The alarm can come late or not at all.")}</p>
@@ -129,26 +148,32 @@ export function NightAlarm({
       <p className="mt-1">{t("Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.")}</p>
       {night.on && (
         <>
-          <div className="mt-3 border-t border-line pt-2.5" role="status">
-            {ways.length === 0 ? (
-              <p className="text-ink">{t("This phone's settings let it ring.")}</p>
-            ) : (
-              <>
-                <p className="font-medium text-ink">{t("What's in the way right now")}</p>
-                <ul className="mt-1.5 space-y-2.5">
-                  {ways.map((w) => (
-                    <li key={w.id}>
-                      <p className={cn(w.silent && "text-nogo")}>{w.says}</p>
-                      <Button size="sm" className={cn("mt-1.5", WRAPS)} onClick={w.press}>
-                        <Settings2 className="size-4 shrink-0" aria-hidden />
-                        {w.button}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </>
+          <div className="mt-3 border-t border-line pt-2.5">
+            <p className="font-medium text-ink" role="status">
+              {ways.length === 0 ? t("Nothing in the way right now.") : t("In the way right now: {n}", { n: ways.length })}
+            </p>
+            {ways.length > 0 && (
+              <ul className="mt-1.5 space-y-2.5">
+                {ways.map((w) => (
+                  <li key={w.id}>
+                    <p className={cn(w.silent && "text-nogo")}>{w.says}</p>
+                    <Button size="sm" className={cn("mt-1.5", WRAPS)} onClick={w.press}>
+                      <Settings2 className="size-4 shrink-0" aria-hidden />
+                      {w.button}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             )}
-            {closed && <p className="mt-2 text-nogo">{t("Couldn't open that page. Look for it in the phone's settings.")}</p>}
+            <div role="status">{closed && <p className="mt-2 text-nogo">{t("Couldn't open that page. Look for it in the phone's settings.")}</p>}</div>
+            <p className="mt-2">
+              {t("It needs a connection, so not flight mode. If the phone has a sleep schedule or other Do Not Disturb rules, let alarms through there too. During a call it may ring only afterwards.")}
+            </p>
+            {night.phone === "samsung" && (
+              <p className="mt-1">
+                {t("Samsung phones put apps to sleep that nobody opens for a few days. In the phone's settings, under Battery and Background usage limits, add Storm Central to the apps that never sleep.")}
+              </p>
+            )}
           </div>
           <div className="mt-3 border-t border-line pt-2.5">
             <Button size="sm" className={WRAPS} onClick={() => void change(nativeAlerts.nightTest())} disabled={busy || expecting}>
@@ -156,12 +181,14 @@ export function NightAlarm({
               {t("Try it now")}
             </Button>
             <p className="mt-1.5">{t("Rings in 10 seconds, as loud as a real one, and says TEST.")}</p>
-            {/* Read out once, not every second. */}
             {line && (
-              <p className="mt-1.5 font-medium text-ink" aria-live={typeof where === "number" ? "off" : "polite"}>
+              <p className="mt-1.5 font-medium text-ink" aria-hidden>
                 {line}
               </p>
             )}
+            <p className="sr-only" role="status">
+              {testSpoken(night.test, now, t)}
+            </p>
           </div>
         </>
       )}

@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -29,6 +30,7 @@ final class NightCheck {
         String channel = channel(ctx);
         String quiet = doNotDisturb(ctx);
         String volume = volume(ctx);
+        if (unused(ctx)) out.put("unused");
         if (!Notifier.allowed(ctx)) out.put("notifications");
         else if (!channel.isEmpty()) out.put(channel);
         if (!quiet.isEmpty()) out.put(quiet);
@@ -36,6 +38,7 @@ final class NightCheck {
         if (restricted(ctx)) out.put("restricted");
         else if (!unrestricted(ctx)) out.put("battery");
         if (!screen(ctx)) out.put("screen");
+        if (offline(ctx)) out.put("offline");
         return out;
     }
 
@@ -98,6 +101,20 @@ final class NightCheck {
         return am != null && am.isBackgroundRestricted();
     }
 
+    /**
+     * Whether Android puts this app away once nobody has opened it for some months: it takes the right to notifications,
+     * and neither the checks nor our server's messages reach it any more. On unless it's switched off, from Android 12 on.
+     */
+    private static boolean unused(Context ctx) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !ctx.getPackageManager().isAutoRevokeWhitelisted();
+    }
+
+    /** In flight mode, or without any network: no check and no message comes through. */
+    private static boolean offline(Context ctx) {
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        return cm != null && cm.getActiveNetwork() == null;
+    }
+
     static boolean unrestricted(Context ctx) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
@@ -127,6 +144,10 @@ final class NightCheck {
                 return new Intent[] {sound, new Intent(Settings.Panel.ACTION_VOLUME), all};
             case "screen":
                 return new Intent[] {new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app), notifications, details};
+            case "offline":
+                return new Intent[] {new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS), all};
+            // The switch for unused apps is on the app's own page too.
+            case "unused":
             case "restricted":
                 return new Intent[] {details, all};
             default:

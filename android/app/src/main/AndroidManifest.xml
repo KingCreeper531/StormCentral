@@ -150,17 +150,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- The alarm for tornado warnings (NightAlarm.java): its screen, over the lock screen, and its buttons and clock. -->
-        <activity
-            android:name=".NightAlarmActivity"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|uiMode|navigation"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:taskAffinity=""
-            android:theme="@style/AppTheme" />
-        <receiver android:name=".NightAlarmReceiver" android:exported="false" />
-
         <!-- Nothing Glyph SDK key: "test" works on Android 16+ and with Glyph debugging on; a release key comes from Nothing. -->
         <meta-data
             android:name="NothingKey"
@@ -217,10 +206,6 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Severe weather and custom alerts (Android 13+ asks the user). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- The alarm for tornado warnings: its screen over the lock screen (granted, but people can switch it off from
-         Android 14 on), and vibrating also on silent. -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- In-app updates: install the newer APK (asks once), and later updates without a prompt on Android 12+. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />

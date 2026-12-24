@@ -25,11 +25,13 @@ export interface NativeAlertsStatus {
 }
 
 /** What keeps the alarm from ringing, being heard or coming in time, going by the phone's settings (NightCheck.java). */
-export type NightProblem = "notifications" | "channel" | "channelLow" | "silence" | "noAlarms" | "noAlarmsLater" | "volume" | "volumeLow" | "restricted" | "battery" | "screen";
+export type NightProblem = "unused" | "notifications" | "channel" | "channelLow" | "silence" | "noAlarms" | "noAlarmsLater" | "volume" | "volumeLow" | "restricted" | "battery" | "screen" | "offline";
 
 export interface NativeNight {
   on: boolean;
   problems: NightProblem[];
+  /** "old": before Android 8, which can't have it. "samsung": puts unused apps to sleep by lists of its own. */
+  phone?: "old" | "samsung" | "";
   /** The last test: when it was asked for, and when it rang. */
   test?: { at: number; rang?: number };
 }

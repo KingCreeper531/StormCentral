@@ -12,8 +12,11 @@ const KINDS = ["tornado", "wind", "flood"] as const satisfies readonly AlertCate
 /** What the app's own settings keep the alarm from: nothing is told about there, so it can't ring for it. */
 export const nightMuted = (settings: Pick<AlertSettings, "categories">): AlertCategory[] => KINDS.filter((k) => settings.categories?.[k] === false);
 
-/** Whether it makes no sound at all like this. With the rest it's quiet, late or without its screen. */
-export const nightSilent = (p: NightProblem) => p === "notifications" || p === "channel" || p === "silence" || p === "noAlarms" || p === "volume" || p === "restricted";
+/** With the rest it's quiet, late or without its screen. */
+const SILENT: readonly NightProblem[] = ["unused", "notifications", "channel", "silence", "noAlarms", "volume", "restricted", "offline"];
+
+/** Whether it won't ring like this, or not in time. `fast`: our server wakes the phone; without it all hangs on the regular checks. */
+export const nightSilent = (p: NightProblem, fast: boolean) => SILENT.includes(p) || (p === "battery" && !fast);
 
 /** Where the last test is: seconds until it rings, "now", "rang", or "missed". */
 export function nightTest(test: NativeNight["test"], now: number): number | "now" | "rang" | "missed" | null {

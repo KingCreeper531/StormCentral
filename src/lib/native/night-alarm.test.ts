@@ -33,7 +33,7 @@ describe("the alarm for tornado warnings", () => {
   });
 
   it("names the warnings as the app does", () => {
-    const names = Object.fromEntries([...rules.matchAll(/case "([^"]+)":\s+return "([^"]+)";/g)].map((m) => [m[1]!, m[2]!]));
+    const names = Object.fromEntries([...rules.matchAll(/case "([A-Z][^"]+)":\s+return "([^"]+)";/g)].map((m) => [m[1]!, m[2]!]));
     expect(Object.keys(names).sort()).toEqual(["Extreme Wind Warning", "Flash Flood Emergency", "Tornado Emergency"]);
     for (const [en, name] of Object.entries(names)) expect(name).toBe(eventName("es", en));
     expect(rules).toContain(`return "${eventName("es", "Tornado Warning")}";`);
@@ -65,8 +65,13 @@ describe("the alarm for tornado warnings", () => {
     expect(nightMuted({})).toEqual([]);
     expect(nightMuted({ categories: { heat: false, tornado: true } })).toEqual([]);
     expect(nightMuted({ categories: { tornado: false, flood: false, winter: false } })).toEqual(["tornado", "flood"]);
-    expect(nightSilent("silence")).toBe(true);
-    expect(nightSilent("battery")).toBe(false);
+  });
+
+  it("tells what keeps it from ringing from what makes it quieter", () => {
+    for (const p of ["silence", "unused", "offline", "restricted"] as const) for (const fast of [true, false]) expect(nightSilent(p, fast), p).toBe(true);
+    for (const p of ["volumeLow", "screen", "noAlarmsLater"] as const) expect(nightSilent(p, false), p).toBe(false);
+    // Without our server's messages only the regular checks are left, and those can come down to one a day.
+    expect([nightSilent("battery", true), nightSilent("battery", false)]).toEqual([false, true]);
   });
 
   it("counts down to the test, and says when it didn't ring", () => {

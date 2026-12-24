@@ -37,6 +37,7 @@ public class PushMessageTest {
             JSONObject w = all.getJSONObject(i);
             String name = w.getString("name");
             JSONObject listed = w.getJSONObject("from").getJSONObject("properties");
+            listed.put(NightRules.AREA, w.getJSONObject("from").optJSONObject("geometry"));
             PushMessage m = PushMessage.read(phone.open(ForPhones.bytes(w.getString("sealed"))));
             if (new JSONObject(w.getString("text")).has("p")) {
                 assertEquals(name, PushMessage.Kind.LOOK, m.kind);
@@ -46,6 +47,7 @@ public class PushMessageTest {
             assertEquals(name, PushMessage.Kind.WARNING, m.kind);
             assertEquals(name, w.getLong("at"), m.at);
             long now = m.at;
+            m.warning.put(NightRules.AREA, m.area());
 
             // Whichever comes first, it's one warning, told once, as dangerous and until the same time.
             for (JSONObject[] order : new JSONObject[][] {{listed, m.warning}, {m.warning, listed}}) {
@@ -64,6 +66,8 @@ public class PushMessageTest {
             assertEquals(name, WarningRules.inEffect(listed, now), WarningRules.inEffect(m.warning, now));
             assertEquals(name, WarningRules.tornadoEmergency(listed), WarningRules.tornadoEmergency(m.warning));
             assertEquals(name, WarningRules.floodEmergency(listed), WarningRules.floodEmergency(m.warning));
+            // The alarm rings for the same, by the same name.
+            assertEquals(name, NightRules.kind(listed), NightRules.kind(m.warning));
             // The same words, by the place's clock and not the phone's.
             for (boolean es : new boolean[] {false, true}) assertEquals(name, WarningText.body(listed, Collections.singletonList(listed), now, es, es), WarningText.body(m.warning, Collections.singletonList(m.warning), now, es, es));
             for (String words : new String[] {"PARTICULARLY DANGEROUS SITUATION", "UNTIL FURTHER NOTICE"}) {
@@ -83,6 +87,7 @@ public class PushMessageTest {
                     boolean covered = at != null ? m.covers(at.getDouble(0), at.getDouble(1), Collections.<String>emptySet())
                             : m.covers(0, 0, Collections.singleton(places.getString(p)));
                     assertEquals(name + " " + places.get(p), "covers".equals(side), covered);
+                    if (at != null) assertEquals(name + " " + places.get(p), NightRules.level(listed, at.getDouble(0), at.getDouble(1)), NightRules.level(m.warning, at.getDouble(0), at.getDouble(1)), 0);
                 }
             }
         }

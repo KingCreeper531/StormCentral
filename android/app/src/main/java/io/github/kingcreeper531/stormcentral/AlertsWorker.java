@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.SystemClock;
 import android.webkit.CookieManager;
 
 import androidx.annotation.NonNull;
@@ -124,7 +125,7 @@ public final class AlertsWorker extends Worker {
         prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
         if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
         PushRegistration.tend(ctx);
-        if (NightAlarm.ringing(ctx)) {
+        if (NightAlarm.asks(ctx)) {
             NightAlarm.again(ctx);
             AlertsScheduler.whileRinging(ctx, getTags().contains(AlertsScheduler.RINGING));
         }
@@ -376,14 +377,14 @@ public final class AlertsWorker extends Worker {
         if (features == null) throw new IOException("no list of alerts");
         // With the phone's clock an hour ahead, a warning that has just begun would be over: then by the clock of the NWS.
         // Never the other way, or a wrong time from there would end warnings that are in effect (clockOff in alerts.ts).
-        long off = answered[0] > 0 ? Math.min(0, answered[0] - now) : 0;
-        now += off;
+        long off = answered[0] > 0 ? answered[0] - now : 0;
+        now += Math.min(0, off);
         List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();
         for (int i = 0; i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
             if (props == null) continue;
-            props.put(NightRules.INSIDE, NightRules.inside(features.optJSONObject(i).optJSONObject("geometry"), p.lat, p.lon));
+            props.put(NightRules.AREA, features.optJSONObject(i).optJSONObject("geometry"));
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
@@ -397,7 +398,7 @@ public final class AlertsWorker extends Worker {
      * Tells about those of a place's warnings that are news ({@link WarningRules}); returns how many it showed.
      * Each is shown first and noted then, so one Android refused, or a phone switched off in between, is told about by
      * the next check. In that second case the same notification comes again, in place of the first. {@code all}: everything
-     * the NWS lists for the place.
+     * the NWS lists for the place, or null when that isn't known.
      */
     static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now) throws JSONException {
         synchronized (SEEN_LOCK) {
@@ -406,9 +407,9 @@ public final class AlertsWorker extends Worker {
             int sent = 0;
             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
             // The alarm first: of two sounds within a second Android plays only one.
-            NightAlarm.tell(ctx, cfg, p.name, news, all, told, now);
+            NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
-                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
+                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 writeTold(ctx, told, levels);
@@ -431,9 +432,9 @@ public final class AlertsWorker extends Worker {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
-            boolean ringing = NightAlarm.ringing(ctx);
-            List<WarningRules.News> since = showing.isEmpty() && !ringing ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
-            if (ringing) NightAlarm.checked(ctx, cfg, p.id, since, all, now, changed);
+            // The alarm goes by the time since the phone started, which a corrected clock doesn't change. The server's has whole seconds.
+            NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
+            List<WarningRules.News> since = showing.isEmpty() ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
             for (WarningRules.News n : since) {
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, p, level);
