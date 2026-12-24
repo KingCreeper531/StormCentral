@@ -110,12 +110,22 @@ function falling(over: Faint, kind: PrecipKind, airport: "unknown" | "wet" | "dr
 /** Hot enough, in °C, for more of the rain to dry up on the way down. */
 const VERY_HOT = 30;
 /**
- * How sure it is that rain reaches the ground where the radar shows it over the place (20 dBZ and more). It's told as
- * falling, except in the heat, counted at airports in ARCHITECTURE.md ("Summer heat"). Heavy rain is never made smaller,
- * and without a temperature nothing is. That the nearest airport reports rain doesn't make it surer: counted, 65 of 100
- * for "probably" and 36 for "maybe".
+ * How sure it is that rain reaches the ground where the radar shows it over the place (20 dBZ and more), counted at
+ * airports in ARCHITECTURE.md ("Light rain" and "Summer heat"): "here" from 75 of 100 on, "probably" from 50. Heavy rain is
+ * never made smaller, and without a temperature nothing is.
  */
-function reaches({ here, broad }: Reading, temp: number | null | undefined, island: How["island"]): Sure {
+const reaches = (r: Reading, heat: number | null | undefined, how: How, kind: PrecipKind): Sure => LEAST_SURE.find((s) => s === inHeat(r, heat, how.island) || s === lightRain(r, how, kind))!;
+const LEAST_SURE = ["maybe", "probably", "here"] as const;
+
+/** Light rain: less sure where the nearest airport reports nothing, and at the edge of an echo where none tells. Counted on the mainland, up to 200 km from a radar, and for rain alone: too little snow of 20 dBZ was beside a dry airport to tell. */
+function lightRain({ here, broad }: Reading, { temp, island, far, falls, airports }: How, kind: PrecipKind): Sure {
+  if (here !== 1 || kind !== "rain" || temp == null || island || far) return "here";
+  const nearest = airports?.nearest;
+  return nearest ? (nearest.falls ? "here" : "probably") : broad || falls ? "here" : "probably";
+}
+
+/** That the nearest airport reports rain doesn't make it surer in the heat: counted, 65 of 100 for "probably" and 36 for "maybe". */
+function inHeat({ here, broad }: Reading, temp: number | null | undefined, island: How["island"]): Sure {
   if (island === "guam" || temp == null || temp < HOT || !here || here >= 3) return "here";
   const edge = here === 1 && !broad;
   return temp < VERY_HOT ? (edge ? "probably" : "here") : edge ? "maybe" : "probably";
@@ -165,7 +175,7 @@ interface How extends Around {
   /** In the moist air of these islands (the last two are Puerto Rico with the Virgin Islands, and Guam) faint echo is rain in the heat as well, and on Guam all of it. */
   island?: "hawaii" | "carib" | "guam" | null;
   falls?: "rain" | "snow" | "ice" | null;
-  /** The weather service tells of storms or floods here (`tellsOfRain`): then the heat makes no rain smaller. */
+  /** The weather service tells of storms or floods here (`tellsOfRain`): then no rain is made smaller. */
   rainAlert?: boolean;
   /** The clock so many minutes from now, "12:35 PM". */
   clock: (minutes: number) => string;
@@ -224,10 +234,10 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const reported = nearest?.falls ?? null;
   const kind = kindAt(how);
   const parts: Part[] = [];
-  const inHeat = reaches(r, heat, how.island);
-  const sureHere = how.rainAlert ? "here" : inHeat;
-  /** The light edge of a storm is told with less certainty in the heat, but never without the storm. */
-  const beside = inHeat === "here" ? null : r.beside;
+  const sure = reaches(r, heat, how, kind);
+  const sureHere = how.rainAlert ? "here" : sure;
+  /** The light edge of a storm may be told with less certainty, but never without the storm. */
+  const beside = sure === "here" ? null : r.beside;
   const strongHere = (r.here ?? 0) >= 3;
   // The front edge of a storm is weaker than its middle, but it's the same storm.
   const ahead = r.coming ? Math.max(1, r.coming.minutes - how.ageMin) : Infinity;

@@ -392,7 +392,7 @@ describe("readingWords", () => {
 
   it("is less sure of rain in the heat, never of heavy rain", () => {
     const say = (temp: number | null, here: 1 | 2 | 3 | 4, broad: boolean, more: More = {}) => at(null, "rain", { temp, ...more }, { here, broad, ends: 9 });
-    for (const temp of [null, 24.9]) expect(say(temp, 1, false)).toBe("Light rain here now, ending in about 9 minutes (our estimate).");
+    for (const temp of [null, 24.9]) expect(say(temp, 1, false, { reports: temp === null ? undefined : "RA" })).toContain("Light rain here now, ending in about 9 minutes (our estimate).");
     expect([say(25, 1, true), say(29.9, 2, false)]).toEqual([expect.stringMatching(/^Light rain here now/), expect.stringMatching(/^Moderate rain here now/)]);
     expect(say(25, 1, false)).toBe("Light rain is probably falling here.");
     expect([say(30, 1, true), say(30, 2, true)]).toEqual(["Light rain is probably falling here.", "Moderate rain is probably falling here."]);
@@ -428,12 +428,12 @@ describe("readingWords", () => {
     const beside = { km: 13, deg: 270, strength: 4 as const, going: "here" as const };
     expect(all(null, "rain", { temp: 32, reports: "" }, { here: 1, broad: false, beside })).toMatchObject({ text: "Echoes here: maybe light rain, maybe nothing at the ground. Heavy rain, hail likely 8 mi west, moving your way. It may pass close by.", weather: "storm", danger: { minutes: Infinity, hail: true } });
     // Told as falling it's as it was.
-    expect(at(null, "rain", { temp: 20 }, { here: 1, broad: false, beside })).toBe("Light rain here now.");
+    expect(at(null, "rain", { temp: 20, reports: "-RA" }, { here: 1, broad: false, beside })).toBe("Light rain here now.");
   });
 
   it("makes no rain smaller for a temperature of this morning, or while the weather service tells of storms", () => {
     const say = (more: More) => at(null, "rain", { temp: 35, ...more }, { here: 1, broad: false });
-    expect([say({}), say({ tempOld: true }), say({ rainAlert: true })]).toEqual(["Echoes here: maybe light rain, maybe nothing at the ground.", "Light rain here now.", "Light rain here now."]);
+    expect([say({}), say({ tempOld: true, reports: "-RA" }), say({ rainAlert: true })]).toEqual(["Echoes here: maybe light rain, maybe nothing at the ground.", "Light rain here now.", "Light rain here now."]);
     // Rain or snow still goes by the older one.
     expect(at(null, "snow", { tempOld: true }, { here: 1 })).toBe("Snow here now.");
     for (const e of ["Severe Thunderstorm Warning", "Tornado Warning", "Special Weather Statement", "Flood Warning", "Flash Flood Warning", "Flood Advisory", "Coastal Flood Statement", "Tropical Storm Warning", "Special Marine Warning"]) expect(tellsOfRain(e), e).toBe(true);
@@ -442,6 +442,24 @@ describe("readingWords", () => {
 
   it("knows whether it covers half of what's around the place", () => {
     expect([picture([0, 0, 30, 30, 25]), picture([3, 0, 6, 30, 25]), picture([-3, 0, 4, 30, 25])].map((p) => readPicture(p, N, null)).map(({ here, broad }) => [here, broad])).toEqual([[1, true], [1, true], [1, false]]);
+  });
+
+  it("is less sure of light rain beside a dry airport, and of its edge where no airport tells", () => {
+    const say = (more: More, r: Partial<Reading> = {}) => at(null, "rain", { temp: 12, ...more }, { here: 1, broad: true, ...r }).split(". ")[0];
+    const [here, probably] = ["Light rain here now.", "Light rain is probably falling here."];
+    const edge = { broad: false };
+    expect([say({ reports: "-RA" }), say({ reports: "-RA" }, edge), say({}), say({}, edge), say({ reports: "" }), say({ reports: "" }, edge)].map((s) => s!.replace(/\.$/, "") + ".")).toEqual([here, here, here, probably, probably, probably]);
+    // Daily's word counts where no airport tells, and nowhere else.
+    expect([say({ code: 61 }, edge), say({ code: 61, reports: "" })]).toEqual([here, probably]);
+    // Up to 30 °C too: the heat never makes it surer.
+    expect([say({ temp: 27, reports: "" }), say({ temp: 27 })]).toEqual([probably, here]);
+    // More than light rain, snow, islands, far from a radar, without a temperature and under an alert it's as it was.
+    expect(say({ reports: "" }, { here: 2 })).toBe("Moderate rain here now.");
+    expect(at(null, "snow", { reports: "" }, { here: 1, broad: false })).toBe("Snow here now.");
+    expect([say({ reports: "", island: "hawaii" }), say({ temp: null }, edge), say({ reports: "", rainAlert: true })]).toEqual([here, here, here]);
+    expect(say({ reports: "", far: true })).toBe("Light rain here now");
+    // The storm beside it is named here as well.
+    expect(at(null, "rain", { temp: 12, reports: "" }, { here: 1, beside: { km: 13, deg: 90, strength: 3, going: "away" } })).toBe("Light rain is probably falling here. Heavy rain 8 mi east, moving away.");
   });
 
   it("makes nothing of faint echo in the heat", () => {
