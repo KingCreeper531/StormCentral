@@ -207,6 +207,25 @@ it("asks for one more picture a scan, and not again for one it has", async () =>
   expect(wides()).toBe(2);
 });
 
+it("asks for one more picture in a view of a few hundred kilometres, and for the other only when the map has too little rain to go by", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 320);
+  const wide = wideGrid(box, viewGrid(box, 256))!;
+  const wides = () => asked.filter((u) => u.searchParams.get("width") === String(wide.width)).map((u) => u.searchParams.get("time"));
+  await estimate(box);
+  expect(wides()).toEqual([String(GAP_MIN)]);
+
+  vi.resetModules();
+  [asked, frames, posted] = [[], [], []];
+  // All of the rain is 70 km and more west of the map's edge.
+  const front = lonToX(box[0]) - speed(NORFOLK.lat) * (70 / FAST_KMH);
+  rains = (x, _, min) => x < front + ((min - GAP_MIN) / 60) * speed(NORFOLK.lat);
+  const { answer } = await estimate(box);
+  expect(wides()).toEqual([String(GAP_MIN), "0"]);
+  expect(answer.ok).toBe(true);
+});
+
 it("needs nothing more where the map's own margin reaches that far", () => {
   const states = [-95, 30, -80, 42] as const;
   expect(wideGrid(states, viewGrid(states))).toBeNull();

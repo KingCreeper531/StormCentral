@@ -149,26 +149,33 @@ interface Layer {
   echoes: boolean;
 }
 
+/** With more km to a pixel than this the small cores of storms get lost between two of them, and the map's own scans tell their motion better. */
+const FINE_KM = 2.1;
+
 /** One radar's scans and the motion between them, or null when they didn't load. */
 async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
   const g = job.grid;
   const wider = async (src: NowcastSource) => (wide ? draw(src, wide, null, signal, true) : null);
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
-  // The motion comes from the wider pictures where there are any: a town's worth of rain says little about it.
-  const [newest, around, before] = await Promise.all([near(layer.newer), wider(layer.newer), wider(layer.older)]);
+  // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
+  const byWide = !!wide && kmPerPixel(wide) <= FINE_KM;
+  const [newest, around, before] = await Promise.all([near(layer.newer), wider(layer.newer), byWide ? wider(layer.older) : null]);
   if (!newest) return null;
   const measure = (older: Scan, newer: Scan, on: Grid) => {
     const m = motionField(older.echoes, newer.echoes, on.width, on.height, motionFactor(on), { pixelKm: kmPerPixel(on) });
     return m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
   };
+  const measureWide = (older: Scan | null) => {
+    const m = wide && around && older && measure(older, around, wide);
+    return m && motionOn(m, placeOf(wide, g));
+  };
   let perMin: Motion | null;
-  if (wide && around && before) {
-    const m = measure(before, around, wide);
-    perMin = m && motionOn(m, placeOf(wide, g));
-  } else {
+  if (around && before) perMin = measureWide(before);
+  else {
     const older = await near(layer.older);
     if (!older) return null;
-    perMin = measure(older, newest, g);
+    // Too little rain on the map itself to go by: there may be more around it.
+    perMin = measure(older, newest, g) ?? (around && echoCover(around.echoes) > 0 ? measureWide(await wider(layer.older)) : null);
   }
   const wet = (s: Scan, on: Grid) => echoCover(s.whole ? echoIntensity(s.picture.data, on.width, on.height) : s.echoes) > 0;
   return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
