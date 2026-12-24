@@ -136,7 +136,6 @@ export const RADAR: Record<string, string> = {
   "Play radar loop": "Reproducir la animación del radar",
   "Buffering {done}/{total}": "Cargando {done}/{total}",
   "Radar frame": "Cuadro del radar",
-  "Frame {time}": "Cuadro {time}",
   "Loop speed": "Velocidad de la animación",
   "Loop speed {speed}×, change to {next}×": "Velocidad de la animación {speed}×, cambiar a {next}×",
 

@@ -20,6 +20,7 @@ import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
+import { LoadFailed, neverLoaded } from "../ui/load-failed";
 import { ScoreReadout } from "../ui/meter";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, FIGURE_2, FIGURES, Section, Sections } from "../ui/section";
@@ -110,7 +111,7 @@ export function DroneMode() {
     });
   }, [f, now, altitudeM, profile, kpSeries, kpCurrent, skyTimeline, loc.lat, loc.lon, fmt, t]);
 
-  if (forecast.error && !f) return <ErrorNote error={forecast.error} what="the forecast" />;
+  if (neverLoaded(forecast)) return <LoadFailed query={forecast} what="the forecast" />;
   if (!f || !hours.length)
     return (
       <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12" aria-busy="true">

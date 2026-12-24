@@ -33,7 +33,7 @@ self.onmessage = async (e: MessageEvent<DecodeRequest>) => {
   const req = e.data;
   if (req.kind === "l2volume") {
     try {
-      const r = await shelf.file(req.url).all(req.moment, req.site);
+      const r = await (req.live ? shelf.live(req.urls) : shelf.file(req.urls[0]!)).all(req.moment, req.site);
       const buffers = r.sweeps.flatMap(buffersOf);
       self.postMessage({ id: req.id, ok: true, sweeps: r.sweeps, complete: r.complete } satisfies VolumeResponse, buffers as Transferable[]);
     } catch (err) {
