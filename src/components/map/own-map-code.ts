@@ -1,3 +1,10 @@
+declare global {
+  interface Window {
+    /** The page's maps are our own: said by the script in its <head> (lib/opening-boot). */
+    __ownMap?: boolean;
+  }
+}
+
 type OwnMap = typeof import("./own-map-protocol");
 
 let coming: Promise<OwnMap> | null = null;

@@ -23,9 +23,6 @@ function savedChoice(): string | null {
   }
 }
 
-/** For the page's first moment: whether its map will be our own. Changes nothing, neither the address nor what is saved. */
-export const ownMapAhead = (): boolean => !!OWN_MAP_URL && !process.env.NEXT_PUBLIC_MAPTILER_KEY && ownMapWanted(window.location.search, savedChoice(), FOR_ALL).on;
-
 let on: boolean | undefined;
 /** The same answer for as long as the page is open. */
 export function ownMapOn(): boolean {

@@ -30,15 +30,12 @@ describe("the other modes' code", () => {
 
 describe("the code of our own map", () => {
   const asked = vi.fn();
-  /** The page's first script, with the map switched on or off for everybody and `saved` in this browser. Whether it asks for that code. */
-  async function opens(forAll: string, search = "", saved: string | null = null) {
+  /** The page's first code, where the head's script (lib/opening-boot) has said whose the maps are. Whether it asks for that code. */
+  async function opens(ownMap?: boolean) {
     asked.mockClear();
     vi.resetModules();
-    vi.stubEnv("NEXT_PUBLIC_OWN_MAP_URL", "https://map.example");
-    vi.stubEnv("NEXT_PUBLIC_OWN_MAP", forAll);
     vi.doMock("../map/own-map-protocol", () => (asked(), {}));
-    vi.stubGlobal("window", { location: { search }, localStorage: { getItem: () => null }, addEventListener: () => {} });
-    vi.stubGlobal("localStorage", { getItem: () => saved });
+    vi.stubGlobal("window", { __ownMap: ownMap, location: { search: "" }, localStorage: { getItem: () => null }, addEventListener: () => {} });
     vi.stubGlobal("navigator", { language: "en", languages: ["en"] });
     vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
     vi.stubGlobal("document", {});
@@ -50,21 +47,14 @@ describe("the code of our own map", () => {
   }
   afterEach(() => {
     vi.doUnmock("../map/own-map-protocol");
-    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.resetModules();
   });
 
-  it("comes with the page's first script where that map is on, beside the open mode's", async () => {
-    expect(await opens("on")).toBe(true);
-    expect(await opens("", "?ownmap=on")).toBe(true);
-    expect(await opens("", "", "on")).toBe(true);
-  });
-
-  it("is never asked for where it's off", async () => {
-    expect(await opens("")).toBe(false);
-    expect(await opens("on", "?ownmap=off")).toBe(false);
-    expect(await opens("on", "", "off")).toBe(false);
+  it("comes with the page's first script where that map is on, beside the open mode's, and never where it's off", async () => {
+    expect(await opens(true)).toBe(true);
+    expect(await opens(false)).toBe(false);
+    expect(await opens()).toBe(false);
   });
 });
