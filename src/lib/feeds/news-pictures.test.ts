@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "../i18n/all";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
 import { ES } from "../i18n/es";
 import { governmentCredit, officialPictureUrl, PICTURE_WORDS, pictureText, pictureUrl, RISK_WORDS } from "./news-pictures";
+
+/** The device's time zone, wherever the tests run. */
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
 
 describe("whose picture it is", () => {
   it("needs a credit that names the government and nobody else", () => {
@@ -42,9 +45,9 @@ describe("the words under our maps", () => {
   it("say the hour by the clock the reader chose", () => {
     const vars = { time: "2026-12-23T21:30:00Z" };
     setTimePrefs({ clock: "24" });
-    expect(pictureText(PICTURE_WORDS.radar.caption, vars)).toMatch(/December 23 at \d\d:30 /);
+    expect(pictureText(PICTURE_WORDS.radar.caption, vars)).toMatch(/December 23 at 15:30 /);
     setTimePrefs({ clock: "12" });
-    expect(pictureText(PICTURE_WORDS.radar.caption, vars)).toMatch(/December 23 at \d{1,2}:30.[AP]M /);
+    expect(pictureText(PICTURE_WORDS.radar.caption, vars)).toMatch(/December 23 at 3:30.PM /);
     setTimePrefs({ clock: "auto" });
   });
 
