@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { placeOf } from "@/lib/auto-outlook/words";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { issuedIn } from "@/lib/weather/view";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { MapStyleControls } from "../map/map-style-controls";

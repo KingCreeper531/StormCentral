@@ -149,7 +149,7 @@ interface How extends Around {
   /** The clock so many minutes from now, "12:35 PM". */
   clock: (minutes: number) => string;
   /** The storm of the arrival line (lib/opening.ts), when there is one: its words, "Strong storm about 12:35 PM", and the minutes until then. Both lines have one time that way. `title` null: a warned storm, whose heading ("Tornado Warning approaching") has the time. */
-  track?: { title: string | null; /** That it turns, when the title doesn't say so. */ turns?: string; minutes: number; hail: boolean } | null;
+  track?: { title: string | null; /** What its turning means, where that's told with it. */ turns?: string; minutes: number; hail: boolean } | null;
 }
 type Part = Pick<ReadingSaid, "text" | "meaning">;
 
