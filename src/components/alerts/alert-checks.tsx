@@ -8,6 +8,7 @@ import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
+import { waterGauge, type WaterTempsResponse } from "@/lib/science/water-gauges";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -133,6 +134,8 @@ export const pageIO: EngineIO = {
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
+  // The gauge the Angler page takes.
+  fetchWater: async ({ lat, lon, name }) => waterGauge((await getJson<WaterTempsResponse>(`/api/water-temps?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`)).gauges, name, trueNow())?.tempC ?? null,
   kvGet: (key) => {
     try {
       return localStorage.getItem(KV_PREFIX + key);

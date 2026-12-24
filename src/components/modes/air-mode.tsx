@@ -341,7 +341,7 @@ export function AirMode() {
                 height={170}
                 timeZone={a.timezone}
                 yDomain={[0, Math.max(100, ...view.aqi.map((v) => v ?? 0))]}
-                thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
+                thresholds={[{ value: 100, label: t("Limit for sensitive groups"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
               <div className="mt-4 border-t border-line pt-3">

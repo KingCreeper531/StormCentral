@@ -190,7 +190,7 @@ export function DroneMode() {
                     sub={t("{n} h of go conditions", { n: best.length })}
                   />
                 ) : (
-                  <Figure label={t("Best window")} value={t("No window")} sub={t("No go hours in the next 24 h")} />
+                  <Figure label={t("Best window")} value={t("No window")} sub={t("No hour in the next 24 is clear to fly")} />
                 )}
               </div>
             </div>

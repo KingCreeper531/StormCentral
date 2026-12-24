@@ -308,7 +308,7 @@ export const LIB: Record<string, string> = {
   // ─── science/air.ts (US AQI categories; "Good" is with the bite index) ─────
   Moderate: "Moderada",
   "Unhealthy for Sensitive Groups": "Dañina a la salud para grupos sensibles",
-  USG: "Grupos sensibles",
+  "Sensitive groups": "Grupos sensibles",
   Unhealthy: "Dañina a la salud",
   "Very Unhealthy": "Muy dañina a la salud",
   Hazardous: "Peligrosa",

@@ -653,3 +653,27 @@ describe("format and metrics", () => {
     expect(firstHit(series, "below", 1)).toBeNull();
   });
 });
+
+describe("a custom alert for the bite index", () => {
+  const time = Array.from({ length: 48 }, (_, i) => NOW / 1000 + (i - 24) * 3600);
+  const each = (v: number) => time.map(() => v);
+  // Freezing air: by that the water would be cold as well.
+  const f = { utcOffsetSeconds: -18_000, lat: 35.2, lon: -97.4, hourly: { time, temp: each(-6), wind10: each(4), cloud: each(20), code: each(1), pressureMsl: each(1015) }, daily: { time: [], sunrise: [], sunset: [] } } as unknown as Forecast;
+  const place = { id: "p", name: "Norman, OK", lat: 35.2, lon: -97.4 };
+  const scores = async (fetchWater?: EngineIO["fetchWater"]) => {
+    const { io } = fakeIO({});
+    const bodies: string[] = [];
+    const rules = [{ id: "r", placeId: "p", metric: "bite", op: "above", value: 1, hours: 2, enabled: true }];
+    await checkRules({ ...cfg(), places: [place], rules, drone: { altitudeM: 100, profileId: "" } } as unknown as WatchConfig, { ...io, fetchForecast: async () => f, fetchWater, notify: (n: AppNotification) => void bodies.push(n.body) } as EngineIO);
+    return Number(/index (\d+)/.exec(bodies[0] ?? "")?.[1]);
+  };
+  it("counts the water a gauge measured, and estimates it without one", async () => {
+    const estimated = await scores();
+    const asked: string[] = [];
+    // 15 °C is active water: 8 points. The estimate, half a degree, is lethargic: 10 less.
+    expect(await scores(async (p) => (asked.push(p.name), 15))).toBe(estimated + 18);
+    expect(asked).toEqual(["Norman, OK"]);
+    expect(await scores(async () => null)).toBe(estimated);
+    expect(await scores(() => Promise.reject(new Error("502")))).toBe(estimated);
+  });
+});

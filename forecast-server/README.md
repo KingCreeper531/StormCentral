@@ -35,7 +35,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
-**A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the next try is 15 minutes later, then 30, 60 and 180 while it keeps failing. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
+**A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the same load is tried again 15 minutes later, then after 30, 60 and 180; another one within the hour. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
 
 **The log**, in `log/` of that folder, is there to judge the server by after some weeks. Nothing in it is about who asks, or for where. It goes with the rest when setup.sh takes the server away, so copy it first.
 
@@ -44,6 +44,19 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `hours.jsonl` | each hour: the run and the update in use, how old the run is, the last trouble |
 | `loads.jsonl` | each load: megabytes, seconds and the most memory it had; or that it failed or was stopped for a build |
 | `said-2026-12-26.json` | once a day from 14:20 UTC on, as the app's own record does (`record/`), for the same airports: today's and seven more days' high and low (°C), strongest gust (m/s) and chance of rain |
+
+**When NOAA is late, or a file is damaged.** A week with made-up trouble, on a fast clock and without real downloads (`proof/scripts/week.mjs.txt`):
+
+| A day on which | oldest run in use | time without an answer (run over 14 hours old) |
+|---|---|---|
+| all is as usual | 5.0 h | none |
+| the Blend comes 3 hours late | 7.3 h | none |
+| one run never comes | 7.5 h | none |
+| the HRRR is missing | 5.6 h | none |
+| every load fails for 12 hours | 15.5 h | 1.5 h |
+| nothing comes for 20 hours | 23.2 h | 9 h |
+
+Without an answer from here, the page shows the Weather Service's forecast. Real loads with one bad file (`proof/scripts/faults.mjs.txt`): cut short, missing, without its end, with zeros, garbage or one wrong bit in the middle, or an index cut short. None was used, and the last good run stayed. A value within what weather can be isn't noticed. A file that comes whole the second time goes through; one that never answers is given up after about six minutes. If only the HRRR's index is damaged, the forecast is made without the HRRR.
 
 **When something is off**, the watcher on the other server tells (`vps/trouble-tells.sh`): no data from the last 9 hours, or loads that have failed for over half an hour. Normally a run in use is at most about 6 hours old.
 
@@ -54,9 +67,9 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | a whole run of 0, 6, 12 or 18 UTC | 1.73 GB | 3.5 min | 4 |
 | one of 3, 9, 15 or 21 UTC | 1.58 GB | 3.3 min | 4 |
 | an update, of the hours in between | 0.51 GB | about 1 min | 16 |
-| the GFS | about 0.25 GB | 15 s | 4 |
+| the GFS | 0.29 GB | 15 s | 4 |
 
-That is about 22 GB a day, 670 GB a month, and 45 minutes of one core. (With one update instead of two it's 18 and 550; what that costs is in proof/README.md.) Loading takes up to 250 MB of memory, with the process that starts the loads beside it; both together went through under a hard limit of 300 MB, in the same time. On a third of a core a whole run took 9 minutes. The answering server takes up to about 210 MB. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
+Every load of 23 December 2026, with all that came over the line, was 22.6 GB: some 680 GB a month, and 45 minutes of one core. With one update instead of two it was 18.5 GB, some 560 a month; what that costs is in proof/README.md. Looking for new runs adds a few MB a day. Loading takes up to 250 MB of memory, with the process that starts the loads beside it; both together went through under a hard limit of 300 MB, in the same time. On a third of a core a whole run took 9 minutes. The answering server takes up to about 210 MB. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
 
 An answer takes about 20 ms and is 8.6 KB; one core gives some 50 a second, four at a time, and up to 400 more wait their turn.
 
