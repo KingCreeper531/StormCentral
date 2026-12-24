@@ -46,3 +46,8 @@ Only one place of the map keeps its inner values, picked near the list's place a
 
 ## Tried on made-up storms first (`test_gate.py`)
 With 6,000 made-up rows and something hidden in one scan, both models find it (68 and 66 of 100). Hidden in the change, only B does (66 to 51). With nothing hidden, the first four worlds gave 50.5 to 55.1, and one of them would just have passed. So 60 more empty worlds were run: 49.6 and 49.9 in the middle, 53.5 at most, none passed. The code isn't biased, and an empty model passes seldom, but not never.
+
+## Changed after the rule was pushed, before any look of the network was read (2026-12-24)
+- The tables give the time in milliseconds and the code took it for seconds. Mended.
+- The joining was tried with the real rows and invented looks. With a weak hidden signal both models find it (62 and 65 of 100). With nothing hidden, A had 48.7 and B 53.6 [47.5 to 57.8]. B also knew how many scans there were, which wasn't invented. That number partly shows how people steer a radar, and `GAIN.md` doesn't allow that as an input. So it is out.
+- On the 128 days there are 655 tornadoes. Path 1's level is 0.311 for 2.7 marks a day. With invented looks at every storm and time, 437 tornadoes have a row with a low chance; with the real looks it will be fewer.

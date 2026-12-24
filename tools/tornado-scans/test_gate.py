@@ -6,15 +6,6 @@ import numpy as np
 import pairs as P
 
 
-def fold(d, n=5, block=14):
-    return dt.date.fromisoformat(d).toordinal() // block % n
-
-
-def apart(d, f, days=3):
-    x = dt.date.fromisoformat(d)
-    return all(fold(str(x + dt.timedelta(days=k))) != f for k in range(-days, days + 1))
-
-
 def world(seed, one, change, n=6000):
     r = np.random.default_rng(seed)
     day = np.array([str(dt.date(2023, 1, 1) + dt.timedelta(days=int(k))) for k in r.integers(0, 400, n)])
@@ -34,7 +25,7 @@ def run(seed, one, change):
     b = np.array([(dt.date.fromisoformat(d).toordinal() - t0) // P.BLOCK for d in day])
     out = {}
     for way in "AB":
-        add = P.additions(s, have, y, w, base, day, way, fold, apart, log=lambda *a: None)
+        add = P.additions(s, have, y, w, base, day, way, P.fold, P.apart, log=lambda *a: None)
         one_, many = P.counted(P.wins(base, add, y, w, b), P.drawn(b.max() + 1, draws=1000))
         out[way] = one_, *np.percentile(many, [0.5, 99.5])
     return out

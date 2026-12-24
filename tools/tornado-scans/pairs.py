@@ -2,10 +2,22 @@
 How often is the model's addition higher for the tornadic one of a pair with nearly the same chance? And the small models themselves.
 Nothing here reads a file, so it can be tried on made-up numbers (test_gate.py).
 """
+import datetime as dt
+
 import numpy as np
 
 NEAR, DRAWS, BLOCK = 0.1, 10_000, 5
 GROUP = 17  # 16 main directions and the map's highest value
+
+
+def fold(day, n=5, block=14):
+    """The paths' own folds (tornado-look/v2/train.py, which can't be loaded beside the common judge: both have a judge.py)."""
+    return dt.date.fromisoformat(day).toordinal() // block % n
+
+
+def apart(day, f, days=3):
+    d = dt.date.fromisoformat(day)
+    return all(fold(str(d + dt.timedelta(days=k))) != f for k in range(-days, days + 1))
 
 
 def wins(base, add, y, w, block, need=None):
@@ -93,7 +105,7 @@ def inputs(q, scans, have, way):
             old[on] += q(scans[on, k])
             n[on] += 1
     old = np.where(n[:, None] > 0, old / np.maximum(n, 1)[:, None], new)
-    return np.c_[new, old, new - old, n / 3]
+    return np.c_[new, old, new - old]
 
 
 SHRINK = (3.0, 30.0, 300.0, 3000.0)

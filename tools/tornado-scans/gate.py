@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from multiprocessing import Pool
 
 import numpy as np
 import pandas as pd
@@ -69,43 +70,50 @@ def level(q, days):
     return hi
 
 
-def day_rows(d, g, ls, tor, strong):
+def day_rows(a):
     """One row per storm and ten minutes: everything pairs.py wants."""
+    d, g, ls, tor, strong = a
+    if not ls:
+        return []
     begin = J.prepare.run.begins(d)
     near = [q for q in tor if q["t1"] > begin - 7200 and q["t0"] < begin + 93600]
     points, out = J.path(near), []
-    ready = np.array([q[0] for q in ls])
+    ready, started, az0, far0 = (np.array([q[k] for q in ls], float) for k in (0, 1, 3, 4))
+    site = np.array([RADARS[q[2]] for q in ls], float)
     for storm, s in g.groupby("id", observed=True):
         s = s.sort_values("t")
-        t, high, slot = s.t.to_numpy(float), s.t.to_numpy(float)[s.score.to_numpy() >= strong], None
-        m = J.at_tornado(s)
-        for i in range(len(s)):
+        t, lat, lon, east, north, score = (s[c].to_numpy(float) for c in ("t", "lat", "lon", "east", "north", "score"))
+        moved = J.at_tornado(s)
+        mlat, mlon = moved.lat.to_numpy(float), moved.lon.to_numpy(float)
+        high, slot = t[score >= strong], None
+        for i in range(len(t)):
             if not begin <= t[i] < begin + 86400 or t[i] // EVERY_S == slot:
                 continue
+            # A look is ready after its scan began, so none ready more than half an hour ago can be of a newer scan.
+            k = np.arange(np.searchsorted(ready, t[i] - BACK_S), np.searchsorted(ready, t[i], side="right"))
+            k = k[t[i] - started[k] <= BACK_S]
+            if not len(k):
+                continue
+            back = (t[i] - started[k]) / 1000
+            la = lat[i] - north[i] * back / J.KM
+            lo = lon[i] - east[i] * back / (J.KM * np.cos(np.radians(lat[i])))
+            az, far = bearing(site[k, 0], site[k, 1], la, lo)
+            off = np.hypot(far - far0[k], np.radians((az - az0[k] + 180) % 360 - 180) * far)
             got = {}
-            for k in range(np.searchsorted(ready, t[i] - BACK_S - 900), np.searchsorted(ready, t[i], side="right")):
-                _, start, site, az0, far0, v = ls[k]
-                back = (t[i] - start) / 1000
-                if back * 1000 > BACK_S:
-                    continue
-                la = s.lat.iloc[i] - s.north.iloc[i] * back / J.KM
-                lo = s.lon.iloc[i] - s.east.iloc[i] * back / (J.KM * np.cos(np.radians(s.lat.iloc[i])))
-                az, far = bearing(*RADARS[site], la, lo)
-                off = np.hypot(far - far0, np.radians((az - az0 + 180) % 360 - 180) * far)
-                if off <= NEAR_KM and (start not in got or off < got[start][0]):
-                    got[start] = off, v, far
+            for j in np.flatnonzero(off <= NEAR_KM):
+                when = started[k[j]]
+                if when not in got or off[j] < got[when][0]:
+                    got[when] = off[j], ls[k[j]][5], far[j]
             use = sorted(got, reverse=True)[:4]
             if not use or t[i] - use[0] > OLD_S:
                 continue
             slot = t[i] // EVERY_S
-            q = tuple(float(m[c].iloc[i]) for c in ("t", "lat", "lon", "east", "north"))
-            r = J.right([np.array([x]) for x in q], 0, points)
-            ids = [near[x]["id"] for x in r]
-            low = s.score.iloc[i] < strong and not ((high <= t[i]) & (high > t[i] - 1800)).any()
+            r = J.right([np.array([x]) for x in (t[i], mlat[i], mlon[i], east[i], north[i])], 0, points)
+            low = score[i] < strong and not ((high <= t[i]) & (high > t[i] - 1800)).any()
             ahead = min((near[x]["t0"] for x in r), default=np.nan) - t[i]
             z = np.zeros((4, 257), np.float32)
-            z[: len(use)] = [got[k][1] for k in use]
-            out.append((d, storm, t[i], float(s.score.iloc[i]), low, ids, ahead, len(use), got[use[0]][2], z))
+            z[: len(use)] = [got[x][1] for x in use]
+            out.append((d, storm, t[i], score[i], low, [near[x]["id"] for x in r], ahead, len(use), got[use[0]][2], z))
     return out
 
 
@@ -115,13 +123,14 @@ def main(work, table, folder, out=None):
     J.prepare.sources(work, days)
     tor = J.prepare.tornadoes(work)
     q = pd.read_parquet(table, columns=["day", "storm", "known", "lat", "lon", "east", "north", "second"], filters=[("day", "in", days)])
-    q = q.assign(day=q.day.astype(str), t=q.known.astype("int64").astype(float), id=q.storm.astype(str), score=q.second.astype(float))
+    q = q.assign(day=q.day.astype(str), t=q.known.astype("datetime64[s, UTC]").astype("int64").astype(float), id=q.storm.astype(str), score=q.second.astype(float))
     for c in ("lat", "lon", "east", "north"):
         q[c] = q[c].astype(float)
     strong = level(J.at_tornado(q), days)
     ls = looks(folder, days)
     print(len(days), "days, level", round(strong, 4), "; days with looks", len(ls), "; looks", sum(map(len, ls.values())), flush=True)
-    rows = [r for d, g in q.groupby("day") for r in day_rows(d, g, ls.get(d, []), tor, strong)]
+    with Pool(4) as pool:
+        rows = [r for x in pool.imap(day_rows, [(d, g, ls.get(d, []), tor, strong) for d, g in q.groupby("day")], 1) for r in x]
     ids = [r[5] for r in rows]
     day, storm, t, second, low, ahead, have, far = (np.array([r[k] for r in rows]) for k in (0, 1, 2, 3, 4, 6, 7, 8))
     scans, y = np.stack([r[9] for r in rows]), np.array([len(x) > 0 for x in ids])
@@ -145,7 +154,7 @@ def main(work, table, folder, out=None):
     per = pd.Series([x["day"] for x in tor if x["day"] in set(days)]).value_counts()
     big = set(per.index[:3])
     res = {"level": strong, "rows": len(rows), "low_tornadoes": count(low & y)[0], "biggest": sorted(big)}
-    adds = {way: P.additions(scans, have, y, w, base, day, way, J.fold, J.apart) for way in "AB"}
+    adds = {way: P.additions(scans, have, y, w, base, day, way, P.fold, P.apart) for way in "AB"}
 
     def one(way, k, need=None):
         i = np.flatnonzero(k)
