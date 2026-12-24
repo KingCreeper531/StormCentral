@@ -1,6 +1,6 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
-import { deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { deviceZone, deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
@@ -118,8 +118,16 @@ export function clockIn(zone: PlaceZone, at: Date | number | string, locale?: st
   const there = fmt.format(d);
   const twice = [-HOUR, HOUR].some((ms) => fmt.format(d.getTime() + ms) === there);
   if (!twice && !deviceByName(zone) && (!tz || clockFmt(undefined, false, locale).format(d) === there)) return there;
-  return clockFmt(tz, true, locale).format(d);
+  return shortZone(clockFmt(tz, true, locale).format(d), tz ?? deviceZone());
 }
+
+/** Names their people use for zones that browsers write as an offset: Chamorro time, and Newfoundland's, where clocks also change. */
+const NAMES: Record<string, Record<string, string>> = {
+  "Pacific/Guam": { "+10": "ChST" },
+  "Pacific/Saipan": { "+10": "ChST" },
+  "America/St_Johns": { "-3:30": "NST", "-2:30": "NDT" },
+};
+const shortZone = (clock: string, zone: string | null | undefined) => clock.replace(/(?:GMT|UTC)([+\-−]\d+(?::\d+)?)/, (all, offset: string) => NAMES[zone ?? ""]?.[offset.replace("−", "-")] ?? all);
 
 /** Day formatters by zone, locale and kind. */
 const days = new Map<string, Intl.DateTimeFormat>();

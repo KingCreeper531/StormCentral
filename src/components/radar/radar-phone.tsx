@@ -136,7 +136,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
-        <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+        <TabBody tab={tab} data={d} uncovered={opening.uncovered} selection={selection} actions={actions} />
       </div>
     </Sheet>
   );

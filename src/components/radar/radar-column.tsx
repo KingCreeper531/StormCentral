@@ -106,7 +106,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
           </div>
           {/* What the keyboard reaches in the list stops below the warning's line and the tabs, not under them. */}
           <div className="[&_:is(a,button,input,select)]:scroll-mt-[var(--stuck)] [&_:is(a,button,input,select)]:scroll-mb-2" style={{ "--stuck": `${lineH + 56}px` } as React.CSSProperties}>
-            <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+            <TabBody tab={tab} data={d} uncovered={opening.uncovered} selection={selection} actions={actions} />
           </div>
         </div>
         {warning && gone && !detail && (
