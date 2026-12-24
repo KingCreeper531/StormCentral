@@ -172,7 +172,7 @@ async function shellPage(request, event) {
 }
 
 /**
- * The first visit loads the app before this worker is there. The page then says which files it has (src/app/providers.tsx):
+ * The first visit loads the app before this worker is there. The page then says which files it has (src/lib/tell-files.ts):
  * they're kept from the browser's own store, with the page, so the app opens without the server from the next visit on.
  */
 self.addEventListener("message", (event) => {
