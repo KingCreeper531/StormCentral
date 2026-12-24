@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -21,11 +22,11 @@ import { noTimeLabel } from "./radar-timeline";
  */
 export const BAR_UNIT = "[--u:min(0.0625rem,1.35px)]";
 
-const bareTime = (at: number, zone: string | undefined, t: Translator) => fmtIn(zone, { hour: "numeric", minute: "2-digit" }, t.locale).format(at);
+const bareTime = (at: number, zone: PlaceZone, t: Translator) => fmtIn(zone, { hour: "numeric", minute: "2-digit" }, t.locale).format(at);
 /** "7:15 PM" as "7:15", where the next label says which half of the day it is. */
 const noHalf = (s: string) => s.replace(/\s*[ap]\.?\s?m\.?$/i, "");
 /** Whole hours without their minutes: "11 PM". */
-const roundTime = (at: number, zone: string | undefined, t: Translator) => {
+const roundTime = (at: number, zone: PlaceZone, t: Translator) => {
   const s = bareTime(at, zone, t);
   return /[ap]\.?\s?m\.?$/i.test(s) ? s.replace(/:00(?=\s)/, "") : s;
 };
@@ -106,7 +107,7 @@ export const SpeedButton = memo(function SpeedButton({ speed, onSpeed, className
 /* ---------- which frame ---------- */
 
 /** What the frame is, under or beside its time: how old a scan is, its day in the archive, or that it wasn't observed. */
-function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolean, zone: string | undefined): string {
+function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolean, zone: PlaceZone): string {
   const f = loop.frames[loop.index];
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
@@ -116,7 +117,7 @@ function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolea
 }
 
 /** The current frame's time, large, in the place's zone. Yellow for our estimate, like every estimated time. */
-function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: string; className?: string }) {
+function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
   const f = loop.frames[loop.index];
   if (!f) return <span className={cn("text-ink", className)}>{noTimeLabel(loop, t)}</span>;
@@ -217,7 +218,7 @@ const PART: Record<BarPartKind, { box: string; ready: string; waiting: string }>
 const CORNERS = (parts: readonly BarPart[], i: number) => cn(i === 0 && "rounded-l-full", i === parts.length - 1 && "rounded-r-full");
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
+const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, gap }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: PlaceZone; loading: string | null; /** Why there is no estimate, the longest first. */ gap: readonly string[] | null }) {
   const t = useT();
   const g = GEOMETRY[size];
   const slim = size === "slim";
@@ -279,7 +280,7 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, loading,
  * The bar: drag across it or press a place on it; the arrow keys, Home and End move it frame by frame. Every frame of
  * the loop is on it, and nothing that can't be shown.
  */
-export function TimeScale({ size, now, timeZone, className }: { size: Size; now: number; timeZone?: string; className?: string }) {
+export function TimeScale({ size, now, timeZone, className }: { size: Size; now: number; timeZone?: PlaceZone; className?: string }) {
   const t = useT();
   const { loop } = useLoop();
   const { frames, index } = loop;
@@ -377,7 +378,7 @@ export interface TimeBarProps {
   speed: Speed;
   onSpeed: (s: Speed) => void;
   now: number;
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Looking back at a past date: the frame's day stands where its age would. */
   archived: boolean;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { ExternalLink, X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { ndbcStationUrl } from "@/lib/feeds/buoys-parse";
@@ -39,7 +40,7 @@ export function BuoyDetail({
   buoy: Buoy;
   location: LatLon;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;

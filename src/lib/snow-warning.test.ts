@@ -40,6 +40,15 @@ describe("the snow a warning names", () => {
     ["Total snow accumulations up to one and a half feet.", 0, 18],
     ["Total snow accumulations of 1 to 1 1/2 feet.", 12, 18],
     ["Snow accumulations up to around one inch.", 0, 1],
+    ["Total snow accumulations of 4 to locally 8 inches.", 4, 8],
+    ["Total snow accumulations of a half to locally one inch.", 0, 1],
+    ["Total snow accumulations locally 2 to 5 inches expected.", 2, 5],
+    ["Additional localized snow accumulations of up to 6 inches.", 0, 6],
+    ["Total snow accumulations of 1 to 3, locally 4 or more, inches.", 1, 3],
+    ["Total snow accumulations of 3 to 6 inches, locally 8 to 10 inches.", 3, 6],
+    ["Total snow accumulations up to one inch, localized totals of 3 inches.", 0, 1],
+    ["Total snow accumulations up to 6 inches, with 8 inches or more possible in the higher terrain.", 0, Infinity],
+    ["Snow accumulations less than 2 inches. For the Winter Storm Watch, snow accumulations greater than 7 inches.", 0, Infinity],
   ])("%s", (text, from, to) => expect(namedSnow(what(text))).toEqual({ from, to }));
 
   it.each(["Ground blizzard conditions expected. Winds gusting as high as 90 mph.", "Freezing rain expected. Total ice accumulations up to three hundreths of an inch.", "The Winter Storm Warning has been replaced."])("none: %s", (text) => expect(namedSnow(what(text))).toBeNull());
