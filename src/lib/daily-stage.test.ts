@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stagePlan, staysArranged, type StageParts } from "./daily-stage";
+import { firstScreen, stagePlan, staysArranged, type StageParts } from "./daily-stage";
 
 const all: StageParts = { width: "wide", storm: true, hero: true, rain: true, wet: true, hours: true, map: true };
 /** "lead map / now rain hours": rows as they're read. */
@@ -64,4 +64,13 @@ describe("staysArranged", () => {
     expect(staysArranged(null, norman)).toBe(false);
     expect(staysArranged(norman, { lat: 36.154, lon: -95.993 })).toBe(false);
   });
+});
+
+it("a phone's first screen ends before the rain under a warning, and there's none without a map", () => {
+  const first = (o: Partial<StageParts>) => firstScreen(stagePlan({ ...all, width: "phone", ...o }), !!(o.storm ?? all.storm));
+  expect(first({})).toBe(5);
+  expect(first({ rain: false })).toBe(5);
+  expect(first({ storm: false })).toBe(4);
+  expect(first({ map: false })).toBe(0);
+  expect(first({ map: false, storm: false })).toBe(0);
 });

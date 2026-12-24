@@ -11,7 +11,7 @@ export const setReading = (said: ReadingSaid | null) => useSaid.setState({ said 
 
 const loadReading = () => import("./radar-reading").then((m) => m.Reading);
 /** Reads the picture for the lines below. Without its code there's no sentence, and nothing else is missing. */
-export function RadarReading(props: { archived: boolean; warned: boolean }) {
+export function RadarReading(props: { archived: boolean; warned: boolean; model: OpeningModel }) {
   const { Part } = usePart(loadReading);
   return Part ? <Part {...props} /> : null;
 }

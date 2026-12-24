@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { getJson } from "@/lib/api/http";
 import { reportsNear, type AirportsNowResponse } from "@/lib/aviation/now";
 import type { LatLon } from "@/lib/geo";
+import type { PageStorm } from "@/lib/radar/reading-storm";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
@@ -43,7 +44,7 @@ function useAirportsNow({ lat, lon }: LatLon, enabled: boolean) {
  * What the radar shows around the place, in words. From NOAA's mosaic, whichever radar or moment the map shows: its
  * newest scan and one about a quarter of an hour older. Null while there's nothing to say yet, and for a past date.
  */
-export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid | null {
+export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: PageStorm | null = null): ReadingSaid | null {
   const t = useT();
   const now = useNow(60_000);
   const timeZone = usePlaceZone();
@@ -119,6 +120,9 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
     if (near && !nowcastSupported()) return null;
     const km = (d: number) => `${Math.max(1, Math.round(convertDistanceKm(d, units.distance)))}\u00a0${units.distance}`;
     // The temperature is the place's own: the forecast corrects it for the height.
+    // To five minutes: it's an estimate, and shouldn't change with every scan.
+    const clock = (minutes: number) => atHour(timeZone, Math.round((now + minutes * 60_000) / 300_000) * 300_000, t);
+    const track = arrives && { title: arrives.from === "warning" ? null : arrives.title, turns: arrives.turns, minutes: Math.max(0, (arrives.at - now) / 60_000), hail: (arrives.storm?.maxHailIn ?? 0) >= 0.5 };
     const around = { temp, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
@@ -129,6 +133,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
     if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
-    return full(readingWords(last.reading, { ...around, ageMin, silent, far, island: area === "hawaii" || area === "carib" || area === "guam" }));
-  }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, code, reports, waiting, silent, t]);
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far, island: area === "hawaii" || area === "carib" || area === "guam", clock, track }));
+  }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, code, reports, waiting, silent, arrives, t]);
 }

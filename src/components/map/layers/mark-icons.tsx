@@ -4,7 +4,7 @@ import type { StormMarkKind } from "@/lib/map-marks";
 import { POST_GLYPH, REPORT_GLYPH } from "@/lib/map-reports";
 import type { Category } from "@/lib/community";
 import type { StormReportKind } from "@/lib/feeds/storm-reports";
-import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-marks";
+import { triangle, TVS_PINK, TVS_SHAPE, type TvsKind } from "@/lib/tvs-shape";
 
 /**
  * The map's marks for lists and keys, so a row shows the same sign as its mark. They're drawn in the text colour

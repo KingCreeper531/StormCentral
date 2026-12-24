@@ -20,6 +20,9 @@ const say = (c: StormCell, t = translator("en")) => {
   return course && courseWords(course, t, miles, "2:56 PM").line;
 };
 
+/** Every rotating storm is told, however weak (lib/rotation-rule). */
+const EVERY = { inside: () => true, clear: () => false };
+
 describe("whether a storm comes to the place", () => {
   it("says it in one line", () => {
     // The one readers asked about: 57 miles northeast, moving northeast at 54 mph.
@@ -71,7 +74,7 @@ describe("whether a storm comes to the place", () => {
         for (let from = 0; from < 360; from += 10)
           for (const kt of [1, 3, 6, 9, 15, 40]) {
             const c = { ...storm(side, far, from, kt), id: "x", meso: 8 } as StormCell;
-            const [pass] = passingStorms([c], NORMAN, NOW);
+            const [pass] = passingStorms([c], NORMAN, NOW, EVERY);
             if (!pass) continue;
             passing++;
             const course = stormCourse(c, NORMAN, NOW)!;
@@ -90,7 +93,7 @@ describe("whether a storm comes to the place", () => {
     const at = destination(destination(NORMAN, 0, 5 * MI), 270, 1);
     for (const kt of [6, 40]) {
       const c = { ...storm(0, 0, 270, kt, 0), ...at, id: "x", meso: 8 } as StormCell;
-      const [comes] = incomingStorms([c], NORMAN, NOW);
+      const [comes] = incomingStorms([c], NORMAN, NOW, EVERY);
       const after = stormCourse(c, NORMAN, comes!.arrivesAt + 50_000)!;
       expect(after.kind).toBe("closest");
     }

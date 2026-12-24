@@ -10,6 +10,7 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
+import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -61,21 +62,22 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            refetchOnWindowFocus: true,
-            refetchIntervalInBackground: false,
-            // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
-            retry: (count, err) => count < 4 && isTransient(err),
-            retryDelay,
-            gcTime: 30 * 60_000,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          refetchOnWindowFocus: true,
+          refetchIntervalInBackground: false,
+          // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
+          retry: (count, err) => count < 4 && isTransient(err),
+          retryDelay,
+          gcTime: 30 * 60_000,
         },
-      }),
-  );
+      },
+    });
+    if (typeof window !== "undefined") void readWarningsFirst(client, savedSettings());
+    return client;
+  });
   // With no storage (SSR) this is a no-op persister, so the tree is identical on both sides.
   const [persister] = useState(() =>
     createSyncStoragePersister({
@@ -90,6 +92,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
 
   useEffect(() => {
+    if (IS_STATIC_BUNDLE) return;
+    if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
+    // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
+    let stop = () => {};
+    const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [queryClient]);
+
+  useEffect(() => {
     restoreStores();
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
@@ -99,6 +113,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
+      // A first visit: by then it has loaded what it needs.
+      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
     }
   }, []);
 
