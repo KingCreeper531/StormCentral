@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moment } from "@/lib/device-clock";
-import { checkReal, heard, standing, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
+import { checkReal, clearPlaces, heard, standing, uncheckedPlaces, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, onNewAlert, qk } from "./queries";
@@ -16,17 +16,26 @@ const LOOK_MS = 1_000;
 const GIVE_UP_MS = 15_000;
 
 const keyOf = (p: { lat: number; lon: number }) => qk.localAlerts(p).join();
-const idsOf = (list: readonly RealWarning[]) => list.map((w) => `${keyOf(w.place)} ${w.alert.id}`).join();
-const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || a.alert.id === b.alert.id);
+export interface MoreKnown {
+  /** Warnings that run for days, which don't count as one for `check`. */
+  beside: readonly RealWarning[];
+  /** Places (`placeKey`) that are known to have none. */
+  clear: readonly string[];
+  /** Names of saved places the weather service doesn't cover. */
+  unchecked: readonly string[];
+}
+const idsOf = (w: RealWarning) => (w.others ?? []).map((o) => o.id).join();
+const saysOf = ({ beside, clear, unchecked }: MoreKnown) => JSON.stringify([beside.map((w) => [keyOf(w.place), w.alert.id]), clear, unchecked]);
+const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || (a.alert.id === b.alert.id && keyOf(a.place) === keyOf(b.place) && idsOf(a) === idsOf(b)));
 
 /**
  * Whether there is a real warning for the selected place or a saved one, asked for every minute while this is on screen
  * and at once when the page's own list has something new. Also with notifications off: what matters is that somebody cares
  * about the place. What it learns goes into the page's own lists, so a new warning is on the page without waiting for its turn.
  *
- * `ask` asks now and says what came out. `beside`: warnings that run for days, which don't count as one for `check`.
+ * `ask` asks now and says what came out. `more` has what isn't about whether there is one.
  */
-export function useRealWarnings(maxAge: number): { check: RealCheck; beside: readonly RealWarning[]; ask: () => Promise<RealCheck> } {
+export function useRealWarnings(maxAge: number): { check: RealCheck; more: MoreKnown; ask: () => Promise<RealCheck> } {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
   const saved = useAlertsStore((s) => s.places);
@@ -47,12 +56,13 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; beside: rea
   });
 
   const [check, setCheck] = useState<RealCheck>({ kind: "asking" });
-  const [beside, setBeside] = useState<readonly RealWarning[]>([]);
+  const [more, setMore] = useState<MoreKnown>({ beside: [], clear: [], unchecked: [] });
   const look = useCallback(() => {
     const asked = latest.current.places.map((place) => ({ place, answer: answers.current.get(keyOf(place)) }));
-    const long = standing(asked);
-    setBeside((before) => (idsOf(before) === idsOf(long) ? before : long));
-    const now = checkReal(asked, { now: moment(), maxAge: latest.current.maxAge, askingSince: asking.current });
+    const at = { now: moment(), maxAge: latest.current.maxAge };
+    const other: MoreKnown = { beside: standing(asked), clear: clearPlaces(asked, at), unchecked: uncheckedPlaces(asked) };
+    setMore((before) => (saysOf(before) === saysOf(other) ? before : other));
+    const now = checkReal(asked, { ...at, askingSince: asking.current });
     setCheck((before) => (same(before, now) ? before : now));
     return now;
   }, []);
@@ -115,5 +125,5 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; beside: rea
     };
   }, [ask, look, client]);
 
-  return { check, beside, ask };
+  return { check, more, ask };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { checkReal, countsAsReal, heard, standing, standsBeside, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { checkReal, clearPlaces, countsAsReal, heard, isSameWarning, placeKey, standing, standsBeside, uncheckedPlaces, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
 import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -58,6 +58,31 @@ describe("whether something may run beside the real warnings", () => {
     const list = [{ place: mom, answer: answer([alert("Red Flag Warning")]) }, { place: home, answer: answer([alert("Flood Warning")]) }];
     expect(check(list.map((x) => [x.place, x.answer])).kind).toBe("clear");
     expect(standing(list).map((w) => `${w.alert.event}, ${w.place.name}`)).toEqual(["Flood Warning, Norman, Oklahoma", "Red Flag Warning, Moore, Oklahoma"]);
+  });
+
+  it("takes the most serious wherever it is, by what the app calls urgent and not by rank alone", () => {
+    const wind = alert("High Wind Warning", { rank: 99 });
+    expect(check([[home, answer([wind])], [mom, answer([alert("Tornado Warning")])]])).toMatchObject({ alert: { event: "Tornado Warning" }, place: { name: "Moore, Oklahoma" } });
+    // The same one in both: the place on the screen.
+    expect(check([[mom, answer([alert("Tornado Warning")])], [home, answer([alert("Tornado Warning")])]])).toMatchObject({ place: { selected: true } });
+  });
+
+  it("knows when a warning is over, and doesn't take not knowing for it", () => {
+    const at5 = { now: at(T), maxAge: GO_ON_MS };
+    const asked = (a: Answer | undefined) => [{ place: home, answer: a }];
+    expect(clearPlaces(asked(answer([])), at5)).toEqual([placeKey(home)]);
+    for (const a of [undefined, answer([alert("Tornado Warning")]), answer([], at(T - GO_ON_MS - 1)), heard(undefined, { alerts: [], updated: "", partial: true }, at(T)), answer([], at(T), { covered: false })]) expect(clearPlaces(asked(a), at5)).toEqual([]);
+  });
+
+  it("knows a newer message of the same warning from another warning", () => {
+    const first = { alert: alert("Tornado Warning", { id: "1" }), place: home };
+    expect(isSameWarning(first, { alert: alert("Tornado Warning", { id: "2", references: ["1"] }), place: home })).toBe(true);
+    expect(isSameWarning(first, { alert: alert("Tornado Warning", { id: "3" }), place: home })).toBe(false);
+    expect(isSameWarning(first, { ...first, place: mom })).toBe(false);
+  });
+
+  it("names the saved places nobody checks", () => {
+    expect(uncheckedPlaces([{ place: home, answer: answer([], at(T), { covered: false }) }, { place: mom, answer: answer([], at(T), { covered: false }) }])).toEqual(["Moore, Oklahoma"]);
   });
 
   it("knows a warning at once, while other places are still being asked for", () => {

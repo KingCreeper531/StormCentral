@@ -136,9 +136,9 @@ describe("4. it starts by a tap and leaves nothing", () => {
   const settings = code("components/alerts/alerts-settings.tsx");
   it("opens by the button alone, closed at first", () => {
     const panel = settings.slice(settings.indexOf("function PracticePanel"), settings.indexOf("export function AlertsSettings"));
-    expect(panel).toContain("useState(false)");
-    expect(panel.match(/setOpen\(true\)/g)).toHaveLength(1);
-    expect(panel).toContain("onClick={() => setOpen(true)}");
+    expect(panel).toContain('("closed")');
+    expect(panel.match(/setState\("open"\)/g)).toHaveLength(1);
+    expect(panel).toContain('onClick={() => setState("open")}');
     expect(panel).not.toMatch(/useEffect|useSearchParams|location/);
   });
   it("starts by a second tap alone", () => {
@@ -148,7 +148,7 @@ describe("4. it starts by a tap and leaves nothing", () => {
     expect(practice).toMatch(/const may = await ask\(\);[\s\S]*if \(!may\) return;[\s\S]*setRun\(/);
   });
   it("ends when the page is left, and is only loaded when it's opened", () => {
-    expect(code(HOST)).toContain('addEventListener("pagehide", onClose)');
+    expect(code(HOST)).toContain('addEventListener("pagehide", leave)');
     expect(settings).toMatch(/dynamic\(\(\) => import\("\.\/practice-host"\), \{ ssr: false \}\)/);
   });
 });
@@ -200,14 +200,23 @@ describe("5 and 6. it says what it is, and lets people out", () => {
 describe("7. a real warning is shown as real", () => {
   const notice = code(NOTICE);
   it("says so first, without the practice's look", () => {
-    expect(notice).toMatch(/<h1[\s\S]*?\{t\("This is real"\)\}/);
+    expect(notice).toMatch(/<h1[\s\S]*?\{over \? t\("This was real"\) : t\("This is real"\)\}/);
     expect(notice).not.toMatch(/on-practice|practice-stripes|PRACTICE|PracticeFrame/);
   });
-  it("takes the practice's place", () => {
+  it("takes the practice's place, and nothing brings the practice back", () => {
     const host = code(HOST);
-    expect(host.indexOf("if (real) return <RealNotice")).toBeGreaterThan(0);
-    expect(host.indexOf("if (real) return <RealNotice")).toBeLessThan(host.indexOf("return <Practice "));
-    // Once there was one, nothing brings the practice back.
-    expect(host.match(/setReal\(/g)).toHaveLength(1);
+    expect(host.indexOf("if (real) {")).toBeGreaterThan(0);
+    expect(host.indexOf("if (real) {")).toBeLessThan(host.indexOf("<Practice\n"));
+    expect(host).not.toContain("setReal(null)");
+  });
+  it("says where to go in the words of the app's advice, as the practice does", () => {
+    expect(notice).toContain("bothAdvice(alert, others, t)?.text ?? t(ADVICE[kind].short)");
+    expect(notice).toContain('kind === "other"');
+  });
+  it("takes no press and no Escape that was meant for the practice", () => {
+    const screen = notice.slice(notice.indexOf("export function RealNotice"));
+    expect(screen.match(/onClick=\{ifMeant\(/g)).toHaveLength(2);
+    expect(screen.match(/onClick=/g)).toHaveLength(2);
+    expect(screen).toMatch(/onCancel=[\s\S]*?ifMeant\(onClose\)\(\)/);
   });
 });

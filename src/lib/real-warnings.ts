@@ -8,7 +8,7 @@
 import { calledEvent } from "./alerts";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { LatLon } from "./geo";
-import { isTest } from "./opening";
+import { isTest, levelRank } from "./opening";
 import { slabLevel } from "./warning-advice";
 
 export interface CheckedPlace extends LatLon {
@@ -42,7 +42,7 @@ export type RealCheck =
   | { kind: "unknown" }
   /** The selected place is outside what the NWS covers. */
   | { kind: "abroad" }
-  | { kind: "real"; alert: WeatherAlert; place: CheckedPlace };
+  | ({ kind: "real" } & RealWarning);
 
 /** How old an answer may be for something to start, and for it to go on. */
 export const START_MS = 2 * 60_000;
@@ -71,6 +71,8 @@ export function countsAsReal(a: WeatherAlert): boolean {
 export interface RealWarning {
   alert: WeatherAlert;
   place: CheckedPlace;
+  /** Everything in effect there: with a flash flood warning too, nobody may be sent to a basement. */
+  others?: readonly WeatherAlert[];
 }
 
 /** The long warnings in effect, the selected place's first. */
@@ -80,17 +82,33 @@ export const standing = (asked: readonly { place: CheckedPlace; answer: Answer |
 /** The longer of the two: a phone that slept has one clock that stood still, and one that was set back has the other. */
 const since = (from: Moment, now: Moment) => Math.max(now.own - from.own, now.even - from.even);
 
+/** Its whole list is here, and recent. */
+const isKnown = (answer: Answer | undefined, now: Moment, maxAge: number) => !!answer?.at && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge;
+
+export const placeKey = (p: LatLon) => `${p.lat},${p.lon}`;
+
+/** Places whose own recent list has none that counts: a warning shown for one of them is over. Not knowing doesn't end one. */
+export const clearPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
+  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && answer!.data.covered !== false && !answer!.data.alerts.some(countsAsReal)).map(({ place }) => placeKey(place));
+
+/** Saved places the weather service doesn't cover: nobody may be told that they're checked. */
+export const uncheckedPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): string[] =>
+  asked.filter(({ place, answer }) => !place.selected && answer?.data.covered === false).map(({ place }) => place.name);
+
+/** The same warning, or a newer message of it. */
+export const isSameWarning = (before: RealWarning, now: RealWarning) => placeKey(before.place) === placeKey(now.place) && (before.alert.id === now.alert.id || !!now.alert.references?.includes(before.alert.id));
+
 export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],
   { now, maxAge, askingSince }: { now: Moment; maxAge: number; askingSince: Moment | null },
 ): RealCheck {
-  // The selected place first, then the most serious.
+  // The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place. Then the selected place's.
   const real = asked
-    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place })))
-    .sort((a, b) => Number(b.place.selected) - Number(a.place.selected) || b.alert.rank - a.alert.rank)[0];
+    .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place, others: answer!.data.alerts })))
+    .sort((a, b) => levelRank(b.alert) - levelRank(a.alert) || b.alert.rank - a.alert.rank || Number(b.place.selected) - Number(a.place.selected))[0];
   if (real) return real;
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
-  const known = asked.length > 0 && asked.every(({ answer }) => answer?.at && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge);
+  const known = asked.length > 0 && asked.every(({ answer }) => isKnown(answer, now, maxAge));
   if (known) return { kind: "clear" };
   return askingSince && since(askingSince, now) < WAIT_MS ? { kind: "asking" } : { kind: "unknown" };
 }

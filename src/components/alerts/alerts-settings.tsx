@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { Fragment, useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
@@ -694,15 +694,28 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
 /** The practice warning: opened by a tap here and by nothing else. */
 function PracticePanel() {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const [state, setState] = useState<"closed" | "open" | "bar">("closed");
+  const button = useRef<HTMLButtonElement>(null);
+  // The focus was on the button: what covered the page is gone from it by the next moment, and can't give it back itself.
+  const toButton = useCallback(() => void setTimeout(() => button.current?.focus({ preventScroll: true })), []);
+  const close = useCallback(
+    (back: boolean) => {
+      setState("closed");
+      if (back) toButton();
+    },
+    [toButton],
+  );
+  const bar = useCallback(() => {
+    setState("bar");
+    toButton();
+  }, [toButton]);
   return (
     <Section title={t("Practice")}>
       <p className="note">{t("Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.")}</p>
-      <Button size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setOpen(true)}>
+      <Button ref={button} size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setState("open")}>
         {t("Practice a tornado warning")}
       </Button>
-      {open && <PracticeHost onClose={close} />}
+      {state !== "closed" && <PracticeHost bar={state === "bar"} onBar={bar} onClose={close} />}
     </Section>
   );
 }

@@ -100,11 +100,16 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "This is real": "Esto es real",
   "In effect for {place}: {warning}": "Vigente para {place}: {warning}",
   "In effect where you are: {warning}": "Vigente donde estás: {warning}",
+  "This was real": "Esto fue real",
+  "In effect for {place}": "Vigente para {place}",
+  "In effect where you are": "Vigente donde estás",
+  "The app then shows {place}.": "La app mostrará entonces {place}.",
+  "Not checked, because it is outside the United States: {places}": "No se revisa, porque está fuera de Estados Unidos: {places}",
   "You can practice when this is over.": "Puedes hacer un simulacro cuando esto termine.",
   "This is real, and in effect now": "Esto es real y está vigente ahora",
   "{warning} for {place}": "{warning} para {place}",
-  "If a real warning to act on comes for one of your places, the practice stops and you see the real one. Nothing about your practice is saved or sent.":
-    "Si llega un aviso real que pide actuar para uno de tus lugares, el simulacro se detiene y ves el real. Nada de tu simulacro se guarda ni se envía.",
+  "If a real warning to act on comes for one of your places in the United States, the practice stops and you see the real one. Nothing about your practice is saved or sent.":
+    "Si llega un aviso real que pide actuar para uno de tus lugares en Estados Unidos, el simulacro se detiene y ves el real. Nada de tu simulacro se guarda ni se envía.",
   "The storm keeps the size and direction it had in Kansas. Near a coast, a border or mountains it can look out of place: a real one would look different there.":
     "La tormenta conserva el tamaño y la dirección que tuvo en Kansas. Cerca de una costa, una frontera o montañas puede verse fuera de lugar: una real se vería distinta allí.",
   "Practice: the radar of a storm in 2022, moved here from Andover, Kansas": "Simulacro: el radar de una tormenta de 2022, trasladado aquí desde Andover, Kansas",
@@ -119,8 +124,8 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "A mobile home isn't safe in a tornado, not even one that is tied down. The right answer is to leave early: when tornadoes are forecast or a tornado watch comes, be in a sturdy building already, or with someone who has one. Decide now which one, and how you get there.":
     "Una casa móvil no es segura en un tornado, ni siquiera si está anclada. La respuesta correcta es salir temprano: cuando se pronostiquen tornados o haya una vigilancia de tornado, quédate ya en un edificio sólido, o con alguien que tenga uno. Decide desde ahora cuál, y cómo llegar.",
   "There is no time: “I'm in my safe place” wasn't tapped.": "No hay un tiempo: no se tocó “Estoy en mi lugar seguro”.",
-  "Under 2 minutes is a good aim. A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.":
-    "Menos de 2 minutos es una buena meta. Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",
+  "A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.":
+    "Un aviso real puede dejarte unos minutos, o nada de tiempo: algunos tornados llegan sin aviso. Cuando llegue, ve de inmediato.",
   "In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning. The first forecast had it arriving 5 minutes later than it did.":
     "En Andover, el 29 de abril de 2022, el tornado llegó a este punto unos 9 minutos después del aviso. El primer pronóstico lo esperaba 5 minutos más tarde.",
 };
