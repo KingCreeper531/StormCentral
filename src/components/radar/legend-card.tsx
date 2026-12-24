@@ -165,8 +165,10 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
 function Caption({ data }: { data: RadarData }) {
   const text = useCaption(data.product, data.now, data.timeZone);
   return (
-    <span className="line-clamp-2 min-w-0 flex-[1_1_10em] tabular" title={text}>
-      {text}
+    // Always two lines high (of 1.3 em): a scan's words take two and an estimate's one, and a card that grew and shrank with every round
+    // of the loop would move the map under it.
+    <span className="flex min-h-[2.6em] min-w-0 flex-[1_1_10em] items-center tabular" title={text}>
+      <span className="line-clamp-2">{text}</span>
     </span>
   );
 }
