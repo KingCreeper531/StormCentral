@@ -42,6 +42,9 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 | 5 | The air, 55 columns | 200 | 17.8 [14 to 23]; -0.1 [-2.1 to 2.0] | 10.0 [8 to 13]; +0.6 [-0.1 to 1.3] | dropped |
 | 6 | Average of those four models | 200 | 19.6 [15 to 25]; +1.5 [0.2 to 2.7] over the eight | 10.7 [8 to 14]; +0.6 [0.2 to 1.1] | |
 | 6 | Average of four runs of the eight, other random draws | 200 | 19.4 [15 to 25]; -0.3 [-1.1 to 1.3] to the row above | 10.8 [8 to 14]; +0.1 [-0.5 to 0.5] | kept: as good and simpler |
+| 7 | ProbSevere's numbers for the nearest storm up to 10 km away, beside the fields | 200 | 19.5 [15 to 25]; +0.1 [-1.3 to 1.9] | 10.6 [8 to 14]; -0.2 [-0.9 to 0.4] | dropped |
+| 7 | Only its chance of a tornado and how near it is, beside the fields | 200 | 20.0 [15 to 25]; +0.7 [-1.2 to 1.5] | 10.8 [8 to 14]; -0.1 [-0.6 to 0.4] | dropped |
+| 7 | ProbSevere's numbers alone, without the fields | 200 | 12.0 [9 to 16]; -7.4 [-10.4 to -4.9] | 7.2 [5 to 9]; -3.6 [-5.2 to -2.4] | dropped |
 
 - **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
 - **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
@@ -54,7 +57,7 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **Round 5.** With 200 days the air helps, but only at 13 and more marks a day. The small gain of "more can only raise the chance" in round 4 was luck.
 - **Round 6.** One model's marks depend on chance. Averaging four smooths that; mixing different ideas adds nothing over it.
 - **Learning curve at 200 days** (eight measures, middle of three draws of days, right of 100 at 4, 7 and 13 marks a day): a quarter 14.8, 11.4, 8.8; half 17.6, 13.4, 9.2; all 18.1, 14.6, 10.1. Still rising, by less each time. One draw alone looked flat: draws differ by 2 of 100 and more.
-- **Against ProbTor on listed storms, 80 compare days, 237 tornadoes** (average of the four models of round 6; the kept average wasn't judged):
+- **Against ProbTor on listed storms, 80 compare days, 237 tornadoes** (average of the four different models of round 6; the kept average is judged under round 7):
 
 | Marks a day | Right marks, this and ProbTor | Difference a day | Without the biggest day |
 |---|---|---|---|
@@ -68,4 +71,18 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **False marks at about 4 a day** (round 4's version, 100 days): right 20.5 of 100; a tornado near, but too far off, too early or too late 34; nothing near 46. Marks before 2023 are right less often (13 of 100 in 2021 and 12 in 2022, against 20 to 28 in 2023 to 2025, 200 days). The cause isn't known: mix of days, chance or older data.
 - **Misses at about 4 a day** (200 days, 25.6 of 100 found): under 60 km from a radar 33 of 100, by the strongest low rotation in the 30 minutes before: under 0.006/s 7 of 100, 0.006 to 0.010/s 17, stronger 50. Outline's middle 10 to 25 km away: 10 of 100.
 
-Next: ProbSevere's numbers at the nearest storm up to 10 km away, to see whether they add to the fields. More days are being read.
+- **Round 7** (each row the average of four runs, against the kept average of round 6). ProbSevere's numbers add nothing measurable to the fields, though the trees use its chance of a tornado a lot: both say the same thing. The fields add much to ProbSevere's numbers, so the lead over ProbTor comes from the fields. ProbSevere alone was learned with the same settings, which weren't tuned for it, and at the places of this model, not at its own storms.
+- **The kept average against ProbTor on listed storms** (same 80 compare days). At 2 marks a day it does worse than the average of four different models did; the lead there isn't clear without the biggest day:
+
+| Marks a day | Right marks, this and ProbTor | Difference a day | Without the biggest day | Right of 100 | Found of 100 | EF2+ of 31 | Before or without a warning |
+|---|---|---|---|---|---|---|---|
+| 2.1 | 34 to 16 of 159 | +0.22 [0.04 to 0.44] | +0.16 [-0.00 to 0.36] | 21.2 [13.6 to 33.8] | 21.1 | 17 | 7 of 35 |
+| 3.6 | 53 to 25 of 283 | +0.35 [0.11 to 0.64] | +0.24 [0.04 to 0.49] | 18.7 [12.5 to 31.1] | 27.0 | 20 | 12 of 54 |
+| 7.0 | 71 to 38 of 539 | +0.42 [0.16 to 0.70] | +0.31 [0.08 to 0.56] | 13.1 [9.1 to 20.4] | 37.1 | 25 | 23 of 73 |
+| 13.4 | 99 to 61 of 1032 | +0.48 [0.19 to 0.80] | +0.45 [0.17 to 0.76] | 9.5 [7.1 to 13.7] | 45.1 | 26 | 34 of 102 |
+
+- **Not to be read as a choice:** these compare days have now been looked at for several versions. Picking the best row of several at 2 marks a day would be picking luck.
+- **Marks before 2023:** no field is missing in those years and none is on another scale, so that isn't the cause. Still unknown.
+- **Too sure:** on days it hasn't learned from, places it gives 30 of 100 and more get 44 to 49 on average, and 18 to 30 come true in 2021 to 2025 (1 in 2020, 4 days only). The trees learn single days by heart.
+
+Next: simpler trees, because of that last point. More days are being read.
