@@ -34,3 +34,6 @@ An experiment beside `../tornado-early` (path 2). It asks whether wind that was 
 **Left out, decided before any count:** 2024-07-01, 2025-06-06, 2025-06-09, 2025-06-25 and 2025-06-27, until version 2 of path 2's table is there. On them version 1 counts radar files as on time that came 30 minutes to two hours late (the keeper's finding). 3 of them are among the gate's 60 days, which leaves 57; they aren't replaced.
 
 **An early look, by mistake (2026-12-24, 19:02 UTC).** The station download had broken off, which was taken for its end, and the gate ran on the 13 days that were there. The ranges were wide (0-500 m helicity 53.6 [41.8 to 59.7], angle 60.1 [57.7 to 63.1], pairs from any day). Nothing in the plan, the columns or the days was changed after it. These 13 are part of the 57 days, so the full gate isn't quite blind; the 34 other days (`check`) weren't looked at. `gate.py` now refuses an incomplete list.
+
+## The gate (57 days, 2026-12-24)
+Written down before the next count: the angle comes nearest (53.1 [49.8 to 56.7] at the same chance), so it alone is counted once more, unchanged, on the 34 days not looked at. It is worth going on only if its 90% range there lies above 50 as well, pairs from any day, matched on `blend`. The other three are out.
