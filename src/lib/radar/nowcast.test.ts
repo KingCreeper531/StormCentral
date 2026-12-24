@@ -14,6 +14,8 @@ import {
   layOver,
   leadFade,
   meanMotion,
+  motionAround,
+  motionAt,
   motionField,
   rainArea,
   uniformMotion,
@@ -335,5 +337,50 @@ describe("labels and settings", () => {
     delete old.nowcast;
     expect(normalizeRadar(old as RadarSettings).nowcast).toBe(true);
     expect(normalizeRadar({ ...DEFAULT_RADAR, nowcast: false }).nowcast).toBe(false);
+  });
+});
+
+describe("motionAround", () => {
+  // The wide picture of a town's map: 240 x 323 pixels of 1.5 km, the map in its middle.
+  const [w, h] = [240, 323];
+  const own = { x: 77, y: 66, w: 87, h: 191 };
+  /** Uneven rain, so that its motion can be told: an ellipse around (cx, cy). */
+  const rain = (out: Float32Array, cx: number, cy: number, rx: number, ry: number) => {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const r = Math.hypot((x - cx) / rx, (y - cy) / ry);
+        if (r < 1) out[y * w + x] = 1 + 3 * (1 - r) + Math.sin((x - cx) * 0.9) * Math.cos((y - cy) * 0.7) * 0.6;
+      }
+  };
+  /** In pixels for a quarter of an hour: 40 km/h from the northwest, 90 km/h from the southwest. */
+  const small = [4.7, 4.7] as const;
+  const line = [10.6, -10.6] as const;
+  const scan = (q: number, size: number) => {
+    const out = new Float32Array(w * h);
+    rain(out, 114 + small[0] * q, 155 + small[1] * q, size, size);
+    rain(out, 22 + line[0] * q, 180 + line[1] * q, 12, 110);
+    return out;
+  };
+
+  it.each([6, 9, 14])("doesn't let a squall line far off carry the storm near the place away (%i pixels wide)", (size) => {
+    const m = motionAround(scan(0, size), scan(1, size), w, h, own, 2, { pixelKm: 1.5 })!;
+    // Where the storm is, and where it will be in half an hour.
+    for (const q of [1, 2, 3]) {
+      const [u, v] = motionAt(m, 114 + small[0] * q, 155 + small[1] * q);
+      expect(Math.hypot(u - small[0], v - small[1])).toBeLessThan(2.5);
+    }
+    const [u, v] = motionAt(m, 33, 170);
+    expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
+  });
+
+  it("goes by what's around a map with too little rain of its own", () => {
+    const only = (q: number) => {
+      const out = new Float32Array(w * h);
+      rain(out, 22 + line[0] * q, 180 + line[1] * q, 12, 110);
+      return out;
+    };
+    const m = motionAround(only(0), only(1), w, h, own, 2, { pixelKm: 1.5 })!;
+    const [u, v] = motionAt(m, 120, 160);
+    expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
   });
 });

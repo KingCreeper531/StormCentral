@@ -229,8 +229,12 @@ export function cleanMotion(m: Motion): Motion {
         v[i] = median(vs);
       }
     }
-  const known: number[] = [];
-  for (let i = 0; i < valid.length; i++) if (valid[i]) known.push(i);
+  return fill({ ...m, u, v, valid: new Uint8Array(valid) });
+}
+
+/** Blocks without a motion take the mean of the others', the nearest most; in place. */
+function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).filter((i) => m.valid[i])): Motion {
+  const { cols, u, v, valid } = m;
   if (known.length)
     for (let i = 0; i < valid.length; i++) {
       if (valid[i]) continue;
@@ -250,7 +254,7 @@ export function cleanMotion(m: Motion): Motion {
       u[i] = su / sw;
       v[i] = sv / sw;
     }
-  return { ...m, u, v, valid: new Uint8Array(valid) };
+  return m;
 }
 
 /**
@@ -291,6 +295,94 @@ export function motionField(prev: Float32Array, next: Float32Array, w: number, h
   const scale = (arr: Float32Array) => arr.map((x) => x * factor);
   return { ...m, block: m.block * factor, ox: m.ox * factor, oy: m.oy * factor, u: scale(m.u), v: scale(m.v) };
 }
+
+/** The part of a w-wide picture from (x0, y0) on, cw × ch big. */
+function crop(src: Float32Array, w: number, x0: number, y0: number, cw: number, ch: number): Float32Array {
+  const out = new Float32Array(cw * ch);
+  for (let y = 0; y < ch; y++) out.set(src.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + cw), y * cw);
+  return out;
+}
+
+/** The motion at a place of the grid, between the middles of the blocks around it (frames.stormy does the same). */
+export function motionAt(m: Motion, x: number, y: number): [number, number] {
+  const gx = Math.max(0, Math.min(m.cols - 1, (x - m.ox) / m.block - 0.5));
+  const gy = Math.max(0, Math.min(m.rows - 1, (y - m.oy) / m.block - 0.5));
+  const [x0, y0] = [Math.floor(gx), Math.floor(gy)];
+  const [x1, y1] = [Math.min(m.cols - 1, x0 + 1), Math.min(m.rows - 1, y0 + 1)];
+  const [fx, fy] = [gx - x0, gy - y0];
+  const mix = (a: Float32Array) => (a[y0 * m.cols + x0]! * (1 - fx) + a[y0 * m.cols + x1]! * fx) * (1 - fy) + (a[y1 * m.cols + x0]! * (1 - fx) + a[y1 * m.cols + x1]! * fx) * fy;
+  return [mix(m.u), mix(m.v)];
+}
+
+/** A part of a grid, in its pixels. */
+export interface Part {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The blocks that are told apart around the map, in pixels of the wide picture. */
+const LOCAL_BLOCK = 24;
+/** The map's own motion has to explain the last quarter of an hour this much better than the one around it. */
+const BETTER = 0.95;
+
+/**
+ * The motion between two scans of a wide area with the map (`own`) in its middle. A squall line far off would carry a
+ * small storm near the place along with it: it has more echoes, and they outvote it. So the map's motion is measured
+ * on its own as well, and each block with echoes takes the one that turns the older scan into the newer one better.
+ * The rest goes by the blocks with echoes, the nearest most.
+ */
+export function motionAround(prev: Float32Array, next: Float32Array, w: number, h: number, own: Part, factor = 1, opts: MatchOptions = {}): Motion | null {
+  const wide = motionField(prev, next, w, h, factor, opts);
+  const x0 = Math.max(0, Math.round(own.x));
+  const y0 = Math.max(0, Math.round(own.y));
+  const cw = Math.min(w, Math.round(own.x + own.w)) - x0;
+  const ch = Math.min(h, Math.round(own.y + own.h)) - y0;
+  const near = motionField(crop(prev, w, x0, y0, cw, ch), crop(next, w, x0, y0, cw, ch), cw, ch, factor, opts);
+  if (!near || !wide) return wide ?? (near && { ...near, ox: near.ox + x0, oy: near.oy + y0 });
+  const B = LOCAL_BLOCK;
+  const cols = Math.max(1, Math.floor(w / B));
+  const rows = Math.max(1, Math.floor(h / B));
+  const m: Motion = { cols, rows, block: B, ox: Math.floor((w - cols * B) / 2), oy: Math.floor((h - rows * B) / 2), u: new Float32Array(cols * rows), v: new Float32Array(cols * rows), valid: new Uint8Array(cols * rows) };
+  /** How far the older scan, moved on, is from the newer one around a block. */
+  const off = (cx: number, cy: number, [u, v]: readonly [number, number]) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = Math.max(0, cy - B); y < Math.min(h, cy + B); y += 2)
+      for (let x = Math.max(0, cx - B); x < Math.min(w, cx + B); x += 2) {
+        const [px, py] = [Math.round(x - u), Math.round(y - v)];
+        if (px < 0 || py < 0 || px >= w || py >= h) continue;
+        const [is, was] = [next[y * w + x]!, prev[py * w + px]!];
+        if (!is && !was) continue;
+        sum += Math.abs(is - was);
+        n++;
+      }
+    return n ? sum / n : Infinity;
+  };
+  const wet: number[] = [];
+  for (let by = 0; by < rows; by++)
+    for (let bx = 0; bx < cols; bx++) {
+      const [left, top] = [m.ox + bx * B, m.oy + by * B];
+      let echoes = 0;
+      for (let y = top; y < top + B; y++) for (let x = left; x < left + B; x++) if (next[y * w + x]! > 0) echoes++;
+      if (echoes < MIN_ECHOES) continue;
+      const [cx, cy] = [left + B / 2, top + B / 2];
+      let best = motionAt(wide, cx, cy);
+      if (cx >= x0 && cx < x0 + cw && cy >= y0 && cy < y0 + ch) {
+        const mine = motionAt(near, cx - x0, cy - y0);
+        if (off(cx, cy, mine) < BETTER * off(cx, cy, best)) best = mine;
+      }
+      const i = by * cols + bx;
+      [m.u[i], m.v[i]] = best;
+      m.valid[i] = 1;
+      wet.push(i);
+    }
+  if (!wet.length) return wide;
+  return fill(m, wet);
+}
+/** A block with fewer pixels of echo than this goes by its neighbours. */
+const MIN_ECHOES = 12;
 
 /** A motion measured on another grid of the same map, in pixels of this one: `from`'s top left corner lies at (`left`, `top`) and its pixels are `px` × `py` big. */
 export function motionOn(m: Motion, { left, top, px, py }: Pick<Around, "left" | "top" | "px" | "py">): Motion {

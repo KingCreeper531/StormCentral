@@ -15,6 +15,8 @@ interface Drawable {
 /** Whether it rains at a place (Web Mercator metres), `min` minutes after the older scan. */
 let rains: (x: number, y: number, min: number) => boolean;
 let refuses: (url: URL) => boolean;
+/** Never answers. */
+let hangs: (url: URL) => boolean;
 let asked: URL[];
 let frames: Uint8ClampedArray[];
 let posted: NowcastResponse[];
@@ -64,9 +66,9 @@ function view({ lat, lon }: { lat: number; lon: number }, km: number): Box {
   return [lon - across, yToLat(y - dy), lon + across, yToLat(y + dy)];
 }
 
-async function estimate(box: Box, sees: Eye = { area: "conus" }) {
+async function estimate(box: Box, sees: Eye = { area: "conus" }, address = (scan: string) => `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`) {
   const grid = viewGrid(box, 256);
-  const source = (scan: string) => ({ template: `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`, tileSize: 512, minzoom: 0, maxzoom: 7 });
+  const source = (scan: string) => ({ template: address(scan), tileSize: 512, minzoom: 0, maxzoom: 7 });
   const job: NowcastJob = {
     type: "run",
     id: 1,
@@ -108,11 +110,13 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal("createImageBitmap", async (b: Drawable) => ({ ...b, close: () => {} }));
-  vi.stubGlobal("fetch", async (address: string) => {
+  hangs = () => false;
+  vi.stubGlobal("fetch", async (address: string, { signal }: { signal: AbortSignal }) => {
     const url = new URL(address);
     asked.push(url);
+    if (hangs(url)) await new Promise((_, stop) => signal.addEventListener("abort", () => stop(signal.reason as Error), { once: true }));
     const [w, s, e, n] = url.searchParams.get("bbox")!.split(",").map(Number) as [number, number, number, number];
-    const [width, height, min] = ["width", "height", "time"].map((k) => Number(url.searchParams.get(k))) as [number, number, number];
+    const [width, height, min] = ["width", "height", "time"].map((k) => Number(url.searchParams.get(k) ?? url.searchParams.get("minutes"))) as [number, number, number];
     const colorAt = (x: number, y: number) => {
       const [mx, my] = [w + ((x + 0.5) / width) * (e - w), n - ((y + 0.5) / height) * (n - s)];
       // The rain's pattern moves with it.
@@ -172,6 +176,36 @@ it("never draws as dry what comes from beyond all it loaded", async () => {
   // The stripes stay where they are while the rain moves.
   const striped = (f: Uint8ClampedArray) => new Set(Array.from({ length: grid.height }, (_, y) => y * grid.width).filter((i) => f[i * 4 + 3]! > 100 && f[i * 4] !== 230));
   expect(striped(frames.at(-1)!)).toEqual(striped(frames.at(-2)!));
+});
+
+it("doesn't wait forever for the wider pictures", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 100);
+  const wide = wideGrid(box, viewGrid(box, 256))!;
+  hangs = (url) => url.searchParams.get("width") === String(wide.width);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const { grid, answer } = await estimate(box);
+    expect(answer.ok).toBe(true);
+    const last = shares(frames.at(-1)!, grid);
+    expect(last.dry).toBe(0);
+    expect(last.unknown).toBeGreaterThan(0.4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("asks again for a picture whose address goes on to the next scan", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 100);
+  const wide = wideGrid(box, viewGrid(box, 256))!;
+  const rolling = (scan: string) => `https://iem.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&minutes=${scan}`;
+  await estimate(box, undefined, rolling);
+  posted = [];
+  await estimate(box, undefined, rolling);
+  expect(asked.filter((u) => u.searchParams.get("width") === String(wide.width))).toHaveLength(4);
 });
 
 it("doesn't take the sea past the radars' reach for a dry one", async () => {

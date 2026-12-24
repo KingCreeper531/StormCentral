@@ -5,7 +5,7 @@
  * or one WMS image for a tilted map), measures how the echoes moved, and renders the frames
  * 10 … 60 minutes ahead as PNGs (lib/radar/nowcast.ts has the method).
  */
-import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motionField, motionOn, UNKNOWN, type Around, type Motion } from "./nowcast";
+import { advectFrames, echoCover, echoIntensity, hatch, layOver, leadFade, motionAround, motionField, motionOn, UNKNOWN, type Around, type Motion } from "./nowcast";
 import {
   kmPerPixel,
   motionFactor,
@@ -38,6 +38,8 @@ const controllers = new Map<number, AbortController>();
 /** The wider pictures of a map that stays where it is, as they came: the newest scan of now is the older one a quarter of an hour later. */
 const wides = new Map<string, Blob>();
 const KEEP_WIDE = 12;
+/** An address with a time in it always has the same picture. IEM's rolling ones ("15 minutes ago") get another every five minutes. */
+const isFixed = (url: string) => /[?&]time=\d|\d{12}/i.test(url);
 
 async function bitmap(url: string, signal: AbortSignal, keep = false): Promise<ImageBitmap | null> {
   try {
@@ -48,7 +50,7 @@ async function bitmap(url: string, signal: AbortSignal, keep = false): Promise<I
       blob = await res.blob();
     }
     const picture = await createImageBitmap(blob);
-    if (keep) {
+    if (keep && isFixed(url)) {
       wides.delete(url);
       wides.set(url, blob);
       if (wides.size > KEEP_WIDE) wides.delete(wides.keys().next().value!);
@@ -149,13 +151,30 @@ interface Layer {
   echoes: boolean;
 }
 
+/** So long the estimate waits for its wider pictures. Without them it's striped where they'd be needed. */
+const WIDE_WAIT_MS = 6_000;
 /** With more km to a pixel than this the small cores of storms get lost between two of them, and the map's own scans tell their motion better. */
 const FINE_KM = 2.1;
 
 /** One radar's scans and the motion between them, or null when they didn't load. */
 async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
   const g = job.grid;
-  const wider = async (src: NowcastSource) => (wide ? draw(src, wide, null, signal, true) : null);
+  const wider = async (src: NowcastSource) => {
+    if (!wide) return null;
+    const late = new AbortController();
+    const stop = () => late.abort();
+    signal.addEventListener("abort", stop, { once: true });
+    const timer = setTimeout(stop, WIDE_WAIT_MS);
+    try {
+      return await draw(src, wide, null, late.signal, true);
+    } catch (err) {
+      if (signal.aborted) throw err;
+      return null;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+    }
+  };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
   const byWide = !!wide && kmPerPixel(wide) <= FINE_KM;
@@ -166,8 +185,11 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     return m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
   };
   const measureWide = (older: Scan | null) => {
-    const m = wide && around && older && measure(older, around, wide);
-    return m && motionOn(m, placeOf(wide, g));
+    if (!wide || !around || !older) return null;
+    const place = placeOf(wide, g);
+    const own = { x: -place.left / place.px, y: -place.top / place.py, w: g.width / place.px, h: g.height / place.py };
+    const m = motionAround(older.echoes, around.echoes, wide.width, wide.height, own, motionFactor(wide), { pixelKm: kmPerPixel(wide) });
+    return m && motionOn({ ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) }, place);
   };
   let perMin: Motion | null;
   if (around && before) perMin = measureWide(before);
