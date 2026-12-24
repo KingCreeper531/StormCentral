@@ -25,12 +25,14 @@ NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports 
 - **Found:** a tornado with at least one right mark. All tornadoes of the days count.
 - ProbTor, TVS and warnings go through the same code:
   - **ProbTor, all its storms:** at the middle of each outline.
-  - **ProbTor, listed storms:** only at storms of the radars' storm list with strong rotation (version 1's list), the highest value within 10 km. This is the stronger of the two by far. A candidate has to beat both.
+  - **ProbTor, listed storms:** only at storms of the radars' storm list with strong rotation (version 1's list), the highest value within 10 km. A storm counts from the moment its scan could be read on the list until 20 minutes after the last such scan, at the place and with the motion of that scan. This is the stronger of the two by far. A candidate has to beat both.
   - **TVS:** version 1's list, 7.5 minutes after the listed minute.
   - **Warnings:** one mark per tornado warning and listed storm in its first polygon, from its issue.
 
 ## What a candidate may know
 - Only files that were uploaded before the time of the mark: the upload time in the public store. Where that time is lost (copied later), the time in the name plus the slow end (90% mark) of the usual delay of newer files.
+- **The radars' storm list** (cells, rotation rank, TVS, motion): 7 minutes after the scan's true start, or 7.5 minutes after the listed minute where only that is known. A storm, its place and its rank count from then on, not before.
+- **Raw radar data (Level II)** may count from the live pieces (`unidata-nexrad-level2-chunks`), which aren't kept: the end of the last ray that is used, read from the volume itself, plus 15 seconds. No flat time after the scan's start: the first two tilts take 80 seconds in some scan patterns and 230 in others. Measured on 2026-12-24 on 76 volumes of 19 radars: the slowest piece of a volume came 4 seconds after its last ray in the middle, 13 at the 90% mark.
 - On top the time for the calculation: at least 30 seconds, more if it takes longer.
 - Never warnings, watches, reports or anything written by a person during the event.
 - Scores of version 1's network as an input: for days up to 2022 only on TorNet's test days (the day of the year leaves 17, 18 or 19 when divided by 20). On the others the network may have seen the day.

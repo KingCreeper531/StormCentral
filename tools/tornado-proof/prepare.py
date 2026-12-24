@@ -30,6 +30,8 @@ UTC = dt.timezone.utc
 LIST_S = 7.5 * 60  # the storm list gives the scan's start without its seconds; 7 minutes is the slow end of its delay
 LOWEST = 2  # ProbTor below this (%) isn't kept
 NEAR_KM = 10
+LISTED_S = 20 * 60  # so long after its last listed scan could be read a storm still counts as listed
+VERSION = 2  # 2: ProbTor at listed storms only from when the list could be read
 IOWA = "https://mesonet.agron.iastate.edu/cgi-bin/request/gis"
 EVENTS = "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/"
 COLUMNS = ["source", "t", "lat", "lon", "east", "north", "score", "id"]
@@ -132,6 +134,12 @@ def at(s, t):
     return float(la[0]), float(lo[0]), 1000 * s.u[i], 1000 * s.v[i]
 
 
+def as_listed(g, up):
+    """A storm as the list showed it at a time: its last scan that could be read by then, or None. Nothing later is used."""
+    i = np.searchsorted(g["t"] + LIST_S, up, side="right") - 1
+    return None if i < 0 or up - (g["t"][i] + LIST_S) > LISTED_S else {k: float(v[i]) for k, v in g.items()}
+
+
 def day(a):
     """One table for the day: who said what, when it could be seen, where, and how that storm moved."""
     work, d, war = a
@@ -143,6 +151,7 @@ def day(a):
     e, b = run.linked(work, d), run.begins(d)
     lo, hi = b - run.BEFORE, b + 86400 + run.AFTER
     st = {f"{d}/{k}": storms.Storm(g) for k, g in e.groupby("storm")}
+    cells = {k: {c: g[c].to_numpy(float) for c in ("t", "lat", "lon", "u", "v")} for k, g in ((f"{d}/{k}", g) for k, g in e.groupby("storm"))}
     rows = []
     for x in e[e.tvs].itertuples():
         t = x.t + LIST_S
@@ -172,24 +181,34 @@ def day(a):
                     broken += 1
                     continue
                 rows += [("probtor", up, la, lon, u, v, p, n) for n, la, lon, u, v, p, _ in found if p >= LOWEST]
-                for k, s in st.items():
-                    if s.begin <= t <= s.end:
-                        la, lon = s.place([t])
-                        p = highest_near(found, float(la[0]), float(lon[0]))
+                for k, g in cells.items():
+                    c = as_listed(g, up)
+                    if c:
+                        p = highest_near(found, *truth.moved(c["lat"], c["lon"], c["u"] * (t - c["t"]), c["v"] * (t - c["t"])))
                         if p >= LOWEST:
-                            rows.append(("probtor_listed", up, *at(s, up), p, k))
+                            here = truth.moved(c["lat"], c["lon"], c["u"] * (up - c["t"]), c["v"] * (up - c["t"]))
+                            rows.append(("probtor_listed", up, *here, 1000 * c["u"], 1000 * c["v"], p, k))
     q = pd.DataFrame(rows, columns=COLUMNS)
     q.attrs = {"probsevere_there": there, "broken": broken}
     q.to_parquet(o + ".part")
-    json.dump({"probsevere_there": there, "broken": broken, "listed_storms": len(st)}, open(f"{work}/said/{d}.json", "w"))
+    json.dump({"version": VERSION, "probsevere_there": there, "broken": broken, "listed_storms": len(st)}, open(f"{work}/said/{d}.json", "w"))
     os.rename(o + ".part", o)
     return d
+
+
+def made(work, d):
+    f = f"{work}/said/{d}"
+    return os.path.exists(f + ".parquet") and os.path.exists(f + ".json") and json.load(open(f + ".json")).get("version") == VERSION
 
 
 def main(work, days, processes=4):
     sources(work, days)
     war = warnings(work)
-    todo = [d for d in days if not os.path.exists(f"{work}/said/{d}.parquet")]
+    todo = [d for d in days if not made(work, d)]
+    for d in todo:
+        # Tables of an older version are made again.
+        if os.path.exists(f"{work}/said/{d}.parquet"):
+            os.remove(f"{work}/said/{d}.parquet")
     with Pool(processes) as p:
         going = []
         for d in todo:

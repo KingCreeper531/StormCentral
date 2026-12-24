@@ -6,6 +6,8 @@
 
 **Second question: yes, with little gain.** The network can make the TVS marker somewhat more honest: 5.1 of 100 right becomes 8.9, with 4 of 100 right marks lost. More than 90 of 100 would still be wrong.
 
+**Corrected on 2026-12-24 at 05:50 UTC.** ProbTor had an unfair head start in the first version of this page: it was counted at storms up to 17 minutes before the radars' storm list that names them could have been read. Without that it is 7 minutes ahead instead of 10 and finds 30 of 100 tornadoes instead of 33. The verdict on the network stays the same. The numbers below are the corrected ones; both versions are in `probtor-readable.json`.
+
 ## The proof
 Marks a day and "right" come from the 60 random days (14,089 storms, 204 tornadoes). "Found" and "minutes ahead" come from the 800 drawn tornadoes (79 of EF2 and stronger). 90% ranges in brackets.
 
@@ -13,7 +15,7 @@ Marks a day and "right" come from the 60 random days (14,089 storms, 204 tornado
 |---|---|---|---|---|---|
 | Network, strong (0.78) | 2.7 | 30.8 [11.2 to 48.7] | 19.2 [16.6 to 22.0] | 49.4 | -0.7 (after it began) |
 | Network, weaker (0.18, two scans in a row) | 7.5 | 13.4 [5.2 to 23.6] | 26.0 [23.1 to 28.9] | 54.4 | 3.3 |
-| ProbTor at 30% | 13.1 | 13.6 [6.4 to 21.4] | 32.8 [29.3 to 36.2] | 57.0 | 10.2 |
+| ProbTor at 30% | 11.1 | 13.9 [6.2 to 21.8] | 30.4 [26.8 to 33.9] | 54.4 | 7.3 |
 | TVS | 24.2 | 5.1 [2.4 to 8.4] | 26.1 [23.4 to 28.7] | 46.8 | 5.9 |
 | Tornado warnings | 7.4 | 34.4 [23.5 to 41.2] | 43.2 [39.9 to 46.6] | 65.8 | 9.0 |
 
@@ -25,15 +27,15 @@ Marks a day and "right" come from the 60 random days (14,089 storms, 204 tornado
 |---|---|---|
 | 1. At least 25 of 100 right, low end at 18 or more | 30.8, low end 11.2 | no |
 | 2. At least 20 of 100 found, and 40 of EF2 and stronger | 19.2 and 49.4 | no, just short |
-| 3a. More right marks than ProbTor at the same number of marks | 49 against 45; difference a day 0.06 [-0.13 to 0.32] | no |
+| 3a. More right marks than ProbTor at the same number of marks | 49 against 51; difference a day -0.03 [-0.23 to 0.22] | no |
 | 3b. The same against TVS | 92 against 74; difference a day 0.31 [-0.05 to 0.78] | no |
 | 4. At least 10% of its right marks before the warning or without one | 1 of 49 (2%) | no |
 
-The weaker level doesn't pass either. At the same number of marks it has 60 right ones and ProbTor 87.
+The weaker level doesn't pass either. At the same number of marks it has 60 right ones and ProbTor 80.
 
 ### What decides it
-- **It comes too late.** Of its 49 right marks, 48 came when a tornado warning was already in effect. Half of the tornadoes it finds had begun before the mark. ProbTor's middle value is 10 minutes ahead.
-- **One day carries the good number.** On 2024-04-26, a large outbreak, the network had 29 of its 49 right marks. Without that day it is right in 16.5 of 100 (8.7 to 26.8), and has exactly as many right marks as ProbTor.
+- **It comes too late.** Of its 49 right marks, 48 came when a tornado warning was already in effect. Half of the tornadoes it finds had begun before the mark. ProbTor's middle value is 7 minutes ahead.
+- **One day carries the good number.** On 2024-04-26, a large outbreak, the network had 29 of its 49 right marks. Without that day it is right in 16.5 of 100 (8.7 to 26.8).
 - **Another threshold wouldn't have helped.** Looked at afterwards: at no threshold is the low end of "right" above 13.
 - **An own network of the same kind isn't worth training on this result.** Being a little better at the same moment doesn't make it earlier than the warnings.
 
@@ -74,7 +76,7 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 - **It misses one limit:** at most 5 of 100 right marks may be lost, and at the 800 tornadoes it is 7.7. Lost there: five EF0, twelve EF1 and three EF2 marks. Sixteen tornadoes had no right mark left, three of them EF2.
 - **Why:** 17 of those 20 storms had no ProbSevere object within 5 km. For 11 of them the nearest one was 5 to 9 km away with a ProbTor of 12% to 86%. So the 5 km are the weak point, more than ProbTor itself.
 - **What could be tried:** also counting objects up to 10 km away. That idea comes from looking at these days, so it needs new ones. It needs no network and no radar files.
-- **For the first question** the same 5 km may have made ProbTor look a little worse than it is. That can only have helped the network, which failed anyway.
+- **For the first question** the same 5 km may have made ProbTor look a little worse than it is, while its head start made it look better (see the correction at the top). The network failed either way.
 
 ## A third look: ProbTor within 10 km, and no storm near means "stays strong"
 **No, and it ended on the choice days** (`RULES-TVS-PROBTOR-2.md`). With a storm needed within 10 km to weaken a mark, only 12 of 100 wrong marks could be weakened without losing right ones. The rule asked for at least a third, so nothing was frozen and the fresh days weren't opened.
@@ -117,6 +119,7 @@ Written 2026-12-24. The rule isn't built until it has passed this, and it stays 
 - **Reported separately:** the right marks without a warning in effect.
 - **Few marks:** if there are too few right marks for the range to get below 7, the answer is "not shown", not "passed".
 - **No change to the rule after that look.**
+- **Two files behind the rule have changed since the freeze:** `prepare.py` and `judge.py` of `../tornado-proof`, in the part for ProbTor at listed storms, which this rule does not use. The count of the fresh days gives exactly the same file with them (`tvs-rule.json`).
 
 ### What the files are like
 - **Size:** 181 kB in the middle and 488 kB at the 90% mark from September to December 2026; 358 and 770 kB from April to August, at most 1.6 MB. About 0.3 GB a day in the storm season.
@@ -127,7 +130,7 @@ Written 2026-12-24. The rule isn't built until it has passed this, and it stays 
 - **Choice days:** 72 of the official test days of 2021 and 2022. Everything was chosen there and frozen (`frozen.json`, `frozen-tvs.json`, each with its hash) before any proof score was read.
 - **Step A, the same network:** the rebuilt network gives the same scores as the original, at most 0.0000002 apart. 4,665,409 parameters.
 - **Step B, the same input:** 7,031 official test samples, 271 of them with a tornado. AUC .878 with TorNet's own input and .879 with ours; the published value is .876. The rule for this step was changed once, before any choice day was scored (RULES.md, Amendments).
-- **Step C, quick stop:** not stopped. At 20 of 100 found the network had 12.8 of 100 right, ProbTor 11.1. No threshold met all limits on the choice days either.
+- **Step C, quick stop:** not stopped. At 20 of 100 found the network had 12.8 of 100 right, ProbTor 11.1 (with the head start corrected at the top). No threshold met all limits on the choice days either.
 - **The network does work.** On the choice days it separates storms with a tornado within 10 km from the others with an AUC of .96. Tornadoes are just so rare among rotating storms that most marks are still wrong.
 - **A second, separately written count** of the strong level (`recount.py`) gave the same 159 marks and 49 right ones.
 

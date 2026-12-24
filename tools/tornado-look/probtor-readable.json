@@ -1,0 +1,160 @@
+{
+ "random_days": {
+  "as published": {
+   "ProbTor at 30%": {
+    "marks_a_day": 13.1,
+    "marks": 786,
+    "right": 13.6,
+    "right_range": [
+     6.4,
+     21.4
+    ],
+    "found": 43.6,
+    "found_range": [
+     26.1,
+     53.8
+    ],
+    "tornadoes": 204,
+    "ef2_found": 67.6,
+    "ef2": "23 of 34",
+    "minutes_ahead": 13.6,
+    "ahead_at_all": 83.1
+   },
+   "right marks without a warning": [
+    19,
+    107
+   ],
+   "strong against ProbTor": {
+    "marks": [
+     159.0,
+     159.0
+    ],
+    "right_marks": [
+     49.0,
+     45.3
+    ],
+    "difference_a_day": 0.061,
+    "range": [
+     -0.133,
+     0.322
+    ]
+   },
+   "weaker against ProbTor": {
+    "marks": [
+     449.0,
+     449.0
+    ],
+    "right_marks": [
+     60.0,
+     86.5
+    ],
+    "difference_a_day": -0.442,
+    "range": [
+     -0.858,
+     -0.083
+    ]
+   }
+  },
+  "left_out": "14033 of 33963 values",
+  "only while the list showed the storm": {
+   "ProbTor at 30%": {
+    "marks_a_day": 11.05,
+    "marks": 663,
+    "right": 13.9,
+    "right_range": [
+     6.2,
+     21.8
+    ],
+    "found": 41.7,
+    "found_range": [
+     24.4,
+     51.8
+    ],
+    "tornadoes": 204,
+    "ef2_found": 67.6,
+    "ef2": "23 of 34",
+    "minutes_ahead": 11.3,
+    "ahead_at_all": 80.0
+   },
+   "right marks without a warning": [
+    13,
+    92
+   ],
+   "strong against ProbTor": {
+    "marks": [
+     159.0,
+     159.0
+    ],
+    "right_marks": [
+     49.0,
+     50.7
+    ],
+    "difference_a_day": -0.028,
+    "range": [
+     -0.228,
+     0.222
+    ]
+   },
+   "weaker against ProbTor": {
+    "marks": [
+     449.0,
+     449.0
+    ],
+    "right_marks": [
+     60.0,
+     79.7
+    ],
+    "difference_a_day": -0.328,
+    "range": [
+     -0.646,
+     -0.065
+    ]
+   }
+  }
+ },
+ "drawn_tornadoes": {
+  "as published": {
+   "ProbTor at 30%": {
+    "marks_a_day": 1.99,
+    "marks": 661,
+    "right": 53.4,
+    "right_range": [
+     50.1,
+     57.2
+    ],
+    "found": 32.8,
+    "found_range": [
+     29.3,
+     36.2
+    ],
+    "tornadoes": 800,
+    "ef2_found": 57.0,
+    "ef2": "45 of 79",
+    "minutes_ahead": 10.2,
+    "ahead_at_all": 81.7
+   }
+  },
+  "left_out": "3246 of 11450 values",
+  "only while the list showed the storm": {
+   "ProbTor at 30%": {
+    "marks_a_day": 1.75,
+    "marks": 582,
+    "right": 56.4,
+    "right_range": [
+     52.9,
+     60.1
+    ],
+    "found": 30.4,
+    "found_range": [
+     26.8,
+     33.9
+    ],
+    "tornadoes": 800,
+    "ef2_found": 54.4,
+    "ef2": "43 of 79",
+    "minutes_ahead": 7.3,
+    "ahead_at_all": 74.9
+   }
+  }
+ }
+}
