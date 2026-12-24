@@ -8,7 +8,7 @@ import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
-import { OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
+import { farFromRadar, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
 import { atHour, oneStop } from "@/lib/weather/say-time";
 import { precipKind } from "@/lib/weather/rain-outlook";
 import { convertDistanceKm } from "@/lib/weather/units";
@@ -36,6 +36,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
   // As the map's own note and the time bar have it (map-notes.tsx, use-nowcast.ts).
   const near = useMemo(() => seenWell({ lat, lon }), [lat, lon]);
+  const far = useMemo(() => farFromRadar({ lat, lon }), [lat, lon]);
   const on = !archived && near && nowcastSupported();
 
   // The loop's own scans when it runs on this mosaic, else the same list asked for once more.
@@ -100,6 +101,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return { text: oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), meaning: "old" };
     const km = (d: number) => `${Math.max(1, Math.round(convertDistanceKm(d, units.distance)))}\u00a0${units.distance}`;
-    return readingWords(last.reading, { ageMin, kind: precipKind(temp), km, silent, t });
-  }, [archived, near, area, read, place, loop.unavailable, now, timeZone, units.distance, temp, silent, t]);
+    return readingWords(last.reading, { ageMin, kind: precipKind(temp), km, silent, far, t });
+  }, [archived, near, far, area, read, place, loop.unavailable, now, timeZone, units.distance, temp, silent, t]);
 }
