@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
@@ -21,6 +22,7 @@ import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
+import { Told } from "../ui/told";
 import { PastWarnings } from "./past-warnings";
 
 const INPUT = "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -57,6 +59,7 @@ function today(): string {
 
 /** Address or place → a report query; date picker; the report below. */
 export function StormHistoryReport() {
+  const t = useT();
   const sp = useSearchParams();
   const query = useMemo(() => readQuery(new URLSearchParams(sp.toString())), [sp]);
   const history = useStormHistory(query);
@@ -75,11 +78,27 @@ export function StormHistoryReport() {
     }
   }
   const address = (day: string) => `${pathname}?${new URLSearchParams({ lat: place.lat.toFixed(4), lon: place.lon.toFixed(4), name: place.label, date: day })}`;
+  // The list moves below the report it opened, and the pressed day with it: the keyboard goes on at the report, unless it's somewhere else by then.
+  const box = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+  const ready = !!query && !history.isPending;
+  useEffect(() => {
+    if (!ready || !asked.current) return;
+    asked.current = false;
+    const at = document.activeElement;
+    if (!at || at === document.body) box.current?.querySelector<HTMLElement>("[data-report]")?.focus({ preventScroll: true });
+  }, [ready, query]);
+  const told = !query ? null : history.isPending ? t("Loading…") : history.isError ? t("Couldn't load {what}.", { what: t("the storm history") }) : t("The report for {name} is ready.", { name: query.name });
+  const openDay = (day: string) => {
+    asked.current = true;
+    router.push(address(day));
+  };
   // From the list a new page, so that "back" leads to the list again; and up to where the report begins.
-  const past = <PastWarnings place={place} picked={query?.date} onPick={(day) => router.push(address(day))} />;
+  const past = <PastWarnings place={place} picked={query?.date} onPick={openDay} />;
 
   return (
-    <div>
+    <div ref={box}>
+      <Told>{told}</Told>
       <QueryForm place={place} setPlace={setPlace} date={date} setDate={setDate} onSubmit={() => router.replace(address(date), { scroll: false })} />
       {!query ? (
         <Sections className="print:hidden">{past}</Sections>
@@ -90,7 +109,9 @@ export function StormHistoryReport() {
           <Skeleton className="h-40 w-full" />
         </div>
       ) : history.isError ? (
-        <ErrorNote error={history.error} what="the storm history" />
+        <div data-report tabIndex={-1} className="outline-none">
+          <ErrorNote error={history.error} what="the storm history" />
+        </div>
       ) : (
         <Report query={query} h={history.data} />
       )}
@@ -115,6 +136,14 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const [term, setTerm] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
+  /** Back to the button with the place, which says which one it is now. */
+  const close = (detail: number) => {
+    setText("");
+    setEditing(false);
+    focusOn({ detail }, "#history-place");
+  };
   // The page is built ahead of time: today is only known in the browser.
   const max = useSyncExternalStore(noSubscribe, today, () => undefined);
 
@@ -156,6 +185,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     })),
   ];
   const searching = term.length >= 2 && (places.isLoading || (addressQuery && addresses.isLoading));
+  const found = !editing || term.length < 2 || searching ? null : choices.length ? t.plural(choices.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
   const validDate = /^\d{4}-\d\d-\d\d$/.test(date) && date >= FIRST_DATE && !!max && date <= max;
 
   const submit = (e: React.FormEvent) => {
@@ -167,13 +197,16 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     <Sections className="print:hidden">
       <form onSubmit={submit} className="page-section" aria-label={t("Storm history report")}>
         <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
-          <div className="min-w-0">
-            <label htmlFor="history-place" className="note mb-1.5 block">
+          <div ref={box} className="min-w-0">
+            <Told>{found}</Told>
+            <label id="history-place-label" htmlFor="history-place" className="note mb-1.5 block">
               {t("Address or place")}
             </label>
             {!editing ? (
               <button
+                id="history-place"
                 type="button"
+                aria-labelledby="history-place-label history-place"
                 onClick={() => setEditing(true)}
                 className="flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-left text-sm text-ink hover:border-line-strong pointer-coarse:h-11"
               >
@@ -190,10 +223,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setText("");
-                      setEditing(false);
-                    }
+                    if (e.key === "Escape") close(0);
                   }}
                   placeholder={t("123 Main St, Springfield, IL, or a town")}
                   className={`${INPUT} pl-9`}
@@ -218,10 +248,9 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                     <button
                       type="button"
                       className="flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-surface-2 pointer-coarse:min-h-11"
-                      onClick={() => {
+                      onClick={(e) => {
                         setPlace(c);
-                        setText("");
-                        setEditing(false);
+                        close(e.detail);
                       }}
                     >
                       <MapPin className="size-4 shrink-0 text-ink-2" aria-hidden />
@@ -329,7 +358,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
       <Sections className="print:border-t-0">
         <header className="page-section">
           <p className="note">{t("Storm history report")}</p>
-          <h2 id="history-title" className="mt-0.5 text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
+          <h2 id="history-title" data-report tabIndex={-1} className="mt-0.5 outline-none text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
             {query.name}
           </h2>
           <p className="mt-0.5 text-sm text-ink-2">
