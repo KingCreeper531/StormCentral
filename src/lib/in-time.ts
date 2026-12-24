@@ -1,3 +1,15 @@
+/** What `p` brings within `ms`; null when it's late or fails. */
+export function soon<T>(p: Promise<T>, ms: number, onLate?: () => void): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<null>((done) => {
+    timer = setTimeout(() => {
+      onLate?.();
+      done(null);
+    }, ms);
+  });
+  return Promise.race([p.catch(() => null), limit]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Code that a question to the server needs first, but not for longer than `ms`: null when it's late or couldn't be
  * loaded, and the caller does without it. A file can hang without ever failing, and nothing would be asked until then.
@@ -6,23 +18,11 @@
 export function inTime<T>(load: () => Promise<T>, ms = 5_000): () => Promise<T | null> {
   let late = false;
   return () => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const code = load().then(
-      (m) => {
-        late = false;
-        return m;
-      },
-      () => null,
+    const code = load();
+    code.then(
+      () => (late = false),
+      () => {},
     );
-    const limit = new Promise<null>((done) => {
-      timer = setTimeout(
-        () => {
-          late = true;
-          done(null);
-        },
-        late ? 0 : ms,
-      );
-    });
-    return Promise.race([code, limit]).finally(() => clearTimeout(timer));
+    return soon(code, late ? 0 : ms, () => (late = true));
   };
 }
