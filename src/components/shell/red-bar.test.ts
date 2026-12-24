@@ -38,7 +38,7 @@ describe("the red warning's bar", () => {
   it("says what to do and until when", () => {
     const html = bar(alert("Tornado Warning"));
     expect(html).toContain("Take cover now");
-    expect(html).toMatch(/Tornado Warning until \d/);
+    expect(html).toMatch(/Tornado Warning until (\w{3} )?\d/);
     expect(html).toContain("Open radar");
   });
 
@@ -47,7 +47,7 @@ describe("the red warning's bar", () => {
     page.about = "Moore, Oklahoma";
     expect(draw(createElement(PlaceHeader))).toMatch(/Moore, Oklahoma/);
     expect(draw(createElement(PlaceHeader))).not.toMatch(/Norman/);
-    expect(bar(alert("Tornado Warning"))).toMatch(/Norman, OK: Tornado Warning until \d/);
+    expect(bar(alert("Tornado Warning"))).toMatch(/Norman, OK: Tornado Warning until (\w{3} )?\d/);
     page.about = null;
   });
 
