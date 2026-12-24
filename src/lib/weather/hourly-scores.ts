@@ -15,6 +15,7 @@ import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type Sco
 import { windAtHeight, type WindSample } from "../science/wind";
 import { mean } from "../utils";
 import { currentHourIndex, hourRange } from "./view";
+import { fallsIn, skyIn } from "./hour-row";
 
 /** Heights (m) with model wind levels. */
 export const WIND_LEVELS = [10, 80, 120, 180] as const;
@@ -72,8 +73,8 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
       // The National Weather Service, which stands in for Open-Meteo, has no wind above the ground.
       windEstimated: !prof.some((p) => p.heightM > WIND_LEVELS[0]) && o.altitudeM > WIND_LEVELS[0],
       gustMs: gustAtAlt,
-      precipProbPct: f.hourly.precipProb[i] ?? null,
-      precipMm: f.hourly.precip[i] ?? 0,
+      precipProbPct: f.hourly.precipProb[fallsIn(f, i)] ?? null,
+      precipMm: f.hourly.precip[fallsIn(f, i)] ?? 0,
       visibilityM: f.hourly.visibility[i] ?? null,
       ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,
@@ -123,7 +124,7 @@ export function anglerModel(
       cloudPct: f.hourly.cloud[i] ?? null,
       windMs: f.hourly.wind10[i] ?? null,
       waterTempC: waterTemp,
-      weatherCode: f.hourly.code[i] ?? null,
+      weatherCode: f.hourly.code[skyIn(f, i)] ?? null,
       flowChange24h: opts.flowChange24h ?? null,
     }, opts.t);
     return { i, t, bite };

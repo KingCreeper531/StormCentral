@@ -394,7 +394,7 @@ export function widgetSnapshot(
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
-    const code = f.current.code ?? f.hourly.code[currentHourIndex(f, now)] ?? null;
+    const code = f.current.code ?? f.hourly.code[skyIn(f, currentHourIndex(f, now))] ?? null;
     current = {
       tempC: f.current.temp,
       code,

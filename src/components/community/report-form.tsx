@@ -26,6 +26,7 @@ import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
 import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
+import { fallsIn } from "@/lib/weather/hour-row";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const SELECT =
@@ -136,8 +137,8 @@ export function ReportForm() {
             code: f.current.code,
             windMs: f.current.windSpeed,
             gustMs: f.hourly.gust10[i] ?? f.current.windGust,
-            precipMm: f.hourly.precip[i] ?? null,
-            precipProb: f.hourly.precipProb[i] ?? null,
+            precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
+            precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),
         );
       }

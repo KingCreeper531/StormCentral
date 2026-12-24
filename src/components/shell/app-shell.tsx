@@ -178,7 +178,7 @@ export function AppShell() {
         cloudPct={f?.current.cloud ?? null}
         windMs={f?.current.windSpeed ?? null}
         windDirDeg={f?.current.windDir ?? null}
-        precipMm={f?.hourly.precip[i] ?? f?.current.precip ?? null}
+        precipMm={f?.hourly.precip[f.source === "google" ? i : i + 1] ?? f?.current.precip ?? null}
         hidden={immersive}
       />
       <Rail />

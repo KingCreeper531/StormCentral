@@ -126,6 +126,13 @@ describe("quietHeading", () => {
     expect(f.hourly.precipProb[fallsIn(f, 20)]).toBe(60); // the column "8 PM"
     expect(f.hourly.precipProb[fallsIn(f, 19)]).toBe(26); // the column "7 PM"
   });
+  it("names no time when much of the chance is before it", () => {
+    // 45% in each hour from noon to 3 PM, then 55% from 8 to 9 PM.
+    const f = forecast({ now: MIDNIGHT + 9.5 * HOUR, hourly: { ...wetHours(21, 21), precipProb: (h) => (h >= 13 && h <= 15 ? 45 : h === 21 ? 55 : 2) } });
+    const day = f.daily.precipProbMax[0]!;
+    expect(plain(quietHeading(f, say(9.5)))).toMatch(new RegExp(`^${day}% chance of rain today\\.`));
+    expect(plain(nextRain(f, say(9.5))!.title)).toBe(`${day}% chance of rain later today`);
+  });
   it("says the same chance as the day has everywhere else, and isn't dry when small ones add up", () => {
     const f = forecast({ now: MIDNIGHT + 13 * HOUR, hourly: { precipProb: () => 15 } });
     const day = f.daily.precipProbMax[0]!;
