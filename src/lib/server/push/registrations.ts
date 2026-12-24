@@ -13,7 +13,7 @@ import { and, asc, eq, gt, inArray, lt, ne } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import { pushRegistrations } from "../../db/schema";
 import { memoryRateLimit } from "../rate-limit";
-import { JsonFile } from "./files";
+import { JsonFile, removeUnfinished } from "./files";
 import { pushMost } from "./keys";
 import { isSmall } from "./squares";
 import type { Phone } from "./send";
@@ -77,7 +77,7 @@ export async function removeOld(now: number) {
 }
 
 /** The file of a server that sends no more. The database still has all that's in it. */
-export const removeFile = (folder: string) => Promise.all(["", ".new"].map((end) => rm(path.join(folder, FILE + end), { force: true })));
+export const removeFile = (folder: string) => Promise.all([rm(path.join(folder, FILE), { force: true }), removeUnfinished(folder, FILE)]);
 
 interface Job {
   /** The phone that registers in it. */
