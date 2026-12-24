@@ -28,7 +28,8 @@
  *     the loop to go to where the picture ends (use-radar-loop), and one that
  *     doesn't reach all sides of the map isn't ready.
  *  7. Otherwise a few frames load at a time: the one on screen, which has a
- *     short head start, then the observed scans newest first, then the
+ *     short head start, then the second one, which is what the loop needs to
+ *     play, then the other observed scans newest first, then the
  *     forecast. All at once, every frame would wait for the others and there'd
  *     be nothing to play until the whole loop was in; this way it starts
  *     within a second or two.
@@ -138,6 +139,8 @@ const BUFFER_AT_ONCE = 3;
  * NOAA often has already drawn for somebody else, take a slow line away from it.
  */
 const HEAD_START_MS = 700;
+/** The loop's second frame loads by itself for this long: with others beside it, a slow line has it in much later, and the loop starts only then. */
+const ALONE_MS = 2_000;
 /** A frame still loading after this long doesn't hold up the next ones. */
 const SLOW_FRAME_MS = 6_000;
 
@@ -382,10 +385,14 @@ export class RadarLayerManager {
     const since = this.visibleId ? this.buffering.get(this.visibleId) : undefined;
     const headStart = since === undefined || this.sourceLoaded(this.visibleId!) ? 0 : since + HEAD_START_MS - now;
     const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
-    const next = headStart > 0 ? [] : waiting.slice(0, Math.max(0, BUFFER_AT_ONCE - busy));
+    // Two frames make a loop: until they're in, the second one has the line to itself.
+    const starting = this.frames.filter((f) => this.frameLoaded(f)).length < 2;
+    let wait = headStart;
+    if (starting) for (const [id, began] of this.buffering) if (id !== this.visibleId && !this.sourceLoaded(id)) wait = Math.max(wait, began + ALONE_MS - now);
+    const next = wait > 0 ? [] : waiting.slice(0, Math.max(0, Math.min(starting ? 1 : BUFFER_AT_ONCE, BUFFER_AT_ONCE - busy)));
     for (const f of next) this.allow(f.id);
     if (this.slowTimer) clearTimeout(this.slowTimer);
-    this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), headStart > 0 ? headStart : SLOW_FRAME_MS) : null;
+    this.slowTimer = waiting.length > next.length ? setTimeout(() => this.buffer(), wait > 0 ? wait : starting ? ALONE_MS : SLOW_FRAME_MS) : null;
   }
 
   private sweepLayer(): SweepLayer {

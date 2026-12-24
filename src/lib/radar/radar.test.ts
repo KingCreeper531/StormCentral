@@ -411,13 +411,13 @@ describe("RadarLayerManager", () => {
     expect(map.layers.some((l) => l.id.endsWith("00"))).toBe(false);
     expect(map.layers).toHaveLength(3);
 
-    // The one on screen comes in first, then the new one.
-    for (const m of [5, 15]) {
+    // The one on screen comes in first, then the others.
+    for (const m of [5, 10, 15]) {
       map.loaded.add(`radar-src-${frame(m).id}`);
       map.emit("sourcedata");
     }
     expect(mgr.isReady(2)).toBe(true);
-    expect(statuses.at(-1)).toBe(2);
+    expect(statuses.at(-1)).toBe(3);
 
     mgr.setCrisp(true);
     expect(map.layers.every((l) => l.paint["raster-resampling"] === "nearest")).toBe(true);
@@ -445,6 +445,7 @@ describe("RadarLayerManager", () => {
     expect(pictures).toBe(true);
     // A new list asks again for what failed: no telling, until that fails as well.
     mgr.sync([frame(5), frame(10)]);
+    mgr.show(0);
     expect(pictures).toBeNull();
     map.emit("error", { sourceId: src(5), tile: {} });
     expect(pictures).toBe(false);
@@ -547,14 +548,16 @@ describe("RadarLayerManager", () => {
     };
     mgr.sync(frames);
     mgr.show(3);
-    expect(loading()).toEqual(["05", "10", "15"]);
+    vi.advanceTimersByTime(2_050);
+    expect(loading()).toEqual(["10", "15"]);
     // MapLibre says a hidden layer's source is loaded; it has nothing for this view.
     load(0);
     expect(statuses.at(-1)).toEqual([false, false, false, false, false, false]);
     load(15);
     expect(statuses.at(-1)).toEqual([false, false, false, true, false, false]);
+    load(10);
     expect(loading()).toContain("00");
-    load(5, 10);
+    load(5);
     expect(loading()).toHaveLength(6);
     load(20, 25);
     expect(statuses.at(-1)).toEqual(Array(6).fill(true));
@@ -564,10 +567,10 @@ describe("RadarLayerManager", () => {
     map.emit("movestart");
     map.emit("moveend");
     vi.advanceTimersByTime(750);
-    expect(loading()).toEqual(["05", "10", "15"]);
+    expect(loading()).toEqual(["10", "15"]);
     mgr.show(5);
-    expect(loading()).toEqual(["05", "10", "15", "25"]);
-    vi.advanceTimersByTime(7_000);
+    expect(loading()).toEqual(["10", "15", "25"]);
+    vi.advanceTimersByTime(20_000);
     expect(loading()).toHaveLength(6);
     mgr.destroy();
     vi.useRealTimers();
@@ -590,7 +593,12 @@ describe("RadarLayerManager", () => {
     quick.map.loaded.add(`radar-src-${frame(25).id}`);
     quick.map.emit("sourcedata");
     vi.advanceTimersByTime(20);
-    expect(quick.loading()).toBe(4);
+    expect(quick.loading()).toBe(2);
+    // Two make a loop, and it starts: from then on three at once.
+    quick.map.loaded.add(`radar-src-${frame(20).id}`);
+    quick.map.emit("sourcedata");
+    vi.advanceTimersByTime(20);
+    expect(quick.loading()).toBe(5);
     quick.mgr.destroy();
 
     // They take as long as NOAA needs to draw a new scan (0.3 to 0.7 s): scans it has already drawn don't take the line away meanwhile.
@@ -599,6 +607,11 @@ describe("RadarLayerManager", () => {
     expect(slow.loading()).toBe(1);
     // Longer: the others don't wait for the last of them.
     vi.advanceTimersByTime(150);
+    expect(slow.loading()).toBe(2);
+    // The second one has the line to itself, but not for good: it may be the one NOAA is slow with.
+    vi.advanceTimersByTime(1_500);
+    expect(slow.loading()).toBe(2);
+    vi.advanceTimersByTime(1_000);
     expect(slow.loading()).toBe(3);
     slow.mgr.destroy();
     vi.useRealTimers();
@@ -612,7 +625,10 @@ describe("RadarLayerManager", () => {
     mgr.sync([frame(0), frame(5), frame(10)]);
     for (const m of [0, 5, 10]) map.loaded.add(`radar-src-${frame(m).id}`);
     mgr.show(2);
-    map.emit("sourcedata");
+    const drawn = () => {
+      for (let i = 0; i < 3; i++) map.emit("idle");
+    };
+    drawn();
     expect(statuses.at(-1)).toEqual([true, true, true]);
 
     map.emit("movestart");
@@ -627,6 +643,7 @@ describe("RadarLayerManager", () => {
 
     map.emit("moveend");
     vi.advanceTimersByTime(600);
+    drawn();
     expect([vis("00"), vis("05"), vis("10")]).toEqual(["visible", "visible", "visible"]);
     expect(statuses.at(-1)).toEqual([true, true, true]);
     mgr.destroy();
@@ -757,7 +774,10 @@ describe("RadarLayerManager", () => {
     mgr.sync(loop);
     mgr.show(3);
     for (const f of loop) map.loaded.add(`radar-src-${f.id}`);
-    map.emit("sourcedata");
+    const drawn = () => {
+      for (let i = 0; i < 4; i++) map.emit("idle");
+    };
+    drawn();
     const hidden: string[] = [];
     const set = map.setLayoutProperty!;
     map.setLayoutProperty = (id, k, v) => (v === "none" && hidden.push(id), set(id, k, v));
@@ -765,6 +785,7 @@ describe("RadarLayerManager", () => {
       over(map, box, zoom);
       for (const e of ["movestart", "resize", "moveend"]) map.emit(e);
       vi.advanceTimersByTime(1_000);
+      drawn();
       return hidden.splice(0).length;
     };
     // A bar comes in over it: nothing new to show, so nothing is let go. Larger again, and closer, there is.
@@ -818,6 +839,7 @@ describe("RadarLayerManager", () => {
       map.loaded.add(`radar-src-${f.id}`);
       map.emit("sourcedata");
     }
+    for (let i = 0; i < loaded; i++) map.emit("idle");
     const visible = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
     /** A resize or a jump: the map says it started and ended in one go. */
     const at = (type?: "resize") => {
@@ -831,10 +853,10 @@ describe("RadarLayerManager", () => {
   it("doesn't wait after a move that is over at once", () => {
     vi.useFakeTimers({ now: 10_000 });
     const { mgr, visible, at } = loading(1);
-    expect(visible()).toBe(4);
-    // Another place: the newest scan and the next three, right away.
+    expect(visible()).toBe(2);
+    // Another place: the newest scan and the next one, right away.
     at();
-    expect(visible()).toBe(4);
+    expect(visible()).toBe(2);
     mgr.destroy();
     vi.useRealTimers();
   });
@@ -849,14 +871,14 @@ describe("RadarLayerManager", () => {
     expect(visible()).toBe(1);
     map.loaded.add(`radar-src-${frame(25).id}`);
     map.emit("sourcedata");
-    expect(visible()).toBe(4);
+    expect(visible()).toBe(2);
     mgr.destroy();
     vi.useRealTimers();
   });
 
   it("waits for the end of a row of jumps (a map that follows another one)", async () => {
     vi.useFakeTimers({ now: 10_000 });
-    const { mgr, visible, at } = loading(6);
+    const { map, mgr, visible, at } = loading(6);
     expect(visible()).toBe(6);
     for (let i = 0; i < 5; i++) {
       at();
@@ -865,6 +887,7 @@ describe("RadarLayerManager", () => {
       if (i) expect(visible()).toBe(1);
     }
     vi.advanceTimersByTime(600);
+    for (let i = 0; i < 6; i++) map.emit("idle");
     expect(visible()).toBe(6);
     mgr.destroy();
     vi.useRealTimers();
