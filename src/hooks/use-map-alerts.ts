@@ -3,9 +3,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
+import { alertsUnknown, eventNumber, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
-import { eventOf } from "@/lib/alerting/told";
 import { spotterAlert } from "@/lib/warngen/alerts";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
@@ -56,7 +55,7 @@ export function useMapAlerts(shown?: boolean) {
     if (!own.length && !alone) return warnings;
     // Each once, in its newest version, also when that has ended by now. An archive's have ids of their own: known by the event's number.
     const over = new Set([...(alone ? here : own), ...warnings].flatMap((a) => a.references ?? []));
-    const numberOf = (a: WeatherAlert) => eventOf(a, () => undefined);
+    const numberOf = (a: WeatherAlert) => eventNumber(a) ?? a.id;
     const has = new Set(own.map(numberOf));
     return [...warnings.filter((a) => !has.has(numberOf(a))), ...own].filter((a) => !over.has(a.id));
   }, [alone, archiveAt, countryMade, here, liveNow, warnings]);

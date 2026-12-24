@@ -224,11 +224,12 @@ export const POLYGON_EVENTS = [
 /** Whether an alert is of those the national list has, all of them: one that isn't in it is over. */
 export const inNationalList = (a: Pick<WeatherAlert, "event" | "geometry">): boolean => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 
-/** "2026.KOUN.TO.W.0045": the event's number with the year it began in. */
-export function eventNumber(a: Pick<WeatherAlert, "vtec" | "issued" | "sent">): string | null {
-  const number = /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(a.vtec ?? "")?.[1];
-  return number ? `${new Date(a.issued ?? a.sent).getUTCFullYear()}.${number}` : null;
-}
+/**
+ * "KOUN.TO.W.0045": the event's number, by which two copies of a warning that are out at the same time are known. Without
+ * the year, which is part of the number: around New Year one copy can say when the warning began and the other not, and a
+ * storm-based warning is long over before its number comes again. (What is remembered for longer has it: alerting/told.ts.)
+ */
+export const eventNumber = (a: Pick<WeatherAlert, "vtec">): string | null => /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.(?!0000)\d{4})\./.exec(a.vtec ?? "")?.[1] ?? null;
 
 const fromArchive = (a: Pick<WeatherAlert, "id">) => a.id.startsWith("iem-");
 /**
