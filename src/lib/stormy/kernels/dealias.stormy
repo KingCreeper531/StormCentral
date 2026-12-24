@@ -777,6 +777,10 @@ const MIRROR = 0.25
 const ODD_A_JUMP = 50
 # With less of the echo that far from it than this, nothing large can be wrong.
 const FEW_ODD = 0.05
+# With more jumps than this for each of them it's noise. No other wind was ever taken
+# there, and trying one took up to 0.3 s. (Noise has 0.04 to 0.16. Where another one
+# was taken, it was 0.023 at most.)
+const NOISY = 0.035
 # The other wind has to be this far from the first one, in folds, at some height, and
 # leave so much of what was bad at most. (Checked on 9,000 low tilts, half of them of
 # squall lines: 18 of the 21 that take it are much better then, and one a little worse.
@@ -1992,7 +1996,8 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
     let seen = new f64[LAYERS]
     let gates_odd, gates_seen = all_odd(v, key, n, to_east, to_north, sine, cosine, end, nyquist, layer, odd, seen)
     each h in 0..LAYERS { odd[h] = odd[h] / max(1.0, seen[h]) }
-    if gates_odd > FEW_ODD * gates_seen {
+    let jumps = if gates_odd > FEW_ODD * gates_seen { all_jumps(v, next, n, end, nyquist, nothing) } else { 0.0 }
+    if gates_odd > FEW_ODD * gates_seen and jumps < NOISY * gates_seen {
       let first_east = new f64 kt[LAYERS]
       let first_north = new f64 kt[LAYERS]
       let first_trust = new f64[LAYERS]
@@ -2008,7 +2013,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
         copy(first_v, v)
         copy(first_to, to)
         copy(first_key, key)
-        let bad = all_jumps(v, next, n, end, nyquist, nothing) + 2 * gates_odd / ODD_A_JUMP
+        let bad = jumps + 2 * gates_odd / ODD_A_JUMP
         wind_at(east, north, layer, flat, to_east, to_north)
         for r in 0..radials { end[r] = if nyquist[r] > 0 kt { read(levels[r * n..(r + 1) * n], worth, v[r * n..(r + 1) * n]) } else { 0 } }
         copy(marks, ground)

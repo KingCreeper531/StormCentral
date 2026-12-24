@@ -442,7 +442,8 @@ describe("a tornado in one tilt alone (another one: tornado.test.ts)", () => {
 });
 
 describe("the mean wind in one tilt alone", () => {
-  // Every third radial and gate of real scans.
+  // Every third radial and gate of real scans. (KABR is the tilt at 0.9°. The one at 0.5° still has 26% of its gates a
+  // fold off this way, where `dealiasSweep` had 2%: known, and `isTorn` sees it, so it waits for the guide.)
   it.each([
     ["finds the other one when a squall line far away is a fold off with the first (KABR, June 21, 2025)", "aberdeen", [10, 60], 200],
     ["finds it also when they differ at another height than where it's worst (KDVN, June 29, 2023)", "davenport", [120, 180], 75],
