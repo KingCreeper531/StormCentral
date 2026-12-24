@@ -498,11 +498,40 @@ export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alert
 const SAME_SPOT_KM = 0.3;
 
 /**
- * Of the alerts given for `asked`, those that are the alerts of `place` as well. A drawn area holds it or doesn't. One
- * for a whole county or zone comes without, and the county line may run between the two: only on the same spot.
+ * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
+ * county or zone comes without, and the county line may run between the two: only on the same spot.
  */
-export const heldAlerts = (alerts: readonly WeatherAlert[], asked: LatLon, place: LatLon): WeatherAlert[] =>
-  alerts.filter((a) => (a.geometry ? geometryContains(a.geometry, place) : haversineKm(asked, place) <= SAME_SPOT_KM));
+const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : haversineKm(asked, place) <= SAME_SPOT_KM);
+
+/** What the NWS answered for a spot, and when. */
+export interface SpotAnswer {
+  asked: LatLon;
+  alerts: readonly WeatherAlert[];
+  at: number;
+}
+
+/** An answer this much older than the newest one says nothing of now any more. */
+const OUTDATED_MS = 30 * 60_000;
+
+/**
+ * What the last answers still say of a place without one of its own: the alerts that are its alerts too (`here`), and
+ * the rest (`around`), whose storm may be on its way to it. Several answers, because after a look at another town the
+ * newest one says nothing of home. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
+ */
+export function lastKnown(answers: readonly SpotAnswer[], place: LatLon): { here: WeatherAlert[]; around: WeatherAlert[] } {
+  const newest = Math.max(...answers.map((x) => x.at));
+  const recent = answers.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
+  const here = new Map<string, WeatherAlert>();
+  const around = new Map<string, WeatherAlert>();
+  recent.forEach(({ asked, alerts }, i) => {
+    const newer = recent.slice(0, i);
+    for (const a of alerts) {
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || (alsoFor(a, asked, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      (alsoFor(a, asked, place) ? here : around).set(a.id, a);
+    }
+  });
+  return { here: [...here.values()], around: [...around.values()].filter((a) => !here.has(a.id)) };
+}
 
 /** How long the alerts can go without a successful refresh before the page says so. */
 const STALE_MS = 10 * 60_000;

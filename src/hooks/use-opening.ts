@@ -13,7 +13,7 @@ import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } 
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
 import { useAppStore } from "@/store/app-store";
-import { useAlertsHere, useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { usePlaceZone } from "./use-place-zone";
@@ -104,7 +104,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const online = useOnline();
   const timeZone = usePlaceZone();
   const local = useLocalAlerts();
-  const here = useAlertsHere(local.data);
+  const own = local.data;
+  const { here, around } = useKnownAlerts(own);
   const national = useNationalAlerts();
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
   const hazards = useHazards(false);
@@ -121,18 +122,19 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const elsewhere = useMemo(() => {
     const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
     return [
+      ...around,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS) : NO_ALERTS),
       ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
     ];
-  }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
+  }, [around, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
 
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing },
+        { place, local: here, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: own?.covered !== false, storms, passing },
         say,
       ),
-    [place, here, local.data?.covered, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
+    [place, here, own?.covered, local.dataUpdatedAt, elsewhere, unknown, storms, passing, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

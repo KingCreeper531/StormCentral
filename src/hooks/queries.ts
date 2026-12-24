@@ -42,7 +42,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { heldAlerts, joinHazards, keepFailedSources } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -175,17 +175,23 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
   });
 }
 
+/** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
+const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
+
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
   return useQuery({
     queryKey: qk.localAlerts(loc),
-    queryFn: ({ signal }) =>
-      getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
+    queryFn: async ({ signal, client }) => {
+      const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
         throw err;
-      }),
+      });
+      lastAnswers.set(client, { asked: loc, alerts: answer.alerts, at: Date.now() });
+      return answer;
+    },
     enabled,
     refetchInterval,
     staleTime: 60_000,
@@ -194,20 +200,26 @@ export function useLocalAlerts() {
 
 /**
  * The place's alerts to show: `own` is its answer from useLocalAlerts. Until that is here, or when it can't be had,
- * they're the ones of the last place's answer that are this place's too, so nobody loses a warning while their position
- * is refreshed. An empty list says nothing then: only the answer itself can say there are no warnings.
+ * they're the ones the last answers still give for it (`lastKnown`), so nobody loses a warning while their position is
+ * refreshed. An empty list says nothing then: only the answer itself can say there are no warnings.
  */
-export function useAlertsHere(own: AlertsResponse | undefined): WeatherAlert[] {
+export const useAlertsHere = (own: AlertsResponse | undefined): WeatherAlert[] => useKnownAlerts(own).here;
+
+/** `here` as above, and until the place has its own answer the other alerts the last ones gave, `around` it. */
+export function useKnownAlerts(own: AlertsResponse | undefined): { here: WeatherAlert[]; around: WeatherAlert[] } {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
-  return useMemo(() => {
-    if (own) return own.alerts;
-    const answers = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
-    const last = answers.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0];
-    if (!last) return [];
-    const [, , lat, lon] = last.queryKey as ReturnType<typeof qk.localAlerts>;
-    return heldAlerts((last.state.data as AlertsResponse).alerts, { lat, lon }, loc);
-  }, [own, client, loc]);
+  return useMemo(() => (own ? { here: own.alerts, around: [] } : knownAlerts(client, loc)), [own, client, loc]);
+}
+
+function knownAlerts(client: QueryClient, loc: LatLon) {
+  const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
+  const answers = cached.map(({ queryKey, state }): SpotAnswer => {
+    const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
+    return { asked: { lat, lon }, alerts: (state.data as AlertsResponse).alerts, at: state.dataUpdatedAt };
+  });
+  const last = lastAnswers.get(client);
+  return lastKnown(last ? [...answers, last] : answers, loc);
 }
 
 /** The storm-based warnings in effect at a past time (the archive). */
