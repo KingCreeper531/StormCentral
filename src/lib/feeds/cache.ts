@@ -59,12 +59,14 @@ const onServer = () => typeof window === "undefined";
  * without a number: "alerts:national") is apart from what one place or one question asked for. So a rush of places,
  * or somebody making up addresses, can't push out the copy of the warnings that stands in when the source fails.
  */
+/** Warnings are asked for by the exact spot: a town has thousands, and with room for few each would be asked for again. */
+const ROOM: Readonly<Record<string, number>> = { "alerts#": 2_000 };
 const stores = new Map<string, LruCache<Entry<unknown>>>();
 function storeOf(key: string): LruCache<Entry<unknown>> {
   const forOne = /\d/.test(key);
   const name = `${key.split(":", 1)[0]}${forOne ? "#" : ""}`;
   let store = stores.get(name);
-  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: forOne ? 250 : 500 })));
+  if (!store) stores.set(name, (store = new LruCache<Entry<unknown>>({ maxEntries: ROOM[name] ?? (forOne ? 250 : 500) })));
   return store;
 }
 const inflight = new Map<string, { answer: Promise<unknown>; since: number }>();

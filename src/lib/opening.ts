@@ -457,6 +457,8 @@ export interface OpeningInput {
   checkedAt: number;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
+  /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
+  partial?: boolean;
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
@@ -470,10 +472,11 @@ export interface OpeningInput {
  * - `unknown`: warnings can't be checked; `notice` says so.
  * - `storm`: no warning here, but one is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
+ * - `partial`: nothing leads, but only the storm-based warnings could be loaded; `notice` says so. Not calm.
  * - `uncovered`: nobody we ask warns for this place; `notice` says so. Not calm.
  * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty.
  */
-export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "quiet";
+export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "partial" | "quiet";
 
 export interface AlertRow {
   alert: WeatherAlert;
@@ -497,7 +500,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered"; title: string; detail: string } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** A warning leads, and the place's list couldn't be refreshed: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
@@ -582,14 +585,15 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const name = placeInSentence(place.name);
 
   // The place's own answer can't be relied on: nothing here may read as an all-clear.
-  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet");
+  const known: OpeningKind = !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : input.partial ? "partial" : "quiet";
+  const kind: OpeningKind = level ?? (input.unknown ? "unknown" : storm ? "storm" : known);
 
   const rest = level ? alerts.slice(1) : alerts;
   const rows = rest.slice(0, MAX_ROWS).map((a) => alertRow(a, say));
   const more = rest.length - rows.length;
 
   // What can be said about warnings when none leads: a storm on its way doesn't answer that.
-  const check: OpeningKind = kind !== "storm" ? kind : !fresh ? "checking" : !covered && !alerts.length ? "uncovered" : "quiet";
+  const check: OpeningKind = kind !== "storm" ? kind : known;
   const checked = lastChecked(checkedAt, say);
   const maybe = t("There may be a warning we can't see. Use a weather radio, local TV or weather.gov.");
   const notice: Opening["notice"] =
@@ -605,7 +609,10 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
                 ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
                 : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
             }
-          : null;
+          : // Beside a warning that leads too: a watch may be missing.
+            input.partial && fresh
+            ? { about: "partial", title: t("Tornado, thunderstorm and flash flood warnings only"), detail: t("Watches and county-wide alerts couldn't be loaded.") }
+            : null;
 
   return {
     kind,

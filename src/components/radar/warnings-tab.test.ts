@@ -50,7 +50,7 @@ describe("Radar's list of warnings", () => {
 });
 
 /** What the tab says with these lists, the nearby ones or the whole country's, as squares or as a list. */
-function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean }, view: object) {
+function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean; partial?: boolean }, view: object) {
   const data = {
     alerts: { warnings: [], ranked: [], reportsFor: () => [], warningsLoading: false, warningsFailed: false, nationalFailed: false, hazardsFailed: false, error: null, ...alerts },
     radar: { warningsView: "squares", warningsScope: "nearby", ...view },
@@ -67,6 +67,14 @@ describe("the Warnings tab with nothing to list", () => {
       const text = said({ national: { data: undefined, isLoading: true }, warningsLoading: true }, view);
       expect(text, JSON.stringify(view)).toContain("Loading NWS warnings");
       expect(text, JSON.stringify(view)).not.toMatch(/No (active )?(US )?warnings/);
+    }
+  });
+
+  it("says what's missing instead of none while only the storm warnings could be had", () => {
+    for (const view of [{}, { warningsView: "list" }]) {
+      const text = said({ national: { data: { alerts: [] }, isLoading: false }, partial: true }, view);
+      expect(text).toContain("Watches and county-wide alerts couldn&#x27;t be loaded.");
+      expect(text).not.toMatch(/No (active )?(US )?warnings/);
     }
   });
 

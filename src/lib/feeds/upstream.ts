@@ -113,6 +113,12 @@ export async function inTurn<T>(url: string, run: () => Promise<T>, picked = fal
   }
 }
 
+/** Whether questions about places are getting few turns from this service or none for now, and how many wait for one. */
+export function crowded(host: string): { few: boolean; waiting: number } {
+  const t = turns.get(host);
+  return { few: !!t && Date.now() < t.fewerUntil, waiting: t?.waiting.place.length ?? 0 };
+}
+
 /** Asks the weather service the time (any answer has it), so the server starts with the right one. */
 export async function askTheTime(): Promise<void> {
   const sentAt = Date.now();

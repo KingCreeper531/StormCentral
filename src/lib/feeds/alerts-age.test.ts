@@ -5,8 +5,10 @@ import { setUpstreamTransport } from "./upstream";
 
 const MIN = 60_000;
 let down = false;
+let hour = 0;
 beforeEach(() => {
-  vi.useFakeTimers({ now: Date.UTC(2026, 11, 24), toFake: ["Date"] });
+  // Each an hour later: what the other left in the cache is long over.
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 24, hour++), toFake: ["Date"] });
   setUpstreamTransport(async () => {
     if (down) throw new Error("down");
     return { features: [] };

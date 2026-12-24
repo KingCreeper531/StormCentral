@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
+import { withOthers } from "@/lib/alerts";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
@@ -26,7 +27,7 @@ const alert = (o: Partial<WeatherAlert>): WeatherAlert => ({
 /** For whole counties: it comes without an area of its own. */
 const WATCH = alert({ id: "watch", event: "Tornado Watch", rank: 75, geometry: null });
 
-interface Answer {
+interface Answer extends Pick<AlertsResponse, "partial" | "othersAt"> {
   /** Null for the national list. */
   asked: LatLon | null;
   alerts: WeatherAlert[];
@@ -40,9 +41,9 @@ function at(here: LatLon, ...answers: Answer[]): { model: OpeningModel; radar: R
   // What a page rendered on the server starts with.
   useAppStore.getInitialState().location = { ...here, name: "Here", source: "gps" };
   const client = new QueryClient();
-  for (const { asked, alerts, min = 0 } of answers) {
+  for (const { asked, alerts, min = 0, ...more } of answers) {
     const updatedAt = NOW - min * 60_000;
-    client.setQueryData<AlertsResponse>(asked ? qk.localAlerts(asked) : qk.nationalAlerts, { alerts, updated: new Date(updatedAt).toISOString() }, { updatedAt });
+    client.setQueryData<AlertsResponse>(asked ? qk.localAlerts(asked) : qk.nationalAlerts, { alerts, updated: new Date(updatedAt).toISOString(), ...more }, { updatedAt });
   }
   let model: OpeningModel | undefined;
   let radar: RadarData | undefined;
@@ -63,6 +64,43 @@ const ids = ({ model, radar }: ReturnType<typeof at>) => {
 afterEach(() => {
   vi.useRealTimers();
   useAppStore.getInitialState().location = DEFAULT_LOCATION;
+});
+
+describe("a place whose own list couldn't be had", () => {
+  const only = "Tornado, thunderstorm and flash flood warnings only";
+
+  it("never reads as one without warnings, on any page", () => {
+    const { model, radar } = at(EDGE, { asked: null, alerts: [] }, { asked: EDGE, alerts: [], partial: true });
+    expect(model.opening).toMatchObject({ kind: "partial", calm: false, noWarnings: null, notice: { about: "partial", title: only } });
+    expect(radar.alerts).toMatchObject({ partial: true, warningsFailed: false });
+    expect(at(EDGE, { asked: null, alerts: [] }, { asked: EDGE, alerts: [] }).model.opening).toMatchObject({ kind: "quiet", notice: null });
+  });
+
+  it("still leads with a warning that holds it, and says what may be missing beside it", () => {
+    const { model } = at(EDGE, { asked: EDGE, alerts: [alert({})], partial: true });
+    expect(model.opening.warning).not.toBeNull();
+    expect(model.opening.notice).toMatchObject({ about: "partial" });
+  });
+
+  it("doesn't take back a watch another spot was just told of, but does take back a warning that's over", () => {
+    const step = { lat: EDGE.lat - 0.001, lon: EDGE.lon };
+    expect(ids(at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], min: 1 }, { asked: step, alerts: [], partial: true }))).toEqual(["watch"]);
+  });
+
+  it("keeps the watches of its last own list for ten minutes, however often it asks", () => {
+    const full: AlertsResponse = { alerts: [alert({}), WATCH], updated: "" };
+    const partial: AlertsResponse = { alerts: [], updated: "", partial: true };
+    let shown = full;
+    const seen = [];
+    for (let min = 1; min <= 12; min++) {
+      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 }, NOW + min * 60_000);
+      seen.push(shown.alerts.map((a) => a.id).join());
+    }
+    expect(seen).toEqual([...Array<string>(10).fill("watch"), "", ""]);
+    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW }, NOW)).toBe(full);
+    const abroad: AlertsResponse = { alerts: [], updated: "", covered: false };
+    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW }, NOW)).toBe(abroad);
+  });
 });
 
 describe("the place's warnings", () => {

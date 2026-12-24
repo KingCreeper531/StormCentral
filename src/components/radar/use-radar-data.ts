@@ -259,7 +259,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     lsr,
     lsrList,

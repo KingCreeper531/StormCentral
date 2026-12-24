@@ -108,7 +108,8 @@ const pageIO: EngineIO = {
   // Through our own /api route: cached server-side, and in the Android bundle served in-process.
   fetchAlerts: async (lat, lon) => {
     const { alerts, listChanged } = await getJson<AlertsResponse>(`/api/alerts?${pointOf(lat, lon)}`);
-    off = clockOff(listChanged, Date.now());
+    // (A list that stands in doesn't say: AlertsResponse.partial.)
+    if (listChanged) off = clockOff(listChanged, Date.now());
     listAt.set(pointOf(lat, lon), Date.parse(listChanged ?? "") - off);
     return alerts;
   },

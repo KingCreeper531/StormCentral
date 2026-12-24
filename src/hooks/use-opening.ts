@@ -138,10 +138,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: local.data?.covered !== false, partial: local.data?.partial, storms, passing, lookingBack },
         say,
       ),
-    [place, here, answered, local.data?.covered, checkedAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, local.data?.covered, local.data?.partial, checkedAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);
