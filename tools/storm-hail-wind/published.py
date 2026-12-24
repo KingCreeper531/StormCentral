@@ -3,7 +3,9 @@ ProbSevere 3 on days of 2023, from what its makers published (zenodo.org/records
 
   python published.py <folder with the three files> <out>
 
-The published table holds a random 40 of 100 storm minutes with all inputs of version 3; its own columns "probhail" and "probwind"
+The published table holds the first half of each storm's life with all inputs of version 3, and leaves out short storms (seen on
+2023-06-15 against the live files: 38 of 100 storm minutes, 60 to 70 of those with a report ahead). So shares of right marks are
+higher here than on ordinary days, and the end of a storm is missing. Only comparisons on the same rows count; its own columns "probhail" and "probwind"
 are version 2 (correlation 0.99 with the live files), so version 3 is counted here with the published models. On a day of August
 2025 they give what the live files say (correlation 0.99 for hail, 0.98 for wind, with two inputs of each missing there).
 Version 3's makers learned from 2018 to 2021 and tuned on 2022: 2023 is new to it.

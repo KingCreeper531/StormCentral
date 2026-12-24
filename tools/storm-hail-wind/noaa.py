@@ -3,7 +3,7 @@ What has to be beaten: NOAA's ProbHail and ProbWind, and radar hail size over a 
 
   python noaa.py <tables> <list of days> <2 or 3: NOAA's version> [processes]
 
-Version 3: live files since August 2025 and published.py's days of 2023, there only at the storm minutes that were published; every
+Version 3: live files since August 2025 and published.py's days of 2023, there only in the first half of each storm's life; every
 number is then counted at just these minutes. Version 2: all days before August 2025. My own check days are left out.
 """
 import os
