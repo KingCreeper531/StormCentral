@@ -31,11 +31,21 @@ SVC_USER=stormcentral
 # passes its address through.
 PRO_LOCAL_PORT=8081
 
-say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+STEP="" CHANGED=""
+say() { STEP=$*; printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Run it as root: curl -fsSL … | sudo bash"; exit 1; }
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || warn "Made for Ubuntu 24.04; this is ${PRETTY_NAME:-unknown}. Carrying on."
+
+# However it stops halfway (a download that fails, say, without a word of its own), the last line tells what to do.
+stopped() {
+  local code=$?
+  if [ "$code" = 0 ] || [ -z "$STEP" ]; then return; fi
+  printf '\n\033[1;31mIt stopped before it was through, at: %s\033[0m\n' "$STEP" >&2
+  if [ -z "$CHANGED" ]; then echo "The parts that ran here before go on as they were. Run the same command again." >&2; else echo "Run the same command again to finish it." >&2; fi
+}
+trap stopped EXIT
 
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
@@ -59,22 +69,48 @@ ask() { # ask VAR "Question" [secret]
   return 0
 }
 
+is_ipv4() {
+  local n
+  [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  for n in "${BASH_REMATCH[@]:1}"; do [ "$((10#$n))" -le 255 ] || return 1; done
+}
+# One address or several, IPv4 or IPv6.
+is_ips() {
+  local ip
+  for ip in $1; do is_ipv4 "$ip" || [[ $ip =~ ^[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*$ ]] || return 1; done
+}
+is_host() { [[ $1 =~ ^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*$ ]]; }
+# Asks until the answer is one, or empty. (Caddy doesn't start with a mistyped address, and then nobody gets to the app.)
+ask_for() { # ask_for ipv4|ips|host VAR "Question"
+  local kind=$1 var=$2 what
+  case $kind in host) what="a domain like app.example.com" ;; *) what="an IP address like 203.0.113.9" ;; esac
+  while :; do
+    ask "$var" "$3"
+    # Without the spaces around it, and a domain without https:// and what comes after it.
+    read -r "${var?}" <<<"${!var}" || true
+    if [ "$kind" = host ]; then printf -v "$var" '%s' "$(sed -E 's#^https?://##; s#/.*$##' <<<"${!var}")"; fi
+    if [ -z "${!var}" ] || "is_$kind" "${!var}"; then return 0; fi
+    echo "\"${!var}\" isn't $what. (The question was: $3)" >&2
+    { : </dev/tty; } 2>/dev/null || { echo "Put it right in $SETTINGS, or run this from a terminal." >&2; exit 1; }
+  done
+}
+
 echo "Storm Central server setup. Leave an answer empty to skip that part."
-ask DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
-ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
+ask_for host DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
+ask_for host APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
-  ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
+  ask_for ips WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
   # Leave it out only without a watcher: a watcher that's turned away sees the app as down and moves the address to
   # the backup for good. Without one, the app's Cloudflare DNS record has to be pointed at this server by hand.
   [ -n "$WATCHER_IP" ] || warn "No watcher: nothing moves the app's address to a backup if this server goes down."
   ask OWN_RADAR "Our own radar map on this server (about half a processor core and up to all of one, up to 600 MB of memory, 500 MB of disk, 20 to 30 GB of downloads a day)? yes/no"
 fi
 case "${OWN_RADAR,,}" in y | yes) OWN_RADAR=yes ;; *) OWN_RADAR=no ;; esac
-ask WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
+ask_for host WATCH_DOMAIN "Failover watcher on this server? The web app's domain it watches (on another server)"
 if [ -n "$WATCH_DOMAIN" ]; then
-  ask WATCH_IP "That app server's public IP"
+  ask_for ipv4 WATCH_IP "That app server's public IP"
   ask CF_API_TOKEN "Cloudflare API token (Zone: DNS Edit, Cache Rules Edit, Zone Settings Edit)" secret
-  ask BACKUP_HOST "Host name of the backup copy of the app"
+  ask_for host BACKUP_HOST "Host name of the backup copy of the app"
   ask NTFY_TOPIC "ntfy topic for a notification on every switch and on trouble with the app server (optional; pick something hard to guess)"
 fi
 if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
@@ -214,6 +250,8 @@ if [ -n "$APP_DOMAIN" ]; then
     [ -z "$problem" ] || warn "In $APP_ENV: $problem Sign-in, spotter posts and profiles won't work until it's put right."
   fi
   grep -qE '^DATABASE_URL="?(libsql|https)://' "$APP_ENV" || warn "DATABASE_URL isn't a Turso (libsql://) address: a backup copy and this server would keep separate data."
+  # Lines are added below: not onto the end of the last one, when it was saved without a line break.
+  [ -z "$(tail -c 1 "$APP_ENV")" ] || echo >>"$APP_ENV"
   # Links in emails (password reset) always point here, whatever headers a request carries.
   grep -q '^PUBLIC_SITE_URL=' "$APP_ENV" || echo "PUBLIC_SITE_URL=https://$APP_DOMAIN" >>"$APP_ENV"
   # The Pro data server on this server: Professional mode's products and the radar's lightning bolts (GOES flashes).
@@ -223,6 +261,8 @@ fi
 # ── Packages ────────────────────────────────────────────────────────────────
 say "Installing packages"
 export DEBIAN_FRONTEND=noninteractive
+# Ubuntu's own updates may be at it: that's waited for.
+apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@"; }
 apt-get update -qq
 apt-get install -y -qq ca-certificates curl git jq ufw gnupg >/dev/null
 # Only what this server's parts need (Docker isn't installed over one that's already there).
@@ -242,8 +282,21 @@ fi
 say "Firewall: SSH, HTTP and HTTPS only"
 ufw allow OpenSSH >/dev/null
 if [ -n "$APP_DOMAIN" ]; then
-  CF_RANGES=$( (curl -fsS https://www.cloudflare.com/ips-v4; echo; curl -fsS https://www.cloudflare.com/ips-v6) | grep -E '^[0-9a-f:.]+/[0-9]+$')
-  [ -n "$CF_RANGES" ] || { echo "Couldn't read Cloudflare's IP ranges." >&2; exit 1; }
+  # Both lists or none: with half of them, Caddy would turn away everybody who comes through the other half, and the
+  # watcher, which is let in, wouldn't notice. When one can't be had, those of the last time do: they hardly ever change.
+  CF_LIST=$CONF/cloudflare-ips
+  cf_ranges() { curl -fsS -m 20 --retry 3 "https://www.cloudflare.com/ips-$1" | grep -E '^[0-9a-f:.]+/[0-9]+$'; }
+  if v4=$(cf_ranges v4) && v6=$(cf_ranges v6); then
+    CF_RANGES="$v4 $v6"
+    printf '%s\n' $CF_RANGES >"$CF_LIST"
+  else
+    CF_RANGES=""
+    for old in "$(cat "$CF_LIST" 2>/dev/null || true)" "$(sed -n 's/^[[:space:]]*trusted_proxies static //p' /etc/caddy/Caddyfile 2>/dev/null || true)"; do
+      if [[ $old =~ [0-9]+\.[0-9]+\.[0-9]+\.[0-9]+/[0-9] && $old =~ [0-9a-f]:[0-9a-f:]*/[0-9] ]]; then CF_RANGES=$old; break; fi
+    done
+    [ -n "$CF_RANGES" ] || { echo "Cloudflare's list of its addresses couldn't be loaded, and there's none from before." >&2; exit 1; }
+    warn "Cloudflare's list of its addresses couldn't be loaded, so the one from the last time stays."
+  fi
 fi
 if [ -n "$APP_DOMAIN" ] && [ -z "$DOMAIN" ]; then
   # The web app only answers Cloudflare (and the watcher), so nobody can get around Cloudflare's cache and protection.
@@ -279,6 +332,8 @@ if [ -n "$DOMAIN" ]; then
   there=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
   [ -n "$there" ] && [ "$there" != "$here" ] && warn "$DOMAIN points to $there, but this server is $here. HTTPS won't work until the DNS A record points here."
   [ -z "$there" ] && warn "$DOMAIN doesn't resolve yet. Add an A record for it pointing to $here; HTTPS starts working once it does."
+  # What was added there by hand (.env.example has more settings) stays.
+  tuning=$(grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' "$SRC/pro-server/.env" 2>/dev/null) || tuning=""
   if [ -n "$APP_DOMAIN" ]; then
     # The web app's Caddy (below) holds ports 80/443 and passes $DOMAIN through to the Pro server's own Caddy, which
     # then serves plain HTTP on a local port only.
@@ -286,6 +341,7 @@ if [ -n "$DOMAIN" ]; then
   else
     printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
   fi
+  [ -z "$tuning" ] || printf '%s\n' "$tuning" >>"$SRC/pro-server/.env"
   systemctl enable --now docker >/dev/null
   (cd "$SRC/pro-server" && docker compose -f docker-compose.yml up -d --build --remove-orphans)
 else
@@ -305,7 +361,8 @@ if [ -n "$APP_DOMAIN" ]; then
   # Behind Cloudflare: the visitor's IP comes from CF-Connecting-IP, trusted only from Cloudflare's own ranges, and
   # replaces whatever X-Forwarded-For a visitor sent (the app's rate limits read it). Caddy's own certificate is
   # enough: Cloudflare encrypts to it ("Full" SSL mode) and visitors only ever see Cloudflare's.
-  cat >/etc/caddy/Caddyfile <<EOF
+  CADDYFILE=/etc/caddy/Caddyfile
+  cat >"$CADDYFILE.new" <<EOF
 {
 	# Caddy's own certificate is only for Cloudflare, so it isn't added to this server's trust store.
 	skip_install_trust
@@ -428,8 +485,23 @@ EOF
   if [ -n "$DOMAIN" ]; then
     # The Pro data server on the same machine: its own certificate (its address isn't behind Cloudflare), and
     # everything else as its own Caddy answers it (CORS, caching), from the local port it moved to.
-    printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>/etc/caddy/Caddyfile
+    printf '\n%s {\n\treverse_proxy 127.0.0.1:%s\n}\n' "$DOMAIN" "$PRO_LOCAL_PORT" >>"$CADDYFILE.new"
   fi
+  # Only once Caddy takes it (a mistyped address is enough): with one it doesn't take it wouldn't start any more. As its
+  # own user, or files of root's could be left in its folder.
+  if ! refused=$(runuser -u caddy -- env HOME=/var/lib/caddy caddy validate --adapter caddyfile --config "$CADDYFILE.new" 2>&1); then
+    rm -f "$CADDYFILE.new"
+    printf '%s\n' "$refused" | grep '^Error' >&2 || true
+    echo "Caddy, which lets visitors in, doesn't take the new settings, so the old ones stay. One of these answers must be wrong: the app's domain ($APP_DOMAIN), the watcher's IP (${WATCHER_IP:-none})${DOMAIN:+, the domain of the Pro data server ($DOMAIN)}." >&2
+    exit 1
+  fi
+  if [ -s "$CADDYFILE" ] && ! cmp -s "$CADDYFILE" "$CADDYFILE.new"; then
+    before=$CADDYFILE.before-$(date +%F-%H%M%S)
+    cp -p "$CADDYFILE" "$before"
+    echo "Caddy gets new settings. Those from before are in $before; anything you had added to them by hand is only there now."
+  fi
+  CHANGED=yes
+  mv -f "$CADDYFILE.new" "$CADDYFILE"
   # Nobody gets to the app without Caddy: it comes back by itself, and is the last to go when memory runs out.
   mkdir -p /etc/systemd/system/caddy.service.d
   cat >/etc/systemd/system/caddy.service.d/stormcentral.conf <<'EOF'
@@ -589,7 +661,8 @@ EOF
   [ "$OWN_RADAR" = yes ] && systemctl enable stormcentral-mosaic >/dev/null
   say "Building the web app (a few minutes the first time)"
   # When memory runs out, the build goes first, as when the timer starts it.
-  choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
+  UPDATED=yes
+  choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || UPDATED=""
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
 fi
@@ -709,7 +782,16 @@ if [ -n "$WATCH_DOMAIN" ]; then
   # Sending the rules replaces all of the zone's, so without a clear answer on what is there now, nothing is sent.
   feeds_rule="Storm Central: cache the app's feeds" page_rule="Storm Central: cache the app's page" page_ready=false
   ahead_rule="Storm Central: cache the main screens asked for ahead" ahead_ready=false
-  if ! curl -skI -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/" | grep -qi '^cloudflare-cdn-cache-control: public'; then
+  # When the app server doesn't answer now (it's being updated, say), that tells nothing: the rules there are stay.
+  page_keep=false ahead_keep=false
+  heads() { curl -sk -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "$@" 2>/dev/null || true; }
+  answered() { grep -qE '^HTTP/[0-9.]+ [23]' <<<"$1"; }
+  says_how_long() { grep -qi '^cloudflare-cdn-cache-control: public' <<<"$1"; }
+  page=$(heads -I "https://$WATCH_DOMAIN/")
+  if ! answered "$page"; then
+    page_keep=true ahead_keep=true
+    warn "The app on $WATCH_IP doesn't answer right now, so Cloudflare's rules for keeping its pages stay as they are. Run this again once it does."
+  elif ! says_how_long "$page"; then
     warn "The app on $WATCH_IP doesn't say yet how long Cloudflare may keep its page, so the page's cache rule is left out. Running this again after the app's next update adds it."
   elif always=$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r 'select(.success == true) | .result.value' 2>/dev/null) || true; [ "$always" != on ] && [ "$always" != off ]; then
     warn "Cloudflare didn't say whether Always Online is on for $ZONE_NAME, so the page's cache rule is left out. Running this again adds it."
@@ -718,7 +800,8 @@ if [ -n "$WATCH_DOMAIN" ]; then
   else
     page_ready=true
     # The main screens' data (next.config.ts): only once the app says how long, for the same reason.
-    if curl -skIL -m 20 -H "rsc: 1" -H "next-router-prefetch: 1" --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/news" | grep -qi '^cloudflare-cdn-cache-control: public'; then ahead_ready=true; fi
+    ahead=$(heads -IL -H "rsc: 1" -H "next-router-prefetch: 1" "https://$WATCH_DOMAIN/news")
+    if ! answered "$ahead"; then ahead_keep=true; elif says_how_long "$ahead"; then ahead_ready=true; fi
   fi
   rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '
     if .success == true and (.result | type) == "object" then [.result.rules[]? | {expression, action, action_parameters, description, enabled}]
@@ -727,11 +810,11 @@ if [ -n "$WATCH_DOMAIN" ]; then
   if [ -z "$rules" ]; then
     warn "Cloudflare didn't say which cache rules $ZONE_NAME has, so they stay as they are. Run this again (is the token allowed Cache Rules Edit?)."
   else
-    body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" --arg ahead "$ahead_rule" --argjson aheadready "$ahead_ready" '
+    body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" --arg ahead "$ahead_rule" --argjson aheadready "$ahead_ready" --argjson pagekeep "$page_keep" --argjson aheadkeep "$ahead_keep" '
       def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
         expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
         action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
-      {rules: ([$r[] | select(.description != $feeds and .description != $page and .description != $ahead)]
+      {rules: ([$r[] | select(.description != $feeds and (.description != $page or $pagekeep) and (.description != $ahead or $aheadkeep))]
         + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
         + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not http.request.uri.query contains \"_rsc=\"" + (["rsc", "next-router-prefetch", "next-router-segment-prefetch"] | map(" and not has_key(http.request.headers, \"" + . + "\")") | add))] else [] end
         + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and any(http.request.headers[\"rsc\"][*] eq \"1\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
@@ -779,7 +862,31 @@ EOF
 fi
 
 # ── Done ────────────────────────────────────────────────────────────────────
-say "Done"
+if [ -n "$APP_DOMAIN" ]; then
+  # As a visitor gets to it: by its public address, through Cloudflare, over IPv4. And here, past all that.
+  says() { jq -r 'select(.ok == true) | .host // "server"' 2>/dev/null || true; }
+  public=$(curl -4 -s -m 15 --retry 4 --retry-delay 3 --retry-all-errors "https://$APP_DOMAIN/api/health" | says) || public=""
+  here=$(curl -sk -m 15 --resolve "$APP_DOMAIN:443:127.0.0.1" "https://$APP_DOMAIN/api/health" | says) || here=""
+  if [ -z "$here" ]; then
+    say "NOT DONE: the app doesn't answer on this server"
+    echo "Run the same command again. If that doesn't help, this says why: sudo journalctl -u stormcentral-app -u caddy -n 60"
+  elif [ -z "$UPDATED" ]; then
+    say "NOT DONE: the update didn't go through (the reason is above)"
+    echo "The app goes on with the version it had. Run the same command again."
+  else
+    say "Done"
+  fi
+  if [ "$public" = server ]; then
+    echo "The app answers at https://$APP_DOMAIN."
+  elif [ -n "$public" ]; then
+    echo "https://$APP_DOMAIN answers, but from the backup copy. The watcher switches back once this server has been well for 5 minutes."
+  elif [ -n "$here" ]; then
+    warn "The app runs here, but https://$APP_DOMAIN doesn't answer from outside."
+    echo "On a new server that's normal until its address points here (the watcher does that; without one, set the A record at Cloudflare to this server's IP). If people could use it before, run the same command again."
+  fi
+else
+  say "Done"
+fi
 if [ -n "$DOMAIN" ]; then
   cat <<EOF
 Pro data server:  https://$DOMAIN/index.json   (products appear within a few minutes)

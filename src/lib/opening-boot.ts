@@ -10,7 +10,7 @@ import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } fro
 import { FOR_ALL, KEY as OWN_MAP_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { noaaCheckUrl, noaaLayerFor } from "@/lib/radar/noaa";
-import { MODE_IDS } from "@/modes/registry";
+import { MODE_IDS, MODES_WITH_ARCHIVE } from "@/modes/registry";
 
 /** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
 export const LOWER_48 = [-125, 24, -66, 50] as const;
@@ -99,7 +99,7 @@ var X=function(m){if(m!=="severe"&&m!=="professional")return;d.style.setProperty
 d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms")};
 X(m);
 document.addEventListener("click",function(e){var c=d.dataset.opening&&e.target.closest("[data-mode]"),n=c&&c.dataset.mode;if(!n||M.indexOf(n)<0)return;
-q.set("mode",n);history.replaceState(history.state,"","?"+q+location.hash);d.dataset.opening=n;X(n)},true); // nobody else listens yet: the app reads the address when it does
+q.set("mode",n);if(${JSON.stringify([...MODES_WITH_ARCHIVE])}.indexOf(n)<0)q.delete("at");history.replaceState(history.state,"","?"+q+location.hash);d.dataset.opening=n;X(n)},true); // nobody else listens yet: the app reads the address when it does
 ${o.ask ? ask : ""}
 }catch(e){}})();`;
 }

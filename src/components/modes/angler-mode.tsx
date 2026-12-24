@@ -6,7 +6,6 @@ import type { Forecast } from "@/lib/api/open-meteo";
 import type { RiverSite } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
-import { pickedGauge } from "@/lib/river-gauges";
 import type { WaterKind } from "@/lib/science/water-gauges";
 import { agoInText } from "@/lib/time";
 import { tendencyAt } from "@/lib/science/pressure";
@@ -72,23 +71,20 @@ function AnglerMode() {
   // lg: the chart shares a row with the bite panel, so it can be taller.
   const wide = useMediaQuery("(min-width: 1024px)");
   const loc = useAppStore((s) => s.location);
-  const picks = useAppStore((s) => s.riverGauges);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
-  const siteId = pickedGauge(picks, loc);
   const f = forecast.data;
 
   const sites = rivers.data?.sites ?? NO_SITES;
-  const site = sites.find((s) => s.id === siteId) ?? sites[0] ?? null;
 
-  const { water, asked } = useWaterHere(loc.name, sites, site?.id === siteId ? site : null, now);
+  const { water, site, flowChange24h, asked } = useWaterHere(sites, now);
   const waterTempC = water?.tempC ?? null;
 
   const model = useMemo(
     () =>
       f
-        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: waterTempC, flowChange24h: site?.discharge?.change24h ?? null, t })
+        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: waterTempC, flowChange24h, t })
         : null,
-    [f, now, loc.lat, loc.lon, site, waterTempC, t],
+    [f, now, loc.lat, loc.lon, flowChange24h, waterTempC, t],
   );
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;

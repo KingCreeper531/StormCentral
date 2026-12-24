@@ -90,6 +90,10 @@ describe("the head's opening script", () => {
     const radar = boot({ state: { mode: "severe" } });
     radar.taps("air");
     expect(radar.taps("daily")).toMatchObject({ address: "?mode=daily#x", opening: "daily" });
+    // A look back at the radar ends where the app ends it.
+    const replay = () => boot({ search: "?mode=severe&at=2024-05-07T02:00" });
+    expect(replay().taps("daily").address).toBe("?mode=daily#x");
+    expect(replay().taps("professional").address).toContain("at=2024");
     // The app hears it itself from then on.
     expect(boot().taps("air", true).address).toBeUndefined();
     expect(boot().taps("nonsense").address).toBeUndefined();

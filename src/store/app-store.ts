@@ -22,7 +22,7 @@ import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
 import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
-import { isModeId, type ModeId } from "@/modes/registry";
+import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
@@ -210,9 +210,6 @@ export interface AppState {
   /** Opens Radar on that rotation. */
   showRotation: (cell: string) => void;
 }
-
-/** The modes that can look back at the radar archive. */
-export const MODES_WITH_ARCHIVE: ReadonlySet<ModeId> = new Set(["severe", "professional"]);
 
 export type WidgetBackground = "solid" | "transparent";
 

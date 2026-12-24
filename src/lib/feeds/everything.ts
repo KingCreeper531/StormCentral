@@ -20,10 +20,46 @@ interface Everything {
   /** Whether each of them says where it is. One that doesn't could be anywhere. */
   placed: boolean;
 }
+/** After the service refused a question (429, 403), none of its kind is asked for this long: each would make the refusing last longer. */
+const REFUSED_MS = 60_000;
+/**
+ * The same after it had an error of its own (503) a few times in a row. Short for the zones: when it answers one question
+ * in ten, a place has to get to its own, or it misses a hurricane warning that asking would have brought.
+ */
+const BROKEN_MS = { list: 5_000, zones: 200 };
+/**
+ * Lets questions through until the service refuses one, or `errors` in a row had none of its answers: then none for a
+ * while, and after that one at a time until it answers again. A single error stops nothing: another place's question may
+ * well be answered, and without its zones a county-wide warning could be missing there.
+ */
+function gate(errors: number, brokenMs: number) {
+  let failed = 0;
+  let refused = 0;
+  let broken = 0;
+  /** Not longer than a rest takes, though the clock may have been set back since. */
+  const rests = (until: number) => until > Date.now() && until - Date.now() <= REFUSED_MS;
+  return async <T>(ask: () => Promise<T>): Promise<T> => {
+    if (rests(refused) || rests(broken)) throw new Error("the weather service gets a rest");
+    if (failed >= errors) broken = Date.now() + brokenMs;
+    try {
+      const answer = await ask();
+      failed = broken = 0; // (An answer that was on its way takes no refusal back.)
+      return answer;
+    } catch (err) {
+      const status = err instanceof HttpError ? err.status : 0;
+      if (status === 429 || status === 403) refused = Date.now() + REFUSED_MS;
+      else if (status >= 500 && ++failed >= errors) broken = Date.now() + brokenMs;
+      throw err;
+    }
+  };
+}
+const listGate = gate(2, BROKEN_MS.list);
+const zonesGate = gate(3, BROKEN_MS.zones);
+
 /** Some 4 MB, so only loaded while places' own lists can't be had, for all of them at once; nobody waits for the next one (it's 90 seconds old at most then). */
 const everything = (): Promise<Everything> =>
   cached("alerts:everything", 30_000, async () => {
-    const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(`${NWS}?status=actual&message_type=alert,update`, { headers: HEADERS, timeoutMs: 20_000 });
+    const raw = await listGate(() => upstreamJson<{ features?: RawAlertFeature[]; updated?: string; pagination?: { next?: string } }>(`${NWS}?status=actual&message_type=alert,update`, { headers: HEADERS, timeoutMs: 20_000 }));
     if (raw.pagination?.next) throw new Error("not the whole list of alerts");
     hearList(raw.updated);
     const alerts = normalizeAlerts(featuresOf(raw), listNow(raw.updated));
@@ -65,10 +101,8 @@ async function surelyHere(alerts: readonly WeatherAlert[], p: LatLon): Promise<W
   return alerts.filter((a) => !a.geometry && here.has(a.id));
 }
 
-/** After the service refused such a question, none is asked for this long: each would make the refusing last longer. */
-const REFUSED_MS = 60_000;
-let refusedUntil = 0;
-/** One that failed otherwise isn't asked again for the same place either. When each was asked last. */
+/** One that failed isn't asked again for the same place for a minute. When each was asked last. */
+const AGAIN_MS = 60_000;
 const asked = new Map<string, number>();
 const DAY = 86_400_000;
 /** With this many in line, places' own lists come before their zones. */
@@ -84,14 +118,13 @@ function nwsZones(lat: number, lon: number): Promise<string[]> {
     `nws-zones:${at}`,
     DAY,
     async () => {
-      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES || Date.now() < Math.max(refusedUntil, (asked.get(at) ?? 0) + REFUSED_MS)) throw new Error("too many questions at the moment");
-      asked.delete(at);
-      asked.set(at, Date.now());
-      if (asked.size > 5_000) asked.delete(asked.keys().next().value!);
-      const p = (await upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`).catch((err: unknown) => {
-        if (err instanceof HttpError && (err.status === 429 || err.status === 403)) refusedUntil = Date.now() + REFUSED_MS;
-        throw err;
-      })).properties;
+      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES || Date.now() < (asked.get(at) ?? 0) + AGAIN_MS) throw new Error("too many questions at the moment");
+      const { properties: p } = await zonesGate(() => {
+        asked.delete(at);
+        asked.set(at, Date.now());
+        if (asked.size > 5_000) asked.delete(asked.keys().next().value!);
+        return upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`);
+      });
       // With one missing, a list put together by them could lack an alert.
       const zones = [p?.forecastZone, p?.county, p?.fireWeatherZone].filter((z) => !!z) as string[];
       if (zones.length < (p?.type === "marine" ? 1 : 3)) throw new Error("zones not known");

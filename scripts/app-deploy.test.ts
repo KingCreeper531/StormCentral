@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir, userInfo } from "node:os";
@@ -196,8 +196,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Couldn't get ${next}`) as string });
     expect(existsSync(path.join(app, "releases", next))).toBe(false);
     rmSync(path.join(dir, "no-clone"));
-    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env, encoding: "utf8" });
-    expect(locked("--force")).toMatchObject({ status: 0, stdout: expect.stringContaining("already") as string });
+    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env: { ...env, WAIT_SECONDS: "1" }, encoding: "utf8" });
+    expect(locked("--force")).toMatchObject({ status: 1, stdout: expect.stringMatching(/already; waiting[^]*so this one did nothing/) as string });
     expect(locked("")).toMatchObject({ status: 0, stdout: "" });
     expect(running()).toBe(sha.v2);
   });
@@ -332,5 +332,15 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(paused);
     expect(deploy().status).toBe(0);
     expect(existsSync(paused)).toBe(false);
+  });
+
+  it("waits for another update when somebody asked for one, and then does its own", () => {
+    const next = commit("waited for");
+    const lock = path.join(dir, "lock");
+    const other = spawn("flock", [lock, "sleep", "1"]);
+    spawnSync("bash", ["-c", `until ! flock -n ${lock} true; do sleep 0.02; done`]);
+    expect(deploy("--force")).toMatchObject({ status: 0, stdout: expect.stringMatching(/already; waiting[^]*Now running/) as string });
+    expect(running()).toBe(next);
+    other.kill();
   });
 });

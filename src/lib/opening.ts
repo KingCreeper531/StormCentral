@@ -89,8 +89,10 @@ export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
 export function alertsFor(place: LatLon, local: readonly WeatherAlert[], national: readonly WeatherAlert[], now: number): WeatherAlert[] {
   const replaced = new Set([...local, ...national].flatMap((a) => a.references ?? []));
   const seen = new Set<string>();
-  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))];
-  return inEffect([...withoutCopies(here)], now)
+  // Of two copies the later counts, also when that has left the place.
+  const one = new Set(withoutCopies([...local, ...national]));
+  const here = [...local, ...national.filter((a) => geometryContains(a.geometry, place))].filter((a) => one.has(a));
+  return inEffect(here, now)
     .filter((a) => {
       if (seen.has(a.id) || replaced.has(a.id) || NOT_FOR_PLACES.has(a.source) || isTest(a) || isOver(a)) return false;
       seen.add(a.id);

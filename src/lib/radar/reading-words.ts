@@ -4,6 +4,7 @@ import type { Translator } from "../i18n/core";
 import type { PrecipKind } from "../weather/rain-outlook";
 import { roundMinutes } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
+import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
 import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./reading";
 
@@ -11,13 +12,11 @@ import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./
 export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
-/** With no radar this near, "nothing" could just be too far away to see. */
-export const NEAR_RADAR_KM = 200;
-
-/** The US radar whose silence can leave rain at a place out of the picture: the nearest, if it's near at all. Calgary is seen by Canada's, 440 km from the nearest of these. */
+/** The US radar whose silence can leave rain at a place out of the picture: the nearest, up to 300 km away; from 200 km on only where none of Canada's sees the place as well. Winnipeg is 264 km from the nearest of these. */
 export function radarToMiss(p: LatLon): string | null {
   const [site] = nearestSites(p, 1);
-  return site && haversineKm(p, site) <= NEAR_RADAR_KM ? site.icao : null;
+  const km = site ? haversineKm(p, site) : Infinity;
+  return km <= FAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
 }
 
 export interface ReadingSaid {
@@ -38,15 +37,16 @@ const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
 /**
  * `ageMin`: how old the picture is. `km`: a distance in the person's units. `kind`: from the temperature at the place,
  * the picture itself doesn't tell rain from snow. `silent`: the nearest radar, when it has stopped sending (`minutes`: for
- * how long, null for over an hour). A picture without it looks dry there.
+ * how long, null for over an hour). A picture without it looks dry there. `far`: no radar is nearer than 200 km (`farFromRadar` in areas.ts).
  */
 export function readingWords(r: Reading, how: Parameters<typeof first>[1]): ReadingSaid {
   const said = first(r, how);
-  if (!r.heavier) return said;
-  return { text: `${said.text} ${how.t(how.kind === "snow" ? "Heavier snow follows." : "Heavier rain follows.")}`, meaning: `${said.meaning}-heavier` };
+  if (r.heavier) Object.assign(said, { text: `${said.text} ${how.t(how.kind === "snow" ? "Heavier snow follows." : "Heavier rain follows.")}`, meaning: `${said.meaning}-heavier` });
+  // With nothing to show, the sentence itself has it.
+  return how.far && (r.here || r.coming || r.nearest) ? { text: `${said.text} ${how.t("The nearest radar is far away, so there can be more.")}`, meaning: `${said.meaning}-far` } : said;
 }
 
-function first(r: Reading, { ageMin, kind, km, silent, t }: { ageMin: number; silent?: { icao: string; minutes: number | null } | null; kind: PrecipKind; km: (km: number) => string; t: Translator }): ReadingSaid {
+function first(r: Reading, { ageMin, kind, km, silent, far, t }: { ageMin: number; far?: boolean; silent?: { icao: string; minutes: number | null } | null; kind: PrecipKind; km: (km: number) => string; t: Translator }): ReadingSaid {
   const what = (s: Strength) => t(WHAT[kind][s - 1]!);
   const where = (e: Echo) => ({ what: what(e.strength), distance: km(Math.max(1, Math.round(e.km))), side: atSide(t(compassWord(e.deg)), t) });
   const left = (minutes: number) => minutes - ageMin;
@@ -77,6 +77,10 @@ function first(r: Reading, { ageMin, kind, km, silent, t }: { ageMin: number; si
     const quiet = silent.minutes == null ? t("The nearest radar, {site}, hasn't sent a picture for over an hour.", { site: silent.icao }) : t("The nearest radar, {site}, hasn't sent a picture for {n} minutes.", { site: silent.icao, n: Math.round(silent.minutes) });
     return { text: `${quiet} ${t("Rain near you could be missing here.")}`, meaning: "silent" };
   }
+  if (far)
+    return r.faint
+      ? { text: t("Radar shows only faint echoes within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "faint-far" }
+      : { text: t("Radar shows nothing within {distance}, but the nearest radar is far away: rain and snow can be missing.", around), meaning: "nothing-far" };
   return r.faint
     ? { text: t("Radar shows only faint echoes within {distance}. They may not reach the ground.", around), meaning: "faint" }
     : { text: t("Radar shows nothing within {distance}.", around), meaning: "nothing" };

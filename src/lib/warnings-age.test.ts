@@ -41,3 +41,52 @@ describe("how old the warnings are", () => {
     expect(translator("es")(text, { time: "a las 8:41 p. m." })).toBe("Avisos actualizados a las 8:41 p. m.; el servicio meteorológico no responde");
   });
 });
+
+it("a list with the warnings' texts stays for two minutes before an archive's takes its place, unless that has a new warning", () => {
+  const sent = (min: number) => ({ sent: new Date(HERE + min * 60_000).toISOString() });
+  const listChanged = new Date(HERE - 3 * 60_000).toISOString();
+  type List = { alerts: { sent: string }[]; listChanged: string; from?: string; old?: number };
+  const mine: List = { alerts: [sent(-20)], listChanged };
+  const archive: List = { ...mine, from: "iem" };
+  const before = (min: number) => ({ data: mine, dataUpdatedAt: HERE - min * 60_000 });
+  expect(newest(archive, before(1), HERE)).toEqual({ ...mine, old: 60 });
+  expect(newest(archive, before(2.5), HERE)).toBe(archive);
+  const news = { ...archive, alerts: [sent(-20), sent(-1)] };
+  expect(newest(news, before(1), HERE)).toBe(news);
+  expect(newest(archive, { data: archive, dataUpdatedAt: HERE - 60_000 }, HERE)).toBe(archive);
+  // Nor does one of no known time: it can't tell what is new.
+  expect(newest(archive, { ...before(1), data: { ...mine, listChanged: "" } }, HERE)).toBe(archive);
+});
+
+describe("a list from the archive, whose times are whole minutes", () => {
+  const T = HERE;
+  const at = (s: number) => new Date(T + s * 1000).toISOString();
+  type List = { alerts: { sent: string; vtec: string }[]; listChanged?: string; from?: string; old?: number };
+  const tornado = (sent: number, number = 45) => ({ sent: at(sent), vtec: `/O.NEW.KOUN.TO.W.00${number}.261224T0245Z-261224T0330Z/` });
+  /** The page's list changed 10 seconds into the minute and got here 5 later; a minute on, the archive's comes. */
+  const shown = (mine: List["alerts"], archive: List["alerts"], listChanged: number) => {
+    const answer: List = { alerts: archive, listChanged: at(listChanged), from: "iem" };
+    const list = newest<List>(answer, { data: { alerts: mine, listChanged: at(10) }, dataUpdatedAt: T + 15_000 }, T + 60_000);
+    return list === answer ? "archive's" : list.alerts;
+  };
+
+  it("takes the page's place when it has a warning from the minute of that list which isn't in it: it may have been sent after", () => {
+    expect(shown([], [tornado(0)], -30)).toBe("archive's");
+    expect(shown([], [tornado(0)], 10)).toBe("archive's");
+    expect(shown([tornado(-600, 44)], [tornado(-600, 44), tornado(0)], -30)).toBe("archive's");
+  });
+
+  it("doesn't when the page has that very warning, with its text", () => {
+    const mine = [tornado(5)];
+    expect(shown(mine, [tornado(0)], -30)).toBe(mine);
+  });
+
+  it("doesn't for one from before that minute: the page's list without it says that it's over", () => {
+    const mine: List["alerts"] = [];
+    expect(shown(mine, [tornado(-25 * 60)], -30)).toBe(mine);
+  });
+
+  it("does when the page has only an earlier message of the same warning", () => {
+    expect(shown([tornado(-600)], [tornado(0)], -30)).toBe("archive's");
+  });
+});

@@ -29,13 +29,21 @@ ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
-flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
+if ! flock -n 9; then
+  [ "${1:-}" = --force ] || exit 0
+  echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
+  flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
+fi
 mkdir -p "$APP/releases" "$KEPT" "$PLACES"
 chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
-[ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
 force=${1:-}
+if [ -z "$sha" ]; then
+  echo "Couldn't reach GitHub; trying again next time."
+  # Somebody who asked for it is told that nothing was done.
+  if [ "$force" = --force ]; then exit 1; else exit 0; fi
+fi
 [ "$force" != --force ] && [ "$sha" = "$(cat "$APP/deployed" 2>/dev/null)" ] && exit 0
 # A commit that wouldn't build gets one more try after an hour: in a storm, a build may only have run out of memory.
 again=""
