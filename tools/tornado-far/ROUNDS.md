@@ -133,3 +133,29 @@ It isn't a broken input: on rows with both, its values rank as path 1's do (0.72
 
 ### The one test (written and committed before the 80 days are looked at)
 `final.py`: learned in path 1's folds on all 140 days, 3 days clear, counted on the 80 days of `other-days.txt`. **The number: right marks at 2.7 a day, at the judge's moved places (5 km behind, 3.7 right), against path 1's second chance at the same places.** Gain: 99% range above zero (10,000 draws) and above zero without the three biggest days. Above zero at 90% only: a lead, to be tried once more unchanged on path 1's further days. Beside it, deciding nothing: other numbers of marks, early marks, far storms, the table's own places, all 140 days, only the scans that begin a volume, and a second draw (learned from a random draw of days with putting back).
+
+### The one test: no gain (2026-12-24 20:02 UTC, `final.py`)
+57,144 more scans, none unreadable. 80 days, 393 tornadoes. **At 2.7 marks a day idea 4 has 95 right marks, path 1 has 92: +3, 90% -3 to 10, 99% -6 to 15, without the three biggest days +1.** Not a gain, and not a lead either. Right / early / right at storms over 100 km from the radar:
+
+| marks a day | path 1 | idea 4 | right, 90% | early, 90% | far, 90% |
+|---|---|---|---|---|---|
+| 0.7 | 37 / 1 / 5 | 34 / 2 / 7 | -3 (-10 to 4) | +1 (0 to 3) | +2 (0 to 5) |
+| 1.4 | 61 / 3 / 11 | 60 / 2 / 11 | -1 (-5 to 2) | -1 (-3 to 0) | 0 |
+| **2.7** | 92 / 9 / 16 | 95 / 7 / 19 | +3 (-3 to 10) | -2 (-5 to 1) | +3 (-2 to 9) |
+| 5 | 126 / 27 / 24 | 124 / 26 / 24 | -2 (-15 to 8) | -1 (-10 to 7) | 0 (-5 to 5) |
+| 8 | 146 / 31 / 30 | 155 / 41 / 37 | +9 (-2 to 22) | +10 (3 to 18) | +7 (0 to 16) |
+
+- **Early marks** aren't better where it counts: 7 of 95 right ones at 2.7 a day, path 1 has 9 of 92. The goal is a quarter.
+- At 8 a day there are more early marks (99% 0 to 25). That number of marks wasn't named beforehand, and on all 140 days nothing is left of it (56 to 56). Not to be used.
+- At the table's own places +6 (-2 to 15) at 2.7 a day. On all 140 days, moved places: +2 (-6 to 11) at 2.7, and fewer right marks at 5 and 8 a day (-17, -31 to -5; -13, -27 to -1). The second draw: +1 (-4 to 7). Only the scans that begin a volume: -1 (-8 to 7). Idea 1 alone: +4 (-3 to 12).
+- **What repeats and what doesn't,** likelihood per 100 right rows on the 80 days alone: idea 1 over path 1 +7.6 (2.2 to 10.3), as on the 60. Idea 4 over idea 1 -0.2 (-1.8 to 2.8): the other radars' part doesn't repeat. With an airport radar -4.8 (-9.0 to 1.1); nearest radar over 100 km +4.8 (-1.9 to 14.0), open.
+
+**So:** a younger look at the lowest scan makes the chance of a storm more honest from minute to minute, on both sets of days. It doesn't bring other storms over the level, nor bring them there before the forecaster's warning. The counting gate's upper end (43 early marks of 159 instead of 13) took for granted that a mark comes earlier by as much as the scan does. It doesn't: the young scan mostly doesn't show it yet.
+
+Few people live far from radars, so tornadoes may be missing from the records there. That is the same for path 1 and the new columns.
+
+### What a live version would cost
+Only small files: 0.17 MB a scan. Reading one takes 0.02 s of a processor core here, a storm in it 0.001 s; 260 MB of memory with the libraries. Busiest hour of a middle day 75 scans (13 MB, 2 s of a core), of the worst day 547 scans and 3,281 storm readings (90 MB, 15 s). The file lists have to be asked for as well, one a radar and minute. That fits a server with 2 cores and 3.7 GB easily. The network on every extra scan (idea 6) would have been about 2 s of a core and 10 MB each, and it isn't needed.
+
+### Left for others
+- Reading the rotation 5 km behind and 3.7 km right of the listed place, where the tornado usually is. Here it was read within 7 km of the listed place, so the real one often lies at the edge. The most likely reason why so little came out, and not tried: the six ideas are used up.
