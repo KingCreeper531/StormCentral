@@ -309,6 +309,7 @@ export function SevereMode() {
               selection={onMap}
               onSelect={select}
               onReady={setMap}
+              onMap={frame.opens}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}

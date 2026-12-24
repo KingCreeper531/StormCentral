@@ -73,6 +73,7 @@ import { useJoinedStatus } from "./own-map";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
+import { noRadarSees } from "@/lib/radar/unseen";
 import type { RadarData } from "./use-radar-data";
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
@@ -185,7 +186,7 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
   const colors = useMarkColors();
   useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [map, rotations, marks, loc, colors]);
   // On the map itself: a phone's sheet covers the time bar, and a gap under a warning would read as dry weather.
-  if (!missing || loop.unavailable || radar.opacity === 0) return null;
+  if (!missing || loop.unavailable || radar.opacity === 0 || noRadarSees(loc, data.layers.intlRadar)) return null;
   return (
     <p {...MAP_OVERLAY} className="label pointer-events-none absolute top-[var(--map-tools-top,12px)] left-[var(--map-tools-left,10px)] z-[33] animate-[air-in_0.3s_both] rounded-md bg-surface-2 px-2.5 py-1.5" style={{ animationDelay: `${RADAR_WORDS_MS}ms` }}>
       {t("Loading radar")}
@@ -216,6 +217,8 @@ export interface RadarMapProps {
   selection: Selection | null;
   onSelect: (kind: SelectionKind, id: string) => void;
   onReady: (map: MlMap) => void;
+  /** A map was made: MapView's `onMap`. */
+  onMap?: (map: MlMap) => void;
   padding: Partial<Insets>;
   measuring: boolean;
   onStopMeasuring: () => void;
@@ -231,7 +234,7 @@ export interface RadarMapProps {
 export const openingZoom = (d: RadarData) => (d.product.isSite ? 7.5 : 6);
 
 /** The radar's map with every layer, bottom to top. */
-export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
+export const RadarMap = memo(function RadarMap({ data: d, opening, selection, onSelect, onReady, onMap, padding, measuring, onStopMeasuring, broadcasting = false, calm = null, zoom }: RadarMapProps) {
   const fmt = useFormat();
   const { loc, layers: chosen, radar, now, archived, product, warningZone, model } = d;
   const layers = useMemo(() => (calm ? { ...chosen, ...PUT_AWAY, placeSigns: calmSigns(chosen.placeSigns) } : chosen), [calm, chosen]);
@@ -275,6 +278,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       opening={standsIn ? picture : undefined}
       onViewChange={d.setBbox}
       onReady={onReady}
+      onMap={onMap}
     >
       {radar.satelliteMap && <SatelliteMapLayer />}
       <StreetLinesLayer onAir={broadcasting} />
