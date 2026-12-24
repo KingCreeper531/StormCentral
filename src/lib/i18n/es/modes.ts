@@ -18,6 +18,8 @@ export const MODES: Record<string, string> = {
     "Mueve los paneles con las flechas, elige izquierda, derecha o ancho completo, u oculta los que no necesites.",
   "Move panels with the arrows or hide the ones you don't need.": "Mueve los paneles con las flechas u oculta los que no necesites.",
   "Add back": "Volver a agregar",
+  "Add back {panel}": "Volver a agregar {panel}",
+  "{panel}: {n} of {total}": "{panel}: {n} de {total}",
   "Every panel is hidden. Add some back above.": "Todos los paneles están ocultos. Vuelve a agregar algunos arriba.",
   "Customize this page": "Personalizar esta página",
 
