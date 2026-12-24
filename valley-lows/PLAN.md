@@ -52,3 +52,16 @@ follow the low as they do now.
   applies the best of 0 to 3 to it. That study used days from December 2025 on at 350 of these stations; its days are in
   `forecast-server/proof/scripts/days.csv` on the branch own-us-forecast. Results are also shown without its days.
 - "As shipped" at every station is the Blend's grid value moved by 0.65 °C per 100 m, as Open-Meteo does it.
+
+## Frozen on December 24, 2026, before the test was opened
+
+- Measured lows of airports: IEM daily summaries for the states from AL to ME; for the rest NOAA's GHCN-Daily (official
+  stations within 2.5 km), because the IEM service asked for fewer requests. 
+- **The rule (candidate 4 on 3):** the low isn't moved to the place's height. Then this is taken off, in °F:
+  `A x deep x dry x calm`, with A = 1.75 for tomorrow and the day after and 1.5 from the third day on;
+  `deep` = (30 - T) / 90 between 0 and 1, T = the place's height less the mean height within 10 km, in metres;
+  `dry` falls from 1 to 0 as the largest six-hour chance of rain of the evening and night goes from 0 to 40%;
+  `calm` falls from 1 to 0 as the Blend's mean wind from midnight to 9 AM standard time goes from 3 to 9 mph.
+- On FIT, left-out days, airports and mountain stations weighing the same, average miss of tomorrow and day 3: as shipped
+  2.929, not moved 2.862, the rule 2.823. Another pair of limits for `deep` (-30 to 60 m) was 0.001 better; this one
+  changes flat country less.
