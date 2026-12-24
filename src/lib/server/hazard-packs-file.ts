@@ -60,18 +60,22 @@ export function readPacks(dir: string, now = Date.now()): Record<string, Uint8Ar
   }
 }
 
+let told = false;
 /** Written beside it and put in its place whole. Two servers at once (one stopping, one starting) each write their own: the later one stays. */
 export async function writePacks(dir: string, packs: Record<string, Uint8Array[]>, now = Date.now()): Promise<boolean> {
   const mine = path.join(dir, `${NAME}.${randomUUID()}.new`);
   try {
     const saved: Saved = { format: FORMAT, at: now, packs: Object.fromEntries(Object.entries(packs).map(([source, list]) => [source, list.map((p) => Buffer.from(p).toString("base64"))])) };
     const bytes = await promisify(gzip)(JSON.stringify(saved));
-    if (bytes.length > MAX_BYTES) return false;
+    if (bytes.length > MAX_BYTES) throw new Error(`${bytes.length} bytes are more than the ${MAX_BYTES} it may have`);
     await writeFile(mine, bytes, { mode: 0o600 });
     await rename(mine, path.join(dir, NAME));
     return true;
-  } catch {
-    await rm(mine, { force: true }).catch(() => {}); // a full disk, or a folder that isn't ours: it goes on without
+  } catch (err) {
+    await rm(mine, { force: true }).catch(() => {});
+    // A full disk, or a folder that isn't ours. It goes on without, but nobody would notice: said once, not every minute.
+    if (!told) console.error(`[packs] can't keep the hazard map's packs in ${dir}, so the next start loads everything anew:`, err instanceof Error ? err.message : err);
+    told = true;
     return false;
   }
 }

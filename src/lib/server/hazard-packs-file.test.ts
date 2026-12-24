@@ -87,8 +87,12 @@ describe("the packs' file", () => {
     expect(reads).toBeGreaterThan(5);
   });
 
-  it("doesn't matter when it can't be written", async () => {
-    expect(await writePacks(path.join(dir, "nowhere"), packs())).toBe(false);
+  it("doesn't matter when it can't be written, and the server's log says so once", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (let i = 0; i < 3; i++) expect(await writePacks(path.join(dir, "nowhere"), packs())).toBe(false);
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(said.mock.calls[0]!.join(" ")).toContain("nowhere");
+    said.mockRestore();
   });
 
   it("lies beside the releases on our server, and nowhere else by itself", () => {
