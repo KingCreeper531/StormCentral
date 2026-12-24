@@ -4,6 +4,7 @@ import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
 import { packsUrl } from "@/lib/hazard-packs";
 import { SHELL } from "@/lib/i18n/es/shell";
 import { WORDS_AFTER_MS } from "@/lib/loading-words";
+import { RED_ROOM_KEY } from "@/lib/red-room";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
 import { FOR_ALL, KEY as OWN_MAP_KEY, OWN_MAP_URL } from "@/lib/own-map/switch";
@@ -26,6 +27,7 @@ const STORMS_FIRST_MS = 1_000;
  *   "Loading map" once it takes long (`--opening-words`), until the page has read its settings itself (app-shell).
  * - `data-pro` on <html>, on every page: Professional Mode is on, and its button gets its room in the menu before the
  *   page has read that. It moved the others under a finger on its way to them.
+ * - on the other pages it keeps the room of the red warning's bar that was there a moment ago (shell/red-bar).
  * - in every mode it asks for the place's warnings: nothing may come before them, and until the page's code runs, a slow
  *   phone has been busy for a second.
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
@@ -78,7 +80,10 @@ if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${nort
 var J=function(k){try{return JSON.parse(localStorage.getItem(k)||"{}").state||{}}catch(e){return{}}};
 var d=document.documentElement,q=new URLSearchParams(location.search),s=J("stormcentral:v1");
 if(s.professional===true)d.dataset.pro="";
-if(location.pathname!=="/")return;
+if(location.pathname!=="/"){
+var e=JSON.parse(localStorage.getItem(${JSON.stringify(RED_ROOM_KEY)})||"null"),h=s.location;
+if(e&&h&&e.until>Date.now()&&e.lat===h.lat&&e.lon===h.lon&&e.wide===innerWidth)d.style.setProperty("--red-h",e.px+"px");
+return}
 var M=${JSON.stringify(MODE_IDS)},m=q.get("mode");
 if(M.indexOf(m)<0)m=M.indexOf(s.mode)<0?"daily":s.mode;
 if(m==="professional"&&s.professional!==true)m="severe";
