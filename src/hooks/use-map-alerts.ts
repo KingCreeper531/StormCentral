@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, hazardsIncomplete, inEffect, visibleHazards } from "@/lib/alerts";
+import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { spotterAlert } from "@/lib/warngen/alerts";
 import { useArchivedAlerts, useHazards, useNationalAlerts, useSpotterWarnings } from "./queries";
@@ -35,7 +35,7 @@ export function useMapAlerts(shown?: boolean) {
   const national = archiveAt != null ? archived : live;
   const liveNow = useNow(60_000);
   const now = archiveAt ?? liveNow;
-  const warnings = useMemo(() => inEffect(national.data?.alerts ?? NONE, now), [national.data, now]);
+  const warnings = useMemo(() => inEffectAt(national.data?.alerts ?? NONE, archiveAt, liveNow), [national.data, archiveAt, liveNow]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
