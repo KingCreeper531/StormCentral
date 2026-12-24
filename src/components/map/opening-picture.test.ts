@@ -111,18 +111,18 @@ beforeEach(() => {
   asked = [];
   vi.stubGlobal("window", { devicePixelRatio: 1 });
   vi.stubGlobal("document", { createElement: canvas });
-  const named = (url: string) => url.split("/").slice(3).join("/");
-  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, blob: async () => named(url), arrayBuffer: async () => new ArrayBuffer(0) }) })));
-  vi.stubGlobal("URL", { createObjectURL: (name: string) => `blob:${name}`, revokeObjectURL: () => {} });
-  // On a slow line the browser doesn't even send an element's own request while others are on their way.
+  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, arrayBuffer: async () => new ArrayBuffer(0) }) })));
+  // On a slow line the browser doesn't even send a picture's request while others are on their way, unless it's urgent.
   vi.stubGlobal(
     "Image",
     class {
       name = "";
+      fetchPriority = "auto";
       onload = () => {};
+      onerror = () => {};
       set src(url: string) {
-        this.name = url.replace("blob:", "");
-        if (url.startsWith("blob:")) void Promise.resolve().then(() => this.onload());
+        this.name = url.split("/").slice(3).join("/");
+        if (url && this.fetchPriority === "high") asked.push({ url, come: (good = true) => (good ? this.onload() : this.onerror()) });
       }
     },
   );

@@ -224,9 +224,8 @@ export class OpeningPicture {
   }
 
   private async scanTile(url: string, safe?: boolean) {
-    const r = await this.fetch(url);
-    const tile = r && (await picture(await r.blob()));
-    return tile && safe ? repaint(tile, url) : tile;
+    const tile = await picture(url, this.stop.signal);
+    return safe ? repaint(tile, url) : tile;
   }
 
   private async land(r: Response): Promise<Map<string, Shape[]>> {
@@ -495,20 +494,20 @@ const moved = (c: Pen, t: Tile): Pen => ({
 });
 
 /**
- * A scan's tile, asked for like the map does (a slow line keeps an element's own request back until nothing else is on
- * its way) and decoded where it's drawn: `createImageBitmap` hands its work to other threads, and its answer waited
- * behind the map's setting up, for up to 0.7 s with the tile long there.
+ * A scan's tile. The page is busy setting the map up, and everything that comes back to it waits for its turn: an element
+ * comes back once, with the tile. An answer, its blob and an `ImageBitmap` were three turns, and took up to 1 s longer.
+ * As urgent as what the map asks for: a slow line keeps ordinary pictures back until nothing else is on its way.
  */
-async function picture(tile: Blob): Promise<HTMLImageElement> {
-  const img = new Image();
-  const url = URL.createObjectURL(tile);
-  await new Promise((ok, no) => {
-    img.onload = ok;
+const picture = (url: string, stop: AbortSignal) =>
+  new Promise<HTMLImageElement>((ok, no) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous"; // the map finds it in the browser's cache, and asks like that
+    img.fetchPriority = "high";
+    img.onload = () => ok(img);
     img.onerror = no;
     img.src = url;
-  }).finally(() => URL.revokeObjectURL(url));
-  return img;
-}
+    stop.addEventListener("abort", () => (img.src = ""), { once: true });
+  });
 
 /** One in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
 async function repaint(image: HTMLImageElement, url: string): Promise<HTMLCanvasElement> {
