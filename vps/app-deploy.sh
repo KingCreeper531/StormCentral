@@ -85,13 +85,6 @@ if [ ! -f "$rel/.built" ]; then
   echo "DEPLOYMENT_VERSION=$sha" >"$rel/.deploy.env"
   touch "$rel/.built"
 fi
-# Our own radar map's process (mosaic/), in one file; also for a version built before this script knew of it. The app
-# works without it, so it never holds a version back.
-if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
-  rm -f "$rel/.mosaic.mjs"
-  echo "Couldn't build our own radar map of $sha; the one that runs stays."
-fi
-
 # The version to go back to if this one doesn't come up (none on the very first install).
 prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
@@ -173,11 +166,14 @@ fi
 echo "$sha" >"$APP/deployed"
 rm -f "$APP/failed"
 echo "Now running $sha."
-# Only now, with the app up: our own radar map goes over to the new version too, where setup.sh installed it. It picks
-# up where it was. It runs from a copy of its own, so that a version where it didn't build, or one that goes later,
-# doesn't stop it.
-if [ -f "$rel/.mosaic.mjs" ] && systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
-  if cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
+# Only now, with the app up and the version before it gone, and only where setup.sh installed it: our own radar map
+# (mosaic/) is packed into one file and goes over to the new version too. It picks up where it was. It runs from a copy of
+# its own, so that a version where it doesn't build, or one that goes later, doesn't stop it.
+if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+  if [ ! -f "$rel/.mosaic.mjs" ] && ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=.mosaic.mjs --log-level=warning); then
+    rm -f "$rel/.mosaic.mjs"
+    echo "Couldn't build our own radar map of $sha; the one that runs stays."
+  elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
     systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
   else
     echo "Couldn't put our own radar map of $sha in place; the one that runs stays."

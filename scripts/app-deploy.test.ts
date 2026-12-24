@@ -197,11 +197,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     return lines;
   };
 
-  it("builds our own radar map with every version, and leaves it alone where it isn't installed", () => {
+  it("does nothing for our own radar map where it isn't installed", () => {
     restarted();
     commit("v27");
     expect(deploy().status).toBe(0);
-    expect(readFileSync(map(), "utf8")).toBe("v27");
+    expect(existsSync(map())).toBe(false);
     expect(restarted()).toEqual(["stormcentral-app v27"]);
   });
 
@@ -218,6 +218,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     commit("v29", "sick");
     expect(deploy().status).toBe(1);
     // The one before goes on: the version that didn't come up never got it.
+    expect(readdirSync(path.join(app, "releases")).filter((r) => existsSync(map(r)))).toHaveLength(1);
     expect(restarted()).toEqual(["stormcentral-app v29", "stormcentral-app v28"]);
     expect(readFileSync(program, "utf8")).toBe("v28");
   });
