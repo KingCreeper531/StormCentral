@@ -13,7 +13,7 @@ import type { Feed } from "./types";
  *   So it's asked for there first, and the browser does it only when the server can't.
  * - /api/alerts: one CDN entry per location, so nearly every poll ran the
  *   function and carried the full alert text through it.
- * - /api/forecaster-notes and /api/storm-history: per location as well.
+ * - /api/forecaster-notes, /api/storm-history and /api/past-warnings: per location as well.
  *
  * Their sources send CORS headers (api.weather.gov, NOAA's map services, the
  * Iowa Environmental Mesonet, SPC, Open-Meteo), so the browser can read them
@@ -27,6 +27,7 @@ const BROWSER_FEEDS: ReadonlyMap<string, () => Feed | Promise<Feed>> = new Map<s
   [HAZARDS, () => import("./hazards").then((m) => m.hazardsFeed as Feed)],
   ["/api/forecaster-notes", () => import("./forecaster-notes").then((m) => m.forecasterNotesFeed as Feed)],
   ["/api/storm-history", () => import("./storm-history").then((m) => m.stormHistoryFeed as Feed)],
+  ["/api/past-warnings", () => import("./past-warnings").then((m) => m.pastWarningsFeed as Feed)],
 ]);
 
 /** The paths of the feeds the browser runs itself (api/http.ts matches them with BROWSER_FEED before loading this module). */
