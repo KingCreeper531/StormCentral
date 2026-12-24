@@ -1,0 +1,12 @@
+After the winter test, on days that are already known. No test: it only says whether the repairs do what they are for.
+
+False storm patches of 45 dBZ and more, counted as in the winter test's (c), 95 moments: 43 before, 6 now
+  Holloman, New Mexico, March 31, 2023, a sick radar: 29 -> 0 (drawn with the rule that no beam of a sick round is used)
+  Gulf, April 21, 2024, melting snow under high clouds: 10 -> 5
+  wind farms: 3 -> 0
+  North Dakota, November 28, 2022: 1 -> 1
+Finding rain, (a) and (b): the same as before to a tenth or two
+Cores of 45 dBZ and more kept: 99.8 %, over places that always echo 99.5 %
+Shown too strong, against NOAA's base map alone: 7.4 % (NOAA's lowest beam against it: 5.3 %); against the lowest alone 2.0 %
+Warnings, 80 on these moments: none more than 3 dB weaker
+Warnings, 100 on 8 storm days: 3 more than 3 dB weaker, the same three and by the same amount as before the repairs
