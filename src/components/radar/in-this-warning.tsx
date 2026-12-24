@@ -66,12 +66,12 @@ export function Figures({ counted: { people, places } }: { counted: Counted }) {
   return (
     <section className="mt-3 border-t border-line pt-3">
       <p className="label">{t("In this warning")}</p>
-      <p className="mt-0.5 text-[15px] leading-6 font-medium text-ink tabular">
+      <p className="mt-0.5 text-[0.9375rem] leading-6 font-medium text-ink tabular">
         {people < 100
           ? t("Fewer than 100 people live here ({year} Census)", { year: PEOPLE_YEAR })
           : t("About {n} people live here ({year} Census)", { n: aboutPeople(people).toLocaleString(t.locale), year: PEOPLE_YEAR })}
       </p>
-      <ul className="mt-1.5 space-y-1 text-[13px]">
+      <ul className="mt-1.5 space-y-1 text-[0.8125rem]">
         {COUNTED_KINDS.map((k) => (
           <li key={k} className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 text-ink-2">{t(PLACE_KINDS[k].many)}</span>

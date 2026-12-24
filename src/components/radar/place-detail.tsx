@@ -39,7 +39,7 @@ export function PlaceDetail({ place: p, hideTitle = false, onClose, className }:
           )}
         </div>
       )}
-      <p className="text-[13px] leading-5 text-ink-2">{t("From a public list of {year}. It may have closed or moved since.", { year: LIST_YEARS[p.kind] })}</p>
+      <p className="text-[0.8125rem] leading-5 text-ink-2">{t("From a public list of {year}. It may have closed or moved since.", { year: LIST_YEARS[p.kind] })}</p>
     </div>
   );
 }

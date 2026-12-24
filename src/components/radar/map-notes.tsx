@@ -98,7 +98,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
         </>
       ) : (
         // A phone's map is small: one box, a line each, and with large text the flood zones' words stay on top.
-        <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[11px] leading-[1.35] text-ink-2 tabular empty:hidden">
+        <div className="overlay max-h-[24svh] overflow-y-auto px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink-2 tabular empty:hidden">
           <FloodKey data={d} variant="line" />
           <ScanNote data={d} brief />
           <GroundNote data={d} brief />

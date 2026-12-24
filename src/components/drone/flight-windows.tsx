@@ -39,7 +39,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
   return (
     <Section title={t("Flight windows")} subtitle={t("Next 24 hours")}>
       {/* Every hour has its name where they fit side by side at the size they are written in, else every third. */}
-      <div className="@container text-[11.5px]">
+      <div className="@container text-[0.71875rem]">
         <ol
           aria-label={t("Hourly flight status")}
           className="grid grid-cols-12 gap-x-[2px] gap-y-3 md:grid-cols-24"
@@ -62,7 +62,7 @@ export function FlightWindows({ hours, timeZone }: { hours: FlightHour[]; timeZo
                 <span
                   aria-hidden
                   className={cn(
-                    "mt-1.5 text-[11.5px] leading-none whitespace-nowrap tabular",
+                    "mt-1.5 text-[0.71875rem] leading-none whitespace-nowrap tabular",
                     k === 0 ? "font-semibold text-ink" : "text-ink-2",
                     k % 3 !== 0 && "invisible overflow-hidden @min-[75em]:visible @min-[75em]:overflow-visible",
                   )}

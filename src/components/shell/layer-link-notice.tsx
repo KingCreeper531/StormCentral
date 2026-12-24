@@ -38,7 +38,7 @@ export default function LayerLinkNotice() {
   return (
     <div role="status" className="surface fixed right-4 left-[calc(var(--rail-w)_+_16px)] bottom-[calc(var(--tabbar-h)_+_12px)] z-50 space-y-2.5 p-3 md:right-6 md:bottom-6 md:left-auto md:w-[380px]">
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 pt-1 text-[13px] leading-snug break-words text-ink">{text}</p>
+        <p className="min-w-0 flex-1 pt-1 text-[0.8125rem] leading-snug break-words text-ink">{text}</p>
         <IconButton size="sm" label={t("Close")} onClick={close}>
           <X className="size-4" aria-hidden />
         </IconButton>
