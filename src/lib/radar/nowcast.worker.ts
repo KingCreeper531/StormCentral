@@ -38,6 +38,14 @@ async function bitmap(url: string, signal: AbortSignal): Promise<ImageBitmap | n
   }
 }
 
+/** A tile that failed is asked for once more, this long after the others are in. */
+const AGAIN_MS = 1_000;
+const pause = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((ok, stop) => {
+    const timer = setTimeout(ok, ms);
+    signal.addEventListener("abort", () => (clearTimeout(timer), stop(signal.reason as Error)), { once: true });
+  });
+
 /** A scan drawn onto the grid (nearest-pixel, so its palette colours stay exact), or null when it didn't load. */
 async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal: AbortSignal): Promise<ImageData | null> {
   const canvas = new OffscreenCanvas(g.width, g.height);
@@ -45,31 +53,44 @@ async function draw(src: NowcastSource, g: Grid, tilesAt: number | null, signal:
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
   const wms = src.template.includes("{bbox-epsg-3857}");
-  if (wms && tilesAt === null) {
+  /** One picture of it all. */
+  const whole = async () => {
     const bmp = await bitmap(wmsUrl(src.template, g), signal);
     if (!bmp) return null;
     ctx.drawImage(bmp, 0, 0, g.width, g.height);
     bmp.close();
-  } else {
-    const z = wms ? Math.max(src.minzoom, Math.min(src.maxzoom, tilesAt!)) : tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
-    const cover = tilesFor(g, z, src.tileSize);
-    const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
-    const mctx = mosaic.getContext("2d");
-    if (!mctx) return null;
-    mctx.imageSmoothingEnabled = false;
-    const bmps = await Promise.all(cover.tiles.map((t) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal)));
-    let drawn = 0;
-    bmps.forEach((bmp, i) => {
-      if (!bmp) return;
-      const t = cover.tiles[i]!;
-      mctx.drawImage(bmp, t.px, t.py, src.tileSize, src.tileSize);
-      bmp.close();
-      drawn++;
-    });
-    // Most of the view missing would read as storms dying: better no future at all.
-    if (drawn < cover.tiles.length * 0.75) return null;
-    ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+    return ctx.getImageData(0, 0, g.width, g.height);
+  };
+  if (wms && tilesAt === null) return whole();
+
+  const z = wms ? Math.max(src.minzoom, Math.min(src.maxzoom, tilesAt!)) : tileZoom(g, src.minzoom, src.maxzoom, src.tileSize);
+  const cover = tilesFor(g, z, src.tileSize);
+  const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
+  const mctx = mosaic.getContext("2d");
+  if (!mctx) return null;
+  mctx.imageSmoothingEnabled = false;
+  const tile = (t: (typeof cover.tiles)[number]) => bitmap((wms ? wmsTileUrl : tileUrl)(src.template, t), signal);
+  let bmps = await Promise.all(cover.tiles.map(tile));
+  if (wms && !bmps.every(Boolean)) {
+    await pause(AGAIN_MS, signal);
+    bmps = await Promise.all(bmps.map((bmp, i) => bmp ?? tile(cover.tiles[i]!)));
+    // NOAA has every tile, a dry one as well: a hole is a failure, and storms in it would be gone for the next hour.
+    if (!bmps.every(Boolean)) {
+      for (const bmp of bmps) bmp?.close();
+      return whole();
+    }
   }
+  let drawn = 0;
+  bmps.forEach((bmp, i) => {
+    if (!bmp) return;
+    const t = cover.tiles[i]!;
+    mctx.drawImage(bmp, t.px, t.py, src.tileSize, src.tileSize);
+    bmp.close();
+    drawn++;
+  });
+  // The others leave out what lies outside their radars. Most of the view missing would read as storms dying: better no future at all.
+  if (drawn < cover.tiles.length * 0.75) return null;
+  ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
   return ctx.getImageData(0, 0, g.width, g.height);
 }
 

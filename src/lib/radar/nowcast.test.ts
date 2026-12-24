@@ -15,7 +15,7 @@ import {
   uniformMotion,
   type Motion,
 } from "./nowcast";
-import { gridCorners, gridOnTiles, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, pictureCovers, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl, WORLD_M } from "./nowcast-view";
+import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
 import { sampleMotion } from "../stormy/kernels/reference/frames";
 
 const W = 160;
@@ -217,28 +217,18 @@ describe("view tracking", () => {
       expect(wmsTileUrl(template, { z, x, y })).toBe(new CanonicalTileID(z, x, y).url([template], 1));
   });
 
-  it("covers the view with the tiles the map has, and takes more only where they end too close by", () => {
-    /** The tiles a flat map shows: those the view touches. */
-    const shown = ([w, s, e, n]: readonly number[], z: number) => {
-      const t = WORLD_M / 2 ** z, at = (m: number) => Math.floor(m / t);
-      return { x: [at(lonToX(w!) + WORLD_M / 2), at(lonToX(e!) + WORLD_M / 2)], y: [at(WORLD_M / 2 - latToY(n!)), at(WORLD_M / 2 - latToY(s!))] };
-    };
-    let more = 0;
+  it("reaches as far around the view on every side, wherever the map's tiles end: that's where the next hour's storms are", () => {
     // A phone's map over Tallahassee and around it.
     for (let i = 0; i < 40; i++) {
       const lon = -84.3 + i * 0.37, lat = 30.4 + i * 0.21, zoom = 6 + (i % 5) * 0.2;
       const deg = 360 / (512 * 2 ** zoom), k = Math.cos((lat * Math.PI) / 180);
       const view = [lon - 195 * deg, lat - 236 * deg * k, lon + 195 * deg, lat + 236 * deg * k] as [number, number, number, number];
-      const grid = gridOnTiles(view, zoom);
-      expect(pictureCovers(gridCorners(grid), view)).toBe(true);
-      const have = shown(view, Math.round(zoom));
-      const { tiles } = tilesFor(grid, Math.round(zoom), 512);
-      const extra = tiles.filter((t) => t.x < have.x[0]! || t.x > have.x[1]! || t.y < have.y[0]! || t.y > have.y[1]!).length;
-      if (extra) more++;
-      // Never less than a sliver of what's around the view, where the storms come from.
-      expect(lonToX(view[0]) - grid.west).toBeGreaterThan((lonToX(view[2]) - lonToX(view[0])) * 0.039);
+      const grid = viewGrid(view);
+      const [w, s, e, n] = [lonToX(view[0]), latToY(view[1]), lonToX(view[2]), latToY(view[3])];
+      for (const beyond of [w - grid.west, grid.east - e]) expect(beyond / (e - w)).toBeCloseTo(0.15);
+      for (const beyond of [s - grid.south, grid.north - n]) expect(beyond / (n - s)).toBeCloseTo(0.15);
+      expect(tilesFor(grid, Math.round(zoom), 512).tiles.length).toBeLessThanOrEqual(12);
     }
-    expect(more).toBeLessThan(10);
   });
 
   it("extrapolates again only after a real move", () => {

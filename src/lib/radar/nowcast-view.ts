@@ -81,11 +81,6 @@ export function viewGrid([w, s, e, n]: readonly [number, number, number, number]
   east = Math.min(WORLD_M / 2, east + mx);
   south = Math.max(latToY(-MAX_LAT), south - my);
   north = Math.min(latToY(MAX_LAT), north + my);
-  return sized(west, south, east, north, maxPx);
-}
-
-/** A grid over this box, `maxPx` on its longer side. */
-function sized(west: number, south: number, east: number, north: number, maxPx: number): Grid {
   const aspect = (east - west) / Math.max(1, north - south);
   const width = Math.max(16, Math.round(aspect >= 1 ? maxPx : maxPx * aspect));
   const height = Math.max(16, Math.round(aspect >= 1 ? maxPx / aspect : maxPx));
@@ -94,28 +89,6 @@ function sized(west: number, south: number, east: number, north: number, maxPx: 
 
 /** The zoom of the 512 px tiles a flat map shows at `zoom` (MapLibre rounds, and scales what lies between). */
 export const mapTileZoom = (zoom: number) => Math.round(zoom);
-
-/**
- * `viewGrid`, ending where the map's own tiles for that view do, so that the scans on it come from those tiles alone:
- * they're in the browser's cache already. On a side where they end less than `least` of the view beyond it, the margin
- * stays whole and takes the next tiles in.
- */
-export function gridOnTiles(view: readonly [number, number, number, number], zoom: number, maxPx = 768, least = 0.04): Grid {
-  const g = viewGrid(view, maxPx);
-  const [w, s, e, n] = [lonToX(Math.max(-180, view[0])), latToY(view[1]), lonToX(Math.min(180, view[2])), latToY(view[3])];
-  const tile = WORLD_M / 2 ** mapTileZoom(zoom);
-  const down = (m: number) => Math.floor((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
-  const up = (m: number) => Math.ceil((m + WORLD_M / 2) / tile) * tile - WORLD_M / 2;
-  const x = (e - w) * least;
-  const y = (n - s) * least;
-  return sized(
-    w - down(w) >= x ? Math.max(g.west, down(w)) : g.west,
-    s - down(s) >= y ? Math.max(g.south, down(s)) : g.south,
-    up(e) - e >= x ? Math.min(g.east, up(e)) : g.east,
-    up(n) - n >= y ? Math.min(g.north, up(n)) : g.north,
-    maxPx,
-  );
-}
 
 /** A picture's place on the map, as MapLibre wants it: top-left, top-right, bottom-right, bottom-left. */
 export type PictureCorners = [[number, number], [number, number], [number, number], [number, number]];
@@ -229,7 +202,7 @@ export interface NowcastJob {
   /** Minutes between the two scans. */
   gapMin: number;
   grid: Grid;
-  /** The zoom of the tiles the map has of these scans (`gridOnTiles`); null when it shows others, and a WMS draws a picture of the grid. */
+  /** The zoom of the tiles the map has of these scans; null when it shows others, and a WMS draws a picture of the grid. */
   tilesAt: number | null;
   leads: number[];
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { gridCorners, gridOnTiles, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type Grid, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */
@@ -28,11 +28,9 @@ export function viewOf(map: NowcastMap): NowcastView {
   return { bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom(), tilted: (map.getPitch?.() ?? 0) > 1 };
 }
 
-const gridOf = (v: NowcastView): Grid => (v.tilted ? viewGrid(v.bounds) : gridOnTiles(v.bounds, v.zoom));
-
 /** Whether the map moved enough to extrapolate again: ¾ of a zoom level, or to where the pictures there are don't reach. */
 export const viewMoved = (prev: NowcastView | null, next: NowcastView): boolean =>
-  !prev || Math.abs(prev.zoom - next.zoom) >= 0.75 || !pictureCovers(gridCorners(gridOf(prev)), next.bounds);
+  !prev || Math.abs(prev.zoom - next.zoom) >= 0.75 || !pictureCovers(gridCorners(viewGrid(prev.bounds)), next.bounds);
 
 const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileSize: f.tileSize ?? 256, minzoom: f.minzoom ?? 0, maxzoom: f.maxzoom });
 
@@ -81,7 +79,7 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   useEffect(() => {
     if (!pair || !view || !key || result?.key === key) return;
     const [older, newer] = pair;
-    const grid = gridOf(view);
+    const grid = viewGrid(view.bounds);
     const job = runNowcast({ older: sourceOf(older), newer: sourceOf(newer), gapMin: (newer.time - older.time) / 60_000, grid, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
     let alive = true;
     void job.promise.then((res) => {
