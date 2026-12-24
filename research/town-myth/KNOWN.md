@@ -1,5 +1,7 @@
 # Do towns, rivers and hills protect? What's known
 
+**Read since then:** weather.gov/top/1966TopekaTornado (the tornado crossed Burnett's Mound, ending the legend that it would deflect tornadoes) and weather.gov/fwd/wacotormay1953 (May 11, 1953, F5, 114 killed; nothing about a legend). Everything else is still unread.
+
 **None of the papers or articles below could be opened here.** The network of this session refused every publisher tried
 (AMS, Wiley, MDPI, NOAA's repository, NSF, PubMed Central, OSTI, AIP, Purdue, SPC, Wikipedia, the newspapers).
 Everything is from search excerpts, so nothing here counts as read. Somebody should open the ones marked (!) before the result is published.

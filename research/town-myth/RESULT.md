@@ -30,7 +30,7 @@ With a storm beside them the numbers themselves are: city -7.6% (-18 to +4), hil
 - Water: "We found no difference behind big rivers and lakes. On average, the rotation a radar sees in the quarter of an hour after crossing was at most a few percent lower." With it: that the method finds losses this small rests on made-up losses; the real loss it was proved on was about 30%.
 - Cities and hills: "We found no difference, but we can't rule out one of about a quarter." Not "they don't weaken storms", and not "they do".
 - Towns: "Towns known for being 'protected' weren't passed by clearly fewer rotating storms than places around them." On average over all of them; single places can differ, and **no single town's number may be published**. It doesn't say whether storms weaken there. The storms-only check wasn't made for the towns.
-- **Always with it:** nothing here protects anybody. Topeka counted on its hill until 1966, Waco on its bluffs until 1953. In a warning, go to shelter, wherever you live.
+- **Always with it:** nothing here protects anybody. Topeka had a legend about its hill until 1966. In a warning, go to shelter, wherever you live.
 - "No difference we could find", with the range; never "exactly nothing".
 
 ## Is turning still seen half an hour later?
@@ -53,4 +53,4 @@ Withdrawn for good: "4 of 5 rotations are no longer seen half an hour later". Th
 Tornadoes themselves; the lowest few hundred meters; effects later than a quarter of an hour; hills under 75 m (Burnett's Mound may be one) and hills in mountains; places nearer than 20 or farther than 130 km from a radar; small rivers; the Great Lakes as a question of their own; Little Rock and Davenport (no radar at a usable distance).
 
 ## Before anything is published
-Somebody has to read the sources marked (!) in KNOWN.md. Here only search excerpts could be read. That includes the years 1966 and 1953.
+Somebody has to read the sources marked (!) in KNOWN.md. Here only search excerpts could be read, except for two pages of the Weather Service: Topeka 1966 (tornado and legend) and Waco 1953 (the tornado, but not the belief).
