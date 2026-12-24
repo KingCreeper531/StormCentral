@@ -52,6 +52,7 @@ function GaugeRow({ g }: { g: FloodGauge }) {
   const fmt = useFormat();
   const obs = g.observed!;
   const cat = obs.category;
+  const color = cat ? FLOOD_COLOR[cat] : "var(--color-line-strong)";
   const st = g.stages;
   const ladder = st ? [st.action, st.minor, st.moderate, st.major].filter((v): v is number => v != null) : [];
   const top = Math.max(obs.value, ...ladder) * 1.12 || 1;
@@ -69,16 +70,16 @@ function GaugeRow({ g }: { g: FloodGauge }) {
       </div>
       <div className="note mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 tabular">
         <span className="inline-flex min-w-0 items-baseline gap-1.5">
-          <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: FLOOD_COLOR[cat] }} />
+          <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: color }} />
           <span>
-            <span className={cn(floodRank(cat) >= 2 && "font-semibold text-ink")}>{t(FLOOD_LABEL[cat])}</span>, {fmt.distanceKm(g.distanceKm)}
+            <span className={cn(floodRank(cat) >= 2 && "font-semibold text-ink")}>{t(cat ? FLOOD_LABEL[cat] : "No flood stage set")}</span>, {fmt.distanceKm(g.distanceKm)}
           </span>
         </span>
         {st?.minor != null && <span className="shrink-0">{t("Floods at {stage} {unit}", { stage: st.minor.toFixed(0), unit: g.stageUnit ?? "" })}</span>}
       </div>
       {ladder.length > 0 && (
         <div className="relative mt-1.5 h-1.5 w-full overflow-hidden rounded-[2px] bg-surface-3" role="meter" aria-label={t("{name} stage", { name: g.name })} aria-valuenow={obs.value} aria-valuemin={0} aria-valuemax={top}>
-          <div className="h-full rounded-[2px]" style={{ width: `${Math.min(100, (obs.value / top) * 100)}%`, background: FLOOD_COLOR[cat] }} />
+          <div className="h-full rounded-[2px]" style={{ width: `${Math.min(100, (obs.value / top) * 100)}%`, background: color }} />
           {(["action", "minor", "moderate", "major"] as const).map((k) =>
             st?.[k] != null ? <span key={k} aria-hidden className="absolute top-0 h-full w-0.5" style={{ left: `${(st[k]! / top) * 100}%`, background: FLOOD_COLOR[k] }} /> : null,
           )}
@@ -86,7 +87,7 @@ function GaugeRow({ g }: { g: FloodGauge }) {
       )}
       {fc && floodRank(fc.category) > floodRank(cat) && (
         <p className="note mt-1 font-semibold text-ink">
-          {t("Forecast to reach {value} {unit} ({category})", { value: fc.value.toFixed(1), unit: fc.unit, category: t(FLOOD_LABEL[fc.category]).toLowerCase() })}
+          {t("Forecast to reach {value} {unit} ({category})", { value: fc.value.toFixed(1), unit: fc.unit, category: fc.category ? t(FLOOD_LABEL[fc.category]).toLowerCase() : "" })}
         </p>
       )}
       {fc && floodRank(fc.category) <= floodRank(cat) && rising != null && Math.abs(rising) >= 0.5 && (
@@ -114,19 +115,20 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const r = recent.data;
   const totals = r ? rainTotals(r, now) : null;
   const bars = r ? dailyBars(r, f, now, 13, 3) : [];
-  const maxBar = Math.max(2, ...bars.map((b) => b.mm));
+  const maxBar = Math.max(2, ...bars.map((b) => b.mm ?? 0));
   const dayFmt = dayFmtIn(f.timezone, { weekday: "narrow" }, t.locale);
   const dateFmt = dayFmtIn(f.timezone, { weekday: "short", month: "short", day: "numeric" }, t.locale);
-  const barText = (time: number, mm: number, future: boolean) =>
-    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: fmt.precip(mm) });
+  const barText = (time: number, mm: number | null, future: boolean) =>
+    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: mm == null ? t("No data") : fmt.precip(mm) });
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
   const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
-  const flooding = g && g.flooding > 0 ? t.plural(g.total, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
+  const judged = g ? (g.judged ?? g.total) : 0;
+  const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
   const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
-  const dry = totals && lastRain(totals.dryDays, fmt.units.precip, t);
+  const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
   const still = toCome != null ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
 
   return (
@@ -144,7 +146,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
             ? flooding
             : totals?.today != null
               ? [t("{amount} so far today", { amount: fmt.precip(totals.today) }), still].filter(Boolean).join(", ")
-              : recent.isError
+              : recent.isError || totals
                 ? t("Rain totals are unavailable right now.")
                 : t("Loading…")
       }
@@ -183,7 +185,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
               {bars.map((b) => (
                 <li key={b.time} className="flex h-full min-w-0 flex-1 flex-col items-center text-center" title={barText(b.time, b.mm, b.future)}>
                   <span className="flex w-full grow items-end border-b border-line-strong px-[2px]">
-                    <span className={cn("w-full rounded-t-[2px] bg-(--rain)", b.future && "opacity-50")} style={{ height: b.mm > 0 ? `${Math.max(4, (b.mm / maxBar) * 100)}%` : "2px" }} />
+                    <span className={cn("w-full rounded-t-[2px] bg-(--rain)", b.future && "opacity-50")} style={{ height: b.mm == null ? 0 : b.mm > 0 ? `${Math.max(4, (b.mm / maxBar) * 100)}%` : "2px" }} />
                   </span>
                   <span aria-hidden className={cn("pt-1 text-[0.8125rem] leading-[1.125rem]", b.today ? "font-bold text-ink" : "text-ink-2")}>
                     {dayFmt.format(middayOf(b.time / 1000))}
@@ -195,9 +197,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           )}
         </>
       )}
-      {(dry || g) && (
+      {(dry || judged > 0) && (
         <p className="note mt-3">
-          {dry} {g && g.total > 0 && !flooding && t("No flooding on the rivers nearby.")}
+          {dry} {judged > 0 && !flooding && t("No flooding on the rivers nearby.")}
         </p>
       )}
 
@@ -215,7 +217,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
               label: (
                 <>
                   {t("Rivers and streams")},{" "}
-                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? t.plural(g.total, "{n} gauge, none flooding", "{n} gauges, none flooding")}</span>
+                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? (judged ? t.plural(judged, "{n} gauge, none flooding", "{n} gauges, none flooding") : t("No flood stage set"))}</span>
                 </>
               ),
               body: (

@@ -75,7 +75,7 @@ export function RainChart({ f, now, aside, over, className }: { f: Forecast; now
   const words = (
     <>
       {aside && <b className="block font-semibold text-ink">{aside}</b>}
-      <span>{any ? unit : t("Nothing measurable in these 3 hours")}</span>
+      <span>{any ? unit : slots.some((s) => s.mm == null) ? t("No data for part of these 3 hours") : t("Nothing measurable in these 3 hours")}</span>
     </>
   );
 

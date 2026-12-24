@@ -118,6 +118,21 @@ describe("browserFeed", () => {
       expect(nws).not.toHaveBeenCalled();
     });
 
+    it("comes whole when the code for the packs never arrives, and later looks don't wait for that again", async () => {
+      vi.doMock("./hazard-packs-client", () => new Promise(() => {}));
+      try {
+        const load = await page();
+        const server = vi.fn(async (url: string, begun?: () => void) => (begun?.(), url.includes("as=packs") ? ({ ...answer(), alerts: undefined, packs: [], count: 0 } as unknown as HazardsResponse) : answer()));
+        const first = await Promise.race([load(server), new Promise<null>((r) => setTimeout(() => r(null), 60_000))]);
+        expect(first).toMatchObject(held);
+        expect(first!.took).toBeLessThanOrEqual(10_100);
+        expect(server).toHaveBeenLastCalledWith(US, expect.anything());
+        expect((await load(server)).took).toBeLessThanOrEqual(100);
+      } finally {
+        vi.doUnmock("./hazard-packs-client");
+      }
+    });
+
     it("is loaded from the NWS at once when the server can't be reached, and says so when that fails too", async () => {
       const load = await page();
       const r = await load(fail);

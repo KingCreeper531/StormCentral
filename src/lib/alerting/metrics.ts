@@ -119,8 +119,11 @@ export interface MetricContext {
   drone: { altitudeM: number; profileId: string };
 }
 
-/** Hourly values of a metric from now over `hours` (epoch ms, value or null). */
-export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: number): { t: number; v: number | null }[] {
+/**
+ * Hourly values of a metric from now over `hours` (epoch ms, value or null). `good`: the rule waits for a high score,
+ * which only counts when everything it is made of is known; a low one is a caution, and stands as the page shows it.
+ */
+export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: number, good = false): { t: number; v: number | null }[] {
   const f = ctx.forecast;
   if (metric === "aqi") {
     const a = ctx.air;
@@ -131,7 +134,7 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       .filter((p) => p.t >= t0 && p.t <= ctx.now + hours * 3_600_000);
   }
   if (metric === "bite") {
-    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours }).hours.map((h) => ({ t: h.t, v: h.bite.score }));
+    return anglerModel(f, ctx.now, ctx.lat, ctx.lon, { count: hours }).hours.map((h) => ({ t: h.t, v: good && h.bite.missing.length ? null : h.bite.score }));
   }
   const idx = hourRange(f, ctx.now, hours).idx;
   const profile = DRONE_PROFILES.find((p) => p.id === ctx.drone.profileId) ?? DRONE_PROFILES[0]!;
@@ -147,9 +150,11 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       case "uv":
         return { t, v: f.hourly.uv[i] ?? null };
       case "uavWind":
-        return { t, v: windAtHeight(windProfileAt(f, i), ctx.drone.altitudeM)?.speedMs ?? f.hourly.wind10[i] ?? null };
-      case "flyability":
-        return { t, v: flyabilityAt(f, i, { altitudeM: ctx.drone.altitudeM, profile, lat: ctx.lat, lon: ctx.lon }).result.score };
+        return { t, v: windAtHeight(windProfileAt(f, i), ctx.drone.altitudeM)?.speedMs ?? null };
+      case "flyability": {
+        const { score, factors } = flyabilityAt(f, i, { altitudeM: ctx.drone.altitudeM, profile, lat: ctx.lat, lon: ctx.lon }).result;
+        return { t, v: good && factors.some((x) => x.unknown) ? null : score };
+      }
       default:
         return { t, v: null };
     }
