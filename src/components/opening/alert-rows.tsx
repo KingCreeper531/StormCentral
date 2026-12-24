@@ -7,7 +7,7 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
-import { slabLevel } from "@/lib/warning-advice";
+import { isFlashFlooding, outsideLine, slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
 import { openWarningText, openWhatToDo } from "./sheet-store";
 
@@ -21,7 +21,7 @@ const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-wa
  * pages) and gets a "Read it" button for the text. `more` is a button at its
  * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
+export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** What can't wait for a press, above `meaning`. */ urgent?: string | null; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
@@ -42,6 +42,7 @@ export function AlertRow({ row, meaning, inline = false, onPress, pressLabel, mo
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more || onPress ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
+          {urgent && <span className="block font-medium text-pretty">{urgent}</span>}
           {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : "text-ink-2")}>{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
@@ -114,7 +115,12 @@ export function OtherAlerts({
   // Under a warning that leads every line counts, and in the low bar there's only one.
   const meaning = (r: Row) => (o.warning || inline ? null : alertMeaning(r.alert, say.now, t));
   // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
-  const act = (r: Row) => o.example && slabLevel(r.alert) && { meaning: t("Are you there? See what to do"), onPress: () => openWhatToDo(r.alert), pressLabel: t("What to do now") };
+  // Of a tornado what matters most stands there without the press.
+  const cover = (r: Row) => {
+    const outside = outsideLine(r.alert, "", isFlashFlooding(o.alerts), t);
+    return outside && `${t("If you're there: take cover now.")} ${outside}`;
+  };
+  const act = (r: Row) => o.example && slabLevel(r.alert) && { urgent: cover(r), meaning: t("Are you there? See what to do"), onPress: () => openWhatToDo(r.alert), pressLabel: t("What to do now") };
   const names = rest.map((r) => r.name).join(", ");
   const toggle = { type: "button" as const, "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) };
   const plus = inRow && rest.length > 0 && (

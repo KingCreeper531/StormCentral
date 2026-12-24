@@ -45,6 +45,8 @@ describe("a warning to act on at the example's place", () => {
   it("leads those who do live there to the steps, with the official text beside it", () => {
     expect(html).toMatch(/Norman, OK: Tornado Warning<.*Are you there\? See what to do<.*What to do now<.*Read it/);
     expect(html).not.toContain("Open radar");
+    // Without a press.
+    expect(html).toMatch(/If you&#x27;re there: take cover now\. In a mobile home or outdoors: go to the closest sturdy building\.<.*Are you there/);
     expect(html.split("Flood Watch")[1]).not.toContain("Are you there");
   });
 });

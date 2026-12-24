@@ -148,6 +148,7 @@ export const OPENING: Record<string, string> = {
   // ─── components/opening: the sheets ────────────────────────────────────────
   "Read the full warning": "Leer el aviso completo",
   "Back to what to do": "Volver a qué hacer",
+  "If you're there: take cover now.": "Si estás ahí: refúgiate ahora.",
   "Are you there? See what to do": "¿Estás ahí? Mira qué hacer",
   "In English:": "En inglés:",
   "In the words of {agency}": "En palabras de {agency}",
