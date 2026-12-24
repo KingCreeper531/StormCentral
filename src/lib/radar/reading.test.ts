@@ -8,7 +8,7 @@ import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
 import { fallingIn, isIce, type NearestReport } from "../aviation/now";
 import { Told } from "./reading-told";
-import { fallsNow, radarToMiss, readingWords, withIce, iceAlone } from "./reading-words";
+import { fallsNow, radarToMiss, readingWords, tellsOfRain, withIce, iceAlone } from "./reading-words";
 import { dbzOf } from "./recolor";
 import { farFromRadar } from "./areas";
 import { nearestSites } from "./site-utils";
@@ -158,7 +158,7 @@ describe("real pictures of NOAA", () => {
 
 describe("readingWords", () => {
   const TEMP = { rain: 10, snow: -5, mix: 1 };
-  const base: Reading = { here: null, broad: true, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
+  const base: Reading = { here: null, broad: true, ends: null, coming: null, nearest: null, beside: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
   const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { clock, ageMin, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
 
   it("counts from now, not from the scan", () => {
@@ -208,6 +208,8 @@ describe("readingWords", () => {
     temp?: number | null;
     far?: boolean;
     island?: "hawaii" | "guam";
+    tempOld?: boolean;
+    rainAlert?: boolean;
     silent?: { icao: string; minutes: number };
     town?: null;
     lang?: "en" | "es";
@@ -405,6 +407,37 @@ describe("readingWords", () => {
     expect(readingWords({ ...base, here: 1, broad: false }, { clock, ageMin: 0, temp: 31, island: "guam", km: String, t: translator("en") }).text).toBe("Light rain here now.");
     // What's on its way is still told.
     expect(at(null, "rain", { temp: 32 }, { here: 1, broad: false, strongMay: true })).toBe("Echoes here: maybe light rain, maybe nothing at the ground. A strong storm may be here within half an hour (our estimate).");
+  });
+
+  it("names the storm beside somebody whose own echo may be nothing in the heat", () => {
+    // Its light edge over the place, its core from 6 km east on, leaving: one step further off and it was named.
+    const edge = (u: number, core = 62) => readPicture(picture([14, 0, 26, 20, 25], [14, 0, 16, 14, core]), N, moves(u));
+    const say = (r: Reading, more: object = {}) => readingWords(r, { clock, ageMin: 0, temp: 35, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en"), ...more });
+    expect(edge(0.24)).toMatchObject({ here: 1, broad: false, beside: { strength: 3, going: "away" } });
+    expect(say(edge(0.24))).toMatchObject({ text: "Echoes here: maybe light rain, maybe nothing at the ground. Heavy rain 4 mi east, moving away.", weather: "rain" });
+    expect(say(edge(0.24), { temp: 26 }).text).toBe("Light rain is probably falling here. Heavy rain 4 mi east, moving away.");
+    // Hardly moving, it may still get here: said once.
+    expect(say(edge(0.05)).text).toBe("Echoes here: maybe light rain, maybe nothing at the ground. A strong storm may be here within half an hour (our estimate).");
+    // On its way here it comes with its time, once.
+    expect(say(edge(-0.5)).text).toMatch(/^Echoes here: .* ground\. A strong storm may be here [^.]*\(our estimate\)\.$/);
+    // Heavy enough only: 45 dBZ isn't, nor is a speck, nor one 20 km off; and nothing where heavy rain is here.
+    expect(edge(0.24, 45).beside).toBeNull();
+    for (const far of [[8, 0, 1, 3, 60], [22, 0, 10, 10, 60]] as const) expect(readPicture(picture([0, 0, 6, 6, 25], [...far]), N, moves(0.24)).beside).toBeNull();
+    expect(readPicture(picture([0, 0, 10, 10, 55], [9, 0, 4, 4, 60]), N, null)).toMatchObject({ here: 3, beside: null });
+    // Slowly on its way: that's danger, and first told as such.
+    const beside = { km: 13, deg: 270, strength: 4 as const, going: "here" as const };
+    expect(all(null, "rain", { temp: 32, reports: "" }, { here: 1, broad: false, beside })).toMatchObject({ text: "Echoes here: maybe light rain, maybe nothing at the ground. Heavy rain, hail likely 8 mi west, moving your way. It may pass close by.", weather: "storm", danger: { minutes: Infinity, hail: true } });
+    // Told as falling it's as it was.
+    expect(at(null, "rain", { temp: 20 }, { here: 1, broad: false, beside })).toBe("Light rain here now.");
+  });
+
+  it("makes no rain smaller for a temperature of this morning, or while the weather service tells of storms", () => {
+    const say = (more: More) => at(null, "rain", { temp: 35, ...more }, { here: 1, broad: false });
+    expect([say({}), say({ tempOld: true }), say({ rainAlert: true })]).toEqual(["Echoes here: maybe light rain, maybe nothing at the ground.", "Light rain here now.", "Light rain here now."]);
+    // Rain or snow still goes by the older one.
+    expect(at(null, "snow", { tempOld: true }, { here: 1 })).toBe("Snow here now.");
+    for (const e of ["Severe Thunderstorm Warning", "Tornado Warning", "Special Weather Statement", "Flood Warning", "Flash Flood Warning", "Flood Advisory", "Coastal Flood Statement", "Tropical Storm Warning", "Special Marine Warning"]) expect(tellsOfRain(e), e).toBe(true);
+    for (const e of ["Extreme Heat Warning", "Heat Advisory", "Red Flag Warning", "Severe Thunderstorm Watch", "Flood Watch", "Air Quality Alert", "High Wind Warning"]) expect(tellsOfRain(e), e).toBe(false);
   });
 
   it("knows whether it covers half of what's around the place", () => {

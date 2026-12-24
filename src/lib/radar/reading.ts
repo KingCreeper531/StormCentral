@@ -43,6 +43,8 @@ const STRONG_SHARE = 0.2;
 /** And so much of that circle, within so many minutes, for "may". */
 const MAY_KM2 = 8;
 export const MAY_MIN = 30;
+/** Heavy rain this near is worth a word although something is over the place, when that is told with less certainty (`reaches` in reading-words.ts). */
+const BESIDE_KM = 15;
 /** Dry for this long before the rain has ended. */
 const DRY_MIN = 10;
 /** Slower than this, in km/h, it's going nowhere worth telling. */
@@ -63,6 +65,8 @@ export interface Echo {
   strength: Strength;
 }
 
+export type Going = "here" | "away" | "past" | "nowhere" | null;
+
 export interface Reading {
   /** What's over the place now. */
   here: Strength | null;
@@ -81,7 +85,9 @@ export interface Reading {
   /** Whether heavy rain comes close enough within half an hour that it may get here: it does 3 to 4 times in 10. */
   strongMay: boolean;
   /** The nearest, when none is here. */
-  nearest: (Echo & { going: "here" | "away" | "past" | "nowhere" | null }) | null;
+  nearest: (Echo & { going: Going }) | null;
+  /** Heavy rain within `BESIDE_KM`, when lighter rain is here. */
+  beside: (Echo & { going: Going }) | null;
   /** Echoes too faint to be sure they reach the ground, and no others. */
   faint: boolean;
   /** Such a one over the place, when nothing stronger is: from how many dBZ (reading-words.ts has how often something falls from it). */
@@ -172,7 +178,7 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     }
   }
   const later = from.map(([x, y]) => wetAt(x, y));
-  const out: Reading = { here: null, broad: false, ends: null, coming: null, heavier: false, heavierIn: null, strongIn: null, strongMay: false, nearest: null, faint: false, over: null, moving: !!perMin };
+  const out: Reading = { here: null, broad: false, ends: null, coming: null, heavier: false, heavierIn: null, strongIn: null, strongMay: false, nearest: null, beside: null, faint: false, over: null, moving: !!perMin };
   /** Stronger rain than `s` passes close by within the next half hour of minute `i`. */
   const strongerFrom = (i: number, s: Strength) => from.slice(i, i + 30).some(([x, y]) => strengthAt(x, y, STRONGER_KM) > s);
   /** When it gets heavier than `s`. */
@@ -190,6 +196,27 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
       if (timed && part >= STRONG_SHARE && out.strongIn === null) out.strongIn = i + 1;
     }
   };
+  /** The nearest of these pixels within `km`, and where it's going. */
+  const nearestOf = (on: Uint8Array, km: number): Reading["nearest"] => {
+    let best = -1;
+    let d2 = km ** 2;
+    for (let i = 0; i < on.length; i++) {
+      if (!on[i]) continue;
+      const d = ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2;
+      if (d <= d2) [best, d2] = [i, d];
+    }
+    if (best < 0) return null;
+    const [x, y] = [(best % w) + 0.5, Math.floor(best / w) + 0.5];
+    let going: Going = null;
+    if (perMin) {
+      const [u, v] = motionAt(perMin, x, y);
+      const speed = Math.hypot(u, v);
+      const [rx, ry] = [x - cx, y - cy];
+      const closest = -(rx * u + ry * v) / speed ** 2;
+      going = speed * 60 < SLOW_KMH ? "nowhere" : closest <= 0 ? "away" : Math.hypot(rx + u * closest, ry + v * closest) <= Math.max(HERE_KM, 0.25 * Math.hypot(rx, ry)) ? "here" : "past";
+    }
+    return { ...echo(x, y, 6), going };
+  };
   if (wetAt(cx, cy)) {
     out.here = strengthAt(cx, cy, HERE_KM + 1);
     let [n, all] = [0, 0];
@@ -199,6 +226,7 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     out.heavier = strongerFrom(0, out.here);
     const end = later.findIndex((_, i) => i < AHEAD_MIN && i + DRY_MIN <= later.length && !later.slice(i, i + DRY_MIN).includes(true));
     if (end >= 0) out.ends = end + 1;
+    if (out.here < 3) out.beside = nearestOf(echoes(dbz, w, STRONG_KM2, (v) => v >= STEPS[1]), BESIDE_KM);
     return out;
   }
   const faint = echoes(dbz, w, MIN_ECHO_KM2, (v) => v >= FAINT_DBZ);
@@ -223,25 +251,8 @@ export function readPicture(dbz: Float32Array, w: number, perMin: Motion | null)
     soon(out.coming.strength);
   }
 
-  let best = -1;
-  let d2 = AROUND_KM ** 2;
-  for (let i = 0; i < wet.length; i++) {
-    if (!wet[i]) continue;
-    const d = ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2;
-    if (d <= d2) [best, d2] = [i, d];
-  }
-  if (best >= 0) {
-    const [x, y] = [(best % w) + 0.5, Math.floor(best / w) + 0.5];
-    let going: NonNullable<Reading["nearest"]>["going"] = null;
-    if (perMin) {
-      const [u, v] = motionAt(perMin, x, y);
-      const speed = Math.hypot(u, v);
-      const [rx, ry] = [x - cx, y - cy];
-      const closest = -(rx * u + ry * v) / speed ** 2;
-      going = speed * 60 < SLOW_KMH ? "nowhere" : closest <= 0 ? "away" : Math.hypot(rx + u * closest, ry + v * closest) <= Math.max(HERE_KM, 0.25 * Math.hypot(rx, ry)) ? "here" : "past";
-    }
-    out.nearest = { ...echo(x, y, 6), going };
-  } else {
+  out.nearest = nearestOf(wet, AROUND_KM);
+  if (!out.nearest) {
     for (let i = 0; i < faint.length && !out.faint; i++) out.faint = faint[i] === 1 && ((i % w) + 0.5 - cx) ** 2 + (Math.floor(i / w) + 0.5 - cy) ** 2 <= AROUND_KM ** 2;
   }
   return out;
