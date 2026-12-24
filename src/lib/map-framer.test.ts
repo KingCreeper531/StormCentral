@@ -149,6 +149,18 @@ describe("WarningFramer", () => {
     expect(map.calls).toEqual(["ease", "jump", "ease"]);
   });
 
+  it("turns a glide that is on its way to the view the layout asks for by then, without a jump", () => {
+    const { map, update, wait } = setup();
+    update();
+    wait(60);
+    // The warning's bar, measured a moment after the warning came.
+    update({ padding: { top: 96 } });
+    expect(map.calls).toEqual(["ease", "ease"]);
+    map.arrive();
+    expect(map.pad.top).toBe(96);
+    expect(map.calls).toEqual(["ease", "ease"]);
+  });
+
   it("waits for a map that has no size yet", () => {
     const { map, update } = setup();
     map.size = { clientWidth: 0, clientHeight: 0 };

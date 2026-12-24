@@ -3,12 +3,13 @@
 import { memo } from "react";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
 import { ErrorNote } from "../ui/misc";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { StormCellList, StormReportsList } from "./storm-detail";
 import { TropicalList } from "./tropical-list";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import type { RadarData } from "./use-radar-data";
 import { WebcamList } from "./webcam-detail";
 
 function Section({ title, pending, error, what, children }: { title: string; pending: boolean; error: unknown; what: string; children: React.ReactNode }) {

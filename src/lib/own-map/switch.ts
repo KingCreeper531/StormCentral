@@ -3,9 +3,9 @@
  * Off for everybody until NEXT_PUBLIC_OWN_MAP is "on" too; before that, ?ownmap=on in the address turns it on in this
  * browser and ?ownmap=off turns it off again, also later.
  */
-const KEY = "stormcentral:own-map";
+export const KEY = "stormcentral:own-map";
 export const OWN_MAP_URL = (process.env.NEXT_PUBLIC_OWN_MAP_URL ?? "").replace(/\/+$/, "");
-const FOR_ALL = process.env.NEXT_PUBLIC_OWN_MAP === "on";
+export const FOR_ALL = process.env.NEXT_PUBLIC_OWN_MAP === "on";
 
 /** What the address or an earlier one said, else what holds for everybody. */
 export function ownMapWanted(search: string, saved: string | null, forAll: boolean): { on: boolean; save: "on" | "off" | null } {

@@ -4,10 +4,11 @@ import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { ErrorNote } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { AlertList } from "./alert-list";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import type { RadarData } from "./use-radar-data";
 import { WarningSquares } from "./warning-squares";
 
 /** The warnings near the place, or every one in the country, as squares or as a list. */
