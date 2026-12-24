@@ -19,10 +19,18 @@ export interface StormPlace {
   lon: number;
 }
 
+/**
+ * What our lists don't have in some states, or only a part of. "None mapped" would be wrong there: say that there is no
+ * list, and beside a number that it isn't all. "assistedLiving": the `care` places are nearly all nursing homes.
+ */
+export type Gap = "assistedLiving" | "mobileHomes" | "privateSchools";
+
 export interface AreaAnswer {
   /** Everyone counted there; say `aboutPeople()` of it. */
   people: number;
   places: StormPlace[];
+  /** Empty nearly everywhere. */
+  missing: Gap[];
 }
 
 /** Kinds that may be shown. Hospitals are in the files and stay out of here: they close and move faster than their list says. */

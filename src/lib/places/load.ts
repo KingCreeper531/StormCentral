@@ -9,9 +9,14 @@ const kept = new LruCache<Square>({ maxEntries: 24, maxBytes: 8_000_000, sizeOf:
 /** Files on their way, and how many wait for each. */
 const coming = new Map<string, { square: Promise<Square | null>; waiting: number; stop: AbortController }>();
 
-/** A slow phone connection has a minute's worth of patience here: nothing else waits for this. */
+/** A slow phone connection gets this long for a file as long as something comes in: the biggest has 90 kB. */
 const TIMEOUT_MS = 20_000;
-const AGAIN_MS = [700, 2_500];
+/**
+ * A request nobody answers is lost, and a new one often gets through at once. So short that a second and a third fit
+ * into the 20 seconds that the warning's card waits.
+ */
+const SILENT_MS = 6_000;
+const AGAIN_MS = [500, 1_500];
 
 const pause = (ms: number, signal: AbortSignal) =>
   new Promise<void>((done) => {
@@ -19,22 +24,48 @@ const pause = (ms: number, signal: AbortSignal) =>
     signal.addEventListener("abort", () => (clearTimeout(timer), done()), { once: true });
   });
 
+/** The whole answer. Calls `heard` for every piece that comes in. */
+async function read(res: Response, heard: () => void): Promise<Uint8Array> {
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (const reader = res.body!.getReader(); ; heard()) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pieces.push(value);
+    size += value.length;
+  }
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const piece of pieces) {
+    whole.set(piece, at);
+    at += piece.length;
+  }
+  return whole;
+}
+
 /** "gone": the server doesn't have it (the page is older than its files), so asking again won't help. */
 async function fetchSquare(lat: number, lon: number, sum: string, signal: AbortSignal, cache: RequestCache): Promise<Square | "gone" | null> {
   const stop = new AbortController();
   const abort = () => stop.abort();
   const timer = setTimeout(abort, TIMEOUT_MS);
+  let silence = setTimeout(abort, SILENT_MS);
+  const heard = () => {
+    clearTimeout(silence);
+    silence = setTimeout(abort, SILENT_MS);
+  };
   signal.addEventListener("abort", abort, { once: true });
   try {
     const res = await fetch(`/places/${squareName(lat, lon)}.${sum}.bin`, { signal: stop.signal, cache, priority: "low" });
     if (res.status === 404 || res.status === 410) return "gone";
     if (!res.ok) return null;
-    const bytes = await unzip(new Uint8Array(await res.arrayBuffer()), sum);
+    heard();
+    const bytes = await unzip(await read(res, heard), sum);
     return bytes && decodeSquare(bytes, lat, lon);
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
+    clearTimeout(silence);
     signal.removeEventListener("abort", abort);
   }
 }
