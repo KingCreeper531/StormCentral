@@ -30,7 +30,7 @@ These rules were written before the first number was known. A change to them sta
 ## What counts
 
 - Only a case that has all of it: our high, low and chance, the Weather Service's, and all three measured. Both are
-  judged by the very same cases. The Weather Service's forecast ends six days ahead: for the seventh there is only ours.
+  judged by the very same cases. The Weather Service's forecast reaches six days ahead, and the seventh only at some places: for that day only ours is counted.
 - A station without a report that day isn't counted. Nothing is filled in.
 - A day on which no forecast could be saved is a gap. It stays one, and the page says so. A report that comes late is
   still read for up to ten days: it doesn't change afterwards.

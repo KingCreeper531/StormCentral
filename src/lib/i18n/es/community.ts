@@ -207,7 +207,7 @@ export const COMMUNITY: Record<string, string> = {
   "half a mile": "media milla",
   "By posting, you agree to follow the {guidelines}.": "Al publicar, aceptas seguir las {guidelines}.",
   "community guidelines": "normas de la comunidad",
-  "Couldn't post your report": "No se pudo publicar tu reporte",
+  "Couldn't post your report. Try again.": "No se pudo publicar tu reporte. Inténtalo de nuevo.",
 
   // ─── Moderation queue ──────────────────────────────────────────────────────
   "Weather report": "Reporte del tiempo",

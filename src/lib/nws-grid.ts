@@ -6,6 +6,7 @@
  * Also runs in the Android background runner, so nothing here may need Intl.
  */
 import type { Forecast } from "./api/forecast-shape";
+import { trueNow } from "./feeds/true-time";
 import { sunCrossings, sunPosition } from "./astro/sun";
 
 const HOUR = 3600;
@@ -118,7 +119,7 @@ export function wmoOf(items: readonly WeatherItem[] | null | undefined): number 
 }
 
 /** The grid forecast for one place in the app's shape (pure). */
-export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; timezone: string }, fetchedAt = Date.now()): Forecast {
+export function parseNwsGrid(input: unknown, place: { lat: number; lon: number; timezone: string }, fetchedAt = trueNow()): Forecast {
   const g = ((input as { properties?: GridProperties })?.properties ?? {}) as GridProperties;
   const { lat, lon, timezone } = place;
   const now = Math.floor(fetchedAt / 1000);

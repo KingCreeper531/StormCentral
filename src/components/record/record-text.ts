@@ -47,5 +47,5 @@ export const shareText = (what: Measure, t: Translator, unit: TempUnit) =>
 export function rowText(l: Lead, i: number, what: Measure, t: Translator): string {
   const day = i === 0 ? t("Tomorrow") : t("{n} days ahead", { n: i + 1 });
   const vars = { day, us: percent(l.ours[what], l.n), n: l.n.toLocaleString(t.locale) };
-  return l.nws ? t("{day}: we {us}%, the Weather Service {them}%, of {n} forecasts", { ...vars, them: percent(l.nws[what], l.n) }) : t("{day}: we {us}%, of {n} forecasts. The Weather Service's forecast ends before that.", vars);
+  return l.nws ? t("{day}: we {us}%, the Weather Service {them}%, of {n} forecasts", { ...vars, them: percent(l.nws[what], l.n) }) : t("{day}: we {us}%, of {n} forecasts. The Weather Service's forecast rarely reaches that far.", vars);
 }

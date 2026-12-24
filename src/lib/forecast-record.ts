@@ -7,7 +7,7 @@ import { haversineKm, type LatLon } from "./geo";
 
 /** Days ahead: 1 is tomorrow. */
 export const LEADS = 7;
-/** The Weather Service's forecast ends six days ahead: the seventh is ours alone. */
+/** The Weather Service's forecast reaches the seventh day only at some places: that one is ours alone. */
 export const NWS_LEADS = 6;
 /** "Within 3°" is in whole °F, as the app shows them. */
 export const CLOSE_F = 3;
@@ -62,7 +62,7 @@ export interface Hits {
 export interface Lead {
   n: number;
   ours: Hits;
-  /** Null where the Weather Service has no forecast (seven days ahead). */
+  /** Null where the Weather Service rarely has a forecast (seven days ahead). */
   nws: Hits | null;
 }
 export type Measure = keyof Hits;

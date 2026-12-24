@@ -64,7 +64,7 @@ function Bars({ leads, what, label }: { leads: readonly Lead[]; what: Measure; l
               {known ? (
                 <>
                   <Bar share={percent(l.ours[what], l.n)} color={OURS} />
-                  {l.nws ? <Bar share={percent(l.nws[what], l.n)} color={NWS} /> : <span className="note">{t("The Weather Service's forecast ends before that.")}</span>}
+                  {l.nws ? <Bar share={percent(l.nws[what], l.n)} color={NWS} /> : <span className="note">{t("The Weather Service's forecast rarely reaches that far.")}</span>}
                 </>
               ) : (
                 <span className="note">{t("Not enough days yet")}</span>

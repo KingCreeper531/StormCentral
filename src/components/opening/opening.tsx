@@ -9,6 +9,7 @@ import { CheckLine, StormLead, UnknownNote } from "./notes";
 import { PAD } from "./parts";
 import type { Mapped } from "./rotation-key";
 import { StormTracking } from "./storm-tracking";
+import { WarningsAge } from "./warnings-age";
 import { WarningSlab } from "./warning-slab";
 
 /** A phone on its side: the full slab would take the whole screen. */
@@ -47,6 +48,7 @@ export function OpeningLead({
   const press = as === "bar" ? { onPress, pressLabel } : {};
   return (
     <>
+      <WarningsAge model={m} />
       {o.warning ? (
         <WarningSlab warning={o.warning} place={m.place} size={as} stale={o.stale} onRetry={m.retry} retrying={m.retrying} {...press} />
       ) : o.kind === "unknown" ? (

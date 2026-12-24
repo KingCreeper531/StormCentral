@@ -30,6 +30,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive } from "../map/map-view";
+import { trueTime } from "@/lib/feeds/true-time";
 import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
@@ -102,7 +103,7 @@ function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean,
   const both = !!bbox && holdsBox(bbox, home) && (inView.data?.length ?? 0) < MAX_VIEW_POSTS;
   const own = useReportsInView(home, on && !both);
   // Just back from somewhere else, the view still has that place's posts.
-  const near = both && !(inView.isPlaceholderData && now - own.dataUpdatedAt < POSTS_MS) ? inView : own;
+  const near = both && !(inView.isPlaceholderData && now - trueTime(own.dataUpdatedAt) < POSTS_MS) ? inView : own;
   return { inView, near };
 }
 
@@ -193,7 +194,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
   const canadaList = useCanadaWarnings(reach.canada && !archived);
   const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
-  const asked = archived || allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - canadaList.dataUpdatedAt <= FRESH_MS);
+  const asked = archived || allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS);
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...hazards, ...spotter];

@@ -2,7 +2,7 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFeed } from "@/hooks/queries";
