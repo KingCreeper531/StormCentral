@@ -4,7 +4,8 @@ import type { Map as MlMap } from "maplibre-gl";
 import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Redo2, Type, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isTyping, useHotkeys } from "@/hooks/use-hotkeys";
-import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
+import { usePanelFocus } from "@/hooks/use-panel-focus";
+import { DRAW_COLOR_NAMES, DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -217,6 +218,8 @@ export function DrawToolbar({ wide = false }: { /** Two rows instead of one long
   const t = useT();
   const s = useDrawStore();
   useDrawKeys();
+  const box = useRef<HTMLDivElement>(null);
+  usePanelFocus(box, "draw");
   const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
   const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
   const close = (
@@ -227,13 +230,15 @@ export function DrawToolbar({ wide = false }: { /** Two rows instead of one long
 
   return (
     <div
+      ref={box}
+      tabIndex={-1}
       role="toolbar"
       aria-label={t("Drawing tools")}
       className={cn(
         "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
         // Small maps: at the top, clear of the zoom buttons.
         wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
-        "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col",
+        "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col outline-none",
         wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
       )}
     >
@@ -247,11 +252,11 @@ export function DrawToolbar({ wide = false }: { /** Two rows instead of one long
       </div>
       {line}
       <div className={row}>
-        {DRAW_COLORS.map((c) => (
+        {DRAW_COLORS.map((c, i) => (
           <button
             key={c}
             type="button"
-            aria-label={t("Color {c}", { c })}
+            aria-label={t("Color {c}", { c: t(DRAW_COLOR_NAMES[i]!) })}
             aria-pressed={s.color === c}
             onClick={() => s.setColor(c)}
             className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
