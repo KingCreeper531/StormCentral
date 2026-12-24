@@ -18,8 +18,8 @@ Only rows with a first chance of 0.004 or more are here (1 row in 8 to 11); belo
 |---|---|
 | `day` | storm day, 12 to 12 UTC. Some rows lie shortly before or after; the judge leaves those out |
 | `storm` | number of the storm, only within its day |
-| `known` | UTC time from which all of the row could be known, 40 seconds of calculation included |
-| `lat`, `lon` | the storm's place 40 seconds before `known`, already moved along since the scan |
+| `known` | UTC time from which all of the row could be known, 30 seconds of calculation included |
+| `lat`, `lon` | the storm's place 30 seconds before `known`, already moved along since the scan |
 | `east`, `north` | its motion in m/s |
 | `km_radar` | km to the radar whose storm list it comes from |
 | `first` | first step's chance, 0 to 1 |
@@ -39,7 +39,7 @@ Checked: put before the common judge at the list's own place, the 140 days gave 
 
 ## The 140 newer days whole, for the session on far storms
 
-`whole/2023.parquet`, `2024`, `2025`: every row of those days (1.3 million), not only the surer ones. Names as in our tables: `_track` storm (within its day), `_t` time of the ProbSevere file the row was made at (seconds since 1970), `_up` when that file was there; add 40 seconds for `known`. `_lat`, `_lon`, `_east`, `_north`, `_ptor10`, `c_range` as `lat`, `lon`, `east`, `north`, `probtor10`, `km_radar` above. `_y` is the right mark, counted a little differently than by the common judge (never an input). `long` is the length of the nearest ProbSevere outline in km. `first` and `second` as above; `second` is 0 where `first` is below 0.004. `n_…` is the network (`n_here`, `n_max30`, `n_mean30`, `n_age`, `n_km` as above; `n_wide` highest within 15 km; `n_chip` the whole picture's value; `n_count` looks in half an hour). `t_…` is the rotation measured in the same scans: `t_vrot` in m/s at the lowest tilt and `t_vrot2` at the second, `t_shear` and `t_shear2`, `t_jump` and `t_jump2`, `t_cc` the lowest correlation coefficient where the shear is highest, `t_max30` and `t_mean30` of `t_vrot`.
+`whole/2023.parquet`, `2024`, `2025`: every row of those days (1.3 million), not only the surer ones. Names as in our tables: `_track` storm (within its day), `_t` time of the ProbSevere file the row was made at (seconds since 1970), `_up` when that file was there; add 30 seconds for `known`. `_lat`, `_lon`, `_east`, `_north`, `_ptor10`, `c_range` as `lat`, `lon`, `east`, `north`, `probtor10`, `km_radar` above. `_y` is the right mark, counted a little differently than by the common judge (never an input). `long` is the length of the nearest ProbSevere outline in km. `first` and `second` as above; `second` is 0 where `first` is below 0.004. `n_…` is the network (`n_here`, `n_max30`, `n_mean30`, `n_age`, `n_km` as above; `n_wide` highest within 15 km; `n_chip` the whole picture's value; `n_count` looks in half an hour). `t_…` is the rotation measured in the same scans: `t_vrot` in m/s at the lowest tilt and `t_vrot2` at the second, `t_shear` and `t_shear2`, `t_jump` and `t_jump2`, `t_cc` the lowest correlation coefficient where the shear is highest, `t_max30` and `t_mean30` of `t_vrot`.
 
 `missed_rows.json`: the 768 tornadoes of the 140 days, one entry each. `f` found at 2.7 marks a day, by the second step with trees ("net", 171 found), not by the kept "net-line" (165); `near` km from the touchdown to the nearest radar of the network; `storm` a storm of our tables could have been marked rightly in the 30 minutes before; `far` km to our nearest storm in those minutes (999: none); `look` the network had looked at it; `b` its highest rotation in m/s, weaker of the two lowest tilts (-1: unknown); `n` the network's highest value (-99: unknown); `g` the group (`ROUNDS.md`, "The tornadoes we miss"). Made by `missed.py`. Only to explain, never to learn from.
 
