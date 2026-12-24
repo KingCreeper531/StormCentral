@@ -56,7 +56,7 @@ export async function get(url: string, range?: Range): Promise<Uint8Array | null
       if (range && body.length !== range[1] - range[0] + 1) throw new Error(`Cut short: ${url}`);
       return body;
     } catch (err) {
-      if (attempt === 4) throw err;
+      if (attempt === 5) throw err;
       await pause(1000 * 2 ** attempt);
     }
   }
@@ -138,12 +138,17 @@ const scratch = new Int32Array(isMainThread ? 0 : NX * NY);
 const hrrrScratch = new Int32Array(isMainThread ? 0 : HRRR_NX * HRRR_NY);
 let hrrrPoints: ReturnType<typeof onHrrr> | null = null;
 
+/** What may be kept of a field, in the units it's kept in; a step more, because NOAA rounds too. */
+const limits = ({ between: [from, to], unit }: Field) => [from / unit - 1, to / unit + 1] as const;
+const damaged = (field: Field, v: number) => new Error(`${field.id} of ${(v * field.unit).toFixed(1)}: the file is damaged`);
+
 /** The same for a field of the HRRR, between its four points around each of the Blend's. */
 function placeHrrr(b: Uint8Array, field: Field, out: Int16Array) {
   const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, hrrrScratch);
   if (nx !== HRRR_NX || ny !== HRRR_NY) throw new Error(`Another grid: ${nx} by ${ny}`);
   const by = (scale * (field.times ?? 1)) / field.unit;
   const plus = base * by + (field.plus ?? 0) / field.unit;
+  const [least, most] = limits(field);
   const { at, right, up } = (hrrrPoints ??= onHrrr());
   for (let p = 0; p < at.length; p++) {
     const k = at[p]!;
@@ -153,7 +158,9 @@ function placeHrrr(b: Uint8Array, field: Field, out: Int16Array) {
     }
     const [x, y] = [right[p]!, up[p]!];
     const v = (numbers[k]! * (1 - x) + numbers[k + 1]! * x) * (1 - y) + (numbers[k + nx]! * (1 - x) + numbers[k + nx + 1]! * x) * y;
-    out[p] = Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
+    const kept = plus + v * size * by;
+    if (!(kept >= least && kept <= most)) throw damaged(field, kept);
+    out[p] = Math.round(kept);
   }
 }
 
@@ -163,6 +170,7 @@ function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array
   if (nx !== NX || ny !== NY) throw new Error(`Another grid: ${nx} by ${ny}`);
   const by = (scale * (field.times ?? 1)) / field.unit;
   const plus = base * by + (field.plus ?? 0) / field.unit;
+  const [least, most] = limits(field);
   for (let k = 0; k < squares.length; k++) {
     const row = Math.floor(squares[k]! / COLS) * SIDE;
     const col = (squares[k]! % COLS) * SIDE;
@@ -170,7 +178,9 @@ function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array
     for (let j = row; j < row + SIDE; j++) {
       for (let i = col; i < col + SIDE; i++, at++) {
         const v = j < NY && i < NX ? numbers[j * NX + i]! : MISSING;
-        out[at] = v === MISSING ? NONE : Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
+        const kept = plus + v * size * by;
+        if (v !== MISSING && !(kept >= least && kept <= most)) throw damaged(field, kept);
+        out[at] = v === MISSING ? NONE : Math.round(kept);
       }
     }
   }
@@ -277,7 +287,8 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   if (kind !== "first" && (await hrrrIsOut(began, hrrrLast))) {
     await inTurns(Array.from({ length: hrrrLast }, (_, i) => i + 1), 6, async (hour) => {
       const text = await get(`${fileOf(began, hour, true)}.idx`);
-      if (text) hrrrIndexes.set(hour, readIndex(new TextDecoder().decode(text)));
+      const index = text && readIndex(new TextDecoder().decode(text));
+      if (index && HRRR_FIELDS.every((f) => index.has(lineFor(f, hour)))) hrrrIndexes.set(hour, index);
     });
     if (hrrrIndexes.size < hrrrLast) hrrrIndexes.clear();
   }
@@ -322,7 +333,11 @@ export async function loadRun(began: number, dir: string, script: string, log: (
       for (const hour of field.hrrr ? [...hrrrIndexes.keys()].sort((a, b) => a - b) : allHours) {
         if (hour > field.until || !onThe(began, hour, field.every)) continue;
         const range = (field.hrrr ? hrrrIndexes : indexes).get(hour)?.get(lineFor(field, hour));
-        if (!range) continue;
+        if (!range) {
+          // Never left out of a whole file (seen in four days of them): what isn't in the index isn't out, or the index is damaged.
+          if (field.every === 1) throw new Error(`Hour ${hour} has no ${field.id}`);
+          continue;
+        }
         hours.push(hour);
         jobs.push({ url: fileOf(began, hour, field.hrrr), range });
       }

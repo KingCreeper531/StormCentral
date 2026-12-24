@@ -35,7 +35,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
-**A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the next try is 15 minutes later, then 30, 60 and 180 while it keeps failing. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
+**A load** is a process of its own, never two at once. It writes to a folder that gets its name only when everything is in it, so nothing half loaded is served; when it fails, the last good run stays and the same load is tried again 15 minutes later, then after 30, 60 and 180; another one within the hour. When a build of the app cuts it off, it starts again after the build. The newest two runs are kept whole, and the first 12 hours of the older ones of 0, 6, 12 and 18 UTC for two days, because they are what is known about yesterday. A new server fetches those hours after its first run.
 
 **The log**, in `log/` of that folder, is there to judge the server by after some weeks. Nothing in it is about who asks, or for where. It goes with the rest when setup.sh takes the server away, so copy it first.
 
