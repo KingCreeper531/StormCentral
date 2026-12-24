@@ -27,7 +27,7 @@ import days as D
 BUCKET = "https://unidata-nexrad-level3.s3.amazonaws.com/"
 UTC = dt.timezone.utc
 EVERY, BEFORE = 480, 1800
-LATE = 12 * 60  # upload time lost (more than 45 minutes after the scan): the slow end of the usual delay
+LATE = 12 * 60  # only an upload more than a day after the scan is a later copy: then the slow end of the usual delay. Otherwise the real time counts, however late
 RADARS = [*json.load(open(os.path.join(D.HERE, "../tornado-look/radars.json"))), "HDC", "GRK"]
 S = requests.Session()
 S.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=48))
@@ -56,7 +56,7 @@ def files(radar, day):
         for key, up in re.findall(r"<Key>([^<]*)</Key><LastModified>([^<]*)", x):
             t = dt.datetime.strptime(key[8:27], "%Y_%m_%d_%H_%M_%S").replace(tzinfo=UTC).timestamp()
             up = dt.datetime.fromisoformat(up.replace("Z", "+00:00")).timestamp()
-            out.append((up if t < up < t + 2700 else t + LATE, t, key))
+            out.append((up if t < up < t + 86400 else t + LATE, t, key))
     out.sort()
     ups, pick = [x[0] for x in out], set()
     for t in np.arange(b - BEFORE, b + 86400 + 1800, EVERY):

@@ -28,3 +28,5 @@ An experiment beside `../tornado-early` (path 2). It asks whether wind that was 
 6. Kept free. What it is gets written here before it is run.
 
 **Traps to check.** A profile from after the beginning; a radar the storm is on top of (within 30 km); a station already in the outflow; and whether "no profile" itself says something.
+
+**Changed before any result:** a file that came late counts from when it came; only an upload more than a day after the scan is taken for a later copy (the keeper's rule). The station archive doesn't store when a report arrived and may hold corrected ones: the 10 minutes are an assumption, so anything that passes is counted again with 20 and 30.
