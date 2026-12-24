@@ -213,7 +213,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     saysFar = !r.here && !r.coming && !r.nearest;
     parts.push(first(r, how, kind, names));
     const n = r.heavierIn === null ? 0 : r.heavierIn - how.ageMin;
-    if (soon !== null) parts.push({ text: track ? oneStop(`${track.title}.`) : t("Strong storm about {time} (our estimate).", { time: how.clock(soon) }), meaning: "strong" });
+    if (soon !== null) parts.push({ text: track ? oneStop(`${track.title}.`) : t("A strong storm may be here about {time} (our estimate).", { time: how.clock(soon) }), meaning: "strong" });
     else if (may) parts.push({ text: t("A strong storm may be here within half an hour (our estimate)."), meaning: "strong-may" });
     else if (n >= 2) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
     else if (r.heavier || r.heavierIn) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });

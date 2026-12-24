@@ -102,8 +102,8 @@ describe("readPicture", () => {
         "8: Moderate rain 37 mi west, moving toward you. Heavier rain follows.",
         "38: Moderate rain 18 mi west, moving toward you. A strong storm may be here within half an hour (our estimate).",
         "54: Moderate rain 8 mi west, moving toward you, here in about 15 minutes (our estimate). A strong storm may be here within half an hour (our estimate).",
-        "66: Moderate rain 1 mi west, about to get here (our estimate). Strong storm about 12:06 PM (our estimate).",
-        "70: Moderate rain here now. Strong storm about 12:02 PM (our estimate).",
+        "66: Moderate rain 1 mi west, about to get here (our estimate). A strong storm may be here about 12:06 PM (our estimate).",
+        "70: Moderate rain here now. A strong storm may be here about 12:02 PM (our estimate).",
         "74: Heavy rain, hail likely here now.",
         "96: Heavy rain 3 mi east, moving away.",
       ]
@@ -341,7 +341,7 @@ describe("readingWords", () => {
     expect(say({ here: 1, heavier: true, heavierIn: 12 }).text).toBe("Light rain here now. Heavier rain in about 10 minutes (our estimate).");
     expect(say({ here: 1, heavier: true, heavierIn: 3 }).text).toBe("Light rain here now. Heavier rain follows.");
     expect(say({ here: 1, heavier: true, heavierIn: 12 }, {}, "snow").text).toBe("Snow here now. Heavier snow in about 10 minutes (our estimate).");
-    expect(say({ here: 1, heavierIn: 5, strongIn: 12, strongMay: true })).toMatchObject({ text: "Light rain here now. Strong storm about 12:10 PM (our estimate).", weather: "storm", danger: { minutes: 10, hail: false } });
+    expect(say({ here: 1, heavierIn: 5, strongIn: 12, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here about 12:10 PM (our estimate).", weather: "storm", danger: { minutes: 10, hail: false } });
     expect(say({ here: 1, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here within half an hour (our estimate).", weather: "storm", danger: { minutes: Infinity } });
     // The arrival line's words and time, not another of our own.
     expect(say({ here: 1, heavier: true, strongIn: 12, strongMay: true }, { track })).toMatchObject({ text: "Light rain here now. Rain and hail about 12:35\u00a0PM.", danger: { minutes: 35, hail: true } });
@@ -351,7 +351,7 @@ describe("readingWords", () => {
     // Snow is no storm.
     expect(say({ here: 1, strongIn: 12, strongMay: true }, {}, "snow")).toMatchObject({ text: "Snow here now.", weather: "snow" });
     // Before freezing rain nearby, and once.
-    expect(at(null, "rain", { reports: "-FZRA" }, { here: 1, strongIn: 12, strongMay: true })).toBe("Light rain here now. Strong storm about 12:12 PM (our estimate). The airport at Duluth, 12 mi north, reports light freezing rain.");
+    expect(at(null, "rain", { reports: "-FZRA" }, { here: 1, strongIn: 12, strongMay: true })).toBe("Light rain here now. A strong storm may be here about 12:12 PM (our estimate). The airport at Duluth, 12 mi north, reports light freezing rain.");
   });
 
   it("says how old a report is from half an hour on", () => {
