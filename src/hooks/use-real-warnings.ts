@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moment } from "@/lib/device-clock";
-import { checkReal, standing, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
+import { checkReal, heard, standing, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, onNewAlert, qk } from "./queries";
@@ -66,13 +66,14 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; beside: rea
           const at = moment();
           try {
             const data = await askLocalAlerts(client, place, signal, true);
-            answers.current.set(keyOf(place), { data, at });
+            answers.current.set(keyOf(place), heard(answers.current.get(keyOf(place)), data, at));
             writing.current = true;
             client.setQueryData(qk.localAlerts(place), data);
             writing.current = false;
             // Not after the slowest of ten places: this one may have the warning.
             look();
-            return true;
+            // Only a part of the list: asked again soon, like one that didn't come.
+            return !data.partial;
           } catch {
             return false;
           }

@@ -3,6 +3,7 @@
  * two: a big day's 24 outlooks come to some 60 KB.
  */
 import { createHash } from "node:crypto";
+import type { Formula } from "../src/lib/auto-outlook/fields";
 import type { AutoOutlook } from "../src/lib/auto-outlook/types";
 import type { Written } from "./write";
 
@@ -48,6 +49,8 @@ export interface Kept {
   run: string;
   made: string;
   formula: string;
+  /** The formula's correction for one place (fields.ts, placeChance), so that an old version is counted with its own. */
+  place?: Formula["place"];
   areas: {
     squares: string;
     /** The formula's own chance for each square, in the order of their numbers; what the text says for a place is worked out from it. */
@@ -63,12 +66,13 @@ export interface Kept {
 export const formulaName = (...files: (string | Uint8Array)[]) => `${CODE}-${files.reduce((h, f) => h.update(f), createHash("sha256")).digest("hex").slice(0, 10)}`;
 
 /** Only the areas that went out: `outlook.areas` are the first of `written.squares`. */
-export function toKeep(outlook: AutoOutlook, written: Pick<Written, "squares" | "chance" | "simple">, formula: string): Kept {
+export function toKeep(outlook: AutoOutlook, written: Pick<Written, "squares" | "chance" | "simple">, formula: string, place?: Formula["place"]): Kept {
   return {
     v: 1,
     run: outlook.run,
     made: outlook.made,
     formula,
+    place,
     areas: outlook.areas.map((a, i) => {
       const own = [...written.squares[i]!].sort((x, y) => x - y);
       return { squares: packSquares(own), chances: packChances(own.map((s) => written.chance.any[s]!)), chance: a.chance, balloon: a.balloon };

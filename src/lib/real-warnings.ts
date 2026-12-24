@@ -24,9 +24,15 @@ export interface Moment {
 
 export interface Answer {
   data: AlertsResponse;
-  /** When it was asked for. */
-  at: Moment;
+  /** When the place's whole list was last asked for and came; null when it never did. */
+  at: Moment | null;
 }
+
+/**
+ * What's known of a place after another answer. One that is only a part of its list (`partial`: watches and more may be
+ * missing) counts for what is in it, but not as an answer: the time of the last whole one stays.
+ */
+export const heard = (before: Answer | undefined, data: AlertsResponse, at: Moment): Answer => ({ data, at: data.partial ? (before?.at ?? null) : at });
 
 export type RealCheck =
   | { kind: "clear" }
@@ -84,7 +90,7 @@ export function checkReal(
     .sort((a, b) => Number(b.place.selected) - Number(a.place.selected) || b.alert.rank - a.alert.rank)[0];
   if (real) return real;
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
-  const known = asked.length > 0 && asked.every(({ answer }) => answer && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge);
+  const known = asked.length > 0 && asked.every(({ answer }) => answer?.at && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge);
   if (known) return { kind: "clear" };
   return askingSince && since(askingSince, now) < WAIT_MS ? { kind: "asking" } : { kind: "unknown" };
 }

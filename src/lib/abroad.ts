@@ -23,6 +23,9 @@ const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat >
 const silent = (p: LatLon) => inMexico(p) || inIslands(p);
 const inCanada = (p: LatLon) => warnedByCanada(p, null) && !in48States(p.lat, p.lon);
 
+/** Whether a place is where a neighbour warns, not the NWS. */
+export const isAbroad = (p: LatLon): boolean => inCanada(p) || silent(p);
+
 /** Which neighbours are within `radiusKm` of a place, looked for at points around it, some 40 km apart at 100 miles. */
 export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; others: boolean } {
   const out = { canada: inCanada(at), others: silent(at) };

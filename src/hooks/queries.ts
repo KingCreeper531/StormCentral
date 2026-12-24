@@ -45,7 +45,7 @@ import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
@@ -92,6 +92,7 @@ export const qk = {
   stormReports: (hours: number, end: number | null = null) => ["stormReports", hours, end] as const,
   stormCells: ["stormCells"] as const,
   tropical: ["tropical"] as const,
+  typhoons: ["typhoons"] as const,
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
@@ -187,16 +188,20 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
-/** Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already. `now`: a list from up to a minute ago won't do. */
-export async function askLocalAlerts(client: QueryClient, loc: LatLon, signal?: AbortSignal, now = false): Promise<AlertsResponse> {
-  const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}${now ? "&now=1" : ""}`, { signal }).catch((err): AlertsResponse => {
+/** Asks for a place's alerts, and gives back the newest that is known of them: that may be what the page has already. `anew`: a list from up to a minute ago won't do. */
+export async function askLocalAlerts(client: QueryClient, loc: LatLon, signal?: AbortSignal, anew = false): Promise<AlertsResponse> {
+  const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}${anew ? "&now=1" : ""}`, { signal }).catch((err): AlertsResponse => {
     // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
     if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
     throw err;
   });
   hearList(answer.listChanged);
-  return newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), Date.now());
+  const now = Date.now();
+  const before = client.getQueryState<AlertsResponse>(qk.localAlerts(loc));
+  return withOthers(newest(answer, before, now), before, now);
 }
+
+const PARTIAL_AGAIN_MS = 30_000;
 
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
@@ -210,7 +215,8 @@ export function useLocalAlerts() {
       return data;
     },
     enabled,
-    refetchInterval,
+    // One with something missing (`partial`) asks again sooner.
+    refetchInterval: ({ state }) => (state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
     // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
     staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
   });
@@ -538,6 +544,18 @@ export function useStormCells(enabled: boolean) {
     refetchInterval,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
+  });
+}
+
+/** The storms the National Weather Service in Guam is writing about, for places and maps in the western Pacific. */
+export function useTyphoons(enabled: boolean) {
+  const { enabled: polling, refetchInterval } = usePoll("tropical");
+  return useQuery({
+    queryKey: qk.typhoons,
+    queryFn: ({ signal }) => getJson<TropicalResponse>("/api/typhoons", { signal, timeoutMs: 30_000 }),
+    enabled: enabled && polling,
+    refetchInterval,
+    staleTime: 5 * 60_000,
   });
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { checkReal, countsAsReal, standing, standsBeside, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { checkReal, countsAsReal, heard, standing, standsBeside, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
 import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
@@ -87,6 +87,17 @@ describe("whether something may run beside the real warnings", () => {
     expect(check([[home, answer([], at(T), { old: 60 })]]).kind).toBe("clear");
     expect(check([[home, answer([], at(T), { old: 180 })]]).kind).toBe("unknown");
     expect(check([[home, answer([], at(T), { old: 180 })]], at(T + 3 * 60_000), GO_ON_MS).kind).toBe("unknown");
+  });
+
+  it("takes a part of a list for what's in it, never for an all-clear", () => {
+    const part = (alerts: WeatherAlert[]) => ({ alerts, updated: "", partial: true as const });
+    // From the start: a tornado watch could be missing.
+    expect(check([[home, heard(undefined, part([]), at(T))]]).kind).toBe("unknown");
+    expect(check([[home, heard(undefined, part([alert("Tornado Warning")]), at(T))]]).kind).toBe("real");
+    // After a whole one, that one's age counts on.
+    const later = heard(answer([]), part([]), at(T + 60_000));
+    expect(check([[home, later]], at(T + 4 * 60_000), GO_ON_MS).kind).toBe("clear");
+    expect(check([[home, later]], at(T + GO_ON_MS + 1), GO_ON_MS).kind).toBe("unknown");
   });
 
   it("isn't fooled by a clock that is wrong or is set", () => {
