@@ -79,7 +79,7 @@ function LoopKeys() {
 /** The least the map keeps on a phone, where the page scrolls instead (`barCovered` counts with the same). */
 const MAP_MIN = "min-h-[min(200px,32vh)]";
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
-const MAP_GIVES = 40;
+const MAP_GIVES = 64;
 
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
