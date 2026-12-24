@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { haversineKm, type BBox } from "@/lib/geo";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/lib/i18n/use-t";
+import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, isDarkBasemap, MAX_PITCH, namesAboveGround, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
@@ -25,6 +26,10 @@ export const SLOTS = {
   outlook: "slot-outlook",
   heat: "slot-heat",
   radar: "slot-radar",
+  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of airports and schools. */
+  streets: "slot-streets",
+  flood: "slot-flood",
+  signs: "slot-signs",
   tropical: "slot-tropical",
   warnings: "slot-warnings",
   tracks: "slot-tracks",
@@ -39,10 +44,11 @@ export const SLOTS = {
   /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
   debris: "slot-debris",
 } as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.tropical, SLOTS.warnings] as const;
+const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.signs, SLOTS.tropical, SLOTS.warnings] as const;
 const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris] as const;
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
 
 interface MapCtx {
   map: MlMap | null;
@@ -170,6 +176,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
         bearing: view?.bearing ?? 0,
         interactive,
         attributionControl: false,
+        ...(BASEMAP_KEY && { transformRequest: (url: string) => ({ url: withBasemapKey(url, BASEMAP_KEY) }) }),
         // The map's own words, in the app's language.
         locale: {
           "Map.Title": t("Map"),
@@ -238,7 +245,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const style = await fetch(styleUrl, { signal: ctl.signal }).then(
+      const style = await fetch(withBasemapKey(styleUrl, BASEMAP_KEY), { signal: ctl.signal }).then(
         (r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : null),
         () => null,
       ).catch(() => null);
