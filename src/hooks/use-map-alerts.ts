@@ -5,6 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
+import { eventOf } from "@/lib/alerting/told";
 import { spotterAlert } from "@/lib/warngen/alerts";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
@@ -47,15 +48,18 @@ export function useMapAlerts(shown?: boolean) {
   // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
   const countryAt = live.data ? knownAt(live) : 0;
   const alone = archiveAt == null && (!live.data || (liveNow - trueTime(countryAt) > LATE_MS && !!latest && latest.at > countryAt));
+  const countryMade = Date.parse(live.data?.listChanged ?? "");
   const drawn = useMemo(() => {
     // Only the kinds the country's list has: anything else would go again when that comes.
-    const own = alone ? inEffect(here, liveNow).filter(inNationalList) : NONE;
-    if (!own.length) return warnings;
-    // Each once, in its newest version.
-    const over = new Set([...own, ...warnings].flatMap((a) => a.references ?? []));
-    const has = new Set(own.map((a) => a.id));
-    return [...warnings.filter((a) => !has.has(a.id)), ...own].filter((a) => !over.has(a.id));
-  }, [alone, here, liveNow, warnings]);
+    // One sent after the country's list was made stays drawn: that list can't say it's over.
+    const own = inEffect(here, liveNow).filter((a) => inNationalList(a) && (alone || (archiveAt == null && Date.parse(a.sent) > countryMade)));
+    if (!own.length && !alone) return warnings;
+    // Each once, in its newest version, also when that has ended by now. An archive's have ids of their own: known by the event's number.
+    const over = new Set([...(alone ? here : own), ...warnings].flatMap((a) => a.references ?? []));
+    const numberOf = (a: WeatherAlert) => eventOf(a, () => undefined);
+    const has = new Set(own.map(numberOf));
+    return [...warnings.filter((a) => !has.has(numberOf(a))), ...own].filter((a) => !over.has(a.id));
+  }, [alone, archiveAt, countryMade, here, liveNow, warnings]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   const hazards = useMemo(
