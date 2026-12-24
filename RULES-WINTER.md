@@ -3,7 +3,7 @@
 Written on December 24, 2026, before anything was drawn. The question: is our map good enough to be switched on from October to April? The first exam said so, but its split into summer and winter was made after it was opened. This test decides by itself.
 
 ## The map
-Frozen: the program of commit 50dfe01a (`mosaic/`), with the repairs at the end. Nothing is changed after the draw.
+Frozen: the program of commit 1c8954f2 (`mosaic/`), with the repairs at the end. Nothing is changed after the draw.
 
 ## The moments
 - **100, or as many as fit**, from two winters: October 1, 2022 to April 30, 2023 and October 1, 2023 to April 30, 2024. The map learned from December 2024 on, so both winters are new to it. No test has used the first one. (First planned with 40. On 53 learning moments from October to April the lead over the lowest beam from 15 dBZ is +1.6, +0.1 to +3.4: too small to be sure of with 40. The conditions stay as strict as they were.)
@@ -21,7 +21,14 @@ Rain and snow at about 2,000 stations, ours with NOAA's base map wherever ours h
 
 - **(a)** Rain and snow seen when both maps paint equally many dry places: ours ahead with the whole range above zero, at 5 **and** at 15 dBZ, against NOAA's base map **and** against its lowest beam. Four comparisons, all of them.
 - **(b)** The old score: ours behind NOAA's base map by no more than 1.0 point at 5 dBZ and 2.0 points at 15 dBZ. The value counts; the range is written beside it.
-- **(c) False storms: none.** A patch of 1 km2 and more with 45 dBZ and more in ours is false if **neither of NOAA's two maps has 30 dBZ or more within 10 km of it, in any of their files from 5 minutes before to 5 minutes after the moment**, or in the ones shown at the moment. It counts wherever our own map is drawn, over the sea too. *This 30 was chosen after seeing the used-up summer moments, where it gives no false patch. It is fitted to what our map passes there.*
+- **(c) False storms: none.** A patch of 1 km2 and more with 45 dBZ and more in ours is false if **neither of NOAA's two maps has 30 dBZ or more within 10 km of it, in any of their files from 5 minutes before to 5 minutes after the moment**, or in the ones shown at the moment. It counts wherever our own map is drawn, over the sea too. (30 was chosen after seeing the used-up summer moments. It is fitted to what our map passes there.)
+  **One exception, decided before the draw: rain that the radars themselves prove.** NOAA's maps miss small showers. A patch is excused only if all of this holds:
+  1. In at least two scans of one radar within 15 minutes of the moment, or in scans of two radars, there are 35 dBZ and more within about 6 km of the place, with a middle correlation of 0.97 or more. The three nearest radars are asked, in NOAA's own files, not our map.
+  2. The beam that proves it isn't in the melting layer: not between 1.6 km under and 0.6 km over the upper 0 degree level of the forecast. Melting snow can have a high correlation too.
+  3. NOAA's maps have nothing there: under 5 dBZ within 3 km, in the same files. Where NOAA has rain and ours has 45 dBZ, ours is 10 dB or more too strong. That isn't excused, and it counts in (f) as well.
+  4. **At most 8 moments may need the exception.** With more, (c) fails.
+
+  Every patch is listed with its proof or the lack of it. **Both numbers stand side by side in the result, with and without the exception. What people read uses the one without.**
 - **(d)** Storm cores of 45 dBZ in both of NOAA's maps: at least 98% kept, and at least 96% over places that always echo. Kept: ours has 40 dBZ and more within 6 km, as in the first exam.
 - **(e)** Inside tornado and severe thunderstorm warnings in force: what people see is at most 3 dB weaker than NOAA's base map, or the storm stands within 6 km of the warning at that strength.
 - **(f) Shown too strong, no more than NOAA's own maps do.** Of our area of 45 dBZ and more, the share in patches of 1 km2 and more where neither of NOAA's maps shown at the moment has 40 dBZ within 10 km. It may not be larger than the share that NOAA's lowest beam has, counted the same way against NOAA's base map, in the same moments.
@@ -64,10 +71,9 @@ The complete evaluation ran on the 53 learning moments from October to April.
 1. **A sick radar.** On April 15, 2026 the filter against the ground had failed at Beale, California. All its beams showed hills as storms, and so did our map: up to 65 dBZ, one patch of 372 km2. NOAA's maps had taken it out. Such a scan is recognised now: 8,500 km2 of strong echo unlike any rain. In 4,200 other scans it was 888 km2 at most, but for two swarms of birds or insects. It says nothing, and NOAA's map shows.
 2. **The wrong freezing level.** With freezing rain there are two, and snow melts under the upper one. With that the share shown too strong falls from 2.6% to **0.7%** (NOAA's lowest beam against the base map: 3.5%; ours against the base map alone: 5.7%).
 3. **The count in (e)** missed storms that stood within 6 km at full strength. It counts now what the rule says.
-4. **Three patches are left that NOAA's maps don't have, and all three are rain.** Two are small showers over the sea off Florida and Cuba. One is seen by two radars, both live for 10 to 30 minutes, with a correlation near 0.99, which only rain has. The third is steady rain near St. Louis that ours shows too strong (46 dBZ, 8 km2).
+4. **Three patches were left that NOAA's maps don't have.** Two were small showers over the sea off Florida and Cuba, with a correlation near 0.99; one of them is seen by two radars. The third was steady rain near St. Louis, shown too strong. They led to the exception in (c), so it was written after seeing them.
+5. **Uniform drops don't rule out melting snow.** By the strict exception St. Louis counts as false, and rightly so. On the learning moments echo of 40 dBZ and more in the melting layer under low tops (20,000 ft) is 7 to 8 dB too strong also where the drops look alike. The repair took off only a third there. Now it goes by the top: 85% under 18,000 ft, 35% from 24,000 on.
 
-After the repairs, on those learning moments, everything holds if the three count as rain, and only (c) fails if they don't.
+6. **Past the forecast's edge**, over the sea south of Florida, the freezing level wasn't known and nothing was corrected. Now the nearest known level counts there.
 
-**Proposed for (c), to be decided before the draw:** a patch doesn't count as false if the radars themselves prove that it's rain: in at least two scans of one radar within 15 minutes of the moment, or in scans of two radars, there are 35 dBZ within about 6 km of the place with a middle correlation of 0.97 or more. The program looks this up in NOAA's files (`code/proof.py`). The sick radar's patches fail this check. Every patch is listed with its proof, and the number without this exception is printed beside the result.
-
-*Fitted, too: the exception was written after seeing these patches.*
+**The rehearsal with the final program,** on the 53 learning moments (they are the ones the repairs were made on, so this proves only that everything runs): every condition holds. False storms: 1 without the exception, 0 with it. Shown too strong: 0.6% against NOAA's 3.5%; against the base map alone 5.4%. Storm cores kept 99.6%. The lead over the lowest beam from 15 dBZ: +1.6 (+0.1 to +3.3), the closest of all.

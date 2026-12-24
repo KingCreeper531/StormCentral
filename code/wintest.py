@@ -43,11 +43,13 @@ for f in F:
         if strongest(shown): continue
         asked+=1
         if more is None: more=around(f)
-        if not strongest(more): false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max())))
-from proof import proof
-time_={f["id"]:f["time"] for f in F}; real=[]; rest=[]
-for x in false: good,R_=proof(time_[x[0]],x[1],x[2]); (real if good else rest).append((x,{q:(round(k_),o_) for q,(k_,o_) in R_.items() if o_}))
-print("patches of 45+ that NOAA's maps don't have:",len(false),"| rain by the radars' own evidence:",len(real),"| not:",len(rest)); [print("       real:",*x) for x in real[:40]]; say("(c) false storms: %d not proven to be rain (%d patches needed the files around the moment; all without proof: %d)"%(len(rest),asked,len(false)),not rest); [print("       FALSE:",x[0]) for x in rest]
+        if not strongest(more):
+            g3=np.maximum(shown,more)[max(0,y.min()-3):y.max()+4,max(0,x.min()-4):x.max()+5]; false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max()),round(max(-99.,float(g3.max())),1)))
+from proof import excuse
+time_={f["id"]:f["time"] for f in F}; good=[]; rest=[]
+for x in false: e,why=excuse(x[0],time_[x[0]],x[1],x[2],x[5]); (good if e else rest).append((x,why))
+n=len({x[0] for x,_ in good}); print("patches of 45+ that NOAA's maps don't have (id, lat, lon, km2, ours, NOAA within 3 km):",len(false),"in",len({x[0] for x in false}),"moments | excused, rain by the radars' own proof:",len(good),"in",n,"moments | not excused:",len(rest)); [print("       excused:",*x) for x in good]; [print("       COUNTS AS FALSE:",*x) for x in rest[:60]]
+say("(c) false storms: %d WITHOUT the exception, %d with it. Moments that needed it: %d, at most 8"%(len(false),len(rest),n),not rest and n<=8)
 run=lambda *a:subprocess.run([sys.executable,*a],capture_output=True,text=True,check=True).stdout
 j=run("code/farmjudge.py",D,"v2",S); m=re.search(r"cores kept: ([\d.]+)% of (\d+) km2; over always-echo places ([\d.]+)% of (\d+)",j); say("(d) cores kept %s%% of %s km2, over places that always echo %s%% of %s"%m.groups(),float(m[1])>=98 and (float(m[3])>=96 or int(m[4])==0))
 from toostrong import one as strong_one

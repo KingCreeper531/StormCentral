@@ -1,4 +1,4 @@
-"""A patch that NOAA's maps don't have: is it rain by the radar's own evidence? Correlation of 0.97 and more in the middle of its gates of 35 dBZ and more, in at least two scans of the same radar 4 to 15 minutes apart, or in a second radar's scan. python3: proof(id, time, lat, lon)"""
+"""By RULES-WINTER.md (c). A patch that NOAA's maps don't have: is it rain by the radar's own evidence? Correlation of 0.97 and more in the middle of its gates of 35 dBZ and more, in at least two scans of the same radar 4 to 15 minutes apart, or in a second radar's scan. python3: proof(id, time, lat, lon)"""
 import sys,json,os; sys.path.insert(0,"code"); from net import *; import numpy as np,l3read as X
 RAD={r[0][1:]:r for r in json.load(open("data/radars.json"))}; KA=4/3*6371.; os.makedirs("maps/proof",exist_ok=True)
 def fetch(k):
@@ -27,3 +27,18 @@ def looks(s,T,la,lo):
     return km,out
 def proof(time,la,lo):
     T=dt.datetime.strptime(time,"%Y-%m-%dT%H:%M:%SZ"); near=sorted(RAD,key=lambda s:np.hypot((RAD[s][2]-la)*111,(RAD[s][3]-lo)*88))[:3]; R={s:looks(s,T,la,lo) for s in near}; good={s:sum(n>=4 and cc>=.97 for _,n,cc in o) for s,(_,o) in R.items()}; return max(good.values())>=2 or sum(g>0 for g in good.values())>=2,R
+
+def zero_at(i,la,lo):
+    """upper 0 degree level of the forecast over a place, km above the sea"""
+    import eccodes
+    g=eccodes.codes_new_from_message(open(f"raw/{i}/hrrr_zero2","rb").read()); v=eccodes.codes_get_values(g); c=np.load("data/cell.npy",mmap_mode="r")[int(round((54.995-la)*100)),int(round((lo+129.995)*100))]; return float(v[c])/1000 if c>=0 else None
+def excuse(i,time,la,lo,noaa3):
+    """Is it excused? All of: proven rain; no beam that proves it is in the melting layer (1.6 km under to 0.6 km over the upper 0 degree level; not known outside the forecast's area: then by the nearest place it knows); NOAA's maps have nothing (under 5 dBZ) within 3 km, or ours would be 10 dB and more too strong."""
+    good,R=proof(time,la,lo); why={s:(round(k),o) for s,(k,o) in R.items() if o}
+    if not good: return False,("no proof",why)
+    if noaa3>=5: return False,(f"NOAA has {noaa3} dBZ there: ours is too strong",why)
+    z=zero_at(i,la,lo); d=0
+    while z is None and d<8: d+=.25; z=next((q for q in(zero_at(i,la+a,lo+b) for a,b in((d,0),(0,d),(0,-d),(-d,0))) if q is not None),None)
+    if z is None: return False,("no freezing level known",why)
+    e=np.radians(.5); wet=[s for s,(k,o) in R.items() if sum(n>=4 and cc>=.97 for _,n,cc in o)]; over={s:round(RAD[s][4]/1000+KA*np.cos(e)/np.cos(e+R[s][0]/KA)-KA-z,2) for s in wet}; dry={s for s,h in over.items() if not -1.6<h<.6}; left={s:sum(n>=4 and cc>=.97 for _,n,cc in R[s][1]) for s in dry}
+    ok=bool(left) and (max(left.values())>=2 or len(left)>=2); return ok,(("rain" if ok else "in the melting layer"),"beam over the 0 degree level, km",over,why)
