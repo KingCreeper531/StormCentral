@@ -3,6 +3,7 @@ import { random } from "../nexrad/test-sweeps";
 import { LIMITS } from "./model";
 import { READY_MADE } from "./ready-made";
 import { layerHash, layerLink, readLayerHash } from "./share";
+import { workedMs } from "@/lib/test-speed";
 
 const CODE = READY_MADE[0]!.code;
 /** A link as someone could make one by hand: any bytes, and a checksum that fits. */
@@ -53,9 +54,9 @@ describe("a link with a layer", () => {
     ["too much", forged("x".repeat(LIMITS.code + 1))],
     ["far too much", `#layer=1.${"A".repeat(5_000_000)}.x`],
   ])("refuses %s", (_, link) => {
-    const t = performance.now();
+    const t = workedMs();
     expect(readLayerHash(link)).toEqual({ problem: "refused" });
-    expect(performance.now() - t).toBeLessThan(100);
+    expect(workedMs() - t).toBeLessThan(100);
   });
   it.each([
     ["bytes that aren't text", forged(Uint8Array.from([0xff, 0xfe, 0x80]))],

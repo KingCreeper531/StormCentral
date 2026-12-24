@@ -4,6 +4,7 @@ import { buildSurfaces, type Grid } from "./isosurface";
 import { slantRange, type Sweep } from "./nexrad/sweep";
 import { DECODED_SCALES, scaleColor } from "./scales";
 import { INBOUND, MAX_BOX_KM, OUTBOUND, shellColor, surfaceBox } from "./surface-look";
+import { workedMs } from "@/lib/test-speed";
 
 const RADAR = { lat: 35.333, lon: -97.278 };
 const KM_PER_DEG_LON = 111.32 * Math.cos((RADAR.lat * Math.PI) / 180);
@@ -210,9 +211,9 @@ describe("buildSurfaces", () => {
   it("builds nested shells and a couplet for a storm-sized box in well under a second", () => {
     const req = { focus: east(60), radiusKm: 30, levels: [30, 50, 60], velocityMs: 20 };
     buildSurfaces(ref, vel, req);
-    const t0 = performance.now();
+    const t0 = workedMs();
     const s = buildSurfaces(ref, vel, req);
-    const ms = performance.now() - t0;
+    const ms = workedMs() - t0;
     console.info(`[isosurface] 60 × 60 km × 18 km box at 0.5 km, 3 shells + velocity: ${ms.toFixed(0)} ms, ${s.ref.map((m) => m.indices.length / 3).join(" / ")} triangles`);
     expect(ms).toBeLessThan(1000);
     const [s30, s50, s60] = s.ref;
@@ -231,9 +232,9 @@ describe("buildSurfaces", () => {
   });
 
   it("does a 120 km box at 1 km in well under a second too", () => {
-    const t0 = performance.now();
+    const t0 = workedMs();
     const s = buildSurfaces(ref, null, { focus: east(60), radiusKm: 100, levels: [30, 50], velocityMs: null });
-    const ms = performance.now() - t0;
+    const ms = workedMs() - t0;
     console.info(`[isosurface] 120 × 120 km × 18 km box at 1 km, 2 shells: ${ms.toFixed(0)} ms`);
     expect(ms).toBeLessThan(1000);
     expect(s.box.half).toBe(60);
