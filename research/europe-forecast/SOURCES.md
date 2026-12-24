@@ -21,15 +21,20 @@ Checked on 24 December 2026. "Read" means that the page itself or the files them
 
 The Met Office's share-alike rule is the one real trap. A mix with it in would itself have to be share-alike. So the main mix here is made without it, and a version with it is only measured.
 
+Open-Meteo's own licence page (read) lists the data of ECMWF, DWD, MET Norway, KNMI and DMI as CC BY and that of the UK Met Office as CC BY-SA. Still to be read at the source before anything ships: ECMWF, DWD, Météo-France, MET Norway, KNMI, DMI, Canada, and NOAA's terms for GFS and GEFS.
+
 ## Measurements
 
 | Source | License | Used for | Note |
 |---|---|---|---|
 | Airport reports from the Iowa Environmental Mesonet | public domain, credit appreciated (read) | temperature, highs and lows, wind, gusts, sky | whole degrees; gusts are reported only when they are strong; European reports carry no rain amounts |
-| GHCN-Daily (AWS `noaa-ghcn-pds`) | the AWS page says CC0; NOAA's own documentation limits passing on data from outside the US, or products made from it, for commercial services (search) | rain per day, checking only | nothing shipped may be fitted to it until that is cleared; 95 of 270 places have a gauge within 20 km |
+| GHCN-Daily (AWS `noaa-ghcn-pds`) | the AWS page says CC0; NOAA's own documentation limits passing on data from outside the US, or products made from it, for commercial services (search) | rain per day, checking only | nothing shipped may be fitted to it until that is cleared; 95 of 270 places have a gauge within 20 km; European gauges arrive about seven weeks late |
 | GHCN-Hourly (`www.ncei.noaa.gov`) | not read | looked at, not used | about half of the hours of the European stations are missing |
+| Germany's hourly gauges (`opendata.dwd.de`) | CC BY 4.0 (search) | rain at 9 German airports | up to the day before |
 | ISD (AWS `noaa-isd-pds`) | not read | not used | ends in 2025 |
 
 ## Hosts that were refused
 
-`opendata.dwd.de`, `data.ecmwf.int`, `object.data.gouv.fr`, `thredds.met.no`, `opendata.fmi.fi`, `historical-forecast-api.open-meteo.com`, `previous-runs-api.open-meteo.com`.
+`data.ecmwf.int`, `object.data.gouv.fr`, `thredds.met.no`, `opendata.fmi.fi`.
+
+`opendata.dwd.de`, `historical-forecast-api.open-meteo.com` and `previous-runs-api.open-meteo.com` were opened later. The past best match from the last one was not loaded yet: the day's free limit was used up.

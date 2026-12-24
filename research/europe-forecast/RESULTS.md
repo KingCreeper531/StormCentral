@@ -66,7 +66,7 @@ On the choice days, elsewhere, gain in the high for day 1 / 3 / 5: ECMWF and its
 - Not in it: corrections from the airports, daily values, and the answers to people. They are small next to the rest but were not measured.
 - ICON-EU straight from Germany's server was very slow from here (36 of about 650 files in 75 seconds). It has to be tried from the real server. Through Open-Meteo's bucket it is quick, but then a new run depends on them.
 - A new forecast for the day could be out at about 07:45 UTC, when ECMWF's 00 UTC run is complete.
-- A bigger server would bring the twelve models: by the file sizes about 10 GB per run (an estimate). On the choice days that gave at most 3 to 4 points more, except for lows today (12 against 5 %).
+- A bigger server would bring the twelve models: by the file sizes about 10 GB per run (an estimate). On the choice days that gave 1 to 5 points more than three models, and 7 more for lows today (12 against 5 %).
 
 ## Not tested
 
