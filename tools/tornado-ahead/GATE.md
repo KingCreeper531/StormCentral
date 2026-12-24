@@ -1,6 +1,6 @@
 # A network that is asked about the time ahead: the gate
 
-An experiment, not a warning. **Draft, written 2026-12-24 22:19 UTC, before any scan was read for learning.** Final once the keeper of the proof has agreed.
+An experiment, not a warning. **Draft, written 2026-12-24 22:19 UTC, before any scan was read for learning.** The keeper agreed at 22:20 UTC with changes; they are in the last part and count where they differ.
 
 **Question.** TorNet learned "is there a tornado in this picture?". Does a small network of our own that learned "does one touch down here in 3 to 30 minutes?", and that sees how the storm changes, tell storms apart that path 1 ("net-line") gives the same chance?
 
@@ -52,3 +52,10 @@ Four steps of two 3 × 3 convolutions (24, 48, 72, 96 wide), the highest value o
 
 ## Who does what
 tornado-scans keeps TorNet's inner layer and the reading of the 128 days for itself; this session reads 2020 to 2022 with the same decoder. Its cut-outs are too big to hand over, so the gate's scans are read here again, only those that are needed.
+
+## Changed after the keeper's reading (22:22 UTC, before anything was learned)
+- **Empty looks:** whether a scan lies near 6 and 12 minutes earlier follows from how people run the radar. So the control knows it too (two numbers: is there a second look, a third), and the gate is shown once more with only the rows that have all three. If A is ahead of the control only through the empty ones, it doesn't pass: the difference has to be above zero there as well (middle value).
+- **What the gate can see** is worked out with made-up scores before any real score is looked at, and written here. Only 43 of the 128 days have a tornado 3 to 30 minutes ahead, about 300 storms, and three days hold 40 of 100 of those rows.
+- **Shown beside it as well:** how the score behaves on the left-out rows (on the ground, just over), because the second step meets them; and the number without "no" rows from storms that had a tornado before or get one more than 30 minutes later.
+- **Tries:** ten for the session, not for the idea. Five went into tornado-when, so A and B make seven.
+- **If it passes:** one count on the 280 days, right marks at 2.7 a day, or "to come" if that is named before the count. Only one decides.
