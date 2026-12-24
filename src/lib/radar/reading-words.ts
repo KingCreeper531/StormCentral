@@ -145,7 +145,12 @@ type Part = Pick<ReadingSaid, "text" | "meaning">;
 function iceWords(how: Around, unseen = false): Part | null {
   const { airports, code, t } = how;
   if (airports?.ice) return { text: airportWords(airports.ice, unseen, how), meaning: `airport-${airports.ice.falls!.code}` };
-  return fallsNow(code) === "ice" ? { text: t("The forecast has {weather} here now.", { weather: lower(t(describeCode(code).label)) }), meaning: "forecast-ice" } : null;
+  if (fallsNow(code) !== "ice") return null;
+  const weather = lower(t(describeCode(code).label));
+  // An airport nearby that measures something else: both are said, and not that the ice is here.
+  const other = airports?.nearest;
+  if (other?.falls) return { text: `${t("The forecast has {weather}.", { weather })} ${airportWords(other, false, how)}`, meaning: `forecast-ice-airport-${other.falls.code}` };
+  return { text: t("The forecast has {weather} here now.", { weather }), meaning: "forecast-ice" };
 }
 
 /** A sentence that says why the picture doesn't tell, behind what else is known of freezing rain. */
@@ -200,7 +205,7 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (light) parts.push({ text: t(LIGHT[kind][light]), meaning: `light-${light}` });
     // The nearest airport's word where the radar sees nothing, or where it reports more than the radar shows (whose weakest snow is "Snow").
     const shown = r.here ? Math.max(r.here, kind === "rain" ? 1 : 2) : light ? 1 : 0;
-    if (nearest && reported && !isIce(reported) && strength(reported) > shown) parts.push({ text: airportWords(nearest, nothing && !ice, how), meaning: `airport-${reported.code}` });
+    if (nearest && reported && !isIce(reported) && strength(reported) > shown && !(ice && !airports?.ice)) parts.push({ text: airportWords(nearest, nothing && !ice, how), meaning: `airport-${reported.code}` });
   }
   // What's near, or that there's nothing. After "nothing here, but" and "light snow here now" that's more than what was told.
   if (!storm && !silent && !r.here) {

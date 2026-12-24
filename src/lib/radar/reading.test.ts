@@ -251,6 +251,10 @@ describe("readingWords", () => {
     expect(at(10, "snow", { code: 56, lang: "es" })).toBe("El pronóstico indica llovizna helada aquí ahora. El radar muestra ecos débiles aquí.");
     expect(at(null, "snow", { code: 66 }, { here: 2 })).toBe("The forecast has freezing rain here now. Radar shows precipitation here too.");
     expect(at(null, "snow", { code: 67, reports: "" }, dry)).toBe("The forecast has heavy freezing rain here now. Radar shows nothing within 60 mi.");
+    // An airport nearby measures something else: both, once.
+    expect(at(null, "mix", { code: 66, reports: "RA" }, { here: 2 })).toBe("The forecast has freezing rain. The airport at Duluth, 12 mi north, reports rain. Rain or snow here now.");
+    expect(at(null, "snow", { code: 66, reports: "-SN", minutes: 40 }, dry)).toBe("The forecast has freezing rain. The airport at Duluth, 12 mi north, reported light snow 40 minutes ago. Radar shows nothing within 60 mi.");
+    expect(at(10, "mix", { code: 66, reports: "+RA", lang: "es" })).toBe("El pronóstico indica lluvia helada. El aeropuerto de Duluth, a 12 mi al norte, reporta lluvia fuerte. Lluvia o nieve ligera aquí ahora.");
     // An airport behind the nearest: what falls here is told by the nearest.
     expect(at(10, "snow", { reports: "-SN", behind: "-FZRA" })).toBe("The airport at Cloquet, 21 mi north, reports light freezing rain. Light snow here now.");
     expect(at(null, "snow", { reports: "-SN", behind: "-FZRA" }, dry)).toBe("Radar shows nothing here, but the airport at Cloquet, 21 mi north, reports light freezing rain. The airport at Duluth, 12 mi north, reports light snow.");

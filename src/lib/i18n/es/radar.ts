@@ -785,6 +785,7 @@ export const RADAR: Record<string, string> = {
   "Radar shows faint echoes here.": "El radar muestra ecos débiles aquí.",
   "It gets heavier.": "Se intensifica.",
   "Heavier rain or snow follows.": "Después viene lluvia o nieve más fuerte.",
+  "The forecast has {weather}.": "El pronóstico indica {weather}.",
   "The forecast has {weather} here now.": "El pronóstico indica {weather} aquí ahora.",
   "Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.": "El radar no muestra nada aquí, pero el aeropuerto de {town}, a {distance} {side}, reportó {weather} hace {n} minutos.",
   "Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.": "El radar no muestra nada aquí, pero el aeropuerto que está a {distance} {side} reportó {weather} hace {n} minutos.",
