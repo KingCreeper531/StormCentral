@@ -560,7 +560,8 @@ async function storms() {
   return { alerts: parseStormPolygons(features), out: new Set(answer.pagination?.next ? [] : out.filter((id) => id !== undefined)) };
 }
 
-const loadNws = heldShapes(
+/** The US map alone: what is out, as drawn. */
+export const loadNws = heldShapes(
   {
     list: listWwa,
     shapes: wwaShapes,

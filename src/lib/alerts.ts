@@ -275,6 +275,8 @@ interface RawAlertFeature {
     areaDesc?: string;
     /** The codes of its counties ("WVC039") or forecast zones ("MNZ083"). */
     geocode?: { UGC?: string[] } | null;
+    /** Those counties and zones as addresses (".../zones/county/WVC039"): of three kinds, whose codes can be the same. */
+    affectedZones?: string[];
     senderName?: string;
     description?: string | null;
     instruction?: string | null;
@@ -609,6 +611,13 @@ export interface KnownAlerts {
 const madeBefore = (a: SpotAnswer, b: SpotAnswer) => Date.parse(a.listChanged ?? "") < Date.parse(b.listChanged ?? "");
 /** Whether `n` knows more than `x`: made later by the weather service's own time, or where that doesn't tell, here later. */
 const knowsMore = (n: SpotAnswer, x: SpotAnswer) => madeBefore(x, n) || (n.at > x.at && !madeBefore(n, x));
+/** When an answer was told what a county-wide alert or a watch is about: with only the national list standing in, before that. */
+const othersToldAt = (x: SpotAnswer) => x.othersAt ?? (x.partial ? undefined : x.at);
+/** Whether `n` can say that `a`, told with `x`, is over because it lacks it. */
+const canTell = (a: WeatherAlert, n: SpotAnswer, x: SpotAnswer) => {
+  if (inNationalList(a) || (!n.partial && !x.partial)) return knowsMore(n, x);
+  return (othersToldAt(n) ?? -Infinity) > (othersToldAt(x) ?? x.at);
+};
 /** Whether an alert was sent after this list was made: then the list can't say that it's over. */
 const sentAfter = (a: WeatherAlert, n: SpotAnswer) => Date.parse(a.sent) > Date.parse(n.listChanged ?? "");
 
@@ -631,13 +640,15 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
   const around = new Map<string, WeatherAlert>();
   let othersAt: number | undefined;
   recent.forEach((x) => {
-    const newer = recent.filter((n) => n !== x && knowsMore(n, x));
+    const others = recent.filter((n) => n !== x);
     // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
-      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      if (others.some((n) => (knowsMore(n, x) && n.alerts.some((b) => b.references?.includes(a.id))) || (canTell(a, n, x) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
       const isHere = x === own || alsoFor(a, x.asked, place);
+      // Longer than that only what the national list can't tell, and only for the place itself.
+      if (newest - x.at > OUTDATED_MS && (!isHere || inNationalList(a))) continue;
       (isHere ? here : around).set(a.id, a);
       if (isHere && own?.partial && !inNationalList(a)) othersAt = Math.min(othersAt ?? Infinity, x.othersAt ?? x.at);
     }
@@ -645,7 +656,7 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
   return {
     here: [...here.values()],
     around: [...around.values()].filter((a) => !here.has(a.id)),
-    answered: !!own && own.alerts.every((a) => here.has(a.id)),
+    answered: !!own && own.alerts.every((a) => here.has(a.id) || (!!own.partial && !inNationalList(a))),
     latest: recent.find((x) => sameSpot(x.asked, place)),
     ...(othersAt !== undefined && { othersAt }),
   };

@@ -1,5 +1,5 @@
 import { cached } from "./feeds/cache";
-import { upstreamJson } from "./feeds/upstream";
+import { crowded, upstreamJson } from "./feeds/upstream";
 
 /** What the National Weather Service says about a place: the square of its forecast grid, its office and its zone. */
 export interface NwsPoint {
@@ -23,6 +23,30 @@ export function nwsPoint(lat: number, lon: number): Promise<NwsPoint> {
     async () => {
       const p = (await upstreamJson<{ properties?: NwsPoint }>(`https://api.weather.gov/points/${at}`)).properties;
       return { forecastGridData: p?.forecastGridData, timeZone: p?.timeZone, cwa: p?.cwa };
+    },
+    { persist: true },
+  );
+}
+
+/** With this many in line, places' own lists come before their zones. */
+const LINE_FOR_ZONES = 20;
+
+/**
+ * The zones a place is in, as its alerts name them: forecast zone, county and fire weather zone. Not shared with
+ * `nwsPoint`, whose two decimals can be the county next door.
+ */
+export function nwsZones(lat: number, lon: number): Promise<string[]> {
+  const at = `${Number(lat.toFixed(3))},${Number(lon.toFixed(3))}`;
+  return cached(
+    `nws-zones:${at}`,
+    7 * 86_400_000,
+    async () => {
+      if (crowded("api.weather.gov").waiting >= LINE_FOR_ZONES) throw new Error("too many questions at the moment");
+      const p = (await upstreamJson<{ properties?: { type?: string; forecastZone?: string; county?: string; fireWeatherZone?: string } }>(`https://api.weather.gov/points/${at}`)).properties;
+      // With one missing, a list put together by them could lack an alert.
+      const zones = [p?.forecastZone, p?.county, p?.fireWeatherZone].filter((z) => z !== undefined && z !== null);
+      if (zones.length < (p?.type === "marine" ? 1 : 3)) throw new Error("zones not known");
+      return zones;
     },
     { persist: true },
   );

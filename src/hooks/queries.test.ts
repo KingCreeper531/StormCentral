@@ -156,6 +156,21 @@ describe("a place whose own list couldn't be had", () => {
     expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
   });
 
+  it("doesn't bring back a county's warning its own list no longer had, nor an old storm warning from another spot", () => {
+    const later = { expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" };
+    const river = alert({ id: "river", event: "Flood Warning", ...later });
+    const step = { lat: EDGE.lat - 0.02, lon: EDGE.lon };
+    const minutes = (min: number) => NOW - min * 60_000;
+    // Told at the edge; the next spot's own list didn't have it 10 minutes later, and then only the stand-in came.
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true, othersAt: minutes(15) }))).toEqual([]);
+    expect(ids(at(step, { asked: EDGE, alerts: [river], min: 25 }, { asked: step, alerts: [], partial: true }))).toEqual(["river"]);
+    const away = { lat: 33, lon: -85.5 };
+    const client = new QueryClient();
+    client.setQueryData<AlertsResponse>(qk.localAlerts(EDGE), { alerts: [alert(later)], updated: "" }, { updatedAt: minutes(40) });
+    client.setQueryData<AlertsResponse>(qk.localAlerts(away), { alerts: [], updated: "", partial: true }, { updatedAt: NOW });
+    expect(knownAlerts(client, away)).toMatchObject({ here: [], around: [] });
+  });
+
   it("says when the watches beside a storm warning were last checked", () => {
     const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
     expect(opening.stale).toBeNull();
