@@ -25,8 +25,14 @@ export interface AirportsNowResponse {
 export const NOW_KM = 60;
 /** Up to here a report says something about a place: 2 of 3 times the same falls there. */
 const NEAR_KM = 40;
-/** Up to an hour old a report is nearly as good as a new one (counted); airports report every hour, a few minutes late. */
-const OLDEST_MS = 75 * 60_000;
+/** Up to an hour old a report is nearly as good as a new one (counted). */
+const OLDEST_MS = 60 * 60_000;
+/** Freezing rain is told a little longer, with its age: airports report every hour, a few minutes late. */
+const OLDEST_ICE_MS = 75 * 60_000;
+/** A clock may be a little off. A report from further ahead isn't one. */
+export const AHEAD_MS = 10 * 60_000;
+/** So many airports are asked for freezing rain: the nearest alone told of it at 59 of 185 places that had some, three at 78. */
+const ICE_OF = 3;
 
 /** What falls, not what blows about or falls somewhere near. */
 const FALLING = /^(DZ|RA|SN|SG|IC|PL|GR|GS|UP)$/;
@@ -35,14 +41,16 @@ export function fallingIn(token: string): WxGroup | null {
   return w && w.intensity !== "vicinity" && w.descriptor !== "DR" && w.descriptor !== "BL" && w.phenomena.some((p) => FALLING.test(p)) ? w : null;
 }
 
-/** "Oklahoma City/Will Rogers Wld, OK, US" → "Oklahoma City", "Duluth Intl, MN, US" → "Duluth". */
+/** "Oklahoma City/Will Rogers Wld, OK, US" → "Oklahoma City", "Duluth Intl, MN, US" → "Duluth". "Orange County" stays: Orange is another place. */
 export function townOf(name: unknown): string | null {
   if (typeof name !== "string") return null;
   const town = name
     .split(/[,/]/)[0]!
-    .replace(/\s+(?:Intl|International|Rgnl|Regional|Muni|Mun|Municipal|County|Co|Arpt|Airport|Airpark|Fld|Field|Mem|Meml|Memorial|Exec|Executive|Metro|Metropolitan|AFB|AAF|NAS|ANGB|JRB)\b.*$/i, "")
+    .replace(/\s+(?:Intl|International|Rgnl|Regional|Muni|Municipal|Arpt|Airport|Airpark|Fld|Field|Exec|Executive)\b.*$/i, "")
+    .replace(/\bCo$/, "County")
     .trim();
-  return town.length > 1 ? town : null;
+  // Named after somebody.
+  return town.length > 1 && !/\b(?:Mem|Meml|Memorial)\b/i.test(town) ? town : null;
 }
 
 export interface NearestReport {
@@ -50,18 +58,29 @@ export interface NearestReport {
   km: number;
   /** From the place, degrees clockwise from north. */
   deg: number;
+  /** How old it is. */
+  minutes: number;
   /** What falls there, the most dangerous first; null when nothing does. */
   falls: WxGroup | null;
 }
 
-/** The nearest airport with a report that counts for a place, or null. */
-export function nearestReport(airports: readonly AirportNow[] | undefined, p: LatLon, now: number): NearestReport | null {
-  let best: { airport: AirportNow; km: number } | null = null;
-  for (const airport of airports ?? []) {
-    const km = haversineKm(p, airport);
-    if (km <= NEAR_KM && now - airport.at <= OLDEST_MS && km < (best?.km ?? Infinity)) best = { airport, km };
-  }
-  if (!best) return null;
-  const groups = best.airport.falls.split(" ").flatMap((token) => fallingIn(token) ?? []);
-  return { ...best, deg: bearingDeg(p, best.airport), falls: groups.find((g) => g.descriptor === "FZ") ?? groups[0] ?? null };
+export interface ReportsNear {
+  /** The nearest airport with a report that counts. */
+  nearest: NearestReport | null;
+  /** The nearest with freezing rain or drizzle, of the three nearest. */
+  ice: NearestReport | null;
+}
+
+export const isIce = (falls: WxGroup | null | undefined) => falls?.descriptor === "FZ";
+
+/** What the airports nearest to a place report. */
+export function reportsNear(airports: readonly AirportNow[] | undefined, p: LatLon, now: number): ReportsNear {
+  const near = (airports ?? [])
+    .map((airport): NearestReport => {
+      const groups = airport.falls.split(" ").flatMap((token) => fallingIn(token) ?? []);
+      return { airport, km: haversineKm(p, airport), deg: bearingDeg(p, airport), minutes: Math.max(0, (now - airport.at) / 60_000), falls: groups.find(isIce) ?? groups[0] ?? null };
+    })
+    .filter(({ airport, km }) => km <= NEAR_KM && now - airport.at <= OLDEST_ICE_MS && airport.at - now <= AHEAD_MS)
+    .sort((a, b) => a.km - b.km);
+  return { nearest: near.find((r) => now - r.airport.at <= OLDEST_MS) ?? null, ice: near.slice(0, ICE_OF).find((r) => isIce(r.falls)) ?? null };
 }

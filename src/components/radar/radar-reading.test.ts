@@ -2,7 +2,8 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { barePage } from "@/hooks/test-page";
-import type { ReadingSaid } from "@/lib/radar/reading-words";
+import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
+import { useAppStore } from "@/store/app-store";
 import { Reading } from "./radar-reading";
 
 const said = vi.hoisted(() => ({ now: null as ReadingSaid | null, shown: [] as (string | undefined)[] }));
@@ -16,23 +17,50 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("is shown at once and read out once, with what the airport reports", async () => {
+/** A page with the sentence's code on it: what it tells a screen reader. */
+function open() {
   const page = barePage();
   const told: string[] = [];
   const made = document.createElement.bind(document);
   document.createElement = ((name: string) => Object.defineProperty(made(name), "textContent", { set: (text: string) => void (text && told.push(text)), get: () => "" })) as typeof document.createElement;
   const root = createRoot(page);
-  const say = async (now: ReadingSaid) => {
-    said.now = now;
-    await act(async () => root.render(createElement(Reading, { archived: false, warned: false })));
-    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
+  const say = async (text: string, weather: Weather, { warned = false, minutes = 1, ...more }: { warned?: boolean; minutes?: number; waiting?: boolean } = {}) => {
+    said.now = { text, meaning: text, weather, ...more };
+    await act(async () => root.render(createElement(Reading, { archived: false, warned })));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(minutes * 60_000)));
   };
-  await say({ text: "Radar shows nothing.", meaning: "nothing", waiting: true });
+  return { told, say, close: () => act(async () => root.unmount()) };
+}
+
+it("is shown at once and read out once, with what the airport reports", async () => {
+  const { told, say, close } = open();
+  await say("Radar shows nothing.", "dry", { waiting: true });
   expect([said.shown.at(-1), told]).toEqual(["Radar shows nothing.", []]);
-  await say({ text: "Radar shows nothing here, but the airport reports snow.", meaning: "airport--SN" });
-  expect(told).toEqual(["Radar shows nothing here, but the airport reports snow."]);
-  // The next scan, the same meaning: not again.
-  await say({ text: "Radar shows nothing here, but the airport still reports snow.", meaning: "airport--SN" });
+  await say("The airport reports snow.", "snow");
+  expect(told).toEqual(["The airport reports snow."]);
+  // The next scan is surer of the same weather: not again.
+  await say("Light snow here now.", "snow");
   expect(told).toHaveLength(1);
-  await act(async () => root.unmount());
+  await close();
+});
+
+it("tells of weather that comes and goes once in half an hour, but always of ice, strong storms and another place", async () => {
+  const { told, say, close } = open();
+  await say("rain 1", "rain");
+  await say("dry 1", "dry", { minutes: 5 });
+  await say("rain 2", "rain", { minutes: 5 });
+  // What was told last holds again: nothing to say.
+  await say("dry 2", "dry", { minutes: 5 });
+  expect(told).toEqual(["rain 1", "dry 1"]);
+  // Still raining half an hour after it was told of: then it's said, so nobody goes on believing it's dry.
+  await say("rain 3", "rain", { minutes: 20 });
+  expect(told).toEqual(["rain 1", "dry 1", "rain 3"]);
+  for (const text of ["ice 1", "snow 1", "ice 2"]) await say(text, text.startsWith("ice") ? "ice" : "snow");
+  expect(told.slice(3)).toEqual(["ice 1", "snow 1", "ice 2"]);
+  await say("storm", "storm", { warned: true });
+  expect(told).toHaveLength(6);
+  await act(async () => useAppStore.setState({ location: { ...useAppStore.getState().location, lat: 12.34 } }));
+  await say("ice there", "ice");
+  expect(told.at(-1)).toBe("ice there");
+  await close();
 });

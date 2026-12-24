@@ -12,7 +12,7 @@ import {
   type AviationMetarsResponse,
 } from "../aviation";
 import { decodeMetar, FLIGHT_CATEGORIES, type FlightCategory } from "../aviation/decode";
-import { fallingIn, NOW_KM, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
+import { AHEAD_MS, fallingIn, NOW_KM, townOf, type AirportNow, type AirportsNowResponse } from "../aviation/now";
 import { haversineKm } from "../geo";
 import { cached } from "./cache";
 import type { Feed } from "./types";
@@ -98,12 +98,13 @@ const SENSOR = /\bAO2\b/;
 const NO_SENSOR = /\bPWINO\b/;
 
 /** The newest report of each airport whose sensor tells rain from snow, with what falls there. */
-export function parseAirportsNow(raw: unknown): AirportNow[] {
+export function parseAirportsNow(raw: unknown, nowMs = trueNow()): AirportNow[] {
   const newest = new Map<string, AirportNow>();
   for (const m of list(raw)) {
     const id = typeof m.icaoId === "string" ? m.icaoId.trim().toUpperCase() : "";
     const [lat, lon, at] = [num(m.lat), num(m.lon), apiTime(m.obsTime) ?? apiTime(m.reportTime)];
     if (!AIRPORT_ID.test(id) || lat == null || lon == null || at == null || typeof m.rawOb !== "string") continue;
+    if (at > nowMs + AHEAD_MS) continue;
     if (!SENSOR.test(m.rawOb) || NO_SENSOR.test(m.rawOb) || (newest.get(id)?.at ?? -Infinity) >= at) continue;
     // Behind "RMK" the same letters mean other things ("SNB05": when it began).
     const falls = m.rawOb.split(/\sRMK\b/)[0]!.split(/\s+/).filter((token) => token !== id && fallingIn(token)).join(" ");

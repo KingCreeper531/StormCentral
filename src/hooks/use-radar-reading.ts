@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { getJson } from "@/lib/api/http";
-import { nearestReport, type AirportsNowResponse } from "@/lib/aviation/now";
+import { reportsNear, type AirportsNowResponse } from "@/lib/aviation/now";
 import type { LatLon } from "@/lib/geo";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
@@ -12,9 +12,8 @@ import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
-import { fallsNow, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
+import { OLD_MIN, radarToMiss, readingWords, SILENT_MIN, withIce, type ReadingSaid } from "@/lib/radar/reading-words";
 import { atHour, oneStop } from "@/lib/weather/say-time";
-import { precipKind } from "@/lib/weather/rain-outlook";
 import { convertDistanceKm } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
 import { useForecast, useNoaaTimes, useRadarScans } from "./queries";
@@ -97,9 +96,10 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
 
   // Only when the picture has nothing to show is it worth asking whether the nearest radar is in it at all.
   const seen = read?.place === place ? read.reading : null;
-  // What the nearest airport reports: asked last, once there's a sentence, which stands without it.
-  const airports = useAirportsNow({ lat, lon }, on && !!seen);
-  const airport = useMemo(() => nearestReport(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
+  const broken = loop.unavailable === "failed" || loop.unavailable === "offline";
+  // What the nearest airports report: asked last, once there's a sentence, which stands without it. Also when that only says why there's no picture.
+  const airports = useAirportsNow({ lat, lon }, !archived && nowcastSupported() && !!area && (!near || read?.place === place || broken));
+  const reports = useMemo(() => reportsNear(airports.data?.airports, { lat, lon }, now), [airports.data, lat, lon, now]);
   const waiting = airports.isLoading;
   const quiet = on && !!seen && !seen.here && !seen.coming && !seen.nearest && !seen.over;
   const site = useMemo(() => radarToMiss({ lat, lon }), [lat, lon]);
@@ -114,15 +114,19 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
 
   return useMemo(() => {
     if (archived) return null;
-    if (!near) return area ? { text: t("No radar is near enough to tell what falls here."), meaning: "far" } : { text: t("No radar here that can be told in words."), meaning: "blind", spoken: true };
-    if (!nowcastSupported()) return null;
+    if (near && !nowcastSupported()) return null;
+    const km = (d: number) => `${Math.max(1, Math.round(convertDistanceKm(d, units.distance)))}\u00a0${units.distance}`;
+    // The temperature is the place's own: the forecast corrects it for the height.
+    const around = { temp, code, airports: reports, km, t };
+    const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
+    const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
+    if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: t("No radar here that can be told in words."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
-    if (!last) return loop.unavailable === "failed" || loop.unavailable === "offline" ? { text: t("The radar picture couldn't be loaded."), meaning: "failed" } : null;
-    if (!last.reading) return { text: t("The radar picture couldn't be loaded."), meaning: "failed" };
+    if (!last) return broken ? without(t("The radar picture couldn't be loaded."), "failed") : null;
+    if (!last.reading) return without(t("The radar picture couldn't be loaded."), "failed");
     const ageMin = Math.max(0, (now - last.time) / 60_000);
-    if (ageMin > OLD_MIN) return { text: oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), meaning: "old" };
-    const km = (d: number) => `${Math.max(1, Math.round(convertDistanceKm(d, units.distance)))}\u00a0${units.distance}`;
-    return { ...readingWords(last.reading, { ageMin, kind: precipKind(temp), falls: fallsNow(code), airport, km, silent, far, t }), ...(waiting && { waiting }) };
-  }, [archived, near, far, area, read, place, loop.unavailable, now, timeZone, units.distance, temp, code, airport, waiting, silent, t]);
+    if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
+    return full(readingWords(last.reading, { ...around, ageMin, silent, far }));
+  }, [archived, near, far, area, read, place, broken, now, timeZone, units.distance, temp, code, reports, waiting, silent, t]);
 }
