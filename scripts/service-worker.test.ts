@@ -150,6 +150,14 @@ describe("the app without its server", () => {
     expect(await open()).toBe("tuesday's app");
   });
 
+  it("opens the newest it was seen in, whatever place its address had", async () => {
+    await open("/?lat=35.22&lon=-97.44");
+    server = browser = "tuesday's app";
+    await open("/?lat=25.76&lon=-80.19");
+    gone = { status: 521 };
+    for (const path of ["/", "/?lat=35.22&lon=-97.44", "/?mode=severe"]) expect(await open(path)).toBe("tuesday's app");
+  });
+
   it("opens as it was kept when nothing comes for a while", async () => {
     await open();
     server = browser = "tuesday's app";

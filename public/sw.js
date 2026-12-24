@@ -150,18 +150,24 @@ const FALLBACK_FILES = ["/offline.html", ICON];
 /** A page that hasn't begun to come after this long is opened as it was kept. */
 const PAGE_MS = 4000;
 
+/** Kept once for each page, not for each place in its address: the newest is the one that opens. (Earlier versions kept them all.) */
+const pageOf = (request) => {
+  const { origin, pathname } = new URL(request.url);
+  return origin + pathname;
+};
+
 async function shellPage(request, event) {
   const cache = await store(SHELL);
   const asked = fetch(request);
   const late = new Promise((r) => setTimeout(r, PAGE_MS));
   let response = await Promise.race([asked.catch(() => null), late]);
   if (!response || response.status >= 500) {
-    const hit = (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
+    const hit = (await kept(cache, pageOf(request))) || (await kept(cache, request, { ignoreSearch: true })) || (await kept(cache, "/"));
     if (hit) return hit;
     response = await asked;
   }
   // Only one that is shown is kept: the files of one that came too late were never loaded.
-  if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+  if (cache && response.ok && response.type === "basic") event.waitUntil(cache.put(pageOf(request), response.clone()).catch(() => {}));
   return response.status >= 500 ? (await serverDownPage()) || response : response;
 }
 
