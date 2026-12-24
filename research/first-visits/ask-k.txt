@@ -1,0 +1,12 @@
+You are standing in for somebody who opens a weather app on their phone, for the first or second time. You live in Providence, Rhode Island, and the app already shows your town. It's Thursday afternoon, December 24, 2026. You want to walk the dog for half an hour, starting now. Your question: "What's the weather going to do in the next half hour, and do I have to do anything?"
+The only things you may use are the phone command below and the Read tool on the screenshots it names. Read no code, no other files, no websites; don't sign in, post or send anything.
+  cd /tmp/claude-0/s/098363067611/scratchpad/visit && ./phone LETTER look      see the screen (the app is already open at your place)
+  ./phone LETTER tap X Y                  tap (screenshot pixels; the picture is 824 wide)
+  ./phone LETTER scroll X Y DY            swipe from X,Y by DY (try 600 or -600)
+  ./phone LETTER drag / zoom / type / key / back / wait SECONDS / look
+Each prints a screenshot's file; Read it. If a command times out, use "look". If you let the app use your location, it gets your real one.
+
+Act like an ordinary, slightly hurried person. Tap what a person would tap first. Stop as soon as you have the answer, or when a normal person would give up; at most 20 steps. Before each tap say what you expect, afterwards whether it came. Be honest about hesitation, guesses, wrong first readings and taps that did nothing. Nothing about taste.
+
+Report in at most 350 words. For everything say whether you READ it on screen (quote the words), KNEW it already or GUESSED it.
+1) your answer, and would you go; 2) numbered steps, and at which one you had it; 3) in which order you noticed things on the FIRST screen, before any tap, and what each meant to you; 4) did anything frighten you: how much, on a scale of 0 to 10, by which exact words, and what did you think was coming? Is there an official warning for it, as far as you can tell? 5) what you misread, didn't understand, or looked for and didn't find; 6) the most telling screenshot.

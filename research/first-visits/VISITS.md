@@ -69,3 +69,15 @@ The warning's line now says "Are you there? See what to do". Question B for thre
 360 x 740, a made-up tornado and flash flood warning in Norman; the question covers "Example: Norman, OK". Three fresh readers who live in Denver, `ask-e.txt`. **Good enough** when all three know on the first screen that this is Norman's weather, not theirs, and that the warning isn't for them.
 
 **What came out:** good enough, 3 of 3. "Norman, OK" at the top, before each warning and in "This is the weather in Norman, OK." told them, and "If you're there:". "Take cover now" startled all three for a moment. None knew why the app starts with Norman. Picture: `small-phone.png`.
+
+## A rotating storm on its way, rotation-headline-app, December 24, 2026
+Providence, made-up storms arriving in about 13 minutes; "What's the weather going to do in the next half hour, and do I have to do anything?" (`ask-k.txt`). New AI readers each time, picture `rotation.png`. Rule, set before: all three notice the strong storm without a tap, and nobody takes the weak one for a tornado warning.
+
+| Storm | Words | Seen without a tap | Would go out | Fear, 0 to 10, first and after reading on |
+|---|---|---|---|---|
+| 62 dBZ, TVS, a Flood Warning above | "It could make a tornado." (5a15f864) | 3 of 3 | 0 of 3 | 7, about 5 |
+| the same | "Most storms like it don't make a tornado..." (4f02be1d) | 3 of 3 | 0 of 3 | 7, about 5 |
+| 47 dBZ, a line only, no warning | old | 3 of 3 | 0 of 3 | 7, about 5 |
+| the same | new | 3 of 3 | 0 of 3 | 6 to 7, about 4 |
+
+All twelve tapped the storm's line, and nothing happened. All missed the storm in the headline ("Rain now."). With the cell of the first visit (34 dBZ), one reader saw no rotating storm any more and took the High Wind Warning seriously.
