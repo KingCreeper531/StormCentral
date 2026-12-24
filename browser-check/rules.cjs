@@ -169,6 +169,10 @@ const tests = {
     await move(36.15, -95.99); await page.clock.runFor(125_000); let x = await page.locator(R).innerText(); console.log("   ", x.replace(/\n+/g, " / ").slice(0, 200)); ok(/^This is real/.test(x) && /Tornado Warning/.test(x), "over because the phone moved: " + x);
     s.alerts = () => []; await page.clock.runFor(62_000); x = await page.locator(R).innerText(); ok(/^This was real/.test(x), "never heard that it's over: " + x);
   },
+  async "1 on a small phone the button is on the first screen, also with a real flood warning"(b) {
+    for (const lang of ["en", "es"]) { const f = cap("Flood Warning", { n: 3 }); const { page } = await open(b, { alerts: () => [f] }, { viewport: { width: 320, height: 568 }, lang }); const m = names[lang]; await page.getByRole("button", { name: m.open }).click(); await page.waitForFunction((t) => [...document.querySelectorAll("dialog button")].some((x) => x.textContent === t && !x.disabled), m.start); await page.getByRole("button", { name: m.start }).click(); const btn = page.getByRole("button", { name: m.safe }); await btn.waitFor(); await page.waitForTimeout(400);
+      const box = await btn.boundingBox(), foot = await page.locator(P + " footer").boundingBox(); console.log("  ", lang, "button ends at", Math.round(box.y + box.height), "of", Math.round(foot.y)); ok(box.y + box.height <= foot.y, lang + ": under the edge"); ok((await page.locator("[data-careful]").boundingBox()).y > box.y, "above the button"); await page.screenshot({ path: __dirname + "/small-" + lang + ".png" }); }
+  },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
     ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/couldn't be checked right now/.test(await page.locator(P).innerText()), "words");
