@@ -9,7 +9,7 @@ All days run from 12 to 12 UTC and are named after the day they begin on.
 - **Free** (`free-days.txt`): 1,552 days from 2020-10-14 to 2025-12-11 for learning and choosing. Version 1's 60 proof days are not among them.
 - **Compare days** (`compare-days.txt`): 200 of the free days, the same for every candidate: version 1's 72 choice days and 128 random ones of 2023 to 2025. The number to compare candidates by comes from `judge.py` on these days, each scored by a model that hasn't learned from that day or the 2 days on either side.
 - **Proof blocks** (`blocks.json`): three blocks of 170 secret days each, 104 of 2026 and 66 of the closed weeks before, with every season in each. Only their SHA-256 is published. Not every day of the closed time is in a block.
-- **The unseen block:** every day from 2026-12-24 on. It needs no secret, because it hasn't happened yet. It is used last, with at least 150 days.
+- **The unseen block:** every day from 2026-12-24 on. It needs no secret, because it hasn't happened yet. It is used last, with at least 150 days. A hidden live run from January 2027 on would use the same days: `LIVE.md` says what it has to store.
 - **Drawn twice.** The first hashes (commit a48d24d) were replaced on 2026-12-24 at 02:00 UTC with a new key, before anything was opened: the key had been written into a log that others could have read. The new one is written nowhere. If it is ever lost with the machine it is on, the block is drawn again from the closed days after the candidate is frozen, and the result says so.
 - **One candidate, one block, once.** After that the block's list is published with its salt, and `draw_blocks.py check` shows that it wasn't changed.
 
