@@ -4,6 +4,7 @@ The air around each storm from HRRR's analysis of the full hour before zero (T m
   python air.py <storms.parquet> <out.parquet> [downloads at a time, 4]
 """
 import datetime as dt
+import http.client
 import sys
 import urllib.error
 import urllib.request
@@ -24,7 +25,7 @@ def get(url, rng=None, tries=4):
         except urllib.error.HTTPError as e:
             if e.code in (403, 404):
                 return None
-        except OSError:
+        except (OSError, http.client.HTTPException):  # also half a file
             pass
     return None
 
