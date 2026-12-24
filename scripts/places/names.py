@@ -22,8 +22,14 @@ def has_small(text):
     return any(letter.islower() for letter in text)
 
 
+def clean(text):
+    """Without what nobody sees (line breaks, soft hyphens, signs that turn the writing direction) and quotes doubled by a .csv file."""
+    text = "".join(" " if sign.isspace() else sign for sign in text or "" if sign.isspace() or unicodedata.category(sign)[0] != "C")
+    return re.sub(r"([\"'`])\1+", r"\1", re.sub(r" +", " ", text)).strip()
+
+
 def tidy(text):
-    text = re.sub(r"\s+", " ", (text or "").replace("\\", "/").replace("_", " ")).strip(" ,;-/")
+    text = re.sub(r"\s+", " ", clean(text).replace("\\", "/").replace("_", " ")).strip(" ,;-/")
     return re.sub(r"\s+([,.;)])", r"\1", text)
 
 
@@ -33,12 +39,66 @@ def plain(text):
     return re.sub(r"[^A-Z0-9]+", " ", text).strip()
 
 
-def uncut(name, limit):
-    """Some lists stop a name after so many letters. This leaves no half word at the end."""
-    if len(name) < limit:
-        return name
+THE = re.compile(r"(?<! OF)(?<! AT)(?<! IN)(?<! ON)(?<! BY)[\s,]+(?:THE|\(THE\))$", re.I)
+COMPANY = re.compile(r"[ ,]+(L\.? ?L\.? ?C\.?|LL|PLLC|LLLP|INC\.?|INCORPORATED|L\.?P\.?|LTD\.?|CORP\.?|L\.L\.P\.?|LLP|P\.?C\.?|CO\.)$", re.I)
+DBA = re.compile(r"[\s,(/-]*(?:\bD(?:/B/A|BA)\b|\bD\.B\.A\b\.?|(?-i:(?<=[a-z])dba(?=[A-Z ])))\)?[\s:,-]*", re.I)
+
+
+def called(name):
+    """The name on the door, where the list has the company's too: "Rosemary Health, LLC, Dba Rosemary House"."""
+    company, *names = (part.strip(" ,;-") for part in DBA.split(name))
+    door = names[-1] if names else ""
+    if door.count(")") > door.count("("):
+        door = door.rstrip(")").rstrip()
+    # Nothing after it, one word before the list cut the name off, or the other way round: "Alpine View Lodge - Dba Cioffi Ent."
+    if len(door) < 3 or company and re.search(r"^\S+ …$|\b(ENT|ENTERPRISES?|HOLDINGS?)\b\.?$", door, re.I):
+        return company
+    return door[0].upper() + door[1:]
+
+
+def uncut(name):
+    """No half word at the end of a name that a list stopped after so many letters."""
     name = name[: name.rfind(" ")] if " " in name else name
-    return re.sub(r"[\s,&/-]+(of|the|and|at|for|in|de|del|la|a|&)?$", "", name.strip(), flags=re.I) + " …"
+    return re.sub(r"([\s,&/-]+(of|the|and|at|for|in|de|del|la|a|&)?)+$", "", name.strip(), flags=re.I) + " …"
+
+
+class Ends:
+    """
+    The words a list's names end with. Where it stopped a name after so many letters, they tell whether the last word is
+    whole, and what the rest of it must be: "NURSING CENTE".
+    """
+
+    def __init__(self, names, limit, more=()):
+        """`more`: other words a name may end with, like its town."""
+        self.limit, self.last, self.words = limit, collections.Counter(), collections.Counter()
+        for name in names:
+            if len(name) < limit and (words := WORD.findall(name.upper())):
+                self.last[words[-1]] += 1
+                self.words.update(words)
+        for name in more:
+            self.words.update(WORD.findall(name.upper()))
+
+    def whole(self, name):
+        words = list(WORD.finditer(name))
+        if len(name) != self.limit or not words or words[-1].end() != len(name) or THE.search(name) or COMPANY.search(name):
+            return name
+        end = words[-1][0].upper()
+        if end.lower() in SMALL - {"la", "e", "y"}:
+            return uncut(name)
+        # Behind "of" comes the name of a town, not "Center".
+        place = len(words) > 1 and re.search(r"\b(OF|AT|SAN|FORT)$", name[: words[-2].end()], re.I)
+        known = self.words if place else self.last
+        longer = {word: count for word, count in known.items() if word.startswith(end) and word != end}
+        if known[end] and known[end] >= 0.1 * max(longer.values(), default=0) and not (place and longer and len(end) < 4):
+            return name
+        if longer:
+            word, count = max(longer.items(), key=lambda pair: pair[1])
+            if len(longer) == 1 and len(end) > 3 or not place and (len(end) > 2 or end == "CE") and count >= 3 and count >= 0.9 * sum(longer.values()):
+                rest = word[len(end) :]
+                return name + (rest.lower() if has_small(name) else rest)
+            return uncut(name)
+        # No name ends with it. A whole word is known from elsewhere, and half of one from what is longer.
+        return name if self.words[end] or not any(word.startswith(end) for word in self.words) else uncut(name)
 
 
 class Names:
@@ -96,24 +156,37 @@ class Names:
 
 KEEP = set(
     """VA UPMC SSM HCA OSF UCI UCLA UCSF USC USA USMD UF UK UH UNC UVA VCU WVU ECU MUSC IU DMC CHI CHRISTUS TMC INC LLC
-    LP PHS AFB NYC NYU SUNY AHN MHP UT UW UM TX OK LHH JFK FHN UHS LDS CGH DCH GBMC BSA UVM UCHICAGO UNM LSU LAC II III
-    IV NW SW CAMC ACMH PIH AMG AMC SJRH YRMC SLU ABC YMCA CCRC ALF NC""".split()
+    LP PHS AFB NYC NYU SUNY AHN MHP UT UW UM TX OK LHH JFK FHN UHS LDS CGH DCH GBMC BSA UVM UCHICAGO UNM LSU LAC NW SW
+    CAMC ACMH PIH AMG AMC SJRH YRMC SLU ABC YMCA CCRC ALF NC AFH ALH ALP ALR ALC ACLF RCAC RCFE LTCU TCU HFA TBI ADL ILC
+    REM VIP US AZ WI""".split()
 )
-COMPANY = re.compile(r"[ ,]+(L\.? ?L\.? ?C\.?|INC\.?|INCORPORATED|L\.?P\.?|LTD\.?|CORP\.?|L\.L\.P\.?|LLP|P\.?C\.?|CO\.)$", re.I)
+# Shortened words, not letters that stand for words like SNF.
+SHORTENED = set("CTR CNTR LTD NRSG NSG LVG LVNG HLTH RHB SRVS SVCS SVC BLDG SKLD SKD RTRMT CNVL MNR VLG GDNS TWP CTRS PRKS TRS RSPD CRK SRVCS SRV MGMT HTS SQ BLDNG NWST".split())
+
+
+def in_capitals(word):
+    """Whether care_name() leaves a word of a name in CAPITALS alone."""
+    letters = re.sub(r"[^A-Z]", "", word)
+    if letters in KEEP or ROMAN.fullmatch(letters) or re.fullmatch(r"[A-Z]\.?|([A-Z]\.){2,}", word):
+        return True
+    # SNF, CBRF, HCC: no word has no vowel.
+    return bool(re.fullmatch(r"\W*[A-Z]{2,5}\W*", word)) and not re.search(r"[AEIOUY]", letters) and letters not in SHORTENED and letters not in SHORT
 
 
 def care_name(name):
-    """NORMAN REGIONAL HOSPITAL, LLC -> Norman Regional Hospital"""
-    name = re.sub(r"\s+", " ", (name or "").strip()).strip(" ,-")
+    """NORMAN REGIONAL HOSPITAL, LLC -> Norman Regional Hospital; PAVILION AT JACKSONVILLE, THE -> The Pavilion at Jacksonville"""
+    name = called(clean(name).strip(" ,-"))
+    if (first := THE.sub("", name)) != name:
+        name = first if re.match(r"THE\b", first, re.I) else f"THE {first}" if not has_small(first) else f"The {first}"
     name = COMPANY.sub("", name).strip(" ,-")
     if has_small(name):
         return name
     out = []
     for word in name.split(" "):
-        if re.sub(r"[^A-Z]", "", word) not in KEEP and not re.fullmatch(r"[A-Z]\.?|([A-Z]\.){2,}", word):
+        if not in_capitals(word):
             word = re.sub(r"(^|[-/])([(\"']*)([a-z])", lambda m: m[1] + m[2] + m[3].upper(), word.lower())
             word = re.sub(r"\bMc([a-z])|\bO'([a-z])", lambda m: m[0][:2] + (m[1] or m[2]).upper(), word)
             if out and word.lower() in SMALL - {"e", "a", "an"}:
                 word = word.lower()
         out.append(word)
-    return " ".join(out)
+    return re.sub(r"\blas (?=Vegas|Cruces|Animas)", "Las ", " ".join(out))
