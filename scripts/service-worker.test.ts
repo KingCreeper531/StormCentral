@@ -16,7 +16,9 @@ const address = (request: string | { url: string }) => new URL(typeof request ==
 /** What's after the # doesn't count for finding an answer, but a kept one still has it. */
 const key = (request: string | { url: string }) => address(request).replace(/#.*/, "");
 let keptUnder: Map<string, string>;
-const answer = (body: string, url = "") => ({ ok: true, type: "basic", body, url, headers: new Headers({ "Content-Type": body.startsWith("<!DOCTYPE") ? "text/html; charset=utf-8" : "application/javascript" }), clone: () => answer(body, url) });
+/** What the server says its answers are. */
+let kind: string;
+const answer = (body: string, url = "", type = kind) => ({ ok: true, type: "basic", body, url, headers: new Headers({ "Content-Type": type }), blob: async () => new Blob([body]), clone: () => answer(body, url, type) });
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
   if (server === null) throw new TypeError("Failed to fetch");
   const mode = init?.cache ?? (typeof request === "string" ? undefined : request.cache);
@@ -35,8 +37,13 @@ const cache = (kept: Kept) => ({
     for (const r of list) kept.set(key(r), (await load(r)).body);
   },
 });
+/** The browser's store refuses: "open" already when it's opened, "match" when it's read. */
+let refuses: "open" | "match" | null;
+const refuse = async () => {
+  throw new DOMException("no", "UnknownError");
+};
 const caches = {
-  open: async (name: string) => cache(stores.get(name) ?? stores.set(name, new Map()).get(name)!),
+  open: async (name: string) => (refuses === "open" ? refuse() : refuses === "match" ? { match: refuse, put: refuse, delete: refuse, keys: refuse } : cache(stores.get(name) ?? stores.set(name, new Map()).get(name)!)),
   keys: async () => [...stores.keys()],
   delete: async (name: string) => stores.delete(name),
 };
@@ -55,6 +62,8 @@ const icon = async () => (await send("fetch", { request: { method: "GET", mode: 
 beforeEach(() => {
   listeners = {};
   keptUnder = new Map();
+  kind = "application/javascript; charset=UTF-8";
+  refuses = null;
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, f: (event: unknown) => void) => (listeners[type] = f),
@@ -129,15 +138,45 @@ describe("the app's files in the service worker", () => {
     expect((await ask(script, "script"))!.url).toBe(`${script}#params=decoder`);
   });
 
-  it("doesn't keep a page that came in a file's place", async () => {
+  it.each([
+    ["a page", "Checking your browser", "text/html; charset=utf-8"],
+    ["an error in JSON", '{"error":"busy"}', "application/json"],
+    ["plain text", "busy", "text/plain"],
+    ["something without a type", "busy", ""],
+    ["an empty file", "", "application/javascript"],
+  ])("doesn't keep %s that came in a file's place", async (_, wrong, type) => {
     stores = new Map();
     const ask = async () => (await send("fetch", { request: { method: "GET", mode: "no-cors", destination: "script", url: `${ORIGIN}/_next/static/chunks/map.js?dpl=1` } }))!.body;
-    server = browser = "<!DOCTYPE html>Checking your browser";
+    server = browser = wrong;
+    kind = type;
     await ask();
     server = browser = "the map";
+    kind = "application/javascript";
     expect(await ask()).toBe("the map");
     server = null;
     expect(await ask()).toBe("the map");
+  });
+
+  it("gets a web worker's script anew with each version: its rules came with it", async () => {
+    stores = new Map();
+    const ask = async (version: string) => (await send("fetch", { request: { method: "GET", mode: "same-origin", destination: "worker", url: `${ORIGIN}/_next/static/chunks/worker.js?dpl=${version}#params=decoder` } }))!.body;
+    server = browser = "monday's rules";
+    await ask("monday");
+    server = browser = "tuesday's rules";
+    expect([await ask("tuesday"), await ask("monday")]).toEqual(["tuesday's rules", "monday's rules"]);
+    server = null;
+    expect(await ask("tuesday")).toBe("tuesday's rules");
+  });
+
+  it.each(["open", "match"] as const)("comes from the server when the browser's store refuses (%s)", async (how) => {
+    stores = new Map();
+    refuses = how;
+    server = browser = "from the server";
+    const ask = async (url: string, mode = "no-cors") => (await send("fetch", { request: { method: "GET", mode, destination: "", url } }))!.body;
+    for (const url of [`${ORIGIN}/_next/static/chunks/map.js`, `${ORIGIN}/icon.svg`, "https://tiles.example.com/cache/tile.py/1.0.0/ridge::TLX-N0B-202612241200/5/7/12.png"]) expect(await ask(url)).toBe("from the server");
+    expect(await ask(`${ORIGIN}/`, "navigate")).toBe("from the server");
+    server = null;
+    await expect(ask(`${ORIGIN}/`, "navigate")).rejects.toThrow("Failed to fetch");
   });
 
   it("throws the ones under another SHELL name away", async () => {
