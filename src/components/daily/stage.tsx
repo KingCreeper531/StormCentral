@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
@@ -130,7 +131,14 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const { settled, before } = useSettled(m.opening.kind === "checking", m.place);
+  const { settled: arranged, before: arrangedBefore } = useSettled(m.opening.kind === "checking", m.place);
+  // A warning can be known before anything is drawn (hooks/queries: readWarningsFirst). It comes first then, on its own,
+  // and doesn't wait for the hours, the rain and the map to be drawn with it. Only once: what's there stays there.
+  const drawn = useDrawn(storm);
+  const [shown, setShown] = useState(false);
+  const settled = arranged && (shown || !storm || drawn);
+  if (settled && !shown) setShown(true);
+  const before = shown && arrangedBefore;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
@@ -255,7 +263,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             <div className={cn("h-full", phone ? "p-4" : "min-h-[16.5rem] p-6")} aria-hidden>
               <Skeleton className={phone ? "h-28" : "size-full min-h-[13.5rem]"} />
             </div>,
-            `${p.id}-room`,
+            // Another one when a warning changes the arrangement: grey room doesn't slide over the page.
+            `${p.id}-room${storm ? "-storm" : ""}`,
           ),
     );
 

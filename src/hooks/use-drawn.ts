@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 
 /**
- * True from right after the first drawing is on the screen: for heavy work that can come as a step of its own. What was
- * drawn is seen first, and a tap that waited is answered. Not a transition or a deferred value: those wait for a quiet
- * moment, and with a loop playing there may be none.
+ * True from right after what's drawn once `when` holds is on the screen, and from then on: for heavy work that can come
+ * as a step of its own. What was drawn is seen first, and a tap that waited is answered. Not a transition or a deferred
+ * value: those wait for a quiet moment, and with a loop playing there may be none.
  */
-export function useDrawn(): boolean {
+export function useDrawn(when = true): boolean {
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
-    if (drawn) return;
+    if (drawn || !when) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const done = () => setDrawn(true);
     const frame = requestAnimationFrame(() => (timer = setTimeout(done)));
@@ -21,6 +21,6 @@ export function useDrawn(): boolean {
       clearTimeout(timer);
       clearTimeout(anyway);
     };
-  }, [drawn]);
+  }, [drawn, when]);
   return drawn;
 }

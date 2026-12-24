@@ -23,6 +23,10 @@ export const STORM_CELLS_PATH = "/api/storm-cells";
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 export const placeAlertsPath = (p: { lat: number; lon: number }) => `/api/alerts?lat=${r3(p.lat)}&lon=${r3(p.lon)}`;
 
+/** The weather service's own list, and what it has for a point: that's where a browser asks (feeds/browser). */
+export const NWS = "https://api.weather.gov/alerts/active";
+export const pointAlertsUrl = (point: string) => `${NWS}?status=actual&message_type=alert,update&point=${point}`;
+
 /** Whether an address was asked for with the page and nobody has taken the answer yet. */
 export const askedEarly = (url: string): boolean => typeof window !== "undefined" && !!window.__early?.[url];
 
@@ -50,6 +54,12 @@ const FINAL: readonly number[] = [400, 404];
 const asked = new WeakMap<Response, number>();
 /** How long ago an early answer was asked for: what its `Date` says about the clock is said of then. */
 export const askedAgo = (res: Response): number => performance.now() - (asked.get(res) ?? performance.now());
+
+/** The words of an early answer that nobody has taken yet, which stays there for whoever takes it. Null when there's none, or it failed. */
+export async function peekEarly(url: string): Promise<string | null> {
+  const early = typeof window === "undefined" ? undefined : window.__early?.[url];
+  return early?.answer.then((r) => (r.ok && !r.bodyUsed ? r.clone().text() : null)).catch(() => null) ?? null;
+}
 
 /** The early answer for an address, or null. One that failed is null too, and one whose turn hasn't come: then it's simply asked for. */
 export async function takeEarly(url: string, signal?: AbortSignal | null): Promise<Response | null> {
