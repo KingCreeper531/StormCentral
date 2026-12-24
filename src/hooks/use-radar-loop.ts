@@ -35,7 +35,7 @@ export interface RadarLoopOptions {
   /** Append this many hours of HRRR model forecast (national mosaic only). */
   futureHours?: number;
   /** Future radar: the newest scan extrapolated an hour ahead over this map's view (reflectivity only). */
-  nowcast?: { map: NowcastMap | null; enabled: boolean };
+  nowcast?: { map: NowcastMap | null; enabled: boolean; /** Scans it mustn't be made from (their times): they show the ground. */ leaveOut?: ReadonlySet<number> };
   /** Spread the loop's frames over this many minutes of history (0: the latest scans). */
   historyMinutes?: number;
   /** Look back at the archive: the loop ends at this past time (epoch ms). IEM's tiles only, no forecast. */
@@ -225,7 +225,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     const at = site && RADAR_SITES.find((s) => s.icao === site);
     return at ? { at, km: SEES_KM } : site || !areas.seen ? null : { area: areas.area ?? "conus" };
   }, [site, areas.seen, areas.area]);
-  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees);
+  const { frames: extrapolated, coming: estimateComing, gap, without } = useNowcast(live, nowcast?.map ?? null, estimating, withIt, sees, nowcast?.leaveOut);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.

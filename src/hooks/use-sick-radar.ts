@@ -13,15 +13,18 @@ const NONE: ReadonlyMap<number, boolean> = new Map();
 /** Whether what's on screen shows the ground: the scan the loop stands on, or any of a loop that's playing, so that the line doesn't come and go with every frame. */
 export const groundOnScreen = (sick: ReadonlyMap<number, boolean>, times: readonly number[], playing: boolean, shown: number | undefined): boolean => (playing ? times.some((t) => sick.get(t)) : shown != null && sick.get(shown) === true);
 
-/** Whether the newest scan that could be told shows the ground: one that has just come in changes nothing until it's looked at. */
-export const sickByNow = (sick: ReadonlyMap<number, boolean>, times: readonly number[]): boolean => sick.get(times.findLast((t) => sick.has(t)) ?? NaN) === true;
+/**
+ * Whether the newest scan that was ever told shows the ground. One that has just come in changes nothing until it's
+ * looked at, and a scan needn't be in the loop any more: that keeps only some of them, others with every new one.
+ */
+export const sickByNow = (sick: ReadonlyMap<number, boolean>): boolean => sick.size > 0 && sick.get(Math.max(...sick.keys())) === true;
 
 /**
- * Whether the pictures on screen show the ground instead of the weather, and whether the newest scan does. `times`: the
- * loop's scans of one radar, oldest first; `shown`: the one the loop stands on. The newest scan is looked at first, then
- * the others, one after the other.
+ * Whether the pictures on screen show the ground instead of the weather, whether the newest scan does (`now`), and which
+ * ones do (`scans`). `times`: the loop's scans of one radar, oldest first; `shown`: the one the loop stands on. The
+ * newest scan is looked at first, then the others, one after the other.
  */
-export function useSickRadar(icao: string, times: readonly number[], playing: boolean, shown: number | undefined): { onScreen: boolean; newest: boolean } {
+export function useSickRadar(icao: string, times: readonly number[], playing: boolean, shown: number | undefined): { onScreen: boolean; now: boolean; scans: ReadonlySet<number> } {
   const [found, setFound] = useState<{ icao: string; sick: ReadonlyMap<number, boolean> }>({ icao, sick: NONE });
   const key = times.join();
   const list = useMemo(() => (key ? key.split(",").map(Number) : []), [key]);
@@ -47,5 +50,8 @@ export function useSickRadar(icao: string, times: readonly number[], playing: bo
     };
   }, [icao, list]);
   const sick = found.icao === icao ? found.sick : NONE;
-  return { onScreen: groundOnScreen(sick, list, playing, shown), newest: sickByNow(sick, list) };
+  // The same set until there's another such scan: an estimate that's being worked out would start again.
+  const ground = [...sick].flatMap(([time, is]) => (is ? [time] : [])).join();
+  const scans = useMemo(() => new Set(ground ? ground.split(",").map(Number) : []), [ground]);
+  return { onScreen: groundOnScreen(sick, list, playing, shown), now: sickByNow(sick), scans };
 }

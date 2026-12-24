@@ -5,17 +5,16 @@ import { useSickRadar } from "@/hooks/use-sick-radar";
 import { useSickNow } from "@/store/sick-radar-store";
 import { useLoop } from "./loop-context";
 
-/** Whether the radar map's loop of one radar shows the ground. While its newest scan does, the loop has no estimate of the next hour (use-radar-data.ts). */
+/** Whether the radar map's loop of one radar shows the ground. While its newest scan does, the loop has no estimate of the next hour, and never one made from such a scan (use-radar-data.ts). */
 export function useSickLoop(icao: string, playing?: boolean): boolean {
   const { loop } = useLoop();
   const scans = loop.frames.slice(0, loop.liveCount);
   // An estimate of the next hour moves the newest scan on.
   const shown = loop.frames[Math.min(loop.index, loop.liveCount - 1)];
-  const { onScreen, newest } = useSickRadar(icao, scans.map((f) => f.time), playing ?? loop.playing, shown?.time);
+  const { onScreen, now, scans: found } = useSickRadar(icao, scans.map((f) => f.time), playing ?? loop.playing, shown?.time);
   useEffect(() => {
-    if (!newest) return;
-    useSickNow.setState({ icao });
-    return () => useSickNow.setState({ icao: null });
-  }, [newest, icao]);
+    if (found.size) useSickNow.setState({ radar: { icao, now, scans: found } });
+  }, [icao, now, found]);
+  useEffect(() => () => useSickNow.setState({ radar: null }), [icao]);
   return onScreen;
 }

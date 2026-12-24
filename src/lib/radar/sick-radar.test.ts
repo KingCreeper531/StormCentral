@@ -94,11 +94,11 @@ describe("the line about it", () => {
     expect(groundOnScreen(sick, times, true, 4)).toBe(true);
     expect(groundOnScreen(sick, [4, 5], true, 4)).toBe(false);
   });
-  it("takes the estimate away while the newest scan that could be told is such a one", () => {
-    expect(sickByNow(sick, times)).toBe(false);
-    expect(sickByNow(sick, [1, 2, 3])).toBe(true);
-    // One more has come in, and nobody has looked at it yet.
-    expect(sickByNow(sick, [1, 2, 3, 5])).toBe(true);
-    expect(sickByNow(new Map(), times)).toBe(false);
+  it("takes the estimate away while the newest scan anybody has looked at is such a one", () => {
+    expect(sickByNow(sick)).toBe(false);
+    expect(sickByNow(new Map([[1, false], [3, true], [2, false]]))).toBe(true);
+    expect(sickByNow(new Map())).toBe(false);
+    // Whatever scans the loop keeps: 36 was well, though the list that came with 38 still has 30 and no longer 36.
+    expect(sickByNow(new Map([[30, true], [33, true], [36, false]]))).toBe(false);
   });
 });
