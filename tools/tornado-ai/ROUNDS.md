@@ -203,3 +203,23 @@ The first step's trees with the same inputs, in folds on 2020 to 2022, learned t
 | 8 | 172 of 677 | 155 of 532 | 139 of 596 | 122 of 570 |
 
 Against ProbTor, except at 8 a day (as before, and idea 1) no range is above zero. The share of early marks rises (idea 1: 27 of 100 right ones at 2.7 a day, 21 to 33, before 16), but mostly because a third of the right marks is lost. Another goal alone doesn't put new knowledge in: the inputs don't tell the early storms apart well enough. Both chances may still help as inputs of the second step, beside the network. 2 of at most 10 ideas used.
+
+### State without the closed days, and lead time against the warnings (2026-12-24, 11:05 UTC)
+The first step learned again without the 65 closed days of 2020 to 2022 (733 days left); second step and network as in round 3. The same 198 compare days, 702 tornadoes. At 2.5 marks a day 27.4 of 100 right (21.9 to 33.6), 21.4 found (17.7 to 25.3), 30 of 59 EF2 and stronger; 138 right marks to 64 of ProbTor at the listed storms (difference a day 0.225 to 0.550). Early right marks to ProbTor's at the same number of marks: 4 to 0, 9 to 3, 22 to 8, 32 to 18, 42 to 33 at 0.7, 1.4, 2.7, 5 and 8 a day; above zero with the whole range up to 5 a day. Early: 16 of 100 right marks at 2.7 a day (10 to 24). Nothing moved by more than its range.
+
+On the 663 days of 2020 to 2022 outside the count, without the network: 312 right marks to 267 at 2.5 a day (0.013 to 0.128), and no more early marks than ProbTor below 8 a day (52 to 60 at 2.7).
+
+Against the warnings themselves (first right mark of each tornado, counted from 30 minutes before it to 5 minutes after):
+
+| of 100 tornadoes | marks a day | found | found 10 or more minutes ahead | found before touchdown | minutes ahead, middle of those found |
+|---|---|---|---|---|---|
+| model | 2.5 | 21 (18 to 25) | 5 (4 to 7) | 11 (8 to 13) | -0.2 (-1.9 to 1.1) |
+| ProbTor, listed storms | 2.5 | 9 (6 to 13) | 2 (1 to 4) | 5 (3 to 8) | 1.2 (-0.4 to 2.7) |
+| model | 5.4 | 31 (26 to 36) | 10 (7 to 12) | 18 (14 to 21) | 1.1 (-0.1 to 3.2) |
+| ProbTor, listed storms | 5.4 | 18 (13 to 23) | 6 (3 to 8) | 12 (8 to 16) | 4.5 (1.7 to 5.2) |
+| tornado warnings | 5.4 | 42 (37 to 47) | 17 (13 to 20) | 27 (22 to 30) | 5.0 (3.0 to 6.0) |
+
+**The model is behind the warnings, also in time.** At the warnings' own number of marks, 171 tornadoes are found by both; the model is first for 68 of them (40 of 100, 33 to 47), in the middle it's 4 minutes later. 48 tornadoes are found by the model and by no warning mark. So its use can only be beside the warnings, not instead of them.
+
+### Idea 3 (running): the rotation in m/s
+A lead from the storm twins' rotation check: the measured rotation of the lowest scans seems to know something ProbTor doesn't use. `turn.py` measures it in the network's own input (two lowest tilts, unfolded): turning, rotation speed, largest jump between neighboring beams, and the correlation coefficient as a check. On an artificial vortex of 25 m/s it reads 23, 22 and 18 m/s at 30, 60 and 100 km, and 9 or less when it turns the other way. To be judged on days outside the count.
