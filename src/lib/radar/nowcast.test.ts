@@ -321,6 +321,8 @@ describe("view tracking", () => {
     expect(viewMoved(base, v([-99.5, 30.2, -89.5, 40.2], 5.2))).toBe(false);
     expect(viewMoved(base, v([-97, 30, -87, 40], 5))).toBe(true);
     expect(viewMoved(base, v([-100, 30, -90, 40], 6))).toBe(true);
+    // Hardly closer in, but the map shows the next zoom's tiles now: the others would be loaded for the estimate alone.
+    expect(viewMoved(v([-100, 30, -90, 40], 6.4), v([-99.5, 30.5, -90.5, 39.5], 6.5))).toBe(true);
     // Hardly further out, but the pictures of the future end on the map: before, they stayed like that until the next scan.
     expect(viewMoved(base, v([-102, 28, -88, 42], 4.6))).toBe(true);
   });

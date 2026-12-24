@@ -13,11 +13,12 @@ import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
+import { usePart } from "@/hooks/use-part";
+import { untilThere } from "@/lib/until-there";
 import { untilIn } from "@/lib/weather/view";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { later } from "../ui/later";
-import { ArchiveStrip } from "./archive-picker";
 import { useLoop } from "./loop-context";
 import { FloodKey } from "./flood-key";
 import { GroundNote } from "./ground-note";
@@ -158,12 +159,16 @@ function LoopNotes({ data: d, legends, led }: { data: RadarData; legends: boolea
   );
 }
 
+const loadStrip = untilThere(() => import("./archive-picker").then((m) => m.ArchiveStrip));
+
 /**
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
 export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false, led = false, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; /** The map leaves the forecasts' layers out (a red warning on a phone), so their sliders go too. */ calm?: boolean; /** A warning for the place leads the page, red or orange. */ led?: boolean; onPickDate: () => void; className?: string }) {
   const { layers, timeZone, waves, model } = d;
+  // Asked for again until it's there: it says which day the map shows, and leads back to now.
+  const { Part: Strip } = usePart(loadStrip, d.archived);
   return (
     <div
       {...MAP_OVERLAY}
@@ -188,7 +193,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       <LoopNotes data={d} legends={legends} led={led} />
       {!calm && layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {!calm && layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
-      <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
+      {Strip && <Strip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />}
     </div>
   );
 });

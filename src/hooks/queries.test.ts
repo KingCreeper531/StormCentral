@@ -1,9 +1,9 @@
-import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { environmentManager, focusManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
-import { getJson } from "@/lib/api/http";
+import { getJson, HttpError } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
 import { isAnswered } from "@/lib/opening";
@@ -466,6 +466,52 @@ describe("what the page asks for again by itself", () => {
 
   it("is the place's warnings, every minute on every page: one can come or be cancelled any moment", async () => {
     for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
+  });
+
+  it("is the place's warnings, sooner after a failure, and at once when the page is looked at again or the connection is back", async () => {
+    vi.stubGlobal("window", {});
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers({ now: NOW });
+    Object.assign(useAppStore.getInitialState(), { hydrated: true, location: { ...EDGE, name: "Here", source: "gps" } });
+    let up = false;
+    vi.mocked(getJson).mockClear().mockImplementation(async () => {
+      if (!up) throw new HttpError("no", 403, "/api/alerts");
+      return answer() as never;
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => {
+      useLocalAlerts();
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    client.mount();
+    const stop = new QueryObserver(client, client.getQueryCache().getAll()[0]!.options as QueryObserverOptions).subscribe(() => {});
+    const after = async (seconds: number) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    expect([vi.mocked(getJson).mock.calls.length, await after(1)]).toEqual([1, 0]);
+    // Each device has its own time between 22 and 38 seconds.
+    expect(await after(22 - 1)).toBe(0);
+    expect(await after(38 - 22)).toBe(1);
+    const back = async (turn: (on: boolean) => void) => {
+      const before = vi.mocked(getJson).mock.calls.length;
+      turn(false);
+      turn(true);
+      await after(0);
+      return vi.mocked(getJson).mock.calls.length - before;
+    };
+    const look = (on: boolean) => focusManager.setFocused(on);
+    const connect = (on: boolean) => onlineManager.setOnline(on);
+    expect([await back(look), await back(connect)]).toEqual([1, 1]);
+    // Answered: back to once a minute, and a look back asks nothing.
+    up = true;
+    expect([await back(look), await back(look), await back(connect), await after(59), await after(2)]).toEqual([1, 0, 0, 0, 1]);
+    stop();
+    client.unmount();
+    client.clear();
+    focusManager.setFocused(undefined);
   });
 
   it("is a spot's own answer, at once when another was asked for since", async () => {

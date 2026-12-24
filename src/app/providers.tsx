@@ -90,6 +90,18 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
 
   useEffect(() => {
+    if (IS_STATIC_BUNDLE) return;
+    if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
+    // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
+    let stop = () => {};
+    const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [queryClient]);
+
+  useEffect(() => {
     restoreStores();
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
@@ -99,6 +111,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
+      // A first visit: by then it has loaded what it needs.
+      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
     }
   }, []);
 
