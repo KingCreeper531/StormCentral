@@ -6,9 +6,11 @@ import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SIT
 import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
 import { useNowcast, type NowcastMap } from "./use-nowcast";
+import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useNoaaTimes, useRadarScans } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
+import type { MosaicAreaId } from "@/lib/radar/areas";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
@@ -21,6 +23,8 @@ export interface RadarLoopOptions {
   speed: Speed;
   crossfade: boolean;
   autoplay?: boolean;
+  /** National mosaic: where the map looks, which decides between NOAA's areas (lib/radar/areas). Left out: the lower 48. */
+  over?: MosaicMap;
   /** Append this many hours of HRRR model forecast (national mosaic only). */
   futureHours?: number;
   /** Future radar: the newest scan extrapolated an hour ahead over this map's view (reflectivity only). */
@@ -39,8 +43,15 @@ export interface RadarLoop {
   index: number;
   /** The same loop for the map to draw, also when nothing of it has loaded (yet). */
   drawn: { frames: RadarFrame[]; index: number };
-  /** Why there are no frames, when they can't be loaded. */
-  unavailable: "offline" | "failed" | null;
+  /** Why there are no frames: they can't be loaded, no radar sees anything of the map, or the archive has only the lower 48. */
+  unavailable: "offline" | "failed" | "nowhere" | "no-archive" | null;
+  /** The mosaic's area; null for a single radar, and where there's none. */
+  area: MosaicAreaId | null;
+  /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
+  foreign: boolean;
+  /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
+  beside: BesideFrames[];
+  missing: MosaicAreaId[];
   playing: boolean;
   ready: boolean[];
   buffered: number;
@@ -87,10 +98,15 @@ interface Place extends LoopPlace {
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
  */
-export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false }: RadarLoopOptions): RadarLoop {
+export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
   const online = useOnline();
   const isMosaic = site === null;
+  const areas = useMosaicAreas(isMosaic ? over : undefined);
+  const nowhere = isMosaic && !areas.area;
+  // IEM's mosaics (the stand-in, the archive) and the HRRR model are of the lower 48 only.
+  const lower48 = !isMosaic || areas.area === "conus";
+  const noArchive = archived && !lower48 && !nowhere;
   const iemSite = isMosaic ? MOSAIC_SITE : iemSiteId(site);
   const iemProduct = isMosaic ? "N0Q" : product;
   const budget = useMemo(() => deviceFrameBudget(), []);
@@ -101,7 +117,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Preferred source: NOAA itself (MRMS mosaic, super-res NEXRAD; lib/radar/noaa).
   // IEM's tiles cover everything else, and stand in whenever NOAA can't be reached;
   // they're also the only ones with an archive.
-  const noaaLayer = useMemo(() => (archived ? null : noaaLayerFor(site, product)), [archived, site, product]);
+  const noaaLayer = useMemo(() => (archived || nowhere ? null : noaaLayerFor(site, product, areas.area ?? undefined)), [archived, nowhere, site, product, areas.area]);
   const [noaaOk, setNoaaOk] = useState<boolean | null>(null);
   useEffect(() => {
     if (!noaaLayer) return;
@@ -116,10 +132,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const noaaList = noaaTimes.data?.times;
   const noaaFailed = noaaOk === false || onlyFailed(noaaTimes) || (noaaTimes.isSuccess && !noaaList?.length);
   // NOAA lists about two hours of scans: a longer loop comes from IEM, as long as that answers.
-  const longLoop = !!noaaLayer && historyMinutes > NOAA_KEEPS_MIN;
-  const scans = useRadarScans(!noaaLayer || noaaFailed || longLoop ? iemSite : null, iemProduct, minutes, archiveEnd);
-  const useIem = !noaaLayer || noaaFailed || (longLoop && !(onlyFailed(scans) || (scans.isSuccess && !scans.data?.scans.length)));
-  const noaaPending = !useIem && (!noaaOk || !noaaList?.length);
+  const longLoop = !!noaaLayer && lower48 && historyMinutes > NOAA_KEEPS_MIN;
+  const scans = useRadarScans(lower48 && (!noaaLayer || noaaFailed || longLoop) ? iemSite : null, iemProduct, minutes, archiveEnd);
+  const useIem = lower48 && (!noaaLayer || noaaFailed || (longLoop && !(onlyFailed(scans) || (scans.isSuccess && !scans.data?.scans.length))));
+  const noaaPending = !!noaaLayer && !useIem && !noaaFailed && (!noaaOk || !noaaList?.length);
   const spanMs = (historyMinutes > 0 ? historyMinutes : count * (isMosaic ? 5 : 6)) * 60_000;
 
   const scanList = useIem ? scans.data?.scans : undefined;
@@ -147,14 +163,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
   // Future frames follow the newest scan (which stands in for "now"); each new scan rebuilds them.
   const lastLive = live.at(-1)?.time ?? 0;
-  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived);
+  const extrapolated = useNowcast(live, nowcast?.map ?? null, !!nowcast?.enabled && !archived && areas.seen);
   // The previous set stays up while a new scan's is computed: only what's still ahead of the newest scan.
   const ahead = useMemo(() => extrapolated.filter((f) => f.time > lastLive), [extrapolated, lastLive]);
   // The model forecast picks up where future radar ends.
   const lastAhead = ahead.at(-1)?.time ?? lastLive;
   const future = useMemo(
-    () => (isMosaic && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
-    [isMosaic, archived, futureHours, lastLive, lastAhead],
+    () => (isMosaic && lower48 && areas.seen && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
+    [isMosaic, lower48, areas.seen, archived, futureHours, lastLive, lastAhead],
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
@@ -179,6 +195,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     setPlace(at);
   }
   const { frames, index } = at;
+  const { beside, missing } = useBeside(areas.others, frames, minutes, isMosaic && !archived && !!noaaOk);
   const liveCount = useMemo(() => keysOf(frames).live, [frames]);
   const placeRef = useRef(at);
   const statusRef = useRef<Pick<BufferStatus, "ready" | "failed">>({ ready: NOT_READY, failed: NOT_READY });
@@ -241,13 +258,17 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const shown = named ? frames : NO_FRAMES;
   // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
   const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && pictures == null && !ready.some(Boolean) && frames.length > 0));
-  const unavailable = shown.length || isLoading ? null : !online ? "offline" : frames.length ? "failed" : null;
+  const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : !online ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   return {
     frames: shown,
     index: named ? drawn.index : 0,
     drawn,
     unavailable,
+    area: isMosaic ? areas.area : null,
+    foreign: isMosaic && !!areas.area && !areas.seen,
+    beside,
+    missing,
     playing: playing && !unavailable,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,

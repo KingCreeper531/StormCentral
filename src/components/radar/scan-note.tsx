@@ -20,7 +20,8 @@ function Note({ data, brief }: { data: RadarData; brief: boolean }) {
   const fmt = useFormat();
   const { loop } = useLoop();
   const frame = loop.frames[loop.index];
-  if (!frame) return null;
+  // Over another country's radar the loop is NOAA's only for its times: neither its age nor its size is that picture's.
+  if (!frame || loop.foreign) return null;
   if (brief) {
     return (
       <span className="block">
