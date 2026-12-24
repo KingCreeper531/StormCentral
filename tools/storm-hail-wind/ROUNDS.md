@@ -62,3 +62,14 @@ Written 22:21 UTC, before ideas 1 and 2 were counted:
 Written 22:39 UTC, before idea 7 was counted:
 
 8. **Idea 6 with the trees of ideas 5 and 7 on top:** starts from idea 6's chance and sees shape, neighbours and the measured wind. For wind only. If it isn't better than idea 6 by the same bar, idea 6 stays, because it is simpler. No more ideas after this one before the check days.
+
+## The count on the check days: the rule, written 22:47 UTC
+Before ideas 7 and 8 were counted, and before anything was counted on the check days.
+- **One version, for wind only, once.** Idea 8 if its difference to idea 6 passes the bar (99% range above zero on the 147 days, also without the three biggest days); otherwise idea 6. Nothing for hail, because nothing passed there.
+- **Days:** the 53 check days with version 3 (29 of 2023, 24 live). The models and the curve have learned from none of them, nor from the 3 days around them.
+- **It holds if all three are true,** at as many marks as ProbWind makes at 50% on these days, next 60 minutes:
+  1. right marks a day over NOAA's version 3: the 90% range lies above zero (10,000 draws of blocks of 5 days);
+  2. without the three days with the most wind reports the middle value is still above zero;
+  3. for measured gusts of 58 mph and more it isn't worse: middle value zero or more.
+- **What to expect:** 53 days are few. Even if the gain is as large as on the 147 days, the first point is missed about every second time. A miss means "not shown", and it ends there all the same: no second count, no final test for it.
+- **How it is said, whatever comes:** "NOAA's own chance, improved". Never "better than NOAA" on its own: NOAA's number is one of its parts.
