@@ -11,6 +11,9 @@ import type { CameKind } from "./what-came-key";
 
 export const EDGE_KM = 1;
 export const BESIDE_MIN = 15;
+/** How far outside (km) and how long before (min) a strong tornado may have begun and still be said to have maybe come through. Farther off, the note under the sentences says it for all. */
+export const PASSING_KM = 15;
+export const PASSING_MIN = 45;
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 /** Most reports are in after a day. Until then what's there is "so far". */
@@ -24,6 +27,8 @@ export interface Beside {
   minutes: number;
   /** Another tornado warning held that spot then: nobody was without one. */
   warned: boolean;
+  /** Its report has an EF3 or more, or deaths. */
+  strong: boolean;
 }
 
 export interface WhatCame {
@@ -34,9 +39,12 @@ export interface WhatCame {
   /** From the tornado reports' own words: the strongest rating, and the longest path in km. */
   rating: { ef: number; atLeast: boolean } | null;
   pathKm: number | null;
-  /** The most people a single report says died, and how many reports speak of dead. Never a sum: reports of one storm repeat them. */
+  /** The most people a single report says died: at least so many did. */
   deaths: number;
-  deathReports: number;
+  /** Reports speak of deaths, but none with the Weather Service's own mark and number. */
+  spokenDeaths: boolean;
+  /** A strong or deadly tornado began close by, up to PASSING_MIN before or during the warning, and isn't `before` itself: told twice it would be two tornadoes. Its one report often stands where it began, so nothing inside says it came through. */
+  passing: boolean;
   /** The National Weather Service's own page about that day, for a few of the worst. */
   page: string | null;
   waterspouts: number;
@@ -61,9 +69,9 @@ export interface WhatCame {
  */
 export function tornadoWords(remark: string | null): { ef: number | null; atLeast: boolean; pathMi: number | null } {
   const text = remark ?? "";
-  const ratings = [...text.matchAll(/\b(?:(at least (?:an? )?|a? ?minimum of (?:an? )?)|(below (?:an? )?|(?:higher|lower|stronger|weaker|less|more) than (?:an? )?))?EF ?-? ?([0-5])\b/gi)];
-  // "Below EF0" is no rating, and like two different ones it leaves none.
-  const efs = new Set(ratings.map((m) => (m[2] ? NaN : Number(m[3]))));
+  const ratings = [...text.matchAll(/\b(?:((?:at least|minimum of|upwards of|(?<!\b(?:not?|nothing) )(?:greater|higher|stronger|more) than) (?:an? )?)|((?:below|(?:greater|higher|lower|stronger|weaker|less|more) than) (?:an? )?))?EF ?-? ?([0-5])\b(?: ?(?:-|to|or) ?([0-5])\b)?(\+| or (?:greater|higher|stronger|more)\b| damage or (?:greater|higher)\b)?/gi)];
+  // "Below EF0" is no rating, and like two different ones ("EF1 to EF2", "EF2-3") it leaves none. "At least", "greater than" and "EF3 or higher" leave room above.
+  const efs = new Set(ratings.flatMap((m) => (m[2] ? [NaN] : m[4] ? [Number(m[3]), Number(m[4])] : [Number(m[3])])));
   const [ef] = efs;
   // One line for many tornadoes says nothing of a single one's path.
   const many = /\b(multiple|several|numerous)\b[^.]*\btornado(?:e?s)\b/i.test(text);
@@ -75,11 +83,46 @@ export function tornadoWords(remark: string | null): { ef: number | null; atLeas
   }
   if (many) lengths.clear();
   const [pathMi] = lengths;
-  return { ef: efs.size === 1 && ef! >= 0 ? ef! : null, atLeast: ratings.some((m) => !!m[1]), pathMi: lengths.size === 1 && pathMi! > 0 && pathMi! <= 300 ? pathMi! : null };
+  return { ef: efs.size === 1 && ef! >= 0 ? ef! : null, atLeast: ratings.some((m) => !!m[1] || !!m[5]), pathMi: lengths.size === 1 && pathMi! > 0 && pathMi! <= 300 ? pathMi! : null };
 }
 
 /** The Weather Service writes deaths at the front of a remark: "*** 9 FATAL_ 100 INJ ***". */
 export const deathsIn = (remark: string | null): number => Number(/^\W*\*\*\*\s*(\d{1,3})\s+FATAL/i.exec(remark ?? "")?.[1] ?? 0);
+
+/** "3 FATALITIES", "ONE PERSON WAS KILLED", "TWO CHILDREN DROWNED", "FATALLY INJURING THE DRIVER" */
+const DIED = new RegExp(
+  "\\b(?:" +
+    "(?:[1-9]\\d*|an?|one|two|three|four|five|six|seven|eight|nine|ten|several|multiple|numerous|many) (?:(?:reported|confirmed|known|indirect|storm-related|flood-related) )?(?:fatalit(?:y|ies)|deaths?)" +
+    "|(?:fatalit(?:y|ies)|deaths?) (?:was |were |has been |have been |are )?(?:reported|confirmed|occurred)" +
+    "|(?:person|people|man|men|woman|women|child|children|boy|girl|driver|passenger|resident|occupant|teenager|camper|motorist)s? (?:\\w+ ){0,2}(?:died|drowned|(?:(?:was|were) )?(?:\\w+ )?killed)" +
+    "|(?:killed|killing) (?:\\w+ ){0,2}(?:person|people|man|men|woman|women|child|children|boy|girl|driver|passenger|resident|occupant|teenager|camper|motorist)s?" +
+    "|fatally injur(?:ed|ing)" +
+    ")\\b",
+  "i",
+);
+/** Any of these in the same sentence, and it may be a denial, a guess, an animal or a valley. */
+const NOT_SAID = /\b(?:no|not|none|nobody|without|zero|unknown|unconfirmed|undetermined|possibl[ey]|potential(?:ly)?|probabl[ey]|may|might|if any|near(?:ly)?|valley|cattle|cows?|calves|livestock|horses?|animals?|pets?|birds?|chickens?|turkeys?|dogs?|goats?|sheep|pigs?|hogs?|fish|deer)\b/i;
+
+/**
+ * Whether a report plainly says that people died, in whatever words. Never how many: "1 fatality" in six reports may be
+ * one person or six. A death that's missed is in the final record; one that's made up would be a terrible thing to read.
+ */
+export function speaksOfDeaths(remark: string | null): boolean {
+  if (deathsIn(remark) > 0) return true;
+  // IEM writes a comma as "_".
+  const sentences = (remark ?? "").replaceAll("_", ",").split(/[.;*]+/);
+  // One sentence that denies a death counts for the whole report.
+  if (sentences.some((s) => /\b(?:no|not|none|0|zero)\b/i.test(s) && /\b(?:fatalit(?:y|ies)|deaths?|died|killed)\b/i.test(s))) return false;
+  return sentences.some((s) => DIED.test(s) && !NOT_SAID.test(s));
+}
+
+/** A tornado report's own rating: its number, which the office keeps up to date, else what its words say. */
+export function ratingOf(r: Pick<StormReport, "magnitude" | "unit" | "remark">): { ef: number; atLeast: boolean } | null {
+  const words = tornadoWords(r.remark);
+  const n = r.unit === "F" && r.magnitude != null && Number.isInteger(r.magnitude) && r.magnitude >= 0 && r.magnitude <= 5 ? r.magnitude : null;
+  if (n != null) return { ef: n, atLeast: words.ef === n && words.atLeast };
+  return words.ef != null ? { ef: words.ef, atLeast: words.atLeast } : null;
+}
 
 type What = "tornado" | "waterspout" | "funnel" | "hail" | "wind" | "damage" | "flood" | "other";
 /** By the NWS's own words: gusts and damage count from thunderstorms only, flooding not from the sea. */
@@ -114,29 +157,39 @@ export function whatCame(
   };
   // When a tornado came is only said of tornado warnings: a thunderstorm or flood warning didn't announce one, and another may have.
   const timed = warning.kind === "TO";
-  // Of several, one that no other warning held says more.
+  const isStrong = (r: StormReport) => deathsIn(r.remark) > 0 || (ratingOf(r)?.ef ?? 0) >= 3;
+  // Of several, one that no other warning held says more, then a strong one.
   const beside = (minutes: (at: number) => number): Beside | null =>
     (timed ? near : [])
       .filter((x) => x.what === "tornado")
       .map((x) => ({ r: x.r, minutes: Math.round(minutes(x.at) / MIN) }))
       .filter((x) => x.minutes > 0 && x.minutes <= BESIDE_MIN)
-      .map((x) => ({ minutes: x.minutes, warned: warnedAt(x.r) }))
-      .sort((a, b) => Number(a.warned) - Number(b.warned) || a.minutes - b.minutes)[0] ?? null;
+      .map((x) => ({ minutes: x.minutes, warned: warnedAt(x.r), strong: isStrong(x.r) }))
+      .sort((a, b) => Number(a.warned) - Number(b.warned) || Number(b.strong) - Number(a.strong) || a.minutes - b.minutes)[0] ?? null;
   const tornadoes = of("tornado");
   const words = tornadoes.map((x) => tornadoWords(x.r.remark));
-  const strongest = words.filter((w) => w.ef != null).sort((a, b) => b.ef! - a.ef! || Number(b.atLeast) - Number(a.atLeast))[0];
+  const strongest = tornadoes.map((x) => ratingOf(x.r)).filter((w) => w != null).sort((a, b) => b.ef - a.ef || Number(b.atLeast) - Number(a.atLeast))[0];
   // The Weather Service marks the drowned of a rip current the same way: only what the warning was about.
-  const dead = inside.filter((x) => x.what !== "other").map((x) => deathsIn(x.r.remark)).filter((n) => n > 0);
+  const ofStorms = inside.filter((x) => x.what !== "other");
+  const deaths = Math.max(0, ...ofStorms.map((x) => deathsIn(x.r.remark)));
+  const isInside = new Set(inside.map((x) => x.r.id));
+  const before = beside((at) => from - at);
+  const passing = !before?.strong && reports.some((r) => {
+    const at = Date.parse(r.time);
+    if (whatOf(r) !== "tornado" || isInside.has(r.id) || at < from - PASSING_MIN * MIN || at > to) return false;
+    return isStrong(r) && distanceToGeometryKm(warning.outline, r) <= PASSING_KM;
+  });
   const longest = Math.max(0, ...words.map((w) => w.pathMi ?? 0));
   return {
     kind: warning.kind,
     issued: warning.issued,
     ended: warning.ended,
     tornadoes: tornadoes.length,
-    rating: strongest ? { ef: strongest.ef!, atLeast: strongest.atLeast } : null,
+    rating: strongest ?? null,
     pathKm: longest ? longest * 1.609344 : null,
-    deaths: Math.max(0, ...dead),
-    deathReports: dead.length,
+    deaths,
+    spokenDeaths: !deaths && ofStorms.some((x) => speaksOfDeaths(x.r.remark)),
+    passing,
     page,
     waterspouts: of("waterspout").length,
     funnels: of("funnel").length,
@@ -146,7 +199,7 @@ export function whatCame(
     floods: of("flood").length,
     others: of("other").length,
     firstTornado: timed && tornadoes.length ? Math.round((Math.min(...tornadoes.map((x) => x.at)) - from) / MIN) : null,
-    before: beside((at) => from - at),
+    before,
     after: beside((at) => at - to),
   };
 }
@@ -186,17 +239,13 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
     if (c.others) out.push(t(soFar ? "No tornado, hail, thunderstorm wind or flooding has been reported inside it so far." : "No tornado, hail, thunderstorm wind or flooding was reported inside it."));
     else out.push(t(soFar ? "There's no report from inside it so far." : "There's no report from inside it."));
   }
-  if (c.deaths)
-    out.push(
-      c.deathReports > 1
-        ? t.plural(c.deaths, "One report alone says that {n} person died.", "One report alone says that {n} people died.")
-        : t.plural(c.deaths, "A report from inside it says that {n} person died.", "A report from inside it says that {n} people died."),
-    );
+  if (c.deaths) out.push(t.plural(c.deaths, "Reports from inside it say that at least {n} person died.", "Reports from inside it say that at least {n} people died."));
+  else if (c.spokenDeaths) out.push(t("Reports from inside it speak of people who died."));
   const tornado = tornadoText(c, t, show);
   if (tornado) out.push(tornado);
   // "The first came after" would be wrong beside one that came before.
   if (c.firstTornado != null && (!c.before || c.before.warned)) {
-    out.push(c.firstTornado === 0 ? t("The first tornado report is from the minute the warning came.") : t.plural(c.firstTornado, "The first tornado report came {n} minute after the warning.", "The first tornado report came {n} minutes after the warning."));
+    out.push(c.firstTornado === 0 ? t("By the reports, the first tornado inside it came in the same minute as the warning.") : t.plural(c.firstTornado, "By the reports, the first tornado inside it came {n} minute after the warning.", "By the reports, the first tornado inside it came {n} minutes after the warning."));
   }
   if (c.before) {
     const { minutes, warned } = c.before;
@@ -206,6 +255,8 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
         : t.plural(minutes, "A tornado was reported {n} minute before it.", "A tornado was reported {n} minutes before it."),
     );
   }
+  // Joplin's second warning: the EF5 was reported at its edge two minutes before, and inside only an EF2.
+  if (c.before?.strong) out.push(t("That one was strong or deadly. A report often names only where a tornado began, so it may have come through here too."));
   if (c.after) {
     const { minutes, warned } = c.after;
     out.push(
@@ -214,11 +265,12 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
         : t.plural(minutes, "A tornado was reported {n} minute after its end.", "A tornado was reported {n} minutes after its end."),
     );
   }
+  if (c.passing) out.push(t("A strong or deadly tornado was reported near this area, before or during the warning. Such a report often names only where a tornado began, so it may have come through here too."));
   // On April 27, 2011 an EF5 crossed warned areas that have no report: it's filed where it touched down.
-  const crossed = c.kind === "TO" && !c.tornadoes;
+  const crossed = c.kind === "TO" && !c.tornadoes && !c.passing && !c.before?.strong;
   if (crossed) out.push(t("A long tornado is often reported only where it began, so one may have crossed this area without a report here."));
   if (soFar) out.push(t("Reports often come in hours later."));
-  else if (!things.length && !crossed) out.push(t("That doesn't mean nothing happened: at night and where few people live, much is never reported."));
+  else if (!things.length && c.kind !== "TO" && !c.passing) out.push(t("That doesn't mean nothing happened: at night, where few people live, or where power and phones are out, much is never reported."));
   if (c.kind === "FF" && age < FLOODS_LATE_MS) out.push(t("Flooding is often reported days later."));
   return out;
 }
