@@ -10,7 +10,7 @@ import { useContext, useMemo } from "react";
 import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext } from "@tanstack/react-query";
 import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
-import { PollAs } from "./poll-as";
+import { PollAs, usePageMode } from "./poll-as";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
@@ -110,7 +110,7 @@ function keepSameArea(loc: LatLon) {
 }
 
 function usePoll(feed: Feed) {
-  const open = useAppStore((s) => s.mode);
+  const open = usePageMode();
   const mode = useContext(PollAs) ?? open;
   const hydrated = useAppStore((s) => s.hydrated);
   const interval = pollFor(feed, mode);
