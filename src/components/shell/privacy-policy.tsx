@@ -81,7 +81,7 @@ export function PrivacyPolicy() {
           <li>{t("Place names for your location: BigDataCloud.")}</li>
           <li>
             {t(
-              "Maps: Cloudflare (our own base map) and CARTO (the base map wherever ours isn't used), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
+              "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",
             )}
           </li>
           <li>
