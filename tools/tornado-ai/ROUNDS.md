@@ -239,3 +239,30 @@ A lead from the storm twins' rotation check: the measured rotation of the lowest
 - **No early marks from either.** At 2.7 a day 11 to 13 early right marks with the network, 12 with ProbTor alone. On these days the goal of round 4 is not reached at any number of marks up to 5 a day; the lead in early marks seen on the compare days doesn't show here.
 
 To be repeated once on all newer days outside the count when the network is through.
+
+### The tornadoes we miss: was there anything to see? (rules, written before counting)
+Asked for by the final report. A tornado is missed when no mark at the 2.7-a-day level is right about it. Each missed one goes into the first group that fits, looking only at what was there in the 30 minutes before touchdown, at places from which a mark would have been right:
+1. no storm in the tables there;
+2. a storm, but the nearest radar in use is more than 100 km away (the lowest beam's middle is then about 1.5 km up);
+3. a storm, but no scan was looked at (first chance below 0.01, or no usable file);
+4. looked at, nothing to see: neither the rotation (the weaker of the two lowest tilts, m/s) nor the network's value reaches the level that only 10 of 100 half hours of storms without any tornado reach;
+5. something to see, and no mark: we were silent.
+
+The same count for the tornadoes found, for comparison, and with 5 and 20 of 100 instead of 10. "Nothing to see" means nothing in these two tilts for these two measures; it doesn't prove that nobody could have seen it.
+
+**Counted on the same 140 days** (`missed.py`; 768 tornadoes, 171 found, 597 missed at 2.7 marks a day; to be repeated on the other newer days). By the rules above: no storm in our tables 241 (40 of 100), radar farther than 100 km 123 (21), not looked at 34 (6), nothing to see 97 (16), something to see and silent 102 (17).
+
+**The largest group isn't an answer yet:** "no storm in our tables" only means no cell with rotation rank 3 or a TVS in the radars' storm lists. So, added after that count and only to explain (`blind.py`): the same two scans read at each tornado's own place, moved back with the motion of the nearest storms, for all within 100 km of a radar. All missed tornadoes together:
+
+| level that so many of 100 half hours without a tornado reach | farther than 100 km | nothing to see | something to see, silent | no scan |
+|---|---|---|---|---|
+| 5 | 213 (36, 31 to 41) | 221 (37, 33 to 43) | 159 (27, 22 to 31) | 4 |
+| 10 | 213 (36, 31 to 41) | 150 (25, 22 to 30) | 230 (39, 33 to 43) | 4 |
+| 20 | 213 (36, 31 to 41) | 85 (14, 12 to 18) | 295 (49, 44 to 54) | 4 |
+
+Of the 63 missed EF2 and stronger, at 10: 23 far, 10 nothing, 29 something (46 of 100, 34 to 57), 1 no scan. Of the 171 found: 40 far, 9 nothing, 122 something.
+
+- About 6 of 10 missed tornadoes were too far away or showed nothing in the two lowest tilts; about 4 of 10 showed something. How many depends on the level (27 to 49 of 100).
+- "Something" doesn't mean it could have been marked: one in ten half hours of storms without a tornado shows as much, and there are far more of those. Nor is every far one invisible: 40 of the found ones were farther than 100 km.
+- Reading at the tornado's own place helps: of the 199 missed ones that had been looked at, 146 show something there, but only 102 at the place our tables gave the storm. The reported place is known only afterwards; so this is an upper end.
+- **A gap of our own:** 73 of the 148 scanned tornadoes without a storm in our tables did show something. The rule that a storm needs a cell of rank 3 leaves them out before the network can say anything. Worth an idea of its own: let other storms be looked at too, and count what it costs in wrong marks.
