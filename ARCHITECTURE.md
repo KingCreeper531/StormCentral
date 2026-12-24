@@ -90,6 +90,7 @@ All modes read the same normalised forecast (a columnar struct-of-arrays, stored
 - **What one kind of app needs** (the Windows tray, the Android update notice) goes through `usePartOnlyIn`.
 - **Other pages** are fetched ahead by `ui/link.tsx` when the page is quiet or the pointer is on the link, not while the page starts.
 - **The motion library** is only for Radar's sheet and cards and the live sky. A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).
+- **Which classes set the same thing** (`lib/class-merge.ts`, behind `cn`) is our own short table instead of tailwind-merge's of all of Tailwind. A class of a new kind has to be added there: `lib/class-merge.test.ts` compares both for every class in the code.
 
 `scripts/first-load.test.ts` builds each page's first load from the source and fails when it grows past its limit or when one of these is back in it.
 
