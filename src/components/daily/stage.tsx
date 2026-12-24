@@ -16,7 +16,7 @@ import { withReading } from "@/lib/weather/view";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
-import { PlaceHeader } from "../shell/place-header";
+import { PlaceHeader, useExampleTitle } from "../shell/place-header";
 import { LoadFailed, type FailedQuery } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
@@ -141,6 +141,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
 
   const warned = !!m.opening.example && m.opening.alerts.some(slabLevel);
+  const example = useExampleTitle();
   const quiet = f ? (
     hero ? (
       <QuietHero f={f} now={now} warned={warned} className={cn(alone && "max-w-[38rem]")} />
@@ -149,6 +150,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>
+      {example && <h1 className="mb-2 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-ink">{example}</h1>}
       <LoadFailed query={query} what="the forecast" />
     </div>
   ) : hero ? (

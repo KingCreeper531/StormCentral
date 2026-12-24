@@ -12,7 +12,9 @@ import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
+import { useAppStore } from "@/store/app-store";
 import { PAD } from "../opening/parts";
+import { LiveHere } from "../shell/live-here";
 import { useExampleTitle } from "../shell/place-header";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
@@ -146,6 +148,8 @@ export function QuietHero({ f, now, warned = false, className }: Props & { warne
   const sky = t(describeCode(c.code).label);
   const heading = quietHeading(f, say);
   const example = useExampleTitle();
+  // The question has it too, until it's closed.
+  const asked = useAppStore((s) => s.placeAsked);
   const lo = f.daily.tMin[d];
   const hi = f.daily.tMax[d];
   const temp = fmt.temp(c.temp);
@@ -168,6 +172,7 @@ export function QuietHero({ f, now, warned = false, className }: Props & { warne
         {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
       </h1>
       {example && heading && !warned && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && asked && <LiveHere className="-mt-3 self-start text-left" />}
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />

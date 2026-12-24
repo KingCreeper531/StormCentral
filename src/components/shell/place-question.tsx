@@ -4,12 +4,14 @@ import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
+import { LiveHere } from "./live-here";
 import { usePlaceName } from "./place-header";
 
 /** More saved places than this are in the search. */
@@ -41,6 +43,7 @@ export function PlaceQuestion() {
   const t = useT();
   const place = usePlaceName();
   const saved = useAlertsStore((s) => s.places);
+  const example = useAppStore((s) => isExample(s.location));
   const setLocation = useAppStore((s) => s.setLocation);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const { locate, state, error, denied } = useGeolocate({ quick: true });
@@ -117,6 +120,7 @@ export function PlaceQuestion() {
               </IconButton>
             </div>
             <div className="mt-3.5 flex flex-wrap gap-2.5">{typing ? [type, here] : [here, type]}</div>
+            {example && <LiveHere className="mt-1.5 w-full" />}
           </>
         )}
         {/* Always there, so that what changes in it is read out. */}
