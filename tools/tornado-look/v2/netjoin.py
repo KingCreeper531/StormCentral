@@ -1,0 +1,95 @@
+"""
+What the network last said about each storm's place: joins scan.py's looks to the rows of chains.py.
+
+  python netjoin.py <folder of looks> <table folder> <out> [processes]     → one table a day, same rows, columns n_*
+
+A look counts from the upload of its files plus 40 seconds, and for 12 minutes. The place in the network's map is where the
+storm was at the scan, moved back with its motion.
+"""
+import base64
+import glob
+import json
+import os
+import re
+import sys
+from multiprocessing import Pool
+
+import numpy as np
+
+import scan
+import train as T
+
+CALC_S, OLD_S = 40, 720
+AZ = (np.arange(8) + 0.5) * 7.5 - 30
+RG = (np.arange(15) + 0.5) * 4 - 30
+
+
+def looks(folder):
+    """day → list of (ready, start, radar, azimuth, km, whole chip's logit, map, inner layer)."""
+    out = {}
+    for f in glob.glob(f"{folder}/*.jsonl"):
+        for l in open(f):
+            r = json.loads(l)
+            s = re.search(r"/K(\w{3})/", r["key"])[1]
+            for q in r.get("looks", []):
+                out.setdefault(r["day"], []).append((r["up"] + CALC_S, r["start"], s, q[1], q[2] / 1000, q[3], np.frombuffer(base64.b64decode(q[7]), "<f2").reshape(8, 15), np.frombuffer(base64.b64decode(q[8]), "<f2")))
+    return out
+
+
+NAMES = ("n_here", "n_wide", "n_chip", "n_max30", "n_mean30", "n_count", "n_age", "n_km")
+
+
+def one(a):
+    d, ls, folder, out = a
+    t = T.Table(folder, d, ["_track", "_up", "_lat", "_lon", "_east", "_north"])
+    c, n = t.c, len(t.track)
+    x = {k: np.full(n, np.nan, np.float32) for k in NAMES}
+    best, sums = np.full(n, -np.inf), np.zeros(n)
+    x["n_count"][:] = 0
+    age = np.full(n, 1e9)
+    order = np.argsort(c["_up"], kind="stable")
+    up = c["_up"][order]
+    for ready, start, s, az0, far0, logit, m, h in ls:
+        k = order[np.searchsorted(up, ready) : np.searchsorted(up, ready + 1800)]
+        if not len(k):
+            continue
+        dt = c["_up"][k] - start
+        la = c["_lat"][k] - c["_north"][k] * dt / 1000 / 111.195
+        lo = c["_lon"][k] - c["_east"][k] * dt / 1000 / (111.195 * np.cos(np.radians(c["_lat"][k])))
+        az, far = scan.bearing(*scan.RADARS[s], la, lo)
+        da, dr = (az - az0 + 180) % 360 - 180, far - far0
+        ok = (np.abs(da) <= 28) & (np.abs(dr) <= 28)
+        k, da, dr, far = k[ok], da[ok], dr[ok], far[ok]
+        if not len(k):
+            continue
+        r = np.maximum(far0 + RG, 1)
+        off = np.hypot(dr[:, None, None] - RG[None, None, :], np.radians(da[:, None, None] - AZ[None, :, None]) * r[None, None, :])
+        small = off.min((1, 2))[:, None, None]
+        flat = np.where(off <= np.maximum(7, small + 0.1), m, -np.inf).reshape(len(k), -1)
+        here, wide = flat.max(1), np.where(off <= np.maximum(15, small + 0.1), m, -np.inf).max((1, 2))
+        a = c["_up"][k] - start
+        fresh = a <= OLD_S
+        new = fresh & (a < age[k])
+        # Two chips of one scan can hold the place: the higher one counts.
+        same = fresh & (a == age[k]) & (here > x["n_here"][k])
+        w = new | same
+        j = k[w]
+        x["n_here"][j], x["n_wide"][j], x["n_chip"][j], x["n_km"][j] = here[w], wide[w], logit, far[w]
+        age[j] = a[w]
+        best[k] = np.maximum(best[k], here)
+        sums[k] += here
+        x["n_count"][k] += 1
+    x["n_age"] = np.where(age < 1e9, age / 60, np.nan)
+    got = x["n_count"] > 0
+    x["n_max30"][got], x["n_mean30"][got] = best[got], sums[got] / x["n_count"][got]
+    np.savez(f"{out}/{d}.npz", **x)
+    return d, n, float(np.isfinite(x["n_here"]).mean())
+
+
+if __name__ == "__main__":
+    src, folder, out, *p = sys.argv[1:]
+    os.makedirs(out, exist_ok=True)
+    ls = looks(src)
+    with Pool(int(p[0]) if p else 3) as pool:
+        r = pool.map(one, [(d, ls.get(d, []), folder, out) for d in T.days(folder)])
+    print(len(r), "days; rows with a look", round(float(np.average([a[2] for a in r], weights=[a[1] for a in r])), 3))
