@@ -15,7 +15,7 @@ export interface Tile {
   from: From;
 }
 
-export const HEDGE_MS = 2500;
+export const HEDGE_MS = 1500;
 /** So many failures in a row, and ours isn't asked for REST_MS. */
 const FAILURES = 3;
 const REST_MS = 60_000;

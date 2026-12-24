@@ -132,6 +132,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
     },
     {
+      // Our own map's letters and marks.
+      source: "/fonts/map/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+    },
+    {
       source: "/vendor/:path*",
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     },
