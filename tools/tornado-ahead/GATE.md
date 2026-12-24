@@ -59,3 +59,9 @@ tornado-scans keeps TorNet's inner layer and the reading of the 128 days for its
 - **Shown beside it as well:** how the score behaves on the left-out rows (on the ground, just over), because the second step meets them; and the number without "no" rows from storms that had a tornado before or get one more than 30 minutes later.
 - **Tries:** ten for the session, not for the idea. Five went into tornado-when, so A and B make seven.
 - **If it passes:** one count on the 280 days, right marks at 2.7 a day, or "to come" if that is named before the count. Only one decides.
+
+## What the gate can see (made-up scores on the real rows, `gate.py power`, 22:27 UTC, before any look was learned from)
+On the 128 days 671 rows with a tornado to come, from 255 storms and 275 tornadoes on 35 days, and 2,050 without. The three biggest days are 2023-03-31, 2024-04-27 and 2024-05-08. (The keeper counted 43 days: the rows here need a first chance of 0.02 and stand at `at_tornado`.) The 99% range reaches about 4.3 below the middle. Of 100 made-up scores with a true number of 50, none passed; of those with 55 about 48; with 57 about 95; with 60 all. **So the gate sees a lead of 57 and more, and 55 only half the time.** Real scores may hang together over a whole day more than the made-up ones; then the range is wider.
+
+## What was picked for learning
+8,665 moments, 1,740 of them with a tornado to come (752 tornadoes), 6,925 ordinary storms, one moment each; 8,513 have a scan, 8,221 all three. 16,442 scans. Fewer tornadoes than the 836 storms above, because two storms often share one and because `at_tornado` and 3 minutes ahead count here.
