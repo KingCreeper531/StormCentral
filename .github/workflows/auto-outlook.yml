@@ -60,9 +60,11 @@ jobs:
         if: steps.look.outputs.new == 'true'
         env:
           OUTLOOK_FILE: ${{ runner.temp }}/outlook-data/outlook.json
+          OUTLOOK_RECORD: ${{ runner.temp }}/record
         run: node outlook/out/outlook.mjs
       # After a failed run too: what was mailed is kept there, so it isn't mailed every hour.
       - name: Publish
+        id: publish
         if: steps.look.outputs.new == 'true' && !cancelled()
         working-directory: ${{ runner.temp }}/outlook-data
         run: |
@@ -76,3 +78,34 @@ jobs:
           before="$(git rev-parse -q --verify HEAD || true)"
           commit="$(git commit-tree "$(git write-tree)" -m "Automatic storm outlook, $(date -u +%Y-%m-%dT%H:%MZ)")"
           git push --force-with-lease="outlook-data:$before" origin "$commit:refs/heads/outlook-data"
+      # Every outlook that went out is kept, to be judged later (outlook/RECORD.md). When that fails the hour is a gap
+      # in the record; the outlook is out, so it's no failure of the run. An hour without one is noted, with whose fault it was.
+      - name: Keep it for the record
+        if: "!cancelled() && steps.publish.outcome == 'success'"
+        continue-on-error: true
+        run: |
+          if [ ! -d "$RUNNER_TEMP/record" ]; then echo "Nothing new to keep."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch=outlook-record-data; tree="$RUNNER_TEMP/$branch"
+          for wait in 0 10 30 60; do
+            sleep "$wait"
+            git worktree remove --force "$tree" 2> /dev/null || true
+            git branch -D "$branch" 2> /dev/null || true
+            found=0; git ls-remote --exit-code --heads origin "$branch" > /dev/null || found=$?
+            if [ "$found" = 0 ]; then
+              git fetch --depth=1 origin "$branch" && git worktree add -B "$branch" "$tree" FETCH_HEAD || continue
+            elif [ "$found" = 2 ]; then
+              git worktree add --orphan -b "$branch" "$tree"
+            else
+              continue
+            fi
+            cp -R "$RUNNER_TEMP/record/." "$tree/"
+            mkdir -p "$tree/website"
+            for f in vercel.json website/vercel.json; do printf '%s\n' '{ "git": { "deploymentEnabled": false } }' > "$tree/$f"; done
+            git -C "$tree" add -A
+            if git rev-parse -q --verify "$branch" > /dev/null && git -C "$tree" diff --cached --quiet HEAD; then echo "It's kept already."; exit 0; fi
+            git -C "$tree" commit -q -m "Outlook for the record, $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git -C "$tree" push origin "$branch"; then exit 0; fi
+          done
+          echo "::warning::This outlook couldn't be kept: the hour is a gap in the record."

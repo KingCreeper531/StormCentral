@@ -1,8 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useMemo } from "react";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { usePart } from "@/hooks/use-part";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useFollowedArea } from "@/hooks/use-followed-area";
 import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
@@ -17,26 +18,16 @@ import { stormTitle } from "@/lib/feeds/tropical-parse";
 import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
-import { cn } from "@/lib/utils";
-import { hasTrackedTime } from "@/lib/opening-tracks";
 import { placeById } from "@/lib/place-signs";
 import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
 import type { StormPlace } from "@/lib/places/places";
 import { TVS_TITLE } from "@/lib/tvs-marks";
-import { ChaserDetail } from "../community/chaser-detail";
-import { PostCard } from "../community/post-card";
-import { IconButton } from "../ui/button";
-import { PanelBoundary } from "../ui/panel-boundary";
-import { AlertDetail } from "./alert-detail";
-import { AutoOutlookDetail } from "./auto-outlook-detail";
-import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
-import { BuoyDetail } from "./buoy-detail";
-import { PlaceDetail } from "./place-detail";
-import { StormCellDetail, StormReportDetail } from "./storm-detail";
-import { TropicalDetail } from "./tropical-detail";
+import { PartFailed } from "../ui/part-failed";
+import { Skeleton } from "../ui/misc";
+import { advisoryTitle } from "./aviation-words";
 import type { RadarData } from "./use-radar-data";
-import { trueTime } from "@/lib/feeds/true-time";
-import { WebcamDetail } from "./webcam-detail";
+
+const loadBody = () => import("./selection-detail").then((m) => m.SelectionBody);
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
 export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place" | "auto-outlook";
@@ -71,6 +62,8 @@ export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "al
 
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
+  // Where something can be picked, the code of its details is there before the first tap counts. Not while the map starts.
+  useDialogPart(loadBody, !!sel);
   const followed = useFollowedArea(sel?.kind === "auto-outlook" ? sel.id : null, d.autoOutlook);
   return useMemo(() => {
     if (!sel) return null;
@@ -186,21 +179,7 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
   }
 }
 
-/** PostCard draws its own panel; flatten it when it sits inside another surface. */
-const EMBED_POST = "[&>article]:rounded-none [&>article]:border-0 [&>article]:bg-transparent";
-
-/**
- * The whole detail of what's selected. With `onClose` it has its own title and close button (the card over the map);
- * without, the header around it has both (the column, the sheet).
- */
-export function SelectionDetail({
-  active: a,
-  data: d,
-  opening,
-  onFocus,
-  onClose,
-  className = "p-4",
-}: {
+export interface SelectionDetailProps {
   active: ActiveSelection;
   data: RadarData;
   opening: OpeningModel;
@@ -208,68 +187,20 @@ export function SelectionDetail({
   onFocus?: (kind: SelectionKind, id: string, lon: number, lat: number) => void;
   onClose?: () => void;
   className?: string;
-}) {
+}
+
+/**
+ * The whole detail of what's selected (./selection-detail). With `onClose` it has its own title and close button (the
+ * card over the map); without, the header around it has both (the column, the sheet).
+ */
+export function SelectionDetail(props: SelectionDetailProps) {
   const t = useT();
-  const { now, timeZone, loc } = d;
-  const hideTitle = !onClose;
-  const common = { now, timeZone, hideTitle, onClose, className };
-  switch (a.kind) {
-    case "alert":
-      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
-    case "post":
-      return (
-        <>
-          {onClose && (
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface-1 py-1.5 pr-1.5 pl-4">
-              <h3 className="text-sm font-semibold text-ink">{t("Spotter report")}</h3>
-              <IconButton label={t("Close report")} size="sm" onClick={onClose}>
-                <X className="size-4" aria-hidden />
-              </IconButton>
-            </div>
-          )}
-          <div className={EMBED_POST}>
-            <PostCard post={a.post} now={now} />
-          </div>
-        </>
-      );
-    case "lsr":
-      return <StormReportDetail report={a.report} {...common} />;
-    case "cell":
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
-    case "storm":
-      return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
-    case "chaser":
-      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onClose={onClose} className={className} />;
-    case "cam":
-      return <WebcamDetail cam={a.cam} location={loc} now={now} hideTitle={hideTitle} onClose={onClose} className={className} />;
-    case "buoy":
-      return <BuoyDetail buoy={a.buoy} location={loc} {...common} />;
-    case "airport":
-      return <AirportDetail id={a.id} {...common} />;
-    case "place":
-      return <PlaceDetail place={a.place} hideTitle={hideTitle} onClose={onClose} className={className} />;
-    case "advisory":
-      return <AdvisoryDetail advisory={a.advisory} {...common} />;
-    case "auto-outlook":
-      return (
-        <PanelBoundary name="auto-outlook-detail" resetKey={a.id} fallback={() => <p className={cn("text-sm leading-6 text-ink", className)}>{t("Not available right now.")}</p>}>
-          <AutoOutlookDetail
-            openId={a.id}
-            area={a.area}
-            had={a.had}
-            state={a.state}
-            alerts={d.alerts.all}
-            alertsFailed={d.alerts.warningsFailed}
-            onAlert={
-              onFocus &&
-              ((x) => {
-                const [lon, lat] = (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates[0]?.[0]?.[0] : x.geometry?.coordinates[0]?.[0]) ?? [];
-                if (lon != null && lat != null) onFocus("alert", x.id, lon, lat);
-              })
-            }
-            {...common}
-          />
-        </PanelBoundary>
-      );
-  }
+  const { Part, failed, gone, retry } = usePart(loadBody);
+  if (Part) return <Part {...props} />;
+  if (failed) return <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" />;
+  return (
+    <div className={props.className ?? "p-4"}>
+      <Skeleton className="h-40" />
+    </div>
+  );
 }

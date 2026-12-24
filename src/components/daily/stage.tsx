@@ -30,9 +30,9 @@ const loadRadar = () => import("./radar-stage").then((m) => m.default);
 /** The map with its engine is the heaviest part of the page: it comes on its own, into the space kept for it. */
 export function RadarStage(props: React.ComponentProps<Awaited<ReturnType<typeof loadRadar>>>) {
   const t = useT();
-  const { Part, failed, retry } = usePart(loadRadar);
+  const { Part, failed, gone, retry } = usePart(loadRadar);
   if (Part) return <Part {...props} />;
-  if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} onRetry={retry} className="size-full bg-surface-2" />;
+  if (failed) return <PartFailed text={t("The map couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="size-full bg-surface-2" />;
   return <div aria-hidden className="size-full bg-surface-2" />;
 }
 

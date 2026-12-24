@@ -8,6 +8,7 @@
  */
 import type { Forecast } from "../api/open-meteo";
 import type { ActivityItem, PostDto } from "../community";
+import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
@@ -304,9 +305,6 @@ export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<App
 }
 
 /* ---------- Storms heading your way ---------- */
-
-const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
-export const compassWord = (deg: number) => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;
 
 /** Title by what the radar sees; body with arrival time, hail and motion. */
 export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm): AppNotification {

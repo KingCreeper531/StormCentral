@@ -47,7 +47,11 @@ export interface Written {
   squares: number[][];
   /** For the test of this code against the research. */
   chance: Record<Kind, Layer>;
+  /** What the best simple rule of the test would have drawn, for the record. */
+  simple: number[][];
 }
+/** Its setting in the test: the smoothed share of squares with updraft swaths of 25 m²/s² or more. */
+const SIMPLE = { field: "uh25_s4", from: Math.fround(0.12) };
 
 export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
   const fields = fieldsOf(layers, climateAt(fixed.climate, run));
@@ -104,7 +108,9 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
       stations: null,
     };
   });
-  return { areas, squares, chance };
+  const swaths = of(SIMPLE.field);
+  const simple = groups((s) => fixed.states[s] !== 0 && swaths[s]! >= SIMPLE.from);
+  return { areas, squares, chance, simple };
 }
 
 /** The balloon nearest an area, if within 200 km, against what the model had said for its place and hour. */

@@ -657,6 +657,40 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   }
 }
 
+/* What opens over the page (components/ui/fade). */
+.fade {
+  animation: fade-in 0.15s ease-out;
+}
+.fade[data-leaving] {
+  pointer-events: none;
+  animation: fade-out 0.15s ease-out forwards;
+}
+.rise {
+  animation: rise-in 0.2s ease-out;
+}
+[data-leaving] > .rise {
+  animation: rise-out 0.2s ease-out forwards;
+}
+/* One mode after another (components/ui/swap-fade). */
+.swap {
+  animation: fade-in 0.16s ease-out;
+}
+.swap[data-leaving] {
+  animation: fade-out 0.16s ease-out forwards;
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes rise-out {
+  to { opacity: 0; transform: translateY(12px); }
+}
+
 @keyframes twinkle {
   from { opacity: 0.15; transform: scale(0.85); }
   to { opacity: 0.95; transform: scale(1.1); }
