@@ -2,6 +2,7 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { X } from "lucide-react";
+import { useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
@@ -33,7 +34,7 @@ import { clockIn, untilIn } from "@/lib/weather/view";
 import { CELL_COLORS, CELL_LEVEL_LABEL } from "../map/layers/storm-cells-layer";
 import { TvsIcon } from "../map/layers/mark-icons";
 import { REPORT_COLORS, REPORT_GROUP_COLORS } from "../map/layers/storm-reports-layer";
-import { IconButton } from "../ui/button";
+import { Button, IconButton } from "../ui/button";
 import { EmptyState } from "../ui/misc";
 import { HazardSwatch } from "./alert-list";
 
@@ -319,6 +320,9 @@ export function StormReportsList({
   );
 }
 
+/** Beyond this, some 300 miles, a storm isn't near anybody. */
+const NEAR_CELL_KM = 480;
+
 /** The strongest radar cells, those heading for the location first, and every radar-detected rotation. */
 export function StormCellList({
   cells,
@@ -326,6 +330,7 @@ export function StormCellList({
   timeZone,
   location,
   rotationsOnly = false,
+  abroad = false,
   selectedId,
   onSelect,
 }: {
@@ -336,11 +341,14 @@ export function StormCellList({
   location: LatLon & { name: string };
   /** The storm cells are switched off, and only the radar-detected rotations are on the map. */
   rotationsOnly?: boolean;
+  /** The place is outside the area the National Weather Service covers: storms a continent away wait behind a button. */
+  abroad?: boolean;
   selectedId: string | null;
   onSelect: (c: StormCell) => void;
 }) {
   const fmt = useFormat();
   const t = useT();
+  const [shown, setShown] = useState(false);
   const where = useWhere(location, timeZone, now);
   const all = cells
     .map((c) => ({ c, level: cellSeverity(c), eta: cellEta(c, location, { now }) }))
@@ -348,6 +356,19 @@ export function StormCellList({
     .sort((a, b) => Number(b.eta != null) - Number(a.eta != null) || b.level - a.level || (a.eta ?? 0) - (b.eta ?? 0));
   // Everything the map marks with a triangle can be reached here with the keyboard and a screen reader.
   const top = all.filter((x, i) => i < 12 || x.c.tvs);
+  const far = abroad && cells.every((c) => haversineKm(location, c) > NEAR_CELL_KM);
+  if (far && !shown) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 text-xs leading-[1.125rem] text-ink-2">
+        <p>{t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}</p>
+        {top.length > 0 && (
+          <Button size="sm" onClick={() => setShown(true)}>
+            {t("Show the list ({n})", { n: top.length })}
+          </Button>
+        )}
+      </div>
+    );
+  }
   if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;
   return (
     <ul className="divide-y divide-line">

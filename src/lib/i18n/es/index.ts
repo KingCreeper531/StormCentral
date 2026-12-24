@@ -53,6 +53,7 @@ import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
+import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
 
@@ -76,6 +77,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...BROADCAST,
   ...NEWS,
   ...HISTORY,
+  ...RECORD,
   ...OPENING,
   ...ADDONS,
   ...PRIVACY,
