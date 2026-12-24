@@ -63,15 +63,14 @@ if [ ! -f "$rel/.built" ]; then
   echo "Building $sha"
   # Building takes about 2.2 GB, more than there is beside our own radar map. The map pauses for those minutes, and the app
   # shows NOAA's. It goes on when this script is through, however that ends (ExecStopPost in setup.sh, and the trap for a
-  # run by hand).
+  # run by hand), unless somebody switched it off meanwhile (systemctl disable).
   # The chance of rain in the next hour pauses too: its timer, and a run that's under way.
   paused=()
   for unit in stormcentral-mosaic stormcentral-next-hour.timer; do
     if systemctl is-active -q "$unit" 2>/dev/null; then paused+=("$unit"); fi
   done
   if [ "${#paused[@]}" -gt 0 ]; then
-    # (Not what somebody switched off meanwhile.)
-    trap 'for unit in "${paused[@]}"; do if systemctl is-enabled -q "$unit" 2>/dev/null; then systemctl start --no-block "$unit" || true; fi; done' EXIT
+    trap 'for u in "${paused[@]}"; do if systemctl is-enabled -q "$u"; then systemctl start --no-block "$u" || true; fi; done' EXIT
     systemctl stop "${paused[@]}" stormcentral-next-hour.service 2>/dev/null || true
   fi
   rm -rf "$rel"

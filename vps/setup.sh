@@ -1127,8 +1127,9 @@ EOF
     if [ "$(df --output=avail -BM "$BASE" | tail -n 1 | tr -dc 0-9)" -lt 2000 ]; then warn "Less than 2 GB of disk is free: the next version of the chance of rain in the next hour may not fit."; fi
     cat <<EOF
 Chance of rain in the next hour (an experiment):  every 10 minutes, in /var/lib/stormcentral/next-hour; "nextHour" at https://$APP_DOMAIN/api/health says how new it is.
-  Logs:     journalctl -u stormcentral-next-hour     Stop: sudo systemctl disable --now stormcentral-next-hour.timer (gone from the map 15 minutes after its last scan)
-  To take it away for good: run this again and answer no.
+  Logs:     journalctl -u stormcentral-next-hour
+  Stop:     sudo systemctl disable --now stormcentral-next-hour.timer (it's gone from the map 15 minutes after its last scan; a plain "stop" ends at the next look for updates)
+  Go on:    sudo systemctl enable --now stormcentral-next-hour.timer (running this setup does it too, unless you answer no to it)
 EOF
   fi
 fi
