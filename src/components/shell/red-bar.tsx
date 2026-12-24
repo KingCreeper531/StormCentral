@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { makeRoom, rememberRoom } from "@/lib/red-room";
 import { Announcer } from "../opening/opening-host";
 import { useWarningsAge } from "../opening/warnings-age";
+import { usePagePlace } from "./page-place";
 import { useModeNav } from "./use-mode-nav";
 
 const BAR =
@@ -41,6 +42,8 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const [box, height] = useHeight<HTMLDivElement>();
   const w = model.opening.warning;
   const red = w?.level === "red" ? w : null;
+  // The page's top names another place: then the bar says whose warning it is.
+  const elsewhere = usePagePlace((s) => s.name != null);
   const path = usePathname();
   const silent = SILENT.test(path);
   const checking = useLasting(TELLS.test(path) && model.opening.kind === "checking", CHECKING_MS);
@@ -89,7 +92,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
             <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-5">
               <span className="text-base font-bold tracking-[-0.01em]">{red.action}</span>
-              <span className="text-[0.875rem] font-medium">{[red.name, red.until].filter(Boolean).join(" ")}</span>
+              <span className="text-[0.875rem] font-medium">{elsewhere && `${model.place.name}: `}{[red.name, red.until].filter(Boolean).join(" ")}</span>
             </span>
             <span className="sr-only">. {t("Open radar")}</span>
             <ChevronRight className="size-[1.125rem] shrink-0 max-[17rem]:hidden" aria-hidden />

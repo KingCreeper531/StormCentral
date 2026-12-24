@@ -9,12 +9,14 @@ import { preloadPart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { OpeningLead } from "../opening";
 import { AlertBanner } from "./alert-banner";
+import { PlaceHeader } from "./place-header";
 import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
-const page = vi.hoisted(() => ({ path: "/news", late: false }));
+const page = vi.hoisted(() => ({ path: "/news", late: false, about: null as string | null }));
 vi.mock("@/hooks/use-lasting", () => ({ useLasting: (on: boolean) => on && page.late }));
+vi.mock("./page-place", () => ({ usePagePlace: (pick: (s: { name: string | null }) => unknown) => pick({ name: page.about }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
 // The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
@@ -37,8 +39,17 @@ describe("the red warning's bar", () => {
   it("says what to do and until when", () => {
     const html = bar(alert("Tornado Warning"));
     expect(html).toContain("Take cover now");
-    expect(html).toMatch(/Tornado Warning until \d/);
+    expect(html).toMatch(/Tornado Warning until (\w{3} )?\d/);
     expect(html).toContain("Open radar");
+  });
+
+  it("names its place where the page's top names another one", () => {
+    expect(bar(alert("Tornado Warning"))).not.toContain("Norman, OK: ");
+    page.about = "Moore, Oklahoma";
+    expect(draw(createElement(PlaceHeader))).toMatch(/Moore, Oklahoma/);
+    expect(draw(createElement(PlaceHeader))).not.toMatch(/Norman/);
+    expect(bar(alert("Tornado Warning"))).toMatch(/Norman, OK: Tornado Warning until (\w{3} )?\d/);
+    page.about = null;
   });
 
   it("says that warnings can't be checked where the page is about warnings, not on News and Settings", () => {
