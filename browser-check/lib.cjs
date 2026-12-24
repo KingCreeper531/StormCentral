@@ -22,8 +22,8 @@ async function open(browser, state, { lang = "en", viewport = { width: 390, heig
     if (state.down) return route.abort("internetdisconnected");
     state.asked++;
     const [lat, lon] = u.searchParams.get("point") ? u.searchParams.get("point").split(",").map(Number) : [Number(u.searchParams.get("lat")), Number(u.searchParams.get("lon"))];
-    if (u.hostname === "localhost") return state.old ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), old: state.old }) }) : route.abort("failed");
-    if (state.old) return route.abort("failed");
+    if (u.hostname === "localhost") return state.partial ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), partial: true }) }) : state.old ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), old: state.old }) }) : route.abort("failed");
+    if (state.old || state.partial) return route.abort("failed");
     return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "*", "last-modified": new Date().toUTCString() }, contentType: "application/geo+json", body: JSON.stringify({ type: "FeatureCollection", updated: new Date().toISOString(), features: state.alerts ? state.alerts(lat, lon) : [] }) });
   };
   await ctx.route("https://api.weather.gov/alerts**", answer);

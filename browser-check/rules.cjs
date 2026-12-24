@@ -114,6 +114,12 @@ const tests = {
     const t = cap("Tornado Warning"); s.alerts = () => [flood, t]; await page.clock.runFor(62_000); await page.locator(R).waitFor(); ok(/Tornado Warning/.test(await page.locator(R).innerText()), "which"); await page.getByRole("button", { name: "Close" }).click();
     s.alerts = () => [flood, red]; await page.clock.runFor(62_000); await openIt(page); await page.clock.runFor(1500); await box.getByRole("button", { name: /Flood/ }).click(); await page.waitForURL(URL0 + "/"); await page.clock.runFor(3000); ok(!(await page.locator(P).count()) && /Flood Warning/.test(await page.locator("body").innerText()), "link"); 
   },
+  async "3 only a part of the list (the weather service refuses questions) isn't enough to start; a short time of it is all right"(b) {
+    const s = { partial: true }; const { page } = await open(b, s, { clock: true }); await openIt(page); const start = page.getByRole("button", { name: n.start }); await start.waitFor();
+    let said = false; for (let i = 0; i < 20; i++) { ok(await start.isDisabled(), "may start on a part"); await page.clock.runFor(1000); await page.waitForTimeout(60); said ||= /can't check for real/.test(await page.locator(P).innerText()); } ok(said, "words");
+    s.partial = false; await page.clock.runFor(12_000); await page.getByText(n.full).click(); await startIt(page); s.partial = true; for (let i = 0; i < 18; i++) await page.clock.runFor(10_000); ok(await page.getByRole("button", { name: n.safe }).isVisible(), "ended at once");
+    for (let i = 0; i < 16; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(30); } ok(/The practice has ended/.test(await page.locator(P).innerText()), "goes on for more than 5 minutes");
+  },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
     ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/can't check/.test(await page.locator(P).innerText()), "words");
