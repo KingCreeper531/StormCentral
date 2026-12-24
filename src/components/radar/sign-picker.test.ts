@@ -12,7 +12,7 @@ afterEach(() => vi.doUnmock("@/lib/places/places"));
 
 it("has a switch for each kind there is a list for, and nothing at all without lists", async () => {
   const html = await show(["airport", "school", "hospital"]);
-  expect(html.match(/role="switch"/g)).toHaveLength(2);
-  expect(html).not.toMatch(/ospital/);
+  expect(html.match(/role="switch"/g)).toHaveLength(3);
+  expect(html).toMatch(/Hospitals/);
   expect(await show([])).toBe("");
 });

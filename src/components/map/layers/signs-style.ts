@@ -12,6 +12,14 @@ export const SIGNS_SRC = "signs";
 export const SIGN_SELECTED_SRC = "sign-selected";
 export const AIRPORT_SIGNS = "sign-airports";
 export const PLACE_SIGNS = "sign-places";
+/** Hospitals have a source of their own: two that would lie on each other become one sign with a 2. */
+export const HOSPITALS_SRC = "hospitals";
+export const HOSPITAL_SIGNS = "sign-hospitals";
+export const HOSPITAL_GROUPS = "sign-hospital-groups";
+/** Nothing to see: over the map's names it holds each hospital's spot, so no name is written across the sign. */
+export const HOSPITAL_ROOM = "sign-hospital-room";
+export const HOSPITAL_HIT_NEAR = "sign-hospital-hit-near";
+export const HOSPITAL_HIT_WIDE = "sign-hospital-hit-wide";
 export const SELECTED_SIGN = "sign-selected-icon";
 /** Takes the taps on a sign inside a warning, over the warning's area, and only close to the sign: the rest of the area is the warning's. */
 export const SIGN_HIT_NEAR = "sign-hit-near";
@@ -24,13 +32,15 @@ export const wideReach = () => (window.matchMedia("(any-pointer: coarse)").match
 
 /** Signs show from here on: airports first, there are few of them. */
 export const AIRPORT_ZOOM = 10.5;
+export const HOSPITAL_ZOOM = 11;
 export const PLACE_ZOOM = 12.4;
 const NAME_ZOOM = 14.2;
 /** From this zoom one of the chosen kinds is on the map. Farther out nothing is asked for. */
-export const signsFrom = (kinds: readonly PlaceKind[]) => (kinds.includes("airport") ? AIRPORT_ZOOM : PLACE_ZOOM);
+export const signsFrom = (kinds: readonly PlaceKind[]) => (kinds.includes("airport") ? AIRPORT_ZOOM : kinds.includes("hospital") ? HOSPITAL_ZOOM : PLACE_ZOOM);
 
-/** Outline drawings (Lucide's plane, graduation cap, armchair and caravan, that one without its door: it would fill up at this size), with no plate behind them, so they can't be taken for a report or a storm. */
+/** Outline drawings (the H of the road sign for a hospital, and Lucide's plane, graduation cap, armchair and caravan, that one without its door: it would fill up at this size), with no plate behind them, so they can't be taken for a report or a storm. */
 const DRAWING: Record<SignKind, readonly string[]> = {
+  hospital: ["M6 2.5h12a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 18V6A3.5 3.5 0 0 1 6 2.5z", "M8.5 7.5v9", "M15.5 7.5v9", "M8.5 12h7"],
   airport: [
     "M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z",
   ],
@@ -81,7 +91,7 @@ export const signFeature = (p: StormPlace): Feature => ({
 });
 
 /** Which sign stays where there isn't room for all. Homes are few beside schools, and only there for who asked for them. */
-const RANK: Record<SignKind, number> = { airport: 0, mobileHomes: 1, care: 2, school: 3 };
+const RANK: Record<SignKind, number> = { hospital: 0, airport: 0, mobileHomes: 1, care: 2, school: 3 };
 /** The airport weather's dots stand at the same spot: the sign goes over the dot, clear of it. */
 const RAISED = 24;
 
@@ -112,7 +122,7 @@ const ofKinds = (kinds: readonly SignKind[]): FilterSpecification => ["in", ["ge
 export function signLayers(font: string[], look: SignLook, kinds: readonly SignKind[], raised: boolean, reach = HIT_WIDE): LayerSpecification[] {
   const layout = signLayout(font, look, raised);
   const paint = signPaint(look);
-  const others = kinds.filter((k) => k !== "airport");
+  const others = kinds.filter((k) => k !== "airport" && k !== "hospital");
   return [
     { id: SIGN_HIT_WIDE, type: "circle", source: SIGNS_SRC, minzoom: signsFrom(kinds), filter: ofKinds(kinds), paint: hitPaint(reach, raised) },
     { id: PLACE_SIGNS, type: "symbol", source: SIGNS_SRC, minzoom: PLACE_ZOOM, filter: ofKinds(others), layout: { ...layout, "text-field": ["step", ["zoom"], "", NAME_ZOOM, ["get", "name"]] }, paint },
@@ -120,6 +130,66 @@ export function signLayers(font: string[], look: SignLook, kinds: readonly SignK
     { id: AIRPORT_SIGNS, type: "symbol", source: SIGNS_SRC, minzoom: AIRPORT_ZOOM, filter: ofKinds(kinds.filter((k) => k === "airport")), layout: { ...layout, "icon-padding": 1, "text-field": ["get", "name"], ...(raised && { "text-offset": [0, 1] }) }, paint },
   ];
 }
+
+/**
+ * Hospitals' signs. Unlike the others they never give way: they lie on whatever is there, and `hospitalRoomLayer` keeps
+ * the names away. They are drawn under the warnings and every mark of a storm all the same. No two in the lists are
+ * closer than 300 m, so from zoom 13 on each has a sign of its own.
+ */
+export const HOSPITAL_SOURCE = { cluster: true, clusterRadius: 30, clusterMaxZoom: 12 } as const;
+const HOSPITAL_SIZE = 1.1;
+const HOSPITAL_NAME_ZOOM = 13;
+export function hospitalLayers(font: string[], look: SignLook, reach = HIT_WIDE): LayerSpecification[] {
+  return [
+    { id: HOSPITAL_HIT_WIDE, type: "circle", source: HOSPITALS_SRC, minzoom: HOSPITAL_ZOOM, paint: { "circle-opacity": 0, "circle-radius": reach } },
+    {
+      id: HOSPITAL_SIGNS,
+      type: "symbol",
+      source: HOSPITALS_SRC,
+      minzoom: HOSPITAL_ZOOM,
+      filter: ["!", ["has", "point_count"]],
+      layout: {
+        "icon-image": signImageId("hospital", look),
+        "icon-size": HOSPITAL_SIZE,
+        "icon-allow-overlap": true,
+        "text-font": font,
+        "text-field": ["step", ["zoom"], "", HOSPITAL_NAME_ZOOM, ["get", "name"]],
+        "text-size": 11,
+        "text-anchor": "top",
+        "text-offset": [0, 1.1],
+        "text-padding": 0,
+        "text-max-width": 9,
+        // The name comes when there is room, the sign always.
+        "text-optional": true,
+      },
+      paint: signPaint(look),
+    },
+    { id: HOSPITAL_GROUPS, type: "symbol", source: HOSPITALS_SRC, minzoom: HOSPITAL_ZOOM, filter: ["has", "point_count"], layout: groupLayout(font, look, HOSPITAL_SIZE), paint: { ...signPaint(look), "text-halo-width": 2.5 } },
+  ];
+}
+/** The sign, and at its corner how many it stands for. */
+const groupLayout = (font: string[], look: SignLook, size: number): NonNullable<SymbolLayerSpecification["layout"]> => ({
+  "icon-image": signImageId("hospital", look),
+  "icon-size": size,
+  "icon-allow-overlap": true,
+  "text-font": font,
+  "text-field": ["case", ["has", "point_count"], ["to-string", ["get", "point_count"]], ""],
+  "text-size": 15,
+  "text-anchor": "left",
+  "text-offset": [0.8, -0.5],
+  "text-padding": 0,
+  "text-allow-overlap": true,
+});
+/** A little smaller than the sign: a hospital's own name stands right under it. */
+export const hospitalRoomLayer = (font: string[], look: SignLook): LayerSpecification => ({
+  id: HOSPITAL_ROOM,
+  type: "symbol",
+  source: HOSPITALS_SRC,
+  minzoom: HOSPITAL_ZOOM,
+  layout: { ...groupLayout(font, look, HOSPITAL_SIZE * 0.8), "icon-padding": 0 },
+  paint: { "icon-opacity": 0, "text-opacity": 0 },
+});
+export const hospitalHitLayer = (): LayerSpecification => ({ id: HOSPITAL_HIT_NEAR, type: "circle", source: HOSPITALS_SRC, minzoom: HOSPITAL_ZOOM, paint: { "circle-opacity": 0, "circle-radius": HIT_NEAR } });
 
 /** Nothing to see, but it can be tapped. A kind that isn't on the map yet at this zoom has no room for taps either. */
 const hitPaint = (radius: number, raised: boolean): NonNullable<Extract<LayerSpecification, { type: "circle" }>["paint"]> => ({

@@ -39,7 +39,7 @@ describe.each(warnings)("$name, $why ($warning)", ({ shape, people, places }) =>
     const answer = await insideArea(area);
     expect(answer).not.toBeNull();
     expect(Math.abs(answer!.people / people - 1), `${answer!.people} people`).toBeLessThan(0.05);
-    const found = [...answer!.places, ...hospitalsIn(area)];
+    const found = answer!.places;
     expect(Object.fromEntries(KINDS.map((kind) => [kind, summed(found.filter((p) => p.kind === kind))]))).toEqual(places);
     expect(answer!.places.every((p) => SHOWN_KINDS.includes(p.kind))).toBe(true);
   });

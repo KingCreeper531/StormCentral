@@ -146,7 +146,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       <StreetLinesLayer onAir={broadcasting} />
       {/* Neither is for a small video, where their words would be missing. */}
       {!broadcasting && layers.showFlood && <FloodLayer />}
-      {!broadcasting && SHOWN_KINDS.length > 0 && layers.signs.length > 0 && <SignsLayer kinds={layers.signs} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
+      {!broadcasting && SHOWN_KINDS.length > 0 && layers.placeSigns.length > 0 && <SignsLayer kinds={layers.placeSigns} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}

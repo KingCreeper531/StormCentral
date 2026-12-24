@@ -11,6 +11,15 @@ import {
   AIRPORT_SIGNS,
   airportNameLayers,
   HIT_NEAR,
+  HOSPITAL_GROUPS,
+  HOSPITAL_HIT_NEAR,
+  HOSPITAL_HIT_WIDE,
+  HOSPITAL_SIGNS,
+  HOSPITAL_SOURCE,
+  hospitalHitLayer,
+  hospitalLayers,
+  hospitalRoomLayer,
+  HOSPITALS_SRC,
   isSignKind,
   PLACE_SIGNS,
   SELECTED_SIGN,
@@ -37,7 +46,7 @@ const REST_MS = 250;
 /** More places than this and those from elsewhere are let go. */
 const MOST = 12_000;
 const NONE: readonly StormPlace[] = [];
-const DRAWN = [AIRPORT_SIGNS, PLACE_SIGNS, SELECTED_SIGN];
+const DRAWN = [HOSPITAL_GROUPS, HOSPITAL_SIGNS, AIRPORT_SIGNS, PLACE_SIGNS, SELECTED_SIGN];
 
 type View = [west: number, south: number, east: number, north: number];
 const viewOf = (map: MlMap): View => {
@@ -87,8 +96,9 @@ function usePlacesOnMap(map: MlMap | null, from: number): readonly StormPlace[] 
 }
 
 /**
- * Signs of airports, schools, homes for the elderly and mobile home parks, above the radar and under the warnings, the
- * place names and everything a storm draws. They thin out where they'd pile up. The open one is ringed.
+ * Signs of hospitals, airports, schools, homes for the elderly and mobile home parks, above the radar and under the
+ * warnings and everything a storm draws. They thin out where they'd pile up and leave the place names their room, but a
+ * hospital always shows. The open one is ringed.
  */
 export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly PlaceKind[]; selectedId: string | null; onSelect: (id: string) => void }) {
   const { map, font, dark, satellite, baseLayers } = useMapContext();
@@ -109,24 +119,28 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
     const empty = { type: "geojson" as const, data: { type: "FeatureCollection" as const, features: [] } };
     // MapLibre lists it only while a sign's layer is on screen.
     map.addSource(SIGNS_SRC, PLACES_CREDIT ? { ...empty, attribution: PLACES_CREDIT } : empty);
+    map.addSource(HOSPITALS_SRC, { ...empty, ...HOSPITAL_SOURCE, ...(PLACES_CREDIT && { attribution: PLACES_CREDIT }) });
     map.addSource(SIGN_SELECTED_SRC, empty);
     const add = (layers: AddLayerObject[], before: string) => layers.map((l) => (map.addLayer(l, before), l.id));
+    const hospitals = chosen.includes("hospital");
     const ids = [
-      ...add([...signLayers(font, look, chosen, raised, wideReach()), ...selectedSignLayers(font, look, raised)], SLOTS.signs),
+      ...add([...signLayers(font, look, chosen, raised, wideReach()), ...(hospitals ? hospitalLayers(font, look, wideReach()) : []), ...selectedSignLayers(font, look, raised)], SLOTS.signs),
       // Over the areas of warnings and watches, under every mark of a storm.
-      ...add([signHitLayer(chosen, raised)], SLOTS.tracks),
+      ...add([signHitLayer(chosen, raised), ...(hospitals ? [hospitalHitLayer(), hospitalRoomLayer(font, look)] : [])], SLOTS.tracks),
     ];
     return () => {
       if (!mapAlive(map)) return;
       for (const id of ids) if (map.getLayer(id)) map.removeLayer(id);
-      for (const id of [SIGNS_SRC, SIGN_SELECTED_SRC]) if (map.getSource(id)) map.removeSource(id);
+      for (const id of [SIGNS_SRC, HOSPITALS_SRC, SIGN_SELECTED_SRC]) if (map.getSource(id)) map.removeSource(id);
     };
   }, [map, font, look, chosen, raised]);
 
   // After the layers are made anew their sources are empty: the same things again that made them so.
   useEffect(() => {
     if (!mapAlive(map)) return;
-    (map.getSource(SIGNS_SRC) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: places.map(signFeature) });
+    const put = (id: string, of: readonly StormPlace[]) => (map.getSource(id) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: of.map(signFeature) });
+    put(SIGNS_SRC, places.filter((p) => p.kind !== "hospital"));
+    put(HOSPITALS_SRC, places.filter((p) => p.kind === "hospital"));
   }, [map, places, font, look, chosen, raised]);
   useEffect(() => {
     if (!mapAlive(map)) return;
@@ -154,22 +168,29 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
     };
   }, [map, baseLayers, signed, poiLabels, labelSize, dark, satellite, font]);
 
-  useLayerClick([SIGN_HIT_NEAR, ...DRAWN, SIGN_HIT_WIDE], (e) => {
+  useLayerClick([SIGN_HIT_NEAR, HOSPITAL_HIT_NEAR, ...DRAWN, SIGN_HIT_WIDE, HOSPITAL_HIT_WIDE], (e) => {
     if (!mapAlive(map)) return false;
     // On the sign or its name itself, else the nearest one drawn within reach. One that had no room can't be meant.
     const on = map.queryRenderedFeatures(e.point, { layers: DRAWN });
-    const reach = e.features?.some((f) => f.layer.id === SIGN_HIT_NEAR) ? HIT_NEAR : wideReach();
+    const reach = e.features?.some((f) => f.layer.id === SIGN_HIT_NEAR || f.layer.id === HOSPITAL_HIT_NEAR) ? HIT_NEAR : wideReach();
     const { x, y } = e.point;
     const around = on.length ? on : map.queryRenderedFeatures([[x - reach, y - reach], [x + reach, y + reach]], { layers: DRAWN });
-    let best: { id: string; d: number } | null = null;
+    let best: { id: string; d: number; group?: { id: number; at: [number, number] } } | null = null;
     for (const f of around) {
       if (f.geometry.type !== "Point") continue;
-      const p = map.project(f.geometry.coordinates as [number, number]);
+      const at = f.geometry.coordinates as [number, number];
+      const p = map.project(at);
       const d = Math.hypot(p.x - x, p.y - y);
-      if (!best || d < best.d) best = { id: String(f.properties.id), d };
+      if (!best || d < best.d) best = { id: String(f.properties.id), d, ...(f.properties.cluster && { group: { id: Number(f.properties.cluster_id), at } }) };
     }
     if (!best) return false;
-    onSelect(best.id);
+    const { group } = best;
+    if (!group) return onSelect(best.id);
+    // Several hospitals in one sign: closer, until each has its own.
+    void (map.getSource(HOSPITALS_SRC) as GeoJSONSource).getClusterExpansionZoom(group.id).then(
+      (zoom) => mapAlive(map) && map.easeTo({ center: group.at, zoom: zoom + 0.2 }),
+      () => {},
+    );
   });
   return null;
 }

@@ -25,8 +25,8 @@ export interface AreaAnswer {
   places: StormPlace[];
 }
 
-/** Kinds that may be shown. Hospitals are in the files and stay out of here: they close and move faster than their list says. */
-export const SHOWN_KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport"];
+/** Kinds that may be shown. A hospital's list doesn't say whether it's open, has room or has an emergency room, so nor does the app. */
+export const SHOWN_KINDS: readonly PlaceKind[] = ["hospital", "school", "care", "mobileHomes", "airport"];
 
 /** The year or years each list is from, for the small print ("" for one that isn't in the files). */
 export { LIST_YEARS } from "./years";

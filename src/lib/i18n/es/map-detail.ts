@@ -13,6 +13,8 @@ export const MAP_DETAIL: Record<string, string> = {
   "From public lists: some may have closed or be missing.": "De listas públicas: algunos pueden haber cerrado o faltar.",
 
   // lib/place-words.ts
+  Hospital: "Hospital",
+  Hospitals: "Hospitales",
   "Public airport": "Aeropuerto público",
   "Public airports": "Aeropuertos públicos",
   School: "Escuela",
@@ -53,6 +55,8 @@ export const MAP_DETAIL: Record<string, string> = {
   "{distance} {side} of your place": "a {distance} {side} de tu lugar",
   "Close place": "Cerrar lugar",
   "From a public list of {year}. It may have closed or moved since.": "De una lista pública de {year}. Puede haber cerrado o cambiado de lugar desde entonces.",
+
+  "From Medicare's list of {year}. Call 911 in an emergency.": "De la lista de Medicare de {year}. En una emergencia, llama al 911.",
 
   // flood: flood-key.tsx
   "High flood risk on FEMA's map, not today's flood": "Riesgo alto de inundación en el mapa de FEMA, no la inundación de hoy",

@@ -62,8 +62,8 @@ describe("aboutPeople", () => {
 });
 
 describe("the kinds", () => {
-  it("leave hospitals out and give every other list its years", () => {
-    expect(SHOWN_KINDS).not.toContain("hospital");
+  it("have hospitals among them, and every list its years", () => {
+    expect(SHOWN_KINDS).toContain("hospital");
     for (const kind of SHOWN_KINDS) expect(LIST_YEARS[kind]).toMatch(/^20\d\d(–20\d\d)?$/);
   });
 });
@@ -81,10 +81,10 @@ describe("insideArea", () => {
     expect(asked).toEqual([fileOf(35, -98)]);
   });
 
-  it("never gives a kind that may not be shown", async () => {
+  it("gives hospitals like every other kind", async () => {
     put({ lat: 35, lon: -98, places: [school(-97.4, 35.3, "General", "hospital"), school(-97.4, 35.3)] });
-    expect((await insideArea(polygon(box(-97.5, 35.2, -97.3, 35.4))))!.places.map((p) => p.kind)).toEqual(["school"]);
-    expect((await placesIn([-97.5, 35.2, -97.3, 35.4]))!.map((p) => p.kind)).toEqual(["school"]);
+    expect((await insideArea(polygon(box(-97.5, 35.2, -97.3, 35.4))))!.places.map((p) => p.kind).sort()).toEqual(["hospital", "school"]);
+    expect((await placesIn([-97.5, 35.2, -97.3, 35.4]))!.map((p) => p.kind).sort()).toEqual(["hospital", "school"]);
   });
 
   it("counts a cell where its people live, not in its middle", async () => {

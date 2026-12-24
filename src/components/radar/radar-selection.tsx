@@ -106,7 +106,7 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
         return layers.showAviation ? { kind, id } : null;
       case "place": {
         const place = placeById(id);
-        return place && layers.signs.includes(place.kind) ? { kind, id, place } : null;
+        return place && layers.placeSigns.includes(place.kind) ? { kind, id, place } : null;
       }
       case "advisory": {
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
