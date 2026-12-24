@@ -38,7 +38,7 @@ import { FloodLayer } from "../map/layers/flood-layer";
 import { AddedLayers } from "../map/layers/added-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
-import { ModelFieldLayer } from "../map/layers/model-field-layer";
+import { ModelField } from "../map/layers/model-field";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
@@ -288,7 +288,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!calm && <LoopSatellite data={d} />}
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
-      {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
+      {layers.modelField !== "off" && model.grid && <ModelField field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
       {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
       {!calm && d.autoOutlook.areas.length > 0 && (
         // An experiment never takes the map or a warning with it.

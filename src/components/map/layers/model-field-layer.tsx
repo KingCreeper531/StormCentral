@@ -22,7 +22,7 @@ const ALPHA = 0.85;
 /** How often the particle canvas is redrawn clean (ms). */
 const CLEAN_MS = 4000;
 
-interface Props {
+export interface ModelFieldProps {
   field: ModelFieldId;
   grid: ModelGrid;
   /** Index into `grid.times`. */
@@ -37,7 +37,7 @@ interface Props {
  * the heat slot, redrawn only when the field or hour changes) and wind
  * particles on a single 2D canvas over the map.
  */
-export function ModelFieldLayer({ field, grid, hour, particles, opacity = 0.65 }: Props) {
+export function ModelFieldLayer({ field, grid, hour, particles, opacity = 0.65 }: ModelFieldProps) {
   const { map, dark } = useMapContext();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
