@@ -4,6 +4,8 @@ An experiment, not a warning, and never for the app's alerts. Made by `tools/tor
 
 **Version 1:** round 11, 200 days. A better version may follow under the same names.
 
+**Known mistake in version 1:** files that were uploaded 30 minutes to 2 hours late count as if on time. Leave out 2024-07-01 and 2025-06-06, 06-09, 06-17, 06-25, 06-27 and 06-28 until version 2; on about 20 other days the times of a few rows are too early.
+
 - `open-days/places-<year>.parquet`: 120 days to learn from and to choose with.
 - `compare-days/places-<year>.parquet`: 80 of the shared compare days. Please don't open them: only the joining path (`tornado-together`) counts on them (`GAIN.md`, `LEDGER.md` in `tools/tornado-proof` on `tornado-look-test`).
 - `days.txt` in both: every day scored. A day in it without rows had no place at all.
