@@ -1,7 +1,8 @@
 /**
  * Gets the tiles of our own map (./cells says how they are stored), and CARTO's in the place of any that doesn't come:
- * both are in the same schema, so the map looks the same. A slow storage is no worse than none: after HEDGE_MS CARTO is
- * asked too and whichever comes first is used, and after a few failures in a row ours is left alone for a minute.
+ * both are in the same schema, so the map looks the same. A slow storage is no worse than none: when nothing at all has
+ * come from it for HEDGE_MS, CARTO is asked too and whichever comes first is used, and after a few failures in a row ours
+ * is left alone for a minute. A tile that only waits its turn, on a busy phone or a thin line, isn't one of them.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
 import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
@@ -16,6 +17,10 @@ export interface Tile {
 }
 
 export const HEDGE_MS = 1500;
+/** No tile waits longer than this for ours alone, however many others come meanwhile. */
+export const LONGEST_MS = 6000;
+/** On a page that was busy the timer goes off before the answers that have come meanwhile are looked at. */
+const GRACE_MS = 50;
 /** So many failures in a row, and ours isn't asked for REST_MS. */
 const FAILURES = 3;
 const REST_MS = 60_000;
@@ -75,6 +80,8 @@ export class OwnTiles {
   private current: { at: number; value: Promise<Current | null> } | null = null;
   private squares = new Map<string, Promise<Square>>();
   private failures = 0;
+  /** When something last came from our storage. */
+  private lastCame = 0;
   private restUntil = 0;
   private cartoTiles: Promise<string> | null = null;
 
@@ -129,19 +136,31 @@ export class OwnTiles {
           throw err;
         },
       );
-      const first = await Promise.race([own.catch(() => undefined), later(HEDGE_MS).then(() => "slow" as const)]);
+      const first = await Promise.race([own.catch(() => undefined), this.silence().then(() => "slow" as const)]);
       if (first && first !== "slow") return first;
       if (aborted(signal)) throw new DOMException("Not needed anymore", "AbortError");
       if (first !== "slow") return await this.carto(z, x, y, signal);
-      // A list or tile this slow counts as a failure, whichever of the two comes first now.
-      this.failed();
       const ours = own.then((tile) => tile ?? Promise.reject(new Error("Not ours")));
-      return await Promise.any([ours, this.carto(z, x, y, stop.signal)]).catch((err: AggregateError) => {
+      const tile = await Promise.any([ours, this.carto(z, x, y, stop.signal)]).catch((err: AggregateError) => {
         throw err.errors.at(-1);
       });
+      if (tile.from === "carto") this.failed();
+      return tile;
     } finally {
       signal?.removeEventListener("abort", pass);
       stop.abort();
+    }
+  }
+
+  /** Ends when our storage has been silent for HEDGE_MS, or after LONGEST_MS. */
+  private async silence(): Promise<void> {
+    const begun = this.now();
+    for (;;) {
+      const due = () => Math.min(Math.max(begun, this.lastCame) + HEDGE_MS, begun + LONGEST_MS) - this.now();
+      if (due() > 0) await later(due());
+      if (due() > 0) continue;
+      await later(GRACE_MS);
+      if (due() <= 0) return;
     }
   }
 
@@ -179,7 +198,9 @@ export class OwnTiles {
       const res = await this.setup.fetch(`${this.setup.base}/${path}`, { signal, ...init });
       if (res.status === 404) throw new Gone(path);
       if (!res.ok) throw new Error(`${res.status} for ${path}`);
-      return unpack(await res.arrayBuffer());
+      const data = await res.arrayBuffer();
+      this.lastCame = this.now();
+      return unpack(data);
     };
     const data = await ask({});
     try {
@@ -203,6 +224,7 @@ export class OwnTiles {
     if (res.status === 404) throw new Gone(path);
     if (res.status !== 206 && res.status !== 200) throw new Error(`${res.status} for ${path}`);
     let data = await res.arrayBuffer();
+    this.lastCame = this.now();
     if (res.status === 200) data = data.slice(from, from + length);
     if (from > 0 && data.byteLength !== length) throw new Error(`${path} is cut off`);
     const good = await read(data);
