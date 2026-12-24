@@ -787,21 +787,6 @@ select option {
 :root[data-broadcast] .maplibregl-ctrl-group {
   display: none;
 }
-/* The live stream draws its graphics (#scl-live, stream/overlay.ts) into this app: no bars or controls on air, and none of
-   what the stream says itself ([data-off-air]). Its server is set up by hand, so its own rules can be older than the app. */
-:root:has(#scl-live) {
-  --rail-w: 0px;
-  --place-h: 0px;
-  --topbar-h: 0px;
-  --tabbar-h: 0px;
-}
-:root:has(#scl-live) :is([data-chrome], [data-off-air]) {
-  display: none !important;
-}
-/* Not quite opaque: a solid bar across the foot makes Chromium leave out a strip as high at the top of the map. */
-:root:has(#scl-live) .tick {
-  opacity: 0.99;
-}
 /* Not quite opaque: solid boxes over the map make Chromium leave out a strip as high at the top of it. */
 .air {
   position: absolute;

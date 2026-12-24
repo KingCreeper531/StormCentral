@@ -14,7 +14,7 @@
 import type { Forecast } from "./api/open-meteo";
 import { in48States } from "./us-outline";
 
-/** What this takes of a forecast. The stream's chat has no more: it runs without the packages that loading one needs. */
+/** What this takes of a forecast. */
 type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code">;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;

@@ -9,7 +9,7 @@
  */
 import { readFileSync, statSync } from "node:fs";
 
-export interface YouTubeCredentials {
+interface YouTubeCredentials {
   clientId: string;
   clientSecret: string;
   refreshToken: string;
@@ -182,49 +182,6 @@ export async function addToPlaylist(videoId: string, title: string, description:
       await new Promise((r) => setTimeout(r, retryMs[attempt]));
     }
   }
-}
-
-/**
- * The channel's live broadcast on air now (its video id and live chat id), or null (needs the youtube scope;
- * 1 quota unit a request). With `streamKey`, the broadcast fed by that key, never another stream's: with two on air
- * at once (the main stream and the vertical one for the Shorts feed), each must find its own. The key is only
- * compared here, never sent.
- */
-export async function liveBroadcast(token: string, streamKey?: string): Promise<{ id: string; chatId: string | null } | null> {
-  const get = async <T>(path: string, what: string): Promise<T> => {
-    const res = await fetch(`${API}/${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) throw await failure(res, what);
-    return (await res.json()) as T;
-  };
-  let streamId: string | undefined;
-  if (streamKey) {
-    const streams = await get<{ items?: { id: string; cdn?: { ingestionInfo?: { streamName?: string } } }[] }>("liveStreams?part=cdn&mine=true&maxResults=50", "Finding the live stream");
-    streamId = streams.items?.find((s) => s.cdn?.ingestionInfo?.streamName === streamKey)?.id;
-  }
-  const { items = [] } = await get<{ items?: { id: string; snippet?: { liveChatId?: string }; contentDetails?: { boundStreamId?: string } }[] }>(
-    "liveBroadcasts?part=snippet,contentDetails&broadcastStatus=active&broadcastType=all&maxResults=50",
-    "Finding the live broadcast",
-  );
-  // A key YouTube doesn't list (it should) can still take the broadcast when it's the only one on air.
-  const b = !streamKey ? items[0] : streamId ? items.find((i) => i.contentDetails?.boundStreamId === streamId) : items.length === 1 ? items[0] : undefined;
-  return b ? { id: b.id, chatId: b.snippet?.liveChatId ?? null } : null;
-}
-
-/** Changes a video's (or live broadcast's) title, keeping its description and category. Costs 51 quota units. */
-export async function setVideoTitle(videoId: string, title: string, token: string): Promise<void> {
-  const got = await fetch(`${API}/videos?part=snippet&id=${encodeURIComponent(videoId)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
-  if (!got.ok) throw await failure(got, "Reading the video");
-  const snippet = ((await got.json()) as { items?: { snippet: { title: string; description?: string; categoryId: string; tags?: string[]; defaultLanguage?: string; defaultAudioLanguage?: string } }[] }).items?.[0]?.snippet;
-  if (!snippet) throw new YouTubeError(`No video ${videoId}`, 404);
-  if (snippet.title === title) return;
-  const res = await fetch(`${API}/videos?part=snippet`, {
-    method: "PUT",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    // An update replaces the whole snippet: everything else is sent back as it was.
-    body: JSON.stringify({ id: videoId, snippet: { ...snippet, title, description: snippet.description ?? "" } }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) throw await failure(res, "Changing the title");
 }
 
 /** The video id in a YouTube link (youtu.be/…, /shorts/…, watch?v=…), or the id itself; null for anything else. */

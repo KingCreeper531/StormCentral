@@ -9,7 +9,7 @@ import { questionOf, remember, repeat } from "./pages";
  * warnings, storm cells, radar, whatever a new route is about, a page somebody goes to, and anything somebody sends us
  * (a storm report, taking a false one down).
  */
-const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate|flood-zones)(\/|\?|$)/;
+const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|media|news|gis|webcams|gnss|aviation|address|storm-history|climate|flood-zones)(\/|\?|$)/;
 
 // Signing in has limits and a queue of its own (lib/auth/password.ts).
 
