@@ -22,6 +22,24 @@ describe("the snow a warning names", () => {
     ["Snow accumulations between 6 and 12 inches today in addition to the 10 to 20 inches of snowfall yesterday.", 6, 12],
     ["Total snow accumulations up to one inch and radial ice accumulations of a trace to 0.05 inches.", 0, 1],
     ["Ice accumulations of 1 to 2 inches and snow accumulations of 3 to 5 inches.", 3, 5],
+    ["Heavy mixed precipitation. Total snow and sleet accumulations between 10 and 15 inches and ice accumulations around a light glaze.", 10, 15],
+    ["Sleet and snow accumulations of 2 to 4 inches.", 2, 4],
+    ["Heavy snow. Total snow accumulations of 6 inches or more.", 6, Infinity],
+    ["Total snow accumulations of 6 to 10 inches or more possible.", 6, Infinity],
+    ["Snow accumulations of at least 8 inches.", 8, Infinity],
+    ["Snow accumulations in excess of 1 foot.", 12, Infinity],
+    ["Snow accumulations of 5 or more inches.", 5, Infinity],
+    ["Sleet accumulations of 1 to 2 inches, snow accumulations of 4 to 6 inches.", 4, 6],
+    ["Snow accumulations of 4 to 6 inches and sleet accumulations up to one inch and ice accumulations of 1 to 2 inches.", 4, 6],
+    ["Snow accumulations of 8 to 12 inches with snowfall rates in excess of 1 inch per hour.", 8, 12],
+    ["Snowfall rates of 1 to 2 inches per hour, with total snow accumulations of 8 to 12 inches.", 8, 12],
+    ["Snow falling at 1 to 2 inches per hour. Total snow accumulations of 8 to 12 inches.", 8, 12],
+    ["Rain changing to snow with accumulations of 3 to 5 inches.", 3, 5],
+    ["Snow accumulations up to one-half inch.", 0, 1],
+    ["Snow accumulations of a half inch to 2 inches.", 0, 2],
+    ["Total snow accumulations up to one and a half feet.", 0, 18],
+    ["Total snow accumulations of 1 to 1 1/2 feet.", 12, 18],
+    ["Snow accumulations up to around one inch.", 0, 1],
   ])("%s", (text, from, to) => expect(namedSnow(what(text))).toEqual({ from, to }));
 
   it.each(["Ground blizzard conditions expected. Winds gusting as high as 90 mph.", "Freezing rain expected. Total ice accumulations up to three hundreths of an inch.", "The Winter Storm Warning has been replaced."])("none: %s", (text) => expect(namedSnow(what(text))).toBeNull());
@@ -40,6 +58,10 @@ describe("our snow beside a warning", () => {
   it("is left out where it says less, or more", () => {
     expect(besideWarnings(both, [alert("10 to 14 inches", "2026-12-27T00:00:00Z")], f)).toEqual([]);
     expect(besideWarnings(both, [alert("4 to 8 inches", "2026-12-27T00:00:00Z")], f)).toEqual([]);
+  });
+  it("is marked on the days it covers", () => {
+    expect(besideWarnings(both, [alert("4 to 8 inches", "2026-12-26T03:00:00Z")], f).map((r) => !!r.named)).toEqual([true, false]);
+    expect(besideWarnings(both, [], f).some((r) => r.named)).toBe(false);
   });
   it("stays on the days after the warning", () => expect(days(besideWarnings(both, [alert("8 to 14 inches", "2026-12-26T03:00:00Z")], f))).toEqual([2]));
   it("stays beside warnings that name no snow or are for something else", () => {

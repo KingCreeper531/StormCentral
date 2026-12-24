@@ -9,22 +9,22 @@ import { snowRanges, type SnowRange } from "@/lib/snow";
 import { besideWarnings } from "@/lib/snow-warning";
 import { formatters, type UnitPrefs } from "@/lib/weather/units";
 
-/** The snow of the coming days that no warning for the place says otherwise about. None while its warnings are still being asked for. */
+/** The snow of the coming days that no warning for the place says otherwise about. None without an answer about its warnings: while they're asked for, or when they can't be loaded. */
 export function useSnow(f: Forecast, now: number): SnowRange[] {
   const local = useLocalAlerts();
   const { here } = useKnownAlerts(local);
-  return local.isLoading ? [] : besideWarnings(snowRanges(f, now), here, f);
+  return !local.data ? [] : besideWarnings(snowRanges(f, now), here, f);
 }
 
-/** "About 7 in of snow tomorrow (2 to 10)", or "About 2 in of snow tomorrow (up to 4)" when it may be next to nothing. */
-export function snowText({ from, to, amount }: SnowRange, t: Translator, units: UnitPrefs, day?: string): string {
+/** "About 7 in of snow tomorrow (2 to 10)", or "About 2 in of snow tomorrow (up to 4)" when it may be next to nothing. Beside an alert's own amount without our range: "5 to 9" there and "(2 to 10)" here would read as two forecasts. */
+export function snowText({ from, to, amount, named }: SnowRange, t: Translator, units: UnitPrefs, day?: string): string {
   const { snow } = formatters(units);
   const [low, n, high] = [snow(from), snow(amount), snow(to)];
   const range = low > 0 ? t("({from} to {to})", { from: low, to: high }) : t("(up to {to})", { to: high });
-  const when = day ? `${day} ${range}` : range;
+  const when = [day, named ? null : range].filter(Boolean).join(" ");
   // In Spanish "about" goes with the unit and the number.
-  if (units.precip !== "in") return t("About {n}\u00a0cm of snow {when}", { n, when });
-  return n === 1 ? t("About 1\u00a0in of snow {when}", { when }) : t("About {n}\u00a0in of snow {when}", { n, when });
+  const text = units.precip !== "in" ? t("About {n}\u00a0cm of snow {when}", { n, when }) : n === 1 ? t("About 1\u00a0in of snow {when}", { when }) : t("About {n}\u00a0in of snow {when}", { n, when });
+  return text.trim();
 }
 
 export function useSnowText() {

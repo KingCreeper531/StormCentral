@@ -1,8 +1,9 @@
 /**
  * How much snow falls tomorrow and the day after, as a range: one number is right within an inch about every second
  * time, and for big storms seldom. The amounts are the mix's (lib/us-mix). Its range was fitted on 173 days of the
- * winters 2024/25 to 2026/27 at 308 places that measure snow, and checked on 170 others: it held the measured amount
- * 75 to 96 times in 100, by size and day.
+ * winters 2024/25 to 2026/27 at 308 places that measure snow, and checked on 170 others. By size and day it held the
+ * measured amount 75 to 96 times in 100 at climate stations, and down to 66 at volunteer observers. Big storms are its
+ * weak spot: of 101 cases with 6 inches or more, 21 went over the top of the range.
  */
 import type { Forecast } from "./api/open-meteo";
 import { todayIndex } from "./weather/view";
@@ -25,11 +26,13 @@ export interface SnowRange {
   amount: number;
   from: number;
   to: number;
+  /** An official alert names an amount for that day, and this one fits it (lib/snow-warning). */
+  named?: boolean;
 }
 
 /** Only for the mixed forecast of the 48 states: nobody has measured the others. */
 export function snowRanges(f: Forecast, now: number): SnowRange[] {
-  if (!f.mixed) return [];
+  if (f.mixed !== true) return [];
   const { time, snowfall } = f.hourly;
   const today = todayIndex(f, now);
   return ([1, 2] as const).flatMap((ahead) => {

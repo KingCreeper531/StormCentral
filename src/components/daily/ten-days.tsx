@@ -96,7 +96,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
           );
         })}
       </ul>
-      {snow.length > 0 && <p className="pt-1 pb-3 note">{t("Snow amounts are hard to forecast: most of the time it ends up in this range.")}</p>}
+      {snow.some((s) => !s.named) && <p className="pt-1 pb-3 note">{t("Snow amounts are hard to forecast: most of the time it ends up in this range.")}</p>}
       {aboveItsHours(f, now) && <p className="pt-1 pb-3 note">{t("A day's chance is for any time that day, so it can be higher than any single hour's.")}</p>}
     </div>
   );
