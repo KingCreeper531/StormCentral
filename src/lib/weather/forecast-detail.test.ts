@@ -55,13 +55,13 @@ describe("the word for how hard it rains", () => {
 
 describe("a tapped hour", () => {
   it("says everything about it", () => {
-    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | Most likely light, usually no more than 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 3 to 4 PM. | Most likely light, usually no more than 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
     expect(at3({ pop: 40 })).toContain("If it rains, most likely light, usually no more than 0.1 in.");
     expect(at3({ mm: 6 })).toContain("It may be heavy. | Usually no more than 0.3 in.");
     expect(at3({ mm: 3 })).toContain("| Usually no more than 0.2 in.");
   });
   it("says nothing of how hard it will be under a warning", () => {
-    expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 3 to 4 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
     expect(at3({ mm: 6 }, "en", "imperial", true)).not.toContain("heavy");
     expect(at3({ cm: 0.5, c: -3, code: 71 }, "en", "imperial", true)).not.toContain("light");
     expect(text(dayDetail(forecast(), 1, say("en", "imperial", true)))).not.toMatch(/no more than/);
@@ -77,21 +77,17 @@ describe("a tapped hour", () => {
     f.hourly.precipProb[13] = 30;
     const at = { ...say(), now: NOW + 25 * 60_000 };
     expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
-    expect(text(hourDetail({ ...f, source: "google" }, 12, at))).toContain("87% chance of rain from noon to 1 PM");
   });
   it("in Spanish and in millimetres", () => {
-    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 2 a 3 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
+    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
   });
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
     expect(at3({ source: "ecmwf" })).toContain("The forecast has about 0.04 in for the hour.");
     expect(at3({ pop: 0, mm: 0, code: 1 })).toBe("3 PM: Mostly clear | Little chance of rain. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
   });
-  it("Google's hour begins at its time", () => {
-    expect(at3({ source: "google" })).toContain("from 3 to 4 PM");
-  });
   it("calls snow by its name, without a depth nobody could check", () => {
-    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 2 to 3 PM\. \| If it snows, most likely light\. \| 27°/);
+    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 3 to 4 PM\. \| If it snows, most likely light\. \| 27°/);
   });
 });
 
@@ -105,6 +101,13 @@ describe("a tapped day", () => {
     // 12 hours of 1 mm are left of today.
     expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | Usually no more than 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
     expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | If it rains, usually no more than 1.5 in.");
+  });
+  it("a trace of snow doesn't take the rain's amount away, real snow does", () => {
+    const f = forecast({ pop: 30 });
+    f.hourly.snowfall[30] = 0.14;
+    expect(text(dayDetail(f, 1, say()))).toContain("If it rains, usually no more than 1.5 in.");
+    f.hourly.snowfall.fill(0.5, 25, 49);
+    expect(text(dayDetail(f, 1, say()))).not.toMatch(/ in\b/);
   });
   it("leaves out an amount that hours are missing from", () => {
     expect(day(1, { mm: null })).not.toMatch(/ in\b/);

@@ -92,20 +92,20 @@ const windLine = (mean: string | null, dir: number | null | undefined, gust: str
   mean &&
   (finite(dir) ? t(gust ? "Wind {speed} from the {dir}, gusts to {gust}." : "Wind {speed} from the {dir}.", { speed: mean, dir: t(compassWord(dir)), gust: gust ?? "" }) : t(gust ? "Wind {speed}, gusts to {gust}." : "Wind {speed}.", { speed: mean, gust: gust ?? "" }));
 
-/** Hour `i`. Its chance and amount are for the hour that ends then, from Google for the one that begins. */
+/** The hour that begins at `i`: "4 PM" is from 4 to 5. */
 export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const { t, units, now, warned } = say;
   const fmt = formatters(units);
   const h = f.hourly;
   const at = h.time[i]! * 1000;
-  /** The hour its rain is from: for "Now" the one we're in. */
-  const r = fallsIn(f, i, now);
-  const from = h.time[r]! * 1000 - (f.source === "google" ? 0 : HOUR);
+  const r = fallsIn(f, i);
+  const code = h.code[r];
+  const from = at;
   const name = at <= now ? t("Now") : fmtIn(f.timezone, { hour: "numeric" }, t.locale).format(at);
   const lines: string[] = [];
   const pop = h.precipProb[r];
   const mm = h.precip[r];
-  const kind = kindAt(h.code[r], h.temp[r], h.snowfall[r]);
+  const kind = kindAt(code, h.temp[r], h.snowfall[r]);
   if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, from, from + HOUR, t, { from: true }), say));
   // The Weather Service's amounts are for six hours, only spread over them here.
   if (finite(mm) && !warned && f.source !== "nws" && (pop ?? 100) >= 20) {
@@ -122,9 +122,9 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const temp = finite(h.temp[i]) ? fmt.temp(h.temp[i]) : null;
   const feels = finite(h.feelsLike[i]) ? fmt.temp(h.feelsLike[i]) : null;
   if (temp) lines.push(feels && feels !== temp ? t("{temp}, feels like {feels}.", { temp, feels }) : `${temp}.`);
-  const wind = windLine(finite(h.wind10[i]) ? fmt.wind(h.wind10[i]) : null, h.dir10[i], finite(h.gust10[i]) ? fmt.wind(h.gust10[i]) : null, t);
+  const wind = windLine(finite(h.wind10[i]) ? fmt.wind(h.wind10[i]) : null, h.dir10[i], finite(h.gust10[r]) ? fmt.wind(h.gust10[r]) : null, t);
   if (wind) lines.push(wind);
-  return { title: `${name}: ${t(skyName(h.code[i]))}`, lines: lines.map(oneStop) };
+  return { title: `${name}: ${t(skyName(code))}`, lines: lines.map(oneStop) };
 }
 
 /** Day `i`; today's rain is what is still to come. */
@@ -137,7 +137,9 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const pop = d.precipProbMax[i];
   const end = d.time[i + 1] ?? d.time[i]! + 86_400;
   const hours = f.hourly.time.flatMap((s, j) => (s > d.time[i]! && s <= end ? [j] : []));
-  const snows = hours.some((j) => (f.hourly.snowfall[j] ?? 0) > 0);
+  const total = (s: readonly (number | null)[]) => hours.reduce((sum, j) => sum + (s[j] ?? 0), 0);
+  // 7 mm of water are about 10 cm of snow. A flake or two in a day of rain doesn't make it a day of snow.
+  const snows = total(f.hourly.snowfall) / 0.7 > 0.2 * total(f.hourly.precip);
   const kind = kindAt(d.code[i], d.tMax[i], snows ? 1 : 0);
   if (finite(pop)) lines.push(chanceLine(kind, pop, ahead === 0 ? t("in the rest of the day") : null, say));
   // Part of a day's hours would make a small amount of a wet day. Snow has its own line in the row, as a depth.

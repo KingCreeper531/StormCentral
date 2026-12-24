@@ -532,7 +532,9 @@ final class WeatherWidgetData {
             JSONObject hour = new JSONObject();
             hour.put("time", formatIso(local - offset));
             hour.put("tempC", round1(temp));
-            double code = at(hourly, "weather_code", i);
+            // An hour's code is for what falls up to its time: the hour that begins here has the next one (lib/weather/hour-row.ts).
+            double code = at(hourly, "weather_code", i + 1);
+            if (Double.isNaN(code)) code = at(hourly, "weather_code", i);
             if (!Double.isNaN(code)) hour.put("code", (int) code);
             out.put(hour);
         }

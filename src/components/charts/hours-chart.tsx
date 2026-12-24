@@ -109,8 +109,8 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   /** 0 at the top of the curve's space, 1 at its bottom. */
   const y = (v: number) => (max - v) / span;
   const runs = look === "flat" ? [] : segments(idx.map((_, k) => k), temps, (k) => k * 100 + 50, (v) => y(v) * 1000);
-  const top = Math.max(...idx.map((i) => f.hourly.precipProb[i] ?? 0));
-  const least = top < SOME_CHANCE && (chanceIn(f, idx) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
+  const top = Math.max(...idx.map((i) => f.hourly.precipProb[fallsIn(f, i)] ?? 0));
+  const least = top < SOME_CHANCE && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
   const wet = top >= least;
   /** How far a figure moves aside, in rem, so a steep curve doesn't run through it: away from the higher neighbour. */
   const aside = (k: number) => {
@@ -193,9 +193,10 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           ))}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm}>
             {idx.map((i, k) => {
-              const pop = f.hourly.precipProb[fallsIn(f, i, now)] ?? 0;
+              const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;
               const temp = f.hourly.temp[i];
-              const sky = t(skyName(f.hourly.code[i]));
+              const code = f.hourly.code[fallsIn(f, i)];
+              const sky = t(skyName(code));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
               const plotted = look !== "flat" && temp != null;
               return (
@@ -209,7 +210,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                     className={cn("relative flex size-full flex-col items-center text-center whitespace-nowrap", TAP)}
                   >
                     <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
-                    <SkyIcon name={iconName(f.hourly.code[i], f.hourly.isDay[i] === 1)} stern={stern} size={look === "stage" ? 40 : 36} animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
+                    <SkyIcon name={iconName(code, f.hourly.isDay[i] === 1)} stern={stern} size={look === "stage" ? 40 : 36} animated={false} className={cn("mt-1", look === "stage" ? "w-[2.5rem]" : "w-[2.25rem]")} />
                     {plotted && (
                       <span
                         aria-hidden

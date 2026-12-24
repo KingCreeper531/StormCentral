@@ -14,6 +14,7 @@ import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
+import { fallsIn } from "../weather/hour-row";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
@@ -207,8 +208,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
     let bestPop = -1;
     f.hourly.time.forEach((ts, k) => {
       const ms = ts * 1000;
-      const v = f.hourly.precipProb[k];
-      if (ms + 3_600_000 >= now && ms < end && v != null && v > bestPop) {
+      const v = f.hourly.precipProb[fallsIn(f, k)];
+      if (ms + 3_600_000 > now && ms < end && v != null && v > bestPop) {
         bestPop = v;
         best = ms;
       }
