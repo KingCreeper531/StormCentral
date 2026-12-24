@@ -76,7 +76,7 @@ export function useMapAlerts(shown?: boolean) {
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
-  const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active") : []), [spotterQ.data, showSpotter, archiveAt]);
+  const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active" && w.expiresAt > liveNow) : []), [spotterQ.data, showSpotter, archiveAt, liveNow]);
   // What draws them is there first, and does until their words are.
   const plain = useQuery({ ...spotterWordsQuery(false), enabled: !!spotterQ.data }).data;
   const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;

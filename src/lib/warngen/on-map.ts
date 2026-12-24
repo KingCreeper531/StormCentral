@@ -14,13 +14,19 @@ export interface SpotterWords {
   late?: boolean;
 }
 let failure: unknown = null;
-const wording = inTime(() => {
-  failure = null;
-  return import("./alerts").catch((err: unknown) => {
-    failure = err ?? new Error("no file");
-    throw err;
-  });
-});
+/** What the last try ran into stays known while the next one is under way: after a slow one that isn't waited for. */
+const wording = inTime(() =>
+  import("./alerts").then(
+    (code) => {
+      failure = null;
+      return code;
+    },
+    (err: unknown) => {
+      failure = err ?? new Error("no file");
+      throw err;
+    },
+  ),
+);
 /** `out`: there are warnings, so their words are wanted. */
 export async function spotterWords(out: boolean): Promise<SpotterWords> {
   if (!out) return { of: plainSpotterAlert };
