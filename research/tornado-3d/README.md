@@ -15,7 +15,10 @@ size and place. No real tornado with several usable videos was found, so the ful
 | `skyline.py` | Does the skyline tell a phone's direction? Real ground heights, made-up phones → `results/skyline.json` |
 | `waurika.py` | A real tornado photographed from both sides → `results/waurika.json` |
 | `radar_place.py` | A real tornado's surveyed path against the weather radar → `results/radar-place.json` |
+| `two_sides.py` | Only two cameras: which angle works → `results/two-sides.json` |
 | `check.py` | Checks that the test itself is right |
+
+**The next real tornado:** [NEXT.md](NEXT.md) says what the videos must have and what to do, step by step.
 
 Needs Python with numpy, scipy, matplotlib and pillow (`radar_place.py`: arm-pyart too). Photos and radar files are
 downloaded to a folder outside the repository.

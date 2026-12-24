@@ -1,0 +1,275 @@
+{
+ "scenes": 120,
+ "note": "made-up tornadoes; [median, 90th percentile]",
+ "rows": {
+  "30 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 30
+   },
+   "useful": 0.475,
+   "within_twice_said": 0.725,
+   "position": [
+    87.395,
+    284.926
+   ],
+   "width": [
+    0.062,
+    0.149
+   ],
+   "height": [
+    0.058,
+    0.192
+   ],
+   "tilt": [
+    2.508,
+    6.12
+   ]
+  },
+  "60 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 60
+   },
+   "useful": 0.742,
+   "within_twice_said": 0.792,
+   "position": [
+    51.732,
+    170.504
+   ],
+   "width": [
+    0.061,
+    0.107
+   ],
+   "height": [
+    0.046,
+    0.141
+   ],
+   "tilt": [
+    2.329,
+    4.435
+   ]
+  },
+  "90 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 90
+   },
+   "useful": 0.817,
+   "within_twice_said": 0.858,
+   "position": [
+    40.569,
+    146.635
+   ],
+   "width": [
+    0.055,
+    0.106
+   ],
+   "height": [
+    0.044,
+    0.137
+   ],
+   "tilt": [
+    2.309,
+    4.028
+   ]
+  },
+  "120 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 120
+   },
+   "useful": 0.792,
+   "within_twice_said": 0.867,
+   "position": [
+    41.206,
+    154.597
+   ],
+   "width": [
+    0.056,
+    0.116
+   ],
+   "height": [
+    0.044,
+    0.134
+   ],
+   "tilt": [
+    2.518,
+    4.089
+   ]
+  },
+  "150 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 150
+   },
+   "useful": 0.667,
+   "within_twice_said": 0.875,
+   "position": [
+    48.389,
+    267.865
+   ],
+   "width": [
+    0.059,
+    0.133
+   ],
+   "height": [
+    0.042,
+    0.133
+   ],
+   "tilt": [
+    2.751,
+    4.795
+   ]
+  },
+  "180 deg apart": {
+   "settings": {
+    "n": 2,
+    "spread": 180
+   },
+   "useful": 0.508,
+   "within_twice_said": 0.9,
+   "position": [
+    82.2,
+    297.868
+   ],
+   "width": [
+    0.058,
+    0.147
+   ],
+   "height": [
+    0.038,
+    0.174
+   ],
+   "tilt": [
+    3.48,
+    8.556
+   ]
+  },
+  "90 deg, surveyed path (50 m)": {
+   "settings": {
+    "n": 2,
+    "spread": 90,
+    "path": 50.0
+   },
+   "useful": 0.825,
+   "within_twice_said": 0.883,
+   "position": [
+    38.498,
+    110.806
+   ],
+   "width": [
+    0.053,
+    0.105
+   ],
+   "height": [
+    0.044,
+    0.123
+   ],
+   "tilt": [
+    2.259,
+    4.189
+   ]
+  },
+  "180 deg, surveyed path (50 m)": {
+   "settings": {
+    "n": 2,
+    "spread": 180,
+    "path": 50.0
+   },
+   "useful": 0.575,
+   "within_twice_said": 0.925,
+   "position": [
+    47.781,
+    227.056
+   ],
+   "width": [
+    0.057,
+    0.136
+   ],
+   "height": [
+    0.034,
+    0.133
+   ],
+   "tilt": [
+    3.365,
+    10.187
+   ]
+  },
+  "90 deg, 2 known things": {
+   "settings": {
+    "n": 2,
+    "spread": 90,
+    "landmarks": 2
+   },
+   "useful": 0.625,
+   "within_twice_said": 0.833,
+   "position": [
+    55.038,
+    223.584
+   ],
+   "width": [
+    0.089,
+    0.179
+   ],
+   "height": [
+    0.078,
+    0.255
+   ],
+   "tilt": [
+    2.696,
+    5.414
+   ]
+  },
+  "90 deg, clock 5 s": {
+   "settings": {
+    "n": 2,
+    "spread": 90,
+    "clock": 5.0
+   },
+   "useful": 0.608,
+   "within_twice_said": 0.817,
+   "position": [
+    84.12,
+    205.126
+   ],
+   "width": [
+    0.061,
+    0.136
+   ],
+   "height": [
+    0.062,
+    0.158
+   ],
+   "tilt": [
+    2.462,
+    4.026
+   ]
+  },
+  "90 deg, clock 15 s": {
+   "settings": {
+    "n": 2,
+    "spread": 90,
+    "clock": 15.0
+   },
+   "useful": 0.308,
+   "within_twice_said": 0.767,
+   "position": [
+    159.0,
+    444.808
+   ],
+   "width": [
+    0.086,
+    0.184
+   ],
+   "height": [
+    0.088,
+    0.25
+   ],
+   "tilt": [
+    2.572,
+    5.316
+   ]
+  }
+ }
+}
