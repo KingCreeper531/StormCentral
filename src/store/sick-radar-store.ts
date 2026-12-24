@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 /** What was found out about radars that show the ground (hooks/use-sick-radar.ts), for those who don't look themselves. */
 export const useSickNow = create<{
-  /** One radar's scans that do. `now`: the newest one anybody has looked at is such a scan, and there's no estimate of the next hour. */
+  /** One radar. `now`: the newest scan anybody has looked at is such a one, and there's no estimate of the next hour. `scans`: those no estimate may be made from. */
   radar: { icao: string; now: boolean; scans: ReadonlySet<number> } | null;
   /** How many pictures on air have such a scan on screen. Their viewers aren't told in words, the person at the controls is. */
   onAir: number;

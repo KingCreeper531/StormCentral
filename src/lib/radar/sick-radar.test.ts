@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groundOnScreen, sickByNow } from "@/hooks/use-sick-radar";
+import { groundOnScreen, notForEstimate, sickByNow } from "@/hooks/use-sick-radar";
 import type { Sweep } from "../pro/nexrad/sweep";
 import { readingGrid } from "./reading";
 import { aloneKm2, enlarged, isSick, onGrid, scanFiles, SICK_KM2, strongKm2 } from "./sick-radar";
@@ -100,5 +100,13 @@ describe("the line about it", () => {
     expect(sickByNow(new Map())).toBe(false);
     // Whatever scans the loop keeps: 36 was well, though the list that came with 38 still has 30 and no longer 36.
     expect(sickByNow(new Map([[30, true], [33, true], [36, false]]))).toBe(false);
+  });
+  it("makes no estimate from such a one, nor, where data is saved, from an older one nobody has looked at", () => {
+    expect(notForEstimate(sick, [1, 2, 3, 4], false)).toEqual([...sick].filter(([, is]) => is).map(([time]) => time));
+    expect(notForEstimate(new Map([[36, false]]), [24, 30, 36], true)).toEqual([24, 30]);
+    // The next one that's well makes two.
+    expect(notForEstimate(new Map([[36, false], [42, false]]), [24, 30, 36, 42], true)).toEqual([24, 30]);
+    // One that has just come in isn't left out: it changes nothing until it's looked at.
+    expect(notForEstimate(new Map([[36, false]]), [30, 36, 42], true)).toEqual([30]);
   });
 });
