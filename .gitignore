@@ -37,6 +37,7 @@ npm-debug.log*
 shorts/out/
 stories/out/
 outlook/out/
+record/out/
 shorts/.posted/
 shorts/.retry/
 shorts/.state/

@@ -1,0 +1,157 @@
+import { describe, expect, it, vi } from "vitest";
+import { addDays, type SavedDay } from "../src/lib/forecast-record";
+import airports from "./airports.json";
+import { parseReports } from "./measured";
+import { MOST_CALLS, runOnce, TOGETHER, type Station, type Store, type Tools } from "./run";
+
+const HOUR = 3600;
+const TODAY = "2026-12-30";
+const AT = Date.parse(`${TODAY}T14:20:00Z`);
+const stations = Array.from({ length: 30 }, (_, i): Station => ({ id: `A${String(i).padStart(2, "0")}`, name: `Airport ${i}`, state: "NY", lat: 42.9, lon: -78.7 + i / 100, grid: `https://api.weather.gov/gridpoints/BUF/${i},50`, tz: "America/New_York" }));
+
+const start = Date.parse("2026-12-29T05:00:00Z") / 1000;
+const hours = Array.from({ length: 11 * 24 }, (_, i) => start + i * HOUR);
+const days = Array.from({ length: 11 }, (_, i) => start + i * 24 * HOUR);
+const each = <T,>(list: readonly unknown[], v: T) => list.map(() => v);
+/** Five degrees by day and night, no rain. */
+const place = {
+  latitude: 42.9, longitude: -78.7, elevation: 200, timezone: "America/New_York", utc_offset_seconds: -18000,
+  current: { time: AT / 1000, temperature_2m: 5 },
+  hourly: { time: hours, temperature_2m: each(hours, 5), wind_speed_10m: each(hours, 3), wind_gusts_10m: each(hours, 5), precipitation_probability: each(hours, 0) },
+  daily: { time: days, temperature_2m_max: each(days, 5), temperature_2m_min: each(days, 5), precipitation_probability_max: each(days, 0) },
+};
+const layer = (value: number) => ({ values: [{ validTime: "2026-12-30T05:00:00+00:00/P7D", value }] });
+const grid = { properties: { temperature: layer(5), probabilityOfPrecipitation: layer(10) } };
+const reports = (day: string, some = stations) => ({ features: some.map((s) => ({ properties: { station: `K${s.id}`, valid: day, high: 41, low: 39, precip: "T" } })) });
+
+function net({ now = AT, meteo, nws, iem }: { now?: number; meteo?: (url: URL, n: number) => unknown; nws?: () => unknown; iem?: (day: string) => unknown } = {}) {
+  let calls = 0;
+  let asked = 0;
+  const warnings: string[] = [];
+  const json = vi.fn(async (link: string): Promise<unknown> => {
+    const url = new URL(link);
+    if (url.host === "api.open-meteo.com") {
+      if (url.pathname.endsWith("meta.json")) return (calls++, { last_run_initialisation_time: AT / 1000 - 2 * HOUR });
+      const n = url.searchParams.get("latitude")!.split(",").length;
+      calls += n;
+      return meteo ? meteo(url, ++asked) : each(Array.from({ length: n }), place);
+    }
+    if (url.host === "api.weather.gov") return nws ? nws() : grid;
+    const day = url.searchParams.get("dt")!;
+    return iem ? iem(day) : reports(day);
+  });
+  const tools: Tools = { json, wait: async () => {}, now: () => now, warn: (t) => void warnings.push(t) };
+  return { tools, json, warnings, calls: () => calls };
+}
+const down = () => {
+  throw new Error("503 from somewhere");
+};
+const empty = (): Store => ({ saved: [], measured: [] });
+const savedOn = (day: string, some = true): SavedDay => ({ day, saved: [], calls: 0, ours: some ? { A00: [[41, 40, 0]] } : {}, nws: some ? { A00: [[41, 40, 0]] } : {} });
+
+describe("a run", () => {
+  it("saves both forecasts for every airport", async () => {
+    const { tools, calls, warnings } = net();
+    const r = await runOnce(stations, empty(), tools);
+    expect(Object.keys(r.forecasts!.ours)).toHaveLength(30);
+    expect(r.forecasts!.ours.A00).toHaveLength(7);
+    expect(r.forecasts!.nws.A00![0]).toEqual([41, 41, 10]);
+    expect(r.forecasts!.calls).toBe(61);
+    expect(calls()).toBe(61);
+    expect(warnings).toEqual([]);
+    expect(r).toMatchObject({ failed: false, record: { since: TODAY, days: 0 } });
+    expect(r.forecasts).not.toHaveProperty("trouble");
+  });
+
+  it("the second run adds only what is missing, and nothing when all is there", async () => {
+    const first = net({ meteo: (url, n) => (n > 2 ? down() : each(url.searchParams.get("latitude")!.split(","), place)) });
+    const a = await runOnce(stations, empty(), first.tools);
+    expect(Object.keys(a.forecasts!.ours)).toHaveLength(TOGETHER);
+    expect(a.forecasts!.trouble![0]).toContain("Open-Meteo: 503");
+    const second = net({ now: AT + 3.5 * HOUR * 1000 });
+    const b = await runOnce(stations, { saved: [a.forecasts!], measured: [] }, second.tools);
+    expect(Object.keys(b.forecasts!.ours)).toHaveLength(30);
+    expect(b.forecasts!.ours.A00).toEqual(a.forecasts!.ours.A00);
+    expect(b.forecasts!.saved).toHaveLength(2);
+    expect(b.forecasts!.calls).toBe(first.calls() + second.calls());
+    expect(second.json.mock.calls.some(([u]) => u.includes("api.weather.gov"))).toBe(false);
+    const third = net({ now: AT + 4 * HOUR * 1000 });
+    expect((await runOnce(stations, { saved: [b.forecasts!], measured: [] }, third.tools)).forecasts).toBeNull();
+    expect(third.calls()).toBe(0);
+  });
+
+  it("never makes more than the day's calls, over both runs, with everything failing late", async () => {
+    const many = airports as Station[];
+    const first = net({ meteo: (url, n) => (n === 40 ? down() : each(url.searchParams.get("latitude")!.split(","), place)) });
+    const a = await runOnce(many, empty(), first.tools);
+    expect(Object.keys(a.forecasts!.ours)).toHaveLength(many.length);
+    expect(first.calls()).toBeLessThanOrEqual(MOST_CALLS);
+    const used = { ...a.forecasts!, ours: {}, calls: 580 };
+    const second = net();
+    const b = await runOnce(many, { saved: [used], measured: [] }, second.tools);
+    expect(b.forecasts!.calls).toBeLessThanOrEqual(MOST_CALLS);
+    expect(b.forecasts!.trouble).toContain("The day's Open-Meteo calls were used up.");
+  });
+
+  it("reads each day two days later, once, and again as long as a report doesn't come", async () => {
+    const store = { saved: ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"].map((d) => savedOn(d)), measured: [parseReports(reports("2026-12-26"), "2026-12-26", stations, "")] };
+    const { tools, warnings } = net({ iem: (day) => (day === "2026-12-27" ? reports(day, stations.slice(0, 5)) : reports(day)) });
+    const r = await runOnce(stations, store, tools);
+    expect(r.measured.map((m) => m.day)).toEqual(["2026-12-28"]);
+    expect(warnings).toEqual(["Climate reports for 2026-12-27: only 5 of 30 airports have a report"]);
+    expect(r.record.airports[0]!.leads[0]).toMatchObject({ n: 2, ours: { high: 2, low: 2, rain: 2 } });
+  });
+
+  it("saves nothing at night, when it's another date in some states", async () => {
+    const { tools, calls } = net({ now: Date.parse(`${TODAY}T23:10:00Z`) });
+    expect((await runOnce(stations, empty(), tools)).forecasts).toBeNull();
+    expect(calls()).toBe(0);
+  });
+
+  it("fails only when nothing could be saved three days in a row", async () => {
+    const run = (saved: SavedDay[], ok = false, now = AT + 3.5 * HOUR * 1000) => runOnce(stations, { saved, measured: [] }, net({ now, ...(!ok && { meteo: down }) }).tools);
+    const day = (back: number, some: boolean) => savedOn(addDays(TODAY, -back), some);
+    // The first day ever, one bad day, two bad days: a warning.
+    expect((await run([])).failed).toBe(false);
+    expect((await run([day(4, true), day(3, true), day(2, true), day(1, true)])).failed).toBe(false);
+    expect((await run([day(4, true), day(3, true), day(2, true), day(1, false)])).failed).toBe(false);
+    expect((await run([day(4, true), day(3, true), day(2, false), day(1, false)])).failed).toBe(true);
+    // The second run of the day may still save it.
+    expect((await run([day(4, true), day(3, true), day(2, false), day(1, false)], false, AT)).failed).toBe(false);
+    // Files that never arrive on the branch, though each run itself goes well.
+    expect((await run([day(4, true)], true)).failed).toBe(true);
+    expect((await run([day(4, true), day(3, true)], true)).failed).toBe(false);
+    const r = await run([day(1, true)]);
+    expect(r.forecasts).toMatchObject({ ours: {}, trouble: [expect.stringContaining("503")] });
+  });
+
+  it("the Weather Service being down leaves ours saved", async () => {
+    const { tools, json, warnings } = net({ nws: down });
+    const r = await runOnce(stations, empty(), tools);
+    expect(Object.keys(r.forecasts!.ours)).toHaveLength(30);
+    expect(r.forecasts!.nws).toEqual({});
+    expect(json.mock.calls.filter(([u]) => u.includes("api.weather.gov"))).toHaveLength(15);
+    expect(warnings[0]).toContain("Weather Service: 15 airports missing");
+  });
+});
+
+describe("the airports", () => {
+  it("are in all 48 states, each once, with a grid square", () => {
+    const list = airports as Station[];
+    expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
+    expect(list.length).toBe(280);
+    expect(new Set(list.map((a) => a.state)).size).toBe(48);
+    for (const a of list) {
+      expect(a.grid).toMatch(/^https:\/\/api\.weather\.gov\/gridpoints\/[A-Z]{3}\/\d+,\d+$/);
+      expect(a.tz).toMatch(/^America\//);
+      expect(a.lat > 24 && a.lat < 50 && a.lon > -125 && a.lon < -66).toBe(true);
+    }
+  });
+});
+
+it("a trace is no rain, and a report with a missing figure isn't used", () => {
+  const one = (p: object) => ({ features: [{ properties: { station: "KA00", valid: TODAY, high: 41, low: 39, precip: 0.0001, ...p } }] });
+  expect(parseReports(one({}), TODAY, stations.slice(0, 1), "").at.A00).toEqual([41, 39, 0]);
+  expect(parseReports(one({ precip: 0.01 }), TODAY, stations.slice(0, 1), "").at.A00).toEqual([41, 39, 0.01]);
+  for (const bad of [{ high: "M" }, { precip: "M" }, { low: 60 }, { valid: "2026-12-29" }]) expect(() => parseReports(one(bad), TODAY, stations.slice(0, 1), "")).toThrow("0 of 1");
+});

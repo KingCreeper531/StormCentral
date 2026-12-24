@@ -33,7 +33,7 @@ export function Ask({ title, children, answers }: { title: string; children: Rea
     return () => window.removeEventListener("keydown", onKey, true);
   }, [ask]);
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && ask(null)}>
+    <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/60 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]" onMouseDown={(e) => e.target === e.currentTarget && ask(null)}>
       <div ref={box} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} className="w-[min(440px,100%)] rounded-[var(--radius-panel)] border border-line-strong bg-surface-1 p-5 text-ink shadow-[0_12px_40px_rgb(0_0_0/0.35)]">
         <h2 id={`${id}-t`} className="text-lg leading-6 font-[650]">
           {title}

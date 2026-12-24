@@ -20,8 +20,15 @@ export type MosaicAreaId = keyof typeof MOSAIC_AREAS;
 /** The view of a map [w, s, e, n]. Past the date line its longitudes go on counting (170 to 190). */
 export type View = readonly [number, number, number, number];
 
-/** How far a radar sees. From there out it's blind, whatever falls. */
-const REACH_KM = 460;
+/** How far a radar's picture goes. */
+export const REACH_KM = 460;
+/**
+ * How far it sees rain. The beam climbs over it: on 144 moments around Puerto Rico and Guam the mosaic had as much
+ * rain up to 250 km away as nearby, a quarter to two fifths of it at 300 to 350 km, where the beam is 9 km up, and
+ * nearly none beyond. An empty picture there would pass for dry weather.
+ */
+const SEES_KM = 350;
+const SEES_WELL_KM = 300;
 
 /**
  * NOAA's mosaic of the lower 48 has Canada's radars in it too, up to its own
@@ -48,7 +55,9 @@ const BY_STATE: Record<string, MosaicAreaId> = { AK: "alaska", HI: "hawaii", PR:
 const US_SITES: Seer[] = RADAR_SITES.map((s) => ({ lat: s.lat, lon: s.lon, area: BY_STATE[s.state] ?? ("conus" as const), reach: REACH_KM }));
 const CANADA: Seer[] = CANADA_NORTH.flatMap((north, i) => {
   const out: Seer[] = [];
-  for (let lat = north - 1.1; lat > 46; lat -= 1.5) out.push({ lat, lon: -127.5 + i, area: "conus", reach: POINT_REACH_KM });
+  // The US's own radars see the rest; not Nova Scotia, which lies further south than theirs reach well.
+  const south = i >= 60 ? 43.5 : 46;
+  for (let lat = north - 1.1; lat > south; lat -= 1.5) out.push({ lat, lon: -127.5 + i, area: "conus", reach: POINT_REACH_KM });
   return out;
 });
 const SITES = [...US_SITES, ...CANADA];
@@ -79,8 +88,11 @@ function seenBy(sites: readonly Seer[], [w, s, e, n]: View): MosaicAreaId[] {
   return [...nearest].sort((a, b) => a[1] - b[1]).map(([id]) => id);
 }
 
+/** Whether radar would show most rain at a place, not only the tops of tall storms. */
+export const seenWell = (p: LatLon): boolean => areaAt(p, SEES_WELL_KM) !== null;
+
 /** The area whose radars see a place, at most `withinKm` away from one of them; null when none does. */
-export function areaAt(p: LatLon, withinKm = REACH_KM): MosaicAreaId | null {
+export function areaAt(p: LatLon, withinKm = SEES_KM): MosaicAreaId | null {
   let best: { area: MosaicAreaId; d: number } | null = null;
   for (const r of SITES) {
     const d = haversineKm(p, r);

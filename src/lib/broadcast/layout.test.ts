@@ -92,6 +92,21 @@ describe("the picture's shape", () => {
   });
 });
 
+describe("on a phone, whose clock lies over the picture", () => {
+  it("starts below the clock, whatever is on it", () => {
+    const f = { ...airFormat(412, 915), clear: 52 / (412 / 1080) };
+    for (const [name, p] of Object.entries(CASES)) {
+      const l = layoutAir(airModel(input(p)), f, measure);
+      for (const w of words(l)) if (w.y < f.H / 2) expect(w.y - w.size * 0.75, `${name}: ${w.text}`).toBeGreaterThanOrEqual(f.clear - 1);
+      expect(l.free.h, name).toBeGreaterThan(200);
+    }
+  });
+
+  it("stays as it was where no clock is", () => {
+    for (const p of Object.values(CASES)) expect(layoutAir(airModel(input(p)), { ...airFormat(1080, 1920), clear: 0 }, measure)).toEqual(draw(p, [1080, 1920]));
+  });
+});
+
 describe("what fits where", () => {
   for (const [size, wh] of Object.entries(SIZES)) {
     it(`keeps every word inside the picture and off the others, ${size}`, () => {
