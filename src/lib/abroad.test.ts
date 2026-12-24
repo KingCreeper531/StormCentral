@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { allAsked, nearAlerts, neighboursInReach } from "./abroad";
+import type { WeatherAlert } from "./api/types";
+
+const MILES_100 = 160.9;
+const P = {
+  toronto: { lat: 43.7, lon: -79.4 }, windsor: { lat: 42.31, lon: -83.04 }, vancouver: { lat: 49.28, lon: -123.12 }, edmonton: { lat: 53.55, lon: -113.49 },
+  detroit: { lat: 42.33, lon: -83.05 }, buffalo: { lat: 42.89, lon: -78.88 },
+  tijuana: { lat: 32.52, lon: -117.03 }, juarez: { lat: 31.69, lon: -106.42 }, matamoros: { lat: 25.87, lon: -97.5 }, sanDiego: { lat: 32.72, lon: -117.16 }, elPaso: { lat: 31.76, lon: -106.49 },
+  norman: { lat: 35.22, lon: -97.44 }, houston: { lat: 29.76, lon: -95.37 }, newOrleans: { lat: 29.95, lon: -90.07 }, losAngeles: { lat: 34.05, lon: -118.24 }, newYork: { lat: 40.71, lon: -74.01 },
+};
+
+describe("neighboursInReach", () => {
+  const reach = (p: { lat: number; lon: number }) => neighboursInReach(p, MILES_100);
+  it("finds Canada from both sides of the border", () => {
+    for (const k of ["toronto", "windsor", "vancouver", "edmonton", "detroit", "buffalo"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: true, mexico: false }]);
+  });
+  it("finds Mexico from both sides", () => {
+    for (const k of ["tijuana", "juarez", "matamoros", "sanDiego", "elPaso"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, mexico: true }]);
+  });
+  it("finds neither inside the country or at its other coasts", () => {
+    for (const k of ["norman", "houston", "newOrleans", "losAngeles", "newYork"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, mexico: false }]);
+  });
+});
+
+/** A square of about 11 km around a point. */
+const over = ({ lat, lon }: { lat: number; lon: number }) => ({ type: "Polygon" as const, coordinates: [[[lon - 0.07, lat - 0.05], [lon + 0.07, lat - 0.05], [lon + 0.07, lat + 0.05], [lon - 0.07, lat + 0.05], [lon - 0.07, lat - 0.05]]] });
+const alert = (id: string, rank: number, geometry: WeatherAlert["geometry"], source: WeatherAlert["source"] = "nws") => ({ id, event: id, rank, geometry, source }) as WeatherAlert;
+const names = (alerts: WeatherAlert[], at: { lat: number; lon: number }, here: WeatherAlert[] = []) => nearAlerts(alerts, here, at, MILES_100).map((n) => `${n.alert.id}${n.inside ? " (over it)" : ""}`);
+
+describe("the warnings nearby, on both sides of the border", () => {
+  const statement = alert("Special Weather Statement", 10, over(P.toronto), "eccc");
+  const us = alert("Tornado Warning", 100, over(P.buffalo));
+
+  it("has a mild Canadian alert over the place first, before a stronger US one some way off", () => {
+    expect(names([us, statement], P.toronto)).toEqual(["Special Weather Statement (over it)", "Tornado Warning"]);
+  });
+  it("has one that's near a place but not over it, on either side", () => {
+    expect(names([statement], { lat: 43.26, lon: -79.87 })).toEqual(["Special Weather Statement"]);
+    expect(names([statement], P.buffalo)).toEqual(["Special Weather Statement"]);
+  });
+  it("is empty without any, or with one too far off", () => {
+    expect(names([], P.toronto)).toEqual([]);
+    expect(names([alert("Snowfall Warning", 40, over(P.vancouver), "eccc")], P.toronto)).toEqual([]);
+  });
+  it("keeps the place's own alerts that have no shape", () => {
+    expect(names([us], P.buffalo, [alert("Wind Advisory", 20, null), us])).toEqual(["Tornado Warning (over it)", "Wind Advisory (over it)"]);
+  });
+});
+
+describe("allAsked", () => {
+  const says = (p: { lat: number; lon: number }, canadaKnown: boolean) => allAsked(neighboursInReach(p, MILES_100), canadaKnown);
+  it("lets a list be called empty only when every list in reach was read", () => {
+    for (const p of [P.toronto, P.windsor, P.detroit, P.buffalo]) {
+      expect(says(p, true)).toBe(true);
+      expect(says(p, false)).toBe(false);
+    }
+    // Nobody reads Mexico's.
+    for (const p of [P.tijuana, P.juarez, P.matamoros, P.sanDiego]) expect(says(p, true)).toBe(false);
+    expect(says(P.norman, false)).toBe(true);
+  });
+});
