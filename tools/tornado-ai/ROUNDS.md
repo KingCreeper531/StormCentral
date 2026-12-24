@@ -1,0 +1,300 @@
+# Rounds
+
+Rules: `../tornado-look/v2/RULES.md`. "Folds" are the learning days of October 2020 to December 2022 (656 days), each scored by a model that hasn't learned from it. "Choice days" are version 1's 72 days (70 with ProbSevere files), shown only, not chosen by. Ranges are 90%. ProbTor is counted on the same storms.
+
+**The baseline for every round from the third on is ProbTor at the listed storms:** the highest ProbTor within 10 km of a storm with rotation rank 5 or more or a TVS, as the common judge counts it. On the folds of 2020 to 2022 it has 15.4 of 100 right (13.0 to 17.7) at 21.7 of 100 found and 4.3 marks a day.
+
+**At most 10 more ideas before the first freeze,** written down on 2026-12-24 at 05:55 UTC. Each way of learning, each new input and each way of putting things together counts as one.
+
+**The goal of round 4:** at the same number of marks a day, more right marks before any warning (or without one) than ProbTor at the listed storms (`v2/early.py`). Every round gives that number for both.
+
+**From round 4 on** the way and the level are chosen on the free days that aren't compare days, in folds, and then counted once a round on the 200 compare days.
+
+**Ideas tried so far: 19** (round 1: 7 ways to learn and 2 ways to smooth; round 2: 3 ways to learn and 1 way to smooth; round 3: 5 ways to put things together and 1 way to smooth). One smoke test came before the rules.
+
+## Round 1: ProbSevere's own values, all storms
+Seven ways: values now only, with the last 30 minutes, with neighbours and shape, everything together (each as small trees), and logistic regression on the values now and on everything. The chance was also tried as the mean of the last 2 or 3 files. Old surroundings are mapped to ProbSevere 3.0's scale.
+
+Folds, right of 100 at 20 of 100 found:
+
+| | right | range | marks a day | minutes ahead |
+|---|---|---|---|---|
+| ProbTor | 14.4 | 12.2 to 16.7 | 4.7 | 7.3 |
+| trees, values now | 13.1 | 11.3 to 14.9 | 5.3 | 8.9 |
+| trees, with time | 14.9 | 12.8 to 17.0 | 4.7 | 7.8 |
+| trees, with neighbours and shape | 15.3 | 13.3 to 17.4 | 4.4 | 9.0 |
+| trees, everything | 14.8 | 12.7 to 16.9 | 4.8 | 8.8 |
+| trees, everything, mean of 3 files | 15.0 | 12.9 to 17.1 | 4.6 | 8.8 |
+| regression, values now | 13.7 | 11.3 to 15.9 | 5.0 | 8.5 |
+| regression, everything | 15.4 | 13.1 to 17.7 | 4.3 | 8.2 |
+
+Trees with everything against ProbTor at the same number of marks, right marks more a day: at 1.7 marks a day -3% (range of the difference -0.080 to 0.052), at 3 marks +7% (-0.036 to 0.102), at 5 marks +7% (-0.025 to 0.121).
+
+Choice days at 5 marks a day: 10.7 right (6.3 to 14.7) against ProbTor's 10.5 (5.9 to 15.1).
+
+**Result: no.** No clear gain anywhere, every range includes zero. ProbTor already gets nearly everything out of ProbSevere's own numbers, so more of the same is closed.
+
+**What the misses showed:** the place. Of 2,036 tornadoes 1,016 began within 10 km of an outline's middle, and 51 of 100 of those got a high chance. 754 began 10 to 25 km from the nearest middle, and only 9 of 100 of those did. Their nearest outlines are longer (middle value 39 km against 24 km), but only half are over 40 km, so it isn't only a matter of long lines.
+
+ Kept only as the first step that picks out storms for the network.
+
+## Round 2: storms by their rotation, with the values of their outline
+Each chain of storm-list cells with rotation rank 3 or more (version 1: 5) is a storm. What is known of it: the cells of the last 30 minutes (rank, TVS, height, echo, range), ProbSevere's values of the outline it sits in or next to, where in that outline it is, other rotating storms nearby. Places come from the radars, not from the outline's middle. From here on the common judge counts.
+
+Folds, 726 days of October 2020 to December 2022, at about 20 of 100 found:
+
+| | right | range | marks a day | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|
+| ProbTor, all outlines | 6.1 | 5.1 to 7.0 | 10.2 | 1.4 | 94 of 443 |
+| ProbTor, listed storms (rank 5+) | 15.4 | 13.0 to 17.7 | 4.3 | 5.7 | 111 of 469 |
+| trees, everything | 16.0 | 13.7 to 18.2 | 3.7 | 4.9 | 69 of 425 |
+| trees, everything, mean of 3 files | 16.1 | 13.8 to 18.2 | 3.6 | 4.8 | 66 of 416 |
+| regression, everything | 13.0 | 11.1 to 14.7 | 5.0 | 4.8 | 96 of 467 |
+| trees, storm list alone | 9.4 | 7.7 to 11.0 | 6.3 | 4.8 | 83 of 429 |
+
+For comparison, tornado warnings: 25.9 right (23.9 to 28.0), 38.5 found, 4.2 a day.
+
+At the same number of marks (2.5 a day), right marks more a day: against ProbTor on all outlines 0.134 (0.056 to 0.216), against ProbTor on listed storms -0.015 (-0.096 to 0.056).
+
+**Result:** the better place is worth a lot, the model isn't. ProbTor at the listed storms has the same place and does as well. Not a candidate. Kept as the frame for the network.
+
+First sign for round 3, on the 72 choice days, file by file: among the rows with a look by the network, ProbTor has an average precision of 0.05, with the network's score 0.08 to 0.10.
+
+### How right the surest marks are
+ProbTor at the listed storms and round 2's trees (`v2/curve.py`).
+
+Held-out folds, October 2020 to December 2022, where the levels were picked: 726 days, 2187 tornadoes
+
+| level | marks a day (all) | right of 100 | range | found of 100 | EF2+ | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|---|---|
+| ProbTor 93 | 0.24 (170) | 30.0 | [22.5, 36.9] | 2.8 | 22 of 262 | -0.7 | 5 of 51 |
+| ProbTor 91 | 0.54 (386) | 25.9 | [20.4, 30.7] | 5.1 | 42 of 262 | 4.4 | 8 of 100 |
+| ProbTor 87 | 1.07 (764) | 23.6 | [19.2, 27.7] | 8.4 | 62 of 262 | 3.4 | 35 of 180 |
+| ProbTor 84 | 1.5 (1072) | 22.6 | [19.3, 25.6] | 11.6 | 82 of 262 | 4.3 | 56 of 242 |
+| ProbTor 80 | 2.04 (1453) | 21.1 | [18.1, 23.7] | 13.9 | 89 of 262 | 4.3 | 70 of 306 |
+| ProbTor 73 | 3.01 (2149) | 17.9 | [15.1, 20.4] | 18.2 | 106 of 262 | 5.3 | 92 of 384 |
+| ProbTor 60 | 5.1 (3637) | 14.5 | [12.4, 16.5] | 23.7 | 126 of 262 | 6.3 | 135 of 527 |
+| ProbTor 45 | 7.7 (5489) | 11.8 | [10.2, 13.4] | 29.0 | 142 of 262 | 6.4 | 175 of 650 |
+| model 0.472 | 0.24 (175) | 33.1 | [24.5, 43.6] | 2.7 | 19 of 262 | -1.7 | 4 of 58 |
+| model 0.365 | 0.55 (398) | 28.6 | [23.7, 34.4] | 6.4 | 56 of 262 | 3.9 | 12 of 114 |
+| model 0.282 | 1.06 (768) | 24.5 | [20.5, 28.9] | 9.8 | 73 of 262 | 3.9 | 22 of 188 |
+| model 0.232 | 1.59 (1153) | 21.2 | [18.0, 24.5] | 12.5 | 88 of 262 | 2.8 | 32 of 244 |
+| model 0.204 | 2.0 (1450) | 19.4 | [16.5, 22.7] | 14.1 | 99 of 262 | 3.9 | 40 of 282 |
+| model 0.158 | 3.03 (2202) | 17.9 | [15.5, 20.5] | 19.7 | 125 of 262 | 3.9 | 64 of 394 |
+| model 0.107 | 5.17 (3753) | 13.7 | [11.9, 15.6] | 24.7 | 149 of 262 | 3.9 | 106 of 516 |
+| model 0.0729 | 8.06 (5852) | 10.9 | [9.5, 12.4] | 29.5 | 157 of 262 | 5.6 | 159 of 640 |
+
+The same levels unchanged on the compare days of 2023 to 2025, not used for choosing: 128 days, 551 tornadoes
+
+| level | marks a day (all) | right of 100 | range | found of 100 | EF2+ | minutes ahead | right marks before or without a warning |
+|---|---|---|---|---|---|---|---|
+| ProbTor 93 | 0.13 (17) | 17.6 | [8.3, 44.4] | 1.1 | 2 of 48 | 0.4 | 0 of 3 |
+| ProbTor 91 | 0.66 (85) | 18.8 | [8.6, 36.0] | 3.4 | 4 of 48 | 2.6 | 1 of 16 |
+| ProbTor 87 | 1.7 (218) | 16.1 | [9.1, 24.9] | 6.9 | 8 of 48 | 1.6 | 6 of 35 |
+| ProbTor 84 | 2.46 (315) | 16.8 | [10.8, 25.5] | 9.1 | 13 of 48 | 0.5 | 9 of 53 |
+| ProbTor 80 | 3.21 (411) | 15.3 | [10.3, 21.9] | 12.0 | 16 of 48 | 3.2 | 10 of 63 |
+| ProbTor 73 | 4.87 (623) | 13.8 | [9.1, 19.6] | 15.4 | 16 of 48 | 4.6 | 18 of 86 |
+| ProbTor 60 | 7.99 (1023) | 12.1 | [8.4, 16.2] | 23.2 | 21 of 48 | 5.6 | 27 of 124 |
+| ProbTor 45 | 12.1 (1549) | 11.0 | [7.7, 14.6] | 31.9 | 25 of 48 | 5.6 | 43 of 170 |
+| model 0.472 | 0.34 (43) | 30.2 | [11.3, 64.3] | 4.2 | 6 of 48 | 4.8 | 1 of 13 |
+| model 0.365 | 0.72 (92) | 30.4 | [17.6, 50.0] | 6.2 | 8 of 48 | 7.0 | 4 of 28 |
+| model 0.282 | 1.41 (181) | 26.0 | [18.4, 36.0] | 10.9 | 12 of 48 | 4.7 | 6 of 47 |
+| model 0.232 | 2.1 (269) | 24.5 | [18.2, 31.5] | 15.1 | 17 of 48 | 2.1 | 12 of 66 |
+| model 0.204 | 2.73 (350) | 23.4 | [17.7, 29.0] | 17.1 | 19 of 48 | 3.1 | 12 of 82 |
+| model 0.158 | 3.97 (508) | 19.3 | [14.3, 24.7] | 20.1 | 21 of 48 | 2.6 | 16 of 98 |
+| model 0.107 | 6.98 (894) | 15.4 | [11.1, 19.7] | 26.7 | 27 of 48 | 4.2 | 28 of 138 |
+| model 0.0729 | 10.97 (1404) | 12.6 | [9.5, 15.7] | 32.3 | 30 of 48 | 5.1 | 38 of 177 |
+
+No level reaches 30 of 100 with any certainty while finding a useful share. ProbTor's levels do worse on the newer days, the trees hold theirs; the ranges are wide.
+
+At equal marks on those 128 newer days the trees do beat the baseline, unlike on the folds of 2020 to 2022: 83 right marks to 55 at 2.75 marks a day (difference a day 0.216, range 0.068 to 0.383), 112 to 87 at 5 a day (0.195, 0.033 to 0.371). Without the biggest day 66 to 44 and 89 to 66 (0.174, 0.048 to 0.310 and 0.185, 0.023 to 0.363). Most of it comes from 2024. Only 20 of the days, with 12 tornadoes, are after the change to ProbSevere 3.0. To be repeated on all free days since 2023.
+
+## Round 3: the TorNet network looks at the picked storms
+Round 2's trees (learned on 2020 to 2022 only; there each day by a model that hasn't seen it) pick the storms with a chance of 1% or more. The network looks at them in every volume of the nearest radar, and its map is read at the storm's place. A second small step puts chance and network together, in five folds. The 198 compare days with ProbSevere tables: 70 of 2021 and 2022 (TorNet test days) and 128 of 2023 to 2025, with 702 tornadoes. This is the first round on them, but the best of five ways and its level are picked on the same days, so the numbers are a little too good.
+
+**A leak was found and closed.** At first a storm was also looked at in the gaps between two high chances, which nobody could have known at the time: 10% of the looks on the newer days, 27% on the choice days. The numbers here are without them; it changed little (right at 20 found 27.9 before, 27.8 after).
+
+| 20 or more of 100 found | right | range | found | marks a day | right marks before or without a warning |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 11.9 | 8.8 to 15.2 | 21.5 | 6.5 | 32 of 153 |
+| first step alone | 15.4 | 11.6 to 19.2 | 23.2 | 5.1 | 30 of 155 |
+| chance and network, regression | 27.8 | 21.4 to 35.2 | 22.6 | 2.6 | 19 of 143 |
+| network alone on the picked storms | 23.5 | 17.8 to 29.8 | 25.5 | 3.2 | 19 of 150 |
+| tornado warnings | 25.4 | 21.3 to 29.0 | 42.3 | 5.4 | |
+
+The regression against the baseline at the same number of marks:
+
+| marks a day | right of 100 | found of 100 | right marks to the baseline's | difference a day | early right marks of 100 |
+|---|---|---|---|---|---|
+| 0.6 | 39.8 (27.9 to 56.9) | 8.5 | 47 to 18 | 0.055 to 0.247 | 2 of 47 (0 to 9) |
+| 1.4 | 32.4 (24.8 to 41.9) | 15.4 | 92 to 43 | 0.121 to 0.392 | 9 of 92 (5 to 17) |
+| 2.6 | 27.8 (21.4 to 35.2) | 22.6 | 143 to 79 | 0.195 to 0.474 | 19 of 143 (9 to 20) |
+
+At 2.6 a day it holds without the biggest day (124 to 66), without the three biggest (91 to 50), in 2021 and 2022 (26 to 18), 2023 (23 to 13), 2024 (78 to 39) and early 2025 (16 to 8), each range above zero. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. That says nothing yet, and all of 2026 is like that.
+
+**Result: kept.** First way that gets the four limits of the proof on days it hasn't learned from. But it marks at the time of the tornado (2 minutes ahead in the middle), and 13 of 100 right marks come before or without a warning; the bar for the app is 25.
+
+### Early marks, round 3 against the baseline
+| marks a day | early right marks, model to ProbTor | difference a day | early of 100 right marks, model | ProbTor |
+|---|---|---|---|---|
+| 0.7 | 2 to 3 | -0.021 to 0.015 | 4 (0 to 8) | 11 (2 to 24) |
+| 1.4 | 9 to 8 | -0.025 to 0.036 | 10 (5 to 17) | 18 (8 to 34) |
+| 2.7 | 23 to 12 | 0.013 to 0.094 | 16 (10 to 23) | 15 (8 to 24) |
+| 5 | 35 to 24 | -0.001 to 0.111 | 18 (12 to 25) | 20 (14 to 30) |
+| 8 | 44 to 40 | -0.032 to 0.081 | 18 (12 to 25) | 22 (16 to 31) |
+
+At 2.7 a day the goal is met on these days; elsewhere there's no difference to speak of. In all, the network mostly adds marks at storms that already have a warning.
+
+### Times corrected (2026-12-24, 06:05 UTC)
+The keeper of the proof found that the baseline "ProbTor, listed storms" had a head start: it counted storms up to 17 minutes before their first scan could be read. The judge's second version fixes it, so **every number against that baseline above is a little unfair to the model**, and its minutes ahead are too good. The tables are made again. Changed on this side at the same time, none of it counted as an idea:
+- The storm list counts from 7.5 minutes after its listed minute (7 before).
+- A look by the network counts from its Level III uploads and from its last ray plus 15 seconds, as the ray says it itself, then 40 seconds to calculate. In storms the two lowest tilts take about 80 seconds. Looks made before this keep a floor of 2.5 minutes.
+- ProbSevere's growth rate goes out: the newer files no longer have it.
+
+### Rounds 2 and 3 counted again (2026-12-24)
+With the judge's second version, the corrected times and the model learned again on the corrected tables. These numbers replace the ones above.
+
+**The baseline without its head start, and round 2's trees (796 days of 2020 to 2022, in folds):**
+
+| about 20 of 100 found | right | range | found | marks a day |
+|---|---|---|---|---|
+| ProbTor, listed storms | 11.5 | 9.9 to 13.1 | 21.4 | 5.8 |
+| trees | 16.4 | 14.5 to 18.3 | 20.8 | 3.5 |
+
+At 3.5 marks a day 460 right marks to the baseline's 393 (difference a day 0.025 to 0.153). Round 2 had called this a tie: that was the head start. In early marks the trees are no better here up to 5 a day (62 to 71 at 2.7), only at 8 a day (186 to 133). On the 128 newer days: 76 to 43 at 2.5 a day (0.094 to 0.465), 111 to 79 at 4.8 (0.090 to 0.441).
+
+**Round 3 (the same 198 compare days, 702 tornadoes):**
+
+| about 20 of 100 found | right | range | found | marks a day | right marks before or without a warning |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 11.0 | 7.9 to 14.1 | 20.4 | 6.5 | 27 of 142 |
+| chance and network, regression | 26.9 | 20.6 to 34.0 | 20.9 (17.1 to 25.0) | 2.5 | 18 of 133 |
+| network alone on the picked storms | 24.6 | 18.8 to 31.2 | 26.2 | 3.1 | 21 of 152 |
+| tornado warnings | 25.4 | 21.3 to 29.0 | 42.3 | 5.4 | |
+
+| marks a day | right marks, model to baseline | difference a day | early right marks, model to baseline | difference a day | early of 100 right marks, model | baseline |
+|---|---|---|---|---|---|---|
+| 0.7 | 54 to 18 | 0.078 to 0.298 | 4 to 0 | 0.005 to 0.035 | 7 (2 to 14) | 0 |
+| 1.4 | 93 to 34 | 0.165 to 0.421 | 9 to 3 | 0.004 to 0.058 | 10 (5 to 16) | 9 (1 to 19) |
+| 2.7 | 143 to 73 | 0.209 to 0.523 | 20 to 8 | 0.018 to 0.104 | 14 (9 to 22) | 12 (6 to 18) |
+| 5 | 207 to 121 | 0.260 to 0.607 | 30 to 18 | 0.023 to 0.104 | 15 (11 to 20) | 15 (9 to 24) |
+| 8 | 247 to 168 | 0.251 to 0.575 | 41 to 33 | -0.011 to 0.096 | 17 (11 to 23) | 20 (14 to 29) |
+
+(The ranges for all right marks were taken at the nearest counted level: 0.7, 1.4, 2.5, 4.6 and 7.7 a day.)
+
+At 2.5 a day it holds without the biggest day (114 to 52), without the three biggest (82 to 39), in 2021 and 2022 (24 to 13), 2023 (21 to 10), 2024 (74 to 32) and early 2025 (14 to 8), each range above zero. The four limits of the proof still hold. The warnings stay better at their own number of marks (271 right to 208).
+
+**What doesn't change:** the best of five ways and its level were picked on these same days, so all this is a little too good. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. The marks come 1 minute ahead in the middle, and 14 of 100 right marks are early; the bar for the app is 25. The model finds more early marks than the baseline because it finds more of everything, not because its marks are earlier.
+
+**Days without a table:** 13 of the 1,552 free days. The archive's ProbSevere files hold nothing for 2020-11-03, 2020-11-04 and 2021-05-15 to 2021-05-24; on 2020-10-25 no storm was picked. 2021-05-17 and 2021-05-18 are compare days: that's why 198 of the 200 are counted. In the proof, a planned day without ProbSevere needs a rule beforehand.
+
+## Round 4: marks before the warning
+**Is there anything to find?** On 726 days of 2020 to 2022 that aren't compare days, 1,012 of 2,227 tornadoes touch down without a warning at their place (69 of them EF2 or stronger). 1,023 have a storm in the tables that could be marked rightly before a warning or without one; in the middle the first such moment is 19 minutes before touchdown. The first step puts 163 of them above the level that about 2.7 storms a day reach. So the storms are mostly there; their chance is too low.
+
+### Ideas 1 and 2: learn towards another goal (not kept)
+The first step's trees with the same inputs, in folds on 2020 to 2022, learned towards 1. "right, and no warning yet" (`unwarned.py`; warnings are only in the goal, never an input) and 2. "a tornado in 10 to 30 minutes". Judged on those 726 days, without the network. Early right marks and all right marks at the same number of marks a day:
+
+| marks a day | as before | 1. no warning yet | 2. in 10 to 30 minutes | ProbTor, listed storms |
+|---|---|---|---|---|
+| 0.7 | 14 of 157 | 17 of 73 | 12 of 102 | 14 of 111 |
+| 1.4 | 29 of 247 | 33 of 141 | 36 of 186 | 34 of 193 |
+| 2.7 | 59 of 371 | 64 of 241 | 74 of 311 | 69 of 317 |
+| 5 | 114 of 515 | 121 of 402 | 107 of 449 | 100 of 440 |
+| 8 | 172 of 677 | 155 of 532 | 139 of 596 | 122 of 570 |
+
+Against ProbTor, except at 8 a day (as before, and idea 1) no range is above zero. The share of early marks rises (idea 1: 27 of 100 right ones at 2.7 a day, 21 to 33, before 16), but mostly because a third of the right marks is lost. Another goal alone doesn't put new knowledge in: the inputs don't tell the early storms apart well enough. Both chances may still help as inputs of the second step, beside the network. 2 of at most 10 ideas used.
+
+### State without the closed days, and lead time against the warnings (2026-12-24, 11:05 UTC)
+The first step learned again without the 65 closed days of 2020 to 2022 (733 days left); second step and network as in round 3. The same 198 compare days, 702 tornadoes. At 2.5 marks a day 27.4 of 100 right (21.9 to 33.6), 21.4 found (17.7 to 25.3), 30 of 59 EF2 and stronger; 138 right marks to 64 of ProbTor at the listed storms (difference a day 0.225 to 0.550). Early right marks to ProbTor's at the same number of marks: 4 to 0, 9 to 3, 22 to 8, 32 to 18, 42 to 33 at 0.7, 1.4, 2.7, 5 and 8 a day; above zero with the whole range up to 5 a day. Early: 16 of 100 right marks at 2.7 a day (10 to 24). Nothing moved by more than its range.
+
+On the 663 days of 2020 to 2022 outside the count, without the network: 312 right marks to 267 at 2.5 a day (0.013 to 0.128), and no more early marks than ProbTor below 8 a day (52 to 60 at 2.7).
+
+Against the warnings themselves (first right mark of each tornado, counted from 30 minutes before it to 5 minutes after):
+
+| of 100 tornadoes | marks a day | found | found 10 or more minutes ahead | found before touchdown | minutes ahead, middle of those found |
+|---|---|---|---|---|---|
+| model | 2.5 | 21 (18 to 25) | 5 (4 to 7) | 11 (8 to 13) | -0.2 (-1.9 to 1.1) |
+| ProbTor, listed storms | 2.5 | 9 (6 to 13) | 2 (1 to 4) | 5 (3 to 8) | 1.2 (-0.4 to 2.7) |
+| model | 5.4 | 31 (26 to 36) | 10 (7 to 12) | 18 (14 to 21) | 1.1 (-0.1 to 3.2) |
+| ProbTor, listed storms | 5.4 | 18 (13 to 23) | 6 (3 to 8) | 12 (8 to 16) | 4.5 (1.7 to 5.2) |
+| tornado warnings | 5.4 | 42 (37 to 47) | 17 (13 to 20) | 27 (22 to 30) | 5.0 (3.0 to 6.0) |
+
+**The model is behind the warnings, also in time.** At the warnings' own number of marks, 171 tornadoes are found by both; the model is first for 68 of them (40 of 100, 33 to 47), in the middle it's 4 minutes later. 48 tornadoes are found by the model and by no warning mark. So its use can only be beside the warnings, not instead of them.
+
+### Idea 3: the rotation in m/s
+A lead from the storm twins' rotation check: the measured rotation of the lowest scans seems to know something ProbTor doesn't use. `turn.py` measures it in the network's own input (two lowest tilts, unfolded): turning, rotation speed, largest jump between neighboring beams, and the correlation coefficient as a check. On an artificial vortex of 25 m/s it reads 23, 22 and 18 m/s at 30, 60 and 100 km, and 9 or less when it turns the other way. To be judged on days outside the count.
+
+**First answer (140 days of 2023 to 2025, 768 tornadoes, none of them compare days; second step learned and judged in folds on them; first step from 2020 to 2022).** Right marks / early right marks at the same number of marks a day:
+
+| marks a day | ProbTor, listed storms | chance + ProbTor (line) | + rotation in m/s (line) | + network (line) | + network (trees) | + network + rotation (trees) |
+|---|---|---|---|---|---|---|
+| 0.7 | 20 / 1 | 33 / 1 | 49 / 3 | 70 / 0 | 69 / 0 | 70 / 0 |
+| 1.4 | 44 / 4 | 63 / 7 | 78 / 5 | 112 / 3 | 115 / 2 | 116 / 0 |
+| 2.7 | 85 / 12 | 91 / 11 | 126 / 9 | 158 / 13 | 166 / 11 | 169 / 11 |
+| 5 | 122 / 26 | 156 / 25 | 164 / 23 | 218 / 24 | 220 / 27 | 230 / 28 |
+| 8 | 151 / 30 | 183 / 33 | 213 / 42 | 259 / 44 | 260 / 35 | 267 / 47 |
+
+- Without the network the measured rotation adds 35 right marks at 2.7 a day (17 to 55), about half of what the network adds (67, 36 to 102). At 5 a day its gain isn't clear (8, -9 to 25).
+- Beside the network it adds nothing clear: 3 at 2.7 a day (-9 to 14), 10 at 5 a day (-6 to 30). The network reads the same scans and already has it.
+- **No early marks from either.** At 2.7 a day 11 to 13 early right marks with the network, 12 with ProbTor alone. On these days the goal of round 4 is not reached at any number of marks up to 5 a day; the lead in early marks seen on the compare days doesn't show here.
+
+To be repeated once on all newer days outside the count when the network is through.
+
+### The tornadoes we miss: was there anything to see? (rules, written before counting)
+Asked for by the final report. A tornado is missed when no mark at the 2.7-a-day level is right about it. Each missed one goes into the first group that fits, looking only at what was there in the 30 minutes before touchdown, at places from which a mark would have been right:
+1. no storm in the tables there;
+2. a storm, but the nearest radar in use is more than 100 km away (the lowest beam's middle is then about 1.5 km up);
+3. a storm, but no scan was looked at (first chance below 0.01, or no usable file);
+4. looked at, nothing to see: neither the rotation (the weaker of the two lowest tilts, m/s) nor the network's value reaches the level that only 10 of 100 half hours of storms without any tornado reach;
+5. something to see, and no mark: we were silent.
+
+The same count for the tornadoes found, for comparison, and with 5 and 20 of 100 instead of 10. "Nothing to see" means nothing in these two tilts for these two measures; it doesn't prove that nobody could have seen it.
+
+**Counted on the same 140 days** (`missed.py`; 768 tornadoes, 171 found, 597 missed at 2.7 marks a day; to be repeated on the other newer days). By the rules above: no storm in our tables 241 (40 of 100), radar farther than 100 km 123 (21), not looked at 34 (6), nothing to see 97 (16), something to see and silent 102 (17).
+
+**The largest group isn't an answer yet:** "no storm in our tables" only means no cell with rotation rank 3 or a TVS in the radars' storm lists. So, added after that count and only to explain (`blind.py`): the same two scans read at each tornado's own place, moved back with the motion of the nearest storms, for all within 100 km of a radar. All missed tornadoes together:
+
+| level that so many of 100 half hours without a tornado reach | farther than 100 km | nothing to see | something to see, silent | no scan |
+|---|---|---|---|---|
+| 5 | 213 (36, 31 to 41) | 221 (37, 33 to 43) | 159 (27, 22 to 31) | 4 |
+| 10 | 213 (36, 31 to 41) | 150 (25, 22 to 30) | 230 (39, 33 to 43) | 4 |
+| 20 | 213 (36, 31 to 41) | 85 (14, 12 to 18) | 295 (49, 44 to 54) | 4 |
+
+Of the 63 missed EF2 and stronger, at 10: 23 far, 10 nothing, 29 something (46 of 100, 34 to 57), 1 no scan. Of the 171 found: 40 far, 9 nothing, 122 something.
+
+- About 6 of 10 missed tornadoes were too far away or showed nothing in the two lowest tilts; about 4 of 10 showed something. How many depends on the level (27 to 49 of 100).
+- "Something" doesn't mean it could have been marked: one in ten half hours of storms without a tornado shows as much, and there are far more of those. Nor is every far one invisible: 40 of the found ones were farther than 100 km.
+- Reading at the tornado's own place helps: of the 199 missed ones that had been looked at, 146 show something there, but only 102 at the place our tables gave the storm. The reported place is known only afterwards; so this is an upper end.
+- **A gap of our own:** 73 of the 148 scanned tornadoes without a storm in our tables did show something. The rule that a storm needs a cell of rank 3 leaves them out before the network can say anything. Worth an idea of its own: let other storms be looked at too, and count what it costs in wrong marks.
+
+### Idea 5: let the network look at more storms (rules, written before the result)
+The change over three scans (idea 4) waits. **How the extra storms are picked**, chosen on every fifth of the 2020 to 2022 days outside the count (133 days, 481 tornadoes), by reach and cost only. A tornado is reached when a cell of the list, known by then, could have been marked rightly in the 30 minutes before touchdown:
+
+| cells taken from the radars' storm lists | cells a day | busiest hour, middle day / worst day | tornadoes reached, of 100 |
+|---|---|---|---|
+| rotation rank 3 or more, or a TVS (now) | 1,864 | 145 / 537 | 56 |
+| rank 2 or more | 4,218 | 312 / 858 | 66 |
+| **rank 1 or more** | 7,308 | 576 / 1,280 | 70 |
+| rank 1, or VIL 20 and 50 dBZ | 9,021 | 643 / 2,060 | 71 |
+| rank 1, or 45 dBZ | 24,781 | 1,338 / 7,308 | 75 |
+| every cell | 39,911 | 2,392 / 8,679 | 75 |
+
+So size and echo top hardly help: any rotation at all (rank 1) reaches 14 more tornadoes of 100, everything beyond that at most 5 more for 3 to 5 times the cells. Taken: rank 1. A quarter of all tornadoes has no cell in the lists beforehand at all.
+
+**The test.** Storms are linked anew from cells of rank 1 or more; first step learned anew on 2020 to 2022; the network looks where its chance is 0.01 or above, the same bound as now; second step as now. Judged on the same 140 days of 2023 to 2025, in folds, all marks of whole days counted, at the same number of marks a day as now (0.7, 1.4, 2.7, 5, 8). Kept only if at 2.7 marks a day the right marks don't fall, and either right marks or early right marks rise with the whole range above zero there or at 5 a day. Reported with it: scans and looks per hour on the busiest hour of a middle and of the biggest day, and processor time.
+
+**The answer: not kept.** 140 days, 768 tornadoes, right marks / early right marks at the same number of marks a day:
+
+| | 0.7 | 1.4 | 2.7 | 5 | 8 |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 20 / 1 | 44 / 4 | 85 / 12 | 122 / 26 | 151 / 30 |
+| now (second step "net-line") | 70 / 0 | 112 / 3 | 158 / 13 | 218 / 24 | 259 / 44 |
+| more storms | 69 / 2 | 112 / 4 | 166 / 13 | 225 / 21 | 267 / 49 |
+| difference, right | -1 (-12 to 10) | +1 (-11 to 14) | +8 (-2 to 20) | +8 (-7 to 25) | +7 (-13 to 28) |
+| difference, early | +2 (0 to 6) | +1 (0 to 3) | 0 (-4 to 5) | -3 (-10 to 4) | +5 (-3 to 13) |
+
+The right marks don't fall, but neither right nor early right marks rise with the whole range above zero at 2.7 or 5 a day, so by the rule it goes. Tornadoes found at 2.7 a day: 169 instead of 165 (counted by missed.py). With trees instead of lines ("net") it is the same at 2.7 and 5 a day: right +6 (-4 to 18) and 0 (-12 to 11), early +2 (-3 to 7) and -3 (-10 to 4). There the early marks at 1.4 a day (+6, 2 to 11) and 8 a day (+8, 1 to 17) are above zero, but those places weren't named beforehand, and two of twenty such ranges come out above zero easily by chance. Not used.
+
+The cost would have been small: 21,252 scans instead of 19,251 and 48,151 looks instead of 38,871 on the 140 days; busiest hour of a middle day 18 scans and 35 looks (now 18 and 33), of the worst day 113 and 370 (now 113 and 278); about 2 seconds of one processor core for a scan, roughly read off the run, downloads not counted. That is because the first step still says where to look: the wider list reaches 70 instead of 56 of 100 tornadoes, but the looks grow by only a quarter. Whether a lower bound for looking would do more wasn't tried.
+
+The storms stay as they are (rank 3 or more), and the other newer days are looked at with those.

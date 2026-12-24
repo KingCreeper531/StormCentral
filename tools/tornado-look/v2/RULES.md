@@ -4,6 +4,8 @@ Written 2026-12-24 01:05 UTC, before the first model was scored in earnest. One 
 
 **Question.** Can a small model that reads NOAA's ProbSevere storm values (and later perhaps the network's score) mark storms so that at least 25 of 100 marks are right while 20 of 100 tornadoes are found? If not: is it clearly better than NOAA's own ProbTor at the same number of marks?
 
+**Since 2026-12-24 02:10 UTC the common rules in `../../tornado-proof/RULES.md` come first:** its free days, its judge, its limits (against ProbTor on all outlines and on listed storms), its proof. Where the text below says something else, they count. Round 1 was still counted the old way.
+
 ## Same as version 1
 Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes before to 30 minutes after, marks that hold 30 minutes, 90% ranges over whole days, ProbSevere gaps, and the four limits: `../RULES.md`.
 
@@ -21,6 +23,8 @@ Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes b
 - **Proof (changed 2026-12-24 01:50 UTC, before any result of the folds was read):** the days are drawn, locked and opened by version 1's session, a fresh block for each frozen candidate, at most one candidate a week. This session never learns which days, and opens no file of 2026. ProbTor, TVS and warnings are counted on the same days.
 - **Rounds:** one idea at a time, logged in `../../tornado-ai/ROUNDS.md`. Kept or dropped by the folds of the learning days; version 1's choice days are shown beside them, because 178 tornadoes are too few to choose by.
 - **Bar for the app:** more right marks than ProbTor at the same number of marks a day with the whole range of the difference above zero, and at least a quarter of the right marks before a warning or without one.
+
+- **Closed days (2026-12-24, 10:45 UTC):** 120 days for the final exam are in `../../tornado-ai/closed-days.txt`. No script reads them unless `OPEN=1` is set, and that is for the final count of a frozen model only. **For this model the exam is only the 55 of them in 2023 to 2025.** Reason: when the list came, the 65 of 2020 to 2022 had already been learned from, and ideas and settings had been chosen while they were among the days. None of the 55 had been learned from or counted; for some of them the network had already looked at storms, and those looks were deleted unread. No further day within two days of the 55 is used. 33 such neighbors are compare days that had been counted before: they stay in that count, but the final model doesn't learn from them. 11 of the 55 are since the change to ProbSevere 3.0.
 
 ## Version 1's drawn tornadoes
 Decided 2026-12-24. Whole days of 2023 to 2025 are learned from, also those with tornadoes that version 1 drew for its proof. Leaving those days out would leave only the quiet ones, and version 1 is frozen, so nothing learned here can change it. The price: **version 2 may never be quoted on version 1's 800 tornadoes or 60 days.** The two are compared on version 2's days of 2026 only. Version 1's proof results weren't meant to be read here before the freeze. The totals of its RESULT.md were passed on 2026-12-24 at 01:38 UTC (network 31 of 100 right and 19 found, ProbTor at 30% 14 and 33, one day with 29 of the network's 49 right marks), before any result of the folds was read. No day or tornado was named except 2024-04-26. No idea, threshold or limit is set by them.

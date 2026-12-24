@@ -16,7 +16,7 @@ import objects as O
 
 ROTATION = tuple(f"{a}{b}" for a in ("maxll", "p98ll", "p98ml") for b in ("", "_max30", "_mean30", "_mean10"))
 # Everything else the same, more of these can only raise the chance (or, with -1, lower it).
-ONE_WAY = {c: 1 for c in (*ROTATION, "p98ll_over6", "p98ll_over10", "srh01", "ebshear", "mlcape", "stp", "ehi")}
+ONE_WAY = {c: 1 for c in (*ROTATION, "p98ll_over6", "p98ll_over10", "srh01", "ebshear", "mlcape", "stp", "ehi", "c_rank", "c_tvs", "c_rank_max30", "c_tvs_30", "c_five_30")}
 
 
 class Table:
@@ -36,7 +36,27 @@ class Table:
 
 def days(folder, listed=None):
     have = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
-    return have if listed is None else [d for d in open(listed).read().split() if d in set(have)]
+    return allowed(have) if listed is None else [d for d in allowed(open(listed).read().split()) if d in set(have)]
+
+
+CLOSED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tornado-ai", "closed-days.txt")
+
+
+def allowed(ds):
+    """Without the days that stay closed until a model is frozen (OPEN=1 is for the final count only)."""
+    if os.environ.get("OPEN") == "1":
+        return list(ds)
+    with open(CLOSED) as f:
+        closed = set(f.read().split())
+    return [d for d in ds if d not in closed]
+
+
+def beside_exam(day, days=2):
+    """Within two days of a closed day of 2023 or later: the final model doesn't learn from it."""
+    with open(CLOSED) as f:
+        closed = {d for d in f.read().split() if d >= "2023"}
+    d = dt.date.fromisoformat(day)
+    return any(str(d + dt.timedelta(days=k)) in closed for k in range(-days, days + 1))
 
 
 def fold(day, n=5, block=14):
@@ -49,7 +69,7 @@ def apart(day, f, days=3):
     return all(fold(str(d + dt.timedelta(days=k))) != f for k in range(-days, days + 1))
 
 
-def learning(folder, ds, names, share=0.25, seed=0):
+def learning(folder, ds, names, share=0.5, seed=0):
     """Rows to learn from: a random share of every day's."""
     def one(d):
         t = Table(folder, d, [*names, "_y", "_t"])
@@ -62,7 +82,7 @@ def learning(folder, ds, names, share=0.25, seed=0):
     return np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got]), np.repeat(ds, [len(g[1]) for g in got])
 
 
-PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 15, "min_child_samples": 1500, "feature_fraction": 0.4, "bagging_fraction": 0.6, "bagging_freq": 1, "lambda_l2": 20.0, "verbose": -1, "num_threads": int(os.environ.get("THREADS", 4)), "max_bin": 127}
+PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 15, "min_child_samples": 600, "feature_fraction": 0.4, "bagging_fraction": 0.6, "bagging_freq": 1, "lambda_l2": 20.0, "verbose": -1, "num_threads": int(os.environ.get("THREADS", 4)), "max_bin": 127}
 
 
 def trees(x, y, names, rounds=300, **more):
