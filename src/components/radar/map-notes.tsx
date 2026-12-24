@@ -5,6 +5,7 @@ import { Fragment, memo } from "react";
 import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { areaAt, lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
+import { outside48 } from "@/lib/radar/beyond";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
@@ -29,11 +30,12 @@ function rich(text: string, parts: Record<string, React.ReactNode>): React.React
 
 /** The outlook's and the snow map's own legends, while those layers are on. */
 export function LayerLegends({ data: d }: { data: RadarData }) {
-  const { layers, radar, archived, outlook } = d;
+  const { layers, radar, archived, outlook, loc } = d;
+  const outside = outside48(loc);
   return (
     <>
-      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} />}
-      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} />}
+      {layers.showOutlook && (outlook.data?.features.length ?? 0) > 0 && <OutlookLegend kind={radar.outlookKind} features={outlook.data?.features ?? []} outside={outside} />}
+      {!archived && radar.snow !== "off" && <SnowLegend map={radar.snow} threshold={radar.snowThreshold} outside={outside} />}
     </>
   );
 }

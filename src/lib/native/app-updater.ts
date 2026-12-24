@@ -7,7 +7,7 @@
  * updates install on their own. Apps installed before 0.4.3 don't have it;
  * callers check {@link appUpdaterAvailable} and fall back to the APK link.
  */
-import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 export interface UpdaterStatus {
   /** Storm Central may install apps ("Install unknown apps" is allowed). */
@@ -29,8 +29,6 @@ interface AppUpdaterPlugin {
 }
 
 export const appUpdater = registerPlugin<AppUpdaterPlugin>("AppUpdater");
-
-export const appUpdaterAvailable = () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("AppUpdater");
 
 /** Downloads and starts installing the update; `onProgress` gets 0–100 (or -1 when the size is unknown). */
 export async function installUpdate(onProgress: (percent: number) => void) {

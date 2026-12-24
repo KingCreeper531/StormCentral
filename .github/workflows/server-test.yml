@@ -68,6 +68,7 @@ jobs:
       - name: It answers through Caddy, and an update with nothing new is a no-op
         run: |
           curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | tee /dev/stderr | grep -q '"ok":true'
+          curl -skf --resolve app.test:443:127.0.0.1 https://app.test/trouble | tee /dev/stderr | grep -qE '^[0-9]+$'
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "page: %{http_code} %{size_download} bytes\n" "https://app.test/?mode=severe"
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "feed: %{http_code}\n" https://app.test/api/outlook || true
           sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy && echo "deploy again: nothing to do"

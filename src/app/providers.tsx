@@ -3,7 +3,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { MotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
 import { ClockWatcher } from "@/components/shell/clock-watcher";
@@ -163,15 +162,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }}
     >
-      <MotionConfig reducedMotion="user">
-        {children}
-        {/* Headless: warning/custom-alert checks, the right time on a device whose clock is wrong and the Windows tray temperature. */}
-        <AlertWatcher />
-        <ClockWatcher />
-        <DesktopTraySync />
-        <LocationFollower />
-        {COMMUNITY_ENABLED && <ChaserBeacon />}
-      </MotionConfig>
+      {children}
+      {/* Headless: warning/custom-alert checks, the right time on a device whose clock is wrong and the Windows tray temperature. */}
+      <AlertWatcher />
+      <ClockWatcher />
+      <DesktopTraySync />
+      <LocationFollower />
+      {COMMUNITY_ENABLED && <ChaserBeacon />}
     </PersistQueryClientProvider>
   );
 }

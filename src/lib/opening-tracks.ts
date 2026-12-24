@@ -5,9 +5,8 @@
  * new. Pure, like lib/opening.
  */
 import type { WeatherAlert } from "./api/types";
-import { compassWord } from "./alerting/extras";
 import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
-import { geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";

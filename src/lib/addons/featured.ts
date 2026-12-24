@@ -18,25 +18,11 @@ import themeHalloween from "../../../examples/addons/themes/halloween/stormcentr
 import themeHighContrast from "../../../examples/addons/themes/high-contrast/stormcentral.json";
 import themeDotMatrix from "../../../examples/addons/themes/dot-matrix/stormcentral.json";
 import themeDotMatrixLight from "../../../examples/addons/themes/dot-matrix-light/stormcentral.json";
-import pluginRainfall from "../../../examples/addons/plugins/rainfall/stormcentral.json";
-import pluginWildfires from "../../../examples/addons/plugins/wildfires/stormcentral.json";
-import pluginEarthquakes from "../../../examples/addons/plugins/earthquakes/stormcentral.json";
-import pluginBoundaries from "../../../examples/addons/plugins/boundaries/stormcentral.json";
-import pluginEarthViews from "../../../examples/addons/plugins/earth-views/stormcentral.json";
-import { GITHUB_REPO } from "../platform";
 import type { Translator } from "../i18n/core";
-import { parseAddon, type PluginAddon, type ThemeAddon } from "./manifest";
+import { FEATURED_PLUGINS, load } from "./featured-plugins";
+import type { ThemeAddon } from "./manifest";
 
-const RAW = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/examples/addons`;
-const PAGE = `https://github.com/${GITHUB_REPO}/tree/main/examples/addons`;
-
-function load<T>(path: string, json: unknown): T[] {
-  try {
-    return [parseAddon(json, { id: `${RAW}/${path}/stormcentral.json`, homepage: `${PAGE}/${path}` }) as T];
-  } catch {
-    return [];
-  }
-}
+export { FEATURED_PLUGINS };
 
 export const FEATURED_THEMES: ThemeAddon[] = [
   ...load<ThemeAddon>("themes/sky", themeSky),
@@ -53,14 +39,6 @@ export const FEATURED_THEMES: ThemeAddon[] = [
   ...load<ThemeAddon>("themes/dot-matrix", themeDotMatrix),
   ...load<ThemeAddon>("themes/dot-matrix-light", themeDotMatrixLight),
   ...load<ThemeAddon>("themes/halloween", themeHalloween),
-];
-
-export const FEATURED_PLUGINS: PluginAddon[] = [
-  ...load<PluginAddon>("plugins/rainfall", pluginRainfall),
-  ...load<PluginAddon>("plugins/wildfires", pluginWildfires),
-  ...load<PluginAddon>("plugins/earthquakes", pluginEarthquakes),
-  ...load<PluginAddon>("plugins/boundaries", pluginBoundaries),
-  ...load<PluginAddon>("plugins/earth-views", pluginEarthViews),
 ];
 
 const OURS = new Set([...FEATURED_THEMES, ...FEATURED_PLUGINS].map((a) => a.id));
