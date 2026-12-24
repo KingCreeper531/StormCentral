@@ -109,6 +109,14 @@ final class WarningRules {
         return is(props, "flashFloodDamageThreat", "CATASTROPHIC") || text(props).contains("FLASH FLOOD EMERGENCY");
     }
 
+    /** Whether it's a tornado warning ("tornado"), a flash flood warning ("flood") or anything else (""), also an emergency sent in another kind of alert (warningKind and slabLevel in src/lib/warning-advice.ts). */
+    static String danger(JSONObject props) {
+        String event = str(props, "event");
+        if (event.matches(".*(Watch|Advisory|Discussion)$")) return "";
+        if (tornadoEmergency(props) || "Tornado Warning".equals(event)) return "tornado";
+        return (floodEmergency(props) && !event.contains("Tornado")) || "Flash Flood Warning".equals(event) ? "flood" : "";
+    }
+
     /** Called a "particularly dangerous situation". */
     static boolean dangerousSituation(JSONObject props) {
         return is(props, "tornadoDamageThreat", "CONSIDERABLE") || text(props).contains("PARTICULARLY DANGEROUS SITUATION");

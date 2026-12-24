@@ -7,6 +7,7 @@
  */
 import { advectFrames, echoCover, echoIntensity, layOver, leadFade, motionField, type Motion } from "./nowcast";
 import {
+  kmPerPixel,
   motionFactor,
   NOWCAST_STEP_MIN,
   tileUrl,
@@ -98,7 +99,7 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
       without.push(layer.id);
       continue;
     }
-    const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g));
+    const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
     const perMin = m && { ...m, u: m.u.map((x) => x / layer.gapMin), v: m.v.map((x) => x / layer.gapMin) };
     // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
     // line stands still and holds the rain beside it back: a gap opens there. So one motion moves both.
