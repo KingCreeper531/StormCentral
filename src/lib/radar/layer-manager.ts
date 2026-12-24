@@ -165,6 +165,8 @@ export class RadarLayerManager {
   /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
   private readonly pictured = new Set<string>();
   private readonly failed = new Set<string>();
+  /** The frame that was on screen when it left the loop. It goes once the next one has faded in over it. */
+  private leaving: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
   /** Decoded frames (`RadarFrame.sweep`) all draw through one GPU layer; it shows one at a time. */
   private sweeps: SweepLayer | null = null;
 
@@ -192,7 +194,12 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     const nextIds = new Set(next.map((f) => f.id));
     const changed = next.length !== this.frames.length || this.frames.some((f) => !nextIds.has(f.id));
-    for (const f of this.frames) if (!nextIds.has(f.id)) this.removeFrame(f.id);
+    if (!next.length || (this.leaving && nextIds.has(this.leaving.id))) this.dropLeaving();
+    for (const f of this.frames) {
+      if (nextIds.has(f.id)) continue;
+      if (f.id === this.visibleId && !f.sweep && next.length && this.crossfadeMs) this.leave(f.id);
+      else this.removeFrame(f.id);
+    }
     // Not every time: this runs with every step of the loop as well.
     if (changed) this.retryFailed();
 
@@ -218,6 +225,7 @@ export class RadarLayerManager {
     if (this.destroyed) return;
     if (index < 0) {
       this.sweeps?.show(null);
+      this.dropLeaving();
       if (this.visibleId) this.setLayerOpacity(this.visibleId, 0);
       this.visibleId = null;
       return;
@@ -230,6 +238,9 @@ export class RadarLayerManager {
     this.fadeTiles(this.moving || !this.frameLoaded(frame) ? frame : undefined);
     if (this.moving && prev) this.holdLater(prev);
     this.setLayerOpacity(frame.id, this.opacity);
+    // Under a frame whose pictures are still to come it would pass for that one.
+    if (this.leaving && this.frameLoaded(frame)) this.setLayerOpacity(this.leaving.id, 0);
+    else this.dropLeaving();
     if (prev) this.setLayerOpacity(prev, 0);
     this.visibleId = frame.id;
   }
@@ -263,6 +274,7 @@ export class RadarLayerManager {
   /** Remove every radar layer/source and detach listeners. */
   destroy() {
     if (this.destroyed) return;
+    this.dropLeaving();
     for (const f of this.frames) this.removeFrame(f.id);
     if (this.sweeps && this.map.getLayer(this.sweeps.id)) this.map.removeLayer(this.sweeps.id);
     this.sweeps = null;
@@ -420,13 +432,38 @@ export class RadarLayerManager {
     return !!was && was.zoom === this.stood.zoom && box[0] >= was.box[0] && box[1] >= was.box[1] && box[2] <= was.box[2] && box[3] <= was.box[3];
   }
 
-  private removeFrame(id: string) {
-    const layerId = LAYER_PREFIX + id;
-    const sourceId = SOURCE_PREFIX + id;
+  private leave(id: string) {
+    this.dropLeaving();
+    this.forget(id);
+    const timer = setTimeout(() => {
+      try {
+        this.dropLeaving();
+      } catch {
+        /* the map itself has gone */
+      }
+    }, this.crossfadeMs);
+    this.leaving = { id, timer };
+  }
+
+  private dropLeaving() {
+    if (!this.leaving) return;
+    clearTimeout(this.leaving.timer);
+    const { id } = this.leaving;
+    this.leaving = null;
+    this.removeFrame(id);
+  }
+
+  private forget(id: string) {
     this.buffering.delete(id);
     this.pictured.delete(id);
     this.failed.delete(id);
     if (this.fading === id) this.fading = null;
+  }
+
+  private removeFrame(id: string) {
+    const layerId = LAYER_PREFIX + id;
+    const sourceId = SOURCE_PREFIX + id;
+    this.forget(id);
     if (this.map.getLayer(layerId)) this.map.removeLayer(layerId);
     if (this.map.getSource(sourceId)) this.map.removeSource(sourceId);
   }

@@ -68,12 +68,17 @@ export interface LoopPlace {
  * loop paused on an older scan that has been `left` alone: that scan can stay
  * in the list for an hour or two, and it mustn't stay on the map as long.
  * One that `stays` has others watching: it goes on when the presenter says so.
+ * From a forecast that is made anew with a new scan it goes by way of the
+ * newest scan there was: the new one's pictures have yet to come.
  */
 export function placeAfterUpdate(before: LoopFrames, place: LoopPlace, after: LoopFrames, { playing, left, stays = false }: { playing: boolean; left: boolean; stays?: boolean }): LoopPlace {
   const newest = Math.max(0, after.live - 1);
   const key = before.keys[place.index];
   const same = key === undefined ? -1 : after.keys.indexOf(key);
-  if (same < 0) return { index: newest, next: false };
+  if (same < 0) {
+    const had = place.index < before.live ? -1 : after.keys.slice(0, after.live).findLastIndex((k) => before.keys.includes(k));
+    return had < 0 || had === newest ? { index: newest, next: false } : { index: had, next: !playing };
+  }
   if (playing || stays || same >= newest) return { index: same, next: false };
   const newer = after.keys[newest] !== before.keys[before.live - 1];
   return { index: same, next: place.next || place.index === before.live - 1 || (left && newer) };
