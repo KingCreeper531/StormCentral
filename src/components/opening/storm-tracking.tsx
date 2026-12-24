@@ -30,7 +30,7 @@ function Eta({ line: l, compact }: { line: TrackLine; compact: boolean }) {
     <span className={cn("block", !compact && "min-w-[6.625rem]")}>
       <time
         dateTime={new Date(l.at).toISOString()}
-        className={cn("font-bold whitespace-nowrap text-est tabular", compact ? "text-[1.25rem] leading-[1.5625rem] tracking-[-0.02em] @[21rem]:text-[1.375rem]" : "block text-[1.625rem] leading-7 tracking-[-0.025em]")}
+        className={cn("font-bold whitespace-nowrap text-est tabular", compact ? "text-[1.25rem] leading-[1.5625rem] tracking-[-0.02em] @[21rem]:text-[1.375rem]" : "block text-[1.625rem] leading-[1.75rem] tracking-[-0.025em]")}
       >
         {clock}
         {zone && <small className="ml-1 text-[0.8125rem] font-medium tracking-normal">{zone}</small>}
@@ -54,7 +54,7 @@ function Row({ line: l }: { line: TrackLine }) {
     <li className="flex flex-wrap items-start gap-x-3 border-t border-line py-[9px] first:border-t-0">
       <Eta line={l} compact={false} />
       <span className="block min-w-0 grow basis-32 pt-1">
-        <span className="flex items-center gap-[7px] text-[0.9375rem] leading-5 font-semibold">
+        <span className="flex items-center gap-[7px] text-[0.9375rem] leading-[1.25rem] font-semibold">
           <StormMarkIcon kind={l.kind} size={20} className="shrink-0" />
           <span className="min-w-0 break-words">{l.plain.head}</span>
         </span>
@@ -82,16 +82,17 @@ function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
   const t = useT();
   const soon = l.minutes < 1;
   return (
-    <li className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3">
+    <li className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
+      {/* With very large text the words run on after the minutes: a column of their own would be a word wide. */}
       <span className="min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] min-[380px]:text-right whitespace-nowrap text-est tabular">
         <span aria-hidden>
-          <span className={cn("leading-7 tracking-[-0.03em]", soon ? "text-[1.25rem]" : "text-[1.5rem] min-[380px]:text-[1.625rem]")}>{soon ? t("Now") : l.minutes}</span>
+          <span className={cn("leading-[1.75rem] tracking-[-0.03em]", soon ? "text-[1.25rem]" : "text-[1.5rem] min-[380px]:text-[1.625rem]")}>{soon ? t("Now") : l.minutes}</span>
           {!soon && <span className="text-sm"> {t("min")}</span>}
         </span>
         <span className="sr-only">{soon ? t("Now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>
-      </span>
+      </span>{" "}
       <span className="min-w-min grow basis-32">
-        <span className="block text-[0.9375rem] leading-5 font-bold break-words text-ink min-[380px]:text-base">{l.plain.head}</span>
+        <span className="block text-[0.9375rem] leading-[1.25rem] font-bold break-words text-ink min-[380px]:text-base max-[17rem]:inline">{l.plain.head}</span>
         <span className={cn("block text-[0.84375rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{l.plain.rest}</span>
       </span>
     </li>
