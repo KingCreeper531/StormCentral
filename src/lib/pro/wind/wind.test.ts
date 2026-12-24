@@ -7,7 +7,7 @@ import { polarSweep, xyOf } from "../nexrad/test-sweeps";
 import { readVolume } from "../nexrad/test-volumes";
 import { stormMotion } from "../storm-tools";
 import { scanStorm, windAt, type Scan } from "./made-storm";
-import { agreed, drawnFor, followed, motionFromEcho } from "./motion";
+import { agreed, drawnFor, followed, isClear, motionFromEcho, type Found } from "./motion";
 import { ACROSS, echoAbove, HALF_KM, LEVELS, measuredWinds, type Measured, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type Wind, type WindFrame } from "./solve";
 import { rotationOf, stormWind, windShells, type WindRequest } from "./storm-wind";
 
@@ -245,6 +245,16 @@ describe("a storm's motion from its echo", () => {
     // Contradicting: the one that the cells back, else the cells, else nothing.
     const wrong = { east: -20, north: -15 };
     expect([followed(a, wrong, { east: 15, north: 14 }), followed(wrong, a, { east: 15, north: 14 }), followed(a, wrong, cells), followed(a, wrong, null)]).toEqual([a, a, cells, null]);
+  });
+
+  it("is clear when both radars find the same, twice in a row", () => {
+    const now: Found = [{ east: 24, north: 7 }, { east: 22, north: 6 }];
+    expect(isClear(now, [{ east: 26, north: 10 }, { east: 25, north: 7 }])).toBe(true);
+    // Moved along itself, a line of rain fits too: 6 minutes before it was another way.
+    expect(isClear(now, [{ east: 30, north: -8 }, { east: 31, north: -6 }])).toBe(false);
+    expect(isClear(now, [{ east: 26, north: 10 }, null])).toBe(false);
+    expect(isClear([now[0], null], now)).toBe(false);
+    expect(isClear([now[0], { east: 5, north: 30 }], now)).toBe(false);
   });
 
   it("only takes a motion that was drawn for this storm", () => {

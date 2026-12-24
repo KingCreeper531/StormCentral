@@ -12,9 +12,10 @@
  * Runs in the Android background runner too.
  */
 import type { Forecast } from "./api/open-meteo";
+import { in48States } from "./us-outline";
 
 /** What this takes of a forecast. The stream's chat has no more: it runs without the packages that loading one needs. */
-type Chances = Pick<Forecast, "lat" | "lon" | "fetchedAt" | "source"> & {
+type Chances = Pick<Forecast, "lat" | "lon" | "us" | "fetchedAt" | "source"> & {
   hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code">;
   daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
 };
@@ -95,11 +96,9 @@ function sixHourlyFrom({ fetchedAt, hourly: { time, precipProb } }: Chances): nu
 const WITH_BLEND = new Set<string | null>([null, "gfs_seamless", "ncep_nbm_conus"]);
 /** The same, as a forecast names them (lib/forecast-sources). */
 const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]);
-/** Roughly the contiguous US, where the weights were fitted. */
-const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
-export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "source">) => FROM_BLEND.has(f.source) && nearConus(f.lat, f.lon);
+export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "us" | "source">) => FROM_BLEND.has(f.source) && (f.us ?? in48States(f.lat, f.lon));
 
 /**
  * The chance that it's wet at some time in these hours (indexes into `f.hourly`), by the same rule as today's, so

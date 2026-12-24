@@ -2,14 +2,14 @@
 
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import type { LatLon } from "@/lib/geo";
+import { destination, type LatLon } from "@/lib/geo";
 import { isMetered } from "@/lib/metered";
 import { finishedVolumes, volumeName, type Level2Volume, type VolumeFiles } from "@/lib/pro/nexrad/aws";
 import { decodeParts, decodeVolume, scanPattern } from "@/lib/pro/nexrad/client";
 import { isSlowPattern } from "@/lib/pro/nexrad/slow-patterns";
 import type { Sweep } from "@/lib/pro/nexrad/sweep";
 import type { Motion } from "@/lib/pro/storm-tools";
-import { drawnFor, followed, motionFromEcho, type StormMotion } from "@/lib/pro/wind/motion";
+import { drawnFor, followed, isClear, motionFromEcho, type Found, type StormMotion } from "@/lib/pro/wind/motion";
 import { choosePair, isPair, windPairs, type NoWind, type WindPair } from "@/lib/pro/wind/radars";
 import type { StormWind, WindShells } from "@/lib/pro/wind/storm-wind";
 import { windOffThread, windShellsOffThread } from "@/lib/pro/wind/wind-client";
@@ -37,11 +37,11 @@ export type StormWindState =
   | { state: "loading"; bytes: number | null; radars: WindRadarShown[] }
   | { state: "solving"; radars: WindRadarShown[] }
   | { state: "failed"; again: () => void }
-  | { state: "ready"; wind: StormWind; shells: WindShells | null; radars: WindRadarShown[]; motion: StormMotion; coarse: boolean };
+  | { state: "ready"; wind: StormWind; shells: WindShells | null; radars: WindRadarShown[]; motion: StormMotion; /** The motion can be taken out of the arrows: its echo tells it clearly, or somebody drew it. */ clear: boolean; coarse: boolean };
 
 /** So many pairs are looked at: the best, and others in case one of its radars is down. */
 const PAIRS = 3;
-/** The storm's motion comes from the volume before, at least and at most so many minutes earlier. */
+/** The storm's motion comes from the volume before, at least and at most so many minutes earlier; whether it's clear, from the one before that. */
 const EARLIER = { least: 4, most: 20 };
 /** With more minutes between them, one radar's volumes only tell it together with the other's. */
 const LONE_MIN = 8;
@@ -106,7 +106,7 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
   });
   const slow = icaos.filter((_, i) => isSlowPattern(patterns[i]!.data ?? null)).join();
 
-  const chosen = useMemo((): { no: NoWind } | { no: null; pair: WindPair; volumes: [Level2Volume, Level2Volume]; earlier: [Level2Volume | null, Level2Volume | null] } | null => {
+  const chosen = useMemo((): { no: NoWind } | { no: null; pair: WindPair; volumes: [Level2Volume, Level2Volume]; earlier: Level2Volume[][] } | null => {
     if (!found.length || at == null || !listed) return null;
     const when = (icao: string) => {
       const v = nearest.get(icao);
@@ -115,19 +115,23 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
     const pair = choosePair(found, at, when, (icao) => slow.split(",").includes(icao));
     if (!isPair(pair)) return { no: pair };
     const volumes = pair.radars.map((r) => nearest.get(r.icao)!) as [Level2Volume, Level2Volume];
-    const before = volumes.map((now, i) => {
-      const minutes = (v: Level2Volume) => (now.time - v.time) / 60_000;
-      return (lists[icaos.indexOf(pair.radars[i]!.icao)]!.data ?? []).filter((v) => minutes(v) >= EARLIER.least && minutes(v) <= EARLIER.most).at(-1) ?? null;
-    }) as [Level2Volume | null, Level2Volume | null];
-    return { no: null, pair, volumes, earlier: before };
+    // Of each radar the volume before, and the one before that.
+    const earlier = volumes.map((now, i) => {
+      const list = lists[icaos.indexOf(pair.radars[i]!.icao)]!.data ?? [];
+      const before = (v: Level2Volume) => list.filter((x) => v.time - x.time >= EARLIER.least * 60_000 && v.time - x.time <= EARLIER.most * 60_000).at(-1);
+      const one = before(now);
+      const two = one && before(one);
+      return [one, two].filter((v) => !!v);
+    });
+    return { no: null, pair, volumes, earlier };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [found, icaos, at, listed, listsKey, nearest, slow]);
 
   const use = chosen && !chosen.no ? chosen : null;
   const shown = echo ? volumeName(echo.files) : "";
   // Where the storm was before, from each radar that has a volume from then. A motion that somebody marked needs no looking.
-  const earlier = use && !marked ? use.earlier.flatMap((before, i) => (before ? [{ ...before, i }] : [])) : [];
-  const bytes = use ? use.volumes.reduce((n, v) => n + (volumeName(v.files) === shown ? 0 : v.bytes), 0) + earlier.reduce((n, v) => n + v.bytes * LOWEST_TILT, 0) : 0;
+  const earlier = use && !marked ? use.earlier.flatMap(([before, older], i) => (before ? [{ before, older, i }] : [])) : [];
+  const bytes = use ? use.volumes.reduce((n, v) => n + (volumeName(v.files) === shown ? 0 : v.bytes), 0) + earlier.reduce((n, { before, older }) => n + (before.bytes + (older?.bytes ?? 0)) * LOWEST_TILT, 0) : 0;
   const names = use ? use.volumes.map((v) => volumeName(v.files)).join("|") : "";
   const wait = !!use && bytes > 0 && allowed !== names && isMetered();
   // A volume that couldn't be asked is tried as a whole: that says what's wrong with it.
@@ -145,14 +149,20 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
     ),
   });
   const tracked = useQueries({
-    queries: (use && go ? earlier : []).map(({ i, ...before }) => {
+    queries: (use && go ? earlier : []).map(({ i, before, older }) => {
       const lowest = parts[2 * i]?.data?.sweeps[0];
       return {
-        queryKey: ["wind-motion", volumeName(use!.volumes[i]!.files), volumeName(before.files), point?.lat, point?.lon],
-        queryFn: async () => {
-          const r = await decodeParts(before.files, lowest!.elevation, ["REF"], siteOf(use!.pair.radars[i]!.icao));
+        queryKey: ["wind-motion", volumeName(use!.volumes[i]!.files), volumeName(before.files), older ? volumeName(older.files) : "", point?.lat, point?.lon],
+        queryFn: async (): Promise<{ now: StormMotion | null; was: StormMotion | null }> => {
+          const tilt = (v: Level2Volume) => decodeParts(v.files, lowest!.elevation, ["REF"], siteOf(use!.pair.radars[i]!.icao));
+          const [r, r2] = await Promise.all([tilt(before), older ? tilt(older).catch(() => null) : null]);
           if (!r.ok) throw new Error(r.error);
-          return r.cut && motionFromEcho(lowest!, r.cut.REF, point!);
+          const now = r.cut && motionFromEcho(lowest!, r.cut.REF, point!);
+          if (!now || !r2?.ok || !r2.cut) return { now, was: null };
+          // Where the storm was then.
+          const km = (Math.hypot(now.east, now.north) * (lowest!.time - r.cut!.REF.time)) / 1e6;
+          const there = destination(point!, (Math.atan2(-now.east, -now.north) * 180) / Math.PI, km);
+          return { now, was: motionFromEcho(r.cut!.REF, r2.cut.REF, there) };
         },
         enabled: !!lowest,
         ...KEPT,
@@ -160,9 +170,14 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
     }),
   });
   const motionKnown = !!marked || tracked.every((q) => q.isSuccess || q.isError);
-  const own = earlier.map((before, k) => ({ i: before.i, motion: tracked[k]?.data ?? null, long: use!.volumes[before.i]!.time - before.time > LONE_MIN * 60_000 })).filter((x) => x.motion);
+  const own = earlier.map(({ i, before }, k) => ({ i, motion: tracked[k]?.data?.now ?? null, long: use!.volumes[i]!.time - before.time > LONE_MIN * 60_000 })).filter((x) => x.motion);
   const by = (radar: number) => own.find((x) => x.i === radar && (own.length === 2 || !x.long))?.motion ?? null;
   const motion = marked ?? (motionKnown ? followed(by(0), by(1), known) : null);
+  const both = (step: "now" | "was"): Found => {
+    const of = (radar: number) => tracked[earlier.findIndex((x) => x.i === radar)]?.data?.[step] ?? null;
+    return [of(0), of(1)];
+  };
+  const clear = !!marked || isClear(both("now"), both("was"));
 
   const loaded = go && parts.length === 4 && parts.every((p) => p.data);
   const windKey = [names, point?.lat, point?.lon, at, motion && `${motion.east.toFixed(1)},${motion.north.toFixed(1)}`];
@@ -208,5 +223,5 @@ export function useStormWind({ on, point, echo, until, ms, marked: drawn, known 
   if (!motion) return { state: "no", no: { why: "no-motion", radars: use.pair.radars } };
   if (wind.data === null) return { state: "no", no: { why: "little-echo", radars: use.pair.radars } };
   if (!wind.data) return { state: "solving", radars };
-  return { state: "ready", wind: wind.data, shells: shells.data ?? null, radars, motion, coarse: use.pair.coarse };
+  return { state: "ready", wind: wind.data, shells: shells.data ?? null, radars, motion, clear, coarse: use.pair.coarse };
 }

@@ -153,6 +153,19 @@ describe("announceNew", () => {
     expect(announceNew([alert("9", "Severe Thunderstorm Warning")], said, NORMAN, say)).toMatch(/Severe Thunderstorm Warning/);
   });
 
+  it("gives one joint instruction for a tornado and a flash flood at once, never two that contradict", () => {
+    const said: Said = { ends: {}, levels: {} };
+    const tor = alert("t", "Tornado Warning", { tags: ["OBSERVED"] }), flood = alert("f", "Flash Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
+    const text = announceNew([tor, flood], said, NORMAN, say)!;
+    expect(text).toMatch(/Take cover now\..*Flash Flood Emergency until.*Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood\.$/);
+    expect(text).not.toMatch(/higher ground/);
+    expect(announceNew([tor, flood], said, NORMAN, say)).toBeNull();
+    // The flood warning comes later: said with what to do about both.
+    const later: Said = { ends: {}, levels: {} };
+    announceNew([tor], later, NORMAN, say);
+    expect(announceNew([tor, flood], later, NORMAN, say)).toMatch(/^Flash Flood Emergency.*stays dry/);
+  });
+
   type Story = { name: string; messages: Record<string, RawAlertFeature["properties"]>; checks: { at: string; places: { home?: string[] }; tells: { home?: string[] } }[] };
 
   it("goes by the same rules as the notifications (alerting/told.ts)", () => {

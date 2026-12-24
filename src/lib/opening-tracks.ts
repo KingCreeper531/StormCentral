@@ -9,7 +9,7 @@ import { compassWord } from "./alerting/extras";
 import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
 import { geometryContains, haversineKm, type LatLon } from "./geo";
 import type { StormMark, StormMarkKind } from "./map-marks";
-import { describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
+import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
 import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop } from "./weather/say-time";
@@ -152,10 +152,17 @@ const seriousness = (a: WeatherAlert) => (slabLevel(a) === "red" ? 4 : 0) + dang
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const news = newsFor(said, alerts.filter(slabLevel), "", say.now, seriousness);
   if (!news.length) return null;
+  // A tornado and a flash flood at once: "take cover" and "higher ground" in one breath would contradict each other.
+  // The one that leads says its action, and what to do about both comes last.
+  const lead = alerts.find((a) => bothAdvice(a, alerts, say.t));
+  let both = false;
   const out = news.map((n) => {
     remember(said, n);
     const w = describeWarning(n.a, place, say, { applies: true });
-    return [`${[w.name, w.until].filter(Boolean).join(" ")}.`, `${w.action}.`, w.inside].filter(Boolean).join(" ");
+    const joint = !!bothAdvice(n.a, alerts, say.t);
+    both ||= joint;
+    return [`${[w.name, w.until].filter(Boolean).join(" ")}.`, (!joint || n.a.id === lead?.id) && `${w.action}.`, w.inside].filter(Boolean).join(" ");
   });
+  if (both && lead) out.push(bothAdvice(lead, alerts, say.t)!.text);
   return oneStop(out.join(" "));
 }
