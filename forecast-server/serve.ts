@@ -17,7 +17,7 @@ import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
 import { in48States } from "../src/lib/us-outline";
 import { Heights } from "./heights";
-import { FIRST, isOut, loadRun, runName, runsIn } from "./load";
+import { FIRST, hrrrIsOut, isOut, loadRun, runName, runsIn } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
 import { Run } from "./store";
@@ -29,8 +29,9 @@ const HOST = process.env.FORECAST_HOST ?? "127.0.0.1";
 const HOUR = 3_600_000;
 /** The Blend runs every hour; these are loaded, in UTC. */
 const EVERY_H = 6;
-/** A run is out about 70 minutes after its hour. */
+/** The Blend is out about 70 minutes after its hour, the HRRR about 110: that one is waited for until `NOT_LATER`. */
 const OUT_AFTER = 65 * 60_000;
+const NOT_LATER = 150 * 60_000;
 /** Older than this, nothing is served and the app asks elsewhere: two runs in a row are missing. */
 const OLDEST = 14 * HOUR;
 /** Whole runs that are kept: the one in use and the one before it. */
@@ -117,6 +118,7 @@ async function check(): Promise<void> {
   try {
     const began = Math.floor((Date.now() - OUT_AFTER) / (EVERY_H * HOUR)) * EVERY_H * HOUR;
     if ((now?.newest.info.began ?? 0) >= began || !(await isOut(began))) return;
+    if (Date.now() - began < NOT_LATER && !(await hrrrIsOut(began))) return;
     await new Promise<void>((resolve, reject) => {
       const job = spawn(process.execPath, ["--max-old-space-size=256", self, "load", new Date(began).toISOString()], { stdio: "inherit" });
       job.on("error", reject);
@@ -138,7 +140,7 @@ const partOf = async (run: Run, lat: number, lon: number): Promise<Part> => ({ b
 
 export async function answerFor(lat: number, lon: number, { newest, before, sky, terrain }: Loaded, at = Date.now()) {
   const ground = terrain.at(lat, lon);
-  const place = { lat, lon, elevation: (await heights.at(lat, lon)) ?? ground, ground, ...clockAt(zoneOf(lat, lon), at / 1000) };
+  const place = { lat, lon, elevation: (await heights.at(lat, lon)) ?? ground.blend, ground, ...clockAt(zoneOf(lat, lon), at / 1000) };
   const runs = await Promise.all([newest, ...before].map((r) => partOf(r, lat, lon)));
   return makeForecast(place, runs, sky && { began: sky.began / 1000, fields: await sky.at(lat, lon) }, at);
 }

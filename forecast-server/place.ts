@@ -20,9 +20,9 @@ export interface Part {
 export interface Place {
   lat: number;
   lon: number;
-  /** The place's height and that of the Blend's ground there (m). */
+  /** The place's height and those of the Blend's and the HRRR's ground there (m). */
   elevation: number;
-  ground: number;
+  ground: { blend: number; hrrr: number };
   timezone: string;
   utcOffsetSeconds: number;
   /** Local midnights: yesterday's, today's and so on, one more than there are days. */
@@ -94,7 +94,7 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const amount = (one: string, six: string) => from((p) => amounts(p.fields.get(one), p.fields.get(six), p.began, time));
   const chance = (one: string, six: string) => from((p) => chances(p.fields.get(one), p.fields.get(six), p.began, time));
 
-  const warmer = (at.ground - elevation) * LAPSE;
+  const warmer = (at.ground.blend - elevation) * LAPSE;
   const temp = curve("temp", true).map((v) => (v == null ? v : v + warmer));
   const dewPoint = curve("dew", true);
   const wind10 = curve("wind");

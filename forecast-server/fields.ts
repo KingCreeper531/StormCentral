@@ -1,7 +1,9 @@
-/** What is taken from each file of the National Blend, and how it's kept: as 16-bit whole numbers of `unit`. */
+/** What is taken from each file of the National Blend and of the HRRR, and how it's kept: as 16-bit whole numbers of `unit`. */
 
 export interface Field {
   id: string;
+  /** From the HRRR instead of the Blend, moved to the Blend's points. */
+  hrrr?: true;
   /** Its line in the index (.idx), from the name on; HH stands for the file's hour and H-n for n hours before it. */
   line: string;
   /** The files that are read: those at every `every`th hour of the day (UTC), up to and with hour `until`. */
@@ -42,6 +44,13 @@ export const FIELDS: readonly Field[] = [
   { id: "storm6", line: "TSTM:surface:H-6-HH hour acc fcst:probability forecast", every: 6, until: LAST, unit: 1 },
   { id: "high", line: "TMAX:2 m above ground:H-12-HH hour max fcst:", every: 6, until: LAST, unit: 0.1, plus: KELVIN },
   { id: "low", line: "TMIN:2 m above ground:H-12-HH hour min fcst:", every: 6, until: LAST, unit: 0.1, plus: KELVIN },
+];
+
+/** NOAA's 3 km model: what it adds is mostly wind and gusts, for today and tomorrow. */
+export const HRRR_FIELDS: readonly Field[] = [
+  { id: "hrrr-temp", hrrr: true, line: "TMP:2 m above ground:HH hour fcst:", every: 1, until: 48, unit: 0.1, plus: KELVIN },
+  { id: "hrrr-wind", hrrr: true, line: "WIND:10 m above ground:H-1-HH hour max fcst:", every: 1, until: 48, unit: 0.1 },
+  { id: "hrrr-gust", hrrr: true, line: "GUST:surface:HH hour fcst:", every: 1, until: 48, unit: 0.1 },
 ];
 
 /** How a period is written: "18-24", but whole days as "1-2 day" are never asked for. */

@@ -35,7 +35,7 @@ function run(began: number, last = 264): Part {
     ]),
   };
 }
-const place = { lat: 41.98, lon: -87.9, elevation: 200, ground: 200, ...clockAt(ZONE, NOW / 1000) };
+const place = { lat: 41.98, lon: -87.9, elevation: 200, ground: { blend: 200, hrrr: 200 }, ...clockAt(ZONE, NOW / 1000) };
 const f = makeForecast(place, [run(BEGAN)], null, NOW);
 
 describe("a place's forecast", () => {
@@ -70,7 +70,7 @@ describe("a place's forecast", () => {
     expect(f.daily.code[5]).toBe(1);
   });
   it("moves temperatures to the height of the place", () => {
-    const valley = makeForecast({ ...place, ground: 1200, elevation: 200 }, [run(BEGAN)], null, NOW);
+    const valley = makeForecast({ ...place, ground: { blend: 1200, hrrr: 1200 }, elevation: 200 }, [run(BEGAN)], null, NOW);
     expect(valley.hourly.temp[60]! - f.hourly.temp[60]!).toBeCloseTo(6.5, 0);
   });
   it("knows the hours gone by from older runs, and leaves them empty without", () => {

@@ -10,30 +10,57 @@ export const ROWS = Math.ceil(NY / SIDE);
 /** Points of one square. */
 export const POINTS = SIDE * SIDE;
 
-const RADIUS = 6371200;
-const SPACING = 2539.703;
 const RAD = Math.PI / 180;
-const N = Math.sin(25 * RAD);
-const F = (Math.cos(25 * RAD) * Math.tan(Math.PI / 4 + (25 * RAD) / 2) ** N) / N;
-const rho = (lat: number) => (RADIUS * F) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** N;
-const RHO0 = rho(25);
-const plane = (lat: number, lon: number): [number, number] => {
-  const theta = N * (lon + 95) * RAD;
-  return [rho(lat) * Math.sin(theta), RHO0 - rho(lat) * Math.cos(theta)];
-};
-const [X0, Y0] = plane(19.229, -126.2766);
 
-/** Where a place lies on the grid, in points from the lower left one. */
-export function toPoint(lat: number, lon: number): [number, number] {
-  const [x, y] = plane(lat, lon);
-  return [(x - X0) / SPACING, (y - Y0) / SPACING];
+/** A Lambert grid that touches the earth at one latitude: from its lower left point, the way to a place and back. */
+function lambert(radius: number, touches: number, middle: number, lat0: number, lon0: number, spacing: number) {
+  const n = Math.sin(touches * RAD);
+  const f = (Math.cos(touches * RAD) * Math.tan(Math.PI / 4 + (touches * RAD) / 2) ** n) / n;
+  const rho = (lat: number) => (radius * f) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
+  const base = rho(touches);
+  const plane = (lat: number, lon: number): [number, number] => {
+    const theta = n * (lon - middle) * RAD;
+    return [rho(lat) * Math.sin(theta), base - rho(lat) * Math.cos(theta)];
+  };
+  const [x0, y0] = plane(lat0, lon0);
+  return {
+    toPoint(lat: number, lon: number): [number, number] {
+      const [x, y] = plane(lat, lon);
+      return [(x - x0) / spacing, (y - y0) / spacing];
+    },
+    fromPoint(i: number, j: number): [number, number] {
+      const x = x0 + i * spacing;
+      const y = base - (y0 + j * spacing);
+      return [(2 * Math.atan(((radius * f) / Math.hypot(x, y)) ** (1 / n)) - Math.PI / 2) / RAD, Math.atan2(x, y) / n / RAD + middle];
+    },
+  };
 }
 
-/** A point of the grid as latitude and longitude. */
-export function fromPoint(i: number, j: number): [number, number] {
-  const x = X0 + i * SPACING;
-  const y = RHO0 - (Y0 + j * SPACING);
-  return [(2 * Math.atan(((RADIUS * F) / Math.hypot(x, y)) ** (1 / N)) - Math.PI / 2) / RAD, Math.atan2(x, y) / N / RAD - 95];
+/** Where a place lies on the Blend's grid, in points from the lower left one, and a point as latitude and longitude. */
+export const { toPoint, fromPoint } = lambert(6371200, 25, -95, 19.229, -126.2766, 2539.703);
+
+/** The HRRR's grid, 3 km. */
+export const HRRR_NX = 1799;
+export const HRRR_NY = 1059;
+const hrrr = lambert(6371229, 38.5, -97.5, 21.138123, -122.719528, 3000);
+
+/** For each kept point of the Blend's grid, in the order they are stored: the HRRR's point to its lower left, and how far on it lies. -1 outside. */
+export function onHrrr(): { at: Int32Array; right: Float32Array; up: Float32Array } {
+  const squares = keptSquares();
+  const n = squares.length * POINTS;
+  const at = new Int32Array(n);
+  const right = new Float32Array(n);
+  const up = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    const id = squares[Math.floor(p / POINTS)]!;
+    const k = p % POINTS;
+    const [x, y] = hrrr.toPoint(...fromPoint((id % COLS) * SIDE + (k % SIDE), Math.floor(id / COLS) * SIDE + Math.floor(k / SIDE)));
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    at[p] = i >= 0 && j >= 0 && i < HRRR_NX - 1 && j < HRRR_NY - 1 ? j * HRRR_NX + i : -1;
+    right[p] = x - i;
+    up[p] = y - j;
+  }
+  return { at, right, up };
 }
 
 let kept: Int32Array | null = null;

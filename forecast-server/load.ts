@@ -11,12 +11,14 @@ import { type FileHandle, mkdir, open, readdir, rename, rm, writeFile } from "no
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { deflateRawSync } from "node:zlib";
-import { FIELDS, LAST, lineFor, type Field } from "./fields";
-import { COLS, keptSquares, NX, NY, POINTS, SIDE } from "./grid";
+import { FIELDS, HRRR_FIELDS, LAST, lineFor, type Field } from "./fields";
+import { COLS, HRRR_NX, HRRR_NY, keptSquares, NX, NY, onHrrr, POINTS, SIDE } from "./grid";
 import { MISSING, readGrib2 } from "./grib2";
 import { readIndex, type Range } from "./index-file";
 
-export const BUCKET = "https://noaa-nbm-grib2-pds.s3.amazonaws.com";
+const BUCKET = "https://noaa-nbm-grib2-pds.s3.amazonaws.com";
+const HRRR_BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
+const HRRR_LAST = 48;
 /** What a point without a value is kept as. */
 export const NONE = -32768;
 const WORKERS = 2;
@@ -59,10 +61,11 @@ export async function get(url: string, range?: Range): Promise<Uint8Array | null
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** The address of a run's file for one hour. */
-export function fileOf(began: number, hour: number): string {
+export function fileOf(began: number, hour: number, hrrr = false): string {
   const d = new Date(began);
   const day = `${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}`;
   const h = two(d.getUTCHours());
+  if (hrrr) return `${HRRR_BUCKET}/hrrr.${day}/conus/hrrr.t${h}z.wrfsfcf${two(hour)}.grib2`;
   return `${BUCKET}/blend.${day}/${h}/core/blend.t${h}z.core.f${String(hour).padStart(3, "0")}.co.grib2`;
 }
 
@@ -127,6 +130,28 @@ type Ask = { do: "read"; field: Field; steps: number; jobs: Job[] } | { do: "pac
 
 const scratch = new Int32Array(isMainThread ? 0 : NX * NY);
 
+const hrrrScratch = new Int32Array(isMainThread ? 0 : HRRR_NX * HRRR_NY);
+let hrrrPoints: ReturnType<typeof onHrrr> | null = null;
+
+/** The same for a field of the HRRR, between its four points around each of the Blend's. */
+function placeHrrr(b: Uint8Array, field: Field, out: Int16Array, step: number, steps: number) {
+  const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, hrrrScratch);
+  if (nx !== HRRR_NX || ny !== HRRR_NY) throw new Error(`Another grid: ${nx} by ${ny}`);
+  const by = (scale * (field.times ?? 1)) / field.unit;
+  const plus = base * by + (field.plus ?? 0) / field.unit;
+  const { at, right, up } = (hrrrPoints ??= onHrrr());
+  for (let p = 0; p < at.length; p++) {
+    const k = at[p]!;
+    if (k < 0) {
+      out[p * steps + step] = NONE;
+      continue;
+    }
+    const [x, y] = [right[p]!, up[p]!];
+    const v = (numbers[k]! * (1 - x) + numbers[k + 1]! * x) * (1 - y) + (numbers[k + nx]! * (1 - x) + numbers[k + nx + 1]! * x) * y;
+    out[p * steps + step] = Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
+  }
+}
+
 /** Takes a field's numbers to their squares; `out` holds each point's steps one after the other. */
 function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array, step: number, steps: number) {
   const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, scratch);
@@ -174,7 +199,8 @@ async function work() {
           if (!b) throw new Error(`Gone: ${url}`);
           bytes += b.length;
           const began = performance.now();
-          place(b, ask.field, all, squares, step, ask.steps);
+          if (ask.field.hrrr) placeHrrr(b, ask.field, all, step, ask.steps);
+          else place(b, ask.field, all, squares, step, ask.steps);
           ms += performance.now() - began;
         });
         parentPort!.postMessage({ bytes, ms });
@@ -208,6 +234,8 @@ export const runName = (began: number) => new Date(began).toISOString().slice(0,
 export async function isOut(began: number): Promise<boolean> {
   return (await get(`${fileOf(began, Math.max(...hoursOf(began)))}.idx`)) != null;
 }
+/** The same for the HRRR, which takes some 40 minutes longer. */
+export const hrrrIsOut = async (began: number) => (await get(`${fileOf(began, HRRR_LAST, true)}.idx`)) != null;
 
 /** Loads a run into `dir`. `script` is this very file, which the workers run too. */
 export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}): Promise<RunInfo> {
@@ -219,6 +247,15 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     if (!text) throw new Error(`Hour ${hour} isn't there`);
     indexes.set(hour, readIndex(new TextDecoder().decode(text)));
   });
+  // Without the HRRR there is still a forecast, a little less good for today and tomorrow.
+  const hrrrIndexes = new Map<number, Map<string, Range>>();
+  if (began % (6 * 3_600_000) === 0 && (await hrrrIsOut(began))) {
+    await inTurns(Array.from({ length: HRRR_LAST }, (_, i) => i + 1), 6, async (hour) => {
+      const text = await get(`${fileOf(began, hour, true)}.idx`);
+      if (text) hrrrIndexes.set(hour, readIndex(new TextDecoder().decode(text)));
+    });
+    if (hrrrIndexes.size < HRRR_LAST) hrrrIndexes.clear();
+  }
   log(`indexes ${((performance.now() - start) / 1000).toFixed(1)} s`);
 
   const squares = keptSquares();
@@ -252,16 +289,16 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     const fields: FieldInfo[] = [];
     const firsts: FieldInfo[] = [];
     let total = 0;
-    for (const field of FIELDS) {
+    for (const field of hrrrIndexes.size ? [...FIELDS, ...HRRR_FIELDS] : FIELDS) {
       const t0 = performance.now();
       const jobs: Omit<Job, "step">[] = [];
       const hours: number[] = [];
       for (const hour of allHours) {
         if (hour > field.until || !onThe(began, hour, field.every)) continue;
-        const range = indexes.get(hour)!.get(lineFor(field, hour));
+        const range = (field.hrrr ? hrrrIndexes : indexes).get(hour)?.get(lineFor(field, hour));
         if (!range) continue;
         hours.push(hour);
-        jobs.push({ url: fileOf(began, hour), range });
+        jobs.push({ url: fileOf(began, hour, field.hrrr), range });
       }
       if (!hours.length) throw new Error(`Nothing of ${field.id} in the run`);
       const steps = hours.length;
