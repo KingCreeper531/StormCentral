@@ -6,7 +6,7 @@
  *   - the YouTube refresh token, and that a Short went up in the last day
  *   - the Anthropic API key the Shorts' narration uses
  *   - the website and the app answering, the app's database, and its warnings for closed phones
- *   - failed runs of the posting workflows in the last day
+ *   - failed runs of the posting workflows in the last day (one that has worked again for hours is only told)
  *
  * Problems fail the run; warnings only show in the run's summary. Every check
  * is skipped, not failed, when its secret isn't set.
@@ -41,13 +41,23 @@ export function uploadCheck(publishedAt: string | null, now = Date.now()): Check
     : { name, level: "ok", detail: `${hours} hours ago.` };
 }
 
-/** Failed runs of the watched workflows as a check (a few are warnings; a run of them is a problem). */
-export function failuresCheck(failed: Record<string, number>): Check {
+/** Without a failure for this long, and working now, a workflow counts as mended. */
+export const MENDED_HOURS = 6;
+/** A workflow's failed runs of the last day; `last`: the newest one's time; `works`: the newest finished run went well. */
+export interface Failures {
+  n: number;
+  last?: string;
+  works?: boolean;
+}
+
+/** Failed runs of the watched workflows as a check: a few are warnings, a run of them is a problem, unless it's over. */
+export function failuresCheck(failed: Record<string, Failures>, now = Date.now()): Check {
   const name = "Posting workflows (last 24 h)";
-  const bad = Object.entries(failed).filter(([, n]) => n > 0);
+  const bad = Object.entries(failed).filter(([, f]) => f.n > 0);
   if (!bad.length) return { name, level: "ok", detail: "No failed runs." };
-  const total = bad.reduce((s, [, n]) => s + n, 0);
-  return { name, level: total >= 3 ? "problem" : "warn", detail: bad.map(([w, n]) => `${w}: ${n} failed`).join(", ") };
+  const mended = (f: Failures) => !!f.works && !!f.last && now - Date.parse(f.last) > MENDED_HOURS * 3_600_000;
+  const total = bad.reduce((s, [, f]) => s + (mended(f) ? 0 : f.n), 0);
+  return { name, level: total >= 3 ? "problem" : "warn", detail: bad.map(([w, f]) => `${w}: ${f.n} failed${mended(f) ? `, the last at ${f.last}; it works again` : ""}`).join(", ") };
 }
 
 async function youtube(env: Record<string, string | undefined>, f: Fetch): Promise<Check[]> {
@@ -158,15 +168,21 @@ async function push(f: Fetch): Promise<Check> {
 async function workflows(env: Record<string, string | undefined>, f: Fetch, now: number): Promise<Check> {
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) return { name: "Posting workflows (last 24 h)", level: "skip", detail: "Not running in GitHub Actions." };
   const since = new Date(now - DAY).toISOString();
-  const failed: Record<string, number> = {};
-  for (const w of WATCHED) {
-    const res = await f(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/workflows/${w}/runs?status=failure&per_page=100&created=>${since}`, {
+  /** A workflow's runs, the newest first; null when GitHub doesn't say. */
+  const runs = async (w: string, q: string) => {
+    const res = await f(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/workflows/${w}/runs?${q}`, {
       headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(20_000),
     });
-    failed[w] = res.ok ? (((await res.json()) as { total_count?: number }).total_count ?? 0) : 0;
+    return res.ok ? ((await res.json()) as { total_count?: number; workflow_runs?: { created_at: string; conclusion: string | null }[] }) : null;
+  };
+  const failed: Record<string, Failures> = {};
+  for (const w of WATCHED) {
+    const bad = await runs(w, `status=failure&per_page=100&created=>${since}`);
+    const n = bad?.total_count ?? 0;
+    failed[w] = { n, last: bad?.workflow_runs?.[0]?.created_at, works: !!n && (await runs(w, "status=completed&per_page=1"))?.workflow_runs?.[0]?.conclusion === "success" };
   }
-  return failuresCheck(failed);
+  return failuresCheck(failed, now);
 }
 
 const ICON: Record<Level, string> = { ok: "✅", warn: "⚠️", problem: "❌", skip: "➖" };
