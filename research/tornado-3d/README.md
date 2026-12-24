@@ -11,6 +11,7 @@ proven on a real one.
 | `made_up_pictures.py` | Made-up pictures with haze, rain and dust, and reading the outline back from them |
 | `run_made_up.py` | 120 made-up scenes for each question → `results/made-up.json` (about 9 minutes on 4 cores) |
 | `draw_made_up.py` | `results/made-up-tornado.png` |
+| `turn_made_up.py` | A turning video of the made-up tornado next to the rebuilt one |
 | `skyline.py` | Does the skyline tell a phone's direction? Real ground heights, made-up phones → `results/skyline.json` |
 | `waurika.py` | A real tornado photographed from both sides → `results/waurika.json` |
 | `radar_place.py` | A real tornado's surveyed path against the weather radar → `results/radar-place.json` |
@@ -120,13 +121,19 @@ to do it there.
 | Source | License | Use |
 |---|---|---|
 | Waurika, Oklahoma, 30 May 1976, [two photos](https://www.spc.noaa.gov/faq/tornado/torscans.htm) | Public domain ("Photo courtesy of NSSL"; the one looking east released at that size by David Hoadley) | Two opposite sides, seconds apart. Used below |
-| The other photos on that page | Public domain | One view per tornado |
+| Goshen County (LaGrange), Wyoming, 5 June 2009, [three photos](https://www.weather.gov/cys/GoshenCountyTornado) credited "NOAA VORTEX2" | Public domain as government work on an NWS page | A cone, a dissolving funnel and a rope: three different moments, no time or place given. No two can be put together. The page's other tornado photos are Dan Fitts' own and weren't used |
+| The other photos on the Waurika page | Public domain | One view per tornado |
 | [Mallorca, 29 August 2020](https://doi.org/10.5281/zenodo.17252258), video by Aleix Subirà | CC BY 4.0 | One viewpoint, and the funnel has no clear outline |
 | [El Reno 2013](https://www.weather.gov/oun/events-20130531) and [Selden 2021](https://www.weather.gov/gld/May242021Tornadoes) photos on weather.gov | Credited to private people; NWS pages are public domain ["unless specifically noted otherwise"](https://www.weather.gov/disclaimer) | Not used |
 | Hugging Face (7 searches) and Zenodo (14 searches) | – | No other tornado film |
 
 **No tornado with three or more usable videos from different sides was found.** The NOAA photo library, NSSL's video
 pages, Wikimedia Commons, the Internet Archive and Flickr couldn't be reached, so they weren't searched.
+
+The best candidate is the Goshen County tornado: a government-funded team (VORTEX2) photographed and filmed it with times
+and from known places, next to mobile radars, and photos of it have been lined up with radar before. What's missing is
+two of those pictures or films of the *same moment* from places more than 30° apart, with their times and places, and a
+license.
 
 **Waurika, both sides (real).** Two people stood on the same road on opposite sides. Both photos show the funnel leaning
 to the south going up, but by 22° (19 to 25) in one and 30° (27 to 32) in the other; the width 50 pixels up is 0.28 (0.20
