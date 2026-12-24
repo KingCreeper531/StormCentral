@@ -40,7 +40,7 @@ import warnings; warnings.filterwarnings('ignore')
 R=dict(src=np.array(SRC),avail=np.array(avail))
 for n,v,f in(('hi','t',np.nanmax),('lo','t',np.nanmin),('wx','w',np.nanmax),('gx','g',np.nanmax)):
     R['F_'+n]=agg(F[v],f,1.); R['O_'+n]=agg(O[v],f,.9)
-R['F_pr']=agg(F['p'],np.nansum,1.)
+R['F_pr']=agg(F['p'],np.nansum,.9)
 S=((F['p']>=.1)&(F['t']<=1.2)).astype(np.float32); S[~(np.isfinite(F['p'])&np.isfinite(F['t']))]=np.nan
 R['F_sn']=agg(S,np.nansum,.9); R['O_sn']=agg(O['q'],np.nanmax,.9)
 # gauge days: candidate windows, chosen per country group later: value of GHCN-Daily for date d+D

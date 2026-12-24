@@ -10,7 +10,7 @@ V={'full, airport':dict(members=FULL),'full, elsewhere':dict(members=FULL,mode='
 PER={'choice':(20,49),'proof':(50,76)}; per=sys.argv[1]; A,B=PER[per]
 def go(a):
     v,n=a; return a,run_mix(z['F_'+v],z['O_'+v],runs=range(max(A-7,20),B+1),**V[n])[0]
-def runs(D): r=np.arange(max(A-D if per=='proof' and False else A,20),B+1-D); return r
+def runs(D): return np.arange(A,B+1-D)
 if __name__=='__main__':
     f=f'w/final_{per}.npz'
     if not os.path.exists(f):

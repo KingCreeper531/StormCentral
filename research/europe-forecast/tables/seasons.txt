@@ -1,0 +1,143 @@
+runs with ifs, aifs and icon-eu: 119
+== hi late winter (from 20 Feb), March
+D0 runs 20 n=1152 stand-in 0.90 | elsewhere 5(2,7) | airport 14(11,18) | no correction 1(-1,2)
+D1 runs 20 n=1160 stand-in 0.97 | elsewhere 4(0,7) | airport 10(7,14) | no correction 1(-1,2)
+D2 runs 20 n=1957 stand-in 1.12 | elsewhere 7(5,11) | airport 13(9,16) | no correction 3(2,5)
+D3 runs 20 n=3323 stand-in 1.46 | elsewhere 17(13,20) | airport 21(15,25) | no correction 10(6,13)
+D4 runs 20 n=3326 stand-in 1.67 | elsewhere 17(15,22) | airport 21(17,25) | no correction 10(7,13)
+D5 runs 20 n=1360 stand-in 2.02 | elsewhere 13(9,17) | airport 18(12,23) | no correction 8(4,12)
+D6 runs 20 n=1360 stand-in 2.31 | elsewhere 12(3,20) | airport 14(6,23) | no correction 7(-2,13)
+D7 runs 20 n=1362 stand-in 2.53 | elsewhere 13(3,23) | airport 15(7,25) | no correction 8(2,14)
+== hi April, May
+D0 runs 31 n=1809 stand-in 0.89 | elsewhere 2(-1,6) | airport 12(7,15) | no correction -2(-4,-0)
+D1 runs 31 n=1802 stand-in 1.01 | elsewhere 5(2,7) | airport 12(7,15) | no correction 1(-1,2)
+D2 runs 31 n=3046 stand-in 1.17 | elsewhere 9(5,12) | airport 16(13,19) | no correction 5(3,8)
+D3 runs 31 n=5145 stand-in 1.54 | elsewhere 20(17,22) | airport 26(23,28) | no correction 13(12,15)
+D4 runs 31 n=5148 stand-in 1.88 | elsewhere 22(18,26) | airport 26(22,30) | no correction 16(13,19)
+D5 runs 31 n=2092 stand-in 2.29 | elsewhere 23(18,30) | airport 27(23,33) | no correction 14(9,19)
+D6 runs 31 n=2102 stand-in 2.71 | elsewhere 21(13,30) | airport 24(17,32) | no correction 14(8,20)
+D7 runs 31 n=2091 stand-in 2.96 | elsewhere 17(10,23) | airport 20(14,25) | no correction 12(6,17)
+== hi June to August
+D0 runs 46 n=2670 stand-in 0.91 | elsewhere 3(0,5) | airport 21(19,22) | no correction -0(-1,0)
+D1 runs 46 n=2657 stand-in 1.00 | elsewhere 3(-1,5) | airport 18(16,20) | no correction 1(0,2)
+D2 runs 46 n=4468 stand-in 1.20 | elsewhere 8(5,11) | airport 22(20,24) | no correction 6(4,7)
+D3 runs 46 n=7566 stand-in 1.43 | elsewhere 15(13,16) | airport 24(23,25) | no correction 10(9,12)
+D4 runs 46 n=7556 stand-in 1.66 | elsewhere 15(13,17) | airport 24(22,27) | no correction 13(11,15)
+D5 runs 46 n=3096 stand-in 1.87 | elsewhere 16(13,20) | airport 22(18,24) | no correction 12(9,15)
+D6 runs 46 n=3088 stand-in 2.16 | elsewhere 17(12,21) | airport 20(16,24) | no correction 12(8,16)
+D7 runs 46 n=3096 stand-in 2.46 | elsewhere 20(16,24) | airport 22(18,26) | no correction 15(12,18)
+== hi September to 6 October
+D0 runs 17 n=997 stand-in 0.95 | elsewhere 10(6,14) | airport 24(21,26) | no correction 0(-1,1)
+D1 runs 17 n=993 stand-in 1.01 | elsewhere 11(6,15) | airport 22(17,26) | no correction 1(-1,2)
+D2 runs 17 n=1675 stand-in 1.20 | elsewhere 18(12,22) | airport 26(21,30) | no correction 7(3,10)
+D3 runs 17 n=2825 stand-in 1.27 | elsewhere 19(13,23) | airport 26(22,29) | no correction 11(8,13)
+D4 runs 17 n=2822 stand-in 1.52 | elsewhere 24(19,28) | airport 30(26,35) | no correction 17(14,21)
+D5 runs 17 n=1151 stand-in 1.36 | elsewhere 16(10,22) | airport 17(11,23) | no correction 7(2,10)
+D6 runs 17 n=1146 stand-in 1.53 | elsewhere 18(15,22) | airport 21(17,26) | no correction 12(3,17)
+D7 runs 17 n=1151 stand-in 1.69 | elsewhere 17(13,21) | airport 19(16,23) | no correction 10(5,14)
+== lo late winter (from 20 Feb), March
+D0 runs 20 n=1152 stand-in 1.37 | elsewhere 12(9,16) | airport 23(19,30) | no correction 1(-1,4)
+D1 runs 20 n=1160 stand-in 1.51 | elsewhere 13(8,17) | airport 21(18,25) | no correction 4(3,5)
+D2 runs 20 n=1957 stand-in 1.57 | elsewhere 12(10,15) | airport 20(18,24) | no correction 6(4,8)
+D3 runs 20 n=3323 stand-in 1.71 | elsewhere 12(9,15) | airport 20(16,23) | no correction 11(9,12)
+D4 runs 20 n=3326 stand-in 1.85 | elsewhere 12(9,14) | airport 18(15,21) | no correction 11(9,14)
+D5 runs 20 n=1360 stand-in 2.06 | elsewhere 8(4,13) | airport 11(7,17) | no correction 9(6,14)
+D6 runs 20 n=1360 stand-in 2.29 | elsewhere 9(5,15) | airport 14(10,18) | no correction 15(11,19)
+D7 runs 20 n=1362 stand-in 2.52 | elsewhere 11(4,20) | airport 15(8,23) | no correction 15(11,22)
+== lo April, May
+D0 runs 31 n=1809 stand-in 1.32 | elsewhere 15(11,17) | airport 26(23,29) | no correction 0(-2,3)
+D1 runs 31 n=1802 stand-in 1.41 | elsewhere 14(11,17) | airport 24(21,27) | no correction 1(-1,4)
+D2 runs 31 n=3046 stand-in 1.53 | elsewhere 12(9,15) | airport 22(19,24) | no correction 2(-1,4)
+D3 runs 31 n=5145 stand-in 1.56 | elsewhere 13(10,15) | airport 19(18,21) | no correction 5(4,7)
+D4 runs 31 n=5148 stand-in 1.74 | elsewhere 14(12,16) | airport 20(18,21) | no correction 8(6,10)
+D5 runs 31 n=2092 stand-in 1.92 | elsewhere 12(8,15) | airport 15(11,18) | no correction 9(6,12)
+D6 runs 31 n=2102 stand-in 2.22 | elsewhere 17(12,20) | airport 20(16,24) | no correction 13(9,16)
+D7 runs 31 n=2091 stand-in 2.39 | elsewhere 11(5,17) | airport 13(7,18) | no correction 8(2,11)
+== lo June to August
+D0 runs 46 n=2670 stand-in 1.29 | elsewhere 14(11,17) | airport 31(29,34) | no correction -1(-2,0)
+D1 runs 46 n=2657 stand-in 1.31 | elsewhere 12(9,15) | airport 28(26,31) | no correction -2(-4,-1)
+D2 runs 46 n=4468 stand-in 1.40 | elsewhere 11(9,13) | airport 26(24,27) | no correction 0(-1,1)
+D3 runs 46 n=7566 stand-in 1.47 | elsewhere 16(14,18) | airport 25(23,26) | no correction 8(6,9)
+D4 runs 46 n=7556 stand-in 1.64 | elsewhere 17(16,19) | airport 26(24,27) | no correction 8(6,9)
+D5 runs 46 n=3096 stand-in 1.77 | elsewhere 22(19,25) | airport 25(22,28) | no correction 16(14,19)
+D6 runs 46 n=3088 stand-in 2.16 | elsewhere 27(23,31) | airport 30(26,33) | no correction 23(19,27)
+D7 runs 46 n=3096 stand-in 2.28 | elsewhere 24(20,28) | airport 27(23,30) | no correction 22(18,25)
+== lo September to 6 October
+D0 runs 17 n=997 stand-in 1.36 | elsewhere 14(10,18) | airport 31(27,35) | no correction -1(-3,0)
+D1 runs 17 n=993 stand-in 1.42 | elsewhere 10(6,14) | airport 25(20,30) | no correction -2(-2,-0)
+D2 runs 17 n=1675 stand-in 1.45 | elsewhere 11(7,13) | airport 27(22,30) | no correction 2(-1,4)
+D3 runs 17 n=2825 stand-in 1.70 | elsewhere 18(15,20) | airport 26(24,27) | no correction 9(6,12)
+D4 runs 17 n=2822 stand-in 1.83 | elsewhere 17(13,19) | airport 26(23,27) | no correction 9(6,10)
+D5 runs 17 n=1151 stand-in 2.12 | elsewhere 20(11,24) | airport 24(15,28) | no correction 13(3,18)
+D6 runs 17 n=1146 stand-in 2.23 | elsewhere 14(6,19) | airport 18(10,23) | no correction 9(1,14)
+D7 runs 17 n=1151 stand-in 2.37 | elsewhere 13(1,20) | airport 16(4,23) | no correction 7(-3,12)
+== wx late winter (from 20 Feb), March
+D0 runs 20 n=1153 stand-in 1.91 | elsewhere 40(38,42) | airport 45(43,47) | no correction 20(17,22)
+D1 runs 20 n=1160 stand-in 1.99 | elsewhere 40(37,43) | airport 43(42,45) | no correction 18(16,19)
+D2 runs 20 n=1978 stand-in 1.95 | elsewhere 38(35,40) | airport 41(39,44) | no correction 18(17,20)
+D3 runs 20 n=3345 stand-in 2.13 | elsewhere 37(35,39) | airport 42(39,44) | no correction 18(16,21)
+D4 runs 20 n=3350 stand-in 2.28 | elsewhere 34(30,39) | airport 38(35,42) | no correction 19(17,21)
+D5 runs 20 n=1361 stand-in 2.43 | elsewhere 30(23,34) | airport 34(28,40) | no correction 12(9,15)
+D6 runs 20 n=1362 stand-in 2.67 | elsewhere 27(19,33) | airport 30(24,35) | no correction 9(5,13)
+D7 runs 20 n=1362 stand-in 2.85 | elsewhere 25(17,33) | airport 26(18,34) | no correction 6(0,13)
+== wx April, May
+D0 runs 31 n=1808 stand-in 1.84 | elsewhere 43(41,45) | airport 49(47,51) | no correction 23(20,26)
+D1 runs 31 n=1802 stand-in 1.89 | elsewhere 41(39,43) | airport 47(45,49) | no correction 22(19,24)
+D2 runs 31 n=3074 stand-in 1.95 | elsewhere 40(37,42) | airport 46(44,48) | no correction 19(17,21)
+D3 runs 31 n=5174 stand-in 2.09 | elsewhere 41(40,43) | airport 46(45,48) | no correction 20(19,21)
+D4 runs 31 n=5177 stand-in 2.23 | elsewhere 39(37,41) | airport 43(42,45) | no correction 18(17,20)
+D5 runs 31 n=2092 stand-in 2.24 | elsewhere 31(27,35) | airport 35(31,39) | no correction 7(4,10)
+D6 runs 31 n=2104 stand-in 2.51 | elsewhere 35(32,40) | airport 38(36,41) | no correction 11(8,14)
+D7 runs 31 n=2092 stand-in 2.57 | elsewhere 37(32,41) | airport 39(35,42) | no correction 11(7,13)
+== wx June to August
+D0 runs 46 n=2670 stand-in 1.86 | elsewhere 42(40,44) | airport 50(48,52) | no correction 29(27,30)
+D1 runs 46 n=2657 stand-in 1.92 | elsewhere 44(41,46) | airport 51(49,53) | no correction 31(28,33)
+D2 runs 46 n=4471 stand-in 1.91 | elsewhere 39(37,41) | airport 47(46,49) | no correction 24(23,26)
+D3 runs 46 n=7568 stand-in 2.09 | elsewhere 42(41,44) | airport 48(47,50) | no correction 24(23,26)
+D4 runs 46 n=7557 stand-in 2.13 | elsewhere 40(38,41) | airport 46(45,47) | no correction 22(21,24)
+D5 runs 46 n=3097 stand-in 2.17 | elsewhere 34(31,37) | airport 39(36,42) | no correction 13(11,15)
+D6 runs 46 n=3086 stand-in 2.34 | elsewhere 32(29,35) | airport 38(36,40) | no correction 14(12,16)
+D7 runs 46 n=3096 stand-in 2.47 | elsewhere 33(30,35) | airport 38(35,40) | no correction 16(13,18)
+== wx September to 6 October
+D0 runs 17 n=996 stand-in 1.81 | elsewhere 42(40,43) | airport 52(51,54) | no correction 26(24,27)
+D1 runs 17 n=992 stand-in 1.87 | elsewhere 42(39,43) | airport 51(49,52) | no correction 28(24,30)
+D2 runs 17 n=1675 stand-in 1.80 | elsewhere 40(36,42) | airport 49(47,50) | no correction 23(21,25)
+D3 runs 17 n=2825 stand-in 1.97 | elsewhere 39(36,41) | airport 47(45,49) | no correction 21(18,23)
+D4 runs 17 n=2823 stand-in 2.04 | elsewhere 38(34,40) | airport 44(41,47) | no correction 22(19,25)
+D5 runs 17 n=1152 stand-in 2.14 | elsewhere 25(20,30) | airport 34(29,38) | no correction 12(6,15)
+D6 runs 17 n=1148 stand-in 2.25 | elsewhere 27(24,30) | airport 33(30,37) | no correction 12(9,15)
+D7 runs 17 n=1153 stand-in 2.28 | elsewhere 22(17,25) | airport 27(24,31) | no correction 7(2,10)
+== hot days, from June to August
+ high>=30 D1 place-days 1759 on 46 days | stand-in err 1.02 bias -0.43 hit 1525 false 31 score 0.85 | elsewhere err 1.00 bias -0.10 hit 1593 false 45 score 0.88 | airport err 0.83 bias -0.23 hit 1597 false 36 score 0.89
+ high>=30 D2 place-days 2582 on 46 days | stand-in err 1.17 bias -0.40 hit 2208 false 75 score 0.83 | elsewhere err 1.09 bias -0.06 hit 2294 false 104 score 0.85 | airport err 0.91 bias -0.27 hit 2294 false 67 score 0.87
+ high>=30 D3 place-days 2879 on 46 days | stand-in err 1.39 bias -0.50 hit 2387 false 112 score 0.80 | elsewhere err 1.25 bias -0.11 hit 2532 false 127 score 0.84 | airport err 1.06 bias -0.34 hit 2514 false 94 score 0.85
+ high>=30 D4 place-days 2908 on 46 days | stand-in err 1.64 bias -0.48 hit 2370 false 179 score 0.77 | elsewhere err 1.41 bias -0.13 hit 2506 false 185 score 0.81 | airport err 1.18 bias -0.38 hit 2501 false 144 score 0.82
+ high>=35 D1 place-days 480 on 45 days | stand-in err 1.15 bias -0.67 hit 333 false 29 score 0.65 | elsewhere err 1.10 bias -0.47 hit 354 false 58 score 0.66 | airport err 1.00 bias -0.65 hit 346 false 24 score 0.69
+ high>=35 D2 place-days 746 on 45 days | stand-in err 1.22 bias -0.42 hit 532 false 54 score 0.67 | elsewhere err 1.13 bias -0.22 hit 571 false 82 score 0.69 | airport err 1.00 bias -0.52 hit 523 false 28 score 0.68
+ high>=35 D3 place-days 826 on 45 days | stand-in err 1.50 bias -0.68 hit 569 false 88 score 0.62 | elsewhere err 1.31 bias -0.46 hit 583 false 129 score 0.61 | airport err 1.19 bias -0.74 hit 559 false 51 score 0.64
+ high>=35 D4 place-days 827 on 45 days | stand-in err 1.68 bias -0.66 hit 551 false 142 score 0.57 | elsewhere err 1.43 bias -0.40 hit 588 false 152 score 0.60 | airport err 1.26 bias -0.75 hit 548 false 59 score 0.62
+ high>=38 D1 place-days 133 on 34 days | stand-in err 1.40 bias -1.06 hit 73 false 8 score 0.52 | elsewhere err 1.30 bias -0.91 hit 71 false 11 score 0.49 | airport err 1.31 bias -1.08 hit 73 false 5 score 0.53
+ high>=38 D2 place-days 196 on 38 days | stand-in err 1.25 bias -0.59 hit 126 false 46 score 0.52 | elsewhere err 1.18 bias -0.45 hit 118 false 48 score 0.48 | airport err 1.12 bias -0.79 hit 118 false 14 score 0.56
+ high>=38 D3 place-days 231 on 36 days | stand-in err 1.71 bias -1.05 hit 121 false 40 score 0.45 | elsewhere err 1.46 bias -0.81 hit 138 false 53 score 0.49 | airport err 1.40 bias -1.09 hit 113 false 17 score 0.46
+ high>=38 D4 place-days 221 on 39 days | stand-in err 1.76 bias -0.92 hit 123 false 58 score 0.44 | elsewhere err 1.51 bias -0.75 hit 128 false 61 score 0.45 | airport err 1.49 bias -1.16 hit 116 false 19 score 0.48
+== chance of rain (reports), Brier
+ late winter (from 20 Feb), March D1 wet 45% mix 0.093 stand-in 0.099 gain 6(-3,13)
+ late winter (from 20 Feb), March D2 wet 45% mix 0.099 stand-in 0.118 gain 16(12,20)
+ late winter (from 20 Feb), March D3 wet 45% mix 0.129 stand-in 0.151 gain 15(11,21)
+ late winter (from 20 Feb), March D4 wet 45% mix 0.127 stand-in 0.173 gain 26(22,30)
+ late winter (from 20 Feb), March D6 wet 45% mix 0.176 stand-in 0.219 gain 20(11,26)
+ April, May D1 wet 39% mix 0.092 stand-in 0.097 gain 5(-0,9)
+ April, May D2 wet 39% mix 0.099 stand-in 0.114 gain 13(8,19)
+ April, May D3 wet 39% mix 0.113 stand-in 0.135 gain 16(14,20)
+ April, May D4 wet 39% mix 0.132 stand-in 0.166 gain 20(17,24)
+ April, May D6 wet 39% mix 0.207 stand-in 0.258 gain 20(12,27)
+ June to August D1 wet 37% mix 0.077 stand-in 0.081 gain 5(-3,12)
+ June to August D2 wet 37% mix 0.107 stand-in 0.122 gain 13(8,18)
+ June to August D3 wet 36% mix 0.117 stand-in 0.138 gain 16(13,18)
+ June to August D4 wet 37% mix 0.136 stand-in 0.170 gain 20(17,22)
+ June to August D6 wet 36% mix 0.195 stand-in 0.253 gain 23(19,28)
+ September to 6 October D1 wet 41% mix 0.095 stand-in 0.098 gain 3(-13,13)
+ September to 6 October D2 wet 41% mix 0.106 stand-in 0.121 gain 13(9,19)
+ September to 6 October D3 wet 41% mix 0.109 stand-in 0.140 gain 22(18,27)
+ September to 6 October D4 wet 43% mix 0.135 stand-in 0.170 gain 21(16,24)
+ September to 6 October D6 wet 44% mix 0.179 stand-in 0.219 gain 18(11,21)

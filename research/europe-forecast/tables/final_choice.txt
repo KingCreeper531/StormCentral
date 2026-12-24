@@ -1,0 +1,78 @@
+== hi choice: error of best match, plain mean of 4, then gain in % (95% range by days)
+D0 n=6285 0.87 | plain 4(2,6) | full, airport 19(17,20) | full, elsewhere 14(12,16) | small, airport 16(14,18) | small, elsewhere 10(8,13) | full, no correction 10(8,11)
+D1 n=6076 0.97 | plain 8(5,11) | full, airport 19(17,21) | full, elsewhere 15(13,17) | small, airport 17(15,19) | small, elsewhere 13(10,15) | full, no correction 11(9,14)
+D2 n=5868 1.05 | plain 8(6,11) | full, airport 18(16,20) | full, elsewhere 14(12,17) | small, airport 17(14,19) | small, elsewhere 13(10,16) | full, no correction 8(6,10)
+D3 n=5657 1.22 | plain 12(10,14) | full, airport 21(19,23) | full, elsewhere 18(16,20) | small, airport 20(18,22) | small, elsewhere 16(14,19) | full, no correction 13(12,15)
+D4 n=5446 1.37 | plain 15(13,17) | full, airport 20(18,22) | full, elsewhere 18(16,20) | small, airport 19(17,22) | small, elsewhere 17(15,20) | full, no correction 15(13,18)
+D5 n=5237 1.66 | plain 18(13,23) | full, airport 22(16,27) | full, elsewhere 20(15,25) | small, airport 21(15,26) | small, elsewhere 20(13,25) | full, no correction 19(12,25)
+D6 n=5029 1.93 | plain 18(13,22) | full, airport 21(15,26) | full, elsewhere 20(14,25) | small, airport 20(14,25) | small, elsewhere 19(14,24) | full, no correction 19(13,24)
+D7 n=4821 2.04 | plain 8(-3,17) | full, airport 13(3,21) | full, elsewhere 13(3,20) | small, airport 9(-2,18) | small, elsewhere 9(-2,17) | full, no correction 12(2,21)
+== lo choice: error of best match, plain mean of 4, then gain in % (95% range by days)
+D0 n=6285 1.18 | plain 2(-0,4) | full, airport 21(18,25) | full, elsewhere 12(9,14) | small, airport 16(13,19) | small, elsewhere 5(2,8) | full, no correction 10(8,12)
+D1 n=6076 1.43 | plain 7(4,10) | full, airport 22(19,25) | full, elsewhere 15(11,19) | small, airport 20(17,23) | small, elsewhere 12(7,16) | full, no correction 14(10,17)
+D2 n=5868 1.52 | plain 7(6,8) | full, airport 20(17,23) | full, elsewhere 11(8,15) | small, airport 18(16,21) | small, elsewhere 11(7,14) | full, no correction 12(9,14)
+D3 n=5657 1.65 | plain 9(8,11) | full, airport 20(18,23) | full, elsewhere 13(10,16) | small, airport 19(17,22) | small, elsewhere 13(10,16) | full, no correction 13(11,15)
+D4 n=5446 1.85 | plain 11(9,13) | full, airport 20(16,24) | full, elsewhere 15(11,19) | small, airport 19(15,23) | small, elsewhere 14(11,18) | full, no correction 14(11,18)
+D5 n=5237 2.15 | plain 15(12,19) | full, airport 21(16,26) | full, elsewhere 16(11,21) | small, airport 20(14,25) | small, elsewhere 15(10,20) | full, no correction 16(12,20)
+D6 n=5029 2.46 | plain 18(13,22) | full, airport 22(16,28) | full, elsewhere 18(12,24) | small, airport 20(13,26) | small, elsewhere 16(9,23) | full, no correction 18(14,23)
+D7 n=4821 2.59 | plain 11(5,16) | full, airport 15(11,19) | full, elsewhere 11(7,16) | small, airport 11(5,16) | small, elsewhere 8(2,14) | full, no correction 13(9,17)
+== wx choice: error of best match, plain mean of 4, then gain in % (95% range by days)
+D0 n=6332 1.56 | plain -14(-15,-12) | full, airport 41(39,42) | full, elsewhere 34(31,35) | small, airport 35(33,36) | small, elsewhere 25(23,26) | full, no correction 25(24,27)
+D1 n=6121 1.63 | plain -13(-14,-11) | full, airport 39(37,40) | full, elsewhere 33(31,35) | small, airport 34(32,35) | small, elsewhere 25(23,27) | full, no correction 24(23,26)
+D2 n=5909 1.76 | plain -8(-11,-5) | full, airport 37(35,38) | full, elsewhere 30(29,32) | small, airport 33(32,35) | small, elsewhere 26(25,27) | full, no correction 21(19,23)
+D3 n=5697 2.05 | plain 3(1,5) | full, airport 40(39,41) | full, elsewhere 35(34,36) | small, airport 38(36,40) | small, elsewhere 32(31,33) | full, no correction 27(26,29)
+D4 n=5485 2.16 | plain 3(2,6) | full, airport 36(35,38) | full, elsewhere 32(30,33) | small, airport 36(34,38) | small, elsewhere 31(29,32) | full, no correction 18(17,20)
+D5 n=5274 2.32 | plain 6(3,10) | full, airport 35(32,37) | full, elsewhere 30(29,32) | small, airport 34(31,36) | small, elsewhere 29(27,30) | full, no correction 16(14,19)
+D6 n=5064 2.53 | plain 8(5,11) | full, airport 33(31,35) | full, elsewhere 29(26,31) | small, airport 32(29,34) | small, elsewhere 27(24,29) | full, no correction 17(15,20)
+D7 n=4855 2.51 | plain -1(-4,2) | full, airport 26(23,28) | full, elsewhere 22(18,24) | small, airport 24(20,26) | small, elsewhere 20(15,22) | full, no correction 10(8,13)
+== by kind of place, days 1-5 together
+  hi north (Nordic, Baltic) (60 places) best 1.23 | full, airport 20(18,22) | full, elsewhere 19(17,22) | small, elsewhere 18(16,20)
+  hi UK and Ireland (20 places) best 1.13 | full, airport 24(19,29) | full, elsewhere 24(19,29) | small, elsewhere 24(18,29)
+  hi middle (ICON-D2 area) (62 places) best 1.36 | full, airport 17(14,19) | full, elsewhere 15(12,17) | small, elsewhere 14(11,16)
+  hi south and east (89 places) best 1.18 | full, airport 22(20,24) | full, elsewhere 17(14,19) | small, elsewhere 16(13,18)
+  hi French coast, north Spain (14 places) best 1.23 | full, airport 20(17,24) | full, elsewhere 17(14,20) | small, elsewhere 14(10,18)
+  hi Poland to Serbia, Iceland, NL (25 places) best 1.28 | full, airport 20(16,23) | full, elsewhere 16(12,21) | small, elsewhere 16(11,20)
+  hi above 500 m (37 places) best 1.37 | full, airport 21(19,24) | full, elsewhere 16(14,19) | small, elsewhere 15(13,17)
+  lo north (Nordic, Baltic) (60 places) best 1.93 | full, airport 20(19,21) | full, elsewhere 15(14,17) | small, elsewhere 14(12,15)
+  lo UK and Ireland (20 places) best 2.09 | full, airport 22(16,29) | full, elsewhere 19(14,27) | small, elsewhere 19(13,26)
+  lo middle (ICON-D2 area) (62 places) best 1.72 | full, airport 17(11,23) | full, elsewhere 9(1,16) | small, elsewhere 9(1,15)
+  lo south and east (89 places) best 1.48 | full, airport 22(18,26) | full, elsewhere 12(9,16) | small, elsewhere 11(8,14)
+  lo French coast, north Spain (14 places) best 1.65 | full, airport 30(24,35) | full, elsewhere 22(18,25) | small, elsewhere 23(18,26)
+  lo Poland to Serbia, Iceland, NL (25 places) best 1.62 | full, airport 22(17,27) | full, elsewhere 19(13,23) | small, elsewhere 18(14,22)
+  lo above 500 m (37 places) best 1.95 | full, airport 25(20,31) | full, elsewhere 13(9,17) | small, elsewhere 12(8,16)
+== hard days: error on days when it happened, and hits/misses/false alarms
+  frost: low <= 0 D1 days 29 | best: error 2.16 hit 918 missed 558 false 44 score 0.60 | full, airport: error 1.43 hit 1114 missed 362 false 69 score 0.72 | full, elsewhere: error 1.55 hit 1120 missed 356 false 73 score 0.72
+  frost: low <= 0 D3 days 27 | best: error 2.24 hit 969 missed 487 false 85 score 0.63 | full, airport: error 1.67 hit 1079 missed 377 false 84 score 0.70 | full, elsewhere: error 1.80 hit 1094 missed 362 false 86 score 0.71
+  frost: low <= 0 D5 days 25 | best: error 2.75 hit 934 missed 498 false 183 score 0.58 | full, airport: error 2.17 hit 1012 missed 420 false 128 score 0.65 | full, elsewhere: error 2.25 hit 1029 missed 403 false 136 score 0.66
+  hard frost: low <= -10 D1 days 17 | best: error 5.65 hit 19 missed 69 false 0 score 0.22 | full, airport: error 3.70 hit 40 missed 48 false 1 score 0.45 | full, elsewhere: error 4.11 hit 37 missed 51 false 2 score 0.41
+  hard frost: low <= -10 D3 days 17 | best: error 5.35 hit 23 missed 65 false 12 score 0.23 | full, airport: error 4.23 hit 34 missed 54 false 0 score 0.39 | full, elsewhere: error 4.68 hit 33 missed 55 false 4 score 0.36
+  hard frost: low <= -10 D5 days 17 | best: error 6.79 hit 16 missed 72 false 16 score 0.15 | full, airport: error 5.06 hit 30 missed 58 false 9 score 0.31 | full, elsewhere: error 5.46 hit 27 missed 61 false 8 score 0.28
+  day stays <= 0 D1 days 22 | best: error 1.73 hit 209 missed 114 false 4 score 0.64 | full, airport: error 1.20 hit 245 missed 78 false 7 score 0.74 | full, elsewhere: error 1.24 hit 238 missed 85 false 8 score 0.72
+  day stays <= 0 D3 days 22 | best: error 1.86 hit 231 missed 92 false 33 score 0.65 | full, airport: error 1.48 hit 243 missed 80 false 21 score 0.71 | full, elsewhere: error 1.54 hit 240 missed 83 false 16 score 0.71
+  day stays <= 0 D5 days 22 | best: error 2.62 hit 187 missed 136 false 40 score 0.52 | full, airport: error 2.29 hit 201 missed 122 false 25 score 0.58 | full, elsewhere: error 2.33 hit 197 missed 126 false 25 score 0.57
+  high >= 20 D1 days 29 | best: error 0.99 hit 734 missed 221 false 21 score 0.75 | full, airport: error 0.76 hit 784 missed 171 false 18 score 0.81 | full, elsewhere: error 0.84 hit 789 missed 166 false 31 score 0.80
+  high >= 20 D3 days 27 | best: error 1.23 hit 627 missed 251 false 34 score 0.69 | full, airport: error 0.89 hit 700 missed 178 false 25 score 0.78 | full, elsewhere: error 0.97 hit 705 missed 173 false 30 score 0.78
+  high >= 20 D5 days 25 | best: error 1.52 hit 561 missed 237 false 43 score 0.67 | full, airport: error 1.13 hit 622 missed 176 false 29 score 0.75 | full, elsewhere: error 1.19 hit 627 missed 171 false 38 score 0.75
+  mean wind >= 13.9 (7 Bft) D1 days 24 | best: error 3.58 hit 38 missed 56 false 12 score 0.36 | full, airport: error 2.44 hit 48 missed 46 false 14 score 0.44 | full, elsewhere: error 2.54 hit 46 missed 48 false 17 score 0.41
+  mean wind >= 13.9 (7 Bft) D3 days 22 | best: error 5.87 hit 14 missed 77 false 14 score 0.13 | full, airport: error 3.02 hit 36 missed 55 false 11 score 0.35 | full, elsewhere: error 3.15 hit 35 missed 56 false 16 score 0.33
+  mean wind >= 13.9 (7 Bft) D5 days 22 | best: error 7.12 hit 10 missed 81 false 6 score 0.10 | full, airport: error 4.37 hit 27 missed 64 false 3 score 0.29 | full, elsewhere: error 4.37 hit 30 missed 61 false 8 score 0.30
+== gusts >= 17.2 m/s (8 Bft), >= 24.5 (10 Bft): share of days hit; mean of models, scaled so it warns as often as measured on the choice days
+  >=17.2 D0 | best hit 106 missed 30 false 65 score 0.53 | best scaled hit 95 missed 41 false 41 score 0.54 | mix scaled hit 102 missed 34 false 34 score 0.60
+  >=17.2 D1 | best hit 202 missed 98 false 174 score 0.43 | best scaled hit 179 missed 121 false 128 score 0.42 | mix scaled hit 196 missed 104 false 104 score 0.49
+  >=17.2 D2 | best hit 186 missed 112 false 211 score 0.37 | best scaled hit 159 missed 139 false 144 score 0.36 | mix scaled hit 181 missed 117 false 118 score 0.44
+  >=17.2 D3 | best hit 146 missed 149 false 189 score 0.30 | best scaled hit 136 missed 159 false 157 score 0.30 | mix scaled hit 159 missed 136 false 134 score 0.37
+  >=17.2 D4 | best hit 135 missed 159 false 205 score 0.27 | best scaled hit 123 missed 171 false 171 score 0.26 | mix scaled hit 159 missed 135 false 135 score 0.37
+  >=17.2 D5 | best hit 109 missed 183 false 205 score 0.22 | best scaled hit 108 missed 184 false 198 score 0.22 | mix scaled hit 134 missed 158 false 159 score 0.30
+  >=24.5 D0 | best hit 15 missed 7 false 10 score 0.47 | best scaled hit 14 missed 8 false 9 score 0.45 | mix scaled hit 14 missed 8 false 8 score 0.47
+  >=24.5 D1 | best hit 13 missed 14 false 43 score 0.19 | best scaled hit 6 missed 21 false 22 score 0.12 | mix scaled hit 12 missed 15 false 15 score 0.29
+  >=24.5 D2 | best hit 10 missed 16 false 33 score 0.17 | best scaled hit 5 missed 21 false 21 score 0.11 | mix scaled hit 11 missed 15 false 15 score 0.27
+  >=24.5 D3 | best hit 5 missed 20 false 34 score 0.08 | best scaled hit 4 missed 21 false 22 score 0.09 | mix scaled hit 8 missed 17 false 17 score 0.19
+  >=24.5 D4 | best hit 4 missed 21 false 26 score 0.08 | best scaled hit 4 missed 21 false 21 score 0.09 | mix scaled hit 5 missed 20 false 20 score 0.11
+  >=24.5 D5 | best hit 3 missed 22 false 25 score 0.06 | best scaled hit 3 missed 22 false 23 score 0.06 | mix scaled hit 6 missed 19 false 19 score 0.14
+== snow day (snow in the airport report): Brier
+  D0 snow on 9.4% | best yes/no 0.0536 best softened 0.0532 share of models 0.0471 gain 11(9,16)
+  D1 snow on 10.0% | best yes/no 0.0550 best softened 0.0552 share of models 0.0488 gain 12(7,15)
+  D2 snow on 10.3% | best yes/no 0.0586 best softened 0.0557 share of models 0.0524 gain 6(2,12)
+  D3 snow on 10.7% | best yes/no 0.0615 best softened 0.0592 share of models 0.0567 gain 4(-1,9)
+  D4 snow on 11.1% | best yes/no 0.0758 best softened 0.0699 share of models 0.0609 gain 13(5,18)
+  D5 snow on 11.5% | best yes/no 0.0873 best softened 0.0786 share of models 0.0680 gain 13(10,17)
