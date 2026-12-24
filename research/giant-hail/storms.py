@@ -8,6 +8,7 @@ such report. Small: the largest report is 1 to 1.5 inches, T is the first of the
 20 km of its way from 90 minutes before T to 90 after. Storms in between are left out.
 """
 import glob
+import json
 import sys
 from multiprocessing import Pool
 
@@ -16,6 +17,7 @@ import pandas as pd
 
 from where import HERE, RAW, WORK
 
+NEXRAD = set(json.load(open(f"{HERE}/radars.json")))  # airport radars are in the list too, but have no dual polarization
 GIANT, SMALL, GRAY = 2.0, (1.0, 1.5), 1.6
 JOIN_KM, JOIN_MIN = 12, 45
 CELL_KM = 12
@@ -60,7 +62,7 @@ def tracks(c):
 def day(a):
     d, r, sea = a
     c = pd.read_parquet(f"{WORK}/cells/{d}.parquet")
-    c = c[c.km <= 200].reset_index(drop=True)
+    c = c[(c.km <= 200) & c.radar.isin(NEXRAD)].reset_index(drop=True)
     t0 = (pd.Timestamp(d) - pd.Timestamp(0)).total_seconds() + 43200
     r = r[(r.t >= t0) & (r.t < t0 + 86400)].reset_index(drop=True)
     tr = tracks(c)

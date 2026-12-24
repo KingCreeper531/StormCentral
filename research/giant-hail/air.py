@@ -1,7 +1,7 @@
 """
 The air around each storm from HRRR's analysis of the full hour before zero (T minus 10 minutes), median within 40 km.
 
-  python air.py <storms.parquet> <out.parquet>
+  python air.py <storms.parquet> <out.parquet> [downloads at a time, 4]
 """
 import datetime as dt
 import sys
@@ -76,7 +76,7 @@ if __name__ == "__main__":
     s = pd.read_parquet(sys.argv[1])
     s = s[s.why == ""]
     s = s.assign(when=(s.t - 600) // 3600 * 3600)[["name", "lat", "lon", "when"]].rename_axis(None)
-    with Pool(4) as p:
+    with Pool(int(sys.argv[3]) if len(sys.argv) > 3 else 4) as p:
         o = pd.DataFrame([x for q in p.imap_unordered(hour, list(s.groupby("when"))) for x in q])
     o["shear"] = np.hypot(o.su, o.sv)
     # The mean wind: the forecast motion of right-moving storms less its 7.5 m/s to the right of the shear.
