@@ -90,7 +90,7 @@ async function fetchSteady(lat: number, lon: number) {
   try {
     return await fetchBest(lat, lon);
   } catch (err) {
-    return fetchNwsForecast(lat, lon, undefined, (url) => getJson(url)).catch(() => {
+    return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
       throw err;
     });
   }

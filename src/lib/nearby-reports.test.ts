@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PostDto } from "./community";
 import type { StormReport } from "./feeds/storm-reports";
-import { boxAround, holdsBox, nearbyReports, postTitle } from "./nearby-reports";
+import { boxAround, holdsBox, nearbyReports, postTitle, remarkText, reportsNear, withoutConfirmed, worthShowing } from "./nearby-reports";
 
 const NOW = Date.UTC(2026, 9, 14, 0, 35);
 const MIN = 60_000;
@@ -52,5 +52,43 @@ describe("postTitle", () => {
     expect(s.endsWith("…")).toBe(true);
     expect(s.length).toBeLessThanOrEqual(65);
     expect(s).not.toMatch(/\s…$/);
+  });
+});
+
+describe("Daily's few reports", () => {
+  const list = (reports: Parameters<typeof nearbyReports>[0], posts: Parameters<typeof nearbyReports>[1] = []) => nearbyReports(reports, posts, PLACE, { radiusKm: 300, now: NOW, hours: 24 });
+
+  it("take a close one over a newer one far away, and list them newest first", () => {
+    const all = list([lsr("far", 5, 37.4), lsr("near", 60), lsr("old", 1200)]);
+    expect(worthShowing(all, 1, NOW).map((r) => r.id)).toEqual(["near"]);
+    expect(worthShowing(all, 2, NOW).map((r) => r.id)).toEqual(["far", "near"]);
+  });
+
+  it("keep a place for a spotter among many official ones", () => {
+    const all = list([lsr("a", 5), lsr("b", 6), lsr("c", 7), lsr("d", 8)], [post("p", 600)]);
+    expect(worthShowing(all, 3, NOW).map((r) => r.id)).toEqual(["a", "b", "p"]);
+  });
+
+  it("say the same measurement at the same place once", () => {
+    const gust = (id: string, min: number) => ({ ...lsr(id, min), typeText: "TSTM WND GST", magnitude: 40, place: "6 NE New Orleans" });
+    expect(worthShowing(list([gust("a", 5), gust("b", 9), lsr("c", 60)]), 3, NOW).map((r) => r.id)).toEqual(["a", "c"]);
+  });
+
+  it("don't show an official report beside the post it confirmed", () => {
+    const seen = { ...post("p", 5), nws: { id: "a" } } as ReturnType<typeof post>;
+    expect(withoutConfirmed([lsr("a", 5), lsr("b", 6)], [seen]).map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("name the nearest one only when there are none around, and not one from across the continent", () => {
+    const far = lsr("far", 5, 41, -88);
+    expect(reportsNear([far, lsr("ok", 5)], PLACE, 160)).toEqual({ reports: [lsr("ok", 5)] });
+    expect(reportsNear([lsr("farther", 1, 45, -88), far], PLACE, 160)).toEqual({ reports: [], nearest: far });
+    expect(reportsNear([lsr("alaska", 5, 61, -150)], PLACE, 160)).toEqual({ reports: [] });
+  });
+
+  it("leave out what a remark has for computers", () => {
+    expect(remarkText("&&")).toBeNull();
+    expect(remarkText("Observation Site ID: KNEW Data Provider: Synoptic (ASOS/AWOS)")).toBeNull();
+    expect(remarkText("Video of pea-nickel  sized hail. &&")).toBe("Video of pea-nickel sized hail.");
   });
 });
