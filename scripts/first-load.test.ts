@@ -22,7 +22,8 @@ const PAGES = {
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 183 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 577 },
+  // 577 until the chance for the next hour: its switch and where it goes are half a KB, all else comes with the switch.
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 578 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];

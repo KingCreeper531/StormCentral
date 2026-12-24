@@ -86,15 +86,14 @@ function LoopSatellite({ data }: { data: RadarData }) {
   return band === "off" ? null : <SatelliteLayer band={band} times={sat.times} current={sat.current} onImage={setSatImage} />;
 }
 
-const nextHourLayer = () => import("../map/layers/next-hour-layer").then((m) => m.NextHourLayer);
+const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
 
-/** The chance for the next hour (Experiment), over the radar and under every warning. Its code comes with the switch. */
-function NextHour({ data: { nextHour, radar, bbox } }: { data: RadarData }) {
-  const { Part } = usePart(nextHourLayer);
+/** The chance for the next hour (Experiment): what it says and its edges on the map. All of its code comes with the switch. */
+function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nextHourMap>>>, "shown">) {
+  const { Part } = usePart(nextHourMap);
   const { loop } = useLoop();
   // From the newest scan on: over an older one it would look like what came of that.
-  const shown = loop.drawn.index >= loop.liveCount - 1;
-  return Part && nextHour.map ? <Part cells={nextHour.map.cells} kind={radar.nextHourKind} view={bbox} shown={shown} /> : null;
+  return Part ? <Part {...props} shown={loop.drawn.index >= loop.liveCount - 1} /> : null;
 }
 
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);
@@ -314,9 +313,9 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
           <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
         </PanelBoundary>
       )}
-      {layers.showNextHour && d.nextHour.map && (
-        <PanelBoundary name="next-hour-layer" resetKey={`${d.nextHour.map.time}`}>
-          <NextHour data={d} />
+      {chosen.showNextHour && !broadcasting && (
+        <PanelBoundary name="next-hour-layer" resetKey={`${d.nextHour.map?.time}`}>
+          <NextHour data={d} alerts={opening?.opening.alerts} avoid={cellList} />
         </PanelBoundary>
       )}
       {layers.showTropical && <TropicalLayer storms={d.storms} timeZone={d.timeZone} now={d.now} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}

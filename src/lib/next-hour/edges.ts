@@ -1,5 +1,5 @@
-import type { Feature, FeatureCollection, MultiPolygon, Point, Position } from "geojson";
-import type { BBox } from "../geo";
+import type { Feature, FeatureCollection, MultiLineString, Point, Polygon, Position } from "geojson";
+import type { BBox, LatLon } from "../geo";
 import { GRID, THERE, UNKNOWN_FROM, half, type NextHourKind } from "./next-hour";
 
 /**
@@ -17,25 +17,34 @@ interface Field {
 
 /** At most this many values to a side: the lines get no better with more. */
 const MOST = 190;
-/** Smaller than this many values: too small for a word, and rarely more than chance. */
-const SMALLEST = 80;
+/** Islands and holes narrower than this part of what's on screen are left out: they'd only tangle the lines. */
+const SMALLEST = 0.1;
+/** The lines are evened out over about this part of it. */
+const EVEN = 0.05;
 
-function smooth({ w, h, v }: Field): Field {
+/** Evens out by means over squares, three times over, which comes close to a bell curve. */
+function smooth({ w, h, v }: Field, reach: number): Field {
   let from = v;
-  for (let pass = 0; pass < 5; pass++) {
-    const to = new Float32Array(w * h);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
+  for (let pass = 0; pass < 3; pass++)
+    for (const [step, length, lines, next] of [[1, w, h, w], [w, h, w, 1]] as const) {
+      const to = new Float32Array(w * h);
+      for (let line = 0; line < lines; line++) {
         let sum = 0;
         let n = 0;
-        for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) {
-          sum += from[j * w + i]!;
-          n++;
+        for (let i = -reach; i < length; i++) {
+          if (i + reach < length) {
+            sum += from[line * next + (i + reach) * step]!;
+            n++;
+          }
+          if (i - reach - 1 >= 0) {
+            sum -= from[line * next + (i - reach - 1) * step]!;
+            n--;
+          }
+          if (i >= 0) to[line * next + i * step] = sum / n;
         }
-        to[y * w + x] = sum / n;
       }
-    from = to;
-  }
+      from = to;
+    }
   return { w, h, v: from };
 }
 
@@ -82,7 +91,8 @@ export function rings({ w, h, v }: Field, level: number): Ring[] {
 
 const area = (r: Ring) => r.reduce((sum, p, i) => sum + (i ? r[i - 1]![0] * p[1] - p[0] * r[i - 1]![1] : 0), 0) / 2;
 
-function holds(r: Ring, [x, y]: [number, number]): boolean {
+/** Whether a ring goes around a place. */
+function within(r: Ring, x: number, y: number): boolean {
   let inside = false;
   for (let i = 1; i < r.length; i++) {
     const [[ax, ay], [bx, by]] = [r[i - 1]!, r[i]!];
@@ -91,24 +101,12 @@ function holds(r: Ring, [x, y]: [number, number]): boolean {
   return inside;
 }
 
-/** Rings as polygons with their holes. */
-function polygons(all: Ring[]): Ring[][] {
-  const big = all.filter((r) => Math.abs(area(r)) >= SMALLEST).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
-  const sign = Math.sign(area(big[0] ?? []));
-  const out = big.filter((r) => Math.sign(area(r)) === sign).map((r) => [r]);
-  // A hole belongs to the smallest that holds it.
-  for (const hole of big) if (Math.sign(area(hole)) !== sign) out.findLast(([outer]) => Math.abs(area(outer!)) > Math.abs(area(hole)) && holds(outer!, hole[0]!))?.push(hole);
-  return out;
-}
-
+/** `likely` and `very` are lines with what they mean on their right (where it's likely nearly everywhere: with what is less likely); `unknown` is where not enough radar looks. */
 export type EdgeKind = "likely" | "very" | "unknown";
-const LEVELS: [EdgeKind, number][] = [
-  ["likely", 4.5],
-  ["very", 7.5],
-];
+const LEVELS = { likely: 4.5, very: 7.5 } as const;
 
-/** The areas, and points for the words inside them. */
-export type Edges = FeatureCollection<MultiPolygon | Point, { kind: EdgeKind }>;
+/** Lines, points for the words (`dry`: where it's less likely), and what no radar sees. */
+export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "dry" }>;
 export const NO_EDGES: Edges = { type: "FeatureCollection", features: [] };
 
 /** Drawn beyond the view on every side, in views. */
@@ -120,42 +118,59 @@ export function around({ west, south, east, north }: BBox, room = ROOM): BBox {
 }
 export const reaches = (drawn: BBox, view: BBox) => drawn.west <= view.west && drawn.east >= view.east && drawn.south <= view.south && drawn.north >= view.north;
 
-/** Words need this much ground around their middle, and are this far apart (values). */
-const WORD_ROOM = 7;
-const WORDS_APART = 45;
+/** Words need this much ground around their middle, and are this far apart, as parts of what's on screen. */
+const WORD_ROOM = 0.07;
+const WORDS_APART = 0.3;
+const WORDS = 6;
 
-/** The middles of the widest places where `holds`, in view: at most three. */
-function middles(w: number, h: number, holds: (i: number) => boolean): [number, number][] {
-  const [left, top] = [w, h].map((n) => Math.round((n * ROOM) / (1 + 2 * ROOM))) as [number, number];
-  // How far it is to the next place where it doesn't hold, from both corners.
+/** How far it is from each place to the nearest where it doesn't hold, in values: at most `most`. */
+function depth(w: number, h: number, holds: (i: number) => boolean, most: number): Float32Array {
   const far = new Float32Array(w * h);
-  const inView = (x: number, y: number) => x >= left && y >= top && x < w - left && y < h - top;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) far[y * w + x] = inView(x, y) && holds(y * w + x) ? Math.min(far[y * w + x - 1]!, far[(y - 1) * w + x]!, far[(y - 1) * w + x - 1]!) + 1 : 0;
-  for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x >= 0; x--) far[y * w + x] = Math.min(far[y * w + x]!, far[y * w + x + 1]! + 1, far[(y + 1) * w + x]! + 1, far[(y + 1) * w + x + 1]! + 1);
-  const found: [number, number][] = [];
-  while (found.length < 3) {
-    let best = -1;
-    far.forEach((d, i) => {
-      if (d >= WORD_ROOM && d > (far[best] ?? 0) && found.every(([x, y]) => Math.hypot((i % w) - x, Math.floor(i / w) - y) >= WORDS_APART)) best = i;
-    });
-    if (best < 0) break;
-    found.push([best % w, Math.floor(best / w)]);
-  }
-  return found;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) far[i] = holds(i) ? Math.min(most, x ? far[i - 1]! + 1 : most, y ? far[i - w]! + 1 : most, x && y ? far[i - w - 1]! + 1.4 : most, y && x < w - 1 ? far[i - w + 1]! + 1.4 : most) : 0;
+  for (let y = h - 1, i = w * h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) far[i] = Math.min(far[i]!, x < w - 1 ? far[i + 1]! + 1 : most, y < h - 1 ? far[i + w]! + 1 : most, x < w - 1 && y < h - 1 ? far[i + w + 1]! + 1.4 : most, y < h - 1 && x ? far[i + w - 1]! + 1.4 : most);
+  return far;
 }
 
-/** The edges in a box. Rain that was there already counts as inside: it isn't a hole in "likely". */
-export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox): Edges {
+/** Two lines nearer than this become one, the thick one. */
+const CLOSE_PX = 14;
+
+/** The parts of a box of the map in cells, `every` of them to a value. */
+function frame(box: BBox) {
   const cut = (v: number, to: number) => Math.max(0, Math.min(to, v));
   const x0 = cut(Math.floor((box.west - GRID.west) / GRID.cell), GRID.cols);
   const x1 = cut(Math.ceil((box.east - GRID.west) / GRID.cell), GRID.cols);
   const y0 = cut(Math.floor((GRID.north - box.north) / GRID.cell), GRID.rows);
   const y1 = cut(Math.ceil((GRID.north - box.south) / GRID.cell), GRID.rows);
   const every = Math.max(1, Math.ceil(Math.max(x1 - x0, y1 - y0) / MOST));
-  const [w, h] = [Math.floor((x1 - x0) / every), Math.floor((y1 - y0) / every)];
+  return { x0, y0, every, w: Math.floor((x1 - x0) / every), h: Math.floor((y1 - y0) / every) };
+}
+
+/** From this share on, lines around "likely" say little: then only the edge of where it's less likely is drawn. */
+export const NEARLY_ALL = 0.6;
+
+/** The share of a view where it's likely, of what radars see; rain that was there already counts. */
+export function likelyShare(cells: Uint8Array, kind: NextHourKind, view: BBox): number {
+  const { x0, y0, every, w, h } = frame(view);
+  let [known, likely] = [0, 0];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = half(cells[(y0 + y * every) * GRID.cols + x0 + x * every]!, kind);
+      if (v >= UNKNOWN_FROM) continue;
+      known++;
+      if (v >= 5) likely++;
+    }
+  return known ? likely / known : 0;
+}
+
+/**
+ * What to draw in a box around the view. Only the drawing is simpler than the map: the sentence for a place reads the map
+ * itself. `width`: the view's, in pixels. `avoid`: marks on the map that no word should lie on.
+ */
+export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400, avoid: readonly LatLon[] = []): Edges {
+  const { x0, y0, every, w, h } = frame(box);
   if (w < 2 || h < 2) return NO_EDGES;
   const chance = new Float32Array(w * h);
-  const unknown = new Float32Array(w * h);
+  const unknown = new Uint8Array(w * h);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       let sum = 0;
@@ -171,9 +186,80 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox): Edge
       unknown[y * w + x] = known * 2 < every * every ? 1 : 0;
     }
   const place = ([x, y]: [number, number]): Position => [GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell];
-  const feature = (kind: EdgeKind, field: Field, level: number): Feature<MultiPolygon, { kind: EdgeKind }> => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiPolygon", coordinates: polygons(rings(field, level)).map((p) => p.map((r) => r.map(place))) } });
-  const even = smooth({ w, h, v: chance });
-  const words = (kind: EdgeKind, holds: (v: number) => boolean): Feature<Point, { kind: EdgeKind }>[] => middles(w, h, (i) => holds(even.v[i]!)).map((p) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates: place(p) } }));
-  const [likely, very] = [LEVELS[0]![1], LEVELS[1]![1]];
-  return { type: "FeatureCollection", features: [...words("very", (v) => v >= very), ...words("likely", (v) => v >= likely && v < very), ...LEVELS.map(([k, level]) => feature(k, even, level)), feature("unknown", { w, h, v: unknown }, 0.5)] };
+  // The view's own width, in values: the box has room around it. What reaches past the map's end is as wide all the same.
+  const across = (box.east - box.west) / (1 + 2 * ROOM) / GRID.cell / every;
+  const inView = (i: number) => {
+    const [lon, lat] = place([i % w, Math.floor(i / w)]) as [number, number];
+    const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
+    return lon > box.west + mx && lon < box.east - mx && lat > box.south + my && lat < box.north - my;
+  };
+  const even = smooth({ w, h, v: chance }, Math.max(1, Math.round((across * EVEN) / 2)));
+  const big = (r: Ring) => Math.abs(area(r)) >= (across * SMALLEST) ** 2;
+  const around = (level: number) => rings(even, level).filter(big);
+
+  let [known, likelyHere] = [0, 0];
+  for (let i = 0; i < w * h; i++)
+    if (!unknown[i] && inView(i)) {
+      known++;
+      if (even.v[i]! >= LEVELS.likely) likelyHere++;
+    }
+  const nearlyAll = known > 0 && likelyHere / known > NEARLY_ALL;
+
+  // Two lines close together read as one: there only the thick one stays.
+  const very = nearlyAll ? [] : around(LEVELS.very);
+  const reach = (CLOSE_PX / width) * across;
+  const toVery = depth(w, h, (i) => nearlyAll || even.v[i]! < LEVELS.very, reach + 2);
+  const apart = ([x, y]: [number, number]) => {
+    const i = Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)));
+    return !very.length || toVery[i]! >= reach;
+  };
+  const pieces = (r: Ring): Ring[] => {
+    const start = r.findIndex((p) => !apart(p));
+    if (start < 0) return [r];
+    const out: Ring[] = [[]];
+    for (const p of [...r.slice(start, -1), ...r.slice(0, start + 1)]) if (apart(p)) out.at(-1)!.push(p);
+      else if (out.at(-1)!.length) out.push([]);
+    // Too short to be read as a line.
+    return out.filter((piece) => piece.length > across * SMALLEST * 2);
+  };
+  const line = (kind: EdgeKind, lines: Ring[]): Feature<MultiLineString, { kind: EdgeKind }> => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiLineString", coordinates: lines.map((r) => r.map(place)) } });
+
+  const taken = new Uint8Array(w * h);
+  for (const { lat, lon } of avoid) {
+    const [x, y] = [Math.floor(((lon - GRID.west) / GRID.cell - x0) / every), Math.floor(((GRID.north - lat) / GRID.cell - y0) / every)];
+    if (x >= 0 && x < w && y >= 0 && y < h) taken[y * w + x] = 1;
+  }
+  const words = (kind: EdgeKind | "dry", holds: (v: number, i: number) => boolean, room = WORD_ROOM): Feature<Point, { kind: EdgeKind | "dry" }>[] => {
+    const deep = depth(w, h, (i) => holds(even.v[i]!, i) && !unknown[i] && !taken[i] && inView(i), across);
+    const found: number[] = [];
+    while (found.length < WORDS) {
+      let best = -1;
+      deep.forEach((d, i) => {
+        if (d >= across * room && d > (deep[best] ?? 0) && found.every((f) => Math.hypot((i % w) - (f % w), Math.floor(i / w) - Math.floor(f / w)) >= across * WORDS_APART)) best = i;
+      });
+      if (best < 0) break;
+      found.push(best);
+    }
+    return found.map((i) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates: place([i % w, Math.floor(i / w)]) } }));
+  };
+  const { likely, very: sure } = LEVELS;
+  const edges = around(likely);
+  // "Less likely" only where a line shows how far: a patch too small for one has no word either.
+  const outside = (i: number) => {
+    const [x, y] = [i % w, Math.floor(i / w)];
+    // A ring's own side is on its right: around an area its surface comes out above 0, around a hole below.
+    return edges.some((r) => area(r) < 0 && within(r, x, y)) || !edges.some((r) => area(r) > 0 && within(r, x, y));
+  };
+  const said = nearlyAll ? [...words("dry", (v, i) => v < likely && outside(i), WORD_ROOM / 3), ...words("likely", (v) => v >= likely)] : [...words("very", (v) => v >= sure), ...words("likely", (v) => v >= likely && v < sure)];
+  // Rows of cells without radar, as boxes: hatched, so their outline doesn't matter.
+  const blind: Feature<Polygon, { kind: EdgeKind }>[] = [];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      if (!unknown[y * w + x]) continue;
+      const from = x;
+      while (x < w && unknown[y * w + x]) x++;
+      const corner = (a: number, b: number) => place([a - 0.5, b - 0.5]);
+      blind.push({ type: "Feature", properties: { kind: "unknown" }, geometry: { type: "Polygon", coordinates: [[corner(from, y), corner(x, y), corner(x, y + 1), corner(from, y + 1), corner(from, y)]] } });
+    }
+  return { type: "FeatureCollection", features: [...said, line("likely", nearlyAll ? edges.map((r) => r.toReversed()) : edges.flatMap(pieces)), line("very", very), ...blind] };
 }

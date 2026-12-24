@@ -7,7 +7,7 @@ import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
 import { isFresh, MAX_AGE_MS } from "./fresh";
-import { around, edgesFor, reaches, type EdgeKind, type Edges } from "./edges";
+import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, type EdgeKind, type Edges } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
 import { HOW_OFTEN, NEXT_HOUR_LIMITS, toldWords } from "./words";
 
@@ -61,43 +61,70 @@ describe("what it says of a place", () => {
 });
 
 describe("on the map", () => {
-  const box = { west: -101, east: -94, south: 32, north: 38 };
-  /** A value for everything within `half` degrees of Norman, on ground where it says `rest`. */
-  const square = (half: number, value: number, rest = 0) => {
-    const cells = new Uint8Array(GRID.cols * GRID.rows).fill(rest);
-    for (let y = 0; y < GRID.rows; y++) for (let x = 0; x < GRID.cols; x++) if (Math.abs(GRID.north - (y + 0.5) * GRID.cell - NORMAN[0]) < half && Math.abs(GRID.west + (x + 0.5) * GRID.cell - NORMAN[1]) < half) cells[y * GRID.cols + x] = value;
+  const view = { west: -101, east: -94, south: 32, north: 38 };
+  const box = around(view);
+  /** A value for everything within `half` degrees of a place, on what's there already. */
+  const square = (half: number, value: number, cells = new Uint8Array(GRID.cols * GRID.rows), [lat, lon]: readonly [number, number] = NORMAN) => {
+    for (let y = 0; y < GRID.rows; y++) for (let x = 0; x < GRID.cols; x++) if (Math.abs(GRID.north - (y + 0.5) * GRID.cell - lat) < half && Math.abs(GRID.west + (x + 0.5) * GRID.cell - lon) < half) cells[y * GRID.cols + x] = value;
     return cells;
   };
-  const inside = (e: Edges, kind: EdgeKind, lat: number, lon: number) => e.features.some((f) => f.properties.kind === kind && f.geometry.type === "MultiPolygon" && geometryContains(f.geometry, { lat, lon }));
+  const lines = (e: Edges, kind: EdgeKind) => e.features.flatMap((f) => (f.properties.kind === kind && f.geometry.type === "MultiLineString" ? f.geometry.coordinates : []));
+  const words = (e: Edges) => e.features.flatMap((f) => (f.geometry.type === "Point" ? [{ kind: f.properties.kind, lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! }] : []));
   it("says likely from 5 in 10 and very likely from 8", () => {
     expect([0, 2, 3, 4, 5, 7, 8, 10].map((n) => stepOf(n)?.word ?? null)).toEqual([null, null, "Maybe", "Maybe", "Likely", "Likely", "Very likely", "Very likely"]);
   });
-  it("the lines go around what they say, within a few kilometers", () => {
-    const e = edgesFor(square(1, 9), "rain", box);
-    for (const kind of ["likely", "very"] as const) {
-      for (const [dy, dx] of [[0, 0], [0.85, 0], [-0.85, 0], [0, 0.85], [0, -0.85]] as const) expect(inside(e, kind, NORMAN[0] + dy, NORMAN[1] + dx), `${kind} ${dy} ${dx}`).toBe(true);
-      for (const [dy, dx] of [[1.15, 0], [-1.15, 0], [0, 1.15], [0, -1.15]] as const) expect(inside(e, kind, NORMAN[0] + dy, NORMAN[1] + dx), `${kind} ${dy} ${dx}`).toBe(false);
-    }
-    const maybe = edgesFor(square(1, 6), "rain", box);
-    // The word stands inside what it says.
-    const words = (x: Edges) => x.features.flatMap((f) => (f.geometry.type === "Point" ? [[f.properties.kind, ...f.geometry.coordinates.map(Math.round)]] : []));
-    expect([words(e), words(maybe)]).toEqual([[["very", -97, 35]], [["likely", -97, 35]]]);
-    expect([inside(maybe, "likely", ...NORMAN), inside(maybe, "very", ...NORMAN)]).toEqual([true, false]);
-    expect(edgesFor(square(1, 4), "rain", box).features.every((f) => f.geometry.coordinates.length === 0)).toBe(true);
+  it("a line goes around what it says, with that on its right", () => {
+    const [ring, ...more] = lines(edgesFor(square(1, 6), "rain", box), "likely");
+    expect(more).toEqual([]);
+    const lats = ring!.map((p) => p[1]!);
+    const lons = ring!.map((p) => p[0]!);
+    for (const [is, wanted] of [[Math.max(...lats), NORMAN[0] + 1], [Math.min(...lats), NORMAN[0] - 1], [Math.max(...lons), NORMAN[1] + 1], [Math.min(...lons), NORMAN[1] - 1]] as const) expect(Math.abs(is - wanted)).toBeLessThan(0.2);
+    // Clockwise with north up.
+    expect(ring!.reduce((sum, [x, y], i) => (i ? sum + (x! - ring![i - 1]![0]!) * (y! + ring![i - 1]![1]!) : 0), 0)).toBeGreaterThan(0);
   });
-  it("a hole stays a hole, and rain that was there already isn't one", () => {
-    const hole = square(1.5, 0, 9);
-    expect([inside(edgesFor(hole, "rain", box), "very", ...NORMAN), inside(edgesFor(hole, "rain", box), "very", 37.5, -100.5)]).toEqual([false, true]);
-    expect(inside(edgesFor(square(1.5, 11, 9), "rain", box), "very", ...NORMAN)).toBe(true);
+  it("where two lines would run together only the thick one is drawn, and apart both are", () => {
+    const together = edgesFor(square(1, 9), "rain", box);
+    expect([lines(together, "very").length, lines(together, "likely").length]).toEqual([1, 0]);
+    const apart = edgesFor(square(0.7, 9, square(1.6, 6)), "rain", box);
+    expect([lines(apart, "very").length, lines(apart, "likely").length]).toEqual([1, 1]);
+  });
+  it("small islands and holes are left out, and rain that was there already is no hole", () => {
+    expect(lines(edgesFor(square(0.3, 9), "rain", box), "very")).toEqual([]);
+    expect(lines(edgesFor(square(0.15, 0, square(1.5, 9)), "rain", box), "very")).toHaveLength(1);
+    expect(lines(edgesFor(square(0.9, 0, square(1.8, 9)), "rain", box), "very")).toHaveLength(2);
+    expect(lines(edgesFor(square(0.9, 11, square(1.8, 9)), "rain", box), "very")).toHaveLength(1);
+  });
+  it("words stand inside what they say, and not on a mark", () => {
+    expect(words(edgesFor(square(1, 9), "rain", box))).toMatchObject([{ kind: "very" }]);
+    const mark = { lat: NORMAN[0], lon: NORMAN[1] };
+    const [word] = words(edgesFor(square(1.8, 9), "rain", box, 400, [mark]));
+    expect(Math.hypot(word!.lat - mark.lat, word!.lon - mark.lon)).toBeGreaterThan(0.45);
+    expect(Math.max(Math.abs(word!.lat - mark.lat), Math.abs(word!.lon - mark.lon))).toBeLessThan(1.8);
+  });
+  it("likely nearly everywhere: only the edge of where it's less likely, and the words say which side that is", () => {
+    const cells = square(1, 2, new Uint8Array(GRID.cols * GRID.rows).fill(9));
+    expect(likelyShare(cells, "rain", view)).toBeGreaterThan(NEARLY_ALL);
+    const e = edgesFor(cells, "rain", box);
+    expect([lines(e, "very"), lines(e, "likely").length]).toEqual([[], expect.any(Number)]);
+    expect(words(e).map((w) => w.kind)).toEqual(expect.arrayContaining(["dry", "likely"]));
+    // The line goes around it clockwise: what is less likely lies on its right.
+    const [ring] = lines(e, "likely").filter((r) => r.every(([x, y]) => Math.abs(x! - NORMAN[1]) < 2 && Math.abs(y! - NORMAN[0]) < 2));
+    expect(ring!.reduce((sum, [x, y], i) => (i ? sum + (x! - ring![i - 1]![0]!) * (y! + ring![i - 1]![1]!) : 0), 0)).toBeGreaterThan(0);
+    expect(words(e).find((w) => w.kind === "dry")!.lat).toBeCloseTo(NORMAN[0], 0);
+    expect(likelyShare(square(1, 9), "rain", view)).toBeLessThan(0.2);
+    // A patch too small for a line has no word either.
+    expect(words(edgesFor(square(0.3, 0, new Uint8Array(GRID.cols * GRID.rows).fill(9)), "rain", box)).map((w) => w.kind)).not.toContain("dry");
   });
   it("where no radar looks is marked, and never lies in a line", () => {
     const e = edgesFor(square(1, 255), "rain", box);
-    expect([inside(e, "unknown", ...NORMAN), inside(e, "unknown", 37, -100), inside(e, "likely", ...NORMAN)]).toEqual([true, false, false]);
+    const blind = e.features.flatMap((f) => (f.geometry.type === "Polygon" ? [f.geometry] : []));
+    const there = (lat: number, lon: number) => blind.some((g) => geometryContains(g, { lat, lon }));
+    expect([there(...NORMAN), there(37, -100), lines(e, "likely").length]).toEqual([true, false, 0]);
   });
   it("nothing in a box the map doesn't reach, and more is drawn than is in view", () => {
     expect(edgesFor(square(1, 9), "rain", { west: -170, east: -160, south: 60, north: 65 }).features).toEqual([]);
-    expect(reaches(around(box), box)).toBe(true);
-    expect(reaches(around(box), { ...box, west: -104 })).toBe(false);
+    expect(reaches(box, view)).toBe(true);
+    expect(reaches(box, { ...view, west: -104 })).toBe(false);
   });
 });
 

@@ -1,0 +1,27 @@
+"use client";
+
+import { useEffect, useMemo } from "react";
+import { UNDER_WARNING, useNextHour, type NextHourState } from "@/hooks/use-next-hour";
+import type { WeatherAlert } from "@/lib/api/types";
+import type { LatLon } from "@/lib/geo";
+import { slabLevel } from "@/lib/warning-advice";
+import { NextHourLayer } from "../map/layers/next-hour-layer";
+import type { RadarData } from "./use-radar-data";
+
+const OFF: NextHourState = { status: "off", map: null };
+
+/**
+ * Loads the chance for the next hour while its switch is on, tells the page's other parts what may be shown
+ * (`data.nextHour`), and draws it. Never beside a warning for the place, a severe thunderstorm's or a flash flood's
+ * either. `alerts`: the place's. `avoid`: marks that no word should lie on. `shown`: the map isn't at an older scan.
+ */
+export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, loc }, alerts, avoid, shown }: { data: RadarData; alerts: readonly WeatherAlert[] | undefined; avoid: readonly LatLon[]; shown: boolean }) {
+  // It goes with the national picture it was made from.
+  const found = useNextHour(radar.source === "mosaic", now);
+  const warned = useMemo(() => !!alerts?.some((a) => slabLevel(a)), [alerts]);
+  const state = warned && found.status !== "off" ? UNDER_WARNING : found;
+  useEffect(() => setNextHour(state), [setNextHour, state]);
+  useEffect(() => () => setNextHour(OFF), [setNextHour]);
+  const marks = useMemo(() => [loc, ...avoid], [loc, avoid]);
+  return state.map && nextHour.map && <NextHourLayer cells={state.map.cells} kind={radar.nextHourKind} view={bbox} avoid={marks} shown={shown} />;
+}

@@ -4,7 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
-import { useNextHour } from "@/hooks/use-next-hour";
+import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -40,6 +40,8 @@ import { inTyphoonWaters } from "@/lib/radar/beyond";
 import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
+
+const NEXT_HOUR_OFF: NextHourState = { status: "off", map: null };
 
 /** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
 const NOT_ARCHIVED = {
@@ -216,8 +218,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
   // An experiment has no place in the live picture.
   const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir);
-  // It goes with the national picture it was made from.
-  const nextHour = useNextHour(layers.showNextHour && radar.source === "mosaic" && !onAir, liveNow);
+  // The part of the map that draws it loads it and says what may be shown (next-hour-map).
+  const [nextHour, setNextHour] = useState<NextHourState>(NEXT_HOUR_OFF);
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
@@ -292,6 +294,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     outlook,
     autoOutlook,
     nextHour,
+    setNextHour,
     lsr,
     lsrList,
     posts: postList,

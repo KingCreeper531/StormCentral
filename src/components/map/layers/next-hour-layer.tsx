@@ -3,7 +3,7 @@
 import type { ExpressionSpecification } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import { useForecast } from "@/hooks/queries";
-import type { BBox } from "@/lib/geo";
+import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { around, edgesFor, NO_EDGES, reaches, type EdgeKind } from "@/lib/next-hour/edges";
 import type { NextHourKind } from "@/lib/next-hour/next-hour";
@@ -14,7 +14,7 @@ import { useGeoJsonLayers } from "./use-geojson-source";
 const SRC = "next-hour";
 const STRIPES = "next-hour-stripes";
 /** Dots for likely, thick dashes for very likely: never solid, as an official warning's edge is. */
-const EDGES = { likely: { width: 3.5, dash: [0.01, 2.1], cap: "round", glow: 0.25 }, very: { width: 4.5, dash: [2, 0.8], cap: "butt", glow: 0.55 } } as const;
+const EDGES = { likely: { width: 3.5, dash: [0.01, 2.1], cap: "round", tint: 0.16 }, very: { width: 4.5, dash: [2, 0.8], cap: "butt", tint: 0.3 } } as const;
 
 /** Where no radar looks: a wide, faint hatching. */
 function stripes(ink: string): ImageData | null {
@@ -38,10 +38,10 @@ const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get",
 
 /**
  * The chance of rain or storms within the next hour as edges over the radar, whose colours stay as they are: a line
- * of dots around "likely", thick dashes around "very likely", a glow on their inner side, and the words inside. Under every
+ * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Under every
  * warning. "Maybe" has no line: the sentence for the place says it.
  */
-export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean }) {
+export function NextHourLayer({ cells, kind, view, shown, avoid }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[] }) {
   const { map, dark, satellite } = useMapContext();
   const t = useT();
   const cold = precipKind(useForecast().data?.current.temp) !== "rain";
@@ -61,12 +61,12 @@ export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array;
 
   const ink = dark || satellite ? "#f4f6fb" : "#1b2230";
   const halo = dark || satellite ? "#05070c" : "#ffffff";
-  const edges = useMemo(() => (shown && drawn ? edgesFor(cells, kind, drawn) : NO_EDGES), [cells, kind, drawn, shown]);
+  const edges = useMemo(() => (shown && drawn ? edgesFor(cells, kind, drawn, map?.getContainer().clientWidth, avoid) : NO_EDGES), [map, cells, kind, drawn, shown, avoid]);
   const data = useMemo(() => {
-    const words: Partial<Record<EdgeKind, string>> = cold
+    const words: Partial<Record<EdgeKind | "dry", string>> = cold
         ? kind === "rain" ? { likely: t("Rain or snow likely"), very: t("Rain or snow very likely") } : { likely: t("Heavy rain or snow likely"), very: t("Heavy rain or snow very likely") }
         : kind === "rain" ? { likely: t("Rain likely"), very: t("Rain very likely") } : { likely: t("Storms likely"), very: t("Storms very likely") };
-    return { ...edges, features: edges.features.map((f) => ({ ...f, properties: { ...f.properties, word: words[f.properties.kind] ?? "", ink, halo } })) };
+    return { ...edges, features: edges.features.map((f) => ({ ...f, properties: { ...f.properties, word: f.properties.kind === "dry" ? t("Less likely") : (words[f.properties.kind] ?? ""), ink, halo } })) };
   }, [edges, kind, cold, t, ink, halo]);
 
   useEffect(() => {
@@ -83,11 +83,11 @@ export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array;
     (font) => [
       { id: "next-hour-unknown", type: "fill", source: SRC, filter: only("unknown"), paint: { "fill-pattern": STRIPES } },
       ...(["likely", "very"] as const).flatMap((k) => {
-        const { width, dash, cap, glow } = EDGES[k];
+        const { width, dash, cap, tint } = EDGES[k];
         return [
-          // To the inner side, so it's clear which one is meant.
-          { id: `next-hour-glow-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": 16, "line-offset": 9, "line-blur": 9, "line-opacity": glow } },
-          { id: `next-hour-halo-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "halo"] as ExpressionSpecification, "line-width": width + 2.5, "line-opacity": 0.75, ...(k === "likely" && { "line-dasharray": [0.01, (dash[1] * width) / (width + 2.5)] }) } },
+          // A plain band on the inner side tells which one is meant.
+          { id: `next-hour-tint-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": 10, "line-offset": 7, "line-opacity": tint } },
+          { id: `next-hour-halo-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "halo"] as ExpressionSpecification, "line-width": width + 3, ...(k === "likely" && { "line-dasharray": [0.01, (dash[1] * width) / (width + 3)] }) } },
           { id: `next-hour-line-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": width, "line-dasharray": [...dash] } },
         ];
       }),
@@ -96,7 +96,7 @@ export function NextHourLayer({ cells, kind, view, shown }: { cells: Uint8Array;
         type: "symbol",
         source: SRC,
         filter: ["==", ["geometry-type"], "Point"],
-        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": 15, "text-max-width": 7, "text-allow-overlap": true, "text-ignore-placement": true },
+        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": 15, "text-max-width": 7, "text-padding": 6, "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 0.8 },
         paint: { "text-color": ["get", "ink"], "text-halo-color": ["get", "halo"], "text-halo-width": 2.2 },
       },
     ],
