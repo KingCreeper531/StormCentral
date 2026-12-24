@@ -45,8 +45,8 @@ if __name__ == "__main__":
         f.write("\n".join(map(str, [*first, *out, *last])) + "\n")
     out = [str(d) for d in (*first, *out, *last)]
     pick = lambda x, n: sorted(map(str, np.random.default_rng(7).choice(x, n, replace=False)))
-    seen = {"2025-08-08", "2025-08-09"}  # used to try out the code
+    seen = {"2025-08-08", "2025-08-09", "2023-06-15", "2023-06-16"}  # used to try out the code
     check = pick([d for d in out[:440] if kind(d) == "new" and d not in seen], 24) + pick(OLD[:-1], 30) + pick([d for d in out[:440] if kind(d) not in ("new", "published")], 40)
     with open(os.path.join(R.HERE, "check-days.txt"), "w") as f:
-        f.write("\n".join(sorted(check)) + "\n")
+        f.write("\n".join(sorted(set(check) - seen)) + "\n")
     print(len(first), len(out), len(last), {k: len(v) for k, v in groups.items()})

@@ -1,0 +1,15 @@
+# Hail and wind: the log
+
+Definitions and what decides: `DATA.md`. Every idea is written here before its result is known, at most ten. The same bar for all: at 60 minutes, right marks at as many marks a day as NOAA's version 3 makes at 50% (2 inches: as many as "2 inches on radar" makes), 99% range above zero, and above zero without the three biggest days.
+
+## Where version 3 can be compared
+- 74 free days since 2025-08-06, live files.
+- 126 free days of 2023, from the storms and models its makers published (`published.py`). They hold a random 40 of 100 storm minutes; everybody is counted at just these.
+- 93 days (54 of them with version 3) are my own check: nothing is counted on them before a version is ready (`check-days.txt`).
+
+## Ideas, written 2026-12-24 before any was run
+1. **Trees on the storm's numbers now and over the last 30 minutes.** The numbers of the ProbSevere files and what `features.py` makes of them; not NOAA's chances. One model for each danger. Learned from all days read, each day scored by a model that hasn't learned from it or the 3 days around it.
+2. **The same, learned only where people live** (5,000 within 10 km). In empty country hail without a witness teaches "no hail". Counted on all storms like every other idea.
+3. **NOAA's chance and mine together:** one small curve on both, fitted on other days. If mine adds nothing to NOAA's, this shows it.
+
+More are added below, with the time, before they are run.

@@ -2,7 +2,7 @@
 One table a day for learning and counting: every storm at every second file (4 minutes), what is known of it by then
 (tornado-look/v2/features.py: NOAA's numbers now, their change over 30 minutes, shape, motion, neighbours), NOAA's chances, and the truth.
 
-  PEOPLE=<census file> python table.py <storms folder> <out> <work> <list of days> [processes]
+  PEOPLE=<census file> V3=<published.py's folder> python table.py <storms folder> <out> <work> <list of days> [processes]
 
 Columns with "_" are never an input. _hail1 and so on: minutes from "now" to the storm's next such report (NaN: none within an hour).
 <out>/owned-<day>.parquet: which storm got which report.
@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+from scipy.spatial import cKDTree
 
 import reports as R
 import outlines
@@ -69,6 +70,20 @@ def next_after(track, now, own, k):
     return out
 
 
+def version3(D, i):
+    """NOAA's version 3 for these rows: from the live files since August 2025, from published.py on days of 2023, else NaN."""
+    d, new = D.d, D.d["v3"][i]
+    hail, wind = np.where(new, d["phail"][i], np.nan), np.where(new, d["pwind"][i], np.nan)
+    f = f"{os.environ.get('V3', '')}/{D.day}.parquet"
+    if os.path.exists(f):
+        z = pd.read_parquet(f)
+        at = lambda t, la, lo: np.c_[t * 50.0, la * 111.195, lo * 111.195 * np.cos(np.radians(la))]
+        r, k = cKDTree(at(z.minute.to_numpy(), z.lat.to_numpy(), z.lon.to_numpy())).query(at(d["t"][i] // 60, d["lat"][i], d["lon"][i]))
+        same = r < 3  # km, in the same minute: the middle of the same outline
+        hail, wind = np.where(same, z.ph.to_numpy()[k], np.nan), np.where(same, z.pw.to_numpy()[k], np.nan)
+    return hail.astype(np.float32), wind.astype(np.float32)
+
+
 def one(a):
     folder, out, work, day = a
     f = f"{out}/{day}.parquet"
@@ -91,6 +106,7 @@ def one(a):
     c |= {"_" + k: d[k][i].astype(np.float32) for k in ("ptor", "phail", "pwind", "psev", "mesh", "lat", "lon", "east", "south", "vild")}
     c |= {"_" + k: next_after(D.track[i], now[i], own, k) for k in R.KINDS}
     c |= {"_track": D.track[i].astype(np.int32), "_now": now[i], "_v3": d["v3"][i], "_people": crowded(d["lat"][i], d["lon"][i]).astype(np.float32)}
+    c["_3hail"], c["_3wind"] = version3(D, i)
     n = {k: int(R.KINDS[k](q[(q.t0 >= D.b) & (q.t0 < D.b + 86400)]).sum()) for k in R.KINDS}
     got = {k: int(own[own[k] & (own.t0 >= D.b) & (own.t0 < D.b + 86400)].row.nunique()) for k in R.KINDS}
     t = pa.table(c).replace_schema_metadata({b"there": str(D.there).encode(), b"reports": repr(n).encode(), b"with": repr(got).encode()})
