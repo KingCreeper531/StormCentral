@@ -133,4 +133,11 @@ public class StoredForecastTest {
         assertEquals(63, t.gustKmh, 1e-9);
         assertEquals(1.4, t.uv, 0);
     }
+
+    @Test
+    public void noLikeliestHourInTheWeatherServicesBlocks() throws Exception {
+        StoredForecast.Today t = StoredForecast.briefing(new JSONObject(raw).put("nws", true), NOW);
+        assertEquals(-1, t.rainHour);
+        assertEquals(65, t.pop);
+    }
 }

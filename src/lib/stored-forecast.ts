@@ -14,6 +14,8 @@ export interface StoredForecast {
   /** When this forecast was loaded. */
   made: string;
   utcOffsetSeconds: number;
+  /** The National Weather Service's: its chances are for blocks of hours, so no hour is the likeliest. */
+  nws?: true;
   /** °C, m/s; `date` is the place's local date. */
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null }[];
@@ -42,5 +44,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), days, hours };
 }

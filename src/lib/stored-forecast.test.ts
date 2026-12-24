@@ -53,6 +53,11 @@ describe("the forecast stored for Android's own code", () => {
     expect(s.hours).toHaveLength(32);
   });
 
+  it("says when its chances are for blocks of hours", () => {
+    expect(storedForecast(AT, { ...forecast(), source: "nws" }, NOW).nws).toBe(true);
+    expect(storedForecast(AT, forecast(), NOW)).not.toHaveProperty("nws");
+  });
+
   it("is as old as its conditions: a page left open doesn't pass an old forecast off as new", () => {
     expect(storedForecast(AT, forecast(), NOW + 5 * 3_600_000).made).toBe("2026-12-24T12:15:00.000Z");
   });

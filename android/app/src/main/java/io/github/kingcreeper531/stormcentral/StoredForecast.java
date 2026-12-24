@@ -188,7 +188,8 @@ final class StoredForecast {
             long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
             if (at == IsoTime.NONE || at + HOUR <= now || !date.equals(dateAt(f, at))) continue;
             double p = number(h, "pop");
-            if (!(p > best)) continue;
+            // The Weather Service's chances are for blocks of hours: none is the likeliest.
+            if (f.optBoolean("nws") || !(p > best)) continue;
             best = p;
             t.rainHour = clockHour(at, f.optLong("utcOffsetSeconds", 0));
         }
