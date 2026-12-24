@@ -48,6 +48,8 @@ const SETTLE_MS = 1500;
 /** Storm data can come later than the warning; its arrows may still refine the view, once. */
 const MARKS_MS = 10_000;
 const EASE_MS = 700;
+/** A map that came on screen this short a time ago has shown nothing yet to glide from: it opens on the warning. */
+const OPENING_MS = 500;
 /** Further than this the map goes straight there instead of flying over the country. */
 const GLIDE_KM = 150;
 /** Following someone on the road, the place moves by steps shorter than this (location-follower): not another place. */
@@ -64,6 +66,7 @@ export class WarningFramer {
   private view: FramedView = null;
   private framedAt = -Infinity;
   private framedMarks = 0;
+  private attachedAt = -Infinity;
   /** Where our own glide is going, until it gets there. */
   private going: Camera | null = null;
 
@@ -80,8 +83,10 @@ export class WarningFramer {
    * be moved by hand (not `movable`) tells of presses and the wheel all the same: there they only scroll the page.
    */
   attach(map: FramedMap, movable = true) {
+    if (map === this.map) return this.apply();
     this.detach();
     this.map = map;
+    this.attachedAt = this.o.clock();
     if (movable) for (const t of TOUCHES) map.on(t, this.touched);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
@@ -171,7 +176,8 @@ export class WarningFramer {
     this.remember(alert);
     this.framedAt = this.o.clock();
     this.framedMarks = input.marks.length;
-    this.go(this.camera(frame));
+    if (this.framedAt - this.attachedAt <= OPENING_MS) this.jump(this.camera(frame));
+    else this.go(this.camera(frame));
     this.setView("warning");
   }
 
