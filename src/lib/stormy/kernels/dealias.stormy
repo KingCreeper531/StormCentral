@@ -850,10 +850,9 @@ fn climb(below: [f64], fit: [f64], cost: f64, out best: [f64], out from: [i32]) 
   each k in 0..best.length { best[k] = best[k] + fit[k] }
 }
 
-# The mean wind (to the east and to the north) in each km of height, and how
-# well it fits: 1 when every gate agrees, 0 when they're anything. Where a share of
-# the gates was `odd` with the wind that's in `east` and `north`, another one is wanted.
-fn mean_wind(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from: [i32], end: [i32], nyquist: [f32 kt], azimuth: [f64 deg], layer: [f64], flat: [f64], odd: [f64], slow: f64, out east: [f64 kt], out north: [f64 kt], out trust: [f64]) {
+# How well each trial wind fits in each km of height, and how much there is of echo to
+# tell it by (`weight`). Gives back the first Nyquist velocity.
+fn fit_winds(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from: [i32], end: [i32], nyquist: [f32 kt], azimuth: [f64 deg], layer: [f64], flat: [f64], out fit: [f64], out weight: [f64]) -> f64 kt {
   let one = LAYERS * WAYS
   let c = new f64[NYQUISTS * one]
   let s = new f64[NYQUISTS * one]
@@ -876,11 +875,8 @@ fn mean_wind(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from
   }
 
   let all = TRIED * TRIED
-  let fit = new f64[LAYERS * all]
-  let weight = new f64[LAYERS]
   let cn = new f64[TRIED]
   let sn = new f64[TRIED]
-  var total = 0.0
   for k in 0..many {
     let turn = (pi / list[k] * (TRIAL to kt)) as rad
     for h in 0..LAYERS {
@@ -893,13 +889,24 @@ fn mean_wind(winds: [f32 kt?], rows: [i32], gates: [i32], gate_from: [i32], from
         let across = turn * flats[i] / n
         try_winds(c[i] / sqrt(n), s[i] / sqrt(n), sin(a) * across, cos(a) * across, cn, sn, fit[h * all..(h + 1) * all])
         weight[h] += sqrt(n)
-        total += sqrt(n)
       }
     }
   }
+  return list[0]
+}
+
+# The mean wind (to the east and to the north) in each km of height, and how
+# well it fits: 1 when every gate agrees, 0 when they're anything. Where a share of
+# the gates was `odd` with the wind that's in `east` and `north`, another one is wanted.
+fn mean_wind(fits: [f64], weight: [f64], vn: f64 kt, odd: [f64], slow: f64, out east: [f64 kt], out north: [f64 kt], out trust: [f64]) {
+  let all = TRIED * TRIED
+  let fit = new f64[LAYERS * all]
+  copy(fit, fits)
+  var total = 0.0
+  for h in 0..LAYERS { total += weight[h] }
   for h in 0..LAYERS {
     if odd[h] <= ODD { skip }
-    let near = list[0] / (TRIAL to kt)
+    let near = vn / (TRIAL to kt)
     for i in 0..TRIED {
       let x = (i - SIDE) - east[h] / (TRIAL to kt)
       for j in 0..TRIED {
@@ -1816,8 +1823,6 @@ fn settle_patches(near: [u8], parts: i32, key: [f32 kt?], out v: [f32 kt?], out 
   let length = new f64[most]
   let low_v = new f64 kt[most]
   let high_v = new f64 kt[most]
-  let low_vn = new f64 kt[most]
-  let high_vn = new f64 kt[most]
   var borders = 0
   for at in 0..used {
     let i = list[at]
@@ -1843,7 +1848,11 @@ fn settle_patches(near: [u8], parts: i32, key: [f32 kt?], out v: [f32 kt?], out 
         size[b] = 1
         total_vn[b] = w_vn
       }
-      borders = touch(a, b, x, y, vn, w_vn, slots, lows, highs, length, low_v, high_v, low_vn, high_vn, borders)
+      let e = border_of(min(a, b), max(a, b), slots, lows, highs, borders)
+      if e == borders { borders += 1 }
+      length[e] += 1
+      low_v[e] += if a < b { x } else { y }
+      high_v[e] += if a < b { y } else { x }
     }
   }
   let vn = new f64[all]
@@ -1911,7 +1920,10 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
   # 1. The mean wind, and the fold that's nearest to it (but the ground stands still)
   let trust = new f64[LAYERS]
   let odd = new f64[LAYERS]
-  mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, if tilts == 1 { SLOW } else { 0.0 }, east, north, trust)
+  let fits = new f64[LAYERS * TRIED * TRIED]
+  let echo = new f64[LAYERS]
+  let first_vn = fit_winds(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, fits, echo)
+  mean_wind(fits, echo, first_vn, odd, if tilts == 1 { SLOW } else { 0.0 }, east, north, trust)
   let to_east = new f64 kt[layer.length]
   let to_north = new f64 kt[layer.length]
   wind_at(east, north, layer, flat, to_east, to_north)
@@ -1984,7 +1996,7 @@ export fn volume_folds(levels: [u16], worth: [f32 kt?], worth_from: [i32], rows:
       copy(first_east, east)
       copy(first_north, north)
       copy(first_trust, trust)
-      mean_wind(v, rows, gates, gate_from, from, end, nyquist, azimuth, layer, flat, odd, SLOW, east, north, trust)
+      mean_wind(fits, echo, first_vn, odd, SLOW, east, north, trust)
       var taken = false
       if is_other(east, north, trust, first_east, first_north, odd, nyquist[0]) {
         let first_v = new f32 kt?[all]
