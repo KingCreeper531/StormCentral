@@ -6,8 +6,8 @@
  * has the counts. Change a number here only with a new count.
  */
 import { iemSiteId } from "./frames";
-import type { Grid } from "./nowcast-view";
-import { azimuthIndex, slantRange, type Sweep } from "../pro/nexrad/sweep";
+import { xToLon, yToLat, type Grid } from "./nowcast-view";
+import { azimuthIndex, levelAt, slantRange, type Sweep } from "../pro/nexrad/sweep";
 
 /** Strong echo, in dBZ. */
 export const STRONG_DBZ = 35;
@@ -64,18 +64,47 @@ function inReach(w: number, each: (i: number, x: number, y: number) => void) {
     }
 }
 
-/** Strong echo in one radar's picture, km². */
-export function strongKm2(one: Float32Array, w: number): number {
+/**
+ * NOAA's picture of one radar only says whether it's worth a look at the scan itself. Read with the national map's
+ * colors its 35 dBZ are 32.5 (December 2026, New York's and Portland's radar against their scans), and it's asked for
+ * small, one pixel for `LOOK_KM` km each way: that's a quarter of the bytes. So a little less is enough.
+ */
+export const LOOK_KM = 2;
+export const LOOK_DBZ = 32;
+export const LOOK_KM2 = 1200;
+
+/** A small picture with a pixel per km again. */
+export function enlarged(small: Float32Array, w: number): Float32Array {
+  return Float32Array.from({ length: small.length * LOOK_KM ** 2 }, (_, i) => small[Math.floor(i / w / LOOK_KM) * (w / LOOK_KM) + Math.floor((i % w) / LOOK_KM)]!);
+}
+
+/** Strong echo, km². */
+export function strongKm2(one: Float32Array, w: number, from = STRONG_DBZ): number {
   let n = 0;
-  inReach(w, (i) => one[i]! >= STRONG_DBZ && n++);
+  inReach(w, (i) => one[i]! >= from && n++);
   return n;
 }
 
+/** The scan's values on a grid, NaN where there are none. */
+export function onGrid(scan: Sweep, g: Grid): Float32Array {
+  const lut = azimuthIndex(scan);
+  const lons = Array.from({ length: g.width }, (_, x) => xToLon(g.west + ((x + 0.5) * (g.east - g.west)) / g.width));
+  const out = new Float32Array(g.width * g.height).fill(NaN);
+  for (let y = 0; y < g.height; y++) {
+    const lat = yToLat(g.north - ((y + 0.5) * (g.north - g.south)) / g.height);
+    for (let x = 0; x < g.width; x++) {
+      const level = levelAt(scan, lat, lons[x]!, lut);
+      if (level >= 0) out[y * g.width + x] = scan.table[level]!;
+    }
+  }
+  return out;
+}
+
 /** How much of it stands where the national map has nothing, km². */
-export function aloneKm2(one: Float32Array, national: Float32Array, w: number): number {
+export function aloneKm2(one: Float32Array, national: Float32Array, w: number, from = STRONG_DBZ): number {
   let n = 0;
   inReach(w, (i, x, y) => {
-    if (!(one[i]! >= STRONG_DBZ)) return;
+    if (!(one[i]! >= from)) return;
     for (let yy = Math.max(0, y - NOTHING_KM); yy <= Math.min(w - 1, y + NOTHING_KM); yy++)
       for (let xx = Math.max(0, x - NOTHING_KM); xx <= Math.min(w - 1, x + NOTHING_KM); xx++) if (national[yy * w + xx]! >= NOTHING_DBZ) return;
     n++;
@@ -84,10 +113,10 @@ export function aloneKm2(one: Float32Array, national: Float32Array, w: number): 
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-/** A radar's correlation files of the hour of a scan begin like this. The hour's list is a few kilobytes. */
-export function alikeFiles(icao: string, time: number): string {
+/** A radar's lowest scans of an hour have names that begin like this. The hour's list is a few kilobytes. */
+export function scanFiles(icao: string, time: number): string {
   const d = new Date(time);
-  return `${iemSiteId(icao)}_N0C_${d.getUTCFullYear()}_${pad(d.getUTCMonth() + 1)}_${pad(d.getUTCDate())}_${pad(d.getUTCHours())}`;
+  return `${iemSiteId(icao)}_N0B_${d.getUTCFullYear()}_${pad(d.getUTCMonth() + 1)}_${pad(d.getUTCDate())}_${pad(d.getUTCHours())}`;
 }
 
 /** IEM's pictures tell the scan's time to the minute, the others to the second. */
@@ -98,6 +127,7 @@ export interface SickJob {
   icao: string;
   /** Start of the round, epoch ms: all its beams have it, and all the products made from them. */
   time: number;
+  /** The radar's surroundings, a pixel per km. */
   grid: Grid;
   /** The radar's own picture of its lowest beam and the national map's of that time: a WMS template each. */
   one: string;

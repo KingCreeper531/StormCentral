@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { groundOnScreen } from "@/hooks/use-sick-radar";
 import type { Sweep } from "../pro/nexrad/sweep";
-import { alikeFiles, aloneKm2, isSick, SICK_KM2, strongKm2 } from "./sick-radar";
+import { readingGrid } from "./reading";
+import { aloneKm2, enlarged, isSick, onGrid, scanFiles, SICK_KM2, strongKm2 } from "./sick-radar";
 
 /** A lowest scan whose values depend on the direction (degrees) and the distance (km). */
 function sweep(value: (az: number, km: number) => number, gateKm = 0.25): Sweep {
@@ -53,6 +54,19 @@ describe("one radar's picture beside the national map", () => {
     expect(strongKm2(map((x, y) => (Math.hypot(x - 160, y - 160) < 9 ? 60 : NaN)), w)).toBe(0);
   });
 
+  it("reads the scan itself on the same grid as the pictures", () => {
+    const scan = onGrid(sweep((az, km) => (az < 90 && km < 100 ? 50 : NaN)), readingGrid(39.5, -121.6));
+    // Northeast of the radar: up is north, right is east.
+    expect([scan[110 * w + 210], scan[210 * w + 210], scan[110 * w + 110]]).toEqual([50, NaN, NaN]);
+    expect(strongKm2(scan, w)).toBeGreaterThan(7000);
+    expect(strongKm2(scan, w)).toBeLessThan(8600);
+  });
+
+  it("makes a small picture a pixel per kilometer again", () => {
+    const small = Float32Array.from({ length: 160 * 160 }, (_, i) => (i === 160 + 3 ? 40 : 0));
+    expect([...enlarged(small, w).entries()].flatMap(([i, v]) => (v ? [[i % w, Math.floor(i / w)]] : []))).toEqual([[6, 2], [7, 2], [6, 3], [7, 3]]);
+  });
+
   it("counts what the national map doesn't have, a few kilometers beside it too", () => {
     const nothing = map(() => NaN);
     expect(aloneKm2(east, nothing, w)).toBe(strongKm2(east, w));
@@ -64,8 +78,8 @@ describe("one radar's picture beside the national map", () => {
   });
 });
 
-it("asks for the correlation of the scan's hour", () => {
-  expect(alikeFiles("KBBX", Date.UTC(2026, 3, 15, 5, 17, 42))).toBe("BBX_N0C_2026_04_15_05");
+it("asks for the radar's scans of the hour", () => {
+  expect(scanFiles("KBBX", Date.UTC(2026, 3, 15, 5, 17, 42))).toBe("BBX_N0B_2026_04_15_05");
 });
 
 describe("the line about it", () => {
