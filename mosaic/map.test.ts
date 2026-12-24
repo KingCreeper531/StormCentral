@@ -4,6 +4,7 @@ import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, levelDbz, NOTHING, OVERLAP_KM, readPiece, SEES_KM, writePiece, type Piece } from "@/lib/radar/joined";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import { areaNumber, canMeet, DIRECTIONS, ownArea, type Site } from "./area";
+import { FILTERED } from "./clean";
 import { levelOf, product, SCAN, type Echo } from "./fixtures/level3";
 import { sees, seesUntil, withoutSlits } from "./hidden";
 import { agreed, motion } from "./motion";
@@ -140,6 +141,8 @@ describe("a piece", () => {
     // Echo from a pulse before.
     const folded = product(SCAN, (_, km) => (km < 20 ? 1 : 0));
     expect(value(cut(at, folded, all, end, null, true), 10, 10)).toBe(HIDDEN);
+    // Rain that the radar's own filter took out.
+    expect(value(cut(at, scan, all.map(() => FILTERED), end, null, true), 10, 40)).toBe(HIDDEN);
     // Over the antenna itself, where scans never have anything: or there'd be a hole in the map at every radar.
     const near = cut(at, product(SCAN, (_, km) => (km > 2 && km < 60 ? levelOf(30) : 0)), all, end, null, true);
     expect([...near.data.subarray(0, 9)]).toEqual([...Array(8).fill(HIDDEN), levelOf(30)]);

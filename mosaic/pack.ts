@@ -3,6 +3,7 @@ import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { slantRange } from "@/lib/pro/nexrad/sweep";
 import { HIDDEN, LOWEST_LEVEL, writePiece, type Piece } from "@/lib/radar/joined";
 import { DIRECTIONS } from "./area";
+import { FILTERED } from "./clean";
 
 /** How many gates of each radial lie within so many km on the ground, given for 720 directions. */
 export function gatesWithin(scan: Level3Product, km: ArrayLike<number>): Uint16Array {
@@ -27,7 +28,7 @@ const FOLDED = 1;
 const DEAF_KM = 2;
 
 /**
- * One cleaned scan, cut to the radar's own area. `keep` says what is weather, `sees` how far mountains let the beam see
+ * One cleaned scan, cut to the radar's own area. `keep` is what clean() says, `sees` how far mountains let the beam see
  * (km, for 720 directions). `sure`: with the radar's classes. Without them, echo that wasn't kept may well be rain.
  */
 export function cut(at: { site: string; time: number; area: number }, scan: Level3Product, keep: Uint8Array, end: Uint16Array, sees: Uint8Array | null, sure: boolean): Piece {
@@ -44,7 +45,7 @@ export function cut(at: { site: string; time: number; area: number }, scan: Leve
     data.fill(HIDDEN, to, to + Math.min(deaf, end[r]!));
     for (let g = deaf; g < until; g++) {
       const v = scan.data[from + g]!;
-      if (v === FOLDED) data[to + g] = HIDDEN;
+      if (v === FOLDED || keep[from + g] === FILTERED) data[to + g] = HIDDEN;
       else if (keep[from + g]) data[to + g] = level[v]!;
       else if (!sure && level[v]) data[to + g] = HIDDEN;
     }

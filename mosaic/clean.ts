@@ -32,6 +32,18 @@ const SMALL_KM2 = 20;
 /** Gaps a patch may have: radials and gates. */
 const GAP = { side: 2, along: 3 };
 
+/** What clean() says about a gate. */
+export const NOT_WEATHER = 0;
+export const IS_WEATHER = 1;
+/** The radar itself took the rain out here, so nobody can tell from this scan: another map has to say it. */
+export const FILTERED = 2;
+/**
+ * Where the wind blows across the beam, rain stands still for the radar and its own filter takes it out as if it were
+ * the ground: two slits opposite each other, out to where that filter is on, with next to nothing in them and rain on
+ * both sides. How far out (km), how wide at most (degrees), and what rain is (dBZ, and how many gates of the 45 around).
+ */
+const SLIT = { km: 40, degrees: 30, dbz: 15, close: 30 };
+
 /** For every gate the sum over what's around it. Radials go around the circle, gates end at both ends. */
 function around(v: Int8Array | Uint8Array, radials: number, gates: number, { side, along }: typeof CLOSE): Int16Array {
   const row = new Int16Array(radials * gates);
@@ -119,9 +131,39 @@ function withoutSmall(keep: Uint8Array, high: Uint8Array, scan: Level3Product, G
   }
 }
 
+/** Finds the slits (SLIT) in what's kept, and marks them as FILTERED. */
+function findSlits(keep: Uint8Array, scan: Level3Product, G: number) {
+  const { nRadials, nGates, data, table } = scan;
+  const gates = Math.min(G, Math.ceil((SLIT.km - scan.firstGateKm) / scan.gateKm));
+  const most = (SLIT.degrees / 360) * nRadials;
+  const wet = new Uint8Array(nRadials * gates);
+  for (let r = 0; r < nRadials; r++) for (let g = 0; g < gates; g++) wet[r * gates + g] = keep[r * G + g]! && table[data[r * nGates + g]!]! >= SLIT.dbz ? 1 : 0;
+  const rain = around(wet, nRadials, gates, CLOSE);
+  for (let g = 0; g < gates; g++) {
+    const wetAt = (r: number) => rain[(r % nRadials) * gates + g]! >= SLIT.close;
+    let first = 0;
+    while (first < nRadials && !wetAt(first)) first++;
+    // Once around, from rain to rain. (Nowhere any: there's nothing to go around to.)
+    for (let r = first, from = first; first < nRadials && r <= first + nRadials; r++) {
+      if (!wetAt(r)) continue;
+      const wide = r - from - 1;
+      if (wide > 0 && wide <= most) {
+        let out = 0;
+        for (let k = from + 1; k < r; k++) {
+          const i = k % nRadials;
+          if (!keep[i * G + g] && data[i * nGates + g]! >= 2) out++;
+        }
+        // A gap that's simply dry has no echo in it.
+        if (out * 2 > wide) for (let k = from + 1; k < r; k++) if (!keep[(k % nRadials) * G + g]) keep[(k % nRadials) * G + g] = FILTERED;
+      }
+      from = r;
+    }
+  }
+}
+
 /**
- * Which gates of a radar's lowest scan are weather (1), and which aren't (0): birds, insects, ground clutter, wind
- * farms, specks.
+ * Which gates of a radar's lowest scan are weather, and which aren't: birds, insects, ground clutter, wind farms,
+ * specks. And which the radar filtered itself (FILTERED).
  *
  * `classes` is what the radar takes each echo for (N0H, of the SAME scan: one two minutes old cuts the front off a
  * storm), `tops` how high storms reach (EET, moved to the scan's time). A gate stays
@@ -192,6 +234,7 @@ export function clean(scan: Level3Product, classes: Level3Product | null, tops: 
   const left = around(keep, nRadials, G, CLOSE);
   for (let i = 0; i < keep.length; i++) if (left[i]! < FEWEST) keep[i] = 0;
   withoutSmall(keep, high, scan, G);
+  findSlits(keep, scan, G);
   const out = new Uint8Array(nRadials * nGates);
   for (let r = 0; r < nRadials; r++) out.set(keep.subarray(r * G, r * G + Math.min(G, gates)), r * nGates);
   return out;
