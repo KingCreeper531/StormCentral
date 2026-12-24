@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { in48States } from "../us-outline";
+import { knownIn48 } from "../us-outline";
 import { inTyphoonWaters, seesLightning } from "./beyond";
 
 const at = {
@@ -17,8 +17,8 @@ const inside = { detroit: { lat: 42.33, lon: -83.05 }, elPaso: { lat: 31.77, lon
 
 describe("what the layers don't reach", () => {
   it("the lower 48's maps end at its border", async () => {
-    for (const [name, p] of Object.entries(at)) expect(await in48States(p.lat, p.lon), name).toBe(false);
-    for (const [name, p] of Object.entries(inside)) expect(await in48States(p.lat, p.lon), name).toBe(true);
+    for (const [name, p] of Object.entries(at)) expect(await knownIn48(p.lat, p.lon), name).toBe(false);
+    for (const [name, p] of Object.entries(inside)) expect(await knownIn48(p.lat, p.lon), name).toBe(true);
   });
   it("the lightning satellites see everywhere but most of Alaska and Guam", () => {
     const blind = Object.entries({ ...at, ...inside }).filter(([, p]) => !seesLightning(p)).map(([name]) => name);

@@ -67,7 +67,7 @@ export function in48(lat: number, lon: number): boolean | null {
 const PATIENCE_MS = 1500;
 
 /** The same, once it's known. A place whose outline doesn't come in time counts as in the states: it's asked for there. */
-export async function in48States(lat: number, lon: number): Promise<boolean> {
+export async function knownIn48(lat: number, lon: number): Promise<boolean> {
   const known = in48(lat, lon);
   if (known !== null) return known;
   let timer: ReturnType<typeof setTimeout> | undefined;

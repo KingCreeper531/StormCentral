@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { allAsked, isAbroad, nearAlerts, neighboursInReach } from "./abroad";
+import { allAsked, knownAbroad, nearAlerts, neighboursInReach } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { loadOutline } from "./us-outline";
 
@@ -62,12 +62,12 @@ describe("the warnings nearby, on both sides of the border", () => {
   });
 });
 
-describe("isAbroad", () => {
+describe("knownAbroad", () => {
   it("knows Alaska's panhandle from the Canada behind it", async () => {
     const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], anchorage: [61.22, -149.9] };
     const canada = { whitehorse: [60.72, -135.06], atlin: [59.58, -133.7], hainesJunction: [60.75, -137.51], princeRupert: [54.32, -130.32], stewart: [55.94, -129.99], vancouver: [49.28, -123.12] };
     const abroad = async (towns: Record<string, number[]>) => {
-      const all = await Promise.all(Object.entries(towns).map(async ([k, [lat, lon]]) => ((await isAbroad({ lat: lat!, lon: lon! })) ? [k] : [])));
+      const all = await Promise.all(Object.entries(towns).map(async ([k, [lat, lon]]) => ((await knownAbroad({ lat: lat!, lon: lon! })) ? [k] : [])));
       return all.flat();
     };
     expect(await abroad(alaska)).toEqual([]);
@@ -102,6 +102,6 @@ describe("before the outline of the states is here", () => {
   it("never decides on a guess whether the weather service warns there", async () => {
     vi.resetModules();
     const fresh = await import("./abroad");
-    expect(await Promise.all([P.windsor, P.detroit, P.juarez, P.elPaso, P.buffalo].map(fresh.isAbroad))).toEqual([true, false, true, false, false]);
+    expect(await Promise.all([P.windsor, P.detroit, P.juarez, P.elPaso, P.buffalo].map(fresh.knownAbroad))).toEqual([true, false, true, false, false]);
   });
 });

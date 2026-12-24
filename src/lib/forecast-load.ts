@@ -6,7 +6,7 @@ import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
-import { in48, in48States } from "./us-outline";
+import { in48, knownIn48 } from "./us-outline";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -141,7 +141,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     })
     .catch(() => null);
   const base = await fetchSteady(lat, lon, signal, t);
-  if (base.source === "nws" || !(await in48States(lat, lon))) return base;
+  if (base.source === "nws" || !(await knownIn48(lat, lon))) return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);

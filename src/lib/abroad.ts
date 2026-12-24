@@ -33,7 +33,7 @@ const PANHANDLE = {
 const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
 
 /** Whether a place is where a neighbour warns, not the NWS. Never on a guess. */
-export async function isAbroad(p: LatLon): Promise<boolean> {
+export async function knownAbroad(p: LatLon): Promise<boolean> {
   if (in48(p.lat, p.lon) === null) await loadOutline();
   return inCanada(p) || silent(p);
 }
