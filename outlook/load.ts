@@ -1,10 +1,6 @@
 /** Loads what the outlook is made from: single HRRR fields by byte range, the newest radar mosaic, balloons and stations. */
 import { gunzipSync, inflateSync } from "node:zlib";
-<<<<<<< HEAD
-import { analyze, windComponents, type Level } from "../src/lib/pro/thermo";
-=======
 import { bulkShear, liftParcel, mixedLayerParcel, windComponents, type Level } from "../src/lib/pro/thermo";
->>>>>>> origin/main
 import { readGrib2 } from "../src/lib/auto-outlook/grib2";
 import { COLS, ROWS, squareOf, toSquares } from "../src/lib/auto-outlook/grid";
 import { AIR_HOURS, STORM_HOURS, type Layer } from "../src/lib/auto-outlook/fields";
@@ -15,12 +11,6 @@ const IEM = "https://mesonet.agron.iastate.edu";
 const AGENT = "StormCentral/outlook (github.com/KingCreeper531/StormCentral)";
 const MIN = 60_000;
 
-<<<<<<< HEAD
-export const loaded = { bytes: 0, requests: 0 };
-
-/** Null when it isn't there (yet). Tries three times. */
-async function get(url: string, range?: string): Promise<Uint8Array | null> {
-=======
 /** Data that isn't there (yet), or a host that doesn't answer: nothing a person has to fix, the next hour tries again. */
 export class Unavailable extends Error {}
 
@@ -28,27 +18,19 @@ export const loaded = { bytes: 0, requests: 0 };
 
 /** Null when it isn't there (yet). Tries three times. */
 export async function get(url: string, range?: string): Promise<Uint8Array | null> {
->>>>>>> origin/main
   for (let i = 0; ; i++) {
     try {
       const res = await fetch(url, { headers: { "User-Agent": AGENT, ...(range ? { Range: `bytes=${range}` } : {}) }, signal: AbortSignal.timeout(45_000) });
       if (res.status === 404 || res.status === 416) return null;
       if (!res.ok || (range && res.status !== 206)) throw new Error(`${new URL(url).host} answered ${res.status}`);
       const b = new Uint8Array(await res.arrayBuffer());
-<<<<<<< HEAD
-=======
       const [from, to] = range?.split("-") ?? [];
       if (to && b.length !== Number(to) - Number(from) + 1) throw new Error(`${new URL(url).host} sent only a part`);
->>>>>>> origin/main
       loaded.bytes += b.length;
       loaded.requests++;
       return b;
     } catch (err) {
-<<<<<<< HEAD
-      if (i === 2) throw err;
-=======
       if (i === 2) throw new Unavailable(`${url}: ${err instanceof Error ? err.message : err}`);
->>>>>>> origin/main
       await new Promise((r) => setTimeout(r, 1500 * 2 ** i));
     }
   }
@@ -118,11 +100,7 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   const found = wanted
     .map((field) => {
       const i = lines.findIndex((l) => `${l[3]}:${l[4]}`.startsWith(field.idx));
-<<<<<<< HEAD
-      if (i < 0) throw new Error(`${field.idx} isn't in ${url}`);
-=======
       if (i < 0) throw new Unavailable(`${field.idx} isn't in ${url}`);
->>>>>>> origin/main
       return { field, start: Number(lines[i]![1]), end: lines[i + 1] ? Number(lines[i + 1]![1]) - 1 : null };
     })
     .sort((a, b) => a.start - b.start);
@@ -137,11 +115,7 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   for (const piece of pieces) {
     const from = piece[0]!.start;
     const b = await get(url, `${from}-${piece.at(-1)!.end ?? ""}`);
-<<<<<<< HEAD
-    if (!b) throw new Error(`${url} went away`);
-=======
     if (!b) throw new Unavailable(`${url} went away`);
->>>>>>> origin/main
     for (const { field, start } of piece) {
       const v = toSquares(readGrib2(b.subarray(start - from)).values, field.how);
       if (field.times) for (let i = 0; i < v.length; i++) v[i]! *= field.times;
@@ -151,10 +125,6 @@ export async function hrrr(run: Date, hour: number, wanted: readonly Field[]): P
   return out;
 }
 
-<<<<<<< HEAD
-/** Whether a run has all the hours the outlook needs. */
-export const runIsIn = async (run: Date) => (await get(`${fileOf(run, STORM_HOURS.at(-1)!)}.idx`)) !== null;
-=======
 /** Whether a file is there, without loading it. */
 async function isThere(url: string): Promise<boolean> {
   for (let i = 0; ; i++) {
@@ -176,18 +146,13 @@ export async function runIsIn(run: Date): Promise<boolean> {
   const files = hours.map((h) => fileOf(run, h)).flatMap((url) => [url, `${url}.idx`]);
   return (await Promise.all(files.map(isThere))).every(Boolean);
 }
->>>>>>> origin/main
 
 /** All of a run's fields, by name and hour. */
 export async function modelLayers(run: Date): Promise<Map<string, Layer>> {
   const out = new Map<string, Layer>();
   const add = async (hour: number, fields: Field[]) => {
     const got = await hrrr(run, hour, fields);
-<<<<<<< HEAD
-    if (!got) throw new Error(`The run of ${run.toISOString()} lacks hour ${hour}`);
-=======
     if (!got) throw new Unavailable(`The run of ${run.toISOString()} lacks hour ${hour}`);
->>>>>>> origin/main
     for (const [name, v] of got) out.set(`${name}_${hour}`, v);
   };
   await Promise.all([...STORM_HOURS.map((h) => add(h, STORM)), ...AIR_HOURS.map((h) => add(h, AIR))]);
@@ -202,22 +167,14 @@ export async function radarLayer(product: string, time: Date): Promise<{ values:
     const prefix = `CONUS/${product}/${day}/MRMS_${product}_${day}-`;
     const after = day === dayOf(early) ? `${prefix}${pad(early.getUTCHours())}${pad(early.getUTCMinutes())}` : prefix;
     const list = await get(`${RADAR}/?list-type=2&max-keys=12&prefix=${prefix}&start-after=${after}`);
-<<<<<<< HEAD
-    keys.push(...[...new TextDecoder().decode(list!).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]!));
-=======
     if (!list) throw new Unavailable(`No list of radar mosaics (${product})`);
     keys.push(...[...new TextDecoder().decode(list).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]!));
->>>>>>> origin/main
   }
   const stamp = (key: string) => {
     const m = /_(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.grib2\.gz$/.exec(key);
     return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!) : Number.POSITIVE_INFINITY;
   };
   const key = keys.filter((k) => stamp(k) < time.getTime() + MIN).at(-1);
-<<<<<<< HEAD
-  if (!key) throw new Error(`No radar mosaic (${product}) before ${time.toISOString()}`);
-  const { nx, ny, values } = readGrib2(gunzipSync((await get(`${RADAR}/${key}`))!), inflateSync);
-=======
   if (!key) throw new Unavailable(`No radar mosaic (${product}) before ${time.toISOString()}`);
   const packed = await get(`${RADAR}/${key}`);
   if (!packed) throw new Unavailable(`${key} went away`);
@@ -228,7 +185,6 @@ export async function radarLayer(product: string, time: Date): Promise<{ values:
     throw new Unavailable(`${key} is damaged`);
   }
   const { nx, ny, values } = readGrib2(plain, inflateSync);
->>>>>>> origin/main
   if (nx !== 7000 || ny !== 3500) throw new Error("The radar mosaic's grid has changed");
   const out = new Float32Array(COLS * ROWS);
   // Two by two points, 2 km, as in the test.
@@ -289,15 +245,10 @@ export async function balloons(now: Date): Promise<Balloon[]> {
   return (raw?.profiles ?? []).flatMap((p) => {
     const levels = levelsOf(p.profile);
     if (!levels) return [];
-<<<<<<< HEAD
-    const a = analyze({ levels, sfcZ: levels[0]!.z });
-    return a.shear06 == null ? [] : [{ station: p.station, time, cape: a.ml.cape, dew: levels[0]!.td, shear: a.shear06 }];
-=======
     const s = { levels, sfcZ: levels[0]!.z };
     const shear = bulkShear(s, 6000);
     // The lowest 90 hPa, which the model's own number is for.
     return shear == null ? [] : [{ station: p.station, time, cape: liftParcel(s, mixedLayerParcel(s, 90)).cape, dew: levels[0]!.td, shear }];
->>>>>>> origin/main
   });
 }
 

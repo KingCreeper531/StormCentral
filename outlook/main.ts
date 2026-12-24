@@ -4,16 +4,6 @@
  * (research/auto-discussions on the research branch), and writes the numbers as one small JSON file. No AI, no key.
  *
  *   OUTLOOK_FILE   the published outlook.json: nothing happens when it's from the newest run already
-<<<<<<< HEAD
- *   OUTLOOK_RUN    a past run to write instead, "2024-05-06T21" (UTC), with the radar and balloons of 70 minutes later
- */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { gunzipSync } from "node:zlib";
-import type { AutoOutlook } from "../src/lib/auto-outlook/types";
-import { balloons, CHECKED, hrrr, loaded, modelLayers, radarLayer, runIsIn, stations } from "./load";
-import { balloonNear, stationsIn, writeAreas, type Fixed } from "./write";
-=======
  *   OUTLOOK_RECORD where to put what's kept of it for the record (record.ts)
  *   OUTLOOK_RUN    a past run to write instead, "2024-05-06T21" (UTC), with the radar and balloons of 70 minutes later
  */
@@ -26,7 +16,6 @@ import { MAX_AREAS, readAutoOutlook } from "../src/lib/auto-outlook/check";
 import BALLOONS from "../src/lib/auto-outlook/balloons.json";
 import { fileFor, formulaName, toKeep, type Missing } from "./record";
 import { balloonNear, stationsIn, writeAreas, type Fixed, type Written } from "./write";
->>>>>>> origin/main
 
 const HOUR = 3_600_000;
 
@@ -37,11 +26,7 @@ export function readFixed(folder: string): Fixed {
   const climate = bytes("climate.bin.gz");
   const map = 44 * 75;
   for (let i = 0; i < climate.length; i++) if (Math.floor(i / map) % 37) climate[i]! += climate[i - map]!;
-<<<<<<< HEAD
-  return { formula: text("formula.json"), climate, states: bytes("states.bin.gz"), codes: text("codes.json"), balloons: text("balloons.json") };
-=======
   return { formula: text("formula.json"), climate, states: bytes("states.bin.gz"), codes: text("codes.json"), balloons: BALLOONS };
->>>>>>> origin/main
 }
 
 /** Something worth having, but not worth losing the outlook over. */
@@ -54,21 +39,13 @@ async function optional<T>(what: string, load: () => Promise<T>): Promise<T | nu
   }
 }
 
-<<<<<<< HEAD
-export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: Fixed): Promise<AutoOutlook> {
-=======
 export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: Fixed): Promise<{ outlook: AutoOutlook; written: Written }> {
->>>>>>> origin/main
   const layers = await modelLayers(run);
   // One mosaic after the other: each takes some 300 MB while it's unpacked.
   const seen = await radarLayer("MergedReflectivityQCComposite_00.50", now);
   const mesh = await radarLayer("MESH_Max_60min_00.50", now);
-<<<<<<< HEAD
-  const { areas, squares } = writeAreas(run, new Map([...layers, ["seen", seen.values], ["mesh", mesh.values]]), fixed);
-=======
   const written = writeAreas(run, new Map([...layers, ["seen", seen.values], ["mesh", mesh.values]]), fixed);
   const { areas, squares } = written;
->>>>>>> origin/main
   if (areas.length) {
     await optional("the balloons", async () => {
       const list = await balloons(now);
@@ -86,25 +63,13 @@ export async function writeOutlook(run: Date, now: Date, live: boolean, fixed: F
       });
     }
   }
-<<<<<<< HEAD
-  return {
-=======
   const outlook: AutoOutlook = {
->>>>>>> origin/main
     v: 1,
     run: run.toISOString(),
     made: now.toISOString(),
     radar: seen.time.toISOString(),
     from: new Date(run.getTime() + 2 * HOUR).toISOString(),
     to: new Date(run.getTime() + 7 * HOUR).toISOString(),
-<<<<<<< HEAD
-    areas,
-  };
-}
-
-async function main() {
-  const file = process.env.OUTLOOK_FILE || "outlook/out/outlook.json";
-=======
     areas: areas.slice(0, MAX_AREAS),
   };  return { outlook, written };
 }
@@ -180,7 +145,6 @@ function keep(folder: string, data: string, fixed: Fixed, outlook: AutoOutlook, 
 }
 
 async function main() {
->>>>>>> origin/main
   const past = process.env.OUTLOOK_RUN;
   const started = Date.now();
   let now = new Date();
@@ -189,21 +153,6 @@ async function main() {
     run = new Date(`${past}:00:00Z`);
     now = new Date(run.getTime() + 70 * 60_000);
   } else {
-<<<<<<< HEAD
-    // A run is complete a little over an hour after its time.
-    for (let back = 1; back <= 3 && !run; back++) {
-      const t = new Date((Math.floor(now.getTime() / HOUR) - back) * HOUR);
-      if (await runIsIn(t)) run = t;
-    }
-    if (!run) throw new Error("None of the last three runs is complete");
-    const out = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as AutoOutlook) : null;
-    if (out && Date.parse(out.run) >= run.getTime()) return console.log(`The run of ${run.toISOString()} is out already.`);
-  }
-  const outlook = await writeOutlook(run, now, !past, readFixed(process.env.OUTLOOK_DATA || "outlook/data"));
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(`${file}.new`, JSON.stringify(outlook));
-  renameSync(`${file}.new`, file);
-=======
     const last = published(read(FILE), now.getTime());
     const newest = newestRun(now.getTime());
     if (last && Date.parse(last.run) >= newest.getTime()) return console.log(`The run of ${last.run} is out already.`);
@@ -234,15 +183,11 @@ async function main() {
   renameSync(`${FILE}.new`, FILE);
   rmSync(TROUBLE, { force: true });
   if (process.env.OUTLOOK_RECORD) keep(process.env.OUTLOOK_RECORD, data, fixed, outlook, written);
->>>>>>> origin/main
   console.log(
     `Run ${outlook.run}: ${outlook.areas.length} areas. ${(loaded.bytes / 1e6).toFixed(0)} MB in ${loaded.requests} requests, ${((Date.now() - started) / 1000).toFixed(0)} s, ${(process.resourceUsage().maxRSS / 1024).toFixed(0)} MB of memory at most.`,
   );
 }
 
-<<<<<<< HEAD
-if (!process.env.VITEST) await main();
-=======
 if (!process.env.VITEST) {
   const newest = newestRun(Date.now());
   try {
@@ -259,4 +204,3 @@ if (!process.env.VITEST) {
     console.log(`::notice::No new outlook this time, the published one stays: ${err instanceof Error ? err.message : err}`);
   }
 }
->>>>>>> origin/main
