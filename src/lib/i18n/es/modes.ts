@@ -224,7 +224,7 @@ export const MODES: Record<string, string> = {
   "Concentrations in µg/m³, hourly model values.": "Concentraciones en µg/m³, valores horarios del modelo.",
   "No pollen model for this region (CAMS covers Europe only).": "No hay modelo de polen para esta región (CAMS solo cubre Europa).",
   "Air quality map": "Mapa de calidad del aire",
-  "CAMS via Open-Meteo": "CAMS vía Open-Meteo",
+  "CAMS via {name}, {licence}": "CAMS vía {name}, {licence}",
   "Map variable": "Variable del mapa",
   "Zoom in to see the color map. Tap anywhere for a reading.": "Acerca el mapa para ver los colores. Toca cualquier punto para ver una lectura.",
   "Sampling grid…": "Muestreando la cuadrícula…",

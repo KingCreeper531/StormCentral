@@ -27,6 +27,10 @@ async function fontFile(pattern: string) {
   return stdout ? `fontfile=${pathValue(stdout)}` : "font=Inter";
 }
 
+/** Under the broadcast's own description: what Open-Meteo's licence (CC BY 4.0) asks for beside the forecasts shown when the chat asks. */
+export const DESCRIPTION_CREDIT =
+  "Forecasts asked for in the chat: weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), adjusted by Storm Central.";
+
 /** How much of a budget is used on its quota day, saved across restarts. */
 export interface BudgetState {
   day: string;
@@ -138,7 +142,7 @@ export class YouTubeLive {
     // Counted as an attempt either way, so a title YouTube keeps refusing isn't retried every 30 seconds.
     this.titledAt = Date.now();
     try {
-      await setVideoTitle(id, title, await this.auth());
+      await setVideoTitle(id, title, await this.auth(), DESCRIPTION_CREDIT);
       this.title = title;
       this.o.log(`title: ${title}`);
     } catch (err) {

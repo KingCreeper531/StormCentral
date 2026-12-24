@@ -191,18 +191,27 @@ export async function liveBroadcast(token: string, streamKey?: string): Promise<
   return b ? { id: b.id, chatId: b.snippet?.liveChatId ?? null } : null;
 }
 
-/** Changes a video's (or live broadcast's) title, keeping its description and category. Costs 51 quota units. */
-export async function setVideoTitle(videoId: string, title: string, token: string): Promise<void> {
+/** YouTube's limit for a description, in bytes. */
+const MAX_DESCRIPTION = 5000;
+
+/**
+ * Changes a video's (or live broadcast's) title, keeping its description and category. Costs 51 quota units.
+ * `credit` goes under the description once, when it isn't in it yet and there's room.
+ */
+export async function setVideoTitle(videoId: string, title: string, token: string, credit = ""): Promise<void> {
   const got = await fetch(`${API}/videos?part=snippet&id=${encodeURIComponent(videoId)}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
   if (!got.ok) throw await failure(got, "Reading the video");
   const snippet = ((await got.json()) as { items?: { snippet: { title: string; description?: string; categoryId: string; tags?: string[]; defaultLanguage?: string; defaultAudioLanguage?: string } }[] }).items?.[0]?.snippet;
   if (!snippet) throw new YouTubeError(`No video ${videoId}`, 404);
-  if (snippet.title === title) return;
+  const written = snippet.description ?? "";
+  const credited = !credit || written.includes(credit) ? written : `${written.trimEnd()}\n\n${credit}`.trimStart();
+  const description = Buffer.byteLength(credited) <= MAX_DESCRIPTION ? credited : written;
+  if (snippet.title === title && description === written) return;
   const res = await fetch(`${API}/videos?part=snippet`, {
     method: "PUT",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     // An update replaces the whole snippet: everything else is sent back as it was.
-    body: JSON.stringify({ id: videoId, snippet: { ...snippet, title, description: snippet.description ?? "" } }),
+    body: JSON.stringify({ id: videoId, snippet: { ...snippet, title, description } }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw await failure(res, "Changing the title");

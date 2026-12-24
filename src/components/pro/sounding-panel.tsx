@@ -8,6 +8,8 @@ import type { LatLon } from "@/lib/geo";
 import { modelPoint } from "@/lib/pro/model";
 import type { Motion } from "@/lib/pro/storm-tools";
 import { analyze, atPressure, MS_TO_KT, windFrom, type ParcelResult } from "@/lib/pro/thermo";
+import { rich } from "../daily/rich";
+import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 import { Segmented } from "../ui/segmented";
 import { Hodograph } from "./hodograph";
 import { SkewT } from "./skew-t";
@@ -29,6 +31,7 @@ function Cell({ label, value, hint }: { label: string; value: string; hint?: str
 /** NSHARP-style sounding: Skew-T, hodograph and the severe-weather indices for a point. */
 export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion | null }) {
   const t = useT();
+  const links = useOpenMeteoLinks();
   const f = useFormat();
   const [kind, setKind] = useState<ParcelKind>("ml");
   const key = `${point.lat.toFixed(2)},${point.lon.toFixed(2)}`;
@@ -95,7 +98,7 @@ export function SoundingPanel({ point, motion }: { point: LatLon; motion: Motion
       <div className="mx-auto max-w-[280px]">
         <Hodograph sounding={m.sounding} rm={a.storm?.rm} lm={a.storm?.lm} mean={a.storm?.mean} observed={obs} />
       </div>
-      <p className="text-[10px] leading-snug text-ink-2">{t("Model profile from Open-Meteo (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover.")}</p>
+      <p className="text-[10px] leading-snug text-ink-2">{rich(t("Model profile from {name}, {licence} (HRRR/NAM/GFS blend) for the current hour, not an observed sounding. SRH uses the Bunkers right mover."), links)}</p>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export interface OverlayState {
   /** A public camera near the storm, picture-in-picture. */
   camera?: { url: string; name: string; credit: string } | null;
   /** An answer to a viewer's chat command ("FORECAST", "Moore, OK", the answer). */
-  card?: { kicker: string; title: string; text: string; color: string } | null;
+  card?: { kicker: string; title: string; text: string; color: string; credit?: string } | null;
 }
 
 export function drawOverlay(s: OverlayState) {
@@ -115,6 +115,7 @@ header.fixed.top-0,[data-chrome],.maplibregl-ctrl-group{display:none!important}
 #scl-live .card .k{font-size:10.5px;font-weight:900;letter-spacing:1.8px;color:var(--c)}
 #scl-live .card .h{font-size:20px;font-weight:800;margin-top:2px}
 #scl-live .card .x{font-size:14.5px;line-height:1.42;color:#dfe5f0;margin-top:5px}
+#scl-live .card .c{font-size:13px;line-height:1.35;color:#b4bdcd;font-weight:600;margin-top:7px}
 /* captions */
 /* captions: a line or two at a time (director: captionChunks), small, low over the map */
 #scl-live .cap{position:absolute;left:50%;bottom:136px;transform:translateX(-50%);max-width:720px;padding:6px 14px;border-radius:8px;
@@ -206,7 +207,7 @@ div.absolute.inset-0.flex.flex-col:has(>div>[data-tour="layout"]){top:148px!impo
 <div class="side glass"><div class="clock"><b class="time"></b><small class="date"></small></div><div class="counts"></div></div>
 <div class="cam glass" hidden><img alt=""><div class="lab"><em>CAM</em><span></span><small></small></div></div>
 <div class="cap" style="opacity:0"></div>
-<div class="card glass" hidden><div class="k"></div><div class="h"></div><div class="x"></div></div>
+<div class="card glass" hidden><div class="k"></div><div class="h"></div><div class="x"></div><div class="c"></div></div>
 <div class="ban" hidden><div class="bg"></div><div class="st"></div><div class="in"><div class="ic">!</div><div><div class="k"></div><div class="h"></div><div class="p"></div><div class="chips"></div></div></div></div>
 <div class="l3 glass"><div class="bar"></div><div class="txt"><div class="t"></div><div class="s"></div></div><div class="cd"><small>ENDS IN</small><b></b></div></div>
 <div class="tick"><div class="lab">WARNINGS</div><div class="win"><div class="run"></div></div></div>`;
@@ -310,6 +311,8 @@ div.absolute.inset-0.flex.flex-col:has(>div>[data-tour="layout"]){top:148px!impo
     $(".card .k").textContent = s.card.kicker;
     $(".card .h").textContent = s.card.title;
     $(".card .x").textContent = s.card.text;
+    $(".card .c").textContent = s.card.credit ?? "";
+    $(".card .c").hidden = !s.card.credit;
   }
 
   // Alert takeover.

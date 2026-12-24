@@ -7,6 +7,8 @@ import { useT } from "@/lib/i18n/use-t";
 import { WAVE_GRADIENT, WAVE_LEGEND_M, waveStopAt, waveTick } from "@/lib/marine";
 import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
+import { rich } from "../daily/rich";
+import { useOpenMeteoLinks } from "../ui/open-meteo-links";
 
 const RANGE = "block h-7 w-full accent-[var(--color-accent)] pointer-coarse:h-9";
 
@@ -32,6 +34,7 @@ export function WaveLegend({
   className?: string;
 }) {
   const t = useT();
+  const links = useOpenMeteoLinks();
   const fmt = useFormat();
   const id = useId();
   const hours = grid?.times.length ?? 0;
@@ -76,7 +79,7 @@ export function WaveLegend({
           </span>
         ))}
       </div>
-      <p className="mt-0.5 text-[0.6875rem] text-ink-3">{t("Significant wave height, Open-Meteo marine forecast")}</p>
+      <p className="mt-0.5 text-[0.6875rem] text-ink-3">{rich(t("Significant wave height: {name}, {licence}"), links)}</p>
     </div>
   );
 }

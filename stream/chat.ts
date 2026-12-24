@@ -109,6 +109,9 @@ export async function geocode(arg: string): Promise<{ label: string; lat: number
 
 // ── Answers ───────────────────────────────────────────────────────────────
 
+/** Beside a forecast in the picture. Open-Meteo's licence asks for it; the links are in the broadcast's description (youtube-live). */
+export const FORECAST_CREDIT = "Weather data: Open-Meteo.com, CC BY 4.0";
+
 /** YouTube's limit for a chat message. */
 const MAX_CHARS = 200;
 

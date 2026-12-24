@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addToPlaylist, liveBroadcast } from "./youtube";
+import { addToPlaylist, liveBroadcast, setVideoTitle } from "./youtube";
 
 // Shapes from the YouTube Data API's liveStreams.list and liveBroadcasts.list.
 const STREAMS = {
@@ -59,6 +59,30 @@ describe("liveBroadcast", () => {
     expect(urls.some((u) => u.includes("/liveStreams?"))).toBe(false);
     api(STREAMS, { items: [] });
     expect(await liveBroadcast("token")).toBeNull();
+  });
+});
+
+describe("setVideoTitle", () => {
+  const change = async (description: string | undefined, title: string, credit?: string) => {
+    const sent: { snippet: Record<string, unknown> }[] = [];
+    vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
+      if (init?.method === "PUT") sent.push(JSON.parse(String(init.body)) as (typeof sent)[number]);
+      return new Response(JSON.stringify({ items: [{ snippet: { title: "Old", description, categoryId: "25", tags: ["radar"] } }] }), { status: 200 });
+    });
+    await setVideoTitle("v", title, "t", credit);
+    return sent;
+  };
+
+  it("keeps the rest as it was", async () => {
+    expect(await change("Mine.", "New")).toEqual([{ id: "v", snippet: { title: "New", description: "Mine.", categoryId: "25", tags: ["radar"] } }]);
+    expect(await change("Mine.", "Old")).toEqual([]);
+  });
+  it("puts the credit under the description once, and leaves one alone that has no room", async () => {
+    expect((await change("Mine.\n", "Old", "Credit."))[0]!.snippet.description).toBe("Mine.\n\nCredit.");
+    expect((await change(undefined, "New", "Credit."))[0]!.snippet.description).toBe("Credit.");
+    expect(await change("Mine.\n\nCredit.", "Old", "Credit.")).toEqual([]);
+    const full = "é".repeat(2499);
+    expect((await change(full, "New", "Credit."))[0]!.snippet.description).toBe(full);
   });
 });
 

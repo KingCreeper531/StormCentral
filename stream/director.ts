@@ -44,7 +44,7 @@ import { regionOf } from "../shorts/meta";
 import { parseOutlook } from "../shorts/spc-outlook";
 import { credentialsFromEnv } from "../shorts/youtube";
 import { checkAgainst, commentaryFacts, loadPlaces, notable, reportSentence, reportsNear, stormFacts, type Place } from "./analysis";
-import { alertsText, ChatReader, Cooldowns, fetchAlerts, fetchForecast, findPlace, forecastText, geocode, HELP, parseCommand, postChat, type ChatMessage } from "./chat";
+import { alertsText, ChatReader, Cooldowns, fetchAlerts, fetchForecast, findPlace, FORECAST_CREDIT, forecastText, geocode, HELP, parseCommand, postChat, type ChatMessage } from "./chat";
 import { startControl } from "./control";
 import { writeChecked, writersFromEnv } from "./llm";
 import { drawOverlay, type OverlayState } from "./overlay";
@@ -696,7 +696,7 @@ class Director {
     log(`chat: !${c.cmd} ${place.label}`);
     if (c.cmd === "forecast") {
       const text = forecastText(place.label, await fetchForecast(place.lat, place.lon));
-      this.showCard("FORECAST · ASKED IN CHAT", place.label, text.slice(place.label.length + 2), ACCENT.national);
+      this.showCard("FORECAST · ASKED IN CHAT", place.label, text.slice(place.label.length + 2), ACCENT.national, FORECAST_CREDIT);
       return this.reply(text);
     }
     if (c.cmd === "alerts") {
@@ -723,9 +723,9 @@ class Director {
   }
 
   /** An answer on screen for 15 seconds. */
-  private showCard(kicker: string, title: string, text: string, color: string) {
+  private showCard(kicker: string, title: string, text: string, color: string, credit?: string) {
     if (this.cardTimer) clearTimeout(this.cardTimer);
-    this.overlay = { ...this.overlay, card: { kicker, title, text: text.charAt(0).toUpperCase() + text.slice(1), color } };
+    this.overlay = { ...this.overlay, card: { kicker, title, text: text.charAt(0).toUpperCase() + text.slice(1), color, credit } };
     void this.paint();
     this.cardTimer = setTimeout(() => {
       this.overlay = { ...this.overlay, card: null };
