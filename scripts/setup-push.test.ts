@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { pushMode, pushMost } from "../src/lib/server/push/keys";
+import { pushMode, pushMost, pushWeb } from "../src/lib/server/push/keys";
 
 /** The part of vps/setup.sh that makes the keys for warnings on closed phones, run for real. */
 const setup = readFileSync(path.resolve(import.meta.dirname, "../vps/setup.sh"), "utf8");
@@ -24,8 +24,10 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh's keys for warnings 
     };
     const first = run();
     const env = Object.fromEntries(first.trim().split("\n").map((line) => line.split("=") as [string, string]));
-    expect(Object.keys(env)).toEqual(["DATABASE_URL", "PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_WATCH", "PUSH_MAX_PHONES"]);
-    expect([pushMode(env), pushMost(env)]).toEqual(["record", 5]);
+    expect(Object.keys(env)).toEqual(["DATABASE_URL", "PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_WATCH", "PUSH_WEB", "PUSH_MAX_PHONES"]);
+    expect([pushMode(env), pushMost(env), pushWeb(env)]).toEqual(["record", 5, false]);
+    // Sending to the Android app alone doesn't open it to browsers.
+    expect([pushWeb({ ...env, PUSH_WATCH: "send" }), pushWeb({ ...env, PUSH_WATCH: "send", PUSH_WEB: "on" })]).toEqual([false, true]);
     expect(statSync(file).mode & 0o077).toBe(0);
     // The next update keeps them, and what the owner chose since.
     const chosen = first.replace("=record", "=send").replace("PHONES=5", "PHONES=200");

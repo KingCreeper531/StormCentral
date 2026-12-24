@@ -111,6 +111,19 @@ export function within(rings: Rings, lat: number, lon: number): boolean {
 /** Points this far apart are looked at to see where a warning has grown: the NWS draws in hundredths of a degree. */
 const STEP = 0.005;
 
+function everyPoint(square: string, is: (lat: number, lon: number) => boolean): boolean {
+  const { south, west, size } = cornerOf(square);
+  for (let lat = south + STEP / 2; lat < south + size; lat += STEP) for (let lon = west + STEP / 2; lon < west + size; lon += STEP) if (!is(lat, lon)) return false;
+  return true;
+}
+
+/** The small squares that were wholly in `before`, and that `now` doesn't touch any more. */
+export function smallLeftBy(now: Rings, before: Rings): Set<string> {
+  const still = smallSquaresOf(now);
+  const gone = [...smallSquaresOf(before)].filter((s) => !still.has(s));
+  return new Set(gone.filter((square) => everyPoint(square, (lat, lon) => within(before, lat, lon))));
+}
+
 /** The small squares of `now` with a part in them that none of `before` covers. */
 export const smallGrownIn = (now: Rings, before: readonly Rings[]) => grownIn(now, before, smallSquaresOf);
 
@@ -121,12 +134,7 @@ export function grownIn(now: Rings, before: readonly Rings[], squaresIn: (rings:
   const all = squaresIn(now);
   if (!before.length) return all;
   return new Set(
-    [...all].filter((square) => {
-      const { south, west, size } = cornerOf(square);
-      for (let lat = south + STEP / 2; lat < south + size; lat += STEP)
-        for (let lon = west + STEP / 2; lon < west + size; lon += STEP) if (within(now, lat, lon) && !before.some((b) => within(b, lat, lon))) return true;
-      return false;
-    }),
+    [...all].filter((square) => !everyPoint(square, (lat, lon) => !within(now, lat, lon) || before.some((b) => within(b, lat, lon)))),
   );
 }
 

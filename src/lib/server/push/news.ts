@@ -8,7 +8,7 @@ import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
 import type { WeatherAlert } from "../../api/types";
-import { cutTo, grownIn, ringsOf, smallGrownIn, smallSquaresOf, type Rings } from "./squares";
+import { cutTo, grownIn, ringsOf, smallGrownIn, smallLeftBy, smallSquaresOf, type Rings } from "./squares";
 
 /** A message as api.weather.gov sends it, with the fields only this uses. */
 export type NwsMessage = RawAlertFeature & { properties: { affectedZones?: string[]; replacedBy?: string } };
@@ -245,7 +245,9 @@ export function noteChanges(on: StillOn, messages: readonly Message[], news: rea
     const ends = endOf(newest.a, now);
     const moved = Math.abs(ends - was.ends) >= 60_000 && !(soon && ends < was.ends);
     if (was.rings && newest.rings) {
-      const small = moved ? new Set([...smallSquaresOf(was.rings), ...smallSquaresOf(newest.rings)]) : soon ? [] : smallGrownIn(was.rings, [newest.rings]);
+      // The NWS trims a storm's shape every few minutes. Only who was surely in it and surely no longer is hears of
+      // that: for everybody else near its edge it would be one more message about nothing.
+      const small = moved ? new Set([...smallSquaresOf(was.rings), ...smallSquaresOf(newest.rings)]) : soon ? [] : smallLeftBy(newest.rings, was.rings);
       add(newest, "changed", [...small], []);
       on[event] = { ends, sent: sentAt(newest), rings: newest.rings };
     } else if (was.codes) {

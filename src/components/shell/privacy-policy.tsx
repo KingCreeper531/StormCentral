@@ -95,6 +95,11 @@ export function PrivacyPolicy() {
         </ul>
         <p className={P}>
           {t(
+            "Warnings while the app is closed are off until you switch them on. Then our server keeps the address your browser's push service (Apple, Google, Mozilla or Microsoft) gave it, the keys to write to it, the squares of the map your places are in (about 3 miles wide) and which kinds of warnings you want. It keeps no exact place, no name or account and no IP address with them. They are deleted when you switch this off, or after 60 days without contact, and are left out of backups. Your device compares each warning with your exact places itself; it asks the National Weather Service directly which county and zone they are in, and whether a warning that came late still goes on. The push service delivers the messages but can't read them.",
+          )}
+        </p>
+        <p className={P}>
+          {t(
             "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",
           )}
         </p>
