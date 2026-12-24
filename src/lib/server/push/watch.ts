@@ -290,7 +290,6 @@ export class Watcher {
   /** What of these is news, but for those `seen`. It waits to be handed over from here on. */
   private newsIn(list: NwsMessage[], seen?: ReadonlySet<string>): News[] {
     const messages = this.read(list);
-    this.overtake(messages);
     const found = inForce(messages).flatMap((m) => {
       if (seen?.has(m.a.id)) return [];
       try {
@@ -308,6 +307,8 @@ export class Watcher {
         return [];
       }
     });
+    // Only after that: what an outline has gained is news, whatever becomes of an earlier message about it.
+    this.overtake(messages);
     if (this.browsers) this.change(messages, found);
     return found;
   }
