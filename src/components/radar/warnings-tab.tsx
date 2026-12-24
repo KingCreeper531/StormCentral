@@ -11,18 +11,18 @@ import { LSR_HOURS, type RadarData } from "./use-radar-data";
 import { WarningSquares } from "./warning-squares";
 
 /** The warnings near the place, or every one in the country, as squares or as a list. */
-export const WarningsTab = memo(function WarningsTab({ data: d, uncovered, selectedId, onFocus }: { data: RadarData; uncovered: boolean; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
+export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFocus }: { data: RadarData; selectedId: string | null; onFocus: (a: WeatherAlert) => void }) {
   const t = useT();
   const fmt = useFormat();
   const { radar, setRadar, now, warningZone, archived } = d;
-  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error, ranked, reportsFor } = d.alerts;
+  const { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error, ranked, reportsFor, allAsked } = d.alerts;
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
   const items = all ? [...warnings].sort((x, y) => y.rank - x.rank || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
   const pending = squares && all ? !items.length && (nationalFailed || !national.data) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
-  const noneNearby = uncovered ? t("No US warnings within {distance}", within) : t("No active warnings within {distance}", within);
+  const noneNearby = allAsked ? t("No active warnings within {distance}", within) : t("No US warnings within {distance}", within);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 px-3 pt-3 md:px-5">

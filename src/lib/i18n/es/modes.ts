@@ -40,6 +40,7 @@ export const MODES: Record<string, string> = {
   "Warnings unavailable": "Avisos no disponibles",
   "NWS alerts could not be loaded": "No se pudieron cargar las alertas del NWS",
   "No warnings nearby": "No hay avisos cerca",
+  "No US warnings nearby": "No hay avisos de EE. UU. cerca",
   "Within {distance} of {place}": "A menos de {distance} de {place}",
   "{n} warning": "{n} aviso",
   "{n} warnings": "{n} avisos",

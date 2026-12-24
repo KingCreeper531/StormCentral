@@ -202,6 +202,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
+      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented

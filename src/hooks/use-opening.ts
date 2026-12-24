@@ -36,8 +36,6 @@ export type TrackStatus = "off" | "loading" | "ready" | "failed";
 export interface OpeningModel {
   /** What leads and all its words (lib/opening). */
   opening: Opening;
-  /** The NWS doesn't cover the place: lists of its warnings say nothing about it, also when another agency's leads. */
-  uncovered: boolean;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -180,7 +178,6 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   return {
     opening,
-    uncovered,
     tone: opening.calm ? "sky" : "frame",
     tracks,
     trackStatus: status,
