@@ -89,11 +89,11 @@ Coffer 2019 (NOAA repository 52891), Coffer 2025 (arXiv 2503.15466), Coffer 2017
 - `pairs.py` still holds the older rules.
 
 ## Step 1: the count of strict pairs
-On the open days from October 2020 to 2022, with the matching above. All 213 tornado days, 1,515 tornadoes: **step A 0 pairs, step B 2, step C 7.** With rank 3 instead of 5 as "strong": 0, 2 and 9. That is far below 90, so **no claim is made from strict pairs**. Why so few: of 468 first tornadoes of listed rotating storms, 119 storms rotated strongly half an hour before, 61 of these were old enough and at the right distance, and 25 had a strongly rotating quiet storm at the same time on the same radar.
+On the open days from October 2020 to 2022, with the matching above. All 213 tornado days, 1,515 tornadoes: **step A 0 pairs, step B 2, step C 6.** With rank 3 instead of 5 as "strong": 0, 2 and 9. That is far below 90, so **no claim is made from strict pairs**. Why so few: of 468 first tornadoes of listed rotating storms, 119 storms rotated strongly half an hour before, 61 of these were old enough and at the right distance, and 25 had a strongly rotating quiet storm at the same time on the same radar.
 
 "Closeness" here is the root mean square of the differences in rotation, trend, beam height and age, in standard deviations.
 
-**Being counted again.** On 2026-12-24, still before any sign, a mistake was found in the unfolding of velocities: in weak or noisy echo it could jump several folds, up to impossible 119 m/s (about 3 of 100 scans in one sample, mostly from a few radars). Noisy gates are now left out first, single gates are put back to their neighbours, and a scan with impossible jumps near the rotation counts as missing. The counts above are from before that.
+**Counted twice.** After the first full count (0, 2 and 7), still before any sign, a mistake was found in the unfolding of velocities: in weak or noisy echo it could jump several folds, up to impossible 119 m/s (about 3 of 100 scans in one sample, mostly from a few radars). Noisy gates are now left out first, single gates are put back to their neighbours, and a scan with impossible jumps near the rotation counts as missing. The numbers above are from after that.
 
 ## The main run: risk sets
 Exact twins are too rare, so every tornado storm is compared with all quiet storms that could have made one, and what differs between them is accounted for by calculation (conditional logistic regression).
@@ -141,3 +141,15 @@ If the measured error is too large for the correction to be trusted, the sign is
 **Reported as well:** the odds ratio with its range without the quiet storms that qualify only after zero, because "alive" and "no tornado" move along with them.
 
 **Said in the result:** the sets hold only storms that are on the radars' storm lists with strong rotation. Most tornadoes are not in them: on the open days loaded so far, 98 tornado storms for 2,630 tornadoes.
+
+## When the correction can be trusted (fixed before the final size of the error is known)
+Made-up data, about 215 sets, 100 rounds for each line, the same error on rotation and trend. The numbers are how often a sign that does nothing reaches p below 0.0125 in the expected direction:
+
+| Error | known exactly | taken 30% too small |
+|---|---|---|
+| 0.3 SD | 0 of 100 | 1 |
+| 0.5 SD | 2 | 12 |
+| 0.7 SD | 15 | 30 |
+| 1.0 SD | 38 | 53 |
+
+The correction (SIMEX) removes the false finds at small errors only. **The rule:** once the errors of rotation and trend are measured, this test is repeated with exactly those sizes, at the high end of what the scans allow, with at least 400 rounds. The correction is trusted only if a sign that does nothing reaches p below 0.0125 in at most 3 of 100 rounds. Otherwise the signs are "not decidable" by this calculation, unless a better measurement of the rotation is found before any sign is computed.
