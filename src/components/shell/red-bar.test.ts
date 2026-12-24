@@ -83,6 +83,8 @@ describe("the red warning's bar", () => {
     const html = bar(alert("Tornado Warning"));
     expect(html).toMatch(/on-warn.*Norman, OK: Tornado Warning until \d.*Are you there\? Take cover now\. In a mobile home or outdoors: go to the closest sturdy building\./);
     expect(bar(alert("Severe Thunderstorm Warning"))).not.toContain("data-red-bar");
+    // On the Pro page too, whose own voice is quiet about an example.
+    expect(draw(createElement(RedBar, { told: true }), [alert("Tornado Warning")])).toContain('role="status"');
     place.example = false;
   });
 

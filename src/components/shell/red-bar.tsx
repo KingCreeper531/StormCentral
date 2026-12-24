@@ -27,7 +27,7 @@ const SILENT = /^\/(settings|news|login|register|forgot-password|reset-password)
  * one low bar under the top bar, with what to do and until when. A press opens Radar, which has the rest. By the rules
  * of the opening (hooks/use-opening), and told to screen readers once a visit, as there. When warnings can't be checked
  * or are old, a quiet line says so in its place: an empty top would read as "none".
- * `told`: the page has a voice for warnings already (OpeningHost).
+ * `told`: the page has a voice for warnings already (OpeningHost), which says nothing of the example's.
  */
 export function RedBar({ told = false }: { told?: boolean }) {
   const t = useT();
@@ -58,7 +58,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
   useEffect(() => () => void setTimeout(() => document.querySelector("[data-red-bar]") || makeRoom(0)), []);
   return (
     <>
-      {!told && <Announcer model={model} redOnly unchecked={!silent || !!theirs} age={theirs ? `${title}. ${words}` : age} />}
+      {(!told || theirs) && <Announcer model={model} redOnly unchecked={!silent || !!theirs} age={theirs ? `${title}. ${words}` : age} />}
       {unchecked && !red && (
         <div ref={box} data-red-bar role={told ? "status" : undefined} className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
           <TriangleAlert className="size-[1.1875rem] shrink-0 text-est max-[17rem]:hidden" aria-hidden />
