@@ -4,6 +4,12 @@ Rules: `../tornado-look/v2/RULES.md`. "Folds" are the learning days of October 2
 
 **The baseline for every round from the third on is ProbTor at the listed storms:** the highest ProbTor within 10 km of a storm with rotation rank 5 or more or a TVS, as the common judge counts it. On the folds of 2020 to 2022 it has 15.4 of 100 right (13.0 to 17.7) at 21.7 of 100 found and 4.3 marks a day.
 
+**At most 10 more ideas before the first freeze,** written down on 2026-12-24 at 05:55 UTC. Each way of learning, each new input and each way of putting things together counts as one.
+
+**The goal of round 4:** at the same number of marks a day, more right marks before any warning (or without one) than ProbTor at the listed storms (`v2/early.py`). Every round gives that number for both.
+
+**From round 4 on** the way and the level are chosen on the free days that aren't compare days, in folds, and then counted once a round on the 200 compare days.
+
 **Ideas tried so far: 19** (round 1: 7 ways to learn and 2 ways to smooth; round 2: 3 ways to learn and 1 way to smooth; round 3: 5 ways to put things together and 1 way to smooth). One smoke test came before the rules.
 
 ## Round 1: ProbSevere's own values, all storms
@@ -127,3 +133,14 @@ The regression against the baseline at the same number of marks:
 At 2.6 a day it holds without the biggest day (124 to 66), without the three biggest (91 to 50), in 2021 and 2022 (26 to 18), 2023 (23 to 13), 2024 (78 to 39) and early 2025 (16 to 8), each range above zero. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. That says nothing yet, and all of 2026 is like that.
 
 **Result: kept.** First way that gets the four limits of the proof on days it hasn't learned from. But it marks at the time of the tornado (2 minutes ahead in the middle), and 13 of 100 right marks come before or without a warning; the bar for the app is 25.
+
+### Early marks, round 3 against the baseline
+| marks a day | early right marks, model to ProbTor | difference a day | early of 100 right marks, model | ProbTor |
+|---|---|---|---|---|
+| 0.7 | 2 to 3 | -0.021 to 0.015 | 4 (0 to 8) | 11 (2 to 24) |
+| 1.4 | 9 to 8 | -0.025 to 0.036 | 10 (5 to 17) | 18 (8 to 34) |
+| 2.7 | 23 to 12 | 0.013 to 0.094 | 16 (10 to 23) | 15 (8 to 24) |
+| 5 | 35 to 24 | -0.001 to 0.111 | 18 (12 to 25) | 20 (14 to 30) |
+| 8 | 44 to 40 | -0.032 to 0.081 | 18 (12 to 25) | 22 (16 to 31) |
+
+At 2.7 a day the goal is met on these days; elsewhere there's no difference to speak of. In all, the network mostly adds marks at storms that already have a warning.
