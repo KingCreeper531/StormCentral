@@ -193,7 +193,7 @@ export function ClosedWarnings() {
               {t("Warn me")}
             </Button>
           )}
-          <p className="mt-3">{t("Our server only knows which squares of the map your places are in, about 3 miles wide, not where exactly or who you are. It forgets them when you switch this off, or after 60 days without contact.")}</p>
+          <p className="mt-3">{t("Our server only knows which squares of the map your places are in, each about 3.5 by 3 miles, not where exactly or who you are. It forgets them when you switch this off, or after 60 days without contact.")}</p>
         </>
       )}
       <p className="mt-3">

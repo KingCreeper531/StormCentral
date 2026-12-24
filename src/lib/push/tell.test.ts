@@ -52,9 +52,13 @@ function device(cfg: PushConfig | undefined = CONFIG) {
   const kept: Partial<Kept> = { config: cfg };
   const store: Store = { get: async (k) => structuredClone(kept[k]), set: async (k, v) => void (kept[k] = structuredClone(v)) };
   let now = NOW;
+  /** How fast its clock is, and whether our server can be reached. */
+  let fast = 0;
+  let net = true;
   let screen: Note[] = [];
   const io: TellIO = {
-    now: () => now,
+    now: () => now + fast,
+    serverTime: async () => (net ? now : null),
     store,
     alertsAt: vi.fn(async () => null),
     showing: async () => screen.map((n) => ({ tag: n.data.tag, title: n.title, body: n.body })),
@@ -74,7 +78,7 @@ function device(cfg: PushConfig | undefined = CONFIG) {
     await later();
     return notes.map((n) => `${n.silent ? "" : "!"}${n.title} | ${n.body}`);
   };
-  return { kept, io, push, from, at: (m: number) => (now = NOW + m * MINUTE), screen: () => screen, store };
+  return { kept, io, push, from, at: (m: number) => (now = NOW + m * MINUTE), screen: () => screen, store, clock: (minutes: number, connected = true) => void ([fast, net] = [minutes * MINUTE, connected]) };
 }
 
 type Box = [w: number, s: number, e: number, n: number];
@@ -147,18 +151,32 @@ describe("what a browser shows", () => {
 
   it("only that it's close, when it is only close, and then what becomes of it", async () => {
     const d = device();
-    const near = "Tornado Warning near Home | Home isn't in it. Its edge is about 2 miles away. Storms can change course, so keep an eye on the radar.";
-    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual([near]);
+    const near = "Severe Thunderstorm Warning near Home | Home isn't in it. Its edge is about 2 miles away. Storms can change course, so keep an eye on the radar.";
+    const storm = (action: string, sent: number, box: Box) => warning(action, sent, 45, box, "Severe Thunderstorm Warning", "SV.W.0051");
+    expect(await d.push(d.from([storm("NEW", 0, NORTH)])[0])).toEqual([near]);
     expect(d.kept.told).toEqual({ ends: {}, levels: {} });
     // It grows: news for this place, with a sound, and the first one is gone.
     d.at(5);
-    expect((await d.push(d.from([warning("CON", 5, 45, AROUND)])[0]))[0]).toMatch(/^!Tornado Warning: Home/);
+    expect((await d.push(d.from([storm("CON", 5, AROUND)])[0]))[0]).toMatch(/^!Severe Thunderstorm Warning: Home/);
     expect(d.screen()).toHaveLength(1);
     const e = device();
     await e.push(e.from([warning("NEW", 0, 45, NORTH)])[0]);
     e.at(10);
     expect(await e.push(e.from([warning("CAN", 10, 45, NORTH)])[0])).toEqual(["Tornado Warning near Home | This one is no longer in effect. Others may be."]);
     expect(e.screen()).toHaveLength(1);
+  });
+
+  it("a tornado warning within two miles with a sound, once", async () => {
+    const said = /^Tornado Warning near Home \| Home isn't in it\. Its edge is about 2 miles away\. Storms can change course: keep an eye on it, and be ready to take shelter\.$/;
+    const d = device();
+    const [first] = await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0]);
+    expect([first![0], first!.slice(1)]).toEqual(["!", expect.stringMatching(said)]);
+    d.at(20);
+    expect((await d.push(d.from([warning("EXT", 20, 75, NORTH)])[0]))[0]).toMatch(said);
+    // Farther away, or of a kind that's switched off: without.
+    expect((await device().push(device().from([warning("NEW", 0, 45, [-97.6, 35.28, -97.3, 35.5])])[0]))[0]).toMatch(/^Tornado Warning near Home .*about 4 miles/);
+    const off = device({ ...CONFIG, settings: { ...CONFIG.settings, categories: { tornado: false } } });
+    expect((await off.push(off.from([warning("NEW", 0, 45, NORTH)])[0]))[0]).toMatch(/^Tornado/);
   });
 
   it("the advice for both when a flash flood warning joins a tornado warning, on both", async () => {
@@ -193,16 +211,38 @@ describe("what a browser shows", () => {
     const [text] = d.from([f]);
     d.at(20);
     d.io.alertsAt = async () => [];
-    expect(await d.push(text)).toEqual(["Tornado Warning near Home | This one is no longer in effect. Others may be."]);
+    expect(await d.push(text)).toEqual(["Over: Tornado Warning for Home | It has ended. This device couldn't be reached in time. Other warnings may be in effect."]);
     d.io.alertsAt = async () => [normalizeAlert(f as Parameters<typeof normalizeAlert>[0])] as WeatherAlert[];
     expect((await d.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
-    // Without an answer it's shown as it came, and long after its end not as a warning.
+    // Without an answer it's shown as it came, and after its end not as a warning.
     const e = device();
     e.at(20);
     expect((await e.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
-    const late = device();
-    late.at(50);
-    expect(await late.push(text)).toEqual(["Tornado Warning near Home | This one is no longer in effect. Others may be."]);
+    const over = "Over: Tornado Warning for Home | It ended at 4:45 PM. This device couldn't be reached in time. Other warnings may be in effect.";
+    for (const listed of [null, []]) {
+      const late = device();
+      late.io.alertsAt = async () => listed;
+      late.at(50);
+      expect(await late.push(text)).toEqual([over]);
+      expect(late.kept.told).toEqual({ ends: {}, levels: {} });
+    }
+    const es = device({ ...CONFIG, lang: "es" });
+    es.at(50);
+    expect(await es.push(text)).toEqual(["Terminó: Aviso de tornado para Home | Terminó a las 4:45 p. m. No pudimos contactar con este dispositivo a tiempo. Puede haber otros avisos vigentes."]);
+  });
+
+  it("a warning that goes on, whatever the device's clock says", async () => {
+    for (const minutes of [-600, -30, 30, 120, 6000]) {
+      const d = device();
+      d.clock(minutes);
+      expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
+    // Without a connection only a clock that is far off is known to be wrong.
+    for (const minutes of [-600, 120, 6000]) {
+      const d = device();
+      d.clock(minutes, false);
+      expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
+    }
   });
 
   it("by zones, and as for the place when its zones can't be asked for", async () => {
@@ -233,16 +273,16 @@ describe("what a browser shows", () => {
 
   it("a test and a sign of life", async () => {
     const d = device();
-    d.kept.state = { on: true, token: "t" };
+    d.kept.state = { on: true, token: "t", registeredAt: NOW - 45 * 86_400_000 };
     d.at(1);
     expect(await d.push(JSON.stringify({ v: 1, t: "test", at: NOW }))).toEqual(["!Storm Central: test | This is only a test. Warnings from our server can reach this device."]);
     expect(d.kept.state.test).toEqual({ at: NOW, took: MINUTE });
-    expect(await d.push(JSON.stringify({ v: 1, t: "check", at: NOW }))).toEqual(["Warnings are still on | Nothing is happening. This only checks that this device can be reached (Home)."]);
+    expect(await d.push(JSON.stringify({ v: 1, t: "check", at: NOW }))).toEqual(["Warnings are still on | Nothing is happening. This is only a check that this device can be reached. Before this, the last contact was on April 5. Warnings come for Home. Is that still right? Open Alerts in the settings to change it."]);
   });
 
   it("all of it in Spanish", async () => {
     const d = device({ ...CONFIG, lang: "es", units: { ...CONFIG.units, distance: "km" } });
-    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual(["Aviso de tornado cerca de Home | Home está fuera de la zona. El borde está a aproximadamente 3 kilómetros. Las tormentas pueden cambiar de rumbo: sigue atento al radar."]);
+    expect(await d.push(d.from([warning("NEW", 0, 45, NORTH)])[0])).toEqual(["!Aviso de tornado cerca de Home | Home está fuera de la zona. El borde está a aproximadamente 3 kilómetros. Las tormentas pueden cambiar de rumbo: sigue atento y prepárate para refugiarte."]);
     expect((await device({ ...CONFIG, lang: "es" }).push(undefined))[0]).toBe("!Nueva alerta del tiempo cerca de uno de tus lugares | Abre Storm Central para ver si es para ti.");
   });
 });

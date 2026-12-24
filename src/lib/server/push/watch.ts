@@ -14,6 +14,7 @@
 import { appendFile, mkdir, rename, stat } from "node:fs/promises";
 import path from "node:path";
 import { HttpError } from "../../api/http";
+import { trueNow } from "../../feeds/true-time";
 import { JsonFile } from "./files";
 import { eventOf } from "../../alerting/told";
 import { ownServer, pushFolder, pushKeys, pushMode, pushTest, pushWeb } from "./keys";
@@ -597,10 +598,11 @@ export function startPush() {
   if (mode === "off" || held.__stormcentralPush) return;
   const folder = pushFolder();
   held.__stormcentralPush = new Watcher({
-    sender: mode === "send" ? new PushSender(pushKeys()!) : null,
+    sender: mode === "send" ? new PushSender(pushKeys()!, trueNow) : null,
     registrations: new Registrations(folder),
     weather: weather(pushTest().weather),
     folder,
+    now: trueNow,
     browsers: pushWeb(),
   });
   void held.__stormcentralPush.run().catch((err) => say("stopped", err));

@@ -26,6 +26,10 @@ const AT_MOST_MS = 12_000;
 const io: TellIO = {
   now: Date.now,
   store: pushStore,
+  async serverTime() {
+    const res = await fetch("/api/push/key?for=browser", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    return Date.parse(res.headers.get("date") ?? "") || null;
+  },
   showing: () => showingIn(self.registration),
   async alertsAt(p: SavedPlace) {
     const res = await fetch(`https://api.weather.gov/alerts/active?status=actual&point=${p.lat.toFixed(4)},${p.lon.toFixed(4)}`, { cache: "no-store", signal: AbortSignal.timeout(5000) });

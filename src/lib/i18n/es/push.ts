@@ -19,7 +19,14 @@ export const PUSH: Readonly<Record<string, string>> = {
   "Storm Central: test": "Storm Central: prueba",
   "This is only a test. Warnings from our server can reach this device.": "Esto es solo una prueba. Los avisos de nuestro servidor pueden llegar a este dispositivo.",
   "Warnings are still on": "Los avisos siguen activados",
-  "Nothing is happening. This only checks that this device can be reached ({places}).": "No pasa nada. Solo comprobamos que este dispositivo recibe mensajes ({places}).",
+  "Nothing is happening. This is only a check that this device can be reached.": "No pasa nada. Solo comprobamos que este dispositivo recibe mensajes.",
+  "Before this, the last contact was on {day}.": "Antes de esto, el último contacto fue el {day}.",
+  "Warnings come for {places}. Is that still right? Open Alerts in the settings to change it.": "Los avisos son para {places}. ¿Sigue siendo correcto? Abre Alertas en la configuración para cambiarlo.",
+  "Storms can change course: keep an eye on it, and be ready to take shelter.": "Las tormentas pueden cambiar de rumbo: sigue atento y prepárate para refugiarte.",
+  "Over: {event} for {places}": "Terminó: {event} para {places}",
+  "It ended at {time}.": "Terminó a las {time}.",
+  "It has ended.": "Ya terminó.",
+  "This device couldn't be reached in time. Other warnings may be in effect.": "No pudimos contactar con este dispositivo a tiempo. Puede haber otros avisos vigentes.",
 
   // ─── The way there on an iPhone ────────────────────────────────────────────
   "An iPhone only allows this for sites on the Home Screen:": "El iPhone solo lo permite a los sitios de la pantalla de inicio:",
@@ -42,8 +49,8 @@ export const PUSH: Readonly<Record<string, string>> = {
   "Lock your phone now: a test comes in a few seconds. Alerts in the settings shows whether it works.":
     "Bloquea el teléfono ahora: en unos segundos llega una prueba. En la configuración, Alertas muestra si funciona.",
   "This couldn't be set up yet. Alerts in the settings says why.": "Todavía no se pudo activar. En la configuración, Alertas dice por qué.",
-  "Our server only knows which squares of the map your places are in, about 3 miles wide, not where exactly or who you are. It forgets them when you switch this off, or after 60 days without contact.":
-    "Nuestro servidor solo sabe en qué cuadros del mapa están tus lugares, de unas 3 millas de ancho, no dónde exactamente ni quién eres. Los olvida cuando lo desactivas o tras 60 días sin contacto.",
+  "Our server only knows which squares of the map your places are in, each about 3.5 by 3 miles, not where exactly or who you are. It forgets them when you switch this off, or after 60 days without contact.":
+    "Nuestro servidor solo sabe en qué cuadros del mapa están tus lugares, de unas 3.5 por 3 millas, no dónde exactamente ni quién eres. Los olvida cuando lo desactivas o tras 60 días sin contacto.",
   "Silent mode and Focus also silence these.": "El modo silencio y los modos de concentración también silencian estos avisos.",
   "This is not an official warning system, and no notification doesn't mean that you're safe. Keep Wireless Emergency Alerts on, and have a weather radio.":
     "Este no es un sistema oficial de avisos, y que no llegue ninguna notificación no significa que estés a salvo. Deja activadas las Alertas de Emergencia Inalámbricas y ten una radio meteorológica.",
