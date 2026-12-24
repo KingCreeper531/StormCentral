@@ -40,10 +40,9 @@ export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: n
       if (y === to) return;
       goal.current = to;
       const way: Glide = glide(y, to, performance.now() - at <= MOVING_MS ? speed : 0);
-      let began: number | undefined;
+      const began = performance.now();
       const step = (time: number) => {
-        began ??= time;
-        const p = way.at((time - began) / 1000);
+        const p = way.at(Math.max(0, time - began) / 1000);
         put(p.y, p.speed);
         if (p.done) goal.current = null;
         else frame.current = requestAnimationFrame(step);
@@ -76,8 +75,8 @@ export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: n
       stop();
       const id = e.pointerId;
       const from = place.current.y;
-      const trace: Trace[] = [{ x: e.pageX, y: e.pageY, at: performance.now() }];
-      let latest: { x: number; y: number } | null = null;
+      const trace: Trace[] = [{ x: e.pageX, y: e.pageY, at: e.timeStamp }];
+      let latest: Trace | null = null;
       let dragging = false;
       let due = 0;
       const follow = () => {
@@ -88,14 +87,15 @@ export function useSheetDrag({ rest, end, off, onLetGo }: { rest: number; end: n
         dragging = true;
         const at = performance.now();
         const before = place.current;
-        trace.push({ ...latest, at });
+        // When the finger was there, not when a busy phone came to draw it: or a flick would count as slow.
+        trace.push(latest);
         latest = null;
         const y = held(from + dy, now.current.end);
         put(y, at > before.at ? ((y - before.y) / Math.min(at - before.at, MOVING_MS)) * 1000 : before.speed);
       };
       const move = (m: PointerEvent) => {
         if (m.pointerId !== id) return;
-        latest = { x: m.pageX, y: m.pageY };
+        latest = { x: m.pageX, y: m.pageY, at: m.timeStamp };
         due ||= requestAnimationFrame(follow);
       };
       const release = () => {
