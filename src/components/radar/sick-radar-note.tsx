@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
-/** Under one radar's picture when it shows the ground instead of the weather (lib/radar/sick-radar.ts). `warned`: there are warnings here, and a false picture is no reason to doubt them. `brief`: two short lines, so that on a phone the place and its warning stay in sight. */
+/** Under one radar's picture when it shows the ground instead of the weather (lib/radar/sick-radar.ts). `warned`: there are warnings here, and a false picture is no reason to doubt them. `brief`: one short line low down, so that on a phone the place and its warning stay in sight. */
 export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string; warned: boolean; brief: boolean; setRadar: RadarData["setRadar"] }) {
   const t = useT();
   const { loop } = useLoop();
@@ -18,8 +18,8 @@ export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string;
   if (!sick) return null;
   if (brief) {
     return (
-      <p role="status" className="overlay px-2 py-1 text-[0.6875rem] leading-[1.35] text-ink">
-        {t("Much of this is probably the ground or the sea, not weather.")}
+      <p role="status" className="overlay -mb-2 px-2 py-0.5 text-[0.6875rem] leading-[1.35] text-ink">
+        {t("Much of this is probably not weather.")}
         {warned && ` ${t("The warnings stay in effect.")}`}
       </p>
     );
@@ -28,7 +28,7 @@ export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string;
     <p role="status" className="overlay flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-xs text-ink">
       <span className="flex min-w-0 items-start gap-2">
         <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
-        <span>{t("Much of what this radar shows is probably the ground or the sea, not weather. Look at the national map.")}{warned && ` ${t("The warnings stay in effect.")}`}</span>
+        <span>{t("Much of what this radar shows is probably not weather. Look at the national map.")}{warned && ` ${t("The warnings stay in effect.")}`}</span>
       </span>
       <Button size="sm" onClick={() => setRadar({ source: "mosaic", family: "reflectivity" })}>
         {t("Show national mosaic")}

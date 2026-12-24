@@ -36,9 +36,9 @@ export const LAYERS: Record<string, string> = {
   "{n} scans of this loop couldn't be loaded.": "{n} barridos de este bucle no se pudieron cargar.",
   "No new scans right now. The last one: {time}": "No hay barridos nuevos por ahora. El último: {time}",
   "This scan is still coming in.": "Este barrido todavía está llegando.",
-  "Much of what this radar shows is probably the ground or the sea, not weather. Look at the national map.":
-    "Es probable que mucho de lo que muestra este radar sea el suelo o el mar, no el tiempo. Mira el mapa nacional.",
-  "Much of this is probably the ground or the sea, not weather.": "Mucho de esto es probablemente el suelo o el mar, no el tiempo.",
+  "Much of what this radar shows is probably not weather. Look at the national map.":
+    "Mucho de lo que muestra este radar probablemente no es lluvia ni nieve. Mira el mapa nacional.",
+  "Much of this is probably not weather.": "Es probable que mucho no sea lluvia.",
   "The warnings stay in effect.": "Los avisos siguen vigentes.",
   "Checking wind directions…": "Comprobando las direcciones del viento…",
   "Needs a place": "Necesita un lugar",

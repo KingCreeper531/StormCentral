@@ -28,7 +28,7 @@ export function SickRadarLine({ icao, frames, alerts, className }: { icao: strin
   return (
     <p role="status" className={className}>
       <CircleAlert className="mr-1 inline size-3 align-[-2px] text-caution" aria-hidden />
-      {t("Much of what this radar shows is probably the ground or the sea, not weather. Look at the national map.")}
+      {t("Much of what this radar shows is probably not weather. Look at the national map.")}
       {warned && ` ${t("The warnings stay in effect.")}`}
     </p>
   );
