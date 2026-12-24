@@ -196,6 +196,17 @@ public class WarningRulesTest {
         assertEquals(0, WarningRules.dangerLevel(radar), 0);
     }
 
+    /** As slabLevel in warning-advice.ts: warning-advice.test.ts has the same names. */
+    @Test
+    public void knowsWhatLeadsThePage() throws Exception {
+        for (String event : new String[] {"Tornado Warning", "Extreme Wind Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Special Marine Warning", "Snow Squall Warning", "Dust Storm Warning", "Tsunami Warning", "Storm Surge Warning", "Hurricane Warning", "Typhoon Warning", "Evacuation Immediate", "Shelter In Place Warning", "Civil Danger Warning", "Fire Warning"})
+            assertTrue(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement", ""})
+            assertFalse(event, WarningRules.leads(new JSONObject().put("event", event)));
+        assertTrue(WarningRules.leads(new JSONObject().put("event", "Flash Flood Statement").put("description", "This is a FLASH FLOOD EMERGENCY for Norman.")));
+        assertFalse(WarningRules.leads(new JSONObject().put("event", "Tornado Watch").put("description", "This is a PARTICULARLY DANGEROUS SITUATION.")));
+    }
+
     /** As on the page (engine.test.ts). */
     @Test
     public void saysTheOtherWarningInSpanish() throws Exception {
