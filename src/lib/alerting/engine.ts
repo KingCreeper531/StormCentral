@@ -40,6 +40,11 @@ export interface EngineIO {
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
    */
   replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
+  /**
+   * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
+   * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
+   */
+  turn?<T>(tell: () => Promise<T>): Promise<T>;
   log?(message: string): void;
 }
 
@@ -79,11 +84,14 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
   return /warning|emergency|evacuation/i.test(a.event) || a.tags.some((t) => /EMERGENCY/.test(t));
 }
 
+/** Of a kind, and of a level, that notifications are switched on for. */
+export const isWanted = (a: WeatherAlert, settings: WatchConfig["settings"]) => alertMatchesLevel(a, settings.level) && settings.categories?.[alertCategory(a.event)] !== false;
+
 /** "… 4:45 p. m.." → "… 4:45 p. m.": Spanish clock times already end in a period. */
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 /** One per warning, place and danger: a warning that got worse is a new notification, which makes itself heard. */
-const idOf = ({ event, level }: Pick<News, "event" | "level">, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
+export const idOf = ({ event, level }: Pick<News, "event" | "level">, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
 
 /**
  * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both. "Go to
@@ -102,7 +110,7 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
   return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
 }
 
-function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
+export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
@@ -181,7 +189,12 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     }
   }
   if (!cfg.settings.enabled) return { sent, alerts };
+  await (io.turn ?? ((tell) => tell()))(() => tellWarnings(cfg, io, alerts, sent));
+  return { sent, alerts };
+}
 
+/** The second half of the check: what of these is news. `sent` gets what was shown. */
+async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<string, WeatherAlert[]>, sent: AppNotification[]): Promise<void> {
   // Both after the downloads: they can tell what time it is, and another check may have told about some meanwhile.
   const now = io.now();
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
@@ -189,7 +202,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     io.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
     io.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
   };
-  const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event)] !== false;
+  const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
     .sort((x, y) => y.news.a.rank - x.news.a.rank);
@@ -220,7 +233,6 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   }
   forget(told, now);
   save();
-  return { sent, alerts };
 }
 
 export interface ForecastCache {

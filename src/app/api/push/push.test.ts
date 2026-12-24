@@ -330,11 +330,11 @@ describe("where nothing is sent", () => {
   ])("%s says so, and never that a phone is unknown", async (_, env) => {
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
     const token = newToken();
-    for (const res of [getKey(), await put(token), await test(token)]) expect([res.status, await res.json()]).toEqual([404, { off: true }]);
+    for (const res of [getKey(new Request("https://app.example.com/api/push/key")), await put(token), await test(token)]) expect([res.status, await res.json()]).toEqual([404, { off: true }]);
   });
 
   it("isn't here: the public key is given", async () => {
-    const res = getKey();
+    const res = getKey(new Request("https://app.example.com/api/push/key"));
     expect([res.status, res.headers.get("cache-control"), await res.json()]).toEqual([200, "no-store", { key: KEYS.PUSH_PUBLIC_KEY }]);
   });
 });

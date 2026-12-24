@@ -1,6 +1,11 @@
-/** Hands messages to push services over HTTP/2, the most dangerous warnings first, and tries again what may pass. */
+/**
+ * Hands messages to push services over HTTP/2, the most dangerous warnings first, and tries again what may pass. Each
+ * service has its own room, so that one that is slow or down doesn't hold up the phones of the others.
+ */
+import { createHash } from "node:crypto";
 import { connect, type ClientHttp2Session, type IncomingHttpHeaders } from "node:http2";
 import { encrypt, vapid } from "./crypto";
+import { Agent, request as httpsRequest } from "node:https";
 import type { PushKeys } from "./keys";
 
 export interface Phone {
@@ -17,6 +22,7 @@ export interface Phone {
  */
 export type Outcome = "taken" | "gone" | "refused" | "gaveUp" | "dropped";
 
+/** At once, at one push service. */
 const MAX_OPEN = 300;
 const MAX_CONNECTIONS = 4;
 const PER_CONNECTION = 75;
@@ -29,7 +35,23 @@ const IDLE_MS = 5 * 60_000;
 /** Encrypting takes the thread that also answers the website: after so many that has its turn. */
 const AT_ONCE = 6;
 
+/** Microsoft's push service (Edge) isn't known to speak HTTP/2. */
+const ONLY_HTTP1 = /\.notify\.windows\.com$/;
+
+/**
+ * What a push service knows a warning by: a later message about it takes the place of one that still waits there for a
+ * phone that is off. Another name for every phone, so that it says nothing about which warning or where.
+ */
+const topicOf = (phone: Phone, about: string) => createHash("sha256").update(`${phone.auth}\n${about}`).digest("base64url").slice(0, 32);
+
+interface Answer {
+  status: number;
+  headers: IncomingHttpHeaders;
+}
+
 interface Job {
+  origin: string;
+  topic?: string;
   phone: Phone;
   text: string;
   rank: number;
@@ -41,10 +63,11 @@ interface Job {
 }
 
 export class PushSender {
-  private readonly waiting: { rank: number; jobs: Job[] }[] = [];
+  private readonly waiting: { rank: number; origin: string; jobs: Job[] }[] = [];
   private readonly sessions = new Map<string, ClientHttp2Session[]>();
   private readonly signature: (origin: string, now: number) => string;
-  private open = 0;
+  private readonly open = new Map<string, number>();
+  private readonly agent = new Agent({ keepAlive: true, maxSockets: 50, timeout: IDLE_MS });
   private turn = 0;
   private planned = false;
 
@@ -56,15 +79,18 @@ export class PushSender {
     this.signature = vapid(keys);
   }
 
-  /** `until`: when the warning ends. `still`: asked before every try, whether it has to go out at all. */
-  send(phone: Phone, text: string, rank: number, until: number, still = () => true): Promise<Outcome> {
-    return new Promise((done) => this.add({ phone, text, rank, until, still, tries: 0, done }));
+  /**
+   * `until`: when the warning ends. `still`: asked before every try, whether it has to go out at all. `about`: a later
+   * message about the same takes the place of this one while it hasn't been delivered.
+   */
+  send(phone: Phone, text: string, rank: number, until: number, still = () => true, about?: string): Promise<Outcome> {
+    return new Promise((done) => this.add({ origin: new URL(phone.endpoint).origin, topic: about && topicOf(phone, about), phone, text, rank, until, still, tries: 0, done }));
   }
 
   private add(job: Job) {
-    let group = this.waiting.find((g) => g.rank === job.rank);
+    let group = this.waiting.find((g) => g.rank === job.rank && g.origin === job.origin);
     if (!group) {
-      this.waiting.push((group = { rank: job.rank, jobs: [] }));
+      this.waiting.push((group = { rank: job.rank, origin: job.origin, jobs: [] }));
       this.waiting.sort((a, b) => b.rank - a.rank);
     }
     group.jobs.push(job);
@@ -81,15 +107,16 @@ export class PushSender {
   }
 
   private some() {
-    for (let n = 0; this.open < MAX_OPEN; n++) {
+    const openAt = (origin: string) => this.open.get(origin) ?? 0;
+    for (let n = 0; ; n++) {
+      const group = this.waiting.find((g) => openAt(g.origin) < MAX_OPEN);
+      if (!group) return;
       if (n === AT_ONCE) return this.next();
-      const group = this.waiting[0];
-      const job = group?.jobs.pop();
-      if (!job) return;
-      if (!group!.jobs.length) this.waiting.shift();
-      this.open++;
+      const job = group.jobs.pop()!;
+      if (!group.jobs.length) this.waiting.splice(this.waiting.indexOf(group), 1);
+      this.open.set(job.origin, openAt(job.origin) + 1);
       void this.attempt(job).finally(() => {
-        this.open--;
+        this.open.set(job.origin, openAt(job.origin) - 1);
         this.next();
       });
     }
@@ -118,22 +145,23 @@ export class PushSender {
     setTimeout(() => this.add(job), wait);
   }
 
-  private post({ phone, text }: Job, ttl: number): Promise<{ status: number; headers: IncomingHttpHeaders }> {
-    const { origin, pathname } = new URL(phone.endpoint);
+  private post({ phone, text, topic }: Job, ttl: number): Promise<Answer> {
+    const { origin, hostname, pathname, search } = new URL(phone.endpoint);
     const body = encrypt(text, Buffer.from(phone.p256dh, "base64url"), Buffer.from(phone.auth, "base64url"));
+    const headers = {
+      ttl: String(ttl),
+      // Without it the phone sleeps on.
+      urgency: "high",
+      ...(topic && { topic }),
+      "content-encoding": "aes128gcm",
+      "content-type": "application/octet-stream",
+      "content-length": String(body.length),
+      authorization: this.signature(origin, this.now()),
+    };
+    if (ONLY_HTTP1.test(hostname)) return this.postHttp1(phone.endpoint, headers, body);
     return new Promise((resolve, reject) => {
       const session = this.session(origin);
-      const stream = session.request({
-        ":method": "POST",
-        ":path": pathname,
-        ttl: String(ttl),
-        // Without it the phone sleeps on.
-        urgency: "high",
-        "content-encoding": "aes128gcm",
-        "content-type": "application/octet-stream",
-        "content-length": String(body.length),
-        authorization: this.signature(origin, this.now()),
-      });
+      const stream = session.request({ ":method": "POST", ":path": pathname + search, ...headers });
       stream.setTimeout(TIMEOUT_MS, () => {
         // The connection may be dead without a word: the next try gets a new one.
         session.close();
@@ -147,10 +175,22 @@ export class PushSender {
     });
   }
 
+  private postHttp1(url: string, headers: Record<string, string>, body: Buffer): Promise<Answer> {
+    return new Promise((resolve, reject) => {
+      const req = httpsRequest(url, { method: "POST", headers, agent: this.agent, timeout: TIMEOUT_MS }, (res) => {
+        res.resume();
+        resolve({ status: res.statusCode ?? 0, headers: res.headers });
+      });
+      req.on("timeout", () => req.destroy(new Error("no answer")));
+      req.on("error", reject);
+      req.end(body);
+    });
+  }
+
   /** A connection to the push service, in turn from as many as there is work for. */
   private session(origin: string): ClientHttp2Session {
     const sessions = (this.sessions.get(origin) ?? []).filter((s) => !s.closed && !s.destroyed);
-    if (sessions.length < Math.min(MAX_CONNECTIONS, Math.ceil(this.open / PER_CONNECTION))) {
+    if (sessions.length < Math.min(MAX_CONNECTIONS, Math.ceil((this.open.get(origin) ?? 0) / PER_CONNECTION))) {
       const session = connect(origin);
       session.on("error", () => session.destroy());
       session.on("goaway", () => session.close());

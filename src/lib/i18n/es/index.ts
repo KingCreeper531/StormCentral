@@ -51,6 +51,7 @@ import { NOTIFY } from "./notify";
 import { OPENING } from "./opening";
 import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
+import { PUSH } from "./push";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
 import { SETTINGS } from "./settings";
@@ -70,6 +71,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...SETTINGS,
   ...ALERTS,
   ...NOTIFY,
+  ...PUSH,
   ...PRO,
   ...GUIDE,
   ...AVIATION,

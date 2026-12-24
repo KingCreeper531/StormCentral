@@ -18,6 +18,7 @@ import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-
 import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
+import { toldHere } from "@/lib/push/told-here";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
 import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
@@ -138,6 +139,7 @@ const pageIO: EngineIO = {
     }
   },
   notify: (n) => showWebNotification(n),
+  turn: (tell) => toldHere(pageIO, tell),
   replace: (id, n, place) => replaceWebNotification(id, n, listAt.get(pointOf(place.lat, place.lon)) ?? NaN),
 };
 
@@ -183,6 +185,7 @@ async function withNativeIO<T>(run: (io: EngineIO) => Promise<T>): Promise<T> {
     },
     notify: (n) => showNativeNotification(n),
     replace: undefined,
+    turn: undefined,
   };
   try {
     return await run(io);

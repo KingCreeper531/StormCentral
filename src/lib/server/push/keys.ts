@@ -5,8 +5,9 @@
  *                                       new ones every phone has to register again.
  *   PUSH_WATCH                          "record": watch, write down how late warnings arrive, and send nothing.
  *                                       "send": wake phones. Anything else: off.
+ *   PUSH_WEB                            "on": browsers may register too, and the website offers it. Anything else: off.
  *   PUSH_MAX_PHONES                     how many phones may register (5 when not set). Anybody can make some up, so it
- *                                       is little more than there are.
+ *                                       is little more than there are. Browsers count too.
  *   PUSH_CONTACT                        where a push service can read who we are (a web or mailto: address)
  *   STATE_DIRECTORY                     where the watcher remembers what it told about (systemd sets it)
  */
@@ -43,6 +44,9 @@ export function pushMode(env: Env = process.env): PushMode {
   if (!ownServer(env) || (env.PUSH_WATCH !== "record" && env.PUSH_WATCH !== "send") || !pushKeys(env)) return "off";
   return env.PUSH_WATCH;
 }
+
+/** Whether browsers can register and are sent anything: a trial with the Android app doesn't have to open it to everybody. */
+export const pushWeb = (env: Env = process.env) => env.PUSH_WEB === "on" && pushMode(env) === "send";
 
 export const pushMost = (env: Env = process.env) => (/^\d+$/.test(env.PUSH_MAX_PHONES ?? "") ? Number(env.PUSH_MAX_PHONES) : 5);
 

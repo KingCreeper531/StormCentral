@@ -1,5 +1,7 @@
 "use client";
 
+import { pushStore } from "../push/store";
+import { showNote } from "../push/show";
 import type { AppNotification } from "./types";
 
 /**
@@ -48,6 +50,9 @@ export function subscribePermission(cb: () => void) {
 
 const tagOf = (id: number) => `stormcentral-${id}`;
 
+/** While our server may wake this browser, all go through the service worker: it can only replace what it has shown. */
+const throughWorker = () => pushStore.get("state").then((s) => !!s?.on, () => false);
+
 /** Those this page has showing, by id. Ones from before it was loaded can't be reached, unless the service worker showed them. */
 const showing = new Map<number, { note: Notification; since: number }>();
 
@@ -63,6 +68,12 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     badge: "/notification-96.png",
     requireInteraction: n.kind === "warning",
   };
+  const show = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+    const note = { title: n.title, body: n.body, silent, data: { tag: tagOf(n.id), at: Date.now() } };
+    return !!reg && showNote(reg, note, n.kind === "warning").then(() => true, () => false);
+  };
+  if (await throughWorker()) return show();
   try {
     const note = new Notification(n.title, options);
     showing.set(n.id, { note, since: Date.now() });
@@ -77,8 +88,7 @@ export async function showWebNotification(n: AppNotification, silent = false): P
     return true;
   } catch {
     // Mobile browsers (Chrome on Android) only allow notifications through the service worker.
-    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-    return !!reg && reg.showNotification(n.title, options).then(() => true, () => false);
+    return show();
   }
 }
 
@@ -89,7 +99,11 @@ export async function showWebNotification(n: AppNotification, silent = false): P
 export async function replaceWebNotification(id: number, n: AppNotification | null, listAt: number): Promise<void> {
   const mine = showing.get(id);
   const reg = mine ? undefined : await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-  const theirs = ((await reg?.getNotifications?.({ tag: tagOf(id) })) ?? []).map((note) => ({ note, since: (note as { timestamp?: number }).timestamp ?? 0 }));
+  // Safari has neither tags nor times: ours are in the notification's data.
+  const about = (note: Notification) => (note.data as { tag?: string; at?: number } | null) ?? {};
+  const theirs = ((await reg?.getNotifications?.()) ?? [])
+    .filter((note) => (about(note).tag ?? note.tag) === tagOf(id))
+    .map((note) => ({ note, since: about(note).at ?? (note as { timestamp?: number }).timestamp ?? 0 }));
   for (const { note, since } of mine ? [mine] : theirs) {
     if (!n) {
       if (since < listAt) note.close();

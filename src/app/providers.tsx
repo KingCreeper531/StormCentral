@@ -6,6 +6,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { MotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
+import { PushKeeper } from "@/components/alerts/push-keeper";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeacon } from "@/components/community/chaser-beacon";
@@ -165,6 +166,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         {children}
         {/* Headless: warning/custom-alert checks and the Windows tray temperature. */}
         <AlertWatcher />
+        <PushKeeper />
         <DesktopTraySync />
         <LocationFollower />
         {COMMUNITY_ENABLED && <ChaserBeacon />}

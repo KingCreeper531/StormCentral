@@ -147,6 +147,10 @@ async function headers() {
         { key: "Service-Worker-Allowed", value: "/" },
       ],
     },
+    {
+      source: "/sw-push.js",
+      headers: [{ key: "Cache-Control", value: "no-cache" }],
+    },
     ...PAGE,
   ];
 }

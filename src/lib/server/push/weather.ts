@@ -2,7 +2,7 @@
 import { HttpError } from "../../api/http";
 import { featuresOf, USER_AGENT } from "../../feeds/upstream";
 import type { NwsMessage } from "./news";
-import { squaresOf, type Rings } from "./squares";
+import { smallSquaresOf, squaresOf, type Rings } from "./squares";
 
 const NWS = "https://api.weather.gov";
 const IEM = "https://mesonet.agron.iastate.edu/geojson/sbw.geojson";
@@ -32,7 +32,7 @@ export interface Weather {
   since(time: number): Promise<NwsMessage[]>;
   /** Every message in effect. */
   active(): Promise<NwsMessage[]>;
-  /** The squares a zone or county touches: "forecast/SCZ027". */
+  /** The squares a zone or county touches, big and small ones: "forecast/SCZ027". */
   squaresIn(code: string): Promise<string[]>;
   /** The storm warnings on Iowa State's list, by event ("2026.KTAE.FF.W.0062"). */
   others(): Promise<string[]>;
@@ -54,7 +54,7 @@ export const weather = (base = NWS): Weather => ({
   },
   active: async () => featuresOf(await json<List>(`${base}/alerts/active?status=actual`, 30_000)),
   async squaresIn(code) {
-    const squares = new Set(polygonsIn((await json<{ geometry?: Shape | null }>(`${base}/zones/${code}`, 10_000)).geometry).flatMap((polygon) => [...squaresOf(polygon)]));
+    const squares = new Set(polygonsIn((await json<{ geometry?: Shape | null }>(`${base}/zones/${code}`, 10_000)).geometry).flatMap((polygon) => [...squaresOf(polygon), ...smallSquaresOf(polygon)]));
     if (!squares.size) throw new Error(`No shape for ${code}`);
     return [...squares];
   },

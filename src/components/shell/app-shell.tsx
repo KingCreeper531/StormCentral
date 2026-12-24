@@ -19,6 +19,8 @@ import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
+import { isApple } from "@/lib/push/device";
+import { useThisDevice } from "@/hooks/use-this-device";
 import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
@@ -107,6 +109,7 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
@@ -152,6 +155,9 @@ export function AppShell() {
   const f = forecast.data;
   // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
+  // Only an iPhone has something to be told there, and only once its page is there.
+  const device = useThisDevice();
+  const { Part: PushHint } = usePart(loadPushHint, !!f && !asks && (device === "add" || (device === "can" && isApple())));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -169,6 +175,7 @@ export function AppShell() {
       <Rail />
       <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
       {asks && PlaceQuestion && <PlaceQuestion />}
+      {!asks && PushHint && <PushHint />}
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />

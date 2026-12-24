@@ -8,6 +8,15 @@
  * of re-hitting the network. The cache is bounded by entry count and age so
  * it can't grow without limit (radar is only interesting for a few hours).
  */
+
+// Warnings that our server sends while the app is closed (src/lib/push/worker.ts, built by scripts/build-push-worker.mjs).
+// Everything else here works without it.
+try {
+  importScripts("/sw-push.js");
+} catch {
+  /* An older copy of the server, or a build without it. */
+}
+
 const CACHE = "radar-tiles-v1";
 const MAX_ENTRIES = 4000;
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;

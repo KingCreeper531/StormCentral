@@ -15,6 +15,7 @@ import { pushRegistrations } from "../../db/schema";
 import { memoryRateLimit } from "../rate-limit";
 import { JsonFile } from "./files";
 import { pushMost } from "./keys";
+import { isSmall } from "./squares";
 import type { Phone } from "./send";
 
 export interface Registration extends Phone {
@@ -30,6 +31,9 @@ export interface Registration extends Phone {
   /** How often in a row its address has refused one while others took theirs. Only the file has this. */
   refused?: number;
 }
+
+/** A browser's registration, not the Android app's: those have small squares (squares.ts). */
+export const inBrowser = (r: Pick<Registration, "squares">) => isSmall(r.squares[0] ?? "");
 
 const FILE = "registrations.json";
 const KEEP_DAYS = 60;
@@ -119,6 +123,8 @@ export class Registrations {
   get(id: string) {
     return this.byId.get(id);
   }
+
+  all = () => [...this.byId.values()];
 
   /** Those with a place in one of these squares. */
   in(squares: Iterable<string>): Set<Registration> {

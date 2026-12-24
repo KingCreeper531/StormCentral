@@ -8,7 +8,7 @@ import { alertCategory, alertMatchesLevel } from "../../alerting/engine";
 import { dangerLevel, endOf, eventOf, floodLevel, isOver, KEEP_MS } from "../../alerting/told";
 import { ALERT_CATEGORIES } from "../../alerting/types";
 import type { WeatherAlert } from "../../api/types";
-import { grownIn, ringsOf, type Rings } from "./squares";
+import { cutTo, grownIn, ringsOf, smallGrownIn, smallSquaresOf, type Rings } from "./squares";
 
 /** A message as api.weather.gov sends it, with the fields only this uses. */
 export type NwsMessage = RawAlertFeature & { properties: { affectedZones?: string[]; replacedBy?: string } };
@@ -77,11 +77,13 @@ export interface News {
   why: "new" | "worse" | "wider";
   /** Where it is news: these squares, or everywhere in these zones and counties. */
   squares?: string[];
+  /** The same in small squares, for browsers. Only when asked for. */
+  small?: string[];
   codes?: string[];
 }
 
 /** Notes this message, and says where it's news: null when nowhere. The end known is brought up to date either way. */
-export function noteNews(told: ToldAreas, m: Message, now: number): News | null {
+export function noteNews(told: ToldAreas, m: Message, now: number, browsers = false): News | null {
   const event = eventOf(m.a, (name) => told[name]?.ends);
   const known = [event, m.a.id, ...(m.a.references ?? [])].flatMap((name) => told[name] ?? []);
   const level = dangerLevel(m.a);
@@ -90,8 +92,9 @@ export function noteNews(told: ToldAreas, m: Message, now: number): News | null 
   const there = parts.filter((p) => p.level >= level);
   told[event] = { ends: Math.max(ends, ...known.map((k) => k.ends)), parts };
 
-  const area = m.rings ? { squares: [...grownIn(m.rings, there.flatMap((p) => (p.rings ? [p.rings] : [])))] } : { codes: m.codes.filter((c) => !there.some((p) => p.codes?.includes(c))) };
-  if (!(area.squares ?? area.codes).length) return null;
+  const before = there.flatMap((p) => (p.rings ? [p.rings] : []));
+  const area: Pick<News, "squares" | "small" | "codes"> = m.rings ? { squares: [...grownIn(m.rings, before)], ...(browsers && { small: [...smallGrownIn(m.rings, before)] }) } : { codes: m.codes.filter((c) => !there.some((p) => p.codes?.includes(c))) };
+  if (!(area.squares ?? area.codes)!.length) return null;
   parts.push(m.rings ? { level, rings: m.rings } : { level, codes: area.codes });
   return { m, event, level, ends, why: !known.length ? "new" : there.length ? "wider" : "worse", ...area };
 }
@@ -138,8 +141,11 @@ function minutesFromUtc(iso: string | null | undefined): number | undefined {
  * y fire weather zones · at when we sent it (ms)
  *
  * One too long for that comes without its area and with p 1: the phone looks for itself.
+ *
+ * Only browsers get c 1: it goes on, but it ends at another time or no longer reaches as far as it did. And t "over",
+ * with v, k, i, r, e, s and at: it has ended (`packOver`).
  */
-export function packNews({ m, event, level, ends }: News, at: number): string {
+export function packNews({ m, event, level, ends }: Pick<News, "m" | "event" | "level" | "ends">, at: number, change = false): string {
   const { a, headline, rings, codes } = m;
   const seconds = (iso: string) => Math.round(Date.parse(iso) / 1000);
   const [zone, before] = [minutesFromUtc(a.ends ?? a.expires), minutesFromUtc(a.onset)];
@@ -157,6 +163,7 @@ export function packNews({ m, event, level, ends }: News, at: number): string {
     ...(before != null && before !== zone && { w: before }),
     d: level,
     f: FLAGS.reduce((f, says, i) => f | (says(m) ? 1 << i : 0), 0),
+    ...(change && { c: 1 }),
     h: headline.length > 160 ? `${headline.slice(0, 157)}…` : headline,
     at,
   };
@@ -169,3 +176,98 @@ export function packNews({ m, event, level, ends }: News, at: number): string {
 
 /** Whether phones that want warnings only want this one. */
 export const isWarning = (a: WeatherAlert) => alertMatchesLevel(a, "warnings");
+
+/** That it's over, for the browsers that may be showing it. */
+export function packOver({ m, event }: Pick<Change, "m" | "event">, at: number): string {
+  const { a } = m;
+  const refs = (a.references ?? []).slice(-5);
+  return JSON.stringify({ v: 1, t: "over", k: event, i: a.id, ...(event === a.id && refs.length && { r: refs }), e: a.event, s: Math.round(Date.parse(a.sent) / 1000), at });
+}
+
+/** A warning told about that still goes on, as its last message has it. */
+interface On {
+  ends: number;
+  sent: number;
+  rings?: Rings;
+  codes?: string[];
+}
+/** By event, as in ToldAreas. */
+export type StillOn = Record<string, On>;
+
+/** Something else than was told, about a warning that isn't news: for the notifications browsers may still be showing. */
+export interface Change {
+  m: Message;
+  event: string;
+  level: number;
+  ends: number;
+  /** changed: it goes on, until another time or in a smaller area. over: it has ended here, before its time. */
+  why: "changed" | "over";
+  /** Where that changes something: these small squares, or everywhere in these zones and counties. */
+  small: string[];
+  codes: string[];
+}
+
+/** With less than this left, the time in the notification says it soon enough. Every message has to be shown by a browser. */
+const WORTH_MS = 10 * 60_000;
+
+/**
+ * What a batch of messages changes about warnings told about earlier, and what goes on from here. `news`: what the same
+ * batch has to tell about anyway, which needs no correction there.
+ */
+export function noteChanges(on: StillOn, messages: readonly Message[], news: readonly News[], told: ToldAreas, now: number): Change[] {
+  const going = inForce(messages);
+  const nameOf = (m: Message) => [eventOf(m.a, (name) => told[name]?.ends), m.a.id, ...(m.a.references ?? [])];
+  const about = new Map<string, Message[]>();
+  for (const m of messages) {
+    const event = nameOf(m).find((name) => on[name]);
+    if (event && sentAt(m) > on[event]!.sent) about.set(event, [...(about.get(event) ?? []), m]);
+  }
+  const changes: Change[] = [];
+  for (const [event, all] of about) {
+    const was = on[event]!;
+    const last = all.reduce((a, b) => (sentAt(b) >= sentAt(a) ? b : a));
+    // Two parts of one message have the same time: what goes on counts.
+    const its = going.filter((g) => all.some((m) => m.a.id === g.a.id));
+    const newest = its.reduce<Message | null>((a, b) => (a && sentAt(a) > sentAt(b) ? a : b), null);
+    const known = news.filter((n) => n.event === event);
+    const soon = was.ends - now < WORTH_MS;
+    const add = (m: Message, why: Change["why"], small: string[], codes: string[]) => {
+      const squares = new Set(known.flatMap((n) => n.small ?? []));
+      const zones = new Set(known.flatMap((n) => n.codes ?? []));
+      const left = { small: small.filter((s) => !squares.has(s)), codes: codes.filter((c) => !zones.has(c)) };
+      if (left.small.length || left.codes.length) changes.push({ m, event, level: dangerLevel(m.a), ends: endOf(m.a, now), why, ...left });
+    };
+    if (!newest) {
+      if (!soon) add(last, "over", was.rings ? [...smallSquaresOf(was.rings)] : [], was.codes ?? []);
+      delete on[event];
+      continue;
+    }
+    const ends = endOf(newest.a, now);
+    const moved = Math.abs(ends - was.ends) >= 60_000 && !(soon && ends < was.ends);
+    if (was.rings && newest.rings) {
+      const small = moved ? new Set([...smallSquaresOf(was.rings), ...smallSquaresOf(newest.rings)]) : soon ? [] : smallGrownIn(was.rings, [newest.rings]);
+      add(newest, "changed", [...small], []);
+      on[event] = { ends, sent: sentAt(newest), rings: newest.rings };
+    } else if (was.codes) {
+      const still = new Set(its.flatMap((m) => m.codes));
+      const over = new Set(all.flatMap((m) => m.codes).filter((c) => !still.has(c)));
+      if (!soon && over.size) add(last, "over", [], was.codes.filter((c) => over.has(c)));
+      if (moved) add(newest, "changed", [], was.codes.filter((c) => newest.codes.includes(c)));
+      on[event] = { ends: Math.max(ends, ...(newest.codes.length < was.codes.length && !moved ? [was.ends] : [])), sent: sentAt(newest), codes: [...new Set([...was.codes.filter((c) => !over.has(c)), ...still])] };
+    }
+  }
+  for (const n of news) {
+    const known = on[n.event];
+    // Of zones, several messages of one time can be about different ones.
+    const codes = n.m.rings ? undefined : [...new Set([...(known?.codes ?? []), ...n.m.codes])];
+    on[n.event] = { ends: n.ends, sent: sentAt(n.m), ...(n.m.rings ? { rings: n.m.rings } : { codes }) };
+  }
+  for (const [event, { ends }] of Object.entries(on)) if (ends < now) delete on[event];
+  return changes;
+}
+
+/** A message whose area is too long to be sent whole: only what of it is in these big squares, and the zones that are there. */
+export function cutNews(n: Pick<News, "m" | "event" | "level" | "ends">, at: number, squares: readonly string[], isThere: (code: string) => boolean, change = false): string {
+  const { m } = n;
+  return packNews({ ...n, m: { ...m, rings: m.rings && squares.flatMap((s) => cutTo(m.rings!, s)), codes: m.codes.filter(isThere) } }, at, change);
+}

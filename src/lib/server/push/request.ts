@@ -6,7 +6,7 @@ import { validPhoneKeys } from "./crypto";
 import { pushTest } from "./keys";
 import { ALL_KINDS } from "./news";
 import type { Registration } from "./registrations";
-import { validSquare } from "./squares";
+import { isSmall, validSquare } from "./squares";
 
 export const noStore = { "Cache-Control": "no-store" };
 
@@ -29,14 +29,22 @@ export function phoneOf(req: Request): string | Response {
   return token ? createHash("sha256").update(token).digest("base64url") : unauthorized();
 }
 
-/** We call this address, so it can only be one that Google gives a phone (PushRegistration.java makes these). */
-function validEndpoint(value: unknown): value is string {
+/** Where browsers have their addresses: Apple's, Mozilla's and Microsoft's push services. Chrome's are Google's, below. */
+const FOR_BROWSERS: readonly { host: RegExp; path: RegExp }[] = [
+  { host: /^([a-z0-9-]+\.)*push\.apple\.com$/, path: /^\/[\w-]{10,}$/ },
+  { host: /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, path: /^\/wpush\/[\w:/=-]{10,}$/ },
+  { host: /^[a-z0-9-]+\.notify\.windows\.com$/, path: /^\/w\/\?token=[\w%.-]{10,}$/ },
+];
+
+/** We call this address, so it can only be one that a push service gives a phone or a browser (PushRegistration.java, lib/push/web-push.ts). */
+function validEndpoint(value: unknown, browser: boolean): value is string {
   if (typeof value !== "string" || value.length > 1000) return false;
   try {
     const url = new URL(value);
     const known = url.origin === "https://fcm.googleapis.com" || (!!pushTest().service && url.origin === pushTest().service);
-    // The same text as we'd write it: no user, query, port or detour in it.
-    return known && value === `${url.origin}${url.pathname}` && /^\/fcm\/send\/[\w:-]{10,}$/.test(url.pathname);
+    // The same text as we'd write it: no user, port or detour in it.
+    if (browser && url.protocol === "https:" && value === `${url.origin}${url.pathname}${url.search}` && !url.port && FOR_BROWSERS.some((s) => s.host.test(url.hostname) && s.path.test(url.pathname + url.search))) return true;
+    return known && value === `${url.origin}${url.pathname}` && (browser ? /^\/(fcm\/send|wp)\/[\w:-]{10,}$/ : /^\/fcm\/send\/[\w:-]{10,}$/).test(url.pathname);
   } catch {
     return false;
   }
@@ -50,8 +58,12 @@ const whole = (n: unknown, max: number): n is number => Number.isInteger(n) && (
 /** `{ endpoint, p256dh, auth, squares, kinds, level }`, or null when any of it is not as it should be. */
 export function readRegistration(body: unknown): Omit<Registration, "id" | "seenDay"> | null {
   const { endpoint, p256dh, auth, squares, kinds, level } = (body ?? {}) as Record<string, unknown>;
-  if (!validEndpoint(endpoint) || typeof p256dh !== "string" || typeof auth !== "string" || !validPhoneKeys(p256dh, auth)) return null;
-  if (!Array.isArray(squares) || !squares.length || squares.length > MAX_SQUARES || !whole(kinds, ALL_KINDS) || !whole(level, 2)) return null;
+  if (!Array.isArray(squares) || !squares.length || squares.length > MAX_SQUARES) return null;
+  // The Android app sends big squares, a browser small ones, and neither both.
+  const browser = squares.every((s) => typeof s === "string" && isSmall(s));
+  if (!browser && squares.some((s) => typeof s === "string" && isSmall(s))) return null;
+  if (!validEndpoint(endpoint, browser) || typeof p256dh !== "string" || typeof auth !== "string" || !validPhoneKeys(p256dh, auth)) return null;
+  if (!whole(kinds, ALL_KINDS) || !whole(level, 2)) return null;
   const valid = squares.map(validSquare);
   return valid.includes(null) ? null : { endpoint, p256dh, auth, squares: [...new Set(valid as string[])].sort(), kinds, level };
 }

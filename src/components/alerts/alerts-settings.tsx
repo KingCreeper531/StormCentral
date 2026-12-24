@@ -27,6 +27,7 @@ import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
 import { usePlaceName } from "../shell/place-header";
+import { ClosedWarnings } from "./closed-warnings";
 import { FastWarnings } from "./fast-warnings";
 
 const INPUT =
@@ -236,6 +237,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
       {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
+      <ClosedWarnings />
     </Section>
   );
 }

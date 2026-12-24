@@ -2,7 +2,9 @@
  * The watcher from end to end: a weather service that puts messages out at their own time, a push service that keeps
  * what it is handed, and phones that decide what to show the way the app does. The clock runs from look to look.
  */
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,12 +16,21 @@ import { JsonFile } from "./files";
 import { ALL_KINDS, kindBit } from "./news";
 import { dayOf, Registrations } from "./registrations";
 import { PushSender } from "./send";
-import { squareAt, within } from "./squares";
+import { smallSquareAt, squareAt, within } from "./squares";
 import { phoneKeys, pushService } from "./testing/phone";
 import recorded from "./testing/storms.json";
 import { weatherService, type Coming } from "./testing/weather";
 import { Watcher } from "./watch";
 import { weather } from "./weather";
+
+const toMicrosoft = vi.hoisted(() => ({ port: 0 }));
+vi.mock("node:https", async (original) => {
+  const { request } = await import("node:http");
+  return {
+    ...(await original<typeof import("node:https")>()),
+    request: (url: string, options: object, answer: (res: IncomingMessage) => void) => request(`http://127.0.0.1:${toMicrosoft.port}${url.replace(/^https:\/\/[^/]+/, "")}`, { ...options, agent: undefined }, answer),
+  };
+});
 
 /** `held`: from that request on, each waits for `go`. */
 const database = vi.hoisted(() => ({ dead: false, held: Infinity, go: Promise.resolve() }));
@@ -68,8 +79,8 @@ afterEach(async () => {
 });
 
 /** A server that starts, with what is in the folder. */
-async function start({ sends = true, retryMs = [1, 1, 1] } = {}) {
-  const started = new Watcher({ sender: sends ? new PushSender(PAIR, () => clock, retryMs) : null, registrations: new Registrations(folder, 1000, 1000), weather: weather(sky.base), folder, now: () => clock });
+async function start({ sends = true, retryMs = [1, 1, 1], browsers = false } = {}) {
+  const started = new Watcher({ sender: sends ? new PushSender(PAIR, () => clock, retryMs) : null, registrations: new Registrations(folder, 1000, 1000), weather: weather(sky.base), folder, now: () => clock, browsers });
   await started.load();
   return started;
 }
@@ -756,5 +767,112 @@ describe("the list of phones", () => {
     for (let i = 0; i < rows.length; i += 100) await db.insert(pushRegistrations).values(rows.slice(i, i + 100));
     await list.refresh(START);
     expect([list.size, list.in(["136:-336"]).size, list.get("p4100")?.squares]).toEqual([4101, 4101, ["136:-336"]]);
+  });
+});
+
+describe("browsers", () => {
+  const KIND = "KFFC.TO.W.0900";
+  type Sent = { t: string; k: string; c?: number; x?: number; at: number };
+  const sentTo = (p: Phone) => messagesFor(p) as unknown as Sent[];
+  const browser = (id: string, lat: number, lon: number, more = {}) => phone(id, lat, lon, { squares: [smallSquareAt(lat, lon)], ...more } as Wish);
+  const topics = (p: Phone) => service.all.filter((h) => h.path.endsWith(`/${p.id}`)).map((h) => h.headers.topic);
+  beforeEach(async () => {
+    watcher = await start({ browsers: true });
+  });
+
+  it("are written to only from their own small square, and told what becomes of a warning; the Android app isn't", async () => {
+    const [inside, edge, app] = [await browser("inside", 34, -84), await browser("edge", 34.22, -84), await phone("app", 34, -84)];
+    issue("Tornado Warning", MINUTE, box(34, -84), { vtec: `NEW.${KIND}`, ends: iso(START + 60 * MINUTE) });
+    issue("Tornado Warning", 10 * MINUTE, box(34, -84), { vtec: `CON.${KIND}`, ends: iso(START + 60 * MINUTE) });
+    issue("Tornado Warning", 20 * MINUTE, box(34, -84), { vtec: `EXT.${KIND}`, ends: iso(START + 90 * MINUTE) });
+    issue("Tornado Warning", 40 * MINUTE, box(34, -84), { vtec: `CAN.${KIND}`, messageType: "Cancel" });
+    await until(START + 50 * MINUTE);
+    expect(sentTo(inside).map((m) => [m.t, m.c, m.x && m.x * 1000 - START])).toEqual([["warn", undefined, 60 * MINUTE], ["warn", 1, 90 * MINUTE], ["over", undefined, undefined]]);
+    // The same big square, but not touched.
+    expect(squareAt(34.22, -84)).toBe(squareAt(34.05, -84));
+    expect(sentTo(edge)).toEqual([]);
+    expect(messagesFor(app)).toHaveLength(1);
+    // All about one warning have one name at the push service, which is another one for each browser and says nothing.
+    expect(new Set(topics(inside)).size).toBe(1);
+    expect(topics(inside)[0]).toMatch(/^[\w-]{32}$/);
+    expect(topics(app)).toEqual([undefined]);
+  });
+
+  it("are sent nothing where they aren't served, and nobody makes notes for them", async () => {
+    watcher = await start();
+    const b = await browser("b", 34, -84);
+    issue("Tornado Warning", MINUTE, box(34, -84), { vtec: `NEW.${KIND}` });
+    await until(START + 5 * MINUTE);
+    expect(sentTo(b)).toEqual([]);
+    expect((saved() as { on?: object }).on ?? {}).toEqual({});
+  });
+
+  it("hear of an end that wasn't handed over before a restart", async () => {
+    const b = await browser("b", 34, -84);
+    issue("Tornado Warning", MINUTE, box(34, -84), { vtec: `NEW.${KIND}` });
+    await until(START + 5 * MINUTE);
+    issue("Tornado Warning", 6 * MINUTE, box(34, -84), { vtec: `CAN.${KIND}`, messageType: "Cancel" });
+    clock = START + 6 * MINUTE + 1000;
+    service.answer = () => null;
+    await watcher.look();
+    // The process ends here, with the message on its way.
+    watcher = await start({ browsers: true });
+    await watcher.registrations.refresh(clock);
+    service.answer = () => 201;
+    await until(START + 8 * MINUTE);
+    expect(sentTo(b).map((m) => m.t)).toEqual(["warn", "over"]);
+  });
+
+  it("go by the small squares of a zone, also with a zone known from before there were any", async () => {
+    // A corner of the big square 136:-336.
+    sky.zones = { "forecast/SCZ001": { type: "Polygon", coordinates: [[[-83.99, 34.01], [-83.96, 34.01], [-83.96, 34.04], [-83.99, 34.04], [-83.99, 34.01]]] } };
+    writeFileSync(path.join(folder, "zones.json"), JSON.stringify({ "forecast/SCZ001": { day: dayOf(START), squares: ["136:-336"] } }));
+    watcher = await start({ browsers: true });
+    const [here, corner] = [await browser("here", 34.02, -83.97), await browser("corner", 34.2, -83.8)];
+    issue("Winter Storm Warning", MINUTE, ["SCZ001"], { vtec: "NEW.KFFC.WS.W.0002" });
+    await until(START + 3 * MINUTE);
+    expect([sentTo(here).length, sentTo(corner).length]).toEqual([1, 0]);
+  });
+
+  it("are asked for a sign after 45 quiet days, once a day, before they'd be forgotten", async () => {
+    const quiet = await browser("quiet", 34, -84, { seenDay: dayOf(START) - 45 });
+    const [heard, app] = [await browser("heard", 34, -84, { seenDay: dayOf(START) - 44 }), await phone("app", 34, -84, { seenDay: dayOf(START) - 45 })];
+    await until(START + 2 * MINUTE);
+    await vi.waitFor(() => expect(sentTo(quiet).map((m) => m.t)).toEqual(["check"]));
+    watcher = await start({ browsers: true });
+    await watcher.look();
+    await settled();
+    expect([sentTo(quiet).length, sentTo(heard).length, messagesFor(app).length]).toEqual([1, 0, 0]);
+  });
+
+  it("of one push service don't wait for another that doesn't answer", async () => {
+    const [other, sender] = [await pushService(() => null), new PushSender(PAIR, Date.now, [])];
+    const { p256dh, auth } = phoneKeys();
+    const to = (origin: string, i: number) => sender.send({ id: `${i}`, endpoint: `${origin}/fcm/send/${i}`, p256dh, auth }, "{}", origin === other.origin ? 500 : 1, Date.now() + 60_000);
+    void Array.from({ length: 1000 }, (_, i) => to(other.origin, i));
+    const outcomes = await Promise.all(Array.from({ length: 1000 }, (_, i) => to(service.origin, i)));
+    expect(new Set(outcomes)).toEqual(new Set(["taken"]));
+    expect(other.mostOpen).toBeLessThanOrEqual(300);
+    await other.close();
+  });
+
+  it("are reached over HTTP/1.1 at Microsoft's, with the address whole", async () => {
+    const asked: { method?: string; url?: string; topic?: unknown; bytes: number }[] = [];
+    const edge = createServer((req, res) => {
+      let bytes = 0;
+      req.on("data", (d: Buffer) => (bytes += d.length)).on("end", () => {
+        asked.push({ method: req.method, url: req.url, topic: req.headers.topic, bytes });
+        res.writeHead(asked.length === 1 ? 429 : 201, { "Retry-After": "0" }).end();
+      });
+    });
+    await new Promise<void>((r) => edge.listen(0, "127.0.0.1", r));
+    // Never the real one: every request goes to the stand-in.
+    toMicrosoft.port = (edge.address() as AddressInfo).port;
+    const { p256dh, auth } = phoneKeys();
+    const outcome = await new PushSender(PAIR, Date.now, [1]).send({ id: "e", endpoint: "https://wns2-test.notify.windows.com/w/?token=abc%2fdef", p256dh, auth }, "{}", 1, Date.now() + 60_000);
+    expect(outcome).toBe("taken");
+    expect(asked).toEqual([1, 2].map(() => ({ method: "POST", url: "/w/?token=abc%2fdef", topic: undefined, bytes: 105 })));
+    edge.closeAllConnections();
+    edge.close();
   });
 });
