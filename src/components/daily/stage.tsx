@@ -64,11 +64,15 @@ function useSettled(checking: boolean, place: LatLon): { settled: boolean; befor
   return { settled, before: arranged != null };
 }
 
-/** True from right after the first drawing is on the screen. Not a transition or a deferred value: those wait for a quiet moment, and with a loop playing there may be none. */
-function useDrawnOnce(): boolean {
+/**
+ * True from right after the lead is on the screen with something to say (`content`), or without it once the rest of the
+ * page may come (`arranged`): on a return visit both are there at the same moment. Not a transition or a deferred value:
+ * those wait for a quiet moment, and with a loop playing there may be none.
+ */
+function useLeadDrawn(content: boolean, arranged: boolean): boolean {
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
-    if (drawn) return;
+    if (drawn || !(content || arranged)) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const done = () => setDrawn(true);
     const frame = requestAnimationFrame(() => (timer = setTimeout(done)));
@@ -79,7 +83,7 @@ function useDrawnOnce(): boolean {
       clearTimeout(timer);
       clearTimeout(anyway);
     };
-  }, [drawn]);
+  }, [drawn, content, arranged]);
   return drawn;
 }
 
@@ -152,7 +156,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const { settled: arranged, before } = useSettled(m.opening.kind === "checking", m.place);
   // On a return visit the warnings are answered before anything is drawn. The lead still comes first then, on its own:
   // the warning or the temperature doesn't wait for the hours, the rain and the map to be drawn with it.
-  const settled = useDrawnOnce() && arranged;
+  const settled = useLeadDrawn(storm || !!f, arranged) && arranged;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
