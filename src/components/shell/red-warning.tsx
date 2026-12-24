@@ -6,6 +6,7 @@ import { qk } from "@/hooks/queries";
 import { preloadPart, usePart } from "@/hooks/use-part";
 import type { AlertsResponse } from "@/lib/api/types";
 import { likelyRoom, makeRoom } from "@/lib/red-room";
+import { askAgain } from "@/lib/until-there";
 import { useAppStore } from "@/store/app-store";
 
 export const loadRedBar = () => import("./red-bar").then((m) => m.RedBar);
@@ -27,8 +28,7 @@ export function RedWarning() {
   }, [qc]);
   useEffect(() => {
     if (!failed) return;
-    const timer = setTimeout(retry, 5000);
-    return () => clearTimeout(timer);
+    return askAgain(retry, 5000);
   }, [failed, retry]);
   return Part && open ? <Part /> : null;
 }

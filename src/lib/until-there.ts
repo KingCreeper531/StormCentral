@@ -2,20 +2,23 @@
 const WAITS_MS = [500, 1000, 2000, 4000];
 
 /** Without a connection: seldom, in case the device is wrong about having none. */
-const OFFLINE_WAIT_MS = 60_000;
+const OFFLINE_MS = 60_000;
 
-/** Waits `ms`. While the device says it has no connection: until it has one again. */
-function pause(ms: number): Promise<void> {
-  return new Promise((done) => {
-    if (navigator.onLine !== false) return void setTimeout(done, ms);
-    const go = () => {
-      clearTimeout(timer);
-      window.removeEventListener("online", go);
-      done();
-    };
-    const timer = setTimeout(go, OFFLINE_WAIT_MS);
-    window.addEventListener("online", go);
-  });
+/** When to ask again for a file that didn't come: after `ms`, without a connection as soon as it's back. What's returned calls it off. */
+export function askAgain(ask: () => void, ms: number): () => void {
+  // The server and workers have no window.
+  const offline = globalThis.navigator?.onLine === false;
+  const off = () => {
+    clearTimeout(timer);
+    if (offline) globalThis.removeEventListener("online", go);
+  };
+  const go = () => {
+    off();
+    ask();
+  };
+  const timer = setTimeout(go, offline ? OFFLINE_MS : ms);
+  if (offline) globalThis.addEventListener("online", go);
+  return off;
 }
 
 /**
@@ -23,14 +26,14 @@ function pause(ms: number): Promise<void> {
  * asked for again until it's there.
  */
 export const untilThere =
-  <T>(load: () => Promise<T>, wait: (ms: number) => Promise<unknown> = pause) =>
+  <T>(load: () => Promise<T>, wait: (ms: number) => Promise<unknown> = (ms) => new Promise<void>((r) => void askAgain(r, ms))) =>
   async (): Promise<T> => {
     for (let tries = 0; ; tries++) {
       try {
         return await load();
       } catch {
         // The first tries after the connection is back come quickly again.
-        if (navigator.onLine === false) tries = 0;
+        if (globalThis.navigator?.onLine === false) tries = 0;
         await wait(WAITS_MS[Math.min(tries, WAITS_MS.length - 1)]!);
       }
     }
