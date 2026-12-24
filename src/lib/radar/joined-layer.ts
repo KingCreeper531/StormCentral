@@ -17,7 +17,8 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, CustomTerrainRenderInput, Map as MlMap } from "maplibre-gl";
 import { R_EARTH_KM } from "../pro/nexrad/sweep";
 import { NOAA_REFLECTIVITY, scaleColor } from "../pro/scales";
-import { HIDDEN, JOINED_LAYER, levelDbz, LOWEST_LEVEL } from "./joined";
+import { HIDDEN, levelDbz, LOWEST_LEVEL } from "./joined";
+import { JOINED_LAYER } from "./joined-basics";
 import { movedKm, SOFT_KM, TELLS_CELL, type LoadedScan } from "./joined-view";
 import { safeColor } from "./safe-colors";
 

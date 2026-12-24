@@ -20,8 +20,8 @@ import { ModelFieldBar } from "./model-field-bar";
 import { OutlookLegend } from "./outlook-legend";
 import { ScanNote } from "./scan-note";
 import { SnowLegend } from "./snow-legend";
-import { OwnMapLine } from "./own-map";
 import type { RadarData } from "./use-radar-data";
+import { OwnMapLine } from "./own-map-parts";
 import { WaveLegend } from "./wave-legend";
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */

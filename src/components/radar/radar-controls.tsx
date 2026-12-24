@@ -22,7 +22,7 @@ import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
 import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
-import { OwnMapToggle } from "./own-map";
+import { OwnMapToggle } from "./own-map-parts";
 import { RingOptions } from "./ring-options";
 import { SignPicker } from "./sign-picker";
 import { SnowField } from "./snow-field";

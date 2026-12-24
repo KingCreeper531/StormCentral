@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { destination } from "../geo";
-import { agesOf, HIDDEN, JOINED_LAYER, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
+import { agesOf, JOINED_LAYER } from "./joined-basics";
+import { HIDDEN, NOTHING, writePiece, type JoinedList, type Piece } from "./joined";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "./joined-client";
 import { fanOf, JoinedLayer, levelPalette } from "./joined-layer";
 import { borderOf, drawnSites, loadedScan, momentOf, movedKm, readAt, scansAt, scansToShow, shareOf, sitesInView, SOFT_KM, tellsOf, type JoinedScan, type LoadedScan } from "./joined-view";
