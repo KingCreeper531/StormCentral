@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type { AirQuality } from "@/lib/api/open-meteo";
 import { leading, measuredAir, type Measured } from "@/lib/science/measured-air";
 import { useAirStations } from "./queries";
@@ -27,7 +28,9 @@ export function modelAqi(air: AirQuality | null | undefined, now: number): numbe
 export function useAirNow(air: AirQuality | null | undefined, now: number): AirNow {
   const { data, isPlaceholderData } = useAirStations();
   const model = modelAqi(air, now);
-  const all = isPlaceholderData ? null : measuredAir(data?.stations, now);
-  const measured = leading(all, model);
-  return { aqi: measured?.aqi ?? model, measured, fine: all?.fine ?? null, model, none: !isPlaceholderData && !!data?.stations && !all?.fine };
+  return useMemo(() => {
+    const all = isPlaceholderData ? null : measuredAir(data?.stations, now);
+    const measured = leading(all, model);
+    return { aqi: measured?.aqi ?? model, measured, fine: all?.fine ?? null, model, none: !isPlaceholderData && !!data?.stations && !all?.fine };
+  }, [data, isPlaceholderData, model, now]);
 }

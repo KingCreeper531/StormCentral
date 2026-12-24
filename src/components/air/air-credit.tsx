@@ -9,7 +9,7 @@ import { hourSpan } from "@/lib/weather/say-time";
 import { rich } from "../daily/rich";
 import { OutsideLink } from "../news/outside-link";
 
-/** Which stations are off by enough that the forecast below, which is the model's, starts from the wrong air. */
+/** The model is named beside the station when it's this far off. */
 const OFF = 25;
 
 /**
@@ -50,7 +50,7 @@ export function AirCredit({ air, zone }: { air: AirNow; zone: PlaceZone }) {
         })}
       </p>
       {air.model != null && Math.abs(air.model - m.aqi) >= OFF && (
-        <p className="mt-1.5 text-ink">{t("The computer model says {n} for now, so its forecast below may be off as well.", { n: Math.round(air.model) })}</p>
+        <p className="mt-1.5 text-ink">{t("The computer model says {n} for now.", { n: Math.round(air.model) })}</p>
       )}
       {m.others.length > 0 && (
         <details className="mt-1">

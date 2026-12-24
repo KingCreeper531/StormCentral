@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { fmtIn } from "@/lib/weather/view";
 import { useAirGrid, useAirQuality } from "@/hooks/queries";
 import { useAirNow } from "@/hooks/use-measured-air";
+import { movedAhead } from "@/lib/science/measured-air";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { AirCredit } from "../air/air-credit";
@@ -173,8 +174,11 @@ export function AirMode() {
   const [picked, setPicked] = useState<{ lat: number; lon: number } | null>(null);
   const a = air.data;
 
+  const nowAir = useAirNow(a, now);
+  const { measured } = nowAir;
   const view = useMemo(() => {
     if (!a) return null;
+    const usAqi = movedAhead(a.hourly.time, a.hourly.usAqi, measured, now);
     const i = nowIndex(a, now);
     const end = Math.min(a.hourly.time.length, i + 48);
     const idx = Array.from({ length: end - i }, (_, k) => i + k);
@@ -182,13 +186,13 @@ export function AirMode() {
       i,
       idx,
       times: idx.map((k) => a.hourly.time[k]! * 1000),
-      aqi: idx.map((k) => a.hourly.usAqi[k] ?? null),
-      best: bestOutdoorWindow(a.hourly.time, a.hourly.usAqi, now / 1000, 2),
-      peak: peakWithin(idx.map((k) => a.hourly.usAqi[k] ?? null), 24),
+      aqi: idx.map((k) => usAqi[k] ?? null),
+      moved: usAqi.some((v, k) => v !== a.hourly.usAqi[k]),
+      best: bestOutdoorWindow(a.hourly.time, usAqi, now / 1000, 2),
+      peak: peakWithin(idx.map((k) => usAqi[k] ?? null), 24),
     };
-  }, [a, now]);
+  }, [a, now, measured]);
 
-  const nowAir = useAirNow(a, now);
   if (failed) return <LoadFailed query={air} what="the air quality" />;
 
   const { aqi } = nowAir;
@@ -238,7 +242,7 @@ export function AirMode() {
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">
-                  {nowAir.measured && <p className="note py-2">{t("From the computer model:")}</p>}
+                  {view.moved && <p className="note py-2">{t("Our estimate for the next hours:")}</p>}
                   {view.best && (
                     <Row
                       label={t("Cleanest 2 h window")}
@@ -337,7 +341,7 @@ export function AirMode() {
       </Sections>
 
       <Sections cols="lg" className={cn("lg:gap-x-8 xl:gap-x-12", showPollen && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
-        <Section title={t("AQI forecast")} subtitle={t("Next 48 hours, from a computer model")}>
+        <Section title={t("AQI forecast")} subtitle={view?.moved ? t("Next 48 hours") : t("Next 48 hours, from a computer model")}>
           {view && a && aqiBars ? (
             <>
               <TimeSeriesChart
@@ -349,6 +353,7 @@ export function AirMode() {
                 thresholds={[{ value: 100, label: t("USG threshold"), color: USG_COLOR }]}
                 series={[aqiBars]}
               />
+              {view.moved && <p className="note mt-2">{t("From a computer model. For the next 24 hours we move it toward what is measured nearby: our own estimate, not AirNow's.")}</p>}
               <div className="mt-4 border-t border-line pt-3">
                 <p className="note mb-1">{t("UV index")}</p>
                 <TimeSeriesChart

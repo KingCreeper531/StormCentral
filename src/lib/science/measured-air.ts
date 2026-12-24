@@ -61,3 +61,23 @@ export function measuredAir(stations: readonly AirStation[] | null | undefined, 
 
 /** What the page leads with. Without fine particles measured nearby only something worse than the model says. */
 export const leading = (m: Measured | null, model: number | null | undefined): Measured | null => (m && (m.fine || model == null || m.aqi > model) ? m : null);
+
+/** How much of the difference between station and model counts for this hour, and for how many hours it fades. */
+const SHARE = 0.8;
+const FADES_H = 24;
+
+/**
+ * The model's hours moved by how far off it was where a station measured: this hour is the station's own, the next ones
+ * have four fifths of the difference, less with each, and after a day none. Our own estimate, not AirNow's. Tested on
+ * eight weeks with smoke and without (research/air-forecast): on average closer to the stations in the first day of all.
+ */
+export function movedAhead(times: readonly number[], model: readonly (number | null)[], m: Measured | null, now: number): (number | null)[] {
+  const then = m ? model[times.indexOf(m.from)] : null;
+  if (!m?.fine || then == null) return [...model];
+  return model.map((v, i) => {
+    const ahead = (times[i]! * 1000 - now) / 3_600_000;
+    if (v == null || ahead <= -1 || ahead >= FADES_H) return v;
+    if (ahead <= 0) return m.aqi;
+    return Math.min(500, Math.max(0, v + SHARE * (1 - ahead / FADES_H) * (m.aqi - then)));
+  });
+}

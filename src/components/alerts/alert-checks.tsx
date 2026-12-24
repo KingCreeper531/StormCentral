@@ -8,7 +8,7 @@ import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { checkRules, checkWarnings, forPhoneClock, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
-import { leading, measuredAir, type AirStationsResponse } from "@/lib/science/measured-air";
+import { leading, measuredAir, movedAhead, type AirStationsResponse } from "@/lib/science/measured-air";
 import { ownTime, trueNow } from "@/lib/feeds/true-time";
 import { checkActivity, checkBriefing, checkLightning, checkRainSoon, checkSpotterReports, checkStorms, type ExtrasIO } from "@/lib/alerting/extras";
 import type { ActivityItem, BlockedUserDto, FeedResponse } from "@/lib/community";
@@ -133,13 +133,13 @@ export const pageIO: EngineIO = {
   },
   // As the page loads it, so a briefing says the same high as the page.
   fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
-  // For now what a station nearby measures, as on the page; the hours to come are the model's.
+  // As on the page: for now what a station nearby measures, and the hours to come moved toward it.
   fetchAir: async (lat, lon) => {
     const [air, near] = await Promise.all([fetchAirQuality(lat, lon), getJson<AirStationsResponse>(`/api/air-stations?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`).catch(() => null)]);
     const now = trueNow();
     const i = air.hourly.time.findLastIndex((s) => s * 1000 <= now);
     const measured = i < 0 ? null : leading(measuredAir(near?.stations, now), air.hourly.usAqi[i]);
-    return measured ? { ...air, hourly: { ...air.hourly, usAqi: air.hourly.usAqi.map((v, k) => (k === i ? measured.aqi : v)) } } : air;
+    return measured ? { ...air, hourly: { ...air.hourly, usAqi: movedAhead(air.hourly.time, air.hourly.usAqi, measured, now).map((v, k) => (k === i ? measured.aqi : v)) } } : air;
   },
   kvGet: (key) => {
     try {

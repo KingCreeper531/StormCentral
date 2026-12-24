@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leading, measuredAir, NEAR_KM } from "../science/measured-air";
+import { leading, measuredAir, movedAhead, NEAR_KM } from "../science/measured-air";
 import { stationsNear } from "./air-stations";
 import { newestOf, parseAirStations } from "./air-stations-parse";
 
@@ -66,6 +66,31 @@ describe("the index near a place", () => {
     expect(leading(ozone, 40)?.aqi).toBe(60);
     expect(leading(ozone, null)?.aqi).toBe(60);
     expect(leading(at(35.2226, -97.4395), 90)?.aqi).toBe(9);
+  });
+});
+
+describe("the hours to come", () => {
+  const times = Array.from({ length: 48 }, (_, i) => FROM + (i - 4) * 3600);
+  const flat = times.map(() => 40);
+  const now = (FROM + 2.5 * 3600) * 1000;
+  const measured = (aqi: number, p = "pm25") => measuredAir([{ id: "s", name: "S", agency: "", lat: 0, lon: 0, km: 3, values: { [p]: { aqi, from: FROM } } }], now);
+  it("begin with what is measured, and go back to the model within a day", () => {
+    const f = movedAhead(times, flat, measured(140), now);
+    expect(f.slice(0, 6)).toEqual([40, 40, 40, 40, 40, 40]); // what is over
+    expect(f[6]).toBe(140);
+    expect(f[7]).toBeCloseTo(40 + 0.8 * (1 - 0.5 / 24) * 100, 5);
+    expect(f[18]).toBeCloseTo(40 + 0.8 * (1 - 11.5 / 24) * 100, 5);
+    expect(f.slice(31)).toEqual(flat.slice(31));
+  });
+  it("stay on the scale, and unknown where the model is", () => {
+    expect(Math.min(...(movedAhead(times, times.map((_, i) => (i === 4 ? 300 : 20)), measured(5), now) as number[]))).toBe(0);
+    expect(Math.max(...(movedAhead(times, times.map((_, i) => (i === 4 ? 10 : 480)), measured(400), now) as number[]))).toBe(500);
+    expect(movedAhead(times, times.map((_, i) => (i === 8 ? null : 40)), measured(90), now)[8]).toBeNull();
+  });
+  it("are the model's own without fine particles measured, or without the model's value for the same hour", () => {
+    expect(movedAhead(times, flat, measured(140, "o3"), now)).toEqual(flat);
+    expect(movedAhead(times, flat, null, now)).toEqual(flat);
+    expect(movedAhead(times, flat.map((v, i) => (i === 4 ? null : v)), measured(140), now)[8]).toBe(40);
   });
 });
 
