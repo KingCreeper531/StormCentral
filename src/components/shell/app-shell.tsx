@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
@@ -12,6 +12,7 @@ import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
+import { wordsIn, WORDS_AFTER_MS } from "@/lib/loading-words";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
@@ -49,12 +50,14 @@ const FullLoading = () => (
   </div>
 );
 
-/** Map-first modes load into the full area between the bars. It says so only when it takes long: usually the map is there in a moment. */
+/** Map-first modes load into the full area between the bars. It says so only when it takes long (lib/loading-words). */
 function MapLoading() {
   const t = useT();
+  const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsIn(!!document.documentElement.dataset.opening, performance.now())));
   return (
     <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
-      <p className="label rounded-md bg-surface-2 px-2.5 py-1.5 animate-[air-in_0.3s_1.5s_both]">{t("Loading map")}</p>
+      {/* The head's script has said so already: these take their place. */}
+      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{t("Loading map")}</p>
     </div>
   );
 }

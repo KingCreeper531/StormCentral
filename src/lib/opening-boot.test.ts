@@ -5,6 +5,10 @@ import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
 import { withBasemapKey } from "./map/basemap-key";
 import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap, TERRAIN_SOURCE } from "./map/style";
+import { translator } from "./i18n/core";
+import "./i18n/all";
+import { savedLang } from "./i18n/lang";
+import { wordsIn } from "./loading-words";
 import { LSR_HOURS } from "./nearby-reports";
 import { LOWER_48, openingBootScript } from "./opening-boot";
 import { areaAt } from "./radar/areas";
@@ -16,7 +20,7 @@ import { BROWSER_FEED } from "./api/http";
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
 /** Runs the script as the page's head would, and lets the page load; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; /** The window, in px. */ width?: number; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
   const saved: Record<string, string> = {};
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -28,20 +32,21 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const asked: { url: string; init?: RequestInit }[] = [];
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
   const loaded: (() => void)[] = [];
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey }))(
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
     { pathname: o.path ?? "/", search: o.search ?? "" },
-    { deviceMemory: o.deviceMemory },
+    { deviceMemory: o.deviceMemory, languages: o.languages ?? ["en-US"] },
     fetch,
     (q: string) => ({ matches: (o.width ?? 390) >= Number(/^\(min-width: (\d+)px\)$/.exec(q)![1]) }),
     (type: string, f: () => void) => type === "load" && loaded.push(f),
+    { now: () => 400 },
   );
   const first = asked.map((a) => a.url);
   o.meanwhile?.(window.__early!);
   for (const f of loaded) f();
-  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), first, init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
+  return { opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), first, init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
 }
 
 describe("the head's opening script", () => {
@@ -73,6 +78,18 @@ describe("the head's opening script", () => {
     expect(boot({ ...radar, map: { basemap: "streets" } }).ground).toBe(GROUNDS.streets);
     expect(boot({ ...radar, map: { basemap: "light", land: "#112233" } }).ground).toBe(groundOf("light", { ...DEFAULT_MAP_STYLE, land: "#112233" }));
     expect(boot({ search: "?mode=air" }).ground).toBeUndefined();
+  });
+
+  it("says that the map is loading when that takes long, in the app's language", () => {
+    const radar = { search: "?mode=severe" };
+    // The page is 0.4 s old when the script runs.
+    expect(boot(radar)).toMatchObject({ words: "Loading map", wordsIn: "1100ms" });
+    for (const [language, languages] of [["auto", ["en-US"]], ["auto", ["fr-FR", "es-MX", "en"]], ["es", ["en-US"]], ["en", ["es"]], ["auto", ["de"]], ["nonsense", ["es"]]] as const)
+      expect(boot({ ...radar, state: { language }, languages: [...languages] }).words).toBe(translator(savedLang(JSON.stringify({ state: { language } }), languages))("Loading map"));
+    expect(boot({ ...radar, languages: ["es-US"] }).words).toBe("Cargando mapa");
+    expect(boot({ search: "?mode=air" }).words).toBeUndefined();
+    // Then the app says so itself: at once if they were there, and in the usual time where a map is opened later on.
+    expect([wordsIn(true, 400), wordsIn(true, 3_000), wordsIn(false, 60_000)]).toEqual([1_100, 0, 1_500]);
   });
 
   it("asks for what the radar needs at the very addresses the app asks for", async () => {

@@ -1,6 +1,8 @@
 import maplibre from "maplibre-gl/package.json";
 import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
+import { SHELL } from "@/lib/i18n/es/shell";
+import { WORDS_AFTER_MS } from "@/lib/loading-words";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
@@ -16,8 +18,8 @@ export const LOWER_48 = [-125, 24, -66, 50] as const;
  * show stands in the address and in the settings saved on the device, so a script in the <head> looks there before the
  * first paint:
  * - `data-opening` on <html> names the mode, `--opening-place` holds the place's name. With them globals.css shows the
- *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`), until the page
- *   has read its settings itself (app-shell).
+ *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`) that says
+ *   "Loading map" once it takes long (`--opening-words`), until the page has read its settings itself (app-shell).
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
  *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
@@ -25,7 +27,7 @@ export const LOWER_48 = [-125, 24, -66, 50] as const;
  *   storms and reports wait too, except where the panel they pick the first tab of is open right away, and come before
  *   the big ones: behind those a tornado's rotation was seconds late on the map.
  *
- * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
+ * It reads the same things as modes/ahead (openingMode), hooks/use-url-sync (urlLocation) and lib/i18n/lang (savedLang).
  */
 export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basemapKey?: string }): string {
   const mosaic = noaaLayerFor(null, "")!;
@@ -65,6 +67,8 @@ d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setPr
 if(m!=="severe"&&m!=="professional")return;
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
 d.style.setProperty("--map-ground",S.land||G[b]);
+var v=navigator,I=/^(en|es)([-_]|$)/i,c=s.language==="en"||s.language==="es"?s.language:((v.languages&&v.languages.length?v.languages:[v.language]).filter(function(x){return I.test(x)})[0]||"en").slice(0,2).toLowerCase();
+d.style.setProperty("--opening-words",JSON.stringify(c==="es"?${JSON.stringify(SHELL["Loading map"])}:"Loading map"));d.style.setProperty("--opening-words-in",Math.max(0,Math.round(${WORDS_AFTER_MS}-performance.now()))+"ms");
 ${o.ask ? ask : ""}
 }catch(e){}})();`;
 }
