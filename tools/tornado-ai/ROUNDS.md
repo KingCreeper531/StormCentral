@@ -346,4 +346,19 @@ At 2.7 a day the move brings 89 more right marks (99% range 41 to 154) and 18 mo
 - **Choosing** (line or trees, with or without the rotation, with or without the first step learned anew) happens on the 140 days, by right marks at 2.7 a day; early ones break a tie. Nothing else is tuned.
 - **Counting:** the one chosen version once on the newer days of `net2` parts 02 to 05. The number: right marks at 2.7 a day minus those of "net-line" as it is now, both moved, 99% range from 10,000 draws, then without the three biggest days. Early right marks (at 2.7 and 5 a day) are shown beside it, with ProbTor moved: limit 4 wants 10 of 100 right marks early, and 9 of 92 were on the days of the far-storm session.
 
+**Idea 6, the choice (20:31 UTC, before the count).** On the 140 days, all moved by `at_tornado`, right / early right marks:
+
+| | 0.7 | 1.4 | 2.7 | 5 | 8 |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 26 / 2 | 57 / 7 | 113 / 18 | 163 / 29 | 215 / 42 |
+| "net-line" as it is now | 72 / 0 | 125 / 2 | 177 / 11 | 256 / 30 | 309 / 56 |
+| first step as now, both places: line | 74 / 0 | 129 / 2 | 192 / 10 | 252 / 28 | 312 / 52 |
+| the same, trees | 76 / 1 | 129 / 0 | 195 / 9 | 263 / 28 | 307 / 41 |
+| the same, trees with rotation | 76 / 0 | 136 / 1 | 198 / 12 | 276 / 34 | 314 / 52 |
+| first step learned anew, both places: line | 72 / 0 | 127 / 4 | 192 / 10 | 258 / 28 | 304 / 52 |
+| the same, trees | 77 / 0 | 129 / 0 | 197 / 11 | 263 / 28 | 302 / 49 |
+| **the same, trees with rotation ("2net-turn")** | 76 / 0 | 134 / 1 | 203 / 13 | 279 / 38 | 310 / 53 |
+
+Twelve versions were compared (the four that read only the list's place have 182 to 185 right marks at 2.7, the lines with rotation 184 and 186), so the best one's 26 more right marks are partly luck. By the rule it is **"2net-turn" on the first step learned anew**. It alone is counted, once, on the newer days. Its second step is learned in the usual folds on all of the about 420 days, like the one it is compared with. ProbTor has more early marks than either at 2.7 a day here (18 to 13 and 11).
+
 **Days beside the exam days:** three days instead of two, and only for the model that takes the exam (GAIN.md); the final one may learn from them.
