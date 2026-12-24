@@ -1,0 +1,15 @@
+{
+ "frozen_utc": "2026-12-24 02:06",
+ "threshold_percent": 1,
+ "near_km": 10,
+ "oldest_file_minutes": 10,
+ "rule": "A TVS mark is shown weaker when the newest ProbSevere file, at most 10 minutes old, shows no storm within 10 km of it or only storms with a ProbTor of 0%. Never without such a file, never under a tornado warning.",
+ "sha256": {
+  "tvs_rule.py": "c6cf9daaec151a11bdde0058acad88f5168e88996ab32f27bda041b1d8a0e32a",
+  "RULES-TVS-PROBTOR-3.md": "bb619c30383fb9c52b8c741c08efd98a845edd9deaa18452bd396da79e89960a",
+  "RULES-TVS-PROBTOR-2.md": "27ac186cbfadabef5ce3ad8088194b9aa028a0ebb51db8723277ff8bdd8c7726",
+  "tvs-rule-days.json": "f4e6161bfb4050bb93b1c140385827609d4343bce76cc5d53fa1277277961725",
+  "../tornado-proof/judge.py": "a30a64f73e6e90b4c5b59c777490f599d89af66c822d54bae6651c7631b9cca8",
+  "../tornado-proof/prepare.py": "94188b5badd2ebb3ee7b5db8144e94eef884e6d864e0f7f906eafbf98fc3e5a9"
+ }
+}

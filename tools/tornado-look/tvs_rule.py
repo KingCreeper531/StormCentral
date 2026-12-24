@@ -1,5 +1,5 @@
 """
-The TVS marker with ProbTor (RULES-TVS-PROBTOR-2.md).
+The TVS marker with ProbTor (RULES-TVS-PROBTOR-2.md, and -3.md for the rule that was tested).
 
   python tvs_rule.py draw                      → tvs-rule-days.json
   python tvs_rule.py lists <work>              storm lists of those days
@@ -85,6 +85,9 @@ def add_probtor(ms):
         try:
             features = orjson.loads(radar.get(f"{probsevere.BUCKET}/{k}").content)["features"]
         except Exception:
+            features = []
+        if not features:
+            # Unreadable, or not a single storm in the whole country: as if it weren't there.
             for m in need[k]:
                 m["why"] = "no file"
             return
@@ -104,6 +107,8 @@ def add_probtor(ms):
                 m[name] = max(near, default=None)
             if m["probtor"] is None:
                 m["why"] = "no storm near"
+            # In a file that is there, no storm near counts like 0%.
+            m["probtor"], m["probtor_unmoved"] = m["probtor"] or 0.0, m["probtor_unmoved"] or 0.0
 
     with ThreadPoolExecutor(24) as ex:
         list(ex.map(look, list(need)))
@@ -137,6 +142,7 @@ def counts(ms, threshold, days, ef, name="probtor"):
     before, after = judge.share(n[1] @ w, n[0] @ w), judge.share(n[3] @ w, n[2] @ w)
     strength = lambda i: "EF%d" % ef[i] if ef.get(i, -1) >= 0 else "strength unknown"
     by = lambda ids: dict(sorted(collections.Counter(map(strength, ids)).items()))
+    low = [m for m in ms if weaker(m, threshold, name)]
     had, left = {i for m in ms for i in m["right"]}, {i for m in ms if not weaker(m, threshold, name) for i in m["right"]}
     return {
         "days": len(days), "marks_a_day": [round(a / len(days), 2), round(c / len(days), 2)], "marks": [int(a), int(c)], "right_marks": [int(b), int(d)],
@@ -144,7 +150,8 @@ def counts(ms, threshold, days, ef, name="probtor"):
         "right_of_the_weaker_ones": pct(b - d, a - c), "wrong_marks_weakened": pct((a - b) - (c - d), a - b),
         "right_marks_weakened": [int(b - d), int(b)], "right_marks_weakened_of_100": pct(b - d, b), "range": judge.between(judge.share((n[1] - n[3]) @ w, n[1] @ w)),
         "tornadoes_before": by(had), "tornadoes_with_only_weaker_marks": by(had - left),
-        "stayed": {"under a warning": sum(m["warned"] for m in ms), **collections.Counter(m["why"] for m in ms if m["why"] and not m["warned"])},
+        "stayed_strong": {"under a warning": sum(m["warned"] for m in ms), "no file": sum(m["why"] == "no file" and not m["warned"] for m in ms)},
+        "weaker_for": {w: [sum(x["why"] == why for x in low), sum(x["why"] == why and bool(x["right"]) for x in low)] for w, why in (("no storm near (marks, right ones)", "no storm near"), ("0% (marks, right ones)", None))},
     }  # fmt: skip
 
 
