@@ -73,4 +73,9 @@ if __name__ == "__main__":
                     got = R.value(lambda x: x[0] / np.maximum(x[1], 1e-9), total); lo, hi = np.percentile(got[1], [2.5, 97.5])
                     row.append(f"{100 * said:.0f}: {100 * got[0]:.0f} ({100 * lo:.0f}-{100 * hi:.0f}){'' if total[:, 1].sum() >= 0.01 * some else ' rare'}")
                 print(f"| {n} | {t} | {l} | " + " | ".join(row) + " |")
-    if len(sys.argv) > 4: json.dump({n: {k: v[0] for k, v in c.items()} for n, c in cuts.items()}, open(sys.argv[4], "w"), indent=1)
+    if len(sys.argv) > 4:
+        out = {n: {k: v[0] for k, v in c.items()} for n, c in cuts.items()}
+        for c in out.values():  # 40 and 50 minutes are only used for arrivals: in between their neighbours
+            for t in THRESHOLDS:
+                for l in (40, 50): c[f"{l}_{t}"] = round(float(np.interp(l, SCORED, [c[f"{x}_{t}"] for x in SCORED])))
+        json.dump(out, open(sys.argv[4], "w"), indent=1)

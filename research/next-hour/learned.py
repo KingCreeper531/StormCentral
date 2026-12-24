@@ -28,21 +28,24 @@ def spread(mask, sigma):
     f = cv2.GaussianBlur(f, (0, 0), sigma / k, borderType=cv2.BORDER_CONSTANT)
     return cv2.resize(f, (M.W, M.H), interpolation=cv2.INTER_LINEAR) if k > 1 else f
 
-_table = None
-def blurred(s):
-    global _table
-    if _table is None: _table = dict(np.load(f"{STORE}/blurred.npz"))
-    f, out = M.optical_flow(s), {}
-    for i, l in enumerate(M.SCORED):
-        out[l] = [np.take(_table["chance"][i, k], fine(spread(f[l] >= 2 * t, SIGMAS[_table["sigma"][i, k]]))) for k, t in enumerate(M.THRESHOLDS)]
-    return all_leads(out)
+# What is blurred: optical flow, or the app's own picture (the same motion a phone works out today).
+CARRY = {"blurred": M.optical_flow, "blurred_app": M.app_fine}
+_tables = {}
+def blurred(name):
+    def run(s):
+        if name not in _tables: _tables[name] = dict(np.load(f"{STORE}/{name}.npz"))
+        table, f, out = _tables[name], CARRY[name](s), {}
+        for i, l in enumerate(M.SCORED):
+            out[l] = [np.take(table["chance"][i, k], fine(spread(f[l] >= 2 * t, SIGMAS[table["sigma"][i, k]]))) for k, t in enumerate(M.THRESHOLDS)]
+        return all_leads(out)
+    return run
 
 def count_one(job):
-    root, day, hour = job
+    root, day, hour, name = job
     s = M.Start(root, day, hour)
     n = np.zeros((len(M.SCORED), 3, len(SIGMAS), 2, 1001), np.int64)
     if not s.ok: return n
-    f = M.optical_flow(s)
+    f = CARRY[name](s)
     for i, l in enumerate(M.SCORED):
         o = s.truth(l)
         if o is None: continue
@@ -54,11 +57,11 @@ def count_one(job):
                 n[i, k, j] += [np.bincount(u, minlength=1001), np.bincount(u[y], minlength=1001)]
     return n
 
-def fit_blurred(root, starts):
+def fit_blurred(root, starts, name):
     """Count on training days how often echo came at each share, and keep the blur that says most."""
     from concurrent.futures import ProcessPoolExecutor
     from scipy.optimize import isotonic_regression
-    with ProcessPoolExecutor(4) as p: n = sum(p.map(count_one, [(root, d, h) for d, h in starts]))
+    with ProcessPoolExecutor(4) as p: n = sum(p.map(count_one, [(root, d, h, name) for d, h in starts]))
     chance, best = np.zeros((len(M.SCORED), 3, 1001), np.uint16), np.zeros((len(M.SCORED), 3), int)
     for i in range(len(M.SCORED)):
         for k in range(3):
@@ -69,7 +72,7 @@ def fit_blurred(root, starts):
                 loss.append((-(y * np.log(p) + (a - y) * np.log(1 - p)).sum(), p))
             best[i, k] = min(range(len(loss)), key=lambda j: loss[j][0])
             chance[i, k] = fine(loss[best[i, k]][1])
-    np.savez_compressed(f"{STORE}/blurred.npz", chance=chance, sigma=best)
+    np.savez_compressed(f"{STORE}/{name}.npz", chance=chance, sigma=best)
     print("blur in cells, by lead and threshold:\n", np.array(SIGMAS)[best])
 
 def network(path):
@@ -102,11 +105,11 @@ def network(path):
         return all_leads(res)
     return run
 
-METHODS = {**M.SIMPLE, "blurred": blurred, **{os.path.basename(p)[:-3]: network(p) for p in glob.glob(f"{STORE}/net_*.pt")}}
+METHODS = {**M.SIMPLE, **{n: blurred(n) for n in CARRY}, **{os.path.basename(p)[:-3]: network(p) for p in glob.glob(f"{STORE}/net_*.pt")}}
 
 if __name__ == "__main__":
     from days import TRAIN
     root = sys.argv[1]
     days = [d for d in TRAIN if os.path.exists(f"{root}/{d}/2350.png")]
     rng = np.random.default_rng(5)
-    fit_blurred(root, [(d, int(rng.integers(23))) for d in rng.permutation(days)[:int(sys.argv[2])]])
+    fit_blurred(root, [(d, int(rng.integers(23))) for d in rng.permutation(days)[:int(sys.argv[2])]], sys.argv[3] if len(sys.argv) > 3 else "blurred")
