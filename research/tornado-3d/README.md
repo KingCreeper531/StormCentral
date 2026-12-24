@@ -127,13 +127,21 @@ to do it there.
 | [El Reno 2013](https://www.weather.gov/oun/events-20130531) and [Selden 2021](https://www.weather.gov/gld/May242021Tornadoes) photos on weather.gov | Credited to private people; NWS pages are public domain ["unless specifically noted otherwise"](https://www.weather.gov/disclaimer) | Not used |
 | Hugging Face (7 searches) and Zenodo (14 searches) | – | No other tornado film |
 
-**No tornado with three or more usable videos from different sides was found.** The NOAA photo library, NSSL's video
-pages, Wikimedia Commons, the Internet Archive and Flickr couldn't be reached, so they weren't searched.
+**No set of three or more usable videos from different sides has been confirmed.** Wikimedia Commons gave two leads,
+from its lists only: it refused to hand over the files to an automated program, so none of the pictures was looked at.
 
-The best candidate is the Goshen County tornado: a government-funded team (VORTEX2) photographed and filmed it with times
-and from known places, next to mobile radars, and photos of it have been lined up with radar before. What's missing is
-two of those pictures or films of the *same moment* from places more than 30° apart, with their times and places, and a
-license.
+- **Andover, Kansas, 29 April 2022 (EF3).** At least two files from fixed cameras: "Andover Tornado, April 29, 2022, City
+  Hall East Camera" (City of Andover) and "Andover Tornado CCTV". Both are marked public domain because no person held the
+  camera. That is Commons' reading of US law; the city should be asked before anything is shown. Fixed cameras on known
+  buildings are what the made-up test asks for. Whether they show the funnel at the same time from different sides isn't
+  known.
+- **Goshen County (LaGrange), Wyoming, 5 June 2009.** Five photos by the VORTEX2 team (John Oakland, Sean Waugh, Mike
+  Coniglio), marked public domain: Nssl0238, Nssl0239, Nssl0247, Nssl0311 and "Rope tornado in LaGrange, Wyoming". Whether
+  two show the same moment isn't known. Records differ on the path: about 30 miles on the weather office's page, 8.3 in
+  Storm Events.
+
+Commons has some 40 other tornado videos under open licenses, nearly all one view per tornado. The NOAA photo library
+refused too, NSSL's own full-size pictures are gone, and the Internet Archive and Flickr couldn't be reached.
 
 **Waurika, both sides (real).** Two people stood on the same road on opposite sides. Both photos show the funnel leaning
 to the south going up, but by 22° (19 to 25) in one and 30° (27 to 32) in the other; the width 50 pixels up is 0.28 (0.20
