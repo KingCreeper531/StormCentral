@@ -1,0 +1,40 @@
+most tornadoes on ['2023-03-31', '2024-05-08', '2024-05-06']
+
+chance 0.03 or more (decides): 36092 rows, 3979 right
+  a1_own    0.547  90% 0.520 to 0.575  99% 0.501 to 0.595  without three days 0.551  above zero in 23 / 7 of 100 right / wrong rows  PASSES
+  a2_50     0.527  90% 0.490 to 0.577  99% 0.475 to 0.611  without three days 0.552  above zero in 20 / 10 of 100 right / wrong rows
+  a3_100    0.554  90% 0.510 to 0.593  99% 0.477 to 0.619  without three days 0.554  above zero in 37 / 21 of 100 right / wrong rows
+  a4_200    0.576  90% 0.492 to 0.636  99% 0.450 to 0.665  without three days 0.554  above zero in 56 / 32 of 100 right / wrong rows
+  b1_now    0.539  90% 0.526 to 0.548  99% 0.517 to 0.553  without three days 0.533  above zero in 14 / 3 of 100 right / wrong rows  PASSES
+  b2_half   0.554  90% 0.523 to 0.576  99% 0.498 to 0.589  without three days 0.550  above zero in 37 / 18 of 100 right / wrong rows
+  c1_age    0.499  90% 0.470 to 0.525  99% 0.448 to 0.542  without three days 0.513  above zero in 97 / 97 of 100 right / wrong rows
+  c2_before 0.501  90% 0.470 to 0.525  99% 0.450 to 0.537  without three days 0.520  above zero in 5 / 2 of 100 right / wrong rows
+  c3_peaks  0.489  90% 0.453 to 0.518  99% 0.436 to 0.532  without three days 0.492  above zero in 65 / 50 of 100 right / wrong rows
+  c4_mean   0.491  90% 0.446 to 0.524  99% 0.427 to 0.539  without three days 0.505  above zero in 2 / 0 of 100 right / wrong rows
+  c5_near   0.509  90% 0.375 to 0.590  99% 0.301 to 0.622  without three days 0.452  above zero in 99 / 100 of 100 right / wrong rows
+
+the same, tornado not begun: 33831 rows, 1718 right
+  a1_own    0.535  90% 0.508 to 0.562  99% 0.490 to 0.581  without three days 0.539  above zero in 17 / 7 of 100 right / wrong rows
+  a2_50     0.517  90% 0.478 to 0.569  99% 0.467 to 0.603  without three days 0.547  above zero in 16 / 10 of 100 right / wrong rows
+  a3_100    0.545  90% 0.500 to 0.586  99% 0.469 to 0.611  without three days 0.547  above zero in 32 / 21 of 100 right / wrong rows
+  a4_200    0.571  90% 0.485 to 0.635  99% 0.445 to 0.665  without three days 0.550  above zero in 50 / 32 of 100 right / wrong rows
+  b1_now    0.502  90% 0.495 to 0.511  99% 0.490 to 0.517  without three days 0.503  above zero in 5 / 3 of 100 right / wrong rows
+  b2_half   0.522  90% 0.489 to 0.546  99% 0.465 to 0.559  without three days 0.515  above zero in 27 / 18 of 100 right / wrong rows
+  c1_age    0.531  90% 0.500 to 0.560  99% 0.477 to 0.584  without three days 0.551  above zero in 98 / 97 of 100 right / wrong rows
+  c2_before 0.543  90% 0.505 to 0.572  99% 0.479 to 0.588  without three days 0.557  above zero in 4 / 2 of 100 right / wrong rows
+  c3_peaks  0.505  90% 0.470 to 0.531  99% 0.447 to 0.542  without three days 0.512  above zero in 61 / 50 of 100 right / wrong rows
+  c4_mean   0.531  90% 0.472 to 0.574  99% 0.445 to 0.593  without three days 0.536  above zero in 2 / 0 of 100 right / wrong rows
+  c5_near   0.532  90% 0.398 to 0.617  99% 0.326 to 0.653  without three days 0.479  above zero in 99 / 100 of 100 right / wrong rows
+
+all rows: 168919 rows, 5464 right
+  a1_own    0.544  90% 0.520 to 0.571  99% 0.506 to 0.591  without three days 0.548  above zero in 19 / 3 of 100 right / wrong rows  PASSES
+  a2_50     0.528  90% 0.495 to 0.574  99% 0.483 to 0.604  without three days 0.550  above zero in 18 / 6 of 100 right / wrong rows
+  a3_100    0.553  90% 0.513 to 0.592  99% 0.487 to 0.618  without three days 0.557  above zero in 33 / 13 of 100 right / wrong rows
+  a4_200    0.576  90% 0.500 to 0.638  99% 0.463 to 0.670  without three days 0.556  above zero in 50 / 21 of 100 right / wrong rows
+  b1_now    0.532  90% 0.522 to 0.539  99% 0.514 to 0.543  without three days 0.528  above zero in 11 / 2 of 100 right / wrong rows  PASSES
+  b2_half   0.545  90% 0.519 to 0.565  99% 0.501 to 0.580  without three days 0.543  above zero in 30 / 7 of 100 right / wrong rows  PASSES
+  c1_age    0.498  90% 0.474 to 0.521  99% 0.456 to 0.536  without three days 0.509  above zero in 96 / 90 of 100 right / wrong rows
+  c2_before 0.499  90% 0.472 to 0.520  99% 0.455 to 0.533  without three days 0.513  above zero in 4 / 1 of 100 right / wrong rows
+  c3_peaks  0.490  90% 0.464 to 0.513  99% 0.452 to 0.524  without three days 0.496  above zero in 51 / 16 of 100 right / wrong rows
+  c4_mean   0.512  90% 0.479 to 0.537  99% 0.462 to 0.549  without three days 0.525  above zero in 1 / 0 of 100 right / wrong rows
+  c5_near   0.515  90% 0.389 to 0.593  99% 0.322 to 0.626  without three days 0.459  above zero in 98 / 97 of 100 right / wrong rows

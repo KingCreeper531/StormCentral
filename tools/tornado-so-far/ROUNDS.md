@@ -47,3 +47,34 @@ The numbers that pass go into one regression with the log odds of "net-line", le
 - **The regression is learned anew** in the folds from path 1's own inputs (`first`, ProbTor, the network's values) and the new numbers, not on top of `second`. The old side is the same regression without the new numbers if its inputs are complete, and `second` as it is beside it.
 - **Every result is told apart** by `gain.py`: tornado to come, on the ground, just over.
 - **Before debris meets a tornado,** B1 is looked at on the choosing days without any tornado, by distance from the radar.
+
+## How late reports come (140 days, `late.py`; 90% ranges)
+412 tornado reports were first sent inside their storm day. Half of them were sent 36 minutes or more after the event; 36 of 100 (28 to 42) within 15 minutes, 61 (54 to 67) within an hour. Of 768 tornadoes in Storm Events only 12 of 100 (9 to 16) had a report known within 15 minutes of touchdown, 23 (18 to 27) within an hour, 35 (28 to 42) ever that day; of the 119 of EF2 and stronger 18, 38 and 51. The match is by place (15 km) and time (15 minutes), so it is rough.
+
+**The archive's ready-made table would have misled here:** it names the last product a report stood in. By it the reports that aren't surveys were 330 minutes late in the middle.
+
+## Debris on days without a tornado (48 of the 140 days, before the gate)
+Where the rotation is 15 m/s or more, B1 was over 2 km² in 0 to 6 of 100 scans, by distance: none within 20 km, 6 of 100 beyond 125 km. The largest came from far winter storms (2024-01-12) and a hail day (2023-09-10, 17 km²), so far away it isn't clean.
+
+## The gate (2026-12-24 22:30 UTC, `results/gate-140-days.txt`)
+36,092 rows with a chance of 0.03 or more, 3,979 right. How often the storm with the tornado has the higher value at the same chance (0.5 is nothing):
+
+| | all, 99% range | without the three biggest days | tornado not begun, 99% range | |
+|---|---|---|---|---|
+| A1 report on the storm's own track | 0.547 (0.501 to 0.595) | 0.551 | 0.535 (0.490 to 0.581) | passes, just |
+| A2 reports within 50 km | 0.527 (0.475 to 0.611) | 0.552 | 0.517 (0.467 to 0.603) | no |
+| A3 within 100 km | 0.554 (0.477 to 0.619) | 0.554 | 0.545 (0.469 to 0.611) | no |
+| A4 within 200 km | 0.576 (0.450 to 0.665) | 0.554 | 0.571 (0.445 to 0.665) | no |
+| **B1 debris, newest scan** | 0.539 (0.517 to 0.553) | 0.533 | **0.502 (0.490 to 0.517)** | passes |
+| B2 debris, last 30 minutes | 0.554 (0.498 to 0.589) | 0.550 | 0.522 (0.465 to 0.559) | no, just |
+| C1 how long it has rotated | 0.499 (0.448 to 0.542) | 0.513 | 0.531 (0.477 to 0.584) | no |
+| C2 highest chance 30 to 120 minutes ago | 0.501 (0.450 to 0.537) | 0.520 | 0.543 (0.479 to 0.588) | no |
+| C3 number of peaks | 0.489 (0.436 to 0.532) | 0.492 | 0.505 (0.447 to 0.542) | no |
+| C4 mean chance of the last hour | 0.491 (0.427 to 0.539) | 0.505 | 0.531 (0.445 to 0.593) | no |
+| C5 the neighbours' chances | 0.509 (0.301 to 0.622) | 0.452 | 0.532 (0.326 to 0.653) | no |
+
+- **The storm's own past says nothing clear beyond its present chance,** nor do its neighbours. The ranges for the neighbours are very wide: a middling effect isn't ruled out.
+- **Debris only confirms.** Before the tornado has begun B1 is 0.502.
+
+By the plan two versions are compared on the 140 days: **try 1 "debris"** (path 1's inputs and B1, the only one that can be counted) and **try 2 "report-debris"** (A1 as well, research only). Without A and B nothing is left. There is nothing to choose, so the rule for the count is fixed now: `debris` is counted once on the 280 days of `count-days.txt`, unless it has fewer right marks on the 140 days than the same regression without B1.
+**Tries: 2 of 10.**
