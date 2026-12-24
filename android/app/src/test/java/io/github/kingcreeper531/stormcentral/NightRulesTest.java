@@ -246,36 +246,88 @@ public class NightRulesTest {
     }
 
     @Test
-    public void stopsWhenTheWarningLeavesThePlace() throws Exception {
+    public void stopsAtOnceForAWarningThatIsCancelledByNameOrPastItsEnd() throws Exception {
         String ends = "2026-05-19T02:45:00-05:00";
-        for (String how : new String[] {"trimmed", "not listed", "cancelled"}) {
-            Night night = new Night();
-            night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
-            long now = NOW + 2 * MINUTE;
-            if (how.equals("trimmed")) night.check(now, now, tornado("CON", ends).put(NightRules.AREA, square(-99.2)));
-            else if (how.equals("not listed")) night.check(now, now);
-            else night.check(now, now, tornado("CAN", ends));
-            assertEquals(how, 0, night.ringing.length());
-        }
-        // A list from before it began to ring says nothing about it: one of the NWS's servers can be behind.
         Night night = new Night();
         night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
-        night.check(NOW + MINUTE, NOW - MINUTE);
-        assertEquals(1, night.ringing.length());
-        // Another place's check says nothing about this one.
-        assertEquals(1, NightRules.left(night.ringing, place(CABIN, "Cabin", 35.5, -92.5), new ArrayList<>(), night.told, false, NOW, NOW, NOW + MINUTE).length());
-        // Neither does an older message than the one it rings for.
-        night.check(NOW + MINUTE, NOW + MINUTE, tornado("NEW", ends).put("sent", "2026-05-19T02:05:00-05:00").put(NightRules.AREA, square(-99.2)));
-        assertEquals(1, night.ringing.length());
-        // Gone from the list by mistake, and there again: it rings again. Not once somebody is awake.
-        night.check(NOW + 2 * MINUTE, NOW + 2 * MINUTE);
+        night.check(NOW + MINUTE, NOW + MINUTE, tornado("CAN", ends));
         assertEquals(0, night.ringing.length());
-        night.check(NOW + 3 * MINUTE, NOW + 3 * MINUTE, tornado("CON", ends));
-        assertEquals(2, night.rang);
-        night.awake();
-        night.check(NOW + 4 * MINUTE, NOW + 4 * MINUTE);
-        night.check(NOW + 5 * MINUTE, NOW + 5 * MINUTE, tornado("CON", ends));
-        assertEquals(2, night.rang);
+        // Cancelled for a part, and going on here.
+        night = new Night();
+        night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
+        night.check(NOW + MINUTE, NOW + MINUTE, tornado("CAN", ends), tornado("CON", ends));
+        assertEquals(1, night.ringing.length());
+        // An older cancellation than the message it rings for, or in a list from before, ends nothing.
+        night.check(NOW + 2 * MINUTE, NOW + 2 * MINUTE, tornado("CAN", ends).put("sent", "2026-05-19T02:05:00-05:00"));
+        night.check(NOW + 2 * MINUTE, NOW - MINUTE, tornado("CAN", ends));
+        assertEquals(1, night.ringing.length());
+        // Its end, whatever the list says.
+        night = new Night();
+        night.check(NOW, NOW - MINUTE, tornado("NEW", "2026-05-19T02:17:00-05:00"));
+        night.check(NOW + 2 * MINUTE, NOW - MINUTE);
+        assertEquals(0, night.ringing.length());
+    }
+
+    @Test
+    public void stopsForAWarningThatIsMissingOnlyAfterASecondListAMinuteNewer() throws Exception {
+        String ends = "2026-05-19T02:45:00-05:00";
+        JSONObject trimmed = tornado("CON", ends).put(NightRules.AREA, square(-99.2));
+        JSONObject shapeless = tornado("CON", ends);
+        shapeless.remove(NightRules.AREA);
+        // Not in the list, no longer over the place, or nobody can say.
+        for (JSONObject[] list : new JSONObject[][] {{}, {trimmed}, {shapeless}}) {
+            Night night = new Night();
+            night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
+            long first = NOW + MINUTE;
+            // The same list again, however late, and one a little newer aren't a second one. Nor is one without a time.
+            for (long changed : new long[] {first, first, first + MINUTE / 2, IsoTime.NONE, NOW - MINUTE}) {
+                night.check(NOW + 3 * MINUTE, changed, list);
+                assertEquals(1, night.ringing.length());
+            }
+            night.check(NOW + 3 * MINUTE, first + MINUTE, list);
+            assertEquals(0, night.ringing.length());
+            // There again: it rings again. Not once somebody is awake.
+            night.check(NOW + 4 * MINUTE, NOW + 4 * MINUTE, tornado("CON", ends));
+            assertEquals(2, night.rang);
+            night.awake();
+            for (int i = 5; i < 8; i++) night.check(NOW + i * MINUTE, NOW + i * MINUTE, list);
+            night.check(NOW + 8 * MINUTE, NOW + 8 * MINUTE, tornado("CON", ends));
+            assertEquals(2, night.rang);
+        }
+    }
+
+    @Test
+    public void ringsThroughTheGapBetweenTwoMessages() throws Exception {
+        String ends = "2026-05-19T02:45:00-05:00";
+        Night night = new Night();
+        night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
+        String before = night.ringing.toString();
+        night.check(NOW + MINUTE, NOW + MINUTE);
+        // That it's missing is noted, but the alarm isn't put up again for it, which would interrupt it.
+        assertFalse(before.equals(night.ringing.toString()));
+        assertTrue(NightRules.alike(new JSONArray(before), night.ringing));
+        night.check(NOW + 2 * MINUTE, NOW + 2 * MINUTE, tornado("CON", ends));
+        // Listed since: it counts anew.
+        night.check(NOW + 3 * MINUTE, NOW + 3 * MINUTE);
+        assertEquals(1, night.ringing.length());
+        assertEquals(1, night.rang);
+        // What it says did change here.
+        night.check(NOW + 3 * MINUTE, NOW + 3 * MINUTE, tornado("EXT", "2026-05-19T03:15:00-05:00"));
+        assertFalse(NightRules.alike(new JSONArray(before), night.ringing));
+    }
+
+    @Test
+    public void goesOnWhateverAnOlderListOrMessageOrAnotherPlaceSays() throws Exception {
+        String ends = "2026-05-19T02:45:00-05:00";
+        Night night = new Night();
+        night.check(NOW, NOW - MINUTE, tornado("NEW", ends));
+        // One of the NWS's servers can be behind.
+        night.check(NOW + MINUTE, NOW - MINUTE);
+        night.check(NOW + 3 * MINUTE, NOW - MINUTE / 2);
+        assertEquals(1, night.ringing.length());
+        for (int i = 1; i < 4; i++) assertEquals(1, NightRules.left(night.ringing, place(CABIN, "Cabin", 35.5, -92.5), new ArrayList<>(), night.told, false, NOW, NOW, NOW + i * MINUTE).length());
+        for (int i = 1; i < 4; i++) night.check(NOW + i * MINUTE, NOW + i * MINUTE, tornado("NEW", ends).put("sent", "2026-05-19T02:05:00-05:00").put(NightRules.AREA, square(-99.2)));
+        assertEquals(1, night.ringing.length());
     }
 
     @Test

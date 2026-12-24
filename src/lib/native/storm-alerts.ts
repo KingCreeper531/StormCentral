@@ -25,7 +25,7 @@ export interface NativeAlertsStatus {
 }
 
 /** What keeps the alarm from ringing, being heard or coming in time, going by the phone's settings (NightCheck.java). */
-export type NightProblem = "unused" | "notifications" | "channel" | "channelLow" | "silence" | "noAlarms" | "noAlarmsLater" | "volume" | "volumeLow" | "restricted" | "battery" | "screen" | "offline";
+export type NightProblem = "unused" | "notifications" | "channel" | "channelLow" | "silence" | "noAlarms" | "noAlarmsLater" | "quiet" | "volume" | "volumeLow" | "saver" | "restricted" | "battery" | "screen" | "offline" | "data";
 
 export interface NativeNight {
   on: boolean;

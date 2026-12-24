@@ -187,7 +187,12 @@ export const ALERTS: Record<string, string> = {
     "Los avisos suelen llegar a este teléfono uno o dos minutos después de emitirse, pero no siempre.",
   "Without fast warnings, Android checks only about every 15 minutes, and less often while the phone sleeps. A tornado can be there sooner.":
     "Sin los avisos rápidos, Android solo comprueba cada 15 minutos, más o menos, y con menos frecuencia mientras el teléfono duerme. Un tornado puede llegar antes.",
-  "After the phone restarts, nothing is checked until you unlock it once.": "Después de reiniciarse el teléfono, no se comprueba nada hasta que lo desbloqueas una vez.",
+  "After the phone restarts, also for an update at night, nothing is checked until you unlock it once. After a force stop, nothing is checked until you open Storm Central.":
+    "Después de reiniciarse el teléfono, también por una actualización de noche, no se comprueba nada hasta que lo desbloqueas una vez. Si fuerzas la detención de la app, no se comprueba nada hasta que abres Storm Central.",
+  "If you switch this on while a warning is already in effect, it rings for that one only if it gets worse.":
+    "Si la activas cuando ya hay un aviso vigente, solo suena por ese aviso si empeora.",
+  "Look here again before a night with storms: this only shows how the phone is set right now. Leave it on the charger, as Battery Saver can turn on by itself.":
+    "Vuelve a mirar aquí antes de una noche con tormentas: esto solo muestra cómo está configurado el teléfono ahora. Déjalo cargando, porque el Ahorro de batería puede activarse solo.",
   "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
     "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
   "Rings for: {places}": "Suena por: {places}",
@@ -223,7 +228,14 @@ export const ALERTS: Record<string, string> = {
   "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification, and the next sound from another app ends it.":
     "Android no deja que la alarma se abra sobre la pantalla de bloqueo. Suena, pero solo como notificación, y el siguiente sonido de otra app la corta.",
   "Alarm category settings": "Ajustes de la categoría",
+  "Do Not Disturb is on, and this phone doesn't tell whether it lets alarms through. Look there.": "No molestar está activado y este teléfono no dice si deja pasar las alarmas. Revísalo ahí.",
   "Do Not Disturb settings": "Ajustes de No molestar",
+  "Battery Saver is on. It can hold back checks and messages, so a warning can come late or not at all.":
+    "El Ahorro de batería está activado. Puede retener comprobaciones y mensajes, así que un aviso puede llegar tarde o no llegar.",
+  "Battery Saver settings": "Ajustes del Ahorro de batería",
+  "Without Wi-Fi, Android gives Storm Central no data in the background, so nothing is checked while it's closed. Allow it unrestricted data.":
+    "Sin wifi, Android no le da datos a Storm Central en segundo plano, así que no se comprueba nada mientras está cerrada. Permítele datos sin restricciones.",
+  "Data settings": "Ajustes de datos",
   "Sound settings": "Ajustes de sonido",
   "App settings": "Ajustes de la app",
   "Allow it": "Permitirlo",
