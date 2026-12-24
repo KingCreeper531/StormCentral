@@ -1,9 +1,10 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { compassWord } from "../geo";
+import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import type { PrecipKind } from "../weather/rain-outlook";
 import { roundMinutes } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
+import { nearestSites } from "./site-utils";
 import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./reading";
 
 /** Older than this, in minutes, the picture doesn't say what's here now. */
@@ -12,6 +13,12 @@ export const OLD_MIN = 20;
 export const SILENT_MIN = 20;
 /** With no radar this near, "nothing" could just be too far away to see. */
 export const NEAR_RADAR_KM = 200;
+
+/** The US radar whose silence can leave rain at a place out of the picture: the nearest, if it's near at all. Calgary is seen by Canada's, 440 km from the nearest of these. */
+export function radarToMiss(p: LatLon): string | null {
+  const [site] = nearestSites(p, 1);
+  return site && haversineKm(p, site) <= NEAR_RADAR_KM ? site.icao : null;
+}
 
 export interface ReadingSaid {
   text: string;

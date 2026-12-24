@@ -6,7 +6,7 @@ import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { echoIntensity, motionField, uniformMotion } from "./nowcast";
 import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
-import { readingWords } from "./reading-words";
+import { radarToMiss, readingWords } from "./reading-words";
 import { dbzOf } from "./recolor";
 
 const N = 200;
@@ -146,4 +146,10 @@ describe("readingWords", () => {
     const all: Partial<Reading>[] = [{ here: 4 }, { here: 2, ends: 1 }, { here: 2, ends: 9 }, { coming: { ...e, minutes: 1 } }, { coming: { ...e, minutes: 9 } }, { coming: { ...e, minutes: 50 } }, ...(["here", "away", "past", "nowhere", null] as const).map((going) => ({ nearest: { ...e, going } })), { faint: true }, {}];
     for (const r of all) for (const kind of ["rain", "snow"] as const) expect(say(r, "es", 0, kind).text).not.toMatch(/rain|snow|here|moving|radar shows|northeast/i);
   });
+});
+
+it("only a radar that is near can be missed: none of the US's in Canada's prairie", () => {
+  expect(radarToMiss({ lat: 35.22, lon: -97.44 })).toBe("KTLX");
+  expect(radarToMiss({ lat: 51.05, lon: -114.07 })).toBeNull();
+  expect(radarToMiss({ lat: 46.81, lon: -71.21 })).toBeNull();
 });
