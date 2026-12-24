@@ -126,8 +126,8 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   );
 }
 
-/** The font size at which this many digits fit beside the icon: "54°" as large as pictured, "-12°" a little smaller. */
-const fit = (text: string, rem: number, icon: number) => `min(${rem}rem, calc((100cqi - ${icon}rem) / ${(text.replace("°", "").length * 0.585 + 0.4).toFixed(2)} / var(--wide, 1)))`;
+/** The font size at which this many digits fit beside the icon: "54°" as large as pictured, "-12°" a little smaller. The icon takes `icon` rem, with large text at most `cqi` percent of the width. */
+const fit = (text: string, rem: number, icon: number, cqi: number) => `min(${rem}rem, calc((100cqi - min(${icon}rem, ${cqi}cqi)) / ${(text.replace("°", "").length * 0.585 + 0.4).toFixed(2)} / var(--wide, 1)))`;
 
 /** Each sentence starts on a line of its own when it fits on one. */
 const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.) /).map((x, i) => (
@@ -155,11 +155,11 @@ export function QuietHero({ f, now, className }: Props) {
       <div className="@container relative">
         <p
           className="display-num -ml-1.5 pt-2.5 leading-[0.81] font-semibold tracking-[-0.045em] whitespace-nowrap text-ink tabular [--size:var(--phone)] in-data-[font=dot]:[--wide:1.12] md:-ml-2 md:pt-0 md:[--size:var(--wide-size)] md:[@media(max-height:499px)]:[--size:6.5rem]"
-          style={{ fontSize: "var(--size)", "--phone": fit(temp, 6.5, 6), "--wide-size": fit(temp, 9.5, 5.2) } as React.CSSProperties}
+          style={{ fontSize: "var(--size)", "--phone": fit(temp, 6.5, 6, 34), "--wide-size": fit(temp, 9.5, 5.2, 29) } as React.CSSProperties}
         >
           {temp}
         </p>
-        <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[8.1875rem] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-24 md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />
+        <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-8 w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
         {heading ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
