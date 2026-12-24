@@ -32,10 +32,11 @@ The first proof had no rule for what counts as better, and only tested runs 2.5 
 
 **Days.** 31 issue times from December 2025 to December 2026, drawn with a fixed seed (`newdays.py`), each at least two days from any used before. A forecast a week ahead can still end on a day used before.
 
-**What is tested**, with the server's own code and nothing changed after this was written:
+**What is tested**, with the server's own code. Also changed before opening: how temperatures are moved to a place's height, chosen at mountain stations (below). Nothing is changed after this was written:
 
 - `A`: a whole run 2.5 hours old, the freshest in use;
 - `C`: a whole run 8.5 hours old with the first 36 hours of one 2.5 hours old laid over it (its HRRR for 18 hours), the oldest in use;
+- `D`: added before opening, after `C` had lost to the mix from the second day on, on the choice days: the server now loads a whole run every three hours. A whole run 5.5 hours old (an hour older than the oldest in use), the update of `C` over it, and the HRRR's second day from a run 8.5 hours old;
 - `B`: the same old run without the update, to see what updates are worth. It doesn't count.
 
 **Verdict for each row** (`verdict.py`), against `src/lib/us-mix.ts` on the same days, 90 % ranges by day:
@@ -46,4 +47,4 @@ The first proof had no rule for what counts as better, and only tested runs 2.5 
 
 Hot and cold days are picked by what was forecast (the mean of both), not by what came: picked by what came, the forecast that is always a little too warm looks best in heat.
 
-**First choice** only if there is no loss, for `A` or `C`, in these rows: highs and lows up to day 7, temperature and wind by the hour, gusts, chance of rain, hot and cold days. The day's strongest wind is shown both ways and doesn't count, as each forecast is fitted to another meaning of it. **Stand-in** only at ages where highs, lows and gusts have no loss against the Weather Service, on the choice days.
+**First choice** only if there is no loss, for `A` or `D`, in these rows: highs and lows up to day 7, temperature and wind by the hour, gusts, chance of rain, hot and cold days. The day's strongest wind is shown both ways and doesn't count, as each forecast is fitted to another meaning of it. **Stand-in** only at ages where highs, lows and gusts have no loss against the Weather Service, on the choice days.

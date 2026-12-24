@@ -41,6 +41,9 @@ describe("the files", () => {
     // Only the files at 0, 6, 12 and 18 UTC have everything that far out.
     expect(hoursOf(at13).at(-1)).toBe(263);
     expect(hoursOf(Date.UTC(2026, 11, 23, 12)).at(-1)).toBe(264);
+    // As NOAA's folders have them: 00 and 12 UTC go on every third hour to 192, 03 UTC to 189.
+    expect(hoursOf(Date.UTC(2026, 11, 23, 12)).slice(-15, -11)).toEqual([186, 189, 192, 198]);
+    expect(hoursOf(Date.UTC(2026, 11, 23, 3)).slice(-15, -11)).toEqual([183, 186, 189, 195]);
   });
   it("reads an index, the first of two alike", () => {
     const index = readIndex("1:0:d=2026122312:TMP:2 m above ground:12 hour fcst:\n2:100:d=2026122312:TMP:2 m above ground:12 hour fcst:ens std dev\n3:250:d=2026122312:APCP:surface:6-12 hour acc fcst:\n4:300:d=2026122312:END:\n");

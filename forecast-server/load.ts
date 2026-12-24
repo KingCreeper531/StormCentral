@@ -73,9 +73,11 @@ export function fileOf(began: number, hour: number, hrrr = false): string {
 /** Whether a run's file for an hour is at a full 3rd or 6th hour of the day (UTC): only those have every field. */
 const onThe = (began: number, hour: number, every: number) => (began / 3_600_000 + hour) % every === 0;
 
-/** The hours this loads: each up to 36, every third up to 192, every sixth after. */
-export const hoursOf = (began: number) =>
-  Array.from({ length: LAST }, (_, i) => i + 1).filter((h) => h <= 36 || onThe(began, h, h <= 192 ? 3 : 6));
+/** The hours this loads: each up to 36, every third up to the last full 6th hour of the day (UTC) within 192, every sixth after. */
+export const hoursOf = (began: number) => {
+  const thirds = 192 - (((began / 3_600_000) % 6) + 192) % 6;
+  return Array.from({ length: LAST }, (_, i) => i + 1).filter((h) => h <= 36 || onThe(began, h, h <= thirds ? 3 : 6));
+};
 
 /** Several at a time, in order. */
 export async function inTurns<T>(items: readonly T[], atOnce: number, run: (item: T, i: number) => Promise<void>) {

@@ -7,7 +7,7 @@ import { sunCrossings, sunPosition } from "../src/lib/astro/sun";
 import { withDayChances } from "../src/lib/day-chance";
 import { offsetIn } from "../src/lib/nws-forecast";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";
-import { type Day, gustOf, highOf, lowOf, seasonOf, tempAt, windAtHour, windOf } from "./correct";
+import { type Day, gustOf, highMoved, highOf, LAPSE, lowOf, seasonOf, tempAt, windAtHour, windOf } from "./correct";
 import { amounts, chances, HOUR, onHours } from "./series";
 import type { Steps } from "./store";
 
@@ -51,9 +51,6 @@ const SURE = 60;
 
 /** Hours on either side of a day's top or bottom that are bent towards it. */
 const BEND = 3;
-/** Temperatures fall by this much (°C) for each metre up, as Open-Meteo has it too. */
-const LAPSE = 0.0065;
-
 const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
 const known = (s: Series, idx: readonly number[]) => idx.map((i) => s[i]).filter(isNum);
 const skyOf = (cloud: number) => (cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3);
@@ -106,13 +103,12 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
   const amount = (one: string, six: string) => from((p, on) => amounts(p.fields.get(one), p.fields.get(six), p.began, on));
   const chance = (one: string, six: string) => from((p, on) => chances(p.fields.get(one), p.fields.get(six), p.began, on));
 
-  const warmer = (at.ground.blend - elevation) * LAPSE;
   const plus = (s: Series, by: number) => s.map((v) => (v == null ? null : v + by));
-  const blend = { temp: plus(curve("temp", true), warmer), wind: curve("wind"), gust: curve("gust") };
+  const blend = { temp: curve("temp", true), wind: curve("wind"), gust: curve("gust") };
   const dewPoint = curve("dew", true);
   // The HRRR is for what is still to come; about the hours gone by the Blend's next run knows better.
   const model = (id: string, smooth = false) => from((p, on) => onHours(p.fields.get(id), p.began, on, smooth)).map((v, i) => (time[i]! > newest.began ? v : null));
-  const hrrr = { temp: plus(model("hrrr-temp", true), (at.ground.hrrr - elevation) * LAPSE), wind: model("hrrr-wind"), gust: model("hrrr-gust") };
+  const hrrr = { temp: plus(model("hrrr-temp", true), (at.ground.hrrr - at.ground.blend) * LAPSE), wind: model("hrrr-wind"), gust: model("hrrr-gust") };
   const at80 = curve("wind80");
   const cloud = curve("cloud").map((v) => (v == null ? v : Math.min(100, Math.max(0, v))));
   const visibility = curve("vis");
@@ -141,12 +137,12 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
     for (const { began, fields } of runs) {
       for (const [h, v] of fields.get(id) ?? []) {
         const middle = began + (h - 6) * HOUR;
-        if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v + warmer;
+        if (h >= 12 && middle >= days[k]! && middle < midnights[k + 1]!) return v;
       }
     }
     return null;
   };
-  const gfsTemp = sky ? plus(onHours(sky.fields.get("temp"), sky.began, time, true), ((sky.fields.get("ground")?.values().next().value ?? elevation) - elevation) * LAPSE) : null;
+  const gfsTemp = sky ? plus(onHours(sky.fields.get("temp"), sky.began, time, true), ((sky.fields.get("ground")?.values().next().value ?? at.ground.blend) - at.ground.blend) * LAPSE) : null;
   const season = seasonOf(now);
   const hoursTo = time.map((t) => (t - nowS) / HOUR);
   const temp = blend.temp.map((v, i) => (v == null ? null : tempAt(hoursTo[i]!, v, hrrr.temp[i]!)));
@@ -184,6 +180,16 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
     // The strongest gust is the day's; the weaker an hour's, the less it's moved.
     const strongest = Math.max(0.1, ...known(gust, hours));
     for (const i of hours) g2[i] = gust[i]! * (1 + (figure[k]!.gust! / strongest - 1) * (gust[i]! / strongest));
+  });
+  // All of that is on the grid's ground. From there to the place itself: the warmer an hour of its day, the more.
+  const highBy = highMoved(at.ground.blend - elevation);
+  days.forEach((_, k) => {
+    const all = known(t2, inDay[k]!);
+    const [low, range] = [Math.min(...all), Math.max(...all) - Math.min(...all)];
+    for (const i of inDay[k]!) if (t2[i] != null) t2[i] = t2[i]! + highBy * (range > 0.1 ? (t2[i]! - low) / range : 0.5);
+    const day = figure[k]!;
+    if (day.high != null) day.high += highBy * (range > 0.1 ? Math.min(1, (day.high - low) / range) : 0.5);
+    if (day.low != null && range <= 0.1) day.low += highBy * 0.5;
   });
   const move = (s: Series, by: (v: number, i: number) => number): Series => s.map((v, i) => (v == null ? null : by(v, i)));
   g2.forEach((v, i) => (g2[i] = v == null ? null : Math.max(v, w2[i] ?? 0)));

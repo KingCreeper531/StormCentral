@@ -67,6 +67,15 @@ function blow(rows: readonly (readonly number[])[], withHrrr: readonly (readonly
   return (d.hrrr && ahead <= 1 ? sum(withHrrr[ahead]!, [...own, d.hrrr.wind * MPH, d.hrrr.gust * MPH]) : sum(row(rows, ahead), own)) / MPH;
 }
 
+/**
+ * How much warmer (°C) a day's high is at a place than on the grid's ground `above` metres over it (below it when
+ * negative): in a valley three quarters of the usual 0.65 °C for each 100 m, on a ridge a quarter. Lows aren't moved at
+ * all: at night the cold lies in the valleys, and every share of it made them worse. Chosen at 350 mountain stations away
+ * from airports (proof/README.md).
+ */
+export const LAPSE = 0.0065;
+export const highMoved = (above: number) => LAPSE * above * (above > 0 ? 0.75 : 0.25);
+
 /** Between the points of a line through `points` (x, y), level outside of them. */
 function along(points: readonly (readonly [number, number])[], x: number): number {
   const k = points.findIndex((p) => p[0] >= x);

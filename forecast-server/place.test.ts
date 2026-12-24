@@ -71,7 +71,11 @@ describe("a place's forecast", () => {
   });
   it("moves temperatures to the height of the place", () => {
     const valley = makeForecast({ ...place, ground: { blend: 1200, hrrr: 1200 }, elevation: 200 }, [run(BEGAN)], null, NOW);
-    expect(valley.hourly.temp[60]! - f.hourly.temp[60]!).toBeCloseTo(6.5, 0);
+    // 1000 m below the grid's ground: warmer by day, and the cold stays at night.
+    expect(valley.daily.tMax[4]! - f.daily.tMax[4]!).toBeCloseTo(4.9, 1);
+    expect(valley.daily.tMin[4]! - f.daily.tMin[4]!).toBeCloseTo(0, 1);
+    const idx = valley.hourly.time.flatMap((t, i) => (t >= f.daily.time[4]! && t < f.daily.time[5]! ? [i] : []));
+    expect(Math.max(...idx.map((i) => valley.hourly.temp[i]!))).toBeCloseTo(valley.daily.tMax[4]!, 6);
   });
   it("knows the hours gone by from older runs, and leaves them empty without", () => {
     const i = f.hourly.time.indexOf(BEGAN - 5 * HOUR);
