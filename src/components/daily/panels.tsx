@@ -57,7 +57,7 @@ function StormsPanel() {
   return (
     <div className="page-section">
       <div className="on-frame overflow-hidden rounded-[var(--radius-panel)]">
-        {lead && <StormLead model={m} />}
+        {lead && <StormLead model={m} listed />}
         <StormTracking model={m} className={cn(lead && "border-t border-line")} />
       </div>
     </div>

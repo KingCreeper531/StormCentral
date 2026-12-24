@@ -30,6 +30,7 @@ export function OpeningLead({
   model: m,
   size = "auto",
   mapped = true,
+  listed,
   onPress,
   pressLabel,
 }: {
@@ -38,6 +39,8 @@ export function OpeningLead({
   size?: Size;
   /** Whether a map on this page draws the dashed arrows. */
   mapped?: Mapped;
+  /** <StormTracking> is further down on this page. */
+  listed?: boolean;
   /** `bar` only: what pressing the lead does (the other pages open Radar). */
   onPress?: () => void;
   pressLabel?: string;
@@ -54,7 +57,7 @@ export function OpeningLead({
       ) : o.kind === "unknown" ? (
         <UnknownNote model={m} size={as} />
       ) : o.kind === "storm" ? (
-        <StormLead model={m} size={as} mapped={mapped} {...press} />
+        <StormLead model={m} size={as} mapped={mapped} listed={listed} {...press} />
       ) : null}
       <OtherAlerts opening={o} say={m.say} show={as === "bar" ? 1 : 2} inline={as === "bar"} {...(!o.warning && o.kind !== "storm" && press)} />
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
@@ -91,7 +94,7 @@ export function Opening({
   const leads = o.warning || o.kind === "unknown" || o.kind === "storm";
   return (
     <div className={cn("flex min-h-0 min-w-0 flex-col", m.tone === "sky" ? "on-sky" : "on-frame", className)}>
-      <OpeningLead model={m} size={size} mapped={mapped} />
+      <OpeningLead model={m} size={size} mapped={mapped} listed />
       {!leads && children}
       <StormTracking model={m} mapped={mapped} className={cn("grow", (o.kind === "storm" || o.kind === "unknown") && "border-t border-line")} />
       <div className={cn("mt-auto", PAD)}>

@@ -87,6 +87,7 @@ export const OPENING: Record<string, string> = {
   "The radar sees it turning.": "El radar ve que gira.",
   "The radar sees it turning. Most storms like it don't make a tornado.": "El radar ve que gira. La mayoría de las tormentas así no producen un tornado.",
   "If a tornado warning covers you, take cover at once.": "Si un aviso de tornado cubre tu lugar, refúgiate de inmediato.",
+  "The same storm turns: see below.": "La misma tormenta gira: mira más abajo.",
   "About {time}.": "Hacia {time}.",
   min: "min",
   "{distance} {side}.": "A {distance} {side}.",

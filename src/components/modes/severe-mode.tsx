@@ -319,7 +319,7 @@ export function SevereMode() {
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
-            <OpeningLead model={opening} size="bar" mapped={mapped} />
+            <OpeningLead model={opening} size="bar" mapped={mapped} listed={!archived} />
           </div>
         )}
         <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>

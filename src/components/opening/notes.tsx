@@ -5,6 +5,7 @@ import type { OpeningModel } from "@/hooks/use-opening";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { HAIL_IN, whole, type StormWords } from "@/lib/opening";
+import { turnsBelow } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { hourIn } from "@/lib/weather/say-time";
 import { formatters } from "@/lib/weather/units";
@@ -121,6 +122,7 @@ export function StormLead({
   model: m,
   size = "full",
   mapped = true,
+  listed: below = false,
   onPress,
   pressLabel,
   className,
@@ -128,6 +130,8 @@ export function StormLead({
   model: Model;
   size?: "full" | "bar";
   mapped?: Mapped;
+  /** The storm tracking list is further down on this page. */
+  listed?: boolean;
   /** The bar as a button (it opens Radar on the other pages). */
   onPress?: () => void;
   pressLabel?: string;
@@ -154,6 +158,7 @@ export function StormLead({
   );
   // With more storms than this one the list comes next, and ends in the same line: once is enough.
   const listed = m.tracks.some((l) => l.storm !== s.storm);
+  const same = below && turnsBelow(m.opening, m.tracks) && t("The same storm turns: see below.");
   const read = warned && (
     <button type="button" onClick={() => openWarningText(warned)} className={slabButton("line", null, size === "bar" ? "relative z-[1] text-sm" : "relative z-[1] mt-4")}>
       {t("Read the warning")}
@@ -169,7 +174,7 @@ export function StormLead({
               {title}
             </PlainHeading>
             <p className="text-[0.84375rem] leading-[1.125rem] text-pretty text-ink-2">
-              {s.detail} {s.note}
+              {s.detail} {same} {s.note}
             </p>
           </div>
         </div>
@@ -184,7 +189,7 @@ export function StormLead({
         </h1>
       </div>
       <p className={TEXT}>
-        <b className="font-semibold text-ink">{first}</b> {rest} {extras(s, m.say)}
+        <b className="font-semibold text-ink">{first}</b> {rest} {same} {extras(s, m.say)}
       </p>
       {!listed && (
         <p className="mt-3.5 flex items-center gap-[9px] text-[0.8125rem] leading-[1.0625rem] text-ink-2">

@@ -174,7 +174,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const lead = phone ? (
     storm ? (
       <div className="on-frame">
-        <OpeningLead model={m} mapped={map} />
+        <OpeningLead model={m} mapped={map} listed />
         {failed && quiet}
       </div>
     ) : (

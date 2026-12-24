@@ -4,7 +4,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import { openingState, trackingRows, type Speaking } from "./opening";
-import { saidByLead, trackLines } from "./opening-tracks";
+import { saidByLead, trackLines, turnsBelow } from "./opening-tracks";
 import { stormWarned, withCanada, type StormWarned } from "./rotation-rule";
 import { pageStorm } from "./radar/reading-storm";
 import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
@@ -145,6 +145,12 @@ describe("a rotating storm that only gets its line", () => {
     // Its rain and hail lead, as any storm's would, without the word; and the list isn't left out as already said.
     expect(o.storm!.title).toMatch(/^Rain and hail about/);
     expect(saidByLead(o, lines)).toBe(false);
+    // A word in the heading's text says that the two are one storm; not of another one, nor when it leads as rotating.
+    expect(turnsBelow(o, trackLines(trackingRows(storms, [], PROVIDENCE, say, turning), PROVIDENCE, say))).toBe(true);
+    expect(turnsBelow(o, lines.map((l) => ({ ...l, storm: { ...l.storm, id: "another" } })))).toBe(false);
+    const strong = [{ ...SPECK, maxDbz: 58, topKft: 42 } as StormCell];
+    const led = incomingStorms(strong, PROVIDENCE, NOW, NONE);
+    expect(turnsBelow(openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms: led }, say), trackLines(trackingRows(led, [], PROVIDENCE, say), PROVIDENCE, say))).toBe(false);
   });
   it("keeps the page from looking calm when it brings no hail worth a word", () => {
     const { storms, turning } = three({ ...SPECK, maxDbz: 47 });

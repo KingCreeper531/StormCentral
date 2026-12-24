@@ -110,6 +110,12 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
 export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm === o.storm?.storm;
 
+/** Whether the storm that leads for its rain or hail stands in the list as a rotating one: the line stays (lib/rotation-rule), and without a word it would read as a second storm. */
+export const turnsBelow = ({ storm }: Pick<Opening, "storm">, lines: readonly TrackLine[]) => {
+  const s = storm?.storm;
+  return !!s && lines.some((l) => l.kind === "rotation" && l.storm !== s && l.storm.id === s.id);
+};
+
 /**
  * Whether the storm tracking has a time for this warning's storm: one that
  * arrives while the warning leads, or any storm inside the warning's area.
