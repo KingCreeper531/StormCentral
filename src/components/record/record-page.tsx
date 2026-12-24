@@ -90,6 +90,13 @@ function Closer({ leads, what }: { leads: readonly Lead[]; what: Measure }) {
 
 type Near = ForecastRecord["near"];
 
+/** The bars below go seven days ahead: these lines have to say that they are about tomorrow. */
+const TOMORROW: Record<Measure, string> = {
+  high: "Tomorrow's high: we {k} of {n} days, the Weather Service {m}",
+  low: "Tomorrow's low: we {k} of {n} days, the Weather Service {m}",
+  rain: "Rain tomorrow: we {k} of {n} days, the Weather Service {m}",
+};
+
 /** Tomorrow's figure at each of the nearest airports, in days: they are few enough to count. */
 function Airports({ near, what }: { near: Near; what: Measure }) {
   const t = useT();
@@ -105,7 +112,7 @@ function Airports({ near, what }: { near: Near; what: Measure }) {
             </span>
             <span className="note text-ink tabular">
               {l.n >= ENOUGH && l.nws
-                ? t("we {k} of {n} days, the Weather Service {m}", { k: l.ours[what], m: l.nws[what], n: l.n })
+                ? t(TOMORROW[what], { k: l.ours[what], m: l.nws[what], n: l.n })
                 : t.plural(l.n, "{n} day counted so far", "{n} days counted so far")}
             </span>
           </li>
