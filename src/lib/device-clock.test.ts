@@ -323,3 +323,11 @@ describe("a clock that is set while the page is open", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
+
+it("isn't taken for fast by an archive's list, which keeps the time of the last one before the outage", () => {
+  const listChanged = new Date(NOW - 90 * 60_000).toISOString();
+  clock.hearAnswer({ from: "iem", listChanged });
+  expect(clockOffset()).toBe(0);
+  clock.hearAnswer({ listChanged });
+  expect(clockOffset()).toBeLessThan(-80 * 60_000);
+});
