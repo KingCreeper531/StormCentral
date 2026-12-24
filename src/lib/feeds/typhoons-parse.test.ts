@@ -97,20 +97,36 @@ describe("the storms Guam is writing about", () => {
   const now = Date.parse("2026-10-15T10:00Z");
 
   it("are the newest advisory of each, under the name it has got since", () => {
-    const storms = parseAdvisories(two, now)!;
+    const { storms, unread } = parseAdvisories(two, now)!;
+    expect(unread).toBe(0);
     expect(storms.map((s) => [stormTitle(s.classification, s.name), s.advisory!.number, s.guam!.last]).sort()).toEqual([
       ["Tropical Depression Champi", "4", false],
       ["Tropical Disturbance 28W", "14", true],
     ]);
   });
   it("leave the list twelve hours after the last word on them", () => {
-    const [s] = parseAdvisories(two, now)!;
+    const [s] = parseAdvisories(two, now)!.storms;
     expect(advisoryStands(s!, now + 11 * 3_600_000)).toBe(true);
     expect(advisoryStands(s!, now + 12 * 3_600_000)).toBe(false);
-    expect(parseAdvisories(two, now + 12 * 3_600_000)).toEqual([]);
+    expect(parseAdvisories(two, now + 12 * 3_600_000)).toEqual({ storms: [], unread: 0 });
+  });
+  it("count an advisory that can't be read, and only the newest under each number", () => {
+    const texts = two.split(/(?=^WTPQ\d\d PGUM )/m).filter((x) => x.startsWith("WTPQ"));
+    const spoil = (is: (x: string) => boolean) => texts.map((x) => (is(x) ? x.replace(/^Location\.\.\..*$/m, "Location: see the map") : x)).join("\n");
+    // Champi's newest: the one before it stays, as of its own time, and the list says that something is amiss.
+    const newest = parseAdvisories(spoil((x) => x.startsWith("WTPQ32 PGUM 150924")), now)!;
+    expect(newest.unread).toBe(1);
+    expect(newest.storms.map((x) => x.advisory!.number).sort()).toEqual(["14", "3A"]);
+    // All of that storm's: it's missing, and that is said.
+    const all = parseAdvisories(spoil((x) => x.startsWith("WTPQ32")), now)!;
+    expect([all.storms.length, all.unread]).toEqual([1, 1]);
+    // An older one that a newer has replaced is nobody's loss.
+    expect(parseAdvisories(spoil((x) => x.startsWith("WTPQ32 PGUM 142225")), now)!.unread).toBe(0);
+    // Without a readable time either.
+    expect(parseAdvisories(`${two}\nWTPQ33 PGUM\nTCPPQ3\n\nWritten in a new way\n`, now)!.unread).toBe(1);
   });
   it("are none only when the archive says so: anything else is a fault", () => {
-    expect(parseAdvisories("ERROR: Could not Find: TCPPQ1,TCPPQ2,TCPPQ3,TCPPQ4,TCPPQ5\n", now)).toEqual([]);
+    expect(parseAdvisories("ERROR: Could not Find: TCPPQ1,TCPPQ2,TCPPQ3,TCPPQ4,TCPPQ5\n", now)).toEqual({ storms: [], unread: 0 });
     expect(parseAdvisories("", now)).toBeNull();
     expect(parseAdvisories("<html>Service unavailable</html>", now)).toBeNull();
     expect(parseAdvisories("WTPQ31 PGUM 150924\nTCPPQ1\n\nWritten in a new way\n", now)).toBeNull();

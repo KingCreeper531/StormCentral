@@ -67,6 +67,23 @@ export function recolor(rgba: Uint8ClampedArray, scale: PictureScale, paint: Pai
   }
 }
 
+const values = new Map<number, number>();
+/** The dBZ each pixel of a picture in NOAA's colors stands for; NaN where there's no echo. */
+export function dbzOf(rgba: Uint8ClampedArray): Float32Array {
+  const px = new Uint32Array(rgba.buffer, rgba.byteOffset, rgba.length >> 2);
+  return Float32Array.from(px, (p) => {
+    if (p >>> 24 < 32) return NaN;
+    const color = p & 0xffffff;
+    let v = values.get(color);
+    if (v === undefined) {
+      v = valueFromColor([color & 255, (color >> 8) & 255, color >> 16], NOAA_REFLECTIVITY.stops)!.value;
+      if (values.size >= MAX_KNOWN) values.clear();
+      values.set(color, v);
+    }
+    return v;
+  });
+}
+
 const R = 6378137;
 const xOf = (lon: number) => (R * lon * Math.PI) / 180;
 const yOf = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));

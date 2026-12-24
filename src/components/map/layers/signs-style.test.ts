@@ -4,11 +4,15 @@ import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import { haversineKm } from "@/lib/geo";
 import type { BaseLayer } from "@/lib/map/style";
-import type { StormPlace } from "@/lib/places/places";
+import type { PlaceKind, StormPlace } from "@/lib/places/places";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { SignKey } from "./sign-key";
 import {
   AIRPORT_SIGNS,
   apart,
   APART_M,
+  DRAWING,
   AIRPORT_ZOOM,
   airportNameLayers,
   HOSPITAL_GROUPS,
@@ -121,6 +125,16 @@ describe("hospitals", () => {
   it("the signs that give way come from another source, without hospitals", () => {
     expect(JSON.stringify(signLayers(FONT, "night", ["hospital"], false).find((l) => l.id === PLACE_SIGNS))).not.toMatch(/"literal",\["hospital/);
     expect(signsFrom(["hospital", "school"])).toBe(HOSPITAL_ZOOM);
+  });
+});
+
+describe("the key", () => {
+  const key = (kinds: PlaceKind[]) => renderToString(createElement(SignKey, { kinds }));
+  it("names the signs that are on the map, with their own drawings, and no others", () => {
+    expect(key(["hospital", "school"])).toMatch(/Hospital.*School/s);
+    expect(key(["hospital", "school"])).toContain(DRAWING.hospital[0]);
+    expect(key(["hospital"])).not.toMatch(/School|airport/);
+    expect(key([])).toBe("");
   });
 });
 

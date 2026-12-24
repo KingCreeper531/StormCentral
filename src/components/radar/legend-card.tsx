@@ -19,6 +19,8 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
+import { calmSigns } from "@/lib/radar/calm";
+import { SignsInKey } from "../map/layers/signs";
 import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
@@ -213,7 +215,7 @@ function Credits({ map }: { map: MlMap | null }) {
 }
 
 /** The scale's numbers and unit, how fresh the radar is, what the marks mean, and the map's credits. */
-export function KeyPanel({ data, map, onClose, phone = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+export function KeyPanel({ data, map, onClose, phone = false, calm = false, extra, className, style }: { data: RadarData; map: MlMap | null; onClose: () => void; phone?: boolean; /** The map shows only what a red warning leaves on it. */ calm?: boolean; /** The outlook's and the snow map's legends, on phones. */ extra?: React.ReactNode; className?: string; style?: React.CSSProperties }) {
   const t = useT();
   const { loop } = useLoop();
   const { product, now } = data;
@@ -277,6 +279,7 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
           {data.layers.showStormReports && <Sign mark={<ReportMarkIcon report="hail" size={20} />}>{t("Square: a National Weather Service report")}</Sign>}
           {data.layers.showReports && <Sign mark={<ReportMarkIcon post="hail" size={20} />}>{t("Disc: a spotter's post")}</Sign>}
         </ul>
+        <SignsInKey kinds={calm ? calmSigns(data.layers.placeSigns) : data.layers.placeSigns} />
         {extra}
         <div className="border-t border-line pt-3">
           <h4 className="mb-1 font-semibold text-ink">{t("Map credits")}</h4>

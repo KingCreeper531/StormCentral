@@ -23,6 +23,7 @@ import { OpeningLead } from "../opening";
 import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
+import { RadarReading } from "../radar/reading-line";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
 import { LoopExport } from "../radar/on-demand";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
@@ -264,6 +265,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
+      <RadarReading archived={archived} warned={!!opening.opening.warning} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
@@ -371,6 +373,7 @@ export function SevereMode() {
                 data={data}
                 map={map}
                 phone={!desktop || short}
+                calm={!!calm && !wanted}
                 onClose={closeKey}
                 extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}
