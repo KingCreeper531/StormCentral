@@ -14,6 +14,8 @@ written before the first counted day. A change to them, or to the formula, start
 - An hour without an outlook is a gap. It is counted and named, never filled in. The two reasons are kept apart: a note
   (`….missing.json`) says that NOAA had no data for it or that something of ours broke; an hour without an outlook and
   without a note is ours as well, because the job didn't run or couldn't save. An outlook that came after a note counts.
+- An outlook written more than 2 hours after its run's time isn't counted: its hours had begun, and storms would count that
+  came before it went out. That happens when an older run stands in for a missing one. Its hour is a gap named "too late".
 
 ## What it is compared with
 
@@ -43,8 +45,10 @@ written before the first counted day. A change to them, or to the formula, start
   latter were never tested.
 - **Ranges:** outlooks an hour apart are nearly the same and prove nothing twice. The 90 % ranges come from drawing whole
   days again, 1,000 times, never from the number of outlooks.
-- **No shares before there are 14 days with at least 12 outlooks each, and 30 areas.** Until then only since when it counts
-  and how many there are.
+- **No shares before there are 14 days with at least 12 outlooks each, 30 areas, and 10 days with areas:** hourly outlooks
+  reach 30 areas on a single stormy day, which says as much as one day does. The simple rule, the hours the test had and
+  the hours in between each need 10 days with areas of their own. Until then only since when it counts and how many there
+  are.
 
 ## When to stop
 
