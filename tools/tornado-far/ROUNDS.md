@@ -107,3 +107,16 @@ Ideas 5 and 6 have no answer yet, and none of the 80 other days has been read.
 - **Places.** The keeper measured that storms of the radars' list lie about 5 km ahead of their tornado and 3.7 km to its left (`at_tornado` in the judge's version 4). Path 1's score and the new ones are always judged at the same places, so a gain here can't come from the place. The marks are counted both ways, at the table's places and at the moved ones; **the moved ones decide,** as that is the judge now.
 - **Not tried here:** the rotation is read within 7 km of the table's place, so that the real one often lies at the edge. Reading around the moved place would be an idea of its own, beyond the six allowed.
 - The time "19:25 UTC" that stood over the bar above was wrong: it was committed at 19:13.
+
+### Does the listed place lie elsewhere for far storms? (2026-12-24 19:25 UTC)
+`offset.py`, path 1's 663 older days, 1,291 tornadoes on the ground, one vote each: the nearest storm of the table within 20 km. A measurement, not an idea. Middle values in km, 90%:
+
+| storm's distance to its radar | tornadoes | behind | to the right | distance as listed | after moving 5 behind and 3.7 right |
+|---|---|---|---|---|---|
+| under 40 km | 237 | 5.0 (3.5 to 6.3) | 2.4 (1.5 to 3.3) | 9.6 | 7.8 |
+| 40 to 70 | 318 | 4.5 (4.0 to 5.3) | 2.9 (2.1 to 3.4) | 8.4 | 6.2 |
+| 70 to 100 | 350 | 4.1 (3.1 to 5.0) | 3.4 (2.7 to 3.8) | 8.4 | 6.3 |
+| 100 to 125 | 221 | 3.7 (2.8 to 4.7) | 3.4 (3.1 to 3.8) | 8.3 | 6.1 |
+| over 125 | 165 | 3.6 (2.6 to 4.3) | 3.4 (2.7 to 4.0) | 7.8 | 5.9 |
+
+**No other place is needed for far storms:** the same move helps at every distance, about 2 km in the middle. Perhaps a little less behind when far, but the ranges overlap. The values are a bit smaller than the keeper's (5 and 3.7) because storms up to 20 km away count here, so more wrong pairs do too, and the table's places are moved on in time.
