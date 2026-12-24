@@ -1,0 +1,117 @@
+days whose report disagrees with its own hourly readings: 3.95%
+
+high d1 all                                          n 20622 days 123 miss 1.96 (1.91-2.01) lean +0.10 (+0.01..+0.18) share 100.0% of 100.0% | same cases ours 1.96 NWS 2.23 lean -0.42
+high d1 we say 15+ colder than the day before        n   711 days  90 miss 2.39 (2.17-2.65) lean +0.55 (+0.22..+0.86) share  4.2% of  3.4% | same cases ours 2.39 NWS 3.26 lean -1.00
+high d1 we say 8-15 colder                           n  1684 days 121 miss 2.22 (2.10-2.34) lean -0.14 (-0.33..+0.05) share  9.3% of  8.2% | same cases ours 2.22 NWS 2.88 lean -0.74
+high d1 we say 8-15 warmer                           n  1811 days 122 miss 2.18 (2.04-2.33) lean +0.47 (+0.27..+0.71) share  9.8% of  8.8% | same cases ours 2.18 NWS 2.33 lean -0.36
+high d1 we say 15+ warmer                            n   389 days  70 miss 3.13 (2.81-3.49) lean -0.03 (-0.48..+0.47) share  3.0% of  1.9% | same cases ours 3.13 NWS 3.32 lean -1.18
+high d1 E of Appalachians, Oct-May, chance>=30       n   428 days  56 miss 2.63 (2.30-2.98) lean +0.98 (+0.42..+1.52) share  2.8% of  2.1% | same cases ours 2.63 NWS 2.98 lean +0.00
+high d1 E of Appalachians, Oct-May, rest             n   472 days  61 miss 1.71 (1.55-1.90) lean -0.02 (-0.35..+0.31) share  2.0% of  2.3% | same cases ours 1.71 NWS 2.03 lean -0.87
+high d1 we say high below 20                         n   304 days  24 miss 1.91 (1.70-2.17) lean -0.12 (-0.53..+0.29) share  1.4% of  1.5% | same cases ours 1.91 NWS 2.46 lean -0.63
+high d1 we say high below 20, Rockies/Plains N       n    95 days  18 miss 2.68 (2.08-3.38) lean +0.44 (-0.82..+1.27) share  0.6% of  0.5% | same cases ours 2.68 NWS 3.02 lean -0.34
+high d1 chance 30-70                                 n  3699 days 123 miss 1.98 (1.90-2.05) lean +0.05 (-0.07..+0.16) share 18.1% of 17.9% | same cases ours 1.98 NWS 2.24 lean -0.42
+high d1 chance >=70                                  n  6384 days 123 miss 2.32 (2.25-2.39) lean +0.12 (+0.00..+0.25) share 36.7% of 31.0% | same cases ours 2.32 NWS 2.67 lean -0.23
+high d1 chance <10                                   n  6892 days 123 miss 1.67 (1.60-1.73) lean +0.10 (-0.02..+0.22) share 28.4% of 33.4% | same cases ours 1.67 NWS 1.87 lean -0.55
+high d1 W coast sites                                n  1073 days 123 miss 1.92 (1.83-2.03) lean -0.04 (-0.21..+0.14) share  5.1% of  5.2% | same cases ours 1.92 NWS 1.95 lean -0.02
+high d1 models differ 6+ (app vs blend)              n   965 days 120 miss 3.30 (3.10-3.50) lean +0.43 (+0.12..+0.76) share  7.9% of  4.7% | same cases ours 3.30 NWS 3.32 lean -0.23
+low  d1 all                                          n 20620 days 123 miss 2.26 (2.21-2.32) lean +0.27 (+0.17..+0.36) share 100.0% of 100.0% | same cases ours 2.26 NWS 2.74 lean +0.96
+low  d1 we say low below 0                           n   295 days  27 miss 3.10 (2.79-3.47) lean +0.55 (-0.05..+1.23) share  2.0% of  1.4% | same cases ours 3.10 NWS 3.78 lean +1.49
+low  d1 we say low 0-15                              n   870 days  50 miss 2.95 (2.74-3.14) lean -0.13 (-0.56..+0.30) share  5.5% of  4.2% | same cases ours 2.95 NWS 4.17 lean +1.81
+low  d1 dry, day wind<12, W of -100, >900 m          n  1065 days 109 miss 3.03 (2.88-3.19) lean +1.68 (+1.40..+1.96) share  6.9% of  5.2% | same cases ours 3.03 NWS 3.01 lean +1.47
+low  d1 dry, day wind<12, elsewhere                  n  3393 days 123 miss 2.10 (2.03-2.18) lean +0.36 (+0.23..+0.50) share 15.3% of 16.5% | same cases ours 2.10 NWS 2.23 lean +0.83
+low  d1 windy day 20+                                n  1332 days 111 miss 2.78 (2.60-2.95) lean +0.48 (+0.17..+0.80) share  7.9% of  6.5% | same cases ours 2.78 NWS 4.53 lean +2.43
+low  d1 range 35+ said                               n  1330 days 115 miss 2.97 (2.84-3.11) lean +1.85 (+1.66..+2.03) share  8.5% of  6.5% | same cases ours 2.97 NWS 3.24 lean +1.89
+low  d1 region MW                                    n  4638 days 123 miss 2.25 (2.17-2.35) lean +0.43 (+0.28..+0.58) share 22.4% of 22.5% | same cases ours 2.25 NWS 3.08 lean +1.57
+low  d1 region NE                                    n  2325 days 123 miss 2.18 (2.07-2.29) lean -0.34 (-0.53..-0.15) share 10.8% of 11.3% | same cases ours 2.18 NWS 2.81 lean +1.01
+low  d1 region PC                                    n  3148 days 123 miss 2.34 (2.26-2.41) lean +0.12 (-0.04..+0.29) share 15.8% of 15.3% | same cases ours 2.34 NWS 2.44 lean +0.55
+low  d1 region RK                                    n  4148 days 123 miss 2.76 (2.68-2.85) lean +0.55 (+0.38..+0.73) share 24.5% of 20.1% | same cases ours 2.76 NWS 3.01 lean +0.50
+low  d1 region SE                                    n  4287 days 123 miss 1.95 (1.87-2.02) lean +0.15 (+0.02..+0.29) share 17.9% of 20.8% | same cases ours 1.95 NWS 2.48 lean +1.01
+low  d1 region SP                                    n  2074 days 123 miss 1.94 (1.84-2.06) lean +0.46 (+0.30..+0.63) share  8.6% of 10.1% | same cases ours 1.94 NWS 2.35 lean +1.00
+low  d1 models differ 6+                             n  1177 days 123 miss 3.09 (2.94-3.27) lean +0.50 (+0.19..+0.80) share  7.8% of  5.7% | same cases ours 3.09 NWS 3.70 lean +1.35
+
+high d2 all                                          n 20580 days 123 miss 2.22 (2.16-2.28) lean +0.08 (-0.04..+0.18) share 100.0% of 100.0% | same cases ours 2.22 NWS 2.45 lean -0.36
+high d2 we say 15+ colder than the day before        n   538 days  66 miss 2.63 (2.35-2.96) lean +1.14 (+0.68..+1.60) share  3.1% of  2.6% | same cases ours 2.63 NWS 3.08 lean -0.10
+high d2 we say 8-15 colder                           n  1474 days 116 miss 2.50 (2.37-2.65) lean +0.15 (-0.13..+0.40) share  8.1% of  7.2% | same cases ours 2.50 NWS 3.26 lean -0.66
+high d2 we say 8-15 warmer                           n  1483 days 116 miss 2.36 (2.23-2.50) lean -0.27 (-0.51..+0.00) share  7.7% of  7.2% | same cases ours 2.36 NWS 2.65 lean -0.94
+high d2 we say 15+ warmer                            n   267 days  46 miss 2.61 (2.32-2.87) lean -1.19 (-1.72..-0.66) share  1.5% of  1.3% | same cases ours 2.61 NWS 3.18 lean -2.17
+high d2 E of Appalachians, Oct-May, chance>=30       n   405 days  56 miss 2.82 (2.44-3.22) lean +0.60 (-0.01..+1.20) share  2.5% of  2.0% | same cases ours 2.82 NWS 3.65 lean -0.55
+high d2 E of Appalachians, Oct-May, rest             n   500 days  63 miss 1.83 (1.64-2.03) lean +0.10 (-0.26..+0.48) share  2.0% of  2.4% | same cases ours 1.83 NWS 2.03 lean -0.63
+high d2 we say high below 20                         n   268 days  25 miss 2.42 (2.07-2.89) lean +0.14 (-0.67..+0.81) share  1.4% of  1.3% | same cases ours 2.42 NWS 2.44 lean -0.21
+high d2 we say high below 20, Rockies/Plains N       n    92 days  15 miss 3.20 (2.64-3.87) lean +0.71 (-0.65..+1.74) share  0.6% of  0.4% | same cases ours 3.20 NWS 3.13 lean -0.33
+high d2 chance 30-70                                 n  3591 days 123 miss 2.29 (2.20-2.38) lean -0.05 (-0.20..+0.10) share 18.0% of 17.4% | same cases ours 2.29 NWS 2.55 lean -0.35
+high d2 chance >=70                                  n  4922 days 123 miss 2.69 (2.59-2.80) lean +0.22 (+0.01..+0.43) share 29.0% of 23.9% | same cases ours 2.69 NWS 3.04 lean +0.08
+high d2 chance <10                                   n  8909 days 123 miss 1.98 (1.89-2.07) lean +0.07 (-0.07..+0.22) share 38.6% of 43.3% | same cases ours 1.98 NWS 2.14 lean -0.54
+high d2 W coast sites                                n  1060 days 123 miss 2.18 (2.04-2.34) lean +0.41 (+0.20..+0.60) share  5.1% of  5.2% | same cases ours 2.18 NWS 2.19 lean -0.00
+high d2 models differ 6+ (app vs blend)              n  1397 days 123 miss 3.02 (2.87-3.19) lean +0.39 (+0.17..+0.60) share  9.2% of  6.8% | same cases ours 3.02 NWS 3.23 lean -0.17
+low  d2 all                                          n 20579 days 123 miss 2.51 (2.46-2.57) lean +0.25 (+0.17..+0.34) share 100.0% of 100.0% | same cases ours 2.51 NWS 2.86 lean +0.95
+low  d2 we say low below 0                           n   236 days  27 miss 3.37 (3.05-3.78) lean +0.69 (-0.26..+1.54) share  1.5% of  1.1% | same cases ours 3.37 NWS 4.06 lean +1.99
+low  d2 we say low 0-15                              n   831 days  45 miss 3.45 (3.17-3.75) lean -0.03 (-0.52..+0.48) share  5.5% of  4.0% | same cases ours 3.45 NWS 4.07 lean +1.44
+low  d2 dry, day wind<12, W of -100, >900 m          n  1368 days 116 miss 3.43 (3.28-3.61) lean +1.92 (+1.66..+2.20) share  9.1% of  6.6% | same cases ours 3.43 NWS 3.22 lean +1.54
+low  d2 dry, day wind<12, elsewhere                  n  4438 days 123 miss 2.31 (2.23-2.39) lean +0.04 (-0.11..+0.20) share 19.9% of 21.6% | same cases ours 2.31 NWS 2.42 lean +0.83
+low  d2 windy day 20+                                n  1139 days 106 miss 2.86 (2.69-3.04) lean +0.84 (+0.55..+1.15) share  6.3% of  5.5% | same cases ours 2.86 NWS 4.07 lean +2.13
+low  d2 range 35+ said                               n  1273 days 114 miss 3.24 (3.12-3.37) lean +1.70 (+1.50..+1.93) share  8.0% of  6.2% | same cases ours 3.24 NWS 3.11 lean +1.52
+low  d2 region MW                                    n  4654 days 123 miss 2.51 (2.43-2.60) lean +0.25 (+0.10..+0.40) share 22.6% of 22.6% | same cases ours 2.51 NWS 3.17 lean +1.25
+low  d2 region NE                                    n  2324 days 123 miss 2.35 (2.25-2.46) lean -0.29 (-0.50..-0.07) share 10.6% of 11.3% | same cases ours 2.35 NWS 2.87 lean +1.10
+low  d2 region PC                                    n  3133 days 123 miss 2.61 (2.53-2.70) lean +0.38 (+0.21..+0.55) share 15.8% of 15.2% | same cases ours 2.61 NWS 2.61 lean +0.73
+low  d2 region RK                                    n  4127 days 123 miss 2.98 (2.90-3.07) lean +0.71 (+0.55..+0.87) share 23.8% of 20.1% | same cases ours 2.98 NWS 3.08 lean +0.55
+low  d2 region SE                                    n  4268 days 123 miss 2.23 (2.16-2.31) lean -0.01 (-0.17..+0.14) share 18.4% of 20.7% | same cases ours 2.23 NWS 2.64 lean +1.08
+low  d2 region SP                                    n  2073 days 123 miss 2.18 (2.06-2.30) lean +0.33 (+0.13..+0.53) share  8.7% of 10.1% | same cases ours 2.18 NWS 2.54 lean +0.94
+low  d2 models differ 6+                             n  1425 days 123 miss 3.32 (3.17-3.46) lean +0.85 (+0.54..+1.14) share  9.2% of  6.9% | same cases ours 3.32 NWS 3.63 lean +1.42
+
+high d3 all                                          n 20548 days 123 miss 2.56 (2.49-2.64) lean +0.16 (+0.01..+0.29) share 100.0% of 100.0% | same cases ours 2.56 NWS 2.82 lean -0.34
+high d3 we say 15+ colder than the day before        n   322 days  53 miss 3.44 (2.82-4.08) lean +1.90 (+1.16..+2.71) share  2.1% of  1.6% | same cases ours 3.44 NWS 3.96 lean +0.81
+high d3 we say 8-15 colder                           n  1363 days 110 miss 3.02 (2.79-3.26) lean +0.37 (+0.00..+0.70) share  7.8% of  6.6% | same cases ours 3.02 NWS 3.60 lean -0.18
+high d3 we say 8-15 warmer                           n  1388 days 110 miss 2.80 (2.63-2.98) lean -0.36 (-0.70..-0.02) share  7.4% of  6.8% | same cases ours 2.80 NWS 3.23 lean -1.16
+high d3 we say 15+ warmer                            n   196 days  46 miss 3.32 (2.92-3.79) lean -1.73 (-2.48..-0.96) share  1.2% of  1.0% | same cases ours 3.32 NWS 3.89 lean -2.54
+high d3 E of Appalachians, Oct-May, chance>=30       n   367 days  52 miss 2.97 (2.60-3.41) lean +0.89 (+0.19..+1.60) share  2.1% of  1.8% | same cases ours 2.97 NWS 3.44 lean +0.08
+high d3 E of Appalachians, Oct-May, rest             n   540 days  65 miss 2.14 (1.91-2.36) lean -0.23 (-0.67..+0.22) share  2.2% of  2.6% | same cases ours 2.14 NWS 2.45 lean -1.04
+high d3 we say high below 20                         n   196 days  25 miss 2.85 (2.47-3.24) lean +1.52 (+0.86..+1.98) share  1.1% of  1.0% | same cases ours 2.85 NWS 3.65 lean -0.21
+high d3 we say high below 20, Rockies/Plains N       n    76 days  16 miss 3.50 (3.20-3.88) lean +2.13 (+1.16..+3.07) share  0.5% of  0.4% | same cases ours 3.50 NWS 4.39 lean +0.72
+high d3 chance 30-70                                 n  3854 days 123 miss 2.79 (2.69-2.91) lean +0.27 (+0.07..+0.48) share 20.5% of 18.8% | same cases ours 2.79 NWS 3.05 lean -0.14
+high d3 chance >=70                                  n  4539 days 123 miss 2.98 (2.87-3.09) lean +0.34 (+0.14..+0.55) share 25.7% of 22.1% | same cases ours 2.98 NWS 3.31 lean +0.24
+high d3 chance <10                                   n  8881 days 123 miss 2.28 (2.18-2.39) lean +0.02 (-0.16..+0.18) share 38.5% of 43.2% | same cases ours 2.28 NWS 2.51 lean -0.68
+high d3 W coast sites                                n  1055 days 123 miss 2.35 (2.21-2.48) lean +0.52 (+0.31..+0.74) share  4.7% of  5.1% | same cases ours 2.35 NWS 2.34 lean +0.04
+high d3 models differ 6+ (app vs blend)              n  2074 days 121 miss 3.32 (3.13-3.53) lean +0.42 (+0.18..+0.65) share 13.1% of 10.1% | same cases ours 3.32 NWS 3.57 lean -0.01
+low  d3 all                                          n 20549 days 123 miss 2.71 (2.65-2.79) lean +0.23 (+0.12..+0.34) share 100.0% of 100.0% | same cases ours 2.71 NWS 3.07 lean +0.97
+low  d3 we say low below 0                           n   185 days  24 miss 3.84 (3.50-4.28) lean +0.54 (-0.48..+1.61) share  1.3% of  0.9% | same cases ours 3.84 NWS 4.30 lean +2.18
+low  d3 we say low 0-15                              n   852 days  46 miss 4.15 (3.88-4.45) lean -0.15 (-0.89..+0.57) share  6.3% of  4.1% | same cases ours 4.15 NWS 4.88 lean +1.45
+low  d3 dry, day wind<12, W of -100, >900 m          n  1381 days 115 miss 3.36 (3.20-3.54) lean +1.79 (+1.55..+2.06) share  8.3% of  6.7% | same cases ours 3.36 NWS 3.31 lean +1.61
+low  d3 dry, day wind<12, elsewhere                  n  4516 days 123 miss 2.51 (2.41-2.61) lean +0.03 (-0.16..+0.21) share 20.3% of 22.0% | same cases ours 2.51 NWS 2.68 lean +0.87
+low  d3 windy day 20+                                n  1065 days 110 miss 3.03 (2.85-3.20) lean +0.38 (+0.08..+0.68) share  5.8% of  5.2% | same cases ours 3.03 NWS 3.94 lean +1.35
+low  d3 range 35+ said                               n  1221 days 116 miss 3.33 (3.19-3.49) lean +1.89 (+1.62..+2.17) share  7.3% of  5.9% | same cases ours 3.33 NWS 3.34 lean +1.92
+low  d3 region MW                                    n  4637 days 123 miss 2.89 (2.78-3.02) lean +0.22 (+0.01..+0.46) share 24.1% of 22.6% | same cases ours 2.89 NWS 3.52 lean +1.33
+low  d3 region NE                                    n  2321 days 123 miss 2.57 (2.44-2.71) lean -0.43 (-0.68..-0.16) share 10.7% of 11.3% | same cases ours 2.57 NWS 3.00 lean +0.96
+low  d3 region PC                                    n  3126 days 123 miss 2.73 (2.64-2.82) lean +0.38 (+0.19..+0.58) share 15.3% of 15.2% | same cases ours 2.73 NWS 2.79 lean +0.72
+low  d3 region RK                                    n  4138 days 123 miss 3.15 (3.04-3.25) lean +0.76 (+0.56..+0.96) share 23.4% of 20.1% | same cases ours 3.15 NWS 3.28 lean +0.74
+low  d3 region SE                                    n  4264 days 123 miss 2.35 (2.26-2.44) lean -0.06 (-0.24..+0.12) share 18.0% of 20.8% | same cases ours 2.35 NWS 2.81 lean +1.05
+low  d3 region SP                                    n  2063 days 123 miss 2.33 (2.19-2.47) lean +0.23 (+0.01..+0.47) share  8.6% of 10.0% | same cases ours 2.33 NWS 2.67 lean +0.88
+low  d3 models differ 6+                             n  3182 days 123 miss 3.16 (3.06-3.27) lean +0.66 (+0.46..+0.87) share 18.0% of 15.5% | same cases ours 3.16 NWS 3.43 lean +1.21
+
+high d5 all                                          n 20579 days 123 miss 3.42 (3.31-3.56) lean +0.18 (-0.01..+0.39) share 100.0% of 100.0% | same cases ours 3.42 NWS 3.72 lean -0.27
+high d5 we say 15+ colder than the day before        n   389 days  47 miss 4.82 (3.99-5.89) lean +1.53 (+0.17..+2.81) share  2.7% of  1.9% | same cases ours 4.82 NWS 5.01 lean +0.71
+high d5 we say 8-15 colder                           n  1265 days 101 miss 4.34 (3.98-4.75) lean +0.51 (-0.17..+1.12) share  7.8% of  6.1% | same cases ours 4.34 NWS 4.98 lean +0.38
+high d5 we say 8-15 warmer                           n   963 days  93 miss 4.26 (3.95-4.56) lean -0.75 (-1.34..-0.15) share  5.8% of  4.7% | same cases ours 4.26 NWS 4.90 lean -1.75
+high d5 we say 15+ warmer                            n    73 days  19 miss 5.29 (4.04-6.72) lean -1.12 (-3.63..+1.50) share  0.5% of  0.4% | same cases ours 5.29 NWS 5.56 lean -2.24
+high d5 E of Appalachians, Oct-May, chance>=30       n   417 days  52 miss 4.19 (3.59-4.89) lean +1.42 (+0.49..+2.37) share  2.5% of  2.0% | same cases ours 4.19 NWS 4.67 lean +1.35
+high d5 E of Appalachians, Oct-May, rest             n   492 days  59 miss 3.54 (3.02-4.07) lean -0.56 (-1.47..+0.35) share  2.5% of  2.4% | same cases ours 3.54 NWS 3.85 lean -1.45
+high d5 we say high below 20                         n   276 days  23 miss 3.86 (3.30-4.57) lean +0.93 (-0.22..+2.01) share  1.5% of  1.3% | same cases ours 3.86 NWS 4.61 lean +0.12
+high d5 we say high below 20, Rockies/Plains N       n   112 days  17 miss 5.04 (4.03-6.00) lean +2.12 (-0.14..+4.01) share  0.8% of  0.5% | same cases ours 5.04 NWS 5.82 lean +1.51
+high d5 chance 30-70                                 n  5388 days 123 miss 3.63 (3.46-3.82) lean +0.22 (-0.06..+0.52) share 27.8% of 26.2% | same cases ours 3.63 NWS 3.90 lean -0.15
+high d5 chance >=70                                  n  4116 days 123 miss 3.87 (3.64-4.14) lean +0.32 (-0.07..+0.71) share 22.6% of 20.0% | same cases ours 3.87 NWS 4.25 lean +0.28
+high d5 chance <10                                   n  6543 days 123 miss 3.07 (2.91-3.24) lean +0.21 (-0.05..+0.46) share 28.5% of 31.8% | same cases ours 3.07 NWS 3.33 lean -0.48
+high d5 W coast sites                                n  1073 days 123 miss 2.72 (2.55-2.88) lean +0.34 (+0.04..+0.65) share  4.1% of  5.2% | same cases ours 2.72 NWS 2.85 lean -0.27
+high d5 models differ 6+ (app vs blend)              n  3514 days 123 miss 4.16 (3.92-4.41) lean +0.39 (+0.02..+0.75) share 20.8% of 17.1% | same cases ours 4.16 NWS 4.53 lean -0.10
+low  d5 all                                          n 20573 days 123 miss 3.28 (3.17-3.39) lean +0.17 (+0.02..+0.32) share 100.0% of 100.0% | same cases ours 3.28 NWS 3.65 lean +0.98
+low  d5 we say low below 0                           n   233 days  24 miss 4.61 (4.11-5.14) lean -0.73 (-2.08..+0.88) share  1.6% of  1.1% | same cases ours 4.61 NWS 5.53 lean +2.89
+low  d5 we say low 0-15                              n   837 days  48 miss 4.66 (4.35-4.99) lean +0.08 (-0.66..+0.85) share  5.8% of  4.1% | same cases ours 4.66 NWS 5.45 lean +2.11
+low  d5 dry, day wind<12, W of -100, >900 m          n  1143 days 108 miss 3.96 (3.75-4.17) lean +2.06 (+1.64..+2.43) share  6.7% of  5.6% | same cases ours 3.96 NWS 3.96 lean +2.24
+low  d5 dry, day wind<12, elsewhere                  n  3235 days 123 miss 2.86 (2.74-2.98) lean -0.14 (-0.34..+0.12) share 13.7% of 15.7% | same cases ours 2.86 NWS 3.10 lean +0.94
+low  d5 windy day 20+                                n   858 days  92 miss 3.77 (3.42-4.20) lean +1.03 (+0.44..+1.62) share  4.8% of  4.2% | same cases ours 3.77 NWS 4.75 lean +2.15
+low  d5 range 35+ said                               n  1010 days 106 miss 3.69 (3.51-3.87) lean +1.60 (+1.25..+1.97) share  5.5% of  4.9% | same cases ours 3.69 NWS 3.77 lean +1.92
+low  d5 region MW                                    n  4642 days 123 miss 3.45 (3.26-3.63) lean +0.28 (-0.03..+0.59) share 23.7% of 22.6% | same cases ours 3.45 NWS 4.16 lean +1.47
+low  d5 region NE                                    n  2322 days 123 miss 3.32 (3.12-3.54) lean -0.54 (-0.95..-0.14) share 11.4% of 11.3% | same cases ours 3.32 NWS 3.63 lean +0.68
+low  d5 region PC                                    n  3150 days 123 miss 3.18 (3.06-3.33) lean +0.07 (-0.20..+0.34) share 14.9% of 15.3% | same cases ours 3.18 NWS 3.17 lean +0.53
+low  d5 region RK                                    n  4116 days 123 miss 3.72 (3.56-3.90) lean +0.57 (+0.29..+0.86) share 22.7% of 20.0% | same cases ours 3.72 NWS 3.83 lean +0.81
+low  d5 region SE                                    n  4273 days 123 miss 2.90 (2.75-3.05) lean +0.02 (-0.26..+0.30) share 18.4% of 20.8% | same cases ours 2.90 NWS 3.40 lean +1.07
+low  d5 region SP                                    n  2070 days 123 miss 2.92 (2.73-3.11) lean +0.38 (+0.08..+0.70) share  8.9% of 10.1% | same cases ours 2.92 NWS 3.36 lean +1.07
+low  d5 models differ 6+                             n  3808 days 123 miss 3.78 (3.64-3.93) lean +0.41 (+0.17..+0.68) share 21.3% of 18.5% | same cases ours 3.78 NWS 4.24 lean +1.36

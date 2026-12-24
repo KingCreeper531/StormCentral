@@ -1,0 +1,84 @@
+days whose report disagrees with its own hourly readings: 3.95%
+range of inputs 1.0 1.0
+A valleys: lows, dry (<10%), max wind<12, W, >900 m
+  low d1 n 1065 leans +1.81 +1.58 miss 3.03 -> 2.68 gain 0.36 (0.26..0.46); over all places 0.018
+    2026-10-02 TVL SOUTH LAKE TAHOE said 49 was 36 NWS 44 day before high 80 rain 0.00 wind 8
+    2026-08-02 TVL SOUTH LAKE TAHOE said 53 was 40 NWS 50 day before high 89 rain 0.00 wind 12
+    2026-01-26 SHR SHERIDAN CO. ARPT said -1 was -13 NWS -6 day before high 12 rain 0.00 wind 23
+    2025-01-26 BZN BOZEMAN/GALLATIN said -8 was -20 NWS -14 day before high 12 rain 0.00 wind 6
+    2025-02-26 ELY ELY/YELLAND FLD said 22 was 11 NWS 21 day before high 59 rain 0.00 wind 20
+    2026-07-30 TVL SOUTH LAKE TAHOE said 49 was 39 NWS 46 day before high 83 rain 0.00 wind 15
+    winter 378 1.46;    spring 223 1.99;    summer 144 2.02;    fall 320 1.58;
+    [(-1.1, 'SLC', 43), (-0.8, 'BIL', 17), (-0.4, 'ABQ', 35), (0.2, 'RNO', 52), (0.5, 'GJT', 30), (0.6, 'ROW', 30), (0.7, 'FLG', 45), (0.8, 'ELP', 35), (0.8, 'GPI', 21), (0.9, 'AMA', 12), (1.2, 'HLN', 20), (1.3, 'COS', 19), (1.3, 'EKO', 53), (1.4, 'ALS', 31), (1.4, 'RAP', 14), (1.8, 'ELY', 37), (1.8, 'MSO', 21), (1.8, 'PIH', 31), (2.1, 'ASE', 38), (2.1, 'DEN', 29), (2.3, 'LXV', 23), (2.5, 'BTM', 23), (2.5, 'LMT', 34), (2.5, 'LND', 32), (2.6, 'CDC', 32), (2.6, 'CPR', 13), (2.6, 'TWF', 32), (2.7, 'PUB', 29), (2.8, 'GLD', 14), (2.8, 'TVL', 50), (3.1, 'BZN', 22), (3.2, 'BIH', 52), (3.4, 'SHR', 28), (3.8, 'BKE', 22), (3.8, 'RDM', 24)]
+  low d2 n 1368 leans +1.84 +1.99 miss 3.43 -> 3.08 gain 0.35 (0.23..0.47); over all places 0.024
+  low d3 n 1381 leans +1.76 +1.82 miss 3.36 -> 2.98 gain 0.38 (0.28..0.47); over all places 0.025
+  low d5 n 1143 leans +2.03 +2.09 miss 3.96 -> 3.56 gain 0.41 (0.24..0.56); over all places 0.023
+B cold air: said 15+ colder / observed 15+ colder
+  high d1 n 711 leans +0.42 +0.72 miss 2.39 -> 2.39 gain 0.01 (-0.06..0.06); over all places 0.000
+high d1 observed: 15+ colder than day before (hindsight) n   886 days  99 miss 2.80 (2.54-3.04) lean +2.00 (+1.69..+2.30) share  6.1% of  4.3% | same cases ours 2.80 NWS 3.40 lean +0.57
+      MW 284 2.1      NE 113 1.8      PC 30 3.0      RK 199 1.9      SE 142 1.6      SP 118 2.3
+  high d2 n 538 leans +0.96 +1.31 miss 2.63 -> 2.53 gain 0.11 (-0.00..0.22); over all places 0.003
+high d2 observed: 15+ colder than day before (hindsight) n   851 days  92 miss 3.15 (2.86-3.45) lean +2.36 (+1.99..+2.75) share  5.9% of  4.1% | same cases ours 3.15 NWS 3.44 lean +1.06
+      MW 302 2.2      NE 120 1.8      PC 43 2.5      RK 148 2.8      SE 159 2.4      SP 79 2.7
+  high d3 n 322 leans +1.52 +2.19 miss 3.44 -> 3.18 gain 0.26 (0.01..0.51); over all places 0.004
+high d3 observed: 15+ colder than day before (hindsight) n   721 days  95 miss 4.46 (3.82-5.20) lean +3.91 (+3.21..+4.73) share  6.1% of  3.5% | same cases ours 4.46 NWS 4.73 lean +2.97
+      MW 254 4.3      NE 108 1.9      PC 41 5.5      RK 131 5.2      SE 125 2.1      SP 62 5.8
+  high d5 n 389 leans +2.65 +0.26 miss 4.82 -> 4.86 gain -0.04 (-0.35..0.22); over all places -0.001
+high d5 observed: 15+ colder than day before (hindsight) n   989 days  98 miss 5.81 (5.24-6.44) lean +5.10 (+4.46..+5.78) share  8.1% of  4.8% | same cases ours 5.81 NWS 5.99 lean +4.37
+      MW 345 5.3      NE 96 3.4      PC 47 6.3      RK 221 6.2      SE 155 4.3      SP 125 4.4
+    2026-07-09 BKE BAKER MUNICIPAL said 87 was 59 NWS 86 day before high 86 rain 0.00 wind nan
+    2024-12-04 RDM REDMOND (AWOS) said 50 was 29 NWS 41 day before high 33 rain 0.00 wind 6
+    2025-04-03 CON CONCORD MUNICIPAL said 65 was 44 NWS 57 day before high 45 rain 0.53 wind 8
+    2025-02-19 SHR SHERIDAN CO. ARPT said 18 was 0 NWS 19 day before high 3 rain 0.00 wind 8
+    2025-02-19 GTF GREAT FALLS INTL said 10 was -6 NWS 2 day before high -6 rain 0.00 wind 7
+    2025-12-08 RDD REDDING MUNICIPAL said 62 was 46 NWS 62 day before high 44 rain 0.00 wind 8
+E of Appalachians, chance>=30, Oct-May
+  high d1 n 428 leans +1.30 +0.57 miss 2.63 -> 2.71 gain -0.08 (-0.22..0.06); over all places -0.002
+  high d2 n 405 leans +0.33 +0.87 miss 2.82 -> 2.89 gain -0.06 (-0.15..0.01); over all places -0.001
+  high d3 n 367 leans +0.65 +1.13 miss 2.97 -> 3.03 gain -0.05 (-0.21..0.10); over all places -0.001
+  high d5 n 417 leans +1.74 +1.13 miss 4.19 -> 4.22 gain -0.04 (-0.23..0.17); over all places -0.001
+    2026-03-03 ROA Roanoke Muni said 57 was 43 NWS 56 day before high 47 rain 0.02 wind 7
+    2026-04-28 ATL ATLANTA INTL ARPT said 81 was 67 NWS 80 day before high 76 rain 0.52 wind 16
+    2025-03-10 GSP Greenville - Spartanburg said 61 was 48 NWS 56 day before high 58 rain 0.40 wind 10
+    2026-05-22 RDU Raleigh / Durham said 78 was 65 NWS 73 day before high 96 rain 0.25 wind 10
+    2026-04-28 AGS AUGUSTA/BUSH FIELD said 82 was 71 NWS 82 day before high 73 rain 0.26 wind 13
+C rain summer SE
+  rain d1 n 1113 fits [(np.float64(-0.4), 0.9), (np.float64(-0.17), 1)] brier 0.142 -> 0.141 gain 0.0006 (-0.0016..0.0028) wrong 20.8% -> 21.2% (-1.4..+0.7)
+  rain d3 n 1039 fits [(np.float64(-0.1), 1), (np.float64(-0.35), 0.7)] brier 0.163 -> 0.165 gain -0.0019 (-0.0058..0.0021) wrong 26.0% -> 25.0% (-0.3..+2.4)
+  rain d5 n 1043 fits [(np.float64(-0.32), 0.8), (np.float64(-0.2), 0.8)] brier 0.200 -> 0.197 gain 0.0034 (-0.0013..0.0079) wrong 30.9% -> 30.5% (-1.1..+1.9)
+    2026-07-22 AVL ASHEVILLE_MUNICIPAL_(ASOS) said 97% rain 0.00 snow 0.0 NWS 83%
+    2026-06-19 AVL ASHEVILLE_MUNICIPAL_(ASOS) said 97% rain 0.00 snow 0.0 NWS 82%
+    2025-06-14 DCA WASHINGTON/NATIONAL said 95% rain 0.00 snow 0.0 NWS 74%
+    2025-06-14 CRW CHARLESTON/KANAWHA said 95% rain 0.00 snow nan NWS 88%
+    2025-06-14 BKW BECKLEY MEMORIAL said 95% rain 0.00 snow nan NWS 89%
+    2026-06-16 SAV Savannah - Hilton Head said 94% rain 0.00 snow nan NWS 70%
+    2026-08-27 HSE HATTERAS_(ASOS) said 94% rain 0.00 snow 0.0 NWS 87%
+    2026-07-09 BKW BECKLEY MEMORIAL said 92% rain 0.00 snow nan NWS 92%
+   day 2025-06-26 said 50+ at 23 dry at 12
+   day 2026-08-27 said 50+ at 27 dry at 11
+   day 2026-07-22 said 50+ at 22 dry at 9
+   day 2025-07-08 said 50+ at 18 dry at 9
+D light winter precipitation MW
+  rain d1 n 1212 fits [(np.float64(0.48), 0.9), (np.float64(0.68), 1)] brier 0.097 -> 0.093 gain 0.0044 (-0.0007..0.0095) wrong 13.3% -> 12.2% (-0.2..+2.3)
+  rain d3 n 1209 fits [(np.float64(0.38), 1), (np.float64(0.53), 0.9)] brier 0.116 -> 0.112 gain 0.0032 (-0.0019..0.0083) wrong 16.5% -> 17.5% (-2.2..+0.3)
+  rain d5 n 1174 fits [(np.float64(0.85), 1.1), (np.float64(0.15), 0.9)] brier 0.141 -> 0.140 gain 0.0007 (-0.0057..0.0075) wrong 21.5% -> 20.0% (-0.1..+3.0)
+    2024-12-21 APN Alpena said 4% rain 0.05 snow 2.0 NWS 29%
+    2025-01-26 APN Alpena said 5% rain 0.09 snow 1.7000000476837158 NWS 71%
+    2024-12-21 CLE Cleveland said 11% rain 0.06 snow 0.5 NWS 93%
+    2025-02-07 EVV EVANSVILLE said 12% rain 0.06 snow 0.0 NWS 60%
+    2025-02-19 SPI SPRINGFIELD said 25% rain 0.05 snow 0.5 NWS 22%
+    2025-02-19 DLH DULUTH said 26% rain 0.07 snow 0.699999988079071 NWS 35%
+    2025-12-08 MSP MINNEAPOLIS said 28% rain 0.07 snow 1.2000000476837158 NWS 52%
+    2025-02-14 STL ST. LOUIS said 30% rain 0.17 snow 0.10000000149011612 NWS 85%
+   amounts when rained at <30%: median 0.01 n 83 share <=.02: 0.7710843373493976 temp high<34: 0.6144578313253012
+E bitter cold lows
+low  d1 said low <15                                 n  1165 days  50 miss 2.99 (2.78-3.18) lean +0.04 (-0.40..+0.48) share  7.5% of  5.6% | same cases ours 2.99 NWS 4.07 lean +1.73
+  low d1 n 1165 leans +0.11 -0.03 miss 2.99 -> 2.99 gain -0.01 (-0.01..0.00); over all places -0.000
+low  d3 said low <15                                 n  1037 days  46 miss 4.10 (3.83-4.38) lean -0.03 (-0.75..+0.65) share  7.6% of  5.0% | same cases ours 4.10 NWS 4.77 lean +1.58
+  low d3 n 1037 leans +0.29 -0.35 miss 4.10 -> 4.12 gain -0.02 (-0.05..0.02); over all places -0.001
+    2025-02-07 LMT KLAMATH FALLS/KINGS said 13 was -3 NWS 21 day before high 31 rain 0.00 wind 16
+    2025-01-21 CON CONCORD MUNICIPAL said 2 was -13 NWS 0 day before high 21 rain 0.00 wind 12
+    2025-02-14 APN Alpena said 5 was -8 NWS 3 day before high 26 rain 0.02 wind 9
+    2026-01-31 ALB ALBANY COUNTY ARPT said -7 was 5 NWS -5 day before high 10 rain 0.00 wind 15
+    2025-12-05 ABR ABERDEEN said 11 was 23 NWS 16 day before high 31 rain 0.07 wind 16
+    2026-02-03 LGA New York/LaGuardia said 13 was 24 NWS 19 day before high 35 rain 0.00 wind 13

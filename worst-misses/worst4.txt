@@ -1,0 +1,96 @@
+days whose report disagrees with its own hourly readings: 3.95%
+range of inputs 1.0 1.0
+
+rain d1: brier 0.083 yes/no wrong 11.7% said 29.3 was 28.6
+  winter MW n  1212 wrong 13.3% (11-15) brier 0.097 said 26.4 was 31.4 lean -5.0 (-7.4..-2.7) share 6.9% of 5.9%  missed: rained at <20%: 5.0%  dry at >=70%: 1.5%
+  winter NE n   605 wrong 14.9% (12-18) brier 0.111 said 37.1 was 40.8 lean -3.8 (-7.8..-0.1) share 3.9% of 2.9%  missed: rained at <20%: 5.3%  dry at >=70%: 2.1%
+  winter PC n   817 wrong  7.1% (5-10) brier 0.051 said 36.5 was 34.5 lean +2.0 (+0.2..+3.6) share 2.5% of 4.0%  missed: rained at <20%: 0.7%  dry at >=70%: 2.8%
+  winter RK n  1081 wrong  9.0% (7-11) brier 0.062 said 22.7 was 21.1 lean +1.6 (+0.1..+3.2) share 3.9% of 5.2%  missed: rained at <20%: 1.0%  dry at >=70%: 2.4%
+  winter SE n  1115 wrong 11.2% (9-14) brier 0.078 said 35.4 was 36.3 lean -1.0 (-3.6..+1.3) share 5.1% of 5.4%  missed: rained at <20%: 2.2%  dry at >=70%: 2.1%
+  winter SP n   542 wrong 10.5% (8-13) brier 0.077 said 23.7 was 25.5 lean -1.8 (-4.3..+0.9) share 2.4% of 2.6%  missed: rained at <20%: 3.3%  dry at >=70%: 1.7%
+  spring MW n  1134 wrong 11.4% (9-14) brier 0.083 said 33.4 was 30.3 lean +3.0 (+1.0..+5.0) share 5.5% of 5.5%  missed: rained at <20%: 1.8%  dry at >=70%: 3.0%
+  spring NE n   569 wrong 12.1% (9-16) brier 0.085 said 50.0 was 50.8 lean -0.8 (-3.4..+2.0) share 2.8% of 2.8%  missed: rained at <20%: 1.9%  dry at >=70%: 2.8%
+  spring PC n   761 wrong  8.4% (6-11) brier 0.061 said 18.7 was 17.7 lean +0.9 (-0.8..+2.7) share 2.7% of 3.7%  missed: rained at <20%: 1.7%  dry at >=70%: 1.7%
+  spring RK n  1015 wrong  9.0% (7-11) brier 0.062 said 19.0 was 18.9 lean +0.1 (-1.7..+1.7) share 3.7% of 4.9%  missed: rained at <20%: 1.6%  dry at >=70%: 1.1%
+  spring SE n  1047 wrong 11.2% (9-14) brier 0.079 said 33.8 was 32.1 lean +1.7 (-0.2..+3.8) share 4.9% of 5.1%  missed: rained at <20%: 1.7%  dry at >=70%: 2.6%
+  spring SP n   508 wrong 10.2% (7-14) brier 0.072 said 28.4 was 26.8 lean +1.7 (-0.7..+3.7) share 2.1% of 2.5%  missed: rained at <20%: 1.6%  dry at >=70%: 3.0%
+  summer MW n  1208 wrong 16.6% (14-20) brier 0.109 said 33.0 was 29.6 lean +3.4 (+1.3..+5.6) share 7.7% of 5.9%  missed: rained at <20%: 1.7%  dry at >=70%: 4.6%
+  summer NE n   605 wrong 14.4% (12-17) brier 0.110 said 43.6 was 45.5 lean -1.9 (-4.2..+0.6) share 3.9% of 2.9%  missed: rained at <20%: 1.8%  dry at >=70%: 3.3%
+  summer PC n   816 wrong  5.8% (4-7) brier 0.042 said  8.3 was  7.7 lean +0.6 (-0.5..+1.7) share 2.0% of 4.0%  missed: rained at <20%: 2.5%  dry at >=70%: 0.2%
+  summer RK n  1082 wrong 13.2% (11-16) brier 0.096 said 20.1 was 19.6 lean +0.5 (-0.9..+1.9) share 6.1% of 5.2%  missed: rained at <20%: 4.2%  dry at >=70%: 1.9%
+  summer SE n  1113 wrong 20.8% (18-24) brier 0.142 said 48.4 was 43.8 lean +4.5 (+2.6..+6.5) share 9.3% of 5.4%  missed: rained at <20%: 1.1%  dry at >=70%: 6.6%
+  summer SP n   536 wrong 18.7% (15-23) brier 0.118 said 30.8 was 25.4 lean +5.5 (+2.2..+8.4) share 3.7% of 2.6%  missed: rained at <20%: 1.3%  dry at >=70%: 4.9%
+  fall   MW n  1097 wrong  9.8% (8-12) brier 0.068 said 21.9 was 21.4 lean +0.5 (-1.1..+2.1) share 4.4% of 5.3%  missed: rained at <20%: 2.0%  dry at >=70%: 1.5%
+  fall   NE n   548 wrong 10.8% (8-14) brier 0.077 said 33.7 was 35.2 lean -1.5 (-4.0..+0.9) share 2.5% of 2.7%  missed: rained at <20%: 2.9%  dry at >=70%: 2.2%
+  fall   PC n   751 wrong  9.7% (7-12) brier 0.065 said 31.9 was 30.9 lean +1.0 (-0.5..+2.7) share 2.9% of 3.6%  missed: rained at <20%: 1.2%  dry at >=70%: 2.5%
+  fall   RK n   978 wrong  9.2% (7-11) brier 0.066 said 22.4 was 22.1 lean +0.3 (-1.2..+1.9) share 3.8% of 4.7%  missed: rained at <20%: 1.5%  dry at >=70%: 1.3%
+  fall   SE n  1010 wrong 12.2% (9-15) brier 0.088 said 30.1 was 29.6 lean +0.5 (-1.6..+2.7) share 5.2% of 4.9%  missed: rained at <20%: 2.6%  dry at >=70%: 3.3%
+  fall   SP n   487 wrong 10.5% (7-14) brier 0.073 said 21.5 was 19.1 lean +2.4 (+0.2..+4.6) share 2.1% of 2.4%  missed: rained at <20%: 1.2%  dry at >=70%: 2.1%
+  Gulf/SE coast Jun-Sep: n 613 wrong 23.7% said 50 was 41
+    said 0-9: n 10641 was 2    said 10-19: n 1775 was 14    said 20-29: n 1031 was 26    said 30-39: n 841 was 36    said 40-49: n 681 was 46    said 50-59: n 674 was 56    said 60-69: n 670 was 61    said 70-79: n 694 was 69    said 80-89: n 857 was 80    said 90-99: n 2773 was 95
+
+rain d3: brier 0.102 yes/no wrong 14.8% said 26.8 was 26.5
+  winter MW n  1209 wrong 16.5% (13-20) brier 0.116 said 21.7 was 26.4 lean -4.7 (-7.2..-2.1) share 6.6% of 5.9%  missed: rained at <20%: 4.5%  dry at >=70%: 1.2%
+  winter NE n   603 wrong 11.3% (8-15) brier 0.091 said 47.3 was 53.9 lean -6.6 (-10.4..-3.0) share 2.6% of 2.9%  missed: rained at <20%: 3.3%  dry at >=70%: 0.7%
+  winter PC n   816 wrong 10.7% (9-13) brier 0.079 said 28.4 was 27.5 lean +1.0 (-1.6..+3.4) share 3.1% of 4.0%  missed: rained at <20%: 1.8%  dry at >=70%: 2.9%
+  winter RK n  1083 wrong 12.8% (10-16) brier 0.091 said 21.4 was 20.4 lean +1.0 (-1.8..+3.6) share 4.7% of 5.3%  missed: rained at <20%: 2.8%  dry at >=70%: 2.6%
+  winter SE n  1118 wrong 11.5% (9-15) brier 0.079 said 26.9 was 26.3 lean +0.6 (-1.4..+2.9) share 4.2% of 5.4%  missed: rained at <20%: 1.4%  dry at >=70%: 2.1%
+  winter SP n   541 wrong  6.8% (4-9) brier 0.053 said  9.4 was 10.9 lean -1.6 (-3.8..+0.6) share 1.4% of 2.6%  missed: rained at <20%: 3.3%  dry at >=70%: 0.0%
+  spring MW n  1173 wrong 17.0% (14-20) brier 0.115 said 36.7 was 32.7 lean +4.0 (+1.2..+6.7) share 6.4% of 5.7%  missed: rained at <20%: 1.8%  dry at >=70%: 3.3%
+  spring NE n   587 wrong 13.3% (10-16) brier 0.098 said 47.5 was 49.1 lean -1.5 (-4.8..+1.7) share 2.7% of 2.9%  missed: rained at <20%: 1.0%  dry at >=70%: 2.0%
+  spring PC n   781 wrong 11.5% (8-15) brier 0.078 said 23.5 was 24.3 lean -0.8 (-3.2..+1.6) share 2.9% of 3.8%  missed: rained at <20%: 2.3%  dry at >=70%: 1.9%
+  spring RK n  1048 wrong 12.2% (10-15) brier 0.084 said 23.1 was 19.2 lean +3.9 (+1.8..+6.2) share 4.2% of 5.1%  missed: rained at <20%: 1.0%  dry at >=70%: 1.7%
+  spring SE n  1075 wrong 14.0% (11-17) brier 0.101 said 32.2 was 28.9 lean +3.3 (+0.5..+6.0) share 5.1% of 5.2%  missed: rained at <20%: 1.1%  dry at >=70%: 2.9%
+  spring SP n   521 wrong 13.2% (9-18) brier 0.098 said 25.0 was 22.1 lean +2.9 (-0.2..+6.1) share 2.4% of 2.5%  missed: rained at <20%: 2.1%  dry at >=70%: 3.1%
+  summer MW n  1128 wrong 19.9% (17-23) brier 0.139 said 31.9 was 31.8 lean +0.0 (-2.3..+2.3) share 7.4% of 5.5%  missed: rained at <20%: 3.9%  dry at >=70%: 2.3%
+  summer NE n   568 wrong 20.6% (14-27) brier 0.138 said 26.5 was 28.0 lean -1.5 (-7.8..+4.7) share 3.7% of 2.8%  missed: rained at <20%: 4.6%  dry at >=70%: 2.8%
+  summer PC n   761 wrong  5.3% (3-7) brier 0.039 said 10.0 was 10.5 lean -0.5 (-2.1..+0.9) share 1.4% of 3.7%  missed: rained at <20%: 2.0%  dry at >=70%: 0.5%
+  summer RK n  1008 wrong 14.2% (11-17) brier 0.099 said 19.8 was 19.7 lean +0.1 (-2.1..+2.3) share 4.8% of 4.9%  missed: rained at <20%: 3.6%  dry at >=70%: 0.6%
+  summer SE n  1039 wrong 26.0% (22-30) brier 0.163 said 40.9 was 37.4 lean +3.5 (+0.9..+5.9) share 8.0% of 5.0%  missed: rained at <20%: 1.6%  dry at >=70%: 4.9%
+  summer SP n   500 wrong 20.2% (16-24) brier 0.130 said 21.7 was 21.4 lean +0.3 (-2.4..+3.2) share 3.1% of 2.4%  missed: rained at <20%: 3.4%  dry at >=70%: 1.8%
+  fall   MW n  1133 wrong 17.1% (14-21) brier 0.115 said 24.1 was 28.2 lean -4.1 (-6.4..-2.0) share 6.2% of 5.5%  missed: rained at <20%: 4.2%  dry at >=70%: 1.8%
+  fall   NE n   569 wrong 16.2% (12-20) brier 0.113 said 30.7 was 29.5 lean +1.2 (-3.6..+5.8) share 3.1% of 2.8%  missed: rained at <20%: 3.5%  dry at >=70%: 4.2%
+  fall   PC n   774 wrong 14.3% (11-18) brier 0.105 said 24.6 was 22.7 lean +1.8 (-1.9..+5.7) share 3.9% of 3.8%  missed: rained at <20%: 3.6%  dry at >=70%: 3.4%
+  fall   RK n  1013 wrong 14.6% (12-18) brier 0.093 said 19.8 was 21.1 lean -1.3 (-3.7..+1.3) share 4.5% of 4.9%  missed: rained at <20%: 2.3%  dry at >=70%: 1.5%
+  fall   SE n  1044 wrong 14.9% (11-19) brier 0.105 said 25.5 was 25.4 lean +0.2 (-3.5..+3.4) share 5.2% of 5.1%  missed: rained at <20%: 2.7%  dry at >=70%: 3.0%
+  fall   SP n   502 wrong 15.9% (12-21) brier 0.102 said 22.1 was 18.1 lean +4.0 (+0.5..+7.6) share 2.4% of 2.4%  missed: rained at <20%: 3.2%  dry at >=70%: 2.6%
+  Gulf/SE coast Jun-Sep: n 599 wrong 30.1% said 48 was 40
+    said 0-9: n 9685 was 2    said 10-19: n 2373 was 14    said 20-29: n 1489 was 26    said 30-39: n 1200 was 36    said 40-49: n 1044 was 46    said 50-59: n 902 was 53    said 60-69: n 848 was 64    said 70-79: n 827 was 74    said 80-89: n 889 was 83    said 90-99: n 1337 was 92
+
+rain d5: brier 0.127 yes/no wrong 18.6% said 26.9 was 27.1
+  winter MW n  1174 wrong 21.5% (18-25) brier 0.141 said 23.0 was 29.4 lean -6.4 (-9.7..-3.4) share 6.3% of 5.7%  missed: rained at <20%: 5.9%  dry at >=70%: 1.0%
+  winter NE n   587 wrong 25.0% (19-32) brier 0.168 said 37.6 was 39.5 lean -1.9 (-8.9..+4.8) share 3.8% of 2.8%  missed: rained at <20%: 4.4%  dry at >=70%: 3.4%
+  winter PC n   789 wrong 15.3% (12-19) brier 0.105 said 32.9 was 29.9 lean +3.0 (-0.5..+6.4) share 3.2% of 3.8%  missed: rained at <20%: 1.1%  dry at >=70%: 4.6%
+  winter RK n  1051 wrong 14.7% (11-19) brier 0.101 said 18.5 was 19.1 lean -0.6 (-4.1..+2.6) share 4.1% of 5.1%  missed: rained at <20%: 3.7%  dry at >=70%: 1.0%
+  winter SE n  1081 wrong 16.8% (13-20) brier 0.121 said 27.7 was 30.2 lean -2.5 (-6.3..+1.3) share 5.0% of 5.2%  missed: rained at <20%: 4.3%  dry at >=70%: 1.1%
+  winter SP n   527 wrong 10.4% (7-14) brier 0.073 said 14.1 was 16.5 lean -2.5 (-5.5..+0.5) share 1.5% of 2.6%  missed: rained at <20%: 3.2%  dry at >=70%: 0.4%
+  spring MW n  1206 wrong 20.8% (18-24) brier 0.146 said 37.8 was 37.5 lean +0.3 (-3.2..+3.3) share 6.7% of 5.8%  missed: rained at <20%: 2.5%  dry at >=70%: 3.5%
+  spring NE n   604 wrong 24.2% (19-30) brier 0.159 said 42.2 was 42.9 lean -0.6 (-4.3..+3.5) share 3.7% of 2.9%  missed: rained at <20%: 2.5%  dry at >=70%: 2.2%
+  spring PC n   817 wrong 15.2% (12-18) brier 0.109 said 25.0 was 25.3 lean -0.4 (-3.9..+3.1) share 3.4% of 4.0%  missed: rained at <20%: 3.8%  dry at >=70%: 2.2%
+  spring RK n  1079 wrong 15.3% (12-19) brier 0.107 said 25.3 was 22.5 lean +2.8 (-0.1..+5.8) share 4.4% of 5.2%  missed: rained at <20%: 1.8%  dry at >=70%: 1.2%
+  spring SE n  1113 wrong 17.9% (13-23) brier 0.120 said 33.2 was 32.9 lean +0.3 (-3.1..+4.0) share 5.1% of 5.4%  missed: rained at <20%: 1.9%  dry at >=70%: 2.3%
+  spring SP n   541 wrong 17.9% (14-22) brier 0.122 said 28.7 was 27.4 lean +1.3 (-2.3..+4.9) share 2.5% of 2.6%  missed: rained at <20%: 2.8%  dry at >=70%: 2.4%
+  summer MW n  1136 wrong 25.1% (22-29) brier 0.172 said 30.5 was 31.9 lean -1.4 (-3.8..+0.9) share 7.5% of 5.5%  missed: rained at <20%: 4.7%  dry at >=70%: 1.8%
+  summer NE n   570 wrong 23.3% (18-29) brier 0.159 said 32.0 was 32.1 lean -0.2 (-6.1..+5.7) share 3.4% of 2.8%  missed: rained at <20%: 4.2%  dry at >=70%: 1.8%
+  summer PC n   763 wrong  4.2% (3-6) brier 0.034 said  6.4 was  4.6 lean +1.8 (+0.1..+3.6) share 1.0% of 3.7%  missed: rained at <20%: 1.7%  dry at >=70%: 0.1%
+  summer RK n  1007 wrong 16.5% (14-19) brier 0.110 said 18.7 was 17.0 lean +1.7 (-0.5..+3.7) share 4.2% of 4.9%  missed: rained at <20%: 3.2%  dry at >=70%: 0.5%
+  summer SE n  1043 wrong 30.9% (27-35) brier 0.200 said 42.0 was 37.7 lean +4.3 (+0.5..+8.3) share 8.0% of 5.1%  missed: rained at <20%: 2.9%  dry at >=70%: 5.1%
+  summer SP n   503 wrong 20.5% (16-25) brier 0.137 said 22.8 was 23.3 lean -0.4 (-3.7..+2.8) share 2.6% of 2.4%  missed: rained at <20%: 4.8%  dry at >=70%: 1.4%
+  fall   MW n  1139 wrong 19.4% (16-23) brier 0.131 said 23.2 was 27.4 lean -4.1 (-7.4..-1.1) share 5.7% of 5.5%  missed: rained at <20%: 4.0%  dry at >=70%: 0.7%
+  fall   NE n   569 wrong 16.0% (10-22) brier 0.124 said 29.5 was 25.1 lean +4.3 (-1.3..+9.7) share 2.7% of 2.8%  missed: rained at <20%: 2.3%  dry at >=70%: 3.2%
+  fall   PC n   775 wrong 15.0% (11-19) brier 0.101 said 25.6 was 21.9 lean +3.6 (+0.8..+6.6) share 3.0% of 3.8%  missed: rained at <20%: 1.7%  dry at >=70%: 2.8%
+  fall   RK n  1004 wrong 15.4% (11-20) brier 0.111 said 20.1 was 20.1 lean +0.0 (-4.0..+3.9) share 4.2% of 4.9%  missed: rained at <20%: 4.1%  dry at >=70%: 1.3%
+  fall   SE n  1048 wrong 21.5% (18-26) brier 0.149 said 26.5 was 28.9 lean -2.4 (-6.3..+1.3) share 6.0% of 5.1%  missed: rained at <20%: 6.6%  dry at >=70%: 1.5%
+  fall   SP n   504 wrong 16.9% (13-21) brier 0.114 said 17.9 was 18.8 lean -0.9 (-4.9..+3.1) share 2.2% of 2.4%  missed: rained at <20%: 4.2%  dry at >=70%: 0.8%
+  Gulf/SE coast Jun-Sep: n 600 wrong 34.2% said 48 was 42
+    said 0-9: n 7749 was 3    said 10-19: n 3330 was 14    said 20-29: n 2171 was 26    said 30-39: n 1720 was 38    said 40-49: n 1435 was 46    said 50-59: n 1155 was 56    said 60-69: n 936 was 64    said 70-79: n 815 was 74    said 80-89: n 736 was 83    said 90-99: n 583 was 90
+rained though little chance [('2025-09-11', 'RDU', 5, 0.54), ('2026-07-25', 'ABR', 7, 0.43), ('2025-08-18', 'GRR', 8, 0.35), ('2025-01-02', 'BGM', 7, 0.24), ('2026-07-30', 'HSE', 8, 0.23), ('2026-11-15', 'MSY', 10, 0.14), ('2025-01-14', 'CRP', 6, 0.12), ('2026-01-13', 'MAF', 2, 0.12)]
+dry though nearly sure [('2025-12-08', 'AST', 100, 0.0), ('2025-03-27', 'OTH', 99, 0.0), ('2025-12-18', 'UIL', 99, 0.0), ('2026-11-30', 'RDD', 99, 0.0), ('2025-12-18', 'TRI', 98, 0.0), ('2025-12-18', 'ATL', 98, 0.0), ('2025-12-26', 'SLC', 98, 0.0), ('2024-12-28', 'CRW', 98, 0.0)]
+
+ next 24 h West 0:3.0/+0.2 1:3.1/+0.1 2:3.1/+0.2 3:3.1/+0.1 4:3.1/-0.1 5:3.1/-0.5 6:3.3/-1.0 7:3.3/-1.0 8:2.8/-0.1 9:2.4/+0.4 10:2.4/+0.7 11:2.5/+0.7 12:2.4/+0.7 13:2.4/+0.9 14:2.3/+0.8 15:2.4/+0.8 16:2.4/+0.6 17:2.4/+0.5 18:2.5/+0.3 19:2.5/+0.2 20:2.5/+0.0 21:2.6/-0.0 22:2.7/+0.1 23:2.8/+0.0
+
+ next 24 h rest 0:2.1/-0.4 1:2.1/-0.4 2:2.1/-0.4 3:2.1/-0.4 4:2.2/-0.5 5:2.3/-0.8 6:2.4/-1.1 7:2.3/-1.0 8:2.0/-0.6 9:1.8/-0.1 10:1.8/+0.1 11:1.8/+0.2 12:1.9/+0.3 13:2.0/+0.5 14:2.2/+0.7 15:2.2/+0.7 16:2.3/+0.6 17:2.3/+0.4 18:2.3/+0.2 19:2.3/-0.0 20:2.2/-0.2 21:2.1/-0.3 22:2.0/-0.4 23:2.0/-0.4
+
+ 24-72 h West 0:3.4/-0.2 1:3.4/-0.1 2:3.5/-0.0 3:3.5/-0.4 4:3.6/-1.0 5:3.8/-1.5 6:3.7/-1.2 7:3.5/-0.2 8:3.3/+0.3 9:3.1/+0.0 10:3.0/+0.3 11:3.0/+0.7 12:3.0/+1.1 13:3.0/+1.2 14:3.0/+1.3 15:3.1/+1.2 16:3.2/+1.1 17:3.2/+1.2 18:3.1/+0.9 19:3.0/+0.3 20:3.1/+0.1 21:3.1/-0.2 22:3.2/-0.2 23:3.3/-0.3
+
+ 24-72 h rest 0:2.5/-0.6 1:2.5/-0.4 2:2.5/-0.3 3:2.5/-0.4 4:2.6/-0.8 5:2.7/-1.3 6:2.8/-1.5 7:2.6/-0.8 8:2.4/-0.3 9:2.2/-0.2 10:2.3/-0.1 11:2.3/+0.2 12:2.5/+0.4 13:2.6/+0.7 14:2.7/+1.1 15:2.8/+1.3 16:2.8/+1.1 17:2.8/+0.6 18:2.7/+0.1 19:2.7/-0.1 20:2.6/-0.1 21:2.5/-0.1 22:2.5/-0.4 23:2.5/-0.7
