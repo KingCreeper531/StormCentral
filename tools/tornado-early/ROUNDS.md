@@ -42,6 +42,7 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **Against ProbTor on listed storms**, the bar for every candidate (common judge, 28 compare days, 79 tornadoes, too few to decide): at 132 marks 19 right ones to 23, difference a day -0.16 [-0.55 to 0.16].
 - **Rounds 3 and 4** (the base on 100 days: 18.6 and 10.9). The air doesn't help measurably yet. It is the same over a large area for a whole day, so 100 days are a small sample of it. To be looked at again with more days.
 - **Learning curve:** still rising from half to all of 100 days. More days are being read.
-- **Round 4 against ProbTor on listed storms** (common judge, 40 compare days, 130 tornadoes): right marks 18 to 17 of 79, 31 to 24 of 144, 38 to 32 of 270, 45 to 41 of 450. A day at 144 marks: +0.17 [-0.19 to 0.51], without the biggest day +0.07 [-0.26 to 0.40]. Not a clear lead anywhere. Right marks before a warning or without one: 8 of 32 and 9 of 41 at the middle two.
+- **Round 4 against ProbTor on listed storms** (common judge version 2, 40 compare days, 130 tornadoes): right marks 18 to 15 of 79, 31 to 21 of 144, 38 to 33 of 270, 45 to 43 of 450. A day at 144 marks: +0.25 [-0.06 to 0.58], without the biggest day +0.08 [-0.18 to 0.36]. Not a clear lead anywhere. Right marks before a warning or without one: 8 of 32 and 9 of 41 at the middle two.
+- **Corrected 2026-12-24:** this comparison and the one of round 1 were first made with the judge's version 1, which let the listed storms count before their list could be read. Round 4 is done again above. Round 1's isn't, so its numbers stay as version 1 gave them.
 
 Next: the same at 200 days.
