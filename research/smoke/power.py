@@ -16,7 +16,7 @@ if __name__ == "__main__":
     own = s.day.str[:4].astype(int).values
     # errors in the smoke map: the "truth" is the fake map, we only see it moved and with a random factor
     rng = np.random.default_rng(3)
-    for km, fac in ((0, 1), (100, 1), (100, 2), (200, 2), (200, 3)):
+    for km, fac in () if len(sys.argv) > 1 else ((0, 1), (100, 1), (100, 2), (200, 2), (200, 3)):
         g = []
         for k in fakes:
             t = np.where(own == k, np.nan, fakes[k])
@@ -29,7 +29,7 @@ if __name__ == "__main__":
                 w = np.array([p[4] for p in P])
                 g.append((w @ daily(P, (t >= SMOKY).astype(float)), w.sum()))
         print(f"smoke map wrong by {km} km and a factor of {fac}: {100 * sum(x[0] for x in g) / sum(x[1] for x in g):.0f}% of an effect is left")
-    for n, (y, X) in IDEAS.items():
+    for n, (y, X) in list(IDEAS.items()) if len(sys.argv) < 2 else [list(IDEAS.items())[int(sys.argv[1])]]:
         r = leftover(s, allc, y, X)
         print(f"\n{n}: explained by the air {1 - np.var(r) / np.var(s[y]):.2f}")
         Z = []
@@ -42,6 +42,6 @@ if __name__ == "__main__":
             print("  no effect, map of", k, pct(Z[-1]["m"]), pct(Z[-1]["lo"]), pct(Z[-1]["hi"]), "units", Z[-1]["units"], "days", Z[-1]["days"], "weight", round(Z[-1]["w"], 1))
         se1 = np.sqrt(np.mean([z["se"] ** 2 * z["w"] for z in Z]))      # error for one unit of weight
         wo = sum(p[4] for p in real)
-        for part, w in (("open", wo), ("closed (weight x2.2)", 2.2 * wo)):
+        for part, w in (("open", wo), ("closed (twice the smoke)", 2.0 * wo)):
             se = se1 / np.sqrt(w)
             print(f"  {part}: error {100 * se:.1f}%, found 8 times in 10 from {100 * (np.exp(2.8 * se) - 1):.0f}% (one idea), {100 * (np.exp(3.3 * se) - 1):.0f}% (four ideas)")
