@@ -9,8 +9,8 @@ import { cells, DIRS, KMS, type Evidence } from "./likely";
  */
 export const HRRR_BUCKET = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 
-/** The fields, as the file's own index calls them: rain in kg/m2/s, echo in the column and 1 km up in dBZ, and the 0 degree level in metres above the sea. */
-const FIELDS = { rain: "PRATE:surface", column: "REFC:entire atmosphere", low: "REFD:1000 m above ground", zero: "HGT:0C isotherm" } as const;
+/** The fields, as the file's own index calls them: rain in kg/m2/s, echo in the column and 1 km up in dBZ, and in metres above the sea the highest place with 0 degrees: with freezing rain there are two, and snow melts under the upper one. */
+const FIELDS = { rain: "PRATE:surface", column: "REFC:entire atmosphere", low: "REFD:1000 m above ground", zero: "HGT:highest tropospheric freezing level" } as const;
 type FieldName = keyof typeof FIELDS;
 
 /** A run is there after about an hour. */
