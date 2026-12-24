@@ -2,7 +2,7 @@
 
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
@@ -43,7 +43,7 @@ function showFiresOnMap() {
 export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { f: Forecast; air: AirQuality | undefined; now: number }) {
   const t = useT();
   const fmt = useFormat();
-  const alerts = useAlertsHere(useLocalAlerts().data);
+  const alerts = useAlertsHere();
   const fires = useWildfires();
   const recent = useRecentPrecip();
   const official = useMemo(() => alerts.filter((a) => FIRE_EVENT.test(a.event)).sort((a, b) => b.rank - a.rank), [alerts]);

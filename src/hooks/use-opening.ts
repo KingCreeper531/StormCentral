@@ -107,8 +107,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const online = useOnline();
   const timeZone = usePlaceZone();
   const local = useLocalAlerts();
-  const own = local.data;
-  const { here, around } = useKnownAlerts(own);
+  const { here, around, answered, latest } = useKnownAlerts(local);
   const national = useNationalAlerts();
   const lookingBack = useAppStore((s) => s.archiveAt != null);
   // Only what Radar left behind: Canada's and Germany's own warnings, where the NWS has none.
@@ -120,27 +119,27 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
-  const unknown = alertsUnknown(local, now);
+  const unknown = alertsUnknown(answered ? local : { ...local, data: undefined }, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
-  // when the place's own answer can't be had. Of the place itself that answer knows better.
+  // when the place's own answer can't be had. Of the place itself a newer answer for it knows better.
   const elsewhere = useMemo(() => {
     const usable = (at: number) => at > 0 && (now - at <= FRESH_MS || unknown);
-    const left = !!own && !!national.data && Date.parse(own.updated) - Date.parse(national.data.updated) > LEFT_BEHIND_MS;
-    const over = (a: WeatherAlert) => left && geometryContains(a.geometry, place) && !own.alerts.some((b) => b.id === a.id);
+    const left = !!latest && !!national.data && Date.parse(latest.updated) - Date.parse(national.data.updated) > LEFT_BEHIND_MS;
+    const over = (a: WeatherAlert) => left && geometryContains(a.geometry, place) && geometryContains(a.geometry, latest.asked) && !here.some((b) => b.id === a.id);
     return [
       ...around,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS).filter((a) => !over(a)) : NO_ALERTS),
       ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
     ];
-  }, [around, own, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
+  }, [around, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
 
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: own?.covered !== false, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
         say,
       ),
-    [place, here, own?.covered, local.dataUpdatedAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, local.data?.covered, local.dataUpdatedAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useAlertsHere, useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -175,11 +175,11 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
   const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
-  const here = useAlertsHere(local.data);
+  const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
-  const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
+  const warningsFailed = nationalFailed || (!archived && alertsUnknown(answered ? local : { ...local, data: undefined }, liveNow));
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
-  const warningsLoading = !national.data || (!archived && !local.data);
+  const warningsLoading = !national.data || (!archived && !answered);
   // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
   const localAlerts = useMemo(() => {
     const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));

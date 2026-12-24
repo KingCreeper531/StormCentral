@@ -1,4 +1,4 @@
-import { environmentManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
+import { environmentManager, onlineManager, QueryClient, QueryClientProvider, QueryObserver, type QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,8 +6,9 @@ import { useRadarData, type RadarData } from "@/components/radar/use-radar-data"
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
+import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
-import { qk, useAlertsHere, useAlertText, useLocalAlerts } from "./queries";
+import { onNewAlert, qk, useAlertsHere, useAlertText, useLocalAlerts } from "./queries";
 import { useOpening, type OpeningModel } from "./use-opening";
 
 vi.mock("@/lib/api/http", async (real) => ({ ...(await real<typeof import("@/lib/api/http")>()), getJson: vi.fn(async () => ({ alerts: [], updated: "" })) }));
@@ -136,11 +137,11 @@ describe("while a new position's own answer is on its way", () => {
       renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
       return here.map((a) => a.id);
     };
-    shown(() => useAlertsHere(useLocalAlerts().data));
+    shown(() => useAlertsHere());
     await client.fetchQuery(client.getQueryCache().getAll()[0]!.options as Parameters<typeof client.fetchQuery>[0]);
     client.clear();
     useAppStore.getInitialState().location = { ...destination(EDGE, 200, 30), name: "Here", source: "gps" };
-    expect(shown(() => useAlertsHere(useLocalAlerts().data))).toEqual(["flood"]);
+    expect(shown(() => useAlertsHere())).toEqual(["flood"]);
   });
 
   it("a storm still heading for it from the warning just left is said to be on its way", () => {
@@ -155,6 +156,62 @@ describe("while a new position's own answer is on its way", () => {
     const { model, radar } = at(destination(EDGE, 200, 0.12), { asked: EDGE, alerts: [] });
     expect(model.opening).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
     expect(radar.alerts.warningsLoading).toBe(true);
+  });
+});
+
+describe("back at a spot that was asked for before the one 145 meters on", () => {
+  const next = destination(EDGE, 200, 0.145);
+  const noNetwork = () => {
+    onlineManager.setOnline(false);
+    useAppStore.getInitialState().hydrated = true;
+  };
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    useAppStore.getInitialState().hydrated = false;
+  });
+
+  it("a warning issued since stays, with and without a network, and nothing says there are none", () => {
+    const before = { asked: EDGE, alerts: [], min: 6 };
+    for (const network of [() => {}, noNetwork]) {
+      network();
+      expect(ids(at(EDGE, before, { asked: next, alerts: [alert({}), WATCH], min: 1 }))).toEqual(["flood", "watch"]);
+      const { model } = at(EDGE, before, { asked: next, alerts: [alert({ ...WATCH, event: "Winter Storm Warning" })], min: 1 });
+      expect(model.opening).toMatchObject({ rows: [{ name: "Winter Storm Warning" }], noWarnings: null });
+    }
+    // Three kilometers on it's the drawn one that holds both. The other may be the next county's.
+    expect(ids(at(EDGE, before, { asked: destination(EDGE, 200, 3), alerts: [alert({}), WATCH], min: 1 }))).toEqual(["flood"]);
+  });
+
+  it("one that's over since doesn't come back, and it isn't said that there are none: only its own answer can", () => {
+    const before = { asked: EDGE, alerts: [alert({}), WATCH], min: 3 };
+    const { model, radar } = at(EDGE, before, { asked: next, alerts: [WATCH], min: 1 });
+    expect(model.opening).toMatchObject({ kind: "checking", rows: [{ name: "Tornado Watch" }], notice: { detail: expect.stringMatching(/^Last checked .*3 min ago\.$/) }, noWarnings: null });
+    expect(radar.alerts).toMatchObject({ ranked: [{ alert: { id: "watch" } }], warningsLoading: true });
+    // Nor from a national list that a look at Radar left behind.
+    expect(at(EDGE, { ...before, asked: null, min: 4 }, before, { asked: next, alerts: [WATCH], min: 1 }).model.opening).toMatchObject({ kind: "checking", alerts: [{ id: "watch" }] });
+    noNetwork();
+    const offline = at(EDGE, { ...before, alerts: [alert({})] }, { asked: next, alerts: [], min: 1 });
+    expect(offline.model.opening).toMatchObject({ kind: "unknown", alerts: [], notice: { title: "We can't check warnings right now" }, noWarnings: null });
+    expect(offline.radar.alerts.warningsFailed).toBe(true);
+  });
+
+  it("one stays that the other spot may only not have because it's over the edge or the county line, or farther off", () => {
+    const before = { asked: EDGE, alerts: [alert({}), WATCH], min: 3 };
+    expect(ids(at(EDGE, before, { asked: next, alerts: [alert({})], min: 1 }))).toEqual(["flood", "watch"]);
+    // A hundred meters north, over the drawn edge.
+    const inside = { lat: 31.1995, lon: -85.54 };
+    const outside = { lat: 31.2005, lon: -85.54 };
+    expect([geometryContains(FLOOD, inside), geometryContains(FLOOD, outside)]).toEqual([true, false]);
+    expect(ids(at(inside, { ...before, asked: inside }, { asked: outside, alerts: [], min: 1 }))).toEqual(["flood", "watch"]);
+    // An update can have left out this one alone.
+    expect(ids(at(EDGE, before, { asked: destination(EDGE, 200, 3), alerts: [], min: 1 }))).toEqual(["flood", "watch"]);
+    // Unless it names the update.
+    expect(ids(at(EDGE, before, { asked: destination(EDGE, 200, 3), alerts: [alert({ id: "update", geometry: { type: "Polygon", coordinates: [[[-85.6, 31.18], [-85.5, 31.18], [-85.5, 31.1], [-85.6, 31.1], [-85.6, 31.18]]] }, references: ["flood"] })], min: 1 }))).toEqual(["watch"]);
+  });
+
+  it("its own answer counts alone again once it's the newest", () => {
+    const { model } = at(EDGE, { asked: next, alerts: [alert({}), WATCH], min: 2 }, { asked: EDGE, alerts: [] });
+    expect(model.opening).toMatchObject({ kind: "quiet", alerts: [], noWarnings: {} });
   });
 });
 
@@ -176,11 +233,11 @@ describe("a warning that is over", () => {
 });
 
 /** Runs what a page asks for as a browser does, from `NOW` on; how often it asked in the minutes that follow. */
-async function asked(use: () => unknown, answer: unknown, minutes: number): Promise<number> {
+async function asked(use: () => unknown, answer: unknown, minutes: number, mode: ModeId = "daily"): Promise<number> {
   vi.stubGlobal("window", {});
   environmentManager.setIsServer(() => false);
   vi.useFakeTimers({ now: NOW });
-  Object.assign(useAppStore.getInitialState(), { hydrated: true, mode: "daily", location: { ...EDGE, name: "Here", source: "gps" } });
+  Object.assign(useAppStore.getInitialState(), { hydrated: true, mode, location: { ...EDGE, name: "Here", source: "gps" } });
   vi.mocked(getJson).mockClear().mockImplementation(async () => answer as never);
   const client = new QueryClient();
   const Page = () => {
@@ -197,6 +254,28 @@ async function asked(use: () => unknown, answer: unknown, minutes: number): Prom
   return n;
 }
 
+describe("what the notifications hear of the page's own check", () => {
+  it("is each alert it just got, at once, and nothing when it says the same again, or loads a place for the first time", async () => {
+    const client = new QueryClient();
+    const tell = vi.fn();
+    const answers = async (place: LatLon, ...alerts: WeatherAlert[]) => {
+      await client.fetchQuery({ queryKey: qk.localAlerts(place), queryFn: () => ({ alerts, updated: "" }), staleTime: 0 });
+      return tell.mock.calls.length;
+    };
+    await answers(EDGE);
+    const stop = onNewAlert(client, tell);
+    expect(await answers(EDGE)).toBe(0);
+    expect(await answers(EDGE, alert({}))).toBe(1);
+    expect(await answers(EDGE, alert({}))).toBe(1);
+    expect(await answers(EDGE, alert({ id: "update", references: ["flood"] }))).toBe(2);
+    expect(await answers(EDGE)).toBe(2);
+    // The checks run anyway when the app opens and when the place changes.
+    expect(await answers(destination(EDGE, 200, 30), alert({}))).toBe(2);
+    stop();
+    expect(await answers(EDGE, alert({}))).toBe(2);
+  });
+});
+
 describe("what the page asks for again by itself", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -206,11 +285,38 @@ describe("what the page asks for again by itself", () => {
   });
   const answer = (...alerts: WeatherAlert[]) => ({ alerts, updated: "" });
 
-  it("is the place's warnings, every minute while a storm warning is out there: it can be cancelled any moment", async () => {
-    expect(await asked(useLocalAlerts, answer(alert({})), 4)).toBe(5);
-    expect(await asked(useLocalAlerts, answer(), 4)).toBe(1);
-    expect(await asked(useLocalAlerts, answer(WATCH), 4)).toBe(1);
-    expect(await asked(useLocalAlerts, answer(alert({ ends: new Date(NOW + 90_000).toISOString() })), 4)).toBe(3);
+  it("is the place's warnings, every minute on every page: one can come or be cancelled any moment", async () => {
+    for (const mode of MODE_IDS) expect([mode, await asked(useLocalAlerts, answer(), 4, mode)]).toEqual([mode, 5]);
+  });
+
+  it("is a spot's own answer, at once when another was asked for since", async () => {
+    const there = { ...destination(EDGE, 200, 0.145), name: "There", source: "gps" as const };
+    vi.stubGlobal("window", {});
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers({ now: NOW });
+    const client = new QueryClient();
+    const Page = () => {
+      useLocalAlerts();
+      return null;
+    };
+    const visit = async (location: typeof there) => {
+      Object.assign(useAppStore.getInitialState(), { hydrated: true, location });
+      renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+      const query = client.getQueryCache().find({ queryKey: qk.localAlerts(location) })!;
+      vi.mocked(getJson).mockClear();
+      const stop = new QueryObserver(client, query.options as QueryObserverOptions).subscribe(() => {});
+      await vi.advanceTimersByTimeAsync(5_000);
+      stop();
+      return vi.mocked(getJson).mock.calls.length;
+    };
+    const home = { ...EDGE, name: "Here", source: "gps" as const };
+    expect(await visit(home)).toBe(1);
+    // The same answer is good for a minute.
+    expect(await visit(home)).toBe(0);
+    expect(await visit(there)).toBe(1);
+    expect(await visit(home)).toBe(1);
+    expect(await visit(home)).toBe(0);
+    client.clear();
   });
 
   it("is the open warning's text, until the NWS has replaced it", async () => {

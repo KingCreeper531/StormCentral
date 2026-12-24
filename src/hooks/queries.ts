@@ -42,7 +42,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { inEffect, joinHazards, keepFailedSources, lastKnown, POLYGON_EVENTS, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -175,53 +175,67 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
   });
 }
 
-/** The NWS cancels and updates its storm-based warnings within minutes. */
-const isStormBased = (a: WeatherAlert) => !!a.geometry && (POLYGON_EVENTS as readonly string[]).includes(a.event);
 /** The last answer, wherever it was for. The cache drops it half an hour after its place was left; on the road without a signal it's all there is, for as long as that takes. */
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("localAlerts");
+  const client = useQueryClient();
   return useQuery({
     queryKey: qk.localAlerts(loc),
-    queryFn: async ({ signal, client }) => {
+    queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
         throw err;
       });
-      lastAnswers.set(client, { asked: loc, alerts: answer.alerts, at: Date.now() });
+      lastAnswers.set(client, { ...answer, asked: loc, at: Date.now() });
       return answer;
     },
     enabled,
-    refetchInterval: ({ state }) => (refetchInterval && inEffect(state.data?.alerts ?? [], Date.now()).some(isStormBased) ? Math.min(refetchInterval, 60_000) : refetchInterval),
-    staleTime: 60_000,
+    refetchInterval,
+    // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
+    staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > state.dataUpdatedAt ? 0 : 60_000),
   });
 }
 
-/**
- * The place's alerts to show: `own` is its answer from useLocalAlerts. Until that is here, or when it can't be had,
- * they're the ones the last answers still give for it (`lastKnown`), so nobody loses a warning while their position is
- * refreshed. An empty list says nothing then: only the answer itself can say there are no warnings.
- */
-export const useAlertsHere = (own: AlertsResponse | undefined): WeatherAlert[] => useKnownAlerts(own).here;
+/** The place's answer from useLocalAlerts, as far as it has one. */
+type OwnAnswer = { data?: AlertsResponse; dataUpdatedAt: number };
 
-/** `here` as above, and until the place has its own answer the other alerts the last ones gave, `around` it. */
-export function useKnownAlerts(own: AlertsResponse | undefined): { here: WeatherAlert[]; around: WeatherAlert[] } {
+/** The place's alerts to show (`useKnownAlerts`). */
+export const useAlertsHere = (): WeatherAlert[] => useKnownAlerts(useLocalAlerts()).here;
+
+/**
+ * What's known of the place's alerts: its own answer, and until that is here, can't be had or is older than another
+ * spot's, what the last answers say of it (`lastKnown`). So nobody loses a warning while their position is refreshed.
+ */
+export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
-  return useMemo(() => (own ? { here: own.alerts, around: [] } : knownAlerts(client, loc)), [own, client, loc]);
+  return useMemo(() => knownAlerts(client, loc, { data, dataUpdatedAt }), [client, loc, data, dataUpdatedAt]);
 }
 
-export function knownAlerts(client: QueryClient, loc: LatLon) {
+export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {
   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
-    return { asked: { lat, lon }, alerts: (state.data as AlertsResponse).alerts, at: state.dataUpdatedAt };
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: state.dataUpdatedAt };
   });
   const last = lastAnswers.get(client);
-  return lastKnown(last ? [...answers, last] : answers, loc);
+  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: own.dataUpdatedAt });
+}
+
+/** Calls `tell` when a place's answer has an alert that its answer before didn't have: one just issued or updated. */
+export function onNewAlert(client: QueryClient, tell: () => void): () => void {
+  const before = new WeakMap<object, AlertsResponse | undefined>();
+  return client.getQueryCache().subscribe((e) => {
+    if (e.type !== "updated" || e.query.queryKey[0] !== "alerts" || e.query.queryKey[1] !== "local") return;
+    const data = e.query.state.data as AlertsResponse | undefined;
+    if (e.action.type === "fetch") before.set(e.query, data);
+    const had = before.get(e.query);
+    if (e.action.type === "success" && had && data?.alerts.some((a) => !had.alerts.some((b) => b.id === a.id))) tell();
+  });
 }
 
 /** The storm-based warnings in effect at a past time (the archive). */
