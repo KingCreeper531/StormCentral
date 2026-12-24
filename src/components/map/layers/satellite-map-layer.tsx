@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { photoPaint, SATELLITE_MAP_ID, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "@/lib/radar/satellite-map";
 import { deviceSavesData, overUS, SHARP_GROUND_ID, sharpGround } from "@/lib/radar/sharp-ground";
-import { useMapStyleStore } from "@/store/map-style-store";
+import { useAppStore } from "@/store/app-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
 type PaintProp = Parameters<MlMap["setPaintProperty"]>[1];
@@ -31,7 +31,7 @@ function radarIsIn(map: MlMap): boolean {
 export function SatelliteMapLayer() {
   const { map, basemap, setSatellite } = useMapContext();
   const theme = useResolvedTheme();
-  const look = useMapStyleStore((s) => s.style.photos);
+  const look = useAppStore((s) => s.radar.photos);
   const paint = useMemo(() => ({ [SATELLITE_MAP_ID]: photoPaint(theme, look), [SHARP_GROUND_ID]: photoPaint(theme, look, true) }), [theme, look]);
   const latest = useRef(paint);
 

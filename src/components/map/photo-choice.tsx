@@ -1,15 +1,15 @@
 "use client";
 
 import { useT } from "@/lib/i18n/use-t";
-import type { PhotoLook } from "@/lib/map/style";
-import { useMapStyleStore } from "@/store/map-style-store";
+import type { PhotoLook } from "@/lib/radar/satellite-map";
+import { useAppStore } from "@/store/app-store";
 import { Segmented } from "../ui/segmented";
 
 /** The satellite map's pictures in color or in black and white. */
 export function PhotoChoice() {
   const t = useT();
-  const photos = useMapStyleStore((s) => s.style.photos);
-  const set = useMapStyleStore((s) => s.setStyle);
+  const photos = useAppStore((s) => s.radar.photos);
+  const set = useAppStore((s) => s.setRadar);
   return (
     <Segmented<PhotoLook>
       ariaLabel={t("Satellite map")}

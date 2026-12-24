@@ -10,7 +10,8 @@
  * non-commercial only). Close in, over the US, sharper pictures go on top of
  * it (./sharp-ground).
  */
-import type { PhotoLook } from "../map/style";
+
+export type PhotoLook = "color" | "gray";
 
 export const SATELLITE_MAP_ID = "satmap";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { basemapOps, DEFAULT_MAP_STYLE, normalizeMapStyle, thenCloseIn, thinCloseIn, type BaseLayer, type MapStyle } from "./style";
+import { basemapOps, DEFAULT_MAP_STYLE, thenCloseIn, thinCloseIn, type BaseLayer, type MapStyle } from "./style";
 
 const road = (id: string, minzoom: number, color: unknown, extra: Record<string, unknown> = {}): BaseLayer => ({ id, type: "line", "source-layer": "roads", minzoom, paint: { "line-color": color, "line-width": { stops: [[11, 1], [14, 4], [16, 8]] }, ...extra } });
 const LAYERS: BaseLayer[] = [
@@ -74,12 +74,6 @@ describe("thinCloseIn", () => {
     expect(thinCloseIn(undefined, 0.5)).toBeUndefined();
     expect(thinCloseIn(2, 0.5)).toBe(2);
   });
-});
-
-it("black and white is the default, also for a style saved before there was a choice", () => {
-  expect(DEFAULT_MAP_STYLE.photos).toBe("gray");
-  expect(normalizeMapStyle({ basemap: "dark" }).photos).toBe("gray");
-  expect(normalizeMapStyle({ photos: "color" }).photos).toBe("color");
 });
 
 it("a street's name covers the line that runs under it, on every ground, and is the basemap's own again without the lines", () => {

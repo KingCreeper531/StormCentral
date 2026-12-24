@@ -3,7 +3,7 @@
 import type { AddLayerObject, FilterSpecification, GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { placeById, rememberPlaces } from "@/lib/place-signs";
-import { placesIn, type PlaceKind, type StormPlace } from "@/lib/places/places";
+import { PLACES_CREDIT, placesIn, type PlaceKind, type StormPlace } from "@/lib/places/places";
 import { useAppStore } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
@@ -107,7 +107,8 @@ export function SignsLayer({ kinds, selectedId, onSelect }: { kinds: readonly Pl
       if (image) map.addImage(id, image, { pixelRatio: SIGN_PIXELS });
     }
     const empty = { type: "geojson" as const, data: { type: "FeatureCollection" as const, features: [] } };
-    map.addSource(SIGNS_SRC, empty);
+    // MapLibre lists it only while a sign's layer is on screen.
+    map.addSource(SIGNS_SRC, PLACES_CREDIT ? { ...empty, attribution: PLACES_CREDIT } : empty);
     map.addSource(SIGN_SELECTED_SRC, empty);
     const add = (layers: AddLayerObject[], before: string) => layers.map((l) => (map.addLayer(l, before), l.id));
     const ids = [

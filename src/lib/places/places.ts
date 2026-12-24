@@ -17,6 +17,8 @@ export interface AreaAnswer {
 export const SHOWN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
 export const LIST_YEARS: Record<PlaceKind, string> = { school: "2024", care: "2024", mobileHomes: "2024", airport: "2024", hospital: "2024" };
 export const PEOPLE_YEAR = 2020;
+/** Where the lists come from, in the words their owners ask for. */
+export const PLACES_CREDIT = "";
 
 export async function insideArea(shape: Geometry | null | undefined, signal?: AbortSignal): Promise<AreaAnswer | null> {
   void shape;

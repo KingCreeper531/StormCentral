@@ -62,11 +62,7 @@ export interface MapStyle {
   labelSize: number;
   /** Close in, thin lines of the streets and houses over the radar (./street-lines). */
   streetLines: boolean;
-  /** The satellite map's pictures in color or in black and white, where no radar color gets lost on grass, red soil or white roofs (../radar/satellite-map). */
-  photos: PhotoLook;
 }
-
-export type PhotoLook = "color" | "gray";
 
 const LINE: LineStyle = { show: true, color: null, width: 1 };
 
@@ -90,7 +86,6 @@ export const DEFAULT_MAP_STYLE: MapStyle = {
   poiLabels: true,
   labelSize: 1,
   streetLines: true,
-  photos: "gray",
 };
 
 export const LIMITS = {
@@ -146,7 +141,6 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
     labelSize: clamp(s.labelSize, LIMITS.labelSize, d.labelSize),
     // A style saved before there were any: who had turned the roads off gets no streets either.
     streetLines: bool(s.streetLines, s.roads !== "off"),
-    photos: oneOf(s.photos, ["color", "gray"] as const, d.photos),
   };
 }
 
