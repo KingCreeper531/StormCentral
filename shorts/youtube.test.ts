@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addToPlaylist, liveBroadcast, makePrivate, videoId } from "./youtube";
+import { addToPlaylist, liveBroadcast, makePrivate, uploadVideo, videoId } from "./youtube";
 
 // Shapes from the YouTube Data API's liveStreams.list and liveBroadcasts.list.
 const STREAMS = {
@@ -118,5 +118,48 @@ describe("making a video again", () => {
     await makePrivate("UkgSBBpgOh8", "token");
     video(null);
     await expect(makePrivate("UkgSBBpgOh8", "token")).rejects.toThrow("No video UkgSBBpgOh8");
+  });
+});
+
+describe("an upload whose answer got lost", () => {
+  const META = { title: "Snow totals", description: "", tags: [], privacy: "public" } as unknown as Parameters<typeof uploadVideo>[1];
+  /** YouTube answering the upload itself with `put`, and the question about what it has with `status`. */
+  function youtube(put: () => Response, status: () => Response) {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (init.method === "POST") return new Response("", { headers: { location: "https://upload.example/1" } });
+      const range = (init.headers as Record<string, string>)["Content-Range"];
+      asked.push(range ? "status" : "video");
+      return range ? status() : put();
+    });
+    const id = uploadVideo(import.meta.filename, META, "token");
+    id.catch(() => {});
+    return { id, asked, done: () => vi.runAllTimersAsync() };
+  }
+  afterEach(() => vi.useRealTimers());
+  const drop = () => {
+    throw new TypeError("fetch failed");
+  };
+
+  it("is found again instead of going up twice", async () => {
+    const y = youtube(drop, () => Response.json({ id: "abcdefghijk" }));
+    await y.done();
+    expect(await y.id).toBe("abcdefghijk");
+    expect(y.asked).toEqual(["video", "status"]);
+  });
+
+  it("is a failure when YouTube doesn't have all of it", async () => {
+    const y = youtube(() => new Response("", { status: 503 }), () => new Response(null, { status: 308 }));
+    await y.done();
+    await expect(y.id).rejects.toThrow("Uploading the video failed (503)");
+    expect(y.asked).toEqual(["video", "status"]);
+  });
+
+  it("isn't asked about when YouTube refused it", async () => {
+    const y = youtube(() => Response.json({ error: { message: "quotaExceeded" } }, { status: 403 }), drop);
+    await y.done();
+    await expect(y.id).rejects.toThrow("quotaExceeded");
+    expect(y.asked).toEqual(["video"]);
   });
 });

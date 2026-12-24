@@ -60,6 +60,23 @@ export async function accessToken(c: YouTubeCredentials): Promise<string> {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
+type Uploaded = { id?: string };
+
+/**
+ * The video an upload ended in although its answer got lost (a dropped connection, a 5xx), or null when it isn't all
+ * there: taken for a failure, it would go up a second time with the next run.
+ */
+async function uploadedAfterAll(location: string, size: number): Promise<Uploaded | null> {
+  for (const wait of [2, 10, 30]) {
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    const res = await fetch(location, { method: "PUT", headers: { "Content-Range": `bytes */${size}` }, redirect: "manual", signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    if (res?.ok) return (await res.json()) as Uploaded;
+    // 308: YouTube is still waiting for the rest.
+    if (res && res.status < 500) return null;
+  }
+  return null;
+}
+
 /** Uploads the MP4; returns the video id. */
 export async function uploadVideo(file: string, meta: VideoMeta, token: string): Promise<string> {
   const size = statSync(file).size;
@@ -89,9 +106,11 @@ export async function uploadVideo(file: string, meta: VideoMeta, token: string):
     body: readFileSync(file),
     // Full-length lessons run to a few hundred megabytes.
     signal: AbortSignal.timeout(1_800_000),
-  });
-  if (!put.ok) throw await failure(put, "Uploading the video");
-  const video = (await put.json()) as { id?: string; status?: { privacyStatus?: string } };
+  }).catch((err: unknown) => err as Error);
+  let video: Uploaded | null = null;
+  if (put instanceof Response && put.ok) video = (await put.json().catch(() => null)) as Uploaded | null;
+  if (!video && (!(put instanceof Response) || put.ok || put.status >= 500)) video = await uploadedAfterAll(location, size);
+  if (!video) throw put instanceof Response ? await failure(put, "Uploading the video") : put;
   if (!video.id) throw new YouTubeError("The upload gave no video id", 500);
   return video.id;
 }

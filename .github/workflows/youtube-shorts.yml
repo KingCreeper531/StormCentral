@@ -236,7 +236,8 @@ jobs:
           SHORTS_AI_COMPARE: ${{ (github.event_name == 'workflow_dispatch' && !inputs.scheduled && inputs.ai) && '1' || '0' }}
         run: node "$RUNNER_TEMP/shorts/shorts.mjs"
       - uses: actions/cache/save@v5
-        if: always() && steps.go.outputs.go == 'true' && hashFiles('shorts/.state/*') != ''
+        # The run itself says what to keep (shorts/post.ts).
+        if: always() && steps.go.outputs.go == 'true' && steps.make.outputs.remember != 'false' && hashFiles('shorts/.state/*') != ''
         with:
           path: shorts/.state
           key: shorts-state-${{ env.SHORTS_KIND }}-${{ github.run_id }}
@@ -249,24 +250,21 @@ jobs:
             shorts/out/*.json
             shorts/out/*.jpg
           retention-days: 7
-      # No voice could read it: youtube-retry.yml makes it again every hour. Only for scheduled runs, which a retry repeats.
-      - name: Ask for another try in an hour
-        id: retry
-        if: always() && steps.make.outputs.voiceless == 'true' && steps.make.outputs.uploaded != 'true' && (github.event_name == 'schedule' || inputs.scheduled)
+      # No voice could read it: youtube-retry.yml makes it again every hour, while its day (in the key) lasts.
+      - name: Ask for another try within the hour
+        if: always() && steps.make.outputs.retry == 'true'
         run: mkdir -p shorts/.retry && date -u > shorts/.retry/at
       - uses: actions/cache/save@v5
-        if: always() && steps.retry.outcome == 'success'
+        if: always() && steps.make.outputs.retry == 'true'
         with:
           path: shorts/.retry
-          key: shorts-retry-${{ env.SHORTS_KIND }}-${{ github.run_id }}
+          key: shorts-retry-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-${{ github.run_id }}
       - name: Mark today as posted
         # always(): a run where one of two videos failed still records the one it posted.
-        # Not for an old video made again: today's own still has to go up.
-        if: always() && steps.make.outputs.uploaded == 'true' && !inputs.replace
+        if: always() && steps.make.outputs.posted == 'true'
         run: mkdir -p shorts/.posted && date -u > shorts/.posted/at
       - uses: actions/cache/save@v5
-        # always(): a run where one of two videos failed still records the one it posted.
-        if: always() && steps.make.outputs.uploaded == 'true' && !inputs.replace
+        if: always() && steps.make.outputs.posted == 'true'
         with:
           path: shorts/.posted
           key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}

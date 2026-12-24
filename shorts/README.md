@@ -29,7 +29,8 @@ where the repository variable `SHORTS_ENABLED` is `true`.
 | `kinds/` | One file per kind: fetches its data, decides whether there's a video, writes the English and Spanish text |
 | `*.html`, `common.js` | The page that draws each kind |
 | `render.ts` | Chromium draws a page frame by frame into ffmpeg |
-| `narration.ts`, `voice.ts` | The narrator's script, timed to the scenes, read by edge-tts |
+| `narration.ts`, `voice.ts` | The narrator's script, timed to the scenes, read by edge-tts. When its service has no voice free, `scripts/offline-voice.sh` reads it on the same computer. A video with a line that can't be heard isn't uploaded |
+| `post.ts`, `retry.ts` | What counts as posted; and every hour, another try for a video that had no voice |
 | `script.ts` | A language model may reword the script. Every line is checked against the data (numbers, places, days, hazards, "no" and "not"), and one that fails is read as written |
 | `variety.ts` | Remembers recent posts, so nothing repeats and the look changes from post to post |
 | `breaking-check.ts` | The quick look for a new event, without a browser |
@@ -59,7 +60,8 @@ SHORTS_KIND=recap SHORTS_LATEST=1 SHORTS_VOICE=false node shorts/out/shorts.mjs
 ```
 
 The video and its title and description go to `shorts/out/`. For the narrator, install
-`edge-tts` (Python) and leave out `SHORTS_VOICE=false`.
+`edge-tts` (Python) and leave out `SHORTS_VOICE=false`. `SHORTS_VOICE_NAME=offline` tries the voice
+that runs on your computer (Linux, Python 3.12 or 3.13, about 400 MB the first time).
 
 `SHORTS_SAVE=some/folder` keeps the data a run fetched, and `SHORTS_FIXTURES=some/folder`
 renders from it again offline. A saved scenario works the same way:

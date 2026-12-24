@@ -32,9 +32,9 @@
  *   SHORTS_REVIEW_UNTIL    review: end the week at this past time (ISO) instead of now, to make an old week's (testing)
  *   SHORTS_SKIP_QUIET=true outlook: no video on days under SHORTS_OUTLOOK_MIN_LEVEL (default 2, Slight); weekly: none for a week without a risk
  *                          (on by default in the workflow: no look-alike "nothing today" posts)
- *   SHORTS_VOICE=false     no narrator (otherwise edge-tts reads a script timed to the scenes; see voice.ts). With one, a
- *                          video whose narration fails isn't posted
- *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural; "offline" for the backup voice)
+ *   SHORTS_VOICE=false     no narrator, and so nothing is uploaded: no video goes up without its voice (otherwise edge-tts
+ *                          reads a script timed to the scenes, or a voice on this computer; see voice.ts)
+ *   SHORTS_VOICE_NAME      the narrator's voice (default en-US-AndrewNeural; "offline" for the one on this computer)
  *   SHORTS_REPLACE         the YouTube id or link of an older copy, made private once the new video is up
  *   SHORTS_AI=true         livelier narration: a model rewrites the script, every line checked against the facts (script.ts)
  *   ANTHROPIC_API_KEY      the Anthropic API writes it instead of Ollama (ANTHROPIC_MODEL, default claude-haiku-5-5)
@@ -68,11 +68,12 @@ import { historyKind } from "./kinds/history";
 import { tropicalKind } from "./kinds/tropical";
 import { weeklyKind } from "./kinds/weekly";
 import { narration, type Cue } from "./narration";
+import { isAnother, outcome, replaces, upToday } from "./post";
 import { renderShort, renderStill } from "./render";
 import { livelyNarration } from "./script";
 import type { Kind, Video } from "./video";
 import { chooseVariety, freshTitle, readMemory, repeatOf, varietyData, writeMemory } from "./variety";
-import { addVoice, DEFAULT_VOICE, seconds } from "./voice";
+import { addVoice, BREAKING, DEFAULT_VOICE, readyOffline, seconds, USUAL } from "./voice";
 import { accessToken, addToPlaylist, credentialsFromEnv, makePrivate, setThumbnail, uploadVideo, videoId, YouTubeError, type VideoMeta } from "./youtube";
 
 const env = process.env;
@@ -122,13 +123,21 @@ async function main() {
   const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
   const memory = readMemory(stateDir, kind);
   const manual = env.SHORTS_LATEST === "1";
+  const creds = credentialsFromEnv();
+  const voiced = env.SHORTS_VOICE !== "false";
+  const upload = env.SHORTS_UPLOAD === "1" && !!creds && voiced;
   const videos = made.filter((v) => {
-    const seen = repeatOf(v, memory);
+    const seen = upToday(v, kind, memory) ?? repeatOf(v, memory);
     if (!seen) return true;
     console.log(`${v.key}: the same news went up ${Math.round((Date.now() - seen.at) / 3_600_000)} h ago ("${seen.title}")${manual ? "; making it anyway (manual run)" : "; skipping it"}.`);
     return manual;
   });
-  if (!videos.length) return console.log(`No ${kind} video this time.`);
+  const old = replaces(env, videos.length, videoId);
+  if (!videos.length) {
+    // The other storm went up without a voice to wait for, and this one is gone: nothing left to do today.
+    if (upload && made.length && made.every((v) => upToday(v, kind, memory))) setOutput("posted", "true");
+    return console.log(`No ${kind} video this time.`);
+  }
   const day = new Date().toISOString().slice(0, 10);
   const chosen = new Map(
     videos.map((v) => {
@@ -139,13 +148,16 @@ async function main() {
     }),
   );
 
-  if (env.SHORTS_REPLACE && !videoId(env.SHORTS_REPLACE)) throw new Error(`SHORTS_REPLACE isn't a YouTube video: ${env.SHORTS_REPLACE}`);
-  const creds = credentialsFromEnv();
-  const upload = env.SHORTS_UPLOAD === "1" && !!creds;
   // Asked for now, so a login that no longer works stops the run before the rendering.
   if (upload) await accessToken(creds!);
-  let uploaded = 0;
   let failed: unknown = null;
+  const breaking = kind === "breaking";
+  const another = isAnother(kind, env);
+  const ran = { uploaded: 0, voiceless: 0, another, scheduled: upload && !manual };
+  // Told as soon as it changes, since the run can still be stopped (the last value counts).
+  const tell = () => {
+    for (const [name, value] of Object.entries(outcome(ran))) setOutput(name, String(value));
+  };
 
   for (const v of videos) {
     const out = join(outDir, `${v.key}.mp4`);
@@ -155,6 +167,8 @@ async function main() {
     saveMeta();
     console.log(`\n── ${v.key} ──\nTitle: ${v.title}\nTítulo: ${v.es.title}\n\n${v.description}\n`);
     const started = Date.now();
+    // Should the voice service be busy, breaking news has the other voice there by the time the pictures are drawn.
+    if (breaking && voiced) readyOffline();
     // One video failing to render doesn't stop the others either; the run still fails at the end.
     try {
       await renderShort(v.template, v.data, out, { ...v.size, cors: v.cors });
@@ -167,13 +181,14 @@ async function main() {
     // Full-length videos get their own thumbnail (kept with the video, so a test run shows it too).
     const thumb = v.thumbnailAt != null ? join(outDir, `${v.key}-thumbnail.jpg`) : null;
     if (thumb) await renderStill(v.template, v.data, v.thumbnailAt!, thumb, { ...v.size, cors: v.cors }).catch((err: unknown) => console.warn(`::warning::No thumbnail: ${err instanceof Error ? err.message : err}`));
-    if (env.SHORTS_VOICE !== "false") {
+    let said: Cue[] | null = null;
+    if (voiced) {
       const voice = env.SHORTS_VOICE_NAME || DEFAULT_VOICE;
       const plain = narration(v);
       let cues = plain;
       // Breaking news reads the warning's facts as written (no AI rewording of life-threatening warnings),
       // and Radar School its hand-checked lesson script.
-      if (env.SHORTS_AI === "true" && plain.length && v.template !== "breaking.html" && v.template !== "lesson.html") {
+      if (env.SHORTS_AI === "true" && plain.length && !breaking && kind !== "lesson") {
         const writer = { anthropicKey: env.ANTHROPIC_API_KEY || undefined, anthropicModel: env.ANTHROPIC_MODEL || undefined, host: env.OLLAMA_HOST, model: env.SHORTS_AI_MODEL || undefined };
         cues = await livelyNarration(v, plain, await seconds(out), writer).catch((err: unknown) => {
           console.warn(`::warning::The AI narrator failed; using the plain script: ${err instanceof Error ? err.message : err}`);
@@ -182,33 +197,38 @@ async function main() {
         if (env.SHORTS_AI_COMPARE === "1") {
           const other = join(outDir, `${v.key}-plain.mp4`);
           copyFileSync(out, other);
-          await addVoice(other, plain, voice, [0]).catch((err: unknown) => console.warn(`::warning::No plain narration for ${v.key}: ${err instanceof Error ? err.message : err}`));
+          await addVoice(other, plain, voice, { ...USUAL, rounds: [0] }).catch((err: unknown) => console.warn(`::warning::No plain narration for ${v.key}: ${err instanceof Error ? err.message : err}`));
         }
       }
-      // Never posted without its voice: it's made again every hour (retry.ts; breaking news at the next check, within 10 minutes).
       try {
-        const said = await addVoice(out, cues, voice, v.template === "breaking.html" ? [0] : undefined);
+        said = await addVoice(out, cues, voice, breaking ? BREAKING : USUAL);
         console.log("Added the narration.");
         saveMeta(said);
       } catch (err) {
-        console.error(`::error::No narration for ${v.key}, so it isn't posted: ${err instanceof Error ? err.message : err}`);
-        // The workflow leaves a marker, and youtube-retry.yml makes it again every hour until it has a voice.
-        if (upload) setOutput("voiceless", "true");
-        failed = err;
+        // The workflow leaves a marker, and youtube-retry.yml makes it again every hour until it has a voice, so this
+        // isn't a failed run. Breaking news is made again by the next check, within 10 minutes.
+        const again = ran.scheduled && !breaking;
+        console.error(`::${again ? "warning" : "error"}::No voice for ${v.key}, so it isn't posted${again ? "; it's made again within the hour" : ""}: ${err instanceof Error ? err.message : err}`);
+        ran.voiceless++;
+        tell();
+        if (!again) failed = err;
         continue;
       }
     }
-    if (!upload) continue;
+    // Never without its voice.
+    if (!upload || !said) continue;
 
     // One video failing to upload doesn't stop the others (two storms, say); the run still fails at the end.
     try {
       // A token lasts an hour, and a full-length video can take longer than that to render and read.
       const token = await accessToken(creds!);
       const id = await uploadVideo(out, meta, token);
-      // Recorded at once for the posted marker: whatever goes wrong later in the run, a backup run mustn't post it again.
-      if (!uploaded++) setOutput("uploaded", "true");
+      // Recorded at once: whatever goes wrong later in the run, a later one mustn't post it again.
+      ran.uploaded++;
+      setOutput("uploaded", "true");
+      tell();
       const c = chosen.get(v)!;
-      memory.posts.push({ at: Date.now(), key: v.key, title: v.title, subject: v.repeat?.subject, fingerprint: v.repeat?.fingerprint, ...c });
+      memory.posts.push({ at: Date.now(), key: v.key, title: v.title, subject: v.repeat?.subject, fingerprint: v.repeat?.fingerprint, ...(another ? { another } : {}), ...c });
       writeMemory(stateDir, kind, memory);
       console.log(v.size ? `Uploaded → https://youtu.be/${id}` : `Uploaded → https://youtube.com/shorts/${id}`);
       if (thumb && existsSync(thumb)) {
@@ -222,7 +242,6 @@ async function main() {
           );
       }
       // A video made again: the older copy goes private (kept on the channel, out of everyone's sight).
-      const old = videos.length === 1 && env.SHORTS_REPLACE ? videoId(env.SHORTS_REPLACE) : null;
       if (old) {
         await makePrivate(old, token).then(
           () => console.log(`Made the older copy private: ${old}`),
@@ -248,7 +267,7 @@ async function main() {
     }
   }
 
-  if (!upload) console.log(creds ? "\nNot uploading (SHORTS_UPLOAD isn't 1)." : "\nNo YouTube credentials; rendered only.");
+  if (!upload) console.log(!creds ? "\nNo YouTube credentials; rendered only." : voiced ? "\nNot uploading (SHORTS_UPLOAD isn't 1)." : "\nNot uploading: no video goes up without its voice (SHORTS_VOICE is false).");
   if (failed) throw failed;
 }
 

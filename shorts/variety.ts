@@ -38,6 +38,8 @@ export interface Post {
   question: number;
   titleStyle: number;
   layout?: number;
+  /** Made for another day than the one it went up on (post.ts). */
+  another?: boolean;
 }
 
 export interface Memory {
