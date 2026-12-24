@@ -22,7 +22,7 @@ const PAGES = {
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 590 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 577.5 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
@@ -32,7 +32,8 @@ const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
   news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
   settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
   daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
-  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
+  radar: [/lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, /lib\/gis\//, /layers\/gis-layers/, /community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");

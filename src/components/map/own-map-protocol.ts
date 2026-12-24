@@ -5,6 +5,8 @@ import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { OWN_MAP_URL } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 
+export { ownStyle } from "@/lib/own-map/style";
+
 const SCHEME = "own-map";
 const NOTE = "stormcentral:own-map-month";
 const SHELF = "own-map-v1";
