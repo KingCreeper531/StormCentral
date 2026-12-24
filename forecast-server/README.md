@@ -31,6 +31,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `FORECAST_HOST`, `FORECAST_PORT` | `127.0.0.1`, `8090` | |
 | `FORECAST_WORKERS` | `1` | 2 loads faster and takes two cores |
 | `FORECAST_UPDATES` | `2` | how many of the two hours between whole runs get an update; `1` saves some 120 GB a month. In `app.env`: `OWN_FORECAST_UPDATES=1`, then setup.sh again |
+| `FORECAST_DRIVE` | off | `1` also loads what the weather along a drive needs (below) |
 | `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded. setup.sh names the one that builds the app |
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
@@ -70,6 +71,15 @@ Without an answer from here, the page shows the Weather Service's forecast. Real
 | the GFS | 0.29 GB | 15 s | 4 |
 
 Every load of 23 December 2026, with all that came over the line, was 22.6 GB: some 680 GB a month, and 45 minutes of one core. With one update instead of two it was 18.5 GB, some 560 a month; what that costs is in proof/README.md. Looking for new runs adds a few MB a day. Loading takes up to 250 MB of memory, with the process that starts the loads beside it; both together went through under a hard limit of 300 MB, in the same time. On a third of a core a whole run took 9 minutes. The answering server takes up to about 210 MB. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
+
+**With `FORECAST_DRIVE=1`** four fields more are loaded for the next 48 hours: the Blend's chances of snow, freezing rain and sleet, and the HRRR's visibility. A place's forecast doesn't open them, and a load goes on without them when they're missing or damaged. On December 24, on one core:
+
+| | download | time | memory | disk |
+|---|---|---|---|---|
+| a whole run | 1.71 → 1.88 GB | 196 → 221 s | no more | 752 → 875 MB |
+| an update | 0.51 → 0.62 GB | 88 → 102 s | no more | 176 → 218 MB |
+
+That is about 95 GB a month in winter with two updates between whole runs, and some 65 in summer.
 
 An answer takes about 20 ms and is 8.6 KB; one core gives some 50 a second, four at a time, and up to 400 more wait their turn.
 

@@ -60,8 +60,10 @@ export class Run {
     private readonly files: Map<string, { file: FileHandle; starts: Uint32Array }>,
   ) {}
 
-  static async open(folder: string): Promise<Run> {
-    const info = JSON.parse(await readFile(path.join(folder, "run.json"), "utf8")) as RunInfo;
+  /** `drives`: with the fields only a drive needs, where the run has them. */
+  static async open(folder: string, drives = false): Promise<Run> {
+    const all = JSON.parse(await readFile(path.join(folder, "run.json"), "utf8")) as RunInfo;
+    const info = drives ? all : { ...all, fields: all.fields.filter((f) => !f.drive) };
     const squares = keptSquares().length;
     const files = new Map<string, { file: FileHandle; starts: Uint32Array }>();
     for (const { id } of info.fields) {
