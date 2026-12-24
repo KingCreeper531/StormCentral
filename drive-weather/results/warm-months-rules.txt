@@ -1,0 +1,7 @@
+Written on December 24, 2026, before any of these hours was looked at. Thunder and heavy rain along a drive, and whether the rules for fog and gusts, set in winter, hold in the warm months.
+Hours: 128, seed 43, May 1 - September 30 of 2025 and 2026, at least 24 h apart. Every other one (by time) chooses, the rest reports.
+Forecasts 6 and 24 h old, and the hours before and after. Seen: every airport report within 30 min. The same 355 stretches of 60 miles; bad = any airport within 15 km of it saw it.
+Thunder: TS in a report's weather, in the vicinity too. Heavy rain: 4 mm or more in an hour.
+Choice, as before: of the rules right at least 1 time in 3 on the choosing hours, the one that foresees most; if none is, the best hits / (hits + misses + false).
+Candidates: the chance of thunder (Blend) from 10, 15, 20, 30, 40, 50 %; rain (Blend) from 1, 2, 3, 4, 6 mm in the hour; each there / 25 km / 50 km wide, that hour / also the hour before and after. In use now: thunder 40 %, rain 4 mm, there, that hour.
+Fog and gusts: only the rules in use, nothing chosen.

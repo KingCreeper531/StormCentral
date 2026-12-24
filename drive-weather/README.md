@@ -99,6 +99,20 @@ What follows from it: "no snow in the forecast" may be said, "no snow" never.
 
 **Where the second measurement ends.** Winter hours only; airports, not passes; the HRRR's fields are not in our own forecast yet, nor are the chances.
 
+### Third measurement: the warm months
+
+128 hours from May to September of 2025 and 2026, the same stretches; rules chosen on half, reported on the other (`results/warm-months.txt`; how was written first).
+
+| Along 60 miles | 6 hours ahead: foreseen, right | 24 hours ahead: foreseen, right |
+|---|---|---|
+| Thunder, as first built (40 % chance) | 2 %, 83 % | 2 %, 74 % |
+| **Thunder, as chosen** (15 % within 25 km; a day ahead 12.5 km) | 47 % (40 to 55), 38 % | 32 % (23 to 41), 35 % |
+| **Heavy rain, as chosen** (2 mm in the hour; a day ahead 3) | 53 % (48 to 58), 20 % | 30 % (25 to 35), 20 % |
+| Thick fog, by the winter's rule | 30 % (24 to 35), 29 % | 16 % (12 to 20), 35 % |
+| Gusts of 40 mph, by the winter's rule | 18 % (14 to 24), 24 % | 17 % (11 to 23), 24 % |
+
+No rule for heavy rain was right one time in three, so it's only ever "possible". Fog and gusts are foreseen much less than in winter: summer's come with thunderstorms.
+
 ## 3. The screen
 
 ![The drawn screen: Seattle to Spokane](screen.png)

@@ -1,0 +1,25 @@
+128 warm hours, report half 64
+== 6 h, thunder
+   in use now   foreseen   2% (1%-4%) right  83% (78%-100%) seen 914 said 24
+   chosen: chance ≥ 15, 50 km, hour
+                foreseen  47% (40%-55%) right  38% (34%-43%) seen 914 said 1132
+== 6 h, heavy rain
+   in use now   foreseen  25% (21%-28%) right  26% (22%-30%) seen 449 said 426
+   chosen: rain ≥ 2 mm, there, hour (none right often enough)
+                foreseen  53% (48%-58%) right  20% (17%-22%) seen 449 said 1183
+== 6 h, thick fog
+   in use, all hours foreseen  30% (24%-35%) right  29% (24%-34%) seen 1056 said 1085
+== 6 h, gusts 40+
+   in use, all hours foreseen  18% (14%-24%) right  24% (18%-31%) seen 179 said 140
+== 24 h, thunder
+   in use now   foreseen   2% (0%-3%) right  74% (60%-100%) seen 914 said 19
+   chosen: chance ≥ 15, 25 km, hour
+                foreseen  32% (23%-41%) right  35% (30%-41%) seen 914 said 817
+== 24 h, heavy rain
+   in use now   foreseen  18% (14%-23%) right  20% (16%-25%) seen 449 said 413
+   chosen: rain ≥ 3 mm, there, hour (none right often enough)
+                foreseen  30% (25%-35%) right  20% (16%-24%) seen 449 said 672
+== 24 h, thick fog
+   in use, all hours foreseen  16% (12%-20%) right  35% (28%-41%) seen 1056 said 481
+== 24 h, gusts 40+
+   in use, all hours foreseen  17% (11%-23%) right  24% (18%-31%) seen 179 said 123
