@@ -362,3 +362,37 @@ At 2.7 a day the move brings 89 more right marks (99% range 41 to 154) and 18 mo
 Twelve versions were compared (the four that read only the list's place have 182 to 185 right marks at 2.7, the lines with rotation 184 and 186), so the best one's 26 more right marks are partly luck. By the rule it is **"2net-turn" on the first step learned anew**. It alone is counted, once, on the newer days. Its second step is learned in the usual folds on all of the about 420 days, like the one it is compared with. ProbTor has more early marks than either at 2.7 a day here (18 to 13 and 11).
 
 **Days beside the exam days:** three days instead of two, and only for the model that takes the exam (GAIN.md); the final one may learn from them.
+
+### The other newer days: the named test and idea 6 (2026-12-24, 21:21 UTC)
+280 days of 2023 to 2025 (parts 02 to 05), 1,080 tornadoes, everything moved by `at_tornado`. Nothing was chosen on them. A scan at 12 UTC that belongs to two days had been skipped for the second one after a restart (74 of 48,751; `scan.py` repaired); the 55 of these days were read before the count, the 19 among the 140 days are still missing.
+
+Right / early right marks:
+
+| | 0.7 | 1.4 | 2.7 | 5 | 8 |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 45 / 8 | 80 / 15 | 143 / 31 | 217 / 44 | 312 / 73 |
+| "ptor-line", without the network | 73 / 6 | 128 / 12 | 210 / 32 | 296 / 61 | 383 / 96 |
+| **"net-line", the kept version** | 118 / 7 | 188 / 19 | 285 / 41 | 379 / 77 | 457 / 108 |
+| idea 6, "2net-turn" | 130 / 12 | 201 / 29 | 287 / 44 | 386 / 93 | 479 / 134 |
+
+**The named test: passed.** The network brings 75 more right marks at 2.7 a day (99% range 24 to 135), without the three biggest days 56 (11 to 109).
+
+**Idea 6: not passed.** The named number, right marks at 2.7 a day against "net-line": +1 (99% range -34 to 34), without the three biggest days +8 (-22 to 38). The 26 more on the 140 days were the luck of the best of twelve. "net-line" stays.
+
+What was not named beforehand, so a lead and no gain: idea 6 has more **early** right marks, at 5 a day +17 (99% range 3 to 33; without the three biggest days 14, 1 to 29), at 8 a day +26 (4 to 52; 26, 9 to 49), at 2.7 only +3 (-10 to 17). On the 140 days it was +8 at 5 a day (90% range 0 to 17). By GAIN.md it may be tried once more, unchanged, on days that weren't looked at for it; there are none left among mine.
+
+**Against ProbTor** ("net-line", shown beside it, not named): 143 more right marks at 2.7 a day (99% range 71 to 231). Early ones: +10 at 2.7 (90% range -3 to 22, not clear), +32 at 5 (99% range 10 to 58; without the three biggest days 27, 6 to 51), +35 at 8 (7 to 64; 26, 1 to 55). So the early lead is there from about 5 marks a day on, and not shown at 2.7.
+
+**The four limits of the proof, on these days** ("net-line" at 2.73 a day, 90% ranges):
+
+| | value | limit |
+|---|---|---|
+| of 100 marks right | 37.5 (32.7 to 42.2) | 25, low end 18 |
+| of 100 tornadoes found | 27.4 (21.7 to 32.7) | 20 |
+| of 100 EF2 or stronger found | 63 (80 of 127) | 40 |
+| of 100 right marks early | 14.3 (10.3 to 20.2) | 10 |
+| more right marks than ProbTor at listed storms | yes, see above | range above zero |
+
+ProbTor at the same number: 18.7 right (15.0 to 23.6), 13.5 found (9.4 to 17.4), 21.5 of its right marks early (14.8 to 30.2; 31 to our 41 in number). The warnings: 6.7 a day, 25.4 right, 47.5 found. ProbTor at all storms and TVS weren't counted again here.
+
+**Since the change of ProbSevere** (2025-08-05) only 37 of the days with 38 tornadoes: 10 right marks to ProbTor's 8 at about 2.6 a day. That says nothing either way. Until there are more such days, the text has to be "compared with the version used until August 2025".

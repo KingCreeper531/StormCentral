@@ -201,7 +201,7 @@ def work(js, out, decoder_js, model, done, ahead=10):
         o.intra_op_num_threads = o.inter_op_num_threads = 1
         net = ort.InferenceSession(model, o, providers=["CPUExecutionProvider"])
     dec = radar.Decoder(decoder_js)
-    js = [j for j in js if j["key"] not in done]
+    js = [j for j in js if (j["key"], j["day"]) not in done]
     code = lambda a: base64.b64encode(np.asarray(a, "<f2").tobytes()).decode()
     with ThreadPoolExecutor(ahead) as ex, open(out, "a") as f:
         it, waiting = iter(js), []
@@ -258,7 +258,8 @@ if __name__ == "__main__":
         os.makedirs(folder, exist_ok=True)
         js, n = json.load(open(src)), int(n[0]) if n else 4
         # All files count, not only a process's own: the jobs may be split differently after a restart.
-        done = {json.loads(l)["key"] for f in glob.glob(f"{folder}/*.jsonl") for l in open(f) if l.endswith("\n")}
+        # By day as well: a scan about 12 UTC can belong to two days.
+        done = {(r["key"], r["day"]) for f in glob.glob(f"{folder}/*.jsonl") for l in open(f) if l.endswith("\n") for r in [json.loads(l)]}
         ps = [Process(target=work, args=(js[i::n], f"{folder}/{i}.jsonl", script, model, done)) for i in range(n)]
         [p.start() for p in ps]
         [p.join() for p in ps]
