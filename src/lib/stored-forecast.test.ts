@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseForecast, type RawForecast } from "./api/forecast-shape";
+import { withDayChances } from "./day-chance";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast } from "./stored-forecast";
 
 const DAY0 = Date.parse("2026-12-24T06:00:00Z") / 1000; // midnight in Des Moines
@@ -10,7 +11,7 @@ const HOURS = 72;
 const each = <T>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 
 const forecast = () =>
-  parseForecast(
+  withDayChances(parseForecast(
     {
       latitude: 41.5,
       longitude: -93.7,
@@ -36,7 +37,7 @@ const forecast = () =>
       },
     } as unknown as RawForecast,
     NOW,
-  );
+  ));
 
 /** The same file the Java test reads (android/app/src/test/.../StoredForecastTest.java), so both sides mean the same by it. */
 const FIXTURE = "android/app/src/test/resources/stored-forecast.json";
@@ -48,9 +49,25 @@ describe("the forecast stored for Android's own code", () => {
 
   it("starts at today and the current hour, and keeps the figures as the app shows them", () => {
     const s = storedForecast(AT, forecast(), NOW);
-    expect(s.days[0]).toEqual({ date: "2026-12-24", code: 61, hiC: 5.5, loC: -6.2, pop: 65, gust: 17.5, uv: 1.4 });
+    expect(s.days[0]).toEqual({ date: "2026-12-24", code: 61, hiC: 5.5, loC: -6.2, pop: 89, gust: 17.5, uv: 1.4 });
     expect(s.hours[0]!.time).toBe("2026-12-24T12:00:00.000Z");
     expect(s.hours).toHaveLength(32);
+  });
+
+  it("keeps with each hour the chance for the rest of its day", () => {
+    const f = forecast();
+    // Rain from 7 to 9 AM, then dry; tomorrow from 1 to 2 AM.
+    f.hourly.precipProb = f.hourly.time.map((_, i) => (i === 8 || i === 9 || i === 26 ? 90 : 1));
+    const day = withDayChances(f, null, NOW);
+    const { days, hours } = storedForecast(AT, day, NOW);
+    expect(hours[0]!.rest).toBe(days[0]!.pop); // 6 AM: what the app says
+    expect(hours[0]!.rest).toBeGreaterThanOrEqual(90);
+    // At 9 AM it's over, and before the day's end nothing of tomorrow counts.
+    expect(hours[3]!.rest).toBeLessThan(20);
+    expect(hours[17]!.rest).toBe(1);
+    // Tomorrow's hours have it too: stored at 11 PM, read at 5 AM.
+    expect(hours[18]!.rest).toBeGreaterThanOrEqual(90);
+    expect(hours[21]!.rest).toBeLessThan(20);
   });
 
   it("says when its chances are for blocks of hours", () => {
