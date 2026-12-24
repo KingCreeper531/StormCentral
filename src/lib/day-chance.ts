@@ -13,6 +13,12 @@
  */
 import type { Forecast } from "./api/open-meteo";
 
+/** What this takes of a forecast. The stream's chat has no more: it runs without the packages that loading one needs. */
+type Chances = Pick<Forecast, "lat" | "lon" | "fetchedAt" | "source"> & {
+  hourly: Pick<Forecast["hourly"], "time" | "precipProb" | "code">;
+  daily: Pick<Forecast["daily"], "time" | "precipProbMax" | "code">;
+};
+
 /** How much the largest chance counts, how much the chance that any hour is wet, and a constant (log-odds). */
 type Weights = readonly [most: number, any: number, add: number];
 
@@ -75,7 +81,7 @@ export function chanceOf(hours: readonly { time: number; chance: number | null }
  * From when on a forecast's chances are six-hour figures: 36 hours after its run, which is always at 0, 3, 6 … UTC.
  * The run's time isn't in the answer, but its chances are: until then, neighbouring hours differ.
  */
-function sixHourlyFrom({ fetchedAt, hourly: { time, precipProb } }: Forecast): number {
+function sixHourlyFrom({ fetchedAt, hourly: { time, precipProb } }: Chances): number {
   const made = fetchedAt / 1000;
   let from = made + 24 * HOUR;
   for (let i = 1; i < time.length; i++) {
@@ -93,7 +99,7 @@ const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]
 const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
-export const worksOutDays = (f: Forecast) => FROM_BLEND.has(f.source) && nearConus(f.lat, f.lon);
+export const worksOutDays = (f: Pick<Chances, "lat" | "lon" | "source">) => FROM_BLEND.has(f.source) && nearConus(f.lat, f.lon);
 
 /**
  * The chance that it's wet at some time in these hours (indexes into `f.hourly`), by the same rule as today's, so
@@ -107,21 +113,21 @@ export function chanceIn(f: Forecast, hours: readonly number[]): number | null {
 }
 
 /** The hours of day `k` still to come at `now` (ms): indexes into `f.hourly`, each for the hour that ends at its time. */
-function hoursOf(f: Forecast, k: number, now: number): number[] {
+function hoursOf(f: Chances, k: number, now: number): number[] {
   const { time } = f.hourly;
   const start = f.daily.time[k]!;
   const end = f.daily.time[k + 1] ?? start + 24 * HOUR;
   return time.map((_, i) => i).filter((i) => time[i]! > start && time[i]! <= end && time[i]! * 1000 > now);
 }
 
-const todayOf = (f: Forecast, now: number) => f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
+const todayOf = (f: Chances, now: number) => f.daily.time.reduce((k, t, i) => (t * 1000 <= now ? i : k), 0);
 
 /**
  * The forecast with each day's chance of rain worked out from its hours, today's from those still to come at `now`:
  * a page that stays open, or shows a saved forecast, asks again as the hours pass. Elsewhere in the world, and with
  * models that have chances of their own, Open-Meteo's figure stays: nobody has measured those.
  */
-export function withDayChances(f: Forecast, model: string | null = null, now = f.fetchedAt): Forecast {
+export function withDayChances<F extends Chances>(f: F, model: string | null = null, now = f.fetchedAt): F {
   if (!WITH_BLEND.has(model) || !worksOutDays(f)) return f;
   const sixHourly = sixHourlyFrom(f);
   const today = todayOf(f, now);

@@ -17,7 +17,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
-import { parseForecast } from "../src/lib/api/open-meteo";
 import { withDayChances } from "../src/lib/day-chance";
 import { describeCode } from "../src/lib/weather/wmo";
 import { clockText, zoneFor } from "../shorts/kinds/breaking";
@@ -135,9 +134,17 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
-  const raw = (await res.json()) as ForecastData;
-  const { precipProbMax, code } = withDayChances(parseForecast(raw)).daily;
-  return { ...raw, daily: { ...raw.daily, precipitation_probability_max: precipProbMax, weather_code: code } };
+  const raw = (await res.json()) as ForecastData & { latitude: number; longitude: number; hourly?: { time?: number[]; precipitation_probability?: (number | null)[]; weather_code?: (number | null)[] } };
+  const { hourly, daily } = raw;
+  if (!hourly?.time || !daily?.time) return raw;
+  const { precipProbMax, code } = withDayChances({
+    lat: raw.latitude,
+    lon: raw.longitude,
+    fetchedAt: Date.now(),
+    hourly: { time: hourly.time, precipProb: hourly.precipitation_probability ?? [], code: hourly.weather_code ?? [] },
+    daily: { time: daily.time, precipProbMax: daily.precipitation_probability_max ?? [], code: daily.weather_code ?? [] },
+  }).daily;
+  return { ...raw, daily: { ...daily, precipitation_probability_max: precipProbMax, weather_code: code } };
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);
