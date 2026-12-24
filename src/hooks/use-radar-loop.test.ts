@@ -103,3 +103,15 @@ it("starts over while our estimate is worked out for where the map has gone, and
   while (!model(at())) await pass(50);
   expect(at().time).toBeGreaterThan(NOW + 60 * MIN);
 });
+
+it("shows the newest scan when it's paused on an estimate that is taken away", async () => {
+  world.estimate = { ...world.estimate, frames: estimate(), coming: false };
+  await draw();
+  await status(() => true);
+  await act(async () => loop.setIndex(8));
+  expect(at().forecast).toBe(true);
+  world.estimate = { ...world.estimate, frames: [], coming: true };
+  await draw();
+  expect(at().time).toBe(NOW);
+  expect(at().forecast).toBeFalsy();
+});
