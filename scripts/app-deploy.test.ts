@@ -82,7 +82,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map, and the chance for the next hour, are there when a test says so.
       systemctl:
-        'case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) case "${!#}" in *next-hour*) [ -f "$APP/../next-hour-installed" ] ;; *) [ -f "$APP/../map-installed" ] ;; esac; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -123,6 +123,17 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // Only its own are kept as its own, or they would never go; and they are the same files, not copies.
     expect(filesOf(path.join(app, "static", sha.v2))).toEqual(["v2"]);
     expect(statSync(path.join(app, "static", sha.v1, "chunks/v1.js")).ino).toBe(statSync(path.join(app, "releases", sha.v2, ".next/static/chunks/v1.js")).ino);
+  });
+
+  it("waits while Ubuntu installs its updates, but not for somebody who asks for it", () => {
+    writeFileSync(path.join(dir, "updating"), "");
+    const next = commit("v2b");
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
+    rmSync(path.join(dir, "updating"));
+    // (The version goes back to what the tests below count on.)
+    git("reset", "-q", "--hard", sha.v2!);
+    expect(next).not.toBe(sha.v2);
   });
 
   it("changes nothing with --force or after a build that failed", () => {

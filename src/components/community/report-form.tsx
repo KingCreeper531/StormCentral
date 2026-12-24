@@ -13,6 +13,7 @@ import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { preparePhoto } from "@/lib/image-client";
 import { MPING_OPTIONS } from "@/lib/mping";
+import { fallsIn, skyIn } from "@/lib/weather/hour-row";
 import { currentHourIndex } from "@/lib/weather/view";
 import { cn } from "@/lib/utils";
 import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
@@ -135,9 +136,9 @@ export function ReportForm() {
             tempC: f.current.temp,
             code: f.current.code,
             windMs: f.current.windSpeed,
-            gustMs: f.hourly.gust10[i] ?? f.current.windGust,
-            precipMm: f.hourly.precip[i] ?? null,
-            precipProb: f.hourly.precipProb[i] ?? null,
+            gustMs: f.hourly.gust10[skyIn(f, i)] ?? f.current.windGust,
+            precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
+            precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),
         );
       }

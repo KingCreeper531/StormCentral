@@ -34,6 +34,10 @@ if ! flock -n 9; then
   echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
   flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
 fi
+# Ubuntu's updates may be replacing what a build uses: it comes after them, at the timer's next round.
+if [ "${1:-}" != --force ]; then
+  case $(systemctl is-active apt-daily-upgrade.service 2>/dev/null || true) in activating | active | reloading) exit 0 ;; esac
+fi
 mkdir -p "$APP/releases" "$KEPT" "$PLACES"
 chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
