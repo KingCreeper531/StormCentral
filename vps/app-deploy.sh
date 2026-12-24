@@ -8,7 +8,8 @@
 # A page opened before an update, or one Cloudflare still shows (next.config.ts), asks for files only its own version
 # has. So every version's files under /_next/static stay for three days after it was replaced: each build's own are
 # kept in /opt/stormcentral/app/static/<sha> (hard links, so they take no space twice) and linked into the version
-# that runs.
+# that runs. The files in public/places have a checksum in their names as well and go the same way, once for each set of
+# them (app/places/<git's checksum of the folder>): they only change with new lists.
 #
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
@@ -22,14 +23,15 @@ REPO=${STORMCENTRAL_REPO:-https://github.com/KingCreeper531/StormCentral.git}
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 APP=/opt/stormcentral/app
 KEPT=$APP/static
+PLACES=$APP/places
 SVC_USER=stormcentral
 ENV_FILE=/etc/stormcentral/app.env
 PORT=${APP_PORT:-3000}
 
 exec 9>/run/stormcentral-app-deploy.lock
 flock -n 9 || { if [ "${1:-}" = --force ]; then echo "Another update is running already; this one did nothing."; fi; exit 0; }
-mkdir -p "$APP/releases" "$KEPT"
-chown "$SVC_USER:" "$APP/releases" "$KEPT"
+mkdir -p "$APP/releases" "$KEPT" "$PLACES"
+chown "$SVC_USER:" "$APP/releases" "$KEPT" "$PLACES"
 
 sha=$(git ls-remote "$REPO" "refs/heads/$BRANCH" | cut -f1) || sha=""
 [ -n "$sha" ] || { echo "Couldn't reach GitHub; trying again next time."; exit 0; }
@@ -82,6 +84,9 @@ prev=""
 [ -L "$APP/current" ] && prev=$(readlink -f "$APP/current")
 [ "$prev" = "$rel" ] && prev=""
 
+# Which set of files in public/places a version came with. Nothing for one that had none.
+places_of() { runuser -u "$SVC_USER" -- git -C "$APP/releases/$1" rev-parse -q --verify HEAD:public/places 2>/dev/null || true; }
+
 # Each version's own files, taken before any other version's are linked in beside them (below). Versions built before
 # this script did that are taken in the first time it runs.
 for r in "$APP"/releases/*/; do
@@ -89,15 +94,28 @@ for r in "$APP"/releases/*/; do
   if [ -f "$r/.built" ] && [ ! -f "$r/.kept" ]; then
     mkdir -p "$own" && cp -al --update=none "$r/.next/static/." "$own/" && touch "$own" "$r/.kept" || echo "Couldn't keep the files of $(basename "$r")."
   fi
+  own=$(places_of "$(basename "$r")")
+  if [ -f "$r/.built" ] && [ -n "$own" ] && [ ! -d "$PLACES/$own" ]; then
+    rm -rf "$PLACES/.new"
+    cp -al "$r/public/places" "$PLACES/.new" && touch "$PLACES/.new" && mv -T "$PLACES/.new" "$PLACES/$own" || echo "Couldn't keep the places of $(basename "$r")."
+  fi
 done
 # Three days from now for the version that ran until now: the one running, and the one deployed last if somebody went
 # back to an older one by hand. Older than that, they go, unless the version itself is still here to go back to.
-in_use() { if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi; }
+in_use() {
+  local places
+  if [ -n "$1" ] && [ -d "$KEPT/$1" ]; then touch "$KEPT/$1"; fi
+  if [ -n "$1" ] && places=$(places_of "$1") && [ -d "$PLACES/${places:-none}" ]; then touch "$PLACES/$places"; fi
+}
 in_use "$(basename "$prev")"
 in_use "$(cat "$APP/deployed" 2>/dev/null || true)"
 in_use "$sha"
 find "$KEPT" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
   if [ ! -d "$APP/releases/$(basename "$own")" ]; then rm -rf "$own"; fi
+done
+here=$(for r in "$APP"/releases/*/; do places_of "$(basename "$r")"; done)
+find "$PLACES" -mindepth 1 -maxdepth 1 -mmin +4320 | while read -r own; do
+  if ! grep -qxF "$(basename "$own")" <<<"$here"; then rm -rf "$own"; fi
 done
 # Gives a version its own files and every kept one, before it starts (Next.js lists them then).
 link_static() {
@@ -108,7 +126,15 @@ link_static() {
   for k in "$KEPT"/*/; do cp -al --update=none "$k." "$dir.new/" || return; done
   rm -rf "$dir" && mv -T "$dir.new" "$dir"
 }
-with_kept_files() { link_static "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
+# Beside a version's own places, those of the others: a name says what is in the file.
+link_places() {
+  local k
+  [ -d "$1/public/places" ] || return 0
+  for k in "$PLACES"/*/; do
+    if [ -d "$k" ]; then cp -al --update=none "$k." "$1/public/places/" || return; fi
+  done
+}
+with_kept_files() { link_static "$1" && link_places "$1" || echo "Couldn't link the files of other versions into $(basename "$1"); going on without them."; }
 
 with_kept_files "$rel"
 ln -sfn "$rel" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"

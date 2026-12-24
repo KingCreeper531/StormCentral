@@ -13,11 +13,16 @@ const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as
 const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
-/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. */
-function commit(version: string, extra?: "broken" | "sick") {
+/** A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up. `places`: a new list. */
+function commit(version: string, extra?: "broken" | "sick", places?: string) {
   for (const f of ["broken", "sick"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
+  if (places) {
+    rmSync(path.join(repo, "public/places"), { recursive: true, force: true });
+    mkdirSync(path.join(repo, "public/places"), { recursive: true });
+    for (const name of ["same", places]) writeFileSync(path.join(repo, "public/places", `${name}.bin`), name);
+  }
   git("add", "-A");
   git("commit", "-qm", version);
   return git("rev-parse", "HEAD");
@@ -31,10 +36,11 @@ const filesOf = (folder: string) =>
     .map((f) => f.replace(".js", ""))
     .sort();
 const served = (sha = running()) => filesOf(path.join(app, "releases", sha, ".next/static"));
-const daysAgo = (sha: string, days: number) => {
+const daysAgo = (kept: string, days: number, folder = "static") => {
   const at = Date.now() / 1000 - days * 86_400;
-  utimesSync(path.join(app, "static", sha), at, at);
+  utimesSync(path.join(app, folder, kept), at, at);
 };
+const placesOf = (sha = running()) => readdirSync(path.join(app, "releases", sha, "public/places")).sort();
 
 describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every version's files for three days", () => {
   const sha: Record<string, string> = {};
@@ -144,5 +150,36 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(served()).not.toContain("v1");
     expect(served()).toEqual(expect.arrayContaining(["v5", "v6"]));
     expect(existsSync(path.join(app, "static", sha.v1!))).toBe(false);
+  });
+
+  it("keeps the place files of an open page as long, one set for all versions with the same lists", () => {
+    const sets = () => readdirSync(path.join(app, "places"));
+    // The versions until now had none.
+    expect(sets()).toEqual([]);
+    commit("v7", undefined, "old");
+    expect(deploy().status).toBe(0);
+    const [old] = sets() as [string];
+    commit("v8");
+    expect(deploy().status).toBe(0);
+    expect([sets(), placesOf()]).toEqual([[old], ["old.bin", "same.bin"]]);
+    // New lists, four days after the old ones were deployed: they were in use until now.
+    daysAgo(old, 4, "places");
+    sha.v9 = commit("v9", undefined, "new");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    expect(sets()).toHaveLength(2);
+    // Only its own are kept as its own.
+    expect(sets().map((set) => readdirSync(path.join(app, "places", set)).sort())).toEqual(expect.arrayContaining([["new.bin", "same.bin"], ["old.bin", "same.bin"]]));
+    // Three more versions, and none is left that had the old ones.
+    for (const version of ["v10", "v11", "v12"]) {
+      commit(version);
+      expect(deploy().status).toBe(0);
+    }
+    expect(placesOf()).toEqual(["new.bin", "old.bin", "same.bin"]);
+    daysAgo(old, 4, "places");
+    commit("v13");
+    expect(deploy().status).toBe(0);
+    expect(placesOf()).toEqual(["new.bin", "same.bin"]);
+    expect(sets()).toHaveLength(1);
   });
 });

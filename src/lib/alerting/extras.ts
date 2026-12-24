@@ -213,7 +213,8 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
       }
     });
     parts.push(
-      pop >= 40 && best > 0
+      // The Weather Service gives one chance for a block of hours: its first hour is no likelier than the rest.
+      pop >= 40 && best > 0 && f.source !== "nws"
         ? tr(cfg, "{pop}% chance of rain, most likely around {time}.", { pop, time: clock(cfg, best, off) })
         : tr(cfg, "{pop}% chance of rain.", { pop }),
     );

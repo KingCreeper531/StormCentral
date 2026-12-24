@@ -218,6 +218,23 @@ function readingNow(f: Forecast, now: number): number | null {
   return Math.abs(now - f.current.time * 1000) <= HOUR && finite(f.current.temp) ? f.current.temp : null;
 }
 
+/**
+ * The warmest (or coldest) of these hours; when no other hour of its day goes further, the day's own high (or low). In the
+ * last three hours before it the hour is a little short of that (lib/us-mix), and the day's figure stands right below.
+ */
+function extremeOf(f: Forecast, list: readonly number[], warm: boolean): number {
+  const best = warm ? Math.max : Math.min;
+  const value = best(...list.map((i) => f.hourly.temp[i]!));
+  const time = f.hourly.time[list.find((i) => f.hourly.temp[i] === value)!]!;
+  const { time: days, tMax, tMin } = f.daily;
+  const k = days.findLastIndex((t) => t <= time);
+  const figure = (warm ? tMax : tMin)[k];
+  if (!finite(figure)) return value;
+  const end = days[k + 1] ?? days[k]! + 86_400;
+  const day = f.hourly.temp.filter((c, i) => finite(c) && f.hourly.time[i]! >= days[k]! && f.hourly.time[i]! < end) as number[];
+  return best(...day) === value ? best(figure, value) : value;
+}
+
 /** "72° by 3 PM": the warmest still to come, else "Down to 58° by 10 PM"; null when it hardly changes or an hour is missing. */
 function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string | null {
   const { t, units, now } = say;
@@ -230,11 +247,11 @@ function peakOrLow(f: Forecast, say: Say, end: number, night: boolean): string |
   const reading = readingNow(f, now);
   const here = [deg[0]!, ...(reading == null ? [] : [degrees(reading, units)])];
   const fmt = formatters(units);
-  const line = (k: number) => ({ temp: fmt.temp(temps[k]!), time: atHour(f.timezone, at(f, list[k]!), t) });
+  const line = (k: number, warm: boolean) => ({ temp: fmt.temp(extremeOf(f, list, warm)), time: atHour(f.timezone, at(f, list[k]!), t) });
   const top = Math.max(...deg);
-  if (!night && top > Math.max(...here)) return oneStop(t("{temp} by {time}.", line(deg.indexOf(top))));
+  if (!night && top > Math.max(...here)) return oneStop(t("{temp} by {time}.", line(deg.indexOf(top), true)));
   const low = Math.min(...deg);
-  if (low < Math.min(...here)) return oneStop(t("Down to {temp} by {time}.", line(deg.indexOf(low))));
+  if (low < Math.min(...here)) return oneStop(t("Down to {temp} by {time}.", line(deg.indexOf(low), false)));
   return null;
 }
 
@@ -464,9 +481,9 @@ export function tonightLow(f: Forecast, { t, units, now }: Say): string | null {
   const { h } = local(f, now);
   const from = h < 4 || h >= 18 ? at(f, i0) : clockOn(f, lastMidnight(f, now), 18);
   const end = clockOn(f, h < 4 ? lastMidnight(f, now) : nextMidnight(f, now), 8);
-  const temps = slots(f, from, end)?.map((i) => f.hourly.temp[i]);
-  if (!temps?.length || !temps.every(finite)) return null;
-  return t("Tonight {temp}", { temp: formatters(units).temp(Math.min(...temps)) });
+  const list = slots(f, from, end);
+  if (!list?.length || !list.every((i) => finite(f.hourly.temp[i]))) return null;
+  return t("Tonight {temp}", { temp: formatters(units).temp(extremeOf(f, list, false)) });
 }
 
 /** The one-line form for phones: "Rain over by 8:30 PM. Tonight 51°". */

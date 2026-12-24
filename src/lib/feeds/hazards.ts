@@ -46,6 +46,12 @@ export interface HazardsResponse extends AlertsResponse {
   asOf?: number;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
+  /** From our server: which of its answers this is. A later one has a higher number, and a server that was started anew has another `run`. */
+  made?: { run: string; n: number };
+  /** In a browser: put together from packs (hazard-packs-client.ts), so an alert that stays is the same object. */
+  packed?: true;
+  /** In a browser: only what's near the place so far. The rest is on its way. */
+  part?: true;
 }
 
 /* ---------- Geometry helpers ---------- */
@@ -563,10 +569,11 @@ const loadNws = heldShapes(
   { ahead: typeof window === "undefined" },
 );
 
-const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[]> }[] = [
+const SOURCES: { id: AlertSource; /** How long a list counts as new. */ ttl: number; /** How often our own server asks anew by itself, so nobody waits for the source. */ every: number; load: () => Promise<WeatherAlert[]> }[] = [
   {
     id: "spc",
     ttl: 120_000,
+    every: 60_000,
     load: async () => {
       const [mds, watches] = await Promise.all([
         upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/spc_mcd.geojson`),
@@ -575,9 +582,9 @@ const SOURCES: { id: AlertSource; ttl: number; load: () => Promise<WeatherAlert[
       return [...parseDiscussions(checked(mds), "spc"), ...parseWatchOutlines(watches)];
     },
   },
-  { id: "wpc", ttl: 120_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
-  { id: "eccc", ttl: 180_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
-  { id: "dwd", ttl: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
+  { id: "wpc", ttl: 120_000, every: 60_000, load: async () => parseDiscussions(checked(await upstreamJson<FeatureCollection<IemDiscussionProps>>(`${IEM}/nws/wpc_mpd.geojson`)), "wpc") },
+  { id: "eccc", ttl: 180_000, every: 60_000, load: async () => parseEccc(checked(await upstreamJson<FeatureCollection<EcccProps>>(ECCC, { timeoutMs: 15_000 }))) },
+  { id: "dwd", ttl: 200_000, every: 180_000, load: async () => parseDwd(checked(await upstreamJson<FeatureCollection<DwdProps>>(DWD, { timeoutMs: 15_000 }))) },
 ];
 
 /** As for the storm-based warnings (feeds/alerts.ts), with a little more room: these products change more slowly. */
@@ -620,13 +627,17 @@ function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
       hurry ? LATE_PATIENCE_MS : PATIENCE_MS,
     );
     // How long to wait is decided here, not there.
-    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity })
+    cached(`hazards:${s.id}`, s.ttl, load, { ...STALE, patienceMs: Infinity, aheadMs: s.ttl - s.every })
       .then(resolve, reject)
       .finally(() => clearTimeout(timer));
   });
 }
 
 const wantedSources = (sp: URLSearchParams) => new Set((sp.get("sources") ?? "nws,spc,wpc,eccc,dwd").split(",").map((s) => s.trim()));
+
+/** Of this server since its start. A browser or phone that puts the list together itself has none. */
+const RUN = typeof window === "undefined" && !IS_STATIC_BUNDLE ? Math.random().toString(36).slice(2, 10) : null;
+let made = 0;
 
 /** The last answer for each set of sources, with the lists it was put together from. */
 const answers = new Map<string, { parts: SourceAlerts[]; data: HazardsResponse }>();
@@ -638,13 +649,12 @@ const answers = new Map<string, { parts: SourceAlerts[]; data: HazardsResponse }
  */
 export const hazardsFeed: Feed<HazardsResponse> = {
   path: "/api/hazards",
-  // The CDN keeps the US map only briefly: the server has the next one ready within a minute, and a cancelled warning
-  // mustn't linger. Other countries' lists are slower to load and to change. An answer without one of its sources is
-  // only kept until that has had time to load.
-  maxAge: (sp, data) => {
+  // The CDN keeps the map only briefly: the server has the next one ready within a minute, and a cancelled warning
+  // mustn't linger. One without the US list, or with an old one, is only kept until that has had time to load.
+  maxAge: (_, data) => {
     const { failed, asOf } = data as HazardsResponse;
     if (failed.includes("nws") || asOf) return 5;
-    return failed.length ? 30 : wantedSources(sp).has("nws") ? 15 : 180;
+    return 15;
   },
   async load(sp) {
     const wanted = wantedSources(sp);
@@ -675,6 +685,7 @@ export const hazardsFeed: Feed<HazardsResponse> = {
       failed,
       ...(missing.length ? { missing } : {}),
       ...(asOf ? { asOf } : {}),
+      ...(RUN && { made: { run: RUN, n: ++made } }),
     };
     answers.set(key, { parts, data });
     return data;
