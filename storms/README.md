@@ -60,3 +60,14 @@ Six columns more than in the other files: `net_place`, `net_place_max30` the net
 ## The places are the storm list's own
 
 `lat` and `lon` everywhere in this folder are the middle of the storm's rain, as the list gives it, and `right`, `minutes` and `before_warning` are judged there. The common judge (version 4) puts listed storms 5 km behind and 3.7 km right of that: `at_tornado` in `tools/tornado-proof/judge.py`. Move the marks with it once, and ProbTor the same way, before comparing.
+
+## net-line's learned files (`models/`) and the columns to rebuild it
+
+`newer-days-extra.parquet`: same rows in the same order as `newer-days.parquet` (day, storm, known) with `n_wide`, `n_chip`, `n_count`. With them net-line can be calculated and learned again exactly from published columns (checked: largest difference to `second` 0.0005, from rounding).
+
+- `models/first-final.txt`: first step (LightGBM text; the column names in order are in it, `feature_name()`), learned on 733 days of 2020 to 2022. This is the one behind `first`, and the one for a new day. `first-exam.txt` lacks two days near an exam day.
+- `models/second-fold0.json` to `4`: the second step as counted, one for each fold of the 420 days (`date.toordinal() // 14 % 5`, 3 days clear). `second-final.json`: all 420 days, the one for a new day. `second-exam.json`: only for the exam, on the scores of `first-exam.txt`.
+- **How it is calculated,** in the order of `names`: `first` is the log odds of the first chance (held between 0.00001 and 0.99999), `ptor10` ProbTor within 10 km (missing: 0), then `n_here` (`net`), `n_wide`, `n_chip`, `n_max30` (`net_max30`), `n_mean30` (`net_mean30`). Each value x becomes sign(x) * log(1 + |x|); a missing one (no look yet) becomes `mid`; then (x - `mean`) / `sd`, held between -5 and 5; times `weights`, plus `constant`; logistic function. Storms with a first chance below 0.004 get 0. `line()` in `tools/tornado-ai/net-line/marks.py` does it.
+- **How it was learned** (`train.Line` in `tornado-look/v2/train.py`): `mid` is the median of the squeezed values, `mean` and `sd` after filling them in; scikit-learn's `LogisticRegression(C=1.0, max_iter=150)`; at most 700,000 rows, drawn with seed 0 (never reached here); only rows with a first chance of 0.004 or more.
+- `models/more.onnx.gz`: the TorNet network (MIT Lincoln Laboratory's baseline, MIT license; source in `tools/tornado-look/network.py`) with its map and inner layer as outputs. `decode.cjs`: the app's radar decoder as one file. `files.json`: SHA-256 of both, unpacked.
+- `models/three-days-final.csv.gz`: rows of `marks.py --model final` for 2023-03-31 (the biggest of the 140 days), 2023-07-08 (a middle one) and 2023-01-26 (quiet, no row). Its places are already moved by `at_tornado`. Because it picks its scans with the newer tables, its scores differ a little from `second`.
