@@ -69,6 +69,16 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
 }
 
 describe("the head's opening script", () => {
+  it("asks in a way that can be called off later, each question by itself", () => {
+    let early: Record<string, unknown> = {};
+    const page = boot({ state: { mode: "severe", location: TULSA }, meanwhile: (e) => (early = e) });
+    const [mine, national] = page.first.filter((u) => u.startsWith("https://api.weather.gov/"));
+    (early[mine!] as { stop: (why: string) => void }).stop("too long");
+    expect(page.init(mine!)?.signal).toMatchObject({ aborted: true, reason: "too long" });
+    expect(page.init(national!)?.signal?.aborted).toBe(false);
+    expect(page.init(mine!)?.headers).toEqual({ Accept: "application/geo+json" });
+  });
+
   it("knows the mode the app is about to open, as modes/ahead does", () => {
     const states = [null, { mode: "severe" }, { mode: "professional" }, { mode: "professional", professional: true }, { mode: "nonsense" }, { mode: "drone" }];
     for (const state of states)

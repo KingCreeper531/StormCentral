@@ -3,10 +3,19 @@
  * same address first gets the one that's already on its way.
  */
 
+export interface EarlyAnswer {
+  answer: Promise<Response>;
+  /** When it was asked for: performance.now(), and the device's clock. On some devices the first stands still while they sleep. */
+  at: number;
+  clock: number;
+  /** Calls it off, also while its body is coming in. */
+  stop: (why?: unknown) => void;
+}
+
 declare global {
   interface Window {
-    /** By address: the answer, and when it was asked for (performance.now()). Null: to be asked for once the radar's code is in. */
-    __early?: Record<string, { answer: Promise<Response>; at: number } | null>;
+    /** By address, or null: to be asked for once the radar's code is in. */
+    __early?: Record<string, EarlyAnswer | null>;
     /** Asks for those. */
     __earlyRest?: () => void;
   }
@@ -66,16 +75,16 @@ export async function takeEarly(url: string, signal?: AbortSignal | null): Promi
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
   if (early === undefined) return null;
   delete window.__early![url];
-  if (!early || performance.now() - early.at > FRESH_MS) return null;
+  if (!early || performance.now() - early.at > FRESH_MS || Date.now() - early.clock > FRESH_MS) return null;
   const answer = early.answer.then(
     (r) => (r.ok || FINAL.includes(r.status) ? (asked.set(r, early.at), r) : null),
     () => null,
   );
   if (!signal) return answer;
   signal.throwIfAborted();
-  return new Promise((ok, no) => {
-    const stop = () => no(signal.reason);
-    signal.addEventListener("abort", stop, { once: true });
-    void answer.then(ok).finally(() => signal.removeEventListener("abort", stop));
-  });
+  // The question itself: a body that stops half way would never end, and everybody who asks for the same later waits for it.
+  signal.addEventListener("abort", () => early.stop(signal.reason), { once: true });
+  const res = await answer;
+  signal.throwIfAborted();
+  return res;
 }
