@@ -1,6 +1,6 @@
 /**
  * Nightly backup of Storm Central's database (accounts, spotter reports,
- * synced settings): .github/workflows/backup.yml runs it and keeps the file
+ * synced settings, but not the phones that get warnings): .github/workflows/backup.yml runs it and keeps the file
  * as an artifact for 30 days.
  *
  *   node backup-db.mjs                     dump DATABASE_URL (+ DATABASE_AUTH_TOKEN) to BACKUP_OUT (default backup.sql.gz.enc)
@@ -14,6 +14,7 @@
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
+import type { Client } from "@libsql/client";
 
 const MAGIC = Buffer.from("SCBK1");
 
@@ -72,21 +73,33 @@ export function decrypt(file: Buffer, pass: string): Buffer {
   }
 }
 
-async function backup(env: Record<string, string | undefined>) {
-  const url = env.DATABASE_URL || env.TURSO_DATABASE_URL;
-  const pass = env.BACKUP_PASSPHRASE;
-  if (!url || !pass) throw new Error("Set the DATABASE_URL (+ DATABASE_AUTH_TOKEN) and BACKUP_PASSPHRASE secrets.");
-  const { createClient } = await import("@libsql/client/web");
-  const db = createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined });
-  const master = await db.execute("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' ORDER BY type DESC, name");
+/**
+ * Never copied: phones are told that all the server knows of them is gone when they switch warnings off, and a backup
+ * is kept for a month. They register again by themselves, and the server makes the table anew.
+ */
+export const LEFT_OUT = ["push_registrations"];
+
+/** Every table but those, and the indexes. */
+export async function readTables(db: Pick<Client, "execute">): Promise<{ tables: Table[]; indexes: string[] }> {
+  const master = await db.execute("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' ORDER BY type DESC, name");
   const tables: Table[] = [];
   const indexes: string[] = [];
   for (const m of master.rows) {
+    if (LEFT_OUT.includes(String(m.tbl_name))) continue;
     if (m.type === "index") indexes.push(String(m.sql));
     if (m.type !== "table") continue;
     const res = await db.execute(`SELECT * FROM ${quoteIdent(String(m.name))}`);
     tables.push({ name: String(m.name), sql: String(m.sql), columns: res.columns, rows: res.rows.map((r) => res.columns.map((c) => r[c] as Value)) });
   }
+  return { tables, indexes };
+}
+
+async function backup(env: Record<string, string | undefined>) {
+  const url = env.DATABASE_URL || env.TURSO_DATABASE_URL;
+  const pass = env.BACKUP_PASSPHRASE;
+  if (!url || !pass) throw new Error("Set the DATABASE_URL (+ DATABASE_AUTH_TOKEN) and BACKUP_PASSPHRASE secrets.");
+  const { createClient } = await import("@libsql/client/web");
+  const { tables, indexes } = await readTables(createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined }));
   const sql = dumpSql(tables, indexes);
   const out = env.BACKUP_OUT || "backup.sql.gz.enc";
   writeFileSync(out, encrypt(Buffer.from(sql), pass));

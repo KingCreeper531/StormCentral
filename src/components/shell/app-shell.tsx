@@ -13,13 +13,14 @@ import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { wordsIn, WORDS_AFTER_MS } from "@/lib/loading-words";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
+import { useQuiet } from "@/hooks/use-soon";
 import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
@@ -130,6 +131,7 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadPushHint = () => import("../alerts/push-hint").then((m) => m.default);
 const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
 
 /** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
@@ -186,6 +188,9 @@ export function AppShell() {
   const f = forecast.data;
   // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
+  // Only an iPhone has something to be told there, and only once its page is there.
+  const quiet = useQuiet();
+  const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -203,6 +208,7 @@ export function AppShell() {
       <Rail />
       <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
       {asks && PlaceQuestion && <PlaceQuestion />}
+      {!asks && PushHint && <PushHint />}
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
