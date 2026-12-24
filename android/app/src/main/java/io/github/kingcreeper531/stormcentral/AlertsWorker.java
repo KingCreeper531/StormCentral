@@ -84,6 +84,9 @@ public final class AlertsWorker extends Worker {
     /** The checks this build runs, reported to the page (StormAlertsPlugin.status) so it skips them. */
     static final String[] FEATURES = {"warnings", "lightning", "spotter", "briefing", "rain", "storms", "activity"};
     static final String LAST_RUN = "native-last-run";
+    /** A {@link CheckResult}. */
+    static final String LAST_CHECK = "native-last-check";
+    /** The same as an English sentence, from a version before that. */
     static final String LAST_RESULT = "native-last-result";
 
     private static final String LIGHTNING_WMS = "https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows";
@@ -109,14 +112,14 @@ public final class AlertsWorker extends Worker {
     public Result doWork() {
         Context ctx = getApplicationContext();
         Notifier.ensureChannels(ctx);
-        String result;
+        CheckResult result;
         boolean[] missed = {false};
         try {
             synchronized (RUN_LOCK) {
                 result = runChecks(ctx, System.currentTimeMillis(), missed);
             }
         } catch (Exception e) {
-            result = "error: " + e.getClass().getSimpleName();
+            result = CheckResult.failed(e);
         }
         // Keep the widgets' forecast fresh without the app being opened, and show any new
         // warning the background runner wrote into the snapshot.
@@ -126,8 +129,8 @@ public final class AlertsWorker extends Worker {
             // No widgets, or none placed.
         }
         // Stored as text: the background runner shares this file and reads only strings.
-        prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
-        if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
+        prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_CHECK, result.toString()).remove(LAST_RESULT).apply();
+        if (!result.isError()) PushTrial.checked(ctx, System.currentTimeMillis());
         PushRegistration.tend(ctx);
         if (NightAlarm.asks(ctx)) {
             NightAlarm.again(ctx);
@@ -254,13 +257,13 @@ public final class AlertsWorker extends Worker {
 
     // ---- The run ------------------------------------------------------------
 
-    /** Runs every enabled check; returns a one-line summary for the settings screen. {@code missed}: whether a place's warnings couldn't be asked for. */
-    static String runChecks(Context ctx, long now, boolean[] missed) {
+    /** Runs every enabled check; returns what the settings screen says of it. {@code missed}: whether a place's warnings couldn't be asked for. */
+    static CheckResult runChecks(Context ctx, long now, boolean[] missed) {
         JSONObject cfg = readConfig(ctx);
-        if (cfg == null) return "waiting for the app to save your settings";
+        if (cfg == null) return CheckResult.not(CheckResult.UNSAVED);
         JSONObject settings = cfg.optJSONObject("settings");
-        if (settings == null || !settings.optBoolean("enabled", false)) return "notifications are off in Storm Central";
-        if (!Notifier.allowed(ctx)) return "Android is blocking Storm Central's notifications";
+        if (settings == null || !settings.optBoolean("enabled", false)) return CheckResult.not(CheckResult.OFF);
+        if (!Notifier.allowed(ctx)) return CheckResult.not(CheckResult.BLOCKED);
 
         List<Place> all = places(cfg);
         boolean watchCurrent = settings.optBoolean("watchCurrent", true);
@@ -270,7 +273,7 @@ public final class AlertsWorker extends Worker {
         int sent = 0;
         int warnings = 0;
         int known = 0;
-        StringBuilder problems = new StringBuilder();
+        CheckResult result = CheckResult.of(warningPlaces.size());
         for (Place p : warningPlaces) {
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
@@ -279,10 +282,10 @@ public final class AlertsWorker extends Worker {
                 known++;
             } catch (NotCovered e) {
                 // Asking again won't help, and its silence is no "no warnings".
-                problems.append(" the NWS doesn't cover ").append(p.name).append(";");
+                result.problem(CheckResult.NOT_COVERED, p.name);
             } catch (Exception e) {
                 missed[0] = true;
-                problems.append(" warnings for ").append(p.name).append(" failed;");
+                result.problem(CheckResult.WARNINGS, p.name);
             }
         }
 
@@ -293,7 +296,7 @@ public final class AlertsWorker extends Worker {
                 try {
                     if (checkLightning(ctx, cfg, p, km, now)) sent++;
                 } catch (Exception e) {
-                    problems.append(" lightning check failed;");
+                    result.problem(CheckResult.LIGHTNING);
                     break;
                 }
             }
@@ -306,7 +309,7 @@ public final class AlertsWorker extends Worker {
             try {
                 sent += checkSpotter(ctx, cfg, community, warningPlaces, km, now);
             } catch (Exception e) {
-                problems.append(" spotter reports failed;");
+                result.problem(CheckResult.SPOTTER);
             }
         }
 
@@ -315,7 +318,7 @@ public final class AlertsWorker extends Worker {
             try {
                 if (checkBriefing(ctx, cfg, briefing, home, now)) sent++;
             } catch (Exception e) {
-                problems.append(" morning briefing failed;");
+                result.problem(CheckResult.BRIEFING);
             }
         }
 
@@ -324,7 +327,7 @@ public final class AlertsWorker extends Worker {
             try {
                 if (checkRain(ctx, cfg, rain, home, now)) sent++;
             } catch (Exception e) {
-                problems.append(" rain check failed;");
+                result.problem(CheckResult.RAIN);
             }
         }
 
@@ -334,7 +337,7 @@ public final class AlertsWorker extends Worker {
             try {
                 sent += checkStorms(ctx, cfg, server, warningPlaces, now);
             } catch (Exception e) {
-                problems.append(" storm check failed;");
+                result.problem(CheckResult.STORMS);
             }
         }
 
@@ -344,17 +347,11 @@ public final class AlertsWorker extends Worker {
             try {
                 if (base != null) sent += checkActivity(ctx, cfg, base, now);
             } catch (Exception e) {
-                problems.append(" report activity failed;");
+                result.problem(CheckResult.ACTIVITY);
             }
         }
 
-        String summary = warningPlaces.isEmpty()
-                ? "no places to watch"
-                : known == 0 ? "no warnings could be checked"
-                : (warnings == 0 ? "no active warnings" : warnings + " active warning" + (warnings == 1 ? "" : "s"))
-                        + " for " + known + " place" + (known == 1 ? "" : "s");
-        if (sent > 0) summary += ", " + sent + " notification" + (sent == 1 ? "" : "s") + " sent";
-        return problems.length() > 0 ? summary + "." + problems : summary;
+        return result.counted(known, warnings, sent);
     }
 
     // ---- Warnings -----------------------------------------------------------
