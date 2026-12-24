@@ -16,7 +16,7 @@ Truth, tornadoes joined over county lines, 12 to 12 UTC days, 10 km, 5 minutes b
 ## Days
 - **Learning and choosing:** 2020-10-14 to 2025-12-31, whole days with everything on them. Left out: version 1's 60 proof days, version 1's 72 choice days and the days next to those.
 - **Comparing ideas and choosing thresholds:** every day is scored by a model that hasn't learned from it. Five folds of blocks of 14 days in a row over all the years; the 3 days on either side of a block aren't learned from by the model that judges it. All seasons are in it. The last model learns from all these days.
-- **The change to ProbSevere 3.0** (between 2025-07-22 and 2025-08-08): the days since then show what it does to each input and to the calibration. An input whose meaning changed gets a mapping or goes out.
+- **The change to ProbSevere 3.0**: the last old file is of 2025-08-05 14:28 UTC, the first new one of 20:48 UTC. The new version takes a storm's surroundings from another weather model (HRRR instead of RAP). NOAA's free records of the paper on it (zenodo.org/records/10891478, CC BY 4.0) hold both for the same storms: from them old values are mapped to new ones, and an input that doesn't map well goes out (MLCIN first). The days since the change show whether that worked, for each input and for the calibration. Added 2026-12-24 01:25 UTC, before any result of the folds was read.
 - **First look:** version 1's 72 choice days, for a comparison with version 1's numbers. Ideas aren't chosen by them.
 - **Proof:** days of 2026 up to 2026-12-21, except version 1's 60 proof days, whole and with all their tornadoes. ProbSevere files are small, so the model, ProbTor and warnings are counted on all of these days, about 340, and there is nothing to draw. Version 1's network needs the radar files and TVS the storm lists, one request a day from one server: they are compared on 120 of them, drawn at random after the freeze with seed 20261224. For a range of plus or minus 6 around "right out of 100" about 115 days are needed: version 1's strong level had plus or minus 7.5 on 72 days. No 2026 file is opened before the freeze.
 
@@ -31,6 +31,7 @@ Model file, thresholds and scripts get a hash in `frozen.json`, pushed before th
 The thresholds come from the scores in the folds. The final model learns from more days than each of those, so its chances are checked against theirs on the same scale.
 
 ## Verdict
+- **Always reported,** whatever comes out: how often ProbTor is right on the days of 2026 at each level, with ranges.
 - **Good enough:** all four limits of version 1 for the strong level.
 - **A smaller gain** holds if the model has more right marks than ProbTor at the same number of marks, with the 90% range of the difference above zero, at the strong and at the weaker level.
 - **Calibration:** the chance shown against how often it was right, in ten steps, for whole storms and files.
