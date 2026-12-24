@@ -16,7 +16,8 @@ import { MODE_IDS } from "@/modes/registry";
  *   has read its settings itself (app-shell).
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
- *   compares them.
+ *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
+ *   code with it: on a slow line it held that code up, and with it the place's own warnings.
  *
  * It reads the same things as modes/ahead (openingMode) and hooks/use-url-sync (urlLocation).
  */
@@ -26,15 +27,18 @@ export function openingBootScript(o: { ask: boolean; maptilerKey?: string }): st
 if(m!=="severe"||q.get("at"))return;
 var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
 var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
-var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
+var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: basemapUrl("light", o.maptilerKey), dark: basemapUrl("dark", o.maptilerKey), streets: basemapUrl("streets", o.maptilerKey) })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
 p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
-fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
 a(U[b]);
-if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)a("/api/hazards?sources=nws")}
+if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
-a(${JSON.stringify(stormReportsPath(LSR_HOURS))},{priority:"low"});if(R.showCells!==false||R.showTvs!==false)a(${JSON.stringify(STORM_CELLS_PATH)},{priority:"low"}); // which tab the page opens on
+l(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)l(${JSON.stringify(STORM_CELLS_PATH)}); // which tab the page opens on
+addEventListener("load",function(){
+fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
+L.forEach(function(u){if(u in E)a(u)}); // not what the app has asked for by now
+});
 if(R.source!=="site"){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{
 if(location.pathname!=="/")return;

@@ -5,8 +5,8 @@
 
 declare global {
   interface Window {
-    /** By address: the answer, and when it was asked for (performance.now()). */
-    __early?: Record<string, { answer: Promise<Response>; at: number }>;
+    /** By address: the answer, and when it was asked for (performance.now()). Null: to be asked for once the page has loaded. */
+    __early?: Record<string, { answer: Promise<Response>; at: number } | null>;
   }
 }
 
@@ -20,12 +20,12 @@ export const askedEarly = (url: string): boolean => typeof window !== "undefined
 /** Older than this it's asked for anew: a radar or a warnings list is only worth it fresh. */
 const FRESH_MS = 20_000;
 
-/** The early answer for an address, or null. One that failed is null too: then it's simply asked for. */
+/** The early answer for an address, or null. One that failed is null too, and one whose turn hasn't come: then it's simply asked for. */
 export async function takeEarly(url: string, signal?: AbortSignal | null): Promise<Response | null> {
   const early = typeof window === "undefined" ? undefined : window.__early?.[url];
-  if (!early) return null;
+  if (early === undefined) return null;
   delete window.__early![url];
-  if (performance.now() - early.at > FRESH_MS) return null;
+  if (!early || performance.now() - early.at > FRESH_MS) return null;
   const answer = early.answer.then(
     (r) => (r.ok ? r : null),
     () => null,

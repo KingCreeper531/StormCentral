@@ -41,10 +41,15 @@ export function loadOpeningCode() {
   if (mode !== "daily") loadFiguresFont();
 }
 
-/** What decides the radar's first tab is read while the radar's code comes in. */
+/** What decides the radar's first tab is asked for once the page has loaded (lib/opening-boot), and read while the radar's code starts. */
 export function useEarlyStorms() {
   const qc = useQueryClient();
-  useEffect(() => readEarlyStorms(qc), [qc]);
+  useEffect(() => {
+    const read = () => readEarlyStorms(qc);
+    if (document.readyState === "complete") return read();
+    window.addEventListener("load", read, { once: true });
+    return () => window.removeEventListener("load", read);
+  }, [qc]);
 }
 
 /** The screen in front has this long to itself before other modes' code is asked for. */

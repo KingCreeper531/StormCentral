@@ -13,8 +13,8 @@ import { BROWSER_FEED } from "./api/http";
 
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
-/** Runs the script as the page's head would; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean } = {}) {
+/** Runs the script as the page's head would, and lets the page load; `state` is what the app saved. */
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
   const saved: Record<string, string> = {};
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -25,15 +25,20 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const window: { __early?: Record<string, unknown> } = {};
   const asked: { url: string; init?: RequestInit }[] = [];
   const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
-  new Function("localStorage", "window", "document", "location", "navigator", "fetch", openingBootScript({ ask: o.ask ?? true }))(
+  const loaded: (() => void)[] = [];
+  new Function("localStorage", "window", "document", "location", "navigator", "fetch", "addEventListener", openingBootScript({ ask: o.ask ?? true }))(
     { getItem: (k: string) => saved[k] ?? null },
     window,
     document,
     { pathname: o.path ?? "/", search: o.search ?? "" },
     { deviceMemory: o.deviceMemory },
     fetch,
+    (type: string, f: () => void) => type === "load" && loaded.push(f),
   );
-  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
+  const first = asked.map((a) => a.url);
+  o.meanwhile?.(window.__early!);
+  for (const f of loaded) f();
+  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), first, init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
 }
 
 describe("the head's opening script", () => {
@@ -90,6 +95,19 @@ describe("the head's opening script", () => {
     );
     expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
+  });
+
+  it("leaves the line to the app's code first: what's big is asked for once the page has loaded", () => {
+    const big = [mapWorkerUrl(getVersion()), "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
+    const { first, asked } = boot({ search: "?mode=severe", state: { location: TULSA } });
+    expect(first.filter((u) => big.includes(u))).toEqual([]);
+    expect(first.filter((u) => u.includes("api.weather.gov"))).toHaveLength(2);
+    expect(asked.slice(first.length).sort()).toEqual([...big].sort());
+
+    // An app that was quicker than that has asked for them itself.
+    const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
+    expect(quicker.asked).not.toContain("/api/hazards?sources=nws");
+    expect(quicker.asked).toContain(STORM_CELLS_PATH);
   });
 
   it("goes by the settings: the loop's length, the basemap, what's switched off", () => {
