@@ -373,6 +373,21 @@ describe("motionAround", () => {
     expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
   });
 
+  it("lets it come over dry ground by its own way", () => {
+    // The storm is 31 km northwest of the place and gets there in 47 minutes; the ground between them is dry until then.
+    const at = (q: number) => {
+      const out = new Float32Array(w * h);
+      rain(out, 105.4 + small[0] * q, 146.4 + small[1] * q, 6, 6);
+      rain(out, 20 + line[0] * q, 161 + line[1] * q, 8, 87);
+      return out;
+    };
+    const m = motionAround(at(0), at(1), w, h, own, 2, { pixelKm: 1.5 })!;
+    for (let q = 1; q <= 5; q++) {
+      const [u, v] = motionAt(m, 105.4 + small[0] * q, 146.4 + small[1] * q);
+      expect(Math.hypot(u - small[0], v - small[1])).toBeLessThan(1);
+    }
+  });
+
   it("bends the picture gently between the two", () => {
     const m = motionAround(scan(0, 9), scan(1, 9), w, h, own, 2, { pixelKm: 1.5 })!;
     // How much further apart, or nearer, two places get in the hour (four times the quarter), for each kilometre between them.

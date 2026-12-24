@@ -232,8 +232,9 @@ export function cleanMotion(m: Motion): Motion {
   return fill({ ...m, u, v, valid: new Uint8Array(valid) });
 }
 
-/** Blocks without a motion take the mean of the others', the nearest most (`sharp`: nearly alone, however many there are further off); in place. */
-function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).filter((i) => m.valid[i]), sharp = false): Motion {
+/** Blocks without a motion take the mean of the others', the nearest most; in place. */
+function fill(m: Motion): Motion {
+  const known = Array.from(m.valid.keys()).filter((i) => m.valid[i]);
   const { cols, u, v, valid } = m;
   if (known.length)
     for (let i = 0; i < valid.length; i++) {
@@ -246,7 +247,7 @@ function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).f
       for (const k of known) {
         const dx = (k % cols) - bx;
         const dy = Math.floor(k / cols) - by;
-        const wgt = 1 / (sharp ? (dx * dx + dy * dy) ** 2 : dx * dx + dy * dy);
+        const wgt = 1 / (dx * dx + dy * dy);
         su += wgt * u[k]!;
         sv += wgt * v[k]!;
         sw += wgt;
@@ -296,10 +297,10 @@ export function motionField(prev: Float32Array, next: Float32Array, w: number, h
   return { ...m, block: m.block * factor, ox: m.ox * factor, oy: m.oy * factor, u: scale(m.u), v: scale(m.v) };
 }
 
-/** The part of a w-wide picture from (x0, y0) on, cw × ch big. */
-function crop(src: Float32Array, w: number, x0: number, y0: number, cw: number, ch: number): Float32Array {
-  const out = new Float32Array(cw * ch);
-  for (let y = 0; y < ch; y++) out.set(src.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + cw), y * cw);
+/** A part of a picture `w` pixels wide, on its own. */
+function crop(src: Float32Array, w: number, p: Part): Float32Array {
+  const out = new Float32Array(p.w * p.h);
+  for (let y = 0; y < p.h; y++) out.set(src.subarray((p.y + y) * w + p.x, (p.y + y) * w + p.x + p.w), y * p.w);
   return out;
 }
 
@@ -322,86 +323,59 @@ export interface Part {
   h: number;
 }
 
-/** The blocks that are told apart around the map, in pixels of the wide picture. */
-const LOCAL_BLOCK = 24;
+/** Edge of the blocks the two motions are put together in, in pixels of the wide picture. */
+const JOINED_BLOCK = 12;
+/** Past the map's edge the one goes over into the other within this many pixels, or rain would be drawn out into streaks there. */
+const BLEND = 30;
 /** The map's own motion has to explain the last quarter of an hour this much better than the one around it. */
 const BETTER = 0.95;
+
+/** How far the older scan, moved on by a motion, is from the newer one within a part of the picture: the mean difference where either has an echo. */
+function mismatch(prev: Float32Array, next: Float32Array, w: number, h: number, { x: x0, y: y0, w: pw, h: ph }: Part, motion: (x: number, y: number) => readonly [number, number]): number {
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y < y0 + ph; y += 2)
+    for (let x = x0; x < x0 + pw; x += 2) {
+      const [u, v] = motion(x, y);
+      const [px, py] = [Math.round(x - u), Math.round(y - v)];
+      if (px < 0 || py < 0 || px >= w || py >= h) continue;
+      const [is, was] = [next[y * w + x]!, prev[py * w + px]!];
+      if (!is && !was) continue;
+      sum += Math.abs(is - was);
+      n++;
+    }
+  return n ? sum / n : Infinity;
+}
 
 /**
  * The motion between two scans of a wide area with the map (`own`) in its middle. A squall line far off would carry a
  * small storm near the place along with it: it has more echoes, and they outvote it. So the map's motion is measured
- * on its own as well, and each block with echoes takes the one that turns the older scan into the newer one better.
- * The rest goes by the blocks with echoes, the nearest most. Neighbours are evened out: where one block took this
- * motion and the next the other, rain would be drawn out into streaks between them.
+ * on its own as well. When that turns the older scan of the map into the newer one better, it holds for all of the map,
+ * where it's dry too: storms get there by it. What lies around the map moves by the wide one.
  */
 export function motionAround(prev: Float32Array, next: Float32Array, w: number, h: number, own: Part, factor = 1, opts: MatchOptions = {}): Motion | null {
   const wide = motionField(prev, next, w, h, factor, opts);
-  const x0 = Math.max(0, Math.round(own.x));
-  const y0 = Math.max(0, Math.round(own.y));
-  const cw = Math.min(w, Math.round(own.x + own.w)) - x0;
-  const ch = Math.min(h, Math.round(own.y + own.h)) - y0;
-  const near = motionField(crop(prev, w, x0, y0, cw, ch), crop(next, w, x0, y0, cw, ch), cw, ch, factor, opts);
-  if (!near || !wide) return wide ?? (near && { ...near, ox: near.ox + x0, oy: near.oy + y0 });
-  const B = LOCAL_BLOCK;
-  const cols = Math.max(1, Math.floor(w / B));
-  const rows = Math.max(1, Math.floor(h / B));
-  const m: Motion = { cols, rows, block: B, ox: Math.floor((w - cols * B) / 2), oy: Math.floor((h - rows * B) / 2), u: new Float32Array(cols * rows), v: new Float32Array(cols * rows), valid: new Uint8Array(cols * rows) };
-  /** How far the older scan, moved on, is from the newer one around a block. */
-  const off = (cx: number, cy: number, [u, v]: readonly [number, number]) => {
-    let sum = 0;
-    let n = 0;
-    for (let y = Math.max(0, cy - B); y < Math.min(h, cy + B); y += 2)
-      for (let x = Math.max(0, cx - B); x < Math.min(w, cx + B); x += 2) {
-        const [px, py] = [Math.round(x - u), Math.round(y - v)];
-        if (px < 0 || py < 0 || px >= w || py >= h) continue;
-        const [is, was] = [next[y * w + x]!, prev[py * w + px]!];
-        if (!is && !was) continue;
-        sum += Math.abs(is - was);
-        n++;
-      }
-    return n ? sum / n : Infinity;
-  };
-  const wet: number[] = [];
-  for (let by = 0; by < rows; by++)
-    for (let bx = 0; bx < cols; bx++) {
-      const [left, top] = [m.ox + bx * B, m.oy + by * B];
-      let echoes = 0;
-      for (let y = top; y < top + B; y++) for (let x = left; x < left + B; x++) if (next[y * w + x]! > 0) echoes++;
-      if (echoes < MIN_ECHOES) continue;
-      const [cx, cy] = [left + B / 2, top + B / 2];
-      let best = motionAt(wide, cx, cy);
-      if (cx >= x0 && cx < x0 + cw && cy >= y0 && cy < y0 + ch) {
-        const mine = motionAt(near, cx - x0, cy - y0);
-        if (off(cx, cy, mine) < BETTER * off(cx, cy, best)) best = mine;
-      }
-      const i = by * cols + bx;
-      [m.u[i], m.v[i]] = best;
-      m.valid[i] = 1;
-      wet.push(i);
-    }
-  if (!wet.length) return wide;
-  return soften(fill(m, wet, true));
+  const [x0, y0] = [Math.max(0, Math.round(own.x)), Math.max(0, Math.round(own.y))];
+  const map: Part = { x: x0, y: y0, w: Math.min(w, Math.round(own.x + own.w)) - x0, h: Math.min(h, Math.round(own.y + own.h)) - y0 };
+  const near = motionField(crop(prev, w, map), crop(next, w, map), map.w, map.h, factor, opts);
+  if (!near) return wide;
+  const mine = (x: number, y: number) => motionAt(near, x - x0, y - y0);
+  if (!wide) return { ...near, ox: near.ox + x0, oy: near.oy + y0 };
+  if (mismatch(prev, next, w, h, map, mine) >= BETTER * mismatch(prev, next, w, h, map, (x, y) => motionAt(wide, x, y))) return wide;
+  const B = JOINED_BLOCK;
+  const cols = Math.ceil(w / B);
+  const rows = Math.ceil(h / B);
+  const m: Motion = { cols, rows, block: B, ox: Math.floor((w - cols * B) / 2), oy: Math.floor((h - rows * B) / 2), u: new Float32Array(cols * rows), v: new Float32Array(cols * rows), valid: new Uint8Array(cols * rows).fill(1) };
+  for (let i = 0; i < cols * rows; i++) {
+    const [x, y] = [m.ox + ((i % cols) + 0.5) * B, m.oy + (Math.floor(i / cols) + 0.5) * B];
+    const past = Math.max(x0 - x, x - x0 - map.w, y0 - y, y - y0 - map.h, 0);
+    const far = Math.min(1, past / BLEND);
+    const [a, b] = [mine(x, y), motionAt(wide, x, y)];
+    m.u[i] = a[0] * (1 - far) + b[0] * far;
+    m.v[i] = a[1] * (1 - far) + b[1] * far;
+  }
+  return m;
 }
-/** Each block with its neighbours, itself counted four times, those beside it twice and those at its corners once. */
-function soften(m: Motion): Motion {
-  const { cols, rows } = m;
-  const even = (a: Float32Array) =>
-    a.map((_, i) => {
-      const [x, y] = [i % cols, Math.floor(i / cols)];
-      let sum = 0;
-      let all = 0;
-      for (let by = Math.max(0, y - 1); by <= Math.min(rows - 1, y + 1); by++)
-        for (let bx = Math.max(0, x - 1); bx <= Math.min(cols - 1, x + 1); bx++) {
-          const share = (bx === x ? 2 : 1) * (by === y ? 2 : 1);
-          sum += share * a[by * cols + bx]!;
-          all += share;
-        }
-      return sum / all;
-    });
-  return { ...m, u: even(m.u), v: even(m.v) };
-}
-/** A block with fewer pixels of echo than this goes by its neighbours. */
-const MIN_ECHOES = 12;
 
 /** A motion measured on another grid of the same map, in pixels of this one: `from`'s top left corner lies at (`left`, `top`) and its pixels are `px` × `py` big. */
 export function motionOn(m: Motion, { left, top, px, py }: Pick<Around, "left" | "top" | "px" | "py">): Motion {
