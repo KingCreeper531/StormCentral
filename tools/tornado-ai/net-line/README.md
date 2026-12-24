@@ -22,7 +22,7 @@ Marks at storms with strong rotation that may bring a tornado within half an hou
 | `files.json` | SHA-256 of the two files that aren't in the repository: `decode.cjs` and `more.onnx` |
 | `learn.py` | makes the models and the levels |
 | `freeze.py` | SHA-256 of everything it runs on |
-| `three-days/` | three free days (a quiet one without a row, a middle one, the biggest) for the output of the exam model; being made again since its first step changed |
+| `three-days/` | output of the exam model for three free days (a quiet one without a row, a middle one, the biggest of 140) |
 | `packages.txt` | Python packages; besides them Node 20 or newer |
 
 `more.onnx`: `network.py weights.h5 tornet.onnx`, then `v2/scan.py build tornet.onnx more.onnx`. `decode.cjs` is `../../tornado-look/decode.ts` bundled with the app's decoder, as version 1 did it.
