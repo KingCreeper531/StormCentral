@@ -25,7 +25,7 @@ NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports 
 - **Found:** a tornado with at least one right mark. All tornadoes of the days count.
 - ProbTor, TVS and warnings go through the same code:
   - **ProbTor, all its storms:** at the middle of each outline.
-  - **ProbTor, listed storms:** only at storms of the radars' storm list with strong rotation (version 1's list), the highest value within 10 km. A storm counts from the moment its scan could be read on the list until 20 minutes after the last such scan, at the place and with the motion of that scan. This is the stronger of the two by far. A candidate has to beat both.
+  - **ProbTor, listed storms:** only at storms of the radars' storm list with strong rotation (version 1's list), the highest value within 10 km. A storm counts from the moment its scan could be read on the list until 20 minutes after the last such scan, at the place and with the motion of that scan. This is the stronger of the two by far. A candidate has to beat both. The storm's place on the list is the middle of its rain, so the mark stands where tornadoes usually are: 5 km behind it and 3.7 km to the right of its motion. The same goes for TVS and warnings.
   - **TVS:** version 1's list, 7.5 minutes after the listed minute.
   - **Warnings:** one mark per tornado warning and listed storm in its first polygon, from its issue.
 
