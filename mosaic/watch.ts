@@ -7,6 +7,7 @@ import { sees } from "./hidden";
 import { agreed, motion, type Motion } from "./motion";
 import { cut, cutJudged, gatesWithin, pack } from "./pack";
 import { withoutFarms } from "./farms";
+import { withoutShine } from "./melting";
 import type { Forecast } from "./forecast";
 import { judge, type Model } from "./rain";
 import { evenOut } from "./smooth";
@@ -472,7 +473,7 @@ export class Watch {
         planes,
         this.rain!.model,
       );
-      piece = cutJudged(at, scan, evenOut(withoutFarms(judged)), r.area!);
+      piece = cutJudged(at, scan, evenOut(withoutShine(withoutFarms(judged), judged)), r.area!);
       if (!planes) this.done.unforeseen++;
     } else {
       const end = gatesWithin(scan, r.area!);

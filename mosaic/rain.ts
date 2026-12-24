@@ -87,7 +87,7 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   const x = evidenceOf(look, lowest);
 
   // What the ground does here, and what the beam that's free sees.
-  for (const n of ["seen", "seen1", "beam", "above", "cut", "often", "oftenMean", "strong", "usual", "oftenAbove"]) x[n] = cells();
+  for (const n of ["seen", "seen1", "beam", "high", "above", "cut", "often", "oftenMean", "strong", "usual", "oftenAbove"]) x[n] = cells();
   const echoes = new Map<number, Echo & { mean1: Float32Array }>([[0, { ...lowest, mean1: x.m1! }]]);
   const echoIn = (b: number) => {
     let e = echoes.get(b);
@@ -124,13 +124,14 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
       const b = beam[at]!;
       x.beam![i] = b === NO_BEAM ? NaN : b;
       if (b === NO_BEAM) {
-        x.seen![i] = x.seen1![i] = x.above![i] = NaN;
+        x.seen![i] = x.seen1![i] = x.high![i] = x.above![i] = NaN;
         continue;
       }
       const e = echoIn(b);
       x.seen![i] = e.middle[i]!;
       x.seen1![i] = e.mean1[i]!;
-      x.above![i] = beamHeight(scan.heightM, beams[b]!.elevation || ANGLES[b]!, k + 0.5) - table.ground[i]! / 1000;
+      x.high![i] = beamHeight(scan.heightM, beams[b]!.elevation || ANGLES[b]!, k + 0.5);
+      x.above![i] = x.high![i]! - table.ground[i]! / 1000;
     }
   }
 

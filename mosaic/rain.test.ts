@@ -5,6 +5,7 @@ import { withoutFarms } from "./farms";
 import type { Planes } from "./forecast";
 import { CLASSES, levelOf, product, SCAN, TOPS, type Echo } from "./fixtures/level3";
 import { CELLS, echoOf, evidenceOf, KMS, likely, type Forest, type Look } from "./likely";
+import { melts, withoutShine } from "./melting";
 import { cutJudged } from "./pack";
 import { judge, PER_KM, QUARTERS, type Model } from "./rain";
 import { evenOut } from "./smooth";
@@ -149,6 +150,38 @@ describe("mountains", () => {
     expect(at(west.dbz, 210, 140)).toBeNaN();
     // The lowest beam itself is never too high.
     expect(at(judged(look(() => levelOf(20))).dbz, 90, 240)).toBe(20);
+  });
+});
+
+describe("the melting layer", () => {
+  it("is where the beam is a little under the 0 degree level, the drops look mixed and nothing is tall", () => {
+    expect(melts(-0.5, 0.94, 19)).toBe(1);
+    // Rain under it, snow over it, and nobody knows.
+    expect(melts(-2, 0.94, 19)).toBe(0);
+    expect(melts(1, 0.94, 19)).toBe(0);
+    expect(melts(NaN, 0.94, 19)).toBe(0);
+    // A tall storm is one at any height.
+    expect(melts(-0.5, 0.94, 36)).toBe(0);
+    expect(melts(-0.5, 0.99, 19)).toBeCloseTo(0.35);
+  });
+  it("shines less, and nothing else changes", () => {
+    // The lowest beam is about 1 km up at 90 km: 0 degrees at 1.5 km, and 5 km up in the other forecast.
+    const zero = (km: number): Planes => ({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(km / 0.025) });
+    const top = (kft: number) => ({ alike: { ...product(SCAN, () => 140), table: new Float32Array(256).fill(0.94) }, tops: product(TOPS, () => kft + 2) });
+    const shine = (planes: Planes | null, kft: number, dbz: number) => {
+      const j = judged(look(() => levelOf(dbz), null, top(kft)), table(), model(always, always), planes);
+      return at(withoutShine(Float32Array.from(j.dbz), j), 90, 90);
+    };
+    expect(shine(zero(1.5), 19, 45)).toBeCloseTo(39, 0);
+    expect(shine(zero(1.5), 19, 30)).toBeCloseTo(27.9, 0);
+    expect(shine(zero(1.5), 19, 24)).toBe(24);
+    expect(shine(zero(1.5), 19, 10)).toBe(10);
+    expect(shine(zero(1.5), 45, 45)).toBe(45);
+    expect(shine(zero(5), 19, 45)).toBe(45);
+    expect(shine(zero(0), 19, 45)).toBe(45);
+    expect(shine(null, 19, 45)).toBe(45);
+    // Nobody knows: 255.
+    expect(shine({ ...NOTHING_EXPECTED, zero: new Uint8Array(1799 * 1059).fill(255) }, 19, 45)).toBe(45);
   });
 });
 
