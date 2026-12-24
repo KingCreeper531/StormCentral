@@ -5,13 +5,15 @@ import { useEffect, useId, useRef } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { ArchiveEvent } from "@/lib/radar/archive";
 import { useT } from "@/lib/i18n/use-t";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { cn } from "@/lib/utils";
 import { IconButton } from "../ui/button";
+import { Skeleton } from "../ui/misc";
+import { PartFailed } from "../ui/part-failed";
 import { onRovingKey } from "../ui/roving";
 import { HazardSwatch } from "./alert-list";
 import { ChaserStreams } from "./chaser-streams";
-import { LayersTab } from "./layers-tab";
 import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
 import { ReportsTab } from "./reports-tab";
 import { StormsTab } from "./storms-tab";
@@ -91,8 +93,12 @@ export interface PanelActions {
   showEvent: (e: ArchiveEvent) => void;
 }
 
+const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
+
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
 export function TabBody({ tab, data: d, uncovered = false, selection, actions }: { tab: PanelTab; data: RadarData; /** No agency we ask warns for this place. */ uncovered?: boolean; selection: Selection | null; actions: PanelActions }) {
+  const t = useT();
+  const { Part: Layers, failed, retry } = useDialogPart(loadLayers, tab === "radar");
   switch (tab) {
     case "reports":
       return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
@@ -101,7 +107,7 @@ export function TabBody({ tab, data: d, uncovered = false, selection, actions }:
     case "storms":
       return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "radar":
-      return <LayersTab data={d} onEvent={actions.showEvent} />;
+      return Layers ? <Layers data={d} onEvent={actions.showEvent} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
     case "chasers":
       return (
         <div className="md:px-2">
