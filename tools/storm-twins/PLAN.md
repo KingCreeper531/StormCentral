@@ -181,3 +181,16 @@ Only storms with 10 m/s or more, none from the first round, outcome hidden, verd
 False rotation is still 24 points more common among quiet storms (90% range 14 to 35). The limit is 10. **By this plan that is a stop: no sign is computed with this cleaning.** Any further step is decided and written down here before it is taken.
 
 What stays uncertain: one viewer, one scan of each storm, and only 31 tornado storms, because no more were left on the days loaded so far. That storms of their own are more common among the tornado storms was seen while looking. It is not one of the signs, and it is a reason why the groups aren't alike yet.
+
+## What the cleaned sets could show
+Made-up data with the errors measured after cleaning, at their high end. The closed days are taken as 2.24 times the open ones (estimated, not read). No effect: 1,000 rounds; power: 200 rounds, with a fifth of the tornadoes on the wrong storm.
+
+| | 10 m/s or more | also without lines |
+|---|---|---|
+| Sets in the closed days | about 155 | about 74 |
+| Error of rotation / of its trend | 0.57 / 0.56 SD | 0.57 / 0.65 SD |
+| A sign that does nothing reaches p below 0.0125 (3 of 100 allowed) | 7.8 | 4.6 |
+| Smallest odds ratio per SD of the sign with 80% power | about 1.7 | about 2.3 |
+| The same if only 6 of 10 storms are near enough | about 2.1 | about 3.5 |
+
+**In neither version can the correction for the rotation's error be trusted by the rule fixed above**, so any sign would be "not decidable". And the version closest to the question, supercells without lines, could only show effects above 2.
