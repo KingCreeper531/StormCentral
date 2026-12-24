@@ -2,6 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { whenLine } from "@/lib/alert-when";
 import type { NearAlert } from "@/lib/abroad";
 import { tagLabel } from "@/lib/alerts";
@@ -66,6 +67,7 @@ export function AlertList({
     <ul className="divide-y divide-line">
       {items.map(({ alert: a, distanceKm, inside }) => {
         const selected = selectedId === a.id;
+        const meaning = alertMeaning(a, now, t);
         return (
           <li key={a.id}>
             <button
@@ -85,6 +87,7 @@ export function AlertList({
                     <AlertTag key={tag}>{tagLabel(tag)}</AlertTag>
                   ))}
                 </span>
+                {meaning && <span className="block text-xs leading-[1.125rem] text-ink-2">{meaning}</span>}
                 <span className="mt-0.5 block truncate text-xs text-ink-3">{a.areaDesc}</span>
                 <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs tabular">
                   <span className={inside ? "font-medium text-ink-2" : "text-ink-3"}>{inside ? (example ? t("Over {place}", { place: example }) : t("Over your location")) : t("{distance} away", { distance: fmt.distanceKm(distanceKm) })}</span>

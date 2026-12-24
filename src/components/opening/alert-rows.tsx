@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Siren } from "lucide-react";
 import { useId, useState } from "react";
+import { alertMeaning } from "@/lib/alert-meaning";
 import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
@@ -19,7 +20,7 @@ const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-wa
  * pages) and gets a "Read it" button for the text. `more` is a button at its
  * end for the alerts that have no row yet.
  */
-export function AlertRow({ row, inline = false, onPress, pressLabel, more, className }: { row: Row; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
+export function AlertRow({ row, meaning, inline = false, onPress, pressLabel, more, className }: { row: Row; /** "Flooding is possible", under the name and time (lib/alert-meaning). */ meaning?: string | null; /** Name and time on one line, for the bar. */ inline?: boolean; onPress?: () => void; pressLabel?: string; more?: React.ReactNode; className?: string }) {
   const t = useT();
   const read = () => openWarningText(row.alert);
   return (
@@ -29,7 +30,7 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, more, class
         "relative flex min-h-[52px] items-center gap-[9px] py-2 print:flex-wrap transition-[filter] hover:brightness-110",
         PAD, inline && "min-h-11 py-1.5",
         // With very large text the name takes the width, and what's beside it goes under it.
-        more && "flex-wrap",
+        (more || onPress) && "flex-wrap",
         surfaceOf(row.level),
         "border-t border-line first:border-t-0 print:border print:border-black forced-colors:border forced-colors:border-[CanvasText]",
         row.level && "border-warn-ink/25",
@@ -37,9 +38,10 @@ export function AlertRow({ row, inline = false, onPress, pressLabel, more, class
       )}
     >
       <AlertIcon event={row.alert.event} className="size-5 shrink-0" />
-      <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more ? "min-w-min" : "min-w-0", COVER)}>
+      <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more || onPress ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
+          {meaning && <span className="block text-ink-2">{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
@@ -108,6 +110,8 @@ export function OtherAlerts({
   const inRow = inline && !!o.warning;
   const shown = inRow ? Math.max(show, rows.findLastIndex(ownRow) + 1) : show;
   const rest = rows.slice(shown);
+  // Under a warning that leads every line counts, and in the low bar there's only one.
+  const meaning = (r: Row) => (o.warning || inline ? null : alertMeaning(r.alert, say.now, t));
   const names = rest.map((r) => r.name).join(", ");
   const toggle = { type: "button" as const, "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) };
   const plus = inRow && rest.length > 0 && (
@@ -126,7 +130,7 @@ export function OtherAlerts({
   return (
     <div className="[--focus-offset:-3px]">
       {rows.slice(0, shown).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
+        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
       ))}
       {rest.length > 0 && (
         <>
@@ -142,7 +146,7 @@ export function OtherAlerts({
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
             {rest.map((r) => (
-              <AlertRow key={r.alert.id} row={r} inline={inline} />
+              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} />
             ))}
           </div>
         </>

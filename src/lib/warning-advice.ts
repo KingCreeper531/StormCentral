@@ -294,6 +294,13 @@ export function agencyOf(a: Pick<WeatherAlert, "source" | "sender">, t: Translat
 
 /* ---------- The agency's own words ---------- */
 
+/** Its text is English and the reader's language isn't: say so before it. Germany's comes in German. */
+export const inEnglish = (a: Pick<WeatherAlert, "source">, t: Translator) => t.lang !== "en" && a.source !== "dwd";
+
+/** "In the words of National Weather Service"; `name`: of which warning, where there are two. Spanish joins "de el" for a service. */
+export const wordsOf = (agency: string, t: Translator, name?: string) =>
+  (name ? t("{name}, in the words of {agency}", { name, agency }) : t("In the words of {agency}", { agency })).replace("palabras de Servicio", "palabras del Servicio");
+
 /** Ends a sentence: not the dot in "1.75 in", nor the one in "St. Louis" or "Hwy. 9". */
 const ABBREVIATION = /(^|[\s(])(?:[A-Z]|St|Mt|Ft|Hwy|Rd|Dr|No|Co|U\.S|a\.m|p\.m|approx|vs)\.$/i;
 

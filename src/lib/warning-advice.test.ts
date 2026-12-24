@@ -3,7 +3,7 @@ import "./i18n/all";
 import { impactTags } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translate, translator } from "./i18n/core";
-import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, officialText, shortInstruction, slabLevel, stepsFor, warningKind } from "./warning-advice";
+import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, inEnglish, officialText, shortInstruction, slabLevel, stepsFor, warningKind, wordsOf } from "./warning-advice";
 
 const en = translator("en");
 const es = translator("es");
@@ -279,5 +279,13 @@ describe("the reviewed advice", () => {
   });
   it("has actions short enough for a slab", () => {
     for (const a of Object.values(ADVICE)) for (const l of ["en", "es"] as const) expect(translate(l, a.action).length).toBeLessThanOrEqual(42);
+  });
+});
+
+describe("whose words they are, in Spanish", () => {
+  it("says the service's name as Spanish does, and that the text is English", () => {
+    expect(wordsOf("Servicio Nacional de Meteorología", es)).toBe("En palabras del Servicio Nacional de Meteorología");
+    expect(wordsOf("Environment Canada", es, "Aviso de tornado")).toBe("Aviso de tornado, en palabras de Environment Canada");
+    expect([inEnglish({ source: "nws" }, es), inEnglish({ source: "dwd" }, es), inEnglish({ source: "nws" }, translator("en"))]).toEqual([true, false, false]);
   });
 });
