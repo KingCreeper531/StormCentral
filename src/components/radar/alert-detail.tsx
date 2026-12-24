@@ -208,6 +208,7 @@ export function AlertDetail({
           {a.instruction && expanded && (
             <div className="mt-3">
               <p className="label">{t("Safety instructions")}</p>
+              {inEnglish(a, t) && <p className="mt-1 text-xs text-ink-2">{t("In English:")}</p>}
               <p className="mt-1 text-[0.8125rem] leading-relaxed break-words whitespace-pre-line text-ink">{a.instruction}</p>
             </div>
           )}

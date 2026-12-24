@@ -19,9 +19,9 @@ const f = {
   hourly: { time, snowfall: all(0), temp: all(20), precip: all(0), precipProb: all(0), code: all(0), cloud: all(10), isDay: all(1) },
   minutely15: { time: [], precip: [] },
 } as unknown as Forecast;
-const heading = (part: typeof QuietWords, example: boolean) => {
+const heading = (part: typeof QuietWords, example: boolean, warned = false) => {
   place.example = example;
-  const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(part, { f, now: NOW })));
+  const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(part, { f, now: NOW, warned })));
   return { h1: /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1]!.replace(/<[^>]+>/g, "").trim(), html };
 };
 
@@ -33,4 +33,6 @@ it.each([["with the temperature", QuietHero], ["without it", QuietWords]] as con
   // The weather itself is still there, smaller.
   expect(own.h1.length).toBeGreaterThan(5);
   expect(example.html).toContain(own.h1.slice(0, 5));
+  // But "dry and sunny" isn't said under a warning to act on.
+  expect(heading(part, true, true).html).not.toContain(own.h1.slice(0, 5));
 });

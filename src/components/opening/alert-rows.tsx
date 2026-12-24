@@ -7,8 +7,9 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { alertRow, type AlertRow as Row, type Opening, type Speaking, type StormWords } from "@/lib/opening";
 import { cn } from "@/lib/utils";
+import { slabLevel } from "@/lib/warning-advice";
 import { AlertIcon, COVER, PAD, PrintedText, slabButton } from "./parts";
-import { openWarningText } from "./sheet-store";
+import { openWarningText, openWhatToDo } from "./sheet-store";
 
 const surfaceOf = (level: Row["level"]) => (level === "red" ? "bg-warn-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : level === "orange" ? "bg-urgent-2 text-warn-ink [--color-accent:var(--color-warn-ink)]" : "on-frame");
 
@@ -41,7 +42,7 @@ export function AlertRow({ row, meaning, inline = false, onPress, pressLabel, mo
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", more || onPress ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
-          {meaning && <span className="block text-ink-2">{meaning}</span>}
+          {meaning && <span className={cn("block", onPress ? "font-[650] underline underline-offset-2" : "text-ink-2")}>{meaning}</span>}
         </span>
         <span className="sr-only">. {onPress ? pressLabel : t("Read the full text")}</span>
       </button>
@@ -112,6 +113,8 @@ export function OtherAlerts({
   const rest = rows.slice(shown);
   // Under a warning that leads every line counts, and in the low bar there's only one.
   const meaning = (r: Row) => (o.warning || inline ? null : alertMeaning(r.alert, say.now, t));
+  // An example for most, but somebody may live there: a warning to act on leads to the steps in one press, in their language.
+  const act = (r: Row) => o.example && slabLevel(r.alert) && { meaning: t("Are you there? See what to do"), onPress: () => openWhatToDo(r.alert), pressLabel: t("What to do now") };
   const names = rest.map((r) => r.name).join(", ");
   const toggle = { type: "button" as const, "aria-expanded": open, "aria-controls": id, onClick: () => setOpen(!open) };
   const plus = inRow && rest.length > 0 && (
@@ -130,7 +133,7 @@ export function OtherAlerts({
   return (
     <div className="[--focus-offset:-3px]">
       {rows.slice(0, shown).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} />
+        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} {...act(r)} />
       ))}
       {rest.length > 0 && (
         <>
@@ -146,7 +149,7 @@ export function OtherAlerts({
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
             {rest.map((r) => (
-              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} />
+              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} {...act(r)} />
             ))}
           </div>
         </>

@@ -232,7 +232,7 @@ describe("stepsFor", () => {
   const steps = (event: string, instruction: string | null, o: Partial<WeatherAlert> = {}, t = en) => stepsFor(alert(event, { instruction, ...o }), t);
   it("sorts the official words by where someone is, and fills in the rest with ours", () => {
     const s = steps("Tornado Warning", TORNADO);
-    expect(s.map((x) => x.title)).toEqual(["In a building", "In a mobile home, a vehicle or outdoors", "If you can't get to a shelter", "Stay away from windows"]);
+    expect(s.map((x) => x.title)).toEqual(["In a building", "In a mobile home, a vehicle or outdoors", "Only if you can't get to a shelter", "Stay away from windows"]);
     expect(s[0]).toEqual({ title: "In a building", text: "Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.", credit: "National Weather Service" });
     expect(s[1]!.text).toMatch(/^If you are outdoors, in a mobile home, or in a vehicle, move to/);
     expect(s[1]!.credit).toBe("National Weather Service");

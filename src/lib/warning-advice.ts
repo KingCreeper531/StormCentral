@@ -55,7 +55,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     steps: [
       { id: "building", title: "In a building", text: "Go to a basement, a safe room or an inside room on the lowest floor." },
       { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy shelter and protect yourself from flying debris. Mobile homes, sheds, tents and vehicles are not safe." },
-      { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, or leave the car for low ground such as a ditch." },
+      { id: "unsheltered", title: "Only if you can't get to a shelter", text: "Get down in your car and cover your head, or leave the car for low ground such as a ditch." },
       { id: "windows", title: "Stay away from windows", text: "Large open rooms such as cafeterias, gyms and auditoriums are not safe either." },
     ],
   },
@@ -186,7 +186,7 @@ export const BOTH_ADVICE = {
     { id: "building", title: "In a building", text: "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood." },
     { id: "ground", title: "If water comes in", text: "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there." },
     { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water." },
-    { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
+    { id: "unsheltered", title: "Only if you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
     { id: "trapped", title: "If water traps you", text: "Go to the highest point you can and call 911 or your local emergency number." },
   ] satisfies readonly AdviceStep[],
 };

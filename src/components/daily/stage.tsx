@@ -10,6 +10,7 @@ import { stagePlan, staysArranged, type StageBlock, type StageParts, type StageP
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { slabLevel } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
 import { withReading } from "@/lib/weather/view";
 import { HoursChart } from "../charts/hours-chart";
@@ -139,11 +140,12 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });
   const alone = !phone && plan.filter((p) => p.row === 1).length === 1;
 
+  const warned = !!m.opening.example && m.opening.alerts.some(slabLevel);
   const quiet = f ? (
     hero ? (
-      <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
+      <QuietHero f={f} now={now} warned={warned} className={cn(alone && "max-w-[38rem]")} />
     ) : (
-      <QuietWords f={f} now={now} />
+      <QuietWords f={f} now={now} warned={warned} />
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>

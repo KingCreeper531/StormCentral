@@ -136,8 +136,8 @@ const Sentences = ({ children }: { children: string }) => children.split(/(?<=\.
   </span>
 ));
 
-/** A quiet day's opening: the temperature, the day in a sentence, and where between low and high it is now. Stands on the sky (or on the frame while warnings are being checked). */
-export function QuietHero({ f, now, className }: Props) {
+/** `warned`: the example's place has a warning to act on, and "dry and sunny" has no place beside that. A quiet day's opening: the temperature, the day in a sentence, and where between low and high it is now. Stands on the sky (or on the frame while warnings are being checked). */
+export function QuietHero({ f, now, warned = false, className }: Props & { warned?: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const say = useSay(now);
@@ -167,7 +167,7 @@ export function QuietHero({ f, now, className }: Props) {
       <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
       </h1>
-      {example && heading && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !warned && <p className="-mt-1.5 mb-3 text-base leading-[1.3125rem] text-ink">{heading}</p>}
       <OutsideLine f={f} now={now} className="mb-3" />
       <SnowLine f={f} now={now} className="mb-3" />
       <SavedNote f={f} now={now} className="mb-3" />
@@ -198,7 +198,7 @@ function SnowLine({ f, now, className }: Props) {
 }
 
 /** The opening's words without the figures, when "Current conditions" is hidden or stands further down. */
-export function QuietWords({ f, now, className }: Props) {
+export function QuietWords({ f, now, warned = false, className }: Props & { warned?: boolean }) {
   const heading = quietHeading(f, useSay(now));
   const example = useExampleTitle();
   if (!heading && !example) return null;
@@ -207,7 +207,7 @@ export function QuietWords({ f, now, className }: Props) {
       <h1 className="text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {example ?? <Sentences>{heading!}</Sentences>}
       </h1>
-      {example && heading && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
+      {example && heading && !warned && <p className="mt-1.5 text-base leading-[1.3125rem] text-ink">{heading}</p>}
     </div>
   );
 }

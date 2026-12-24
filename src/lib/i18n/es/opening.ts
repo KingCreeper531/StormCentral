@@ -141,6 +141,7 @@ export const OPENING: Record<string, string> = {
   // ─── components/opening: the sheets ────────────────────────────────────────
   "Read the full warning": "Leer el aviso completo",
   "Back to what to do": "Volver a qué hacer",
+  "Are you there? See what to do": "¿Estás ahí? Mira qué hacer",
   "In English:": "En inglés:",
   "In the words of {agency}": "En palabras de {agency}",
   "Also in effect here": "También vigente aquí",
@@ -247,7 +248,7 @@ export const OPENING: Record<string, string> = {
   "In a mobile home or outdoors: go to the closest sturdy building that isn't in a low spot.":
     "En una casa móvil o al aire libre: ve al edificio sólido más cercano que no esté en una zona baja.",
   "In a mobile home or outdoors": "En una casa móvil o al aire libre",
-  "If you can't get to a shelter": "Si no puedes llegar a un refugio",
+  "Only if you can't get to a shelter": "Solo si no puedes llegar a un refugio",
   "Stay away from windows": "Aléjate de las ventanas",
   "In a vehicle": "En un vehículo",
   "Where water can reach you": "Donde el agua puede alcanzarte",

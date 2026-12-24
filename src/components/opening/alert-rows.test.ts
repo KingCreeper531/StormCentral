@@ -40,6 +40,15 @@ describe("the other warnings in the low bar", () => {
   });
 });
 
+describe("a warning to act on at the example's place", () => {
+  const html = renderToStaticMarkup(createElement(OtherAlerts, { opening: { warning: null, example: "Norman, OK", alerts: [alert("Tornado Warning"), alert("Flood Watch")] } as unknown as Opening, say, onPress: () => {}, pressLabel: "Open radar" }));
+  it("leads those who do live there to the steps, with the official text beside it", () => {
+    expect(html).toMatch(/Norman, OK: Tornado Warning<.*Are you there\? See what to do<.*What to do now<.*Read it/);
+    expect(html).not.toContain("Open radar");
+    expect(html.split("Flood Watch")[1]).not.toContain("Are you there");
+  });
+});
+
 describe("what a watch, a warning and an advisory mean", () => {
   const rows = (o: object, inline = false) => renderToStaticMarkup(createElement(OtherAlerts, { opening: { alerts: [alert("Flood Watch"), alert("Flood Warning")], ...o } as unknown as Opening, say, inline }));
   it("stands under the name and the time, where no warning leads", () => {
