@@ -141,11 +141,11 @@ export function FloodKey({ data, variant = "card" }: { data: RadarData; variant?
   }
 
   return (
-    <div className={cn("overlay px-2.5 py-2 text-[11px] leading-[1.35] text-ink-2", variant === "card" && "w-64")}>
+    <div className={cn("overlay px-2.5 py-2 text-[0.6875rem] leading-[1.35] text-ink-2", variant === "card" && "w-64")}>
       {live}
       <p className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium text-ink">{t("Flood zones")}</span>
-        <a href="https://www.fema.gov/flood-maps/national-flood-hazard-layer" target="_blank" rel="noopener" className="shrink-0 text-[11px] text-ink-3 underline hover:text-ink">
+        <a href="https://www.fema.gov/flood-maps/national-flood-hazard-layer" target="_blank" rel="noopener" className="shrink-0 text-[0.6875rem] text-ink-3 underline hover:text-ink">
           FEMA
         </a>
       </p>

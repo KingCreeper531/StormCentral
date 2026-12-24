@@ -15,7 +15,7 @@ export function SignPicker({ value, blocked, onChange }: { value: readonly Place
   if (!kinds.length) return null;
   return (
     <div role="group" aria-labelledby={id} className="py-2.5">
-      <p id={id} className="text-[13px] font-medium text-ink">
+      <p id={id} className="text-[0.8125rem] font-medium text-ink">
         {t("Signs on the map when zoomed in")}
       </p>
       {kinds.map((k) => (
