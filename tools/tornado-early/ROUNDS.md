@@ -19,4 +19,20 @@ An experiment. For each storm: the chance of a tornado within 10 km in the next 
 - **Iowa State's MRMS archive** (mtarchive) is refused by this machine's network. It isn't needed.
 
 ## Rounds
-None yet.
+Every day is scored by a model that hasn't learned from it or the 3 days around it. Numbers of the rounds are for all days read so far, each weighted for the free days it stands for (days with four or more tornadoes were read first). "Early" means: the tornado begins 10 minutes or more after the mark. Ranges are 90%, over blocks of 5 days.
+
+**First check, 34 days, 333 tornadoes (2026-12-24).** 90 of 100 tornadoes had a place with rotation 10 to 30 minutes ahead that moved to within 10 km of their beginning; at points 60 to 100 km away in the same weather it is 19. There are about 114 such places at a time in the country.
+
+| Round | Idea | Days | Right of 100 at 4 marks a day | at 13 marks a day | Kept |
+|---|---|---|---|---|---|
+| 0 | Nothing learned: strongest mid-level rotation | 70 | 3.1 [1 to 7] | 3.2 [1 to 5] | for comparison |
+| 1 | Trees on what the fields show now | 70 | 17.3 [8 to 25] | 10.3 [5 to 15] | |
+| 1 | The same with the last 40 minutes | 70 | 17.5 [10 to 24] | 11.4 [6 to 17]; +1.1 [0.2 to 2.1] over now alone | kept |
+| 2 | Learn only from the time before a tornado begins | 70 | 14.1 [8 to 18] | 9.2 [5 to 14] | dropped |
+| 2 | Learn only from 10 minutes or more before | 70 | 7.5 [4 to 10] | 6.1 [4 to 8] | dropped |
+
+- **Round 1** beats the plain rule by far. History helps a little, most at many marks a day. Early marks are few: 3.4 of the 17.5.
+- **Round 2** loses everywhere, also in early marks. What comes just before and during a tornado teaches the model what matters.
+- **Against ProbTor on listed storms**, the bar for every candidate (common judge, 28 compare days, 79 tornadoes, too few to decide): at 132 marks 19 right ones to 23, difference a day -0.16 [-0.55 to 0.16].
+
+Next: the air around each place from HRRR.
