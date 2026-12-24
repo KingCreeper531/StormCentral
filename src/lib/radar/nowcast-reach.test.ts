@@ -284,6 +284,23 @@ it("takes one picture of it all when one of the map's tiles hangs for the ring",
   expect(asked.some((u) => u.searchParams.get("width") === String(width) && u.searchParams.get("height") === String(height))).toBe(true);
 });
 
+it("takes one picture of it all when the ring can't be put together, as on a phone short of memory", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 100);
+  const { width, height } = wideGrid(box, viewGrid(box, 256))!;
+  class Short extends Canvas {
+    override convertToBlob = async () => {
+      if (this.width === width && this.height === height) throw new DOMException("Out of memory", "EncodingError");
+      return { colorAt: (x: number, y: number) => this.colorAt(x, y), width: this.width, height: this.height };
+    };
+  }
+  vi.stubGlobal("OffscreenCanvas", Short);
+  const { grid, answer } = await estimate(box);
+  expect(answer.ok).toBe(true);
+  expect(shares(frames.at(-1)!, grid).unknown).toBe(0);
+});
+
 it("asks for the newest scan's ring in a view of a few hundred kilometres, and for the other only when the map has too little rain to go by", async () => {
   toward = [1, 0];
   rains = () => true;

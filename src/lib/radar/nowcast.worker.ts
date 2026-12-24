@@ -323,7 +323,11 @@ async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): 
 /** The wider picture, from the ring or as one, whichever is there first. */
 async function ringOrWhole(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<Scan | null> {
   const whole = () => draw(src, wide, null, signal, true);
-  const ring = ringAround(src, wide, signal);
+  // A device short of memory can fail at putting it together: then it's the whole one as well.
+  const ring = ringAround(src, wide, signal).catch((err: unknown) => {
+    if (signal.aborted) throw err;
+    return false;
+  });
   const alone = await Promise.race([ring, pause(RING_ALONE_MS, signal).then(() => null)]);
   if (alone !== null) return whole();
   const some = async (scan: Promise<Scan | null>) => (await scan) ?? Promise.reject(new Error("No picture"));
