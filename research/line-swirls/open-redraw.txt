@@ -1,0 +1,30 @@
+deep: YES in 85%, passes the bar 97%
+    100%  nothing accounted for
+    100%  strength measured as shear
+    100%  without the biggest spell
+    100%  others within 3 m/s of its strength, at least 1.15
+     92%  among many people, two thirds of the log odds
+    100%  no warning out
+     94%  the warning accounted for, range above 1.15
+    100%  strength just before the tornado accounted for, at least 1.15 and range above 1
+     99%  more than the wrong swirl, range of the difference above zero
+heavy rain core: YES in 72%, passes the bar 78%
+    100%  nothing accounted for
+    100%  strength measured as shear
+    100%  without the biggest spell
+     99%  others within 3 m/s of its strength, at least 1.15
+     99%  among many people, two thirds of the log odds
+    100%  no warning out
+     74%  the warning accounted for, range above 1.15
+    100%  strength just before the tornado accounted for, at least 1.15 and range above 1
+     93%  more than the wrong swirl, range of the difference above zero
+shear across the front: YES in 34%, passes the bar 44%
+    100%  nothing accounted for
+    100%  strength measured as shear
+    100%  without the biggest spell
+     92%  others within 3 m/s of its strength, at least 1.15
+     81%  among many people, two thirds of the log odds
+    100%  no warning out
+     42%  the warning accounted for, range above 1.15
+     89%  strength just before the tornado accounted for, at least 1.15 and range above 1
+     69%  more than the wrong swirl, range of the difference above zero

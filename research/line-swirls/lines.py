@@ -147,8 +147,8 @@ def tropical(folder):
     return out
 
 
-def drawn(pkl, folder):
-    days = set(open(f"{HERE}/open-spells.txt").read().split())
+def drawn(pkl, folder, half="open"):
+    days = set(open(f"{HERE}/{half}-spells.txt").read().split())
     trop = tropical(folder)
     tor = [q | {"day": day_of(q["t0"])} for q in pickle.load(open(pkl, "rb")) if day_of(q["t0"]) in days and q["id"] not in trop]
     tor.sort(key=lambda q: (q["t0"], q["id"]))
@@ -157,9 +157,9 @@ def drawn(pkl, folder):
 
 
 if __name__ == "__main__":
-    pkl, folder, out, a, b = sys.argv[1:]
+    pkl, folder, out, a, b = sys.argv[1:6]
     os.makedirs(out, exist_ok=True)
-    tor = drawn(pkl, folder)
+    tor = drawn(pkl, folder, *sys.argv[6:7])  # "closed" only once, by closed.sh
     with Pool(4) as p:
         r = list(p.imap_unordered(one, [(n, tor[n], out) for n in range(int(a), min(int(b), len(tor)))], chunksize=1))
     print(len(tor), "to draw from; looked at", len(r), "; line", sum(x["line"] for x in r), "; left out", {w: sum(x["why"] == w for x in r) for w in {x["why"] for x in r}})

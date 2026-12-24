@@ -1,0 +1,39 @@
+sets 405 days 179 spells 121
+
+DEEP: YES
+  main 1.71 (1.43 to 2.11, spells redrawn), 377 sets, against 1.15 p 6.4e-05, Holm 0.00019
+  holds  nothing accounted for: 1.89 (1.61 to 2.22), 377 sets
+  holds  strength measured as shear: 1.83 (1.54 to 2.18), 377 sets
+  holds  without the biggest spell: 1.73 (1.42 to 2.12), 363 sets
+  holds  others within 3 m/s of its strength, at least 1.15: 1.64 (1.34 to 2.01), 258 sets
+  holds  among many people, two thirds of the log odds: 1.72 (1.26 to 2.34), 129 sets
+  holds  no warning out: 1.64 (1.33 to 2.02), 275 sets
+  holds  the warning accounted for, range above 1.15: 1.63 (1.34 to 2.00), 377 sets
+  holds  strength just before the tornado accounted for, at least 1.15 and range above 1: 1.85 (1.51 to 2.28), 376 sets
+  holds  more than the wrong swirl, range of the difference above zero: fake 0.99, difference in log odds +0.55, from +0.28
+
+HEAVY RAIN CORE: YES
+  main 1.58 (1.28 to 1.94, spells redrawn), 389 sets, against 1.15 p 0.0022, Holm 0.0044
+  holds  nothing accounted for: 1.84 (1.55 to 2.18), 389 sets
+  holds  strength measured as shear: 1.70 (1.41 to 2.07), 389 sets
+  holds  without the biggest spell: 1.55 (1.25 to 1.91), 374 sets
+  holds  others within 3 m/s of its strength, at least 1.15: 1.59 (1.25 to 2.02), 268 sets
+  holds  among many people, two thirds of the log odds: 1.94 (1.31 to 2.89), 136 sets
+  holds  no warning out: 1.50 (1.18 to 1.91), 282 sets
+  holds  the warning accounted for, range above 1.15: 1.53 (1.24 to 1.90), 389 sets
+  holds  strength just before the tornado accounted for, at least 1.15 and range above 1: 1.63 (1.33 to 2.01), 388 sets
+  holds  more than the wrong swirl, range of the difference above zero: fake 0.99, difference in log odds +0.47, from +0.20
+
+SHEAR ACROSS THE FRONT: UNDECIDED
+  main 1.47 (1.14 to 1.93, spells redrawn), 370 sets, against 1.15 p 0.062, Holm 0.062
+  holds  nothing accounted for: 1.48 (1.20 to 1.81), 370 sets
+  holds  strength measured as shear: 1.46 (1.14 to 1.87), 370 sets
+  holds  without the biggest spell: 1.55 (1.20 to 2.01), 356 sets
+  holds  others within 3 m/s of its strength, at least 1.15: 1.39 (1.05 to 1.85), 259 sets
+  holds  among many people, two thirds of the log odds: 1.49 (1.04 to 2.13), 133 sets
+  holds  no warning out: 1.67 (1.21 to 2.30), 274 sets
+  FAILS  the warning accounted for, range above 1.15: 1.46 (1.12 to 1.88), 370 sets
+  holds  strength just before the tornado accounted for, at least 1.15 and range above 1: 1.57 (1.18 to 2.10), 369 sets
+  holds  more than the wrong swirl, range of the difference above zero: fake 0.99, difference in log odds +0.40, from +0.08
+
+NARROW, not tested for a yes: 1.07 (0.92 to 1.26)
