@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { qk, useSession } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
-import { fetchAirQuality, fetchForecast, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
+import { fetchAirQuality, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
 import { checkRules, checkWarnings, TOLD_KEYS, widgetSnapshot, type EngineIO } from "@/lib/alerting/engine";
 import { clockOff } from "@/lib/alerts";
@@ -19,10 +19,12 @@ import { PERMISSION_EVENT, replaceWebNotification, showWebNotification, subscrib
 import { CURRENT_PLACE_ID, type WatchConfig } from "@/lib/alerting/types";
 import { oneAtATime, roundKeys, ROUNDS, type Round } from "@/lib/alerting/watch";
 import { readShared, syncRunner, writeShared } from "@/lib/native/runner-bridge";
+import { storedForecast } from "@/lib/stored-forecast";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import { widgetNote } from "@/lib/widget-note";
+import { loadForecast } from "@/lib/forecast-load";
 import { forecastSource } from "@/lib/forecast-sources";
 import { selectActiveTheme, useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
@@ -98,6 +100,12 @@ export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", 
   return widgetSnapshot({ id: CURRENT_PLACE_ID, name: loc.name, lat: loc.lat, lon: loc.lon }, unit, f, local, now, note, lang);
 }
 
+/** The forecast the app has loaded for a location, for Android's own code (lib/stored-forecast); null until there is one. */
+function loadedForecast(qc: QueryClient, loc: AppLocation) {
+  const f = qc.getQueryData<Forecast>(qk.forecast(loc));
+  return f ? storedForecast(loc, f, Date.now()) : null;
+}
+
 /** How far this device's clock was off by the last list of warnings, and when each place's list last changed, by that clock. */
 let off = 0;
 const listAt = new Map<string, number>();
@@ -112,7 +120,8 @@ const pageIO: EngineIO = {
     listAt.set(pointOf(lat, lon), Date.parse(listChanged ?? "") - off);
     return alerts;
   },
-  fetchForecast: (lat, lon) => fetchForecast(lat, lon),
+  // As the page loads it, so a briefing says the same high as the page.
+  fetchForecast: (lat, lon) => loadForecast(lat, lon, "auto", ""),
   fetchAir: (lat, lon) => fetchAirQuality(lat, lon),
   kvGet: (key) => {
     try {
@@ -227,7 +236,7 @@ export function AlertWatcher() {
   useEffect(() => {
     if (!isNativeApp() || !cfg) return;
     const t = setTimeout(() => {
-      void syncRunner(cfg, buildWidget(qc, location, unit, cfg.lang ?? "en"))
+      void syncRunner(cfg, buildWidget(qc, location, unit, cfg.lang ?? "en"), loadedForecast(qc, location))
         .catch(() => {})
         // Native notifications (0.4.3+): reschedule and check with the new settings.
         .then(() => (nativeAlertsAvailable() ? nativeAlerts.sync() : undefined))
@@ -269,7 +278,7 @@ export function AlertWatcher() {
       if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes") return;
       const loc = useAppStore.getState().location;
       if (!qc.getQueryData<Forecast>(qk.forecast(loc))) return;
-      void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en")).catch(() => {});
+      void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en"), loadedForecast(qc, loc)).catch(() => {});
     });
   }, [qc]);
 
