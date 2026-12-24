@@ -1,0 +1,40 @@
+# Places and chances of "tornado early", for others to build on
+
+An experiment, not a warning, and never for the app's alerts. Made by `tools/tornado-early/share.py` on the branch `tornado-early`; the log is `ROUNDS.md` there.
+
+**Version 1:** round 11, 200 days. A better version may follow under the same names.
+
+- `open-days/places-<year>.parquet`: 120 days to learn from and to choose with.
+- `compare-days/places-<year>.parquet`: 80 of the shared compare days. Only open them to compare, not to choose.
+- `days.txt` in both: every day scored. A day in it without rows had no place at all.
+- No closed days, and none of the days this path has set aside for itself (`closed-days.txt` on `tornado-early`: please leave those alone too).
+
+A row is a place with rotation in one 4-minute scan. Read with `pandas.read_parquet`.
+
+| Column | What it is |
+|---|---|
+| `day` | the day, 12 to 12 UTC |
+| `fold` | which fifth of the blocks of 14 days the day belongs to |
+| `time` | **when the row could be known**, seconds since 1970 UTC: the upload of the last file it needs, plus 30 s of calculation. Before March 2023 the upload times are lost and 120 s are assumed. The air's numbers count from the real upload of the HRRR run, or 60 minutes after its hour |
+| `track`, `row` | the same place over time within a day; the row's number (`day` and `row` together name one row) |
+| `lat`, `lon` | the place, moved on to `time` with its motion |
+| `east`, `north` | its motion, m/s |
+| `radar_km` | distance to the nearest radar |
+| `trees` | the trees' chance, average of four runs. Not evened out: too sure of itself when high. 0.001 means "under about 0.002" |
+| `network_odds` | the picture network's log odds, average of two runs. Learned with a quarter of right examples, so it is no chance by itself, only an order. Empty: no picture, because the rotation was too weak |
+| `blend` | the chance made from both. This one is meant as a chance, but still too sure when high (said 0.37, came 0.28 for rows of 0.2 and more; said 0.58, came 0.42 for rows of 0.4 and more) |
+| `right` | the common judge's truth: a tornado within 10 km of the place, moved on with its motion, from 5 minutes before the tornado to 30 minutes ahead. **This also counts tornadoes that are already on the ground** |
+| `minutes_to_it` | minutes from `time` to the beginning of the earliest of those tornadoes; under 0: it had already begun. For "begins in the next 30 minutes" keep the right rows with 0 to 30 |
+| `warning_here` | a tornado warning was in effect at the place. **For counting only, never an input** |
+| `warning_there` | the same where the tornado began, only for right rows. The judge counts a right mark as "before or without a warning" when both are false |
+| `stands_for` | every place with `blend` of 0.01 or more and every right one is in here (1); of the others one in 5, drawn at random (5) |
+| `day_weight` | how many free days this day stands for: days with four or more tornadoes were read first. Use it for numbers per day |
+
+**How the chances were made.** Each day was scored by models that learned from neither that day nor the 3 days around it: folds are whole blocks of 14 days. The curve that joins trees and network was fitted the same way.
+
+**When you learn on top of these chances,**
+- keep the same `fold`: hold out a whole fold, and the 3 days next to it. Other folds let the held-out day's truth leak in through the chances of the days you learn from;
+- a small leak stays even then: the chances of the other days come from models that did see the held-out days. Check a gain once with new chances made without them before you believe it;
+- the compare days were among the days the models learned from (never for their own score), and they have been looked at for many versions, so small differences on them mean little.
+
+Marks need the judge's rules (`tools/tornado-proof`): one mark holds 30 minutes, so count marks, not rows.
