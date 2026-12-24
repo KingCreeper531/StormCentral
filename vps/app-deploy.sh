@@ -79,9 +79,13 @@ if [ ! -f "$rel/.built" ]; then
     if [[ $v =~ ^\"(.*)\"$ || $v =~ ^\'(.*)\'$ ]]; then v=${BASH_REMATCH[1]}; fi
     settings+=("$k=$v")
   done <"$ENV_FILE"
+  # The types are checked first, in a process of its own: inside the build, the compiler keeps its memory meanwhile, and
+  # the two take 2.7 GB together. One after the other they take 2 GB. A type error stops the update either way.
   if ! (cd "$rel" && nice -n 10 runuser -u "$SVC_USER" -- env "${settings[@]}" SHA="$sha" bash -c '
       export NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1 NEXT_DEPLOYMENT_ID="$SHA"
-      npm ci --include=dev --no-audit --no-fund --loglevel=error && npx next build'); then
+      npm ci --include=dev --no-audit --no-fund --loglevel=error &&
+        npx next typegen && NODE_OPTIONS=--max-old-space-size=1500 npx tsc -p tsconfig.build.json --noEmit --incremental false &&
+        TYPES_CHECKED=1 npx next build'); then
     # Not kept: a failed build is a whole checkout with its node_modules.
     rm -rf "$rel"
     echo "$sha$again" >"$APP/failed"

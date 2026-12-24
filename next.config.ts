@@ -176,6 +176,9 @@ async function headers() {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Only our server's updates set this, right after they checked the types themselves: together with the compiler that
+  // takes more memory than the server has (vps/app-deploy.sh).
+  ...(process.env.TYPES_CHECKED === "1" && { typescript: { ignoreBuildErrors: true } }),
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
