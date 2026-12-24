@@ -3,8 +3,8 @@ export const WHAT_CAME: Record<string, string> = {
   "the storm reports": "los reportes de tormenta",
   "What was reported inside it": "Qué se reportó dentro de él",
   "{warning}, {time}": "{warning}, {time}",
-  "From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated.":
-    "De los reportes de tormenta al Servicio Nacional de Meteorología dentro del primer contorno del aviso, desde su inicio hasta su fin. Sus horas suelen ser estimadas.",
+  "From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it began: one that came in from outside may be missing.":
+    "De los reportes de tormenta al Servicio Nacional de Meteorología dentro del primer contorno del aviso, desde su inicio hasta su fin. Sus horas suelen ser estimadas. Un tornado cuenta donde comenzó: puede faltar uno que entró desde fuera.",
   "a tornado": "un tornado",
   "at least EF{n}": "al menos EF{n}",
   "Its report rates it {rating}, with a path of {distance}.": "Su reporte lo clasifica como {rating}, con un recorrido de {distance}.",
@@ -13,8 +13,11 @@ export const WHAT_CAME: Record<string, string> = {
   "The strongest rating in these reports is {rating}, the longest path {distance}.": "La clasificación más alta en estos reportes es {rating}, y el recorrido más largo, {distance}.",
   "The strongest rating in these reports is {rating}.": "La clasificación más alta en estos reportes es {rating}.",
   "The longest path in these reports is {distance}.": "El recorrido más largo en estos reportes es de {distance}.",
-  "A report from inside it says that {n} person died.": "Un reporte desde dentro de él dice que murió {n} persona.",
-  "A report from inside it says that {n} people died.": "Un reporte desde dentro de él dice que murieron {n} personas.",
+  "Reports from inside it say that at least {n} person died.": "Los reportes de dentro de él dicen que murió al menos {n} persona.",
+  "Reports from inside it say that at least {n} people died.": "Los reportes de dentro de él dicen que murieron al menos {n} personas.",
+  "Reports from inside it speak of people who died.": "Los reportes de dentro de él hablan de personas que murieron.",
+  "A strong or deadly tornado began near it, before or during the warning. Its report stands where it began, so it may have come through here too.":
+    "Un tornado fuerte o mortal comenzó cerca de él, antes o durante el aviso. Su reporte está donde comenzó, así que también pudo pasar por aquí.",
   "The National Weather Service's page about that day": "La página del Servicio Nacional de Meteorología sobre ese día",
   "Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later.":
     "Los reportes son solo la primera noticia. Las clasificaciones finales, y cuántas personas resultaron heridas o murieron, están en la {record}, unos meses después.",
@@ -39,8 +42,6 @@ export const WHAT_CAME: Record<string, string> = {
   "There's no report from inside it so far.": "Hasta ahora no hay ningún reporte desde dentro de él.",
   "A long tornado is often reported only where it began, so one may have crossed this area without a report here.":
     "Un tornado de largo recorrido suele reportarse solo donde empezó, así que uno pudo haber cruzado esta zona sin ningún reporte aquí.",
-  "One report alone says that {n} person died.": "Un solo reporte dice que murió {n} persona.",
-  "One report alone says that {n} people died.": "Un solo reporte dice que murieron {n} personas.",
   "The first tornado report is from the minute the warning came.": "El primer reporte de tornado es del mismo minuto en que salió el aviso.",
   "The first tornado report came {n} minute after the warning.": "El primer reporte de tornado llegó {n} minuto después del aviso.",
   "The first tornado report came {n} minutes after the warning.": "El primer reporte de tornado llegó {n} minutos después del aviso.",
@@ -53,8 +54,8 @@ export const WHAT_CAME: Record<string, string> = {
   "A tornado was reported {n} minute after its end, when another tornado warning was in effect there.": "Se reportó un tornado {n} minuto después de su fin, cuando otro aviso de tornado estaba vigente allí.",
   "A tornado was reported {n} minutes after its end, when another tornado warning was in effect there.": "Se reportó un tornado {n} minutos después de su fin, cuando otro aviso de tornado estaba vigente allí.",
   "Reports often come in hours later.": "Los reportes suelen llegar horas más tarde.",
-  "That doesn't mean nothing happened: at night and where few people live, much is never reported.": "Eso no significa que no pasó nada: de noche y donde vive poca gente, mucho nunca se reporta.",
+  "That doesn't mean nothing happened: at night, where few people live, or where power and phones are out, much is never reported.": "Eso no significa que no haya pasado nada: de noche, donde vive poca gente o donde no hay luz ni teléfono, mucho nunca se reporta.",
   "Flooding is often reported days later.": "Las inundaciones suelen reportarse días después.",
-  "There's no such warning in the archive": "Ese aviso no está en el archivo",
-  "This warning is still in effect": "Este aviso sigue vigente",
+  "There's no such warning in the archive.": "Ese aviso no está en el archivo.",
+  "This warning is still in effect.": "Este aviso sigue vigente.",
 };

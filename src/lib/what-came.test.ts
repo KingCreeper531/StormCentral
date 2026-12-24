@@ -6,7 +6,7 @@ import FIXTURE from "./__fixtures__/what-came.json";
 import { destination } from "./geo";
 import { addWords, translator } from "./i18n/core";
 import { ES } from "./i18n/es";
-import { cameWords, deathsIn, SO_FAR_MS, tornadoWords, whatCame, whatOf, type WhatCame } from "./what-came";
+import { cameWords, deathsIn, ratingOf, SO_FAR_MS, speaksOfDeaths, tornadoWords, whatCame, whatOf, type WhatCame } from "./what-came";
 import { keyOfAlert, type CameKind, type WarningKey } from "./what-came-key";
 
 addWords("es", ES);
@@ -65,7 +65,7 @@ describe("the sentences", () => {
 
   it("never says that nothing happened", () => {
     const nothing = say(came([], "SV"));
-    expect(nothing).toBe("There's no report from inside it. That doesn't mean nothing happened: at night and where few people live, much is never reported.");
+    expect(nothing).toBe("There's no report from inside it. That doesn't mean nothing happened: at night, where few people live, or where power and phones are out, much is never reported.");
     // Heavy rain was reported: "nobody reported anything" would be wrong.
     expect(say(came([report(5, "HEAVY RAIN")], "SV"))).toMatch(/^No tornado, hail, thunderstorm wind or flooding was reported inside it\. That doesn't mean/);
   });
@@ -116,11 +116,10 @@ describe("the sentences", () => {
     expect(["*** 9 FATAL_ 100 INJ *** THIS TORNADO", "*** 1 FATAL *** EF3", "*** 3 INJ ***", "NO INJURIES OR FATALITIES", "Fatalities: 0", "POSSIBLE ONE DEATH", null].map(deathsIn)).toEqual([9, 1, 0, 0, 0, 0, 0]);
     // Reports of one storm repeat its dead: the most a single one says, never their sum.
     const c = came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" }), report(9, "TORNADO", { remark: "*** 7 FATAL ***" }), report(12, "TSTM WND DMG", { remark: "*** 1 FATAL *** TREE ON CAR" })]);
-    expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. One report alone says that 9 people died\./);
-    expect(say(came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" })]))).toContain("A report from inside it says that 9 people died.");
+    expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. Reports from inside it say that at least 9 people died\./);
     // The drowned of a rip current are marked the same way.
     expect(came([report(5, "RIP CURRENTS", { remark: "*** 1 FATAL ***" })], "SV").deaths).toBe(0);
-    expect(say(came([report(5, "TSTM WND DMG", { remark: "*** 1 FATAL ***" })]), es)).toContain("dice que murió 1 persona.");
+    expect(say(came([report(5, "TSTM WND DMG", { remark: "*** 1 FATAL ***" })]), es)).toContain("dicen que murió al menos 1 persona.");
   });
 
   it("takes no rating or length from a remark that has two", () => {
@@ -131,6 +130,30 @@ describe("the sentences", () => {
     expect(tornadoWords("PRELIMINARY DAMAGE RATING OF AT LEAST EF4. ESTIMATED PATH LENGTH OF 20 MILES THRU MOORE.")).toEqual({ ef: 4, atLeast: true, pathMi: 20 });
     expect(tornadoWords("Path Length /statute/: 0.32 miles Path Width /maximum/: 100 yards Rating: EF1").pathMi).toBe(0.32);
     for (const none of ["1/4 MILE PATH", "PATH WIDTH OF 2 MILES", "2 MILE PATH WIDTH", "A 1.5 TO 2 MILE PATH LENGTH", "2-3 MILE PATH", "3 OR 4 MILE TRACK", "MULTIPLE BRIEF TORNADOES CAUSED EF-0 DAMAGE ALONG A MORE THAN 50 MILE PATH", "PATH LENGTH OF 3 MILES... A 5 MILE PATH", "LIFTED 3.5 MILES SE"]) expect(tornadoWords(none).pathMi, none).toBeNull();
+  });
+
+  it("goes by the report's own number for the rating, and leaves room above where its words do", () => {
+    expect(ratingOf({ magnitude: 4, unit: "F", remark: "BRIEFLY RATED EF4. IT WENT ON AS AN EF3." })).toEqual({ ef: 4, atLeast: false });
+    // Mayfield and Parkersburg: they were an EF4 and an EF5 in the end.
+    expect(ratingOf({ magnitude: null, unit: null, remark: "SURVEY IS ONGOING, BUT A MINIMUM OF EF-3 DAMAGE HAS OCCURRED." })).toEqual({ ef: 3, atLeast: true });
+    expect(ratingOf({ magnitude: null, unit: null, remark: "POTENTIAL TORNADO INTENSITY OF GREATER THAN EF3...WITH" })).toEqual({ ef: 3, atLeast: true });
+    expect(ratingOf({ magnitude: null, unit: null, remark: "EF2 OR HIGHER" })).toEqual({ ef: 2, atLeast: true });
+    for (const range of ["EF2-3 DAMAGE", "EF1 TO EF2", "EF0 or 1"]) expect(ratingOf({ magnitude: null, unit: null, remark: range }), range).toBeNull();
+  });
+
+  it("says that people died, without a number, when only a report's own words do", () => {
+    for (const yes of ["BASEMENT APARTMENT FLOODED. 3 FATALITIES REPORTED.", "TWO CHILDREN DROWNED.", "A man was killed when a tree fell.", "ONE DEATH CONFIRMED."]) expect(speaksOfDeaths(yes), yes).toBe(true);
+    for (const no of ["NO INJURIES OR FATALITIES", "NO FATALITIES REPORTED", "Fatalities: 0", "DEAD TREES DOWN", "30 CATTLE KILLED", "SEVERAL HORSES DROWNED. LIVESTOCK DEATHS", "POWER LINES DOWN", "NO ONE WAS KILLED", null]) expect(speaksOfDeaths(no), String(no)).toBe(false);
+    expect(say(came([report(5, "FLASH FLOOD", { remark: "3 FATALITIES REPORTED." })], "FF"))).toBe("Inside it: 1 report of flooding. Reports from inside it speak of people who died.");
+  });
+
+  it("doesn't pass over a deadly tornado whose one report stands just outside, where it began", () => {
+    // Beauregard, March 3, 2019: 23 people died inside the warning, and the report was 3.8 km west of it.
+    const start = destination({ lat: 35.25, lon: -98 }, 270, 3.8);
+    const deadly = report(2, "TORNADO", { ...start, remark: "*** 23 FATAL, 90 INJ *** TO AN EF4" });
+    expect(say(came([deadly, report(5, "TORNADO")]))).toContain("Inside it: a tornado. A strong or deadly tornado began near it, before or during the warning.");
+    expect(say(came([deadly]))).not.toContain("23");
+    for (const other of [{ ...deadly, remark: "EF1" }, { ...deadly, time: ENDED.replace("22:45", "22:46") }, { ...deadly, ...destination({ lat: 35.25, lon: -98 }, 270, 40) }]) expect(say(came([other]))).not.toContain("deadly");
   });
 
   it("judges nobody", () => {
@@ -213,5 +236,7 @@ describe("the archive's answers", () => {
     // An outline of New Year's Day of a warning from New Year's Eve.
     expect(keyOfAlert({ id: "iem-LIX.FF.W.0301.2023-01-01T00:10:00Z", sent: "2023-01-01T00:10:00Z", issued: "2022-12-31T22:00:00Z" })).toEqual({ wfo: "LIX", kind: "FF", number: 301, year: 2022 });
     for (const id of ["urn:oid:2.49.0.1.840.0.abc", "iem-OUN.FL.W.0024.2013-05-20T19:40:00Z", "iem-OUN.TO.A.0024.2013-05-20T19:40:00Z"]) expect(keyOfAlert({ id, sent: ISSUED })).toBeNull();
+    // A replay of Katrina: there are no outlines to ask about.
+    expect(keyOfAlert({ id: "iem-LIX.TO.W.0061.2005-08-29T11:10:00Z", sent: "2005-08-29T11:10:00Z" })).toBeNull();
   });
 });

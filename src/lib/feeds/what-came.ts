@@ -1,7 +1,7 @@
 import { HttpError } from "../api/http";
 import { distanceToGeometryKm, haversineKm, type PolygonalGeometry } from "../geo";
-import { BESIDE_MIN, EDGE_KM, SO_FAR_MS, whatCame, whatOf, type WhatCame } from "../what-came";
-import { isCameKind, type WarningKey } from "../what-came-key";
+import { BESIDE_MIN, EDGE_KM, PASSING_KM, PASSING_MIN, SO_FAR_MS, whatCame, whatOf, type WhatCame } from "../what-came";
+import { CAME_FIRST_YEAR, isCameKind, type WarningKey } from "../what-came-key";
 import { cached } from "./cache";
 import { iemTime, parseLsrGeoJson } from "./storm-parse";
 import type { StormReport } from "./storm-reports";
@@ -12,8 +12,6 @@ import { badParams, upstreamJson } from "./upstream";
 const IEM = "https://mesonet.agron.iastate.edu";
 const MIN = 60_000;
 const DAY = 86_400_000;
-/** Storm-based outlines began in October 2007; the storm history begins with the year after. */
-const FIRST_YEAR = 2008;
 
 const get = (path: string) => upstreamJson<unknown>(`${IEM}${path}`, { timeoutMs: 20_000, picked: true });
 
@@ -21,7 +19,7 @@ function readKey(sp: URLSearchParams): WarningKey {
   const [wfo, kind] = [sp.get("wfo") ?? "", sp.get("kind") ?? ""];
   const [year, number] = [Number(sp.get("year")), Number(sp.get("number"))];
   if (!/^[A-Z]{3}$/.test(wfo) || !isCameKind(kind)) throw badParams("wfo and kind (TO, SV, FF) are required");
-  if (!Number.isInteger(year) || year < FIRST_YEAR || year > new Date(trueNow()).getUTCFullYear() || !Number.isInteger(number) || number < 1 || number > 9999) throw badParams("year and number must name a warning");
+  if (!Number.isInteger(year) || year < CAME_FIRST_YEAR || year > new Date(trueNow()).getUTCFullYear() || !Number.isInteger(number) || number < 1 || number > 9999) throw badParams("year and number must name a warning");
   return { wfo, year, kind, number };
 }
 
@@ -31,8 +29,11 @@ const PAGES = [
   { from: "2011-05-22T20:00Z", to: "2011-05-23T04:00Z", lat: 37.08, lon: -94.51, km: 100, page: "https://www.weather.gov/sgf/news_events_2011may22" },
   { from: "2013-05-20T18:00Z", to: "2013-05-21T04:00Z", lat: 35.33, lon: -97.49, km: 200, page: "https://www.weather.gov/oun/events-20130520" },
   { from: "2013-05-31T20:00Z", to: "2013-06-01T10:00Z", lat: 35.5, lon: -97.8, km: 150, page: "https://www.weather.gov/oun/events-20130531" },
+  { from: "2019-03-03T18:00Z", to: "2019-03-04T02:00Z", lat: 32.5, lon: -85.2, km: 150, page: "https://www.weather.gov/bmx/event_03032019" },
+  { from: "2020-03-03T04:00Z", to: "2020-03-03T10:00Z", lat: 36.16, lon: -86.2, km: 120, page: "https://www.weather.gov/ohx/20200303" },
   { from: "2020-08-10T15:00Z", to: "2020-08-10T23:00Z", lat: 41.8, lon: -91, km: 200, page: "https://www.weather.gov/dvn/summary_081020" },
   { from: "2021-12-11T00:00Z", to: "2021-12-11T09:00Z", lat: 36.9, lon: -88.4, km: 200, page: "https://www.weather.gov/pah/December-10th-11th-2021-Tornado" },
+  { from: "2022-07-26T12:00Z", to: "2022-07-30T12:00Z", lat: 37.45, lon: -83.2, km: 80, page: "https://www.weather.gov/jkl/July2022Flooding" },
 ] as const;
 const pageOf = (outline: PolygonalGeometry, issued: string): string | null => {
   const at = Date.parse(issued);
@@ -74,18 +75,19 @@ export async function loadWhatCame(key: WarningKey): Promise<WhatCame> {
   const q = `wfo=${key.wfo}&year=${key.year}&phenomena=${key.kind}&significance=W&etn=${key.number}`;
   const [event, shape] = await Promise.all([get(`/json/vtec_event.py?${q}`), get(`/geojson/vtec_event.py?${q}&sbw=1&lsrs=0`)]);
   const e = event as { event_exists?: unknown; utc_issue?: unknown; utc_expire?: unknown } | null;
-  if (e?.event_exists === false) throw new HttpError("There's no such warning in the archive", 404);
+  if (e?.event_exists === false) throw new HttpError("There's no such warning in the archive.", 404);
   const [issued, ended, outline] = [iemTime(e?.utc_issue), iemTime(e?.utc_expire), outlineOf(shape)];
   if (!issued || !ended || !outline) throw new HttpError("The warnings archive sent something else", 502);
-  if (Date.parse(ended) > trueNow()) throw new HttpError("This warning is still in effect", 409);
+  if (Date.parse(ended) > trueNow()) throw new HttpError("This warning is still in effect.", 409);
   const c = around(outline);
   const list = await get(
-    `/api/1/nws/lsrs_by_point.geojson?lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}&radius_miles=${c.miles}&begints=${iso(Date.parse(issued) - (BESIDE_MIN + 1) * MIN)}&endts=${iso(Date.parse(ended) + (BESIDE_MIN + 1) * MIN)}`,
+    `/api/1/nws/lsrs_by_point.geojson?lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}&radius_miles=${c.miles + Math.ceil(PASSING_KM / 1.609344)}&begints=${iso(Date.parse(issued) - PASSING_MIN * MIN)}&endts=${iso(Date.parse(ended) + (BESIDE_MIN + 1) * MIN)}`,
   );
   if (!Array.isArray((list as { features?: unknown } | null)?.features)) throw new HttpError("The storm reports archive sent something else", 502);
   const reports = parseLsrGeoJson(list);
   // Only the tornadoes just before and after are asked about, a handful at most.
-  const beside = reports.filter((r) => key.kind === "TO" && whatOf(r) === "tornado" && (r.time < issued || r.time > ended) && distanceToGeometryKm(outline, r) <= EDGE_KM);
+  const from = iso(Date.parse(issued) - (BESIDE_MIN + 1) * MIN);
+  const beside = reports.filter((r) => key.kind === "TO" && whatOf(r) === "tornado" && ((r.time < issued && r.time >= from) || r.time > ended) && distanceToGeometryKm(outline, r) <= EDGE_KM);
   const warned = new Map(await Promise.all(beside.map(async (r) => [r.id, await warnedElsewhere(r, key)] as const)));
   return whatCame({ kind: key.kind, issued, ended, outline }, reports, (r) => warned.get(r.id) ?? false, pageOf(outline, issued));
 }

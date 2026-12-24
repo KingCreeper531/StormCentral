@@ -40,14 +40,12 @@ export function WhatCameLines({ warning }: { warning: WarningKey }) {
               <OutsideLink href={data.page} className={LINK}>{t("The National Weather Service's page about that day")}</OutsideLink>
             </p>
           )}
-          {(data.tornadoes > 0 || data.deaths > 0) && (
-            <p>
-              {rich(t("Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later."), {
-                record: <OutsideLink href={RECORD} className={LINK}>{t("NOAA's Storm Events Database")}</OutsideLink>,
-              })}
-            </p>
-          )}
-          <p className="note">{t("From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated.")}</p>
+          <p>
+            {rich(t("Reports are only the first word. Final ratings, and how many were hurt or died, are in {record}, some months later."), {
+              record: <OutsideLink href={RECORD} className={LINK}>{t("NOAA's Storm Events Database")}</OutsideLink>,
+            })}
+          </p>
+          <p className="note">{t("From storm reports to the National Weather Service inside the warning's first outline, from its start to its end. Their times are often estimated. A tornado counts where it began: one that came in from outside may be missing.")}</p>
         </>
       ) : error ? (
         <ErrorNote error={error} what="the storm reports" />
