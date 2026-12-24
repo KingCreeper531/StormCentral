@@ -1,6 +1,6 @@
 # What is known: sudden rises of lightning and tornadoes
 
-Checked on 2026-12-24. **[full]**: read in full. **[excerpt]**: only what a search showed, not checked against the page. The journals, NASA's and NOAA's report servers refused this session, so the most important papers are excerpts here. The verdict stands under that condition.
+Checked on 2026-12-24. **[full]**: read in full. **[excerpt]**: only what a search showed, not checked against the page. The journals, NASA's and NOAA's report servers refused this session, so the most important papers are excerpts here. The verdict stands under that condition. Late that evening NOAA's and the NSF's archives opened; what they added is at the end, under "Read after the rules were fixed".
 
 ## The rule being tested
 Schultz, Petersen and Carey (2009, 2011), in the words of Miller, Ellis and Keighton 2015 [full] ([PDF](https://www.weather.gov/media/rnk/research/2015-JOM8.pdf)):
@@ -29,7 +29,7 @@ The good early numbers came from storms followed by hand. Counted automatically 
 - **Stough and others 2017** [excerpt]: 70 of 100 jumps in supercells came within 10 minutes of growing rotation. So a jump may only repeat what the radar shows.
 
 ## NOAA's ProbTor
-Version 2 uses the ground network's flash density beside the rotation, version 3 satellite lightning as well [excerpts]. A jump was not found among its inputs. How much lightning there is, is already in use; whether a jump adds anything wasn't found.
+Version 2 uses the ground network's flash density beside the rotation, version 3 satellite lightning as well [excerpts]. How much lightning there is, is already in use. A jump is not among its inputs, but **it was among the candidates** (corrected, see the end).
 
 ## What seems open
 No source was found that (1) counts false alarms of jumps for **tornadoes alone**, or (2) asks whether a satellite jump adds to the **radar's rotation**, or (3) does either over whole days. The hints point to little or nothing.
@@ -39,3 +39,12 @@ No source was found that (1) counts false alarms of jumps for **tornadoes alone*
 - Positions are already moved for the height of the cloud top, by an assumed height: 14 km at the equator, 6 km at the pole, since October 15, 2018 [full]. Typical error 3 to 3.5 km; a pixel is 8 to 14 km wide.
 - Flashes of more than 3 seconds or 100 parts are cut [excerpt], mostly large ones behind squall lines.
 - Changes: October 2018 (heights), February or April 2019 (threshold), July 25, 2019 (filter). This test begins on October 15, 2020, after all of them. GOES-19 took over from GOES-16 on April 7, 2025. Later changes of the software weren't found, which doesn't mean there were none.
+
+## Read after the rules were fixed (2026-12-24, 23 UTC)
+The rules were final and the closed days were already being calculated, no number seen. Nothing here changed a rule. The journal's own site ([journals.ametsoc.org](https://journals.ametsoc.org)) answers, but blocks programs from its articles, so Schultz 2009 and 2011, Stough 2017 and Erdmann and Poelman 2023 stay excerpts. arXiv and the NSF archive have nothing under "lightning jump" in their own search. Relevant passages read, not every page:
+- **Cintineo and others 2020**, how ProbSevere 2 was built ([NOAA copy](https://repository.library.noaa.gov/view/noaa/43217/noaa_43217_DS1.pdf)): the strength of the jump by Schultz's rule and the change of the flash rate, both from the ground network, stood on the list of possible inputs. ProbTor got neither, but the flash density, paired with the rotation at 3 to 6 km. By their rule of thumb each model got at most one lightning input. So the flash density was preferred; how the jump did isn't reported. This **corrects** the text above: somebody did look at a jump beside rotation, without publishing the number. ProbTor was also taught with severe storms without a tornado as the opposite, not with all storms.
+- **Sharma and others 2021** ([NSF copy](https://par.nsf.gov/servlets/purl/10294272)), one Oklahoma supercell: three jumps, one of them 3 minutes *after* a tornado report. They quote Stough 2017 as 19 supercells with at least 70 of 100 jumps within 10 minutes of growing rotation, and Murphy 2017 with 50 of 100 severe events found and more than 85 of 100 alarms wrong.
+- **Murphy and others 2024** ([NOAA copy](https://repository.library.noaa.gov/view/noaa/64107/noaa_64107_DS1.pdf)), five ways to follow storms with this satellite: a jump of more than 50 of 100 in a tornado storm came from the way the storm was outlined, not from the storm. Outlines from radar gave the steadiest counts but miss some flashes. This test uses radar outlines.
+- **Mecikalski and others 2021** ([NOAA copy](https://repository.library.noaa.gov/view/noaa/31706/noaa_31706_DS1.pdf)): radar, satellite and lightning together for severe storms, jumps expressly left for later work.
+
+What seems open stays open: no published number was found for what a satellite jump adds to the radar's rotation for tornadoes.
