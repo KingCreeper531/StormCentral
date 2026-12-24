@@ -111,7 +111,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(got).toEqual(expect.arrayContaining(Object.entries(SETTINGS).map(([name, [, value]]) => `${name}=${value}`)));
     const processes = readFileSync(path.join(dir, "processes"), "utf8");
     expect(processes.match(/runuser .* next (typegen|build)$/gm)).toHaveLength(2);
-    expect(processes).not.toContain(SECRET);
+    // Not with the whole list in the message: this machine's other processes are nobody's business.
+    expect(processes.includes(SECRET)).toBe(false);
     rmSync(path.join(app, "static"), { recursive: true });
     rmSync(path.join(app, "releases", sha.v1, ".kept"));
 
