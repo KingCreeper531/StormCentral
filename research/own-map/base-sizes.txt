@@ -1,0 +1,84 @@
+== --maxzoom=5
+extract.go:441: Region tiles 1365, result tile entries 1047
+extract.go:606: Completed in 822.323173ms with 4 download threads (1273.221875149884 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 15 MB (overfetch 0.05) for an archive size of 15 MB
+peak 48792 KB
+== --maxzoom=6
+extract.go:441: Region tiles 5461, result tile entries 3399
+extract.go:606: Completed in 772.052778ms with 4 download threads (4402.548069442584 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 45 MB (overfetch 0.05) for an archive size of 45 MB
+peak 47852 KB
+== --maxzoom=7
+extract.go:441: Region tiles 21845, result tile entries 10664
+extract.go:606: Completed in 937.467982ms with 4 download threads (11375.320822261823 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 191 MB (overfetch 0.05) for an archive size of 191 MB
+peak 50744 KB
+== --maxzoom=9
+extract.go:441: Region tiles 349525, result tile entries 179102
+extract.go:606: Completed in 2.124497049s with 4 download threads (84303.2407404716 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 1.6 GB (overfetch 0.05) for an archive size of 1.6 GB
+peak 78304 KB
+== --maxzoom=10
+extract.go:441: Region tiles 1398101, result tile entries 657925
+extract.go:606: Completed in 2.940343132s with 4 download threads (223757.8895674027 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 3.8 GB (overfetch 0.05) for an archive size of 3.8 GB
+peak 134468 KB
+== --maxzoom=11
+extract.go:441: Region tiles 5592405, result tile entries 2085842
+extract.go:606: Completed in 6.994541611s with 4 download threads (298209.95446050825 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 8.2 GB (overfetch 0.05) for an archive size of 8.2 GB
+peak 287224 KB
+== --maxzoom=12
+extract.go:441: Region tiles 22369621, result tile entries 6331175
+extract.go:606: Completed in 17.199113716s with 4 download threads (368110.5346081671 tiles/s).
+extract.go:611: Extract required 5 total requests.
+extract.go:612: Extract transferred 18 GB (overfetch 0.05) for an archive size of 18 GB
+peak 742692 KB
+== --region=lower48.geojson --maxzoom=11
+extract.go:441: Region tiles 49899, result tile entries 49783
+extract.go:606: Completed in 2.015206008s with 4 download threads (24703.676906922243 tiles/s).
+extract.go:611: Extract required 102 total requests.
+extract.go:612: Extract transferred 728 MB (overfetch 0.05) for an archive size of 694 MB
+peak 66356 KB
+== --region=lower48.geojson --maxzoom=12
+extract.go:441: Region tiles 196760, result tile entries 195402
+extract.go:606: Completed in 3.240460574s with 4 download threads (60300.68550679162 tiles/s).
+extract.go:611: Extract required 133 total requests.
+extract.go:612: Extract transferred 1.7 GB (overfetch 0.05) for an archive size of 1.6 GB
+peak 73772 KB
+== --region=lower48.geojson --maxzoom=13
+extract.go:441: Region tiles 781210, result tile entries 769271
+extract.go:606: Completed in 5.629984186s with 4 download threads (136638.21402250155 tiles/s).
+extract.go:611: Extract required 147 total requests.
+extract.go:612: Extract transferred 3.8 GB (overfetch 0.05) for an archive size of 3.6 GB
+peak 132636 KB
+== --region=lower48.geojson --maxzoom=14
+extract.go:441: Region tiles 3113064, result tile entries 3000893
+extract.go:606: Completed in 18.309945702s with 4 download threads (163894.1498301862 tiles/s).
+extract.go:611: Extract required 166 total requests.
+extract.go:612: Extract transferred 8.1 GB (overfetch 0.05) for an archive size of 7.7 GB
+peak 438548 KB
+== --region=lower48.geojson --maxzoom=15
+extract.go:441: Region tiles 12428504, result tile entries 11382684
+extract.go:606: Completed in 1m19.934478866s with 4 download threads (142400.17745948143 tiles/s).
+extract.go:611: Extract required 232 total requests.
+extract.go:612: Extract transferred 17 GB (overfetch 0.05) for an archive size of 17 GB
+peak 1405236 KB
+== --region=us-all.geojson --maxzoom=15
+extract.go:441: Region tiles 20870424, result tile entries 13945367
+extract.go:606: Completed in 1m15.979811148s with 4 download threads (183540.42686686481 tiles/s).
+extract.go:611: Extract required 367 total requests.
+extract.go:612: Extract transferred 18 GB (overfetch 0.05) for an archive size of 17 GB
+peak 1804212 KB
+== --region=ok.geojson --maxzoom=15
+extract.go:441: Region tiles 263564, result tile entries 258117
+extract.go:606: Completed in 4.511904075s with 4 download threads (57207.99446572313 tiles/s).
+extract.go:611: Extract required 190 total requests.
+extract.go:612: Extract transferred 259 MB (overfetch 0.05) for an archive size of 247 MB
+peak 98532 KB

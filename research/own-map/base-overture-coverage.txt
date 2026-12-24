@@ -1,0 +1,82 @@
+addresses.pmtiles leaf dirs 282 of 773 2.4 MB; z14 entries 1155072
+buildings.pmtiles leaf dirs 430 of 3501 4.1 MB; z14 entries 1972535
+state: built-up tiles (over 2 kB of buildings), % of them with any address, % weighted by buildings, address MB, building MB
+Nevada                   1900     3%     3%       2      99
+New Hampshire            4443     4%     5%       1      56
+South Carolina          12557     7%    10%      19     224
+Georgia                 20831     3%    11%      45     384
+Michigan                28012    10%    21%      62     478
+South Dakota             3963     4%    23%       7      68
+Louisiana                9807     6%    23%      39     188
+Pennsylvania            25087    22%    24%     101     485
+Idaho                    6265    24%    36%      28      97
+Missouri                20987    30%    53%     145     266
+Oklahoma                13500    78%    65%     138     212
+Kansas                   7724    78%    73%      97     144
+Wyoming                  2609    66%    74%      22      44
+Wisconsin               27194    86%    89%     218     315
+Minnesota               21584    88%    92%     179     284
+Colorado                 8953    89%    96%     195     245
+Texas                   40678    99%    98%    1037    1039
+New Mexico               4308    93%    98%      92     102
+Illinois                20565    98%    98%     418     475
+Washington              12722    95%    98%     260     320
+Mississippi             13682    98%    98%     110     137
+Arizona                  6179    91%    99%     308     259
+Maryland                 6191    97%    99%     218     232
+Utah                     4140    93%    99%     126     138
+North Carolina          24334    99%    99%     525     451
+North Dakota             3345    98%   100%      50      68
+Nebraska                 5711    99%   100%      84     115
+Kentucky                19561   100%   100%     221     218
+California              22205    98%   100%     893    1119
+Alabama                 16865   100%   100%     262     217
+Montana                  5499    99%   100%      66      84
+Florida                 15370    99%   100%     784     648
+Oregon                   8955   100%   100%     141     193
+Virginia                19799   100%   100%     334     346
+New Jersey               4798    99%   100%     303     210
+Arkansas                12085   100%   100%     163     139
+Maine                    8161   100%   100%      71      73
+Tennessee               19641   100%   100%     343     298
+Indiana                 19926   100%   100%     279     303
+Iowa                    16978   100%   100%     151     190
+New York                27114   100%   100%     525     529
+West Virginia            9764   100%   100%      95     104
+Vermont                  5440   100%   100%      32      50
+Ohio                    26808   100%   100%     473     537
+Massachusetts            5860   100%   100%     243     236
+Connecticut              3701   100%   100%      99     160
+Delaware                 1280   100%   100%      46      31
+District of Columbia       46   100%   100%      32      13
+Rhode Island              805   100%   100%      31      32
+license share in 220 random US tiles (more addresses = more likely picked), addresses 378037
+  LicenseRef-Public-Domain-US: 70.5%
+  LicenseRef-Public-Domain-US-CA-Law: 12.6%
+  LicenseRef-Proprietary: 10.7%
+  LicenseRef-Public-Domain-US-FL-Law: 6.2%
+   ('National Address Database', 'LicenseRef-Public-Domain-US') 266613
+   ('us/ca/san_diego', 'LicenseRef-Public-Domain-US-CA-Law') 22670
+   ('us/ca/los_angeles', 'LicenseRef-Proprietary') 10130
+   ('us/or/statewide', 'LicenseRef-Proprietary') 7148
+   ('us/fl/lee', 'LicenseRef-Public-Domain-US-FL-Law') 6216
+   ('us/co/statewide', 'LicenseRef-Proprietary') 6006
+   ('us/ca/sacramento', 'LicenseRef-Public-Domain-US-CA-Law') 5567
+   ('us/fl/palm_beach', 'LicenseRef-Proprietary') 4970
+   ('us/ca/orange', 'LicenseRef-Public-Domain-US-CA-Law') 4590
+   ('us/ca/alameda', 'LicenseRef-Public-Domain-US-CA-Law') 4177
+   ('us/ca/san_bernardino', 'LicenseRef-Public-Domain-US-CA-Law') 4094
+   ('us/ny/city_of_new_york', 'LicenseRef-Proprietary') 4045
+   ('us/fl/lake', 'LicenseRef-Public-Domain-US-FL-Law') 3764
+   ('us/fl/citrus', 'LicenseRef-Public-Domain-US-FL-Law') 3748
+   ('us/fl/indian_river', 'LicenseRef-Public-Domain-US-FL-Law') 3380
+   ('us/ca/santa_clara', 'LicenseRef-Public-Domain-US-CA-Law') 3280
+   ('us/ca/contra_costa', 'LicenseRef-Public-Domain-US-CA-Law') 2857
+   ('us/ma/statewide', 'LicenseRef-Proprietary') 2725
+   ('us/fl/orange', 'LicenseRef-Proprietary') 2103
+   ('us/mn/statewide', 'LicenseRef-Proprietary') 1943
+   ('us/fl/sumter', 'LicenseRef-Public-Domain-US-FL-Law') 1716
+   ('us/fl/seminole', 'LicenseRef-Public-Domain-US-FL-Law') 1504
+   ('us/fl/hernando', 'LicenseRef-Public-Domain-US-FL-Law') 1250
+   ('us/fl/broward', 'LicenseRef-Public-Domain-US-FL-Law') 1107
+   ('us/ms/statewide-east', 'LicenseRef-Proprietary') 630
