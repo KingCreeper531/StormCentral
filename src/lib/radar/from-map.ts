@@ -1,8 +1,8 @@
-/** A reading's picture (reading.ts) put together from what the map has loaded anyway. For the worker (nowcast.worker.ts). */
+/** The estimate's wider picture put together from what the map has loaded anyway. For the worker (nowcast.worker.ts). The sentence (reading.ts) has a picture of its own: one way of reading is easier to keep right than two. */
 import { latToY, lonToX, tilesFor, WORLD_M, type Grid, type NowcastSource } from "./nowcast-view";
 
 /**
- * The tiles' pixels against the grid's, at most. Read from tiles twice as fine, 4 of 38 rainy places said something else
+ * The tiles' pixels against the grid's, at most. Measured with the sentence: read from tiles twice as fine, 4 of 38 rainy places said something else
  * than from a picture of their own; that one moved by half a pixel did so for 6. Tiles as coarse as the grid did it more often.
  */
 const FINER = 0.6;

@@ -301,13 +301,6 @@ async function fromTheMap(src: NowcastSource, g: Grid, worth: Worth, signal: Abo
   }
 }
 
-/** A reading's picture is one small file: more than two strips aren't worth it. */
-const FOR_READING: Worth = { strips: 2, missing: 0.5 };
-async function readingFromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
-  const picture = (await fromTheMap(src, g, FOR_READING, signal))?.getContext("2d")?.getImageData(0, 0, g.width, g.height);
-  return picture ? { picture, echoes: echoIntensity(picture.data, g.width, g.height), whole: false } : null;
-}
-
 /** The wider picture has the map in its middle: only the ring around that is loaded. */
 const FOR_RING: Worth = { strips: 4, missing: 0.85 };
 /** Puts it together, where it can be, under the address of the whole one: from there it's taken like one that was loaded, now and as the older scan later. False where it can't. */
@@ -334,8 +327,6 @@ async function ringOrWhole(src: NowcastSource, wide: Grid, signal: AbortSignal):
   return Promise.any([some(ring.then((done) => (done ? whole() : null))), some(whole())]).catch(() => null);
 }
 
-/** So long the map's tiles may take: one that hangs would use up the reading's whole time, and a picture of its own is small. */
-const TILES_WAIT_MS = 6_000;
 /** What `load` brings within `ms`, else null: it's called off then. Only the job's own end is an error. */
 async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSignal) => Promise<T | null>): Promise<T | null> {
   const late = new AbortController();
@@ -357,7 +348,7 @@ async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSi
 
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await within(TILES_WAIT_MS, signal, (s) => readingFromTheMap(src, g, s))) ?? (await draw(src, g, null, signal));
+  const scan = small.get(key) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);

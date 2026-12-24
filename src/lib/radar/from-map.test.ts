@@ -4,7 +4,8 @@ import { latToY, lonToX, mapTileZoom, viewGrid } from "./nowcast-view";
 import { readingGrid } from "./reading";
 import { wideGrid } from "./sight";
 
-const READING = { strips: 2, missing: 0.5 };
+/** Stricter than the ring's: a square of 320 km around a place, of which little may be missing. */
+const SQUARE = { strips: 2, missing: 0.5 };
 const NOAA = { minzoom: 0, maxzoom: 7, tileSize: 512 };
 const WORLD = 2 * Math.PI * 6378137;
 /** A phone's view of a map (390 × 540 px) at a zoom, its middle off the place by parts of the view. */
@@ -16,7 +17,7 @@ function phone(lat: number, lon: number, zoom: number, dx = 0, dy = 0, [w, h] = 
   return [lonOf(x - (w / 2) * m), latOf(y - (h / 2) * m), lonOf(x + (w / 2) * m), latOf(y + (h / 2) * m)];
 }
 
-describe("a reading's picture from what the map has loaded", () => {
+describe("a square of the map from what's loaded", () => {
   it("leaves no gap: every pixel is on one of the map's tiles or on a strip, over many views", () => {
     let seed = 11;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -25,7 +26,7 @@ describe("a reading's picture from what the map has loaded", () => {
       const [lat, lon, zoom] = [34 + random() * 14, -120 + random() * 50, 5.5 + random() * 3];
       const view = phone(lat, lon, zoom, random() - 0.5, random() - 0.5);
       const g = readingGrid(lat, lon);
-      const plan = fromMap(g, NOAA, { view, z: mapTileZoom(zoom) }, READING);
+      const plan = fromMap(g, NOAA, { view, z: mapTileZoom(zoom) }, SQUARE);
       if (!plan) continue;
       used++;
       if (!plan.strips.length) whole++;
@@ -52,13 +53,13 @@ describe("a reading's picture from what the map has loaded", () => {
 
   it("isn't tried where the map is elsewhere, close in on a corner, or too coarse", () => {
     const g = readingGrid(40.7, -74.2);
-    expect(fromMap(g, NOAA, { view: phone(35, -97, 7), z: 7 }, READING)).toBeNull();
-    expect(fromMap(g, NOAA, { view: phone(40.7, -74.2, 4), z: 4 }, READING)).toBeNull();
-    expect(fromMap(g, NOAA, { view: phone(42.4, -72, 9), z: 9 }, READING)).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(35, -97, 7), z: 7 }, SQUARE)).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(40.7, -74.2, 4), z: 4 }, SQUARE)).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(42.4, -72, 9), z: 9 }, SQUARE)).toBeNull();
   });
 
   it("asks for a narrow strip where Newark's place reaches past the map's tiles", () => {
-    const plan = fromMap(readingGrid(40.735, -74.172), NOAA, { view: phone(41.3, -73.6, 6.5), z: 7 }, READING)!;
+    const plan = fromMap(readingGrid(40.735, -74.172), NOAA, { view: phone(41.3, -73.6, 6.5), z: 7 }, SQUARE)!;
     expect(plan.strips.map((s) => [s.x, s.y, s.height])).toEqual([[0, 0, 320]]);
     expect(plan.strips[0]!.width).toBeLessThan(20);
   });
