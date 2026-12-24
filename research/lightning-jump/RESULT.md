@@ -3,7 +3,7 @@
 Closed days, opened once on December 24, 2026 (`OPENED.md`), by rules fixed before (`PLAN.md`). 247 days between October 15, 2020 and August 31, 2026, with 3,377 tornadoes. Ranges are 95%, from redrawing five-day blocks. All numbers: `result-closed.json`, the verdict word for word from `verdict.py`.
 
 ## The answer
-**Before 49 of 100 tornadoes the storm's lightning had suddenly shot up in the half hour before. Before 51 of 100 it had not.** Other rotating storms had such a jump at the same minutes in 40 of 100 cases.
+**Of the 993 tornadoes that could be compared (29 of 100 of all), 49 of 100 came after a sudden jump of the storm's lightning in the half hour before, and 51 of 100 without one.** Other rotating storms had such a jump at the same minutes in 40 of 100 cases.
 
 So jumps are somewhat more common before tornadoes. But so they are in storms without a tornado that resemble the tornado storm in rotation, lightning, size and age. **As a warning sign, a jump is no better than looking for stronger rotation.** NOAA's own tornado probability (ProbTor) is about twice as good as either.
 
@@ -21,7 +21,7 @@ An odds ratio of 1 means no difference.
 
 - **"No" means no large difference.** A small one in A and D isn't ruled out.
 - **A:** the look-alike storms (most like the tornado storm in rotation, flash rate, size and age, but without a tornado) measure 1.27 (1.04 to 1.51). Real over look-alikes: 0.96 (0.85 to 1.09). In the made-up data, 1.19 came out even when the jump itself had no effect. With the flash rate accounted for, 1.08 (0.87 to 1.35) is left.
-- **B is a yes for growing lightning, not for the jump.** In the half hour before the tornado 51 of 100 storms had a jump, in their own earlier half hours 40 of 100. With the flash rate accounted for, 0.88 (0.72 to 1.11) is left. Storms often have more lightning before the tornado than earlier in their life; that it came suddenly adds nothing that could be seen.
+- **B is a yes for more lightning, not for the jump, and a narrow one:** 1.32 where 1.3 was needed, p 0.0106 where 0.0125 was. In the half hour before the tornado 51 of 100 storms had a jump, in their own earlier half hours 40 of 100. With the flash rate accounted for, 0.88 (0.72 to 1.11) is left. In 73 of 100 cases (69 to 76) the storm had more lightning in the half hour before the tornado than in its earlier half hours on average. That it came suddenly adds nothing that could be seen.
 - **D:** it can't be said that the jump is "already in" ProbTor. Beside rotation and surroundings without any lightning it doesn't clearly add anything either: 1.12 (0.94 to 1.38).
 - "The jump itself goes together with tornadoes" may not be said: none of the three conditions for it holds.
 
@@ -35,6 +35,8 @@ Right means that a tornado of that storm began within 30 minutes. The last three
 | rotation and jump | 3.9 (3.2 to 4.8) |
 | stronger rotation, no lightning looked at | 4.0 (3.3 to 4.9) |
 | ProbTor | 7.7 (6.3 to 9.2) |
+
+Every day's marks are in `whole-days.csv`, so this table can be counted again. "Rotating" means here the highest rotation of the last 10 minutes, not 30 as in A, B and D. It was so in the program before the closed days were opened, on both sides of the comparison, but `PLAN.md` didn't say it.
 
 Rotation and jump minus ProbTor: -3.8 of 100 (-4.7 to -2.9). More than 99 of 100 jumps weren't followed by a tornado of that storm within 30 minutes.
 
@@ -99,18 +101,28 @@ On the open days alone A and D would have been a yes, and "it works in the East,
 
 Among storms that pass 10 flashes a minute within that half hour, the only ones that can jump at all, nothing is left (0.99).
 
-**Controls.** Jumps dealt out again once: A 1.15 (0.98 to 1.39), B 0.80 (0.63 to 0.99). It should give 1, and B just misses. So, after the result, they were dealt out 200 times (`after.py`): on average A 1.00 and B 0.99. The single deal was chance, the calculation isn't bent.
+**Controls.** Jumps dealt out again once: A 1.15 (0.98 to 1.39), B 0.80 (0.63 to 0.99). It should give 1, and B just misses. So, after the result, they were dealt out 200 times (`after.py`): on average A 1.00 and B 0.99, and 95 of 100 deals between 0.85 and 1.17 (A) and 0.81 and 1.18 (B). The single deal for B, 0.797, lies just outside its band. That happens by chance about once in 20 times, and the average shows that the calculation isn't bent.
 
 **The biggest day** (December 15, 2021, 102 tornadoes on storms) was one huge squall line and gives one usable tornado, so leaving it out changes nothing. After the result, the day with the most usable ones (March 15, 2025, 24) was left out instead: A 1.21 (1.00 to 1.48), B 1.36 (1.11 to 1.70), D 1.11 (0.91 to 1.36). No answer changes.
 
-**Lost satellite files:** 160 of 196,074 two-minute steps have no count.
+**Lost satellite files:** 158 of 194,168 two-minute steps have no count.
 
 ## What was changed or tried
 - Everything changed after the open days and before the closed ones is in `PLAN.md` (Changes). Nothing was changed after opening, and nothing was dropped.
-- Added after the result, as information only: the 200 deals, the day with the most usable tornadoes, the plain shares for B.
+- Added after the result, as information only: the 200 deals, the day with the most usable tornadoes, the plain shares for B, the table of whole days (`table.py`).
+
+## The fresh reading
+A fresh session read this text and the programs on December 24, 2026 (commit 5a073b5). It worked the verdict out again from the raw numbers with its own program and counted the tornadoes again from NOAA's files: the same. It couldn't work out an odds ratio again from single storms, because those aren't in the repository. The four answers stand. What it found, and what was changed in the text:
+- The first sentence spoke of all tornadoes, but only 993 of 3,377 could be compared.
+- "Three of four tornadoes" not tested was the plan's guess. It is seven of ten.
+- B was called "growing lightning". What was accounted for is how much lightning there is, not that it grows. And a sentence about it stood there without a number.
+- Said now, not before: how narrow B is, the band of the 200 deals, the 10 minutes in C.
+- Numbers that were in no file are now in `result-after.json` and `who-closed.txt`. While saving them, a mistake turned up: the lost steps had been counted with the days left out (160 of 196,074).
+
+No number that decides anything was changed.
 
 ## What wasn't tested
-- **Three of four tornadoes:** those of storms younger than 30 minutes, without radar rotation, following another tornado of the same storm within an hour, or on no storm outline (284).
+- **About seven of ten tornadoes** (2,384 of 3,377): those of storms younger than 30 minutes, without radar rotation, following another tornado of the same storm within an hour, or on no storm outline (284).
 - **Tornadoes nobody reported.** They count as none, mostly where few people live.
 - **Squall lines and single storms apart.** The files don't say which is which.
 - **Lightning seen from the ground in full** (mapping networks), storms followed by hand, or a jump rule tuned to this satellite. Only the published rule with its published settings was tested. The satellite misses many flashes, mostly on the Plains and in storms with hail.
@@ -122,4 +134,4 @@ Among storms that pass 10 flashes a minute within that half hour, the only ones 
 Journal articles at journals.ametsoc.org (its site blocks programs), nhess.copernicus.org, agupubs.onlinelibrary.wiley.com, mdpi.com, pmc.ncbi.nlm.nih.gov, ntrs.nasa.gov, louis.uah.edu, shareok.org, goes-r.gov and web.archive.org. What rests on excerpts only is marked in `KNOWN.md`.
 
 ## Run it again
-`ingest.py closed`, `parts.py closed`, `tracks.py`, `analyse.py sets closed`, `analyse.py result closed`, then `verdict.py`, `show.py`, `who.py closed` and `after.py`. The download takes about 12 hours, the rest about an hour.
+`ingest.py closed`, `parts.py closed`, `tracks.py`, `analyse.py sets closed`, `analyse.py result closed`, then `verdict.py`, `show.py`, `who.py closed`, `after.py` and `table.py`. The download takes about 12 hours, the rest about an hour.
