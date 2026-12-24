@@ -192,7 +192,7 @@ export interface AirInput {
   /** A scene is on: its name takes the place of the person's own title. */
   scene?: boolean;
   /** What's known about the place itself when no warning leads. */
-  nearby: { warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
+  nearby: { /** The list is an archive's (AlertsResponse.from), so none doesn't mean there are none. */ standsIn?: boolean; warnings: number; /** Another kind in effect there: "Winter Storm Warning". */ other: string | null; /** Every kind was looked at, not only storm warnings, and there is none. */ all: boolean; /** Any of it is in the U.S. */ covered: boolean };
   /** Whose turn it is in the ticker, and its text when it arrived without. */
   turn: number;
   turnText?: string | null;
@@ -310,6 +310,7 @@ function statusRuns(i: AirInput): Run[] {
   if (state === "failed") return runs(t("**Warnings unavailable,** check weather.gov"));
   if (state === "loading") return runs(t("Loading warnings"));
   if (nearby.warnings) return runs(t.plural(nearby.warnings, "**{n} storm warning** nearby", "**{n} storm warnings** nearby"));
+  if (nearby.standsIn && nearby.covered && !nearby.other && !nearby.all) return runs(t("**Warnings unavailable,** check weather.gov"));
   // A view may reach over the border, where we know of no warnings.
   if (i.scene && nearby.covered) return runs(t("No U.S. storm warnings in view"));
   if (!nearby.covered) return runs(t("Warnings are for the U.S. only"));
