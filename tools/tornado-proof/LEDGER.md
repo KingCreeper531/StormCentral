@@ -16,12 +16,12 @@ Counted from the logs of the sessions on 2026-12-24 at 18:47 UTC. A "look" is on
 | Session | Looks | Versions seen | On how many of the 200 | What it did with them |
 |---|---|---|---|---|
 | tornado-ai-2 | 5 | about 11 | 72, later 198 | Round 3: the best of five ways and its level were picked on them |
-| tornado-early | 8 | about 9 | 28, 40, later 80 | The 80 were also among the 200 days by which ideas were kept or dropped |
+| tornado-early | about 10 | about 16 (its own count) | 28, 40, later 80 | The 80 were also among the 200 days by which ideas were kept or dropped |
 | keeper (this branch) | 3 | 2 | 72 | ProbTor and version 1 only, to test the judge |
 | rotation check | 0 | 0 | 0 | Not opened |
 | tornado-together | 0 | 0 | 0 | From now on the only one: once for each kept version, five times at most |
 
-**In all: 16 looks, about 22 versions.** So these days are for comparing, not for proving (GAIN.md).
+**In all: about 18 looks, about 29 versions.** So these days are for comparing, not for proving (GAIN.md).
 
 ## Closed days of the builders
 120 free days (`closed-days.txt` on tornado-early and tornado-ai-2, the same list). None is a compare day. tornado-early has read none of them. tornado-ai-2 had learned from the 65 before 2023, so only the **55 of 2023 to 2025** count as an exam. Not used yet.
