@@ -373,6 +373,18 @@ describe("motionAround", () => {
     expect(Math.hypot(u - line[0], v - line[1])).toBeLessThan(2.5);
   });
 
+  it("bends the picture gently between the two", () => {
+    const m = motionAround(scan(0, 9), scan(1, 9), w, h, own, 2, { pixelKm: 1.5 })!;
+    // How much further apart, or nearer, two places get in the hour (four times the quarter), for each kilometre between them.
+    let most = 0;
+    for (let y = own.y; y < own.y + own.h; y += 4)
+      for (let x = own.x; x < own.x + own.w - 8; x += 4) {
+        const [a, b] = [motionAt(m, x, y), motionAt(m, x + 8, y)];
+        most = Math.max(most, (4 * Math.hypot(b[0] - a[0], b[1] - a[1])) / 8);
+      }
+    expect(most).toBeLessThan(1.2);
+  });
+
   it("goes by what's around a map with too little rain of its own", () => {
     const only = (q: number) => {
       const out = new Float32Array(w * h);

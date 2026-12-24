@@ -232,8 +232,8 @@ export function cleanMotion(m: Motion): Motion {
   return fill({ ...m, u, v, valid: new Uint8Array(valid) });
 }
 
-/** Blocks without a motion take the mean of the others', the nearest most; in place. */
-function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).filter((i) => m.valid[i])): Motion {
+/** Blocks without a motion take the mean of the others', the nearest most (`sharp`: nearly alone, however many there are further off); in place. */
+function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).filter((i) => m.valid[i]), sharp = false): Motion {
   const { cols, u, v, valid } = m;
   if (known.length)
     for (let i = 0; i < valid.length; i++) {
@@ -246,7 +246,7 @@ function fill(m: Motion, known: readonly number[] = Array.from(m.valid.keys()).f
       for (const k of known) {
         const dx = (k % cols) - bx;
         const dy = Math.floor(k / cols) - by;
-        const wgt = 1 / (dx * dx + dy * dy);
+        const wgt = 1 / (sharp ? (dx * dx + dy * dy) ** 2 : dx * dx + dy * dy);
         su += wgt * u[k]!;
         sv += wgt * v[k]!;
         sw += wgt;
@@ -331,7 +331,8 @@ const BETTER = 0.95;
  * The motion between two scans of a wide area with the map (`own`) in its middle. A squall line far off would carry a
  * small storm near the place along with it: it has more echoes, and they outvote it. So the map's motion is measured
  * on its own as well, and each block with echoes takes the one that turns the older scan into the newer one better.
- * The rest goes by the blocks with echoes, the nearest most.
+ * The rest goes by the blocks with echoes, the nearest most. Neighbours are evened out: where one block took this
+ * motion and the next the other, rain would be drawn out into streaks between them.
  */
 export function motionAround(prev: Float32Array, next: Float32Array, w: number, h: number, own: Part, factor = 1, opts: MatchOptions = {}): Motion | null {
   const wide = motionField(prev, next, w, h, factor, opts);
@@ -379,7 +380,25 @@ export function motionAround(prev: Float32Array, next: Float32Array, w: number, 
       wet.push(i);
     }
   if (!wet.length) return wide;
-  return fill(m, wet);
+  return soften(fill(m, wet, true));
+}
+/** Each block with its neighbours, itself counted four times, those beside it twice and those at its corners once. */
+function soften(m: Motion): Motion {
+  const { cols, rows } = m;
+  const even = (a: Float32Array) =>
+    a.map((_, i) => {
+      const [x, y] = [i % cols, Math.floor(i / cols)];
+      let sum = 0;
+      let all = 0;
+      for (let by = Math.max(0, y - 1); by <= Math.min(rows - 1, y + 1); by++)
+        for (let bx = Math.max(0, x - 1); bx <= Math.min(cols - 1, x + 1); bx++) {
+          const share = (bx === x ? 2 : 1) * (by === y ? 2 : 1);
+          sum += share * a[by * cols + bx]!;
+          all += share;
+        }
+      return sum / all;
+    });
+  return { ...m, u: even(m.u), v: even(m.v) };
 }
 /** A block with fewer pixels of echo than this goes by its neighbours. */
 const MIN_ECHOES = 12;

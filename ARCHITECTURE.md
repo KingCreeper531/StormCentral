@@ -190,11 +190,11 @@ IEM scan index ──► immutable frames ──► MapLibre frame pool ──�
   | View, from | Views | A radar that stands still | With the view alone | With 130 km around it | Rain at 60 |
   |---|---|---|---|---|---|
   | 100 km wide, 20 dBZ | 300 | 61, 49, 41, 35% | 63, 49, 40, 31% | 72, 63, 57, 52% | 56%, now 98% |
-  | 100 km wide, 40 dBZ | 300 | 24, 10, 6, 4% | 40, 24, 15, 10% | 47, 34, 25, 17% | 55%, now 109% |
+  | 100 km wide, 40 dBZ | 300 | 24, 10, 6, 4% | 40, 24, 15, 10% | 47, 33, 25, 17% | 55%, now 110% |
   | 300 km wide, 20 dBZ | 120 | 59, 48, 40, 35% | 68, 58, 51, 45% | 70, 61, 55, 50% | 85%, now 96% |
   | 300 km wide, 40 dBZ | 120 | 22, 9, 6, 4% | 43, 29, 22, 15% | 44, 30, 22, 15% | 90%, now 102% |
 
-  The motion on the wide pictures (`motionAround`): a squall line far off has more echoes than a small storm near the place and would carry it along. So the map's part is measured on its own too, and each 36 km block takes the motion that turns the older scan into the newer one better. Always taking the map's own one was worse (storms of 40 dBZ at 60 minutes: 14% instead of 17%): in the 38 of 290 views where the two differed by more than 40 degrees, the wide one was right 25 times and the map's own 7 times. The width from which the map's own scans are better was found on five of the days and held on the other five.
+  The motion on the wide pictures (`motionAround`): a squall line far off has more echoes than a small storm near the place and would carry it along. So the map's part is measured on its own too, and each 36 km block takes the motion that turns the older scan into the newer one better. Neighbouring blocks are evened out after that; without it, rain was drawn out into streaks in 30% of the close views instead of 6%. Always taking the map's own one was worse (storms of 40 dBZ at 60 minutes: 14% instead of 17%): in the 39 of 290 views where the two differed by more than 40 degrees, the wide one was right 26 times and the map's own 7 times. The width from which the map's own scans are better was found on five of the days and held on the other five.
 
   200 km around it were no better than 130, also for squall lines that move at 110 km/h. On a winter day (24 December 2026, 120 views 100 km wide) it was 43, 37, 35, 33% standing still, 48, 37, 29, 24% with the view alone, and 55, 49, 43, 40%.
 
