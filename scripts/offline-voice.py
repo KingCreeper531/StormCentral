@@ -17,7 +17,7 @@ kokoro = Kokoro(f"{voice}/kokoro-v1.0.onnx", f"{voice}/voices-v1.0.bin")
 for i, line in enumerate(sys.stdin.buffer.read().decode("utf-8").splitlines()):
     line = re.sub(r"\b(\d{1,2}):(\d\d)\b", clock, line)
     # Of its voices the nearest to Andrew's in pitch and tone, at his pace (3 words a second).
-    sound, rate = kokoro.create(line, voice="am_michael", speed=1.13, lang="en-us")
+    sound, rate = kokoro.create(line, voice="am_michael", speed=1.19, lang="en-us")
     with wave.open(f"{out}/{i}.wav", "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
