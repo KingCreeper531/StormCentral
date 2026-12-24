@@ -1,0 +1,36 @@
+# When is a gain a gain?
+
+Written 2026-12-24, when six sessions were building on the same days. It adds to RULES.md and changes nothing there.
+
+**The problem.** A 90% range that lies above zero happens by luck once in twenty useless ideas. Six sessions with ten ideas each make sixty tries: about three would look like a gain without being one.
+
+## The bar
+1. **One number, named before counting:** right marks *or* early right marks, at one number of marks a day (2.7 unless you say otherwise), on days that are named too. Everything else is shown, but decides nothing.
+2. **The 99% range of the difference has to lie above zero,** instead of the 90% range. With sixty ideas that lets through 0.3 useless ones instead of 3. Use at least 10,000 draws of blocks of 5 days.
+3. **It has to stay above zero without the three biggest days** (middle value; the range is shown). All sessions share the same few outbreaks, so the same luck can fool all of them.
+4. **Every try counts,** also dropped ones, other settings and other seeds, and each is written down before its result is known. At most ten a session. Beyond sixty in all, the range becomes 99.5%.
+5. **What only passes at 90% is a lead.** It may be tried once more, unchanged, on days that weren't looked at for it. Above zero at 90% there as well: it counts.
+
+Not a gain: fewer minutes late, a better score of the learning itself (AUC, log loss), or a better row picked out of several.
+
+## In the joined version
+- A part goes in only if it has passed the bar by itself **and** adds something on top of what is already in, by the same bar, on open days that aren't compare days.
+- **Same folds for every path:** `fold()` and `apart()` in `tornado-look/v2/train.py` (blocks of 14 days, five folds, 3 days apart). Both older paths already use them.
+- **The second step must not learn from scores that know the judged days.** For a day the second step learns from, the first model's score came from a fold that had learned from the days now being judged. With two or three numbers in the second step that hardly matters. With many inputs or trees it does: then learn the first models again for each outer fold, without its days.
+- **Late files count when they came.** An upload more than 30 minutes after the time in the name isn't a later copy by itself. Only what was copied days or months later has lost its time (ProbSevere until March 21, 2023).
+- Shared tables say for every value when it could be read, and for every score which fold it comes from.
+
+## The compare days
+They are worn. Both older paths have looked at them many times (LEDGER.md), one chose the best of five ways on them, and the other had 80 of them among the days its ideas were chosen by. So:
+- They say how the versions stand to each other and to ProbTor. **They no longer prove anything, and nothing is chosen by them.**
+- Only the joining session counts on them, once for each kept version, five times at most.
+- A version that is worse there than the one before, with the whole 90% range, goes back.
+
+## Before a block is opened
+1. The four limits of RULES.md are met on open days outside the compare days, each day scored by a model that hasn't learned from it.
+2. The candidate is frozen: code, model, levels, hashes. I look for leaks.
+3. **One exam** on the 55 closed days of 2023 to 2025 (`closed-days.txt` of the builders), which no path has learned from. The candidate needs more right marks there than ProbTor at listed storms at the same number of marks. 55 days are few: the exam is there to catch a gross mistake before a block is spent, not to prove anything. Once for each frozen version; one that fails gets no second look there after small changes.
+4. Then one block, once. Only that decides.
+
+## Inputs that people steer
+Some data exists or looks different *because* a forecaster expected a tornado: the satellite's one-minute sectors that are pointed at dangerous storms, extra weather balloons, and how the radar scans (pattern, extra low scans). They are there in time, so they aren't a leak in time, but they carry a person's forecast, like a warning does. Such a thing is not an input by itself ("a one-minute sector is there", "an extra balloon went up", the scan pattern). If measurements from it are used, also count once without them, and say so.
