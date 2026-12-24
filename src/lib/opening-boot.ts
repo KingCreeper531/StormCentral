@@ -18,6 +18,8 @@ export const LOWER_48 = [-125, 24, -66, 50] as const;
  * - `data-opening` on <html> names the mode, `--opening-place` holds the place's name. With them globals.css shows the
  *   right tab, the right name and, for the radar, a map area in the map's own colour (`--map-ground`), until the page
  *   has read its settings itself (app-shell).
+ * - in every mode it asks for the place's warnings: nothing may come before them, and until the page's code runs, a slow
+ *   phone has been busy for a second.
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
  *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
@@ -30,17 +32,20 @@ export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basem
   const mosaic = noaaLayerFor(null, "")!;
   const [west, south, east, north] = LOWER_48;
   const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
+  const askWarnings = `
+var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
+var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // as hooks/queries rounds the spot
+var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
+if(!q.get("at"))a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
+`;
   const ask = `
 if(m!=="severe"||q.get("at"))return;
-var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
-var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
-var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})},L=[],l=function(u){E[u]=null;L.push(u)};
+var R=s.radar||{},L=[],l=function(u){E[u]=null;L.push(u)};
 var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: style("streets") })};
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
 p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 a(U[b]);
 if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
-a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 o(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});
 addEventListener("load",function(){
@@ -59,6 +64,7 @@ var w=s.location||{lat:35.2226,lon:-97.4395,name:"Norman, OK"},x=q.get("lat")?+q
 if(Math.abs(x)<=90&&Math.abs(y)<=180&&(x.toFixed(4)!==w.lat.toFixed(4)||y.toFixed(4)!==w.lon.toFixed(4)))w={lat:x,lon:y,name:(q.get("name")||"").slice(0,80)||x.toFixed(2)+", "+y.toFixed(2)};
 if(w.name==="My location")w.name=" "; // its words come with the language
 d.style.setProperty("--opening-place",JSON.stringify(w.name||" "));d.style.setProperty("--opening-letters",(Math.max(1,(w.name||"").length)*.56).toFixed(2));
+${o.ask ? askWarnings : ""}
 if(m!=="severe"&&m!=="professional")return;
 var S=J("stormcentral:map-style:v1").style||{},G=${JSON.stringify(GROUNDS)},b=G[S.basemap]?S.basemap:d.dataset.theme==="light"?"light":"dark";
 d.style.setProperty("--map-ground",S.land||G[b]);

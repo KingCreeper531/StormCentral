@@ -1,7 +1,7 @@
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 import { STORM_CELLS_PATH, stormReportsPath } from "./early";
-import { alertsFeed } from "./feeds/alerts";
+import { alertsFeed, pointAlertsUrl } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
 import { withBasemapKey } from "./map/basemap-key";
 import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap, TERRAIN_SOURCE } from "./map/style";
@@ -85,8 +85,8 @@ describe("the head's opening script", () => {
     const upstream: { url: string; accept?: string }[] = [];
     setUpstreamTransport(async (url, req) => (upstream.push({ url, accept: req.headers.Accept }), { features: [] }));
     await alertsFeed.load(new URLSearchParams("scope=national"));
-    // As hooks/queries rounds a place.
-    await alertsFeed.load(new URLSearchParams({ lat: "36.15", lon: "-95.99" }));
+    // As hooks/queries rounds a spot for its warnings: to three decimals.
+    await alertsFeed.load(new URLSearchParams({ lat: TULSA.lat.toFixed(3), lon: TULSA.lon.toFixed(3) }));
     // The check for NOAA's pictures.
     const checks: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => (checks.push(url), new Response("", { headers: { "content-type": "image/png" } })));
@@ -98,6 +98,15 @@ describe("the head's opening script", () => {
     );
     expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
+  });
+
+  it("asks for the place's warnings in every mode, at the very spot the app asks for", () => {
+    const at = (lat: number, lon: number) => pointAlertsUrl(`${lat.toFixed(3)},${lon.toFixed(3)}`);
+    const location = { lat: 35.4676, lon: -97.5164, name: "Oklahoma City, OK" };
+    for (const mode of ["daily", "drone", "angler", "air", "professional"]) expect(boot({ state: { mode, professional: true, location } }).asked).toEqual([at(35.468, -97.516)]);
+    expect(boot({ search: "?mode=severe", state: { location } }).first).toContain(at(35.468, -97.516));
+    expect(boot({ search: "?lat=36.1512&lon=-95.9937&name=Tulsa", state: { location } }).asked).toEqual([at(36.151, -95.994)]);
+    expect(boot({ ask: false }).asked).toEqual([]);
   });
 
   it("leaves the line to the app's code first: what's big is asked for once the page has loaded", () => {
@@ -172,9 +181,7 @@ describe("the head's opening script", () => {
     expect(hosts({ hillshade: 0.6 })).toEqual(["https://tiles.basemaps.cartocdn.com", new URL(TERRAIN_SOURCE.tiles[0]).origin]);
   });
 
-  it("asks for nothing where it isn't live radar, or the app has no server", () => {
-    expect(boot().asked).toEqual([]);
-    expect(boot({ search: "?mode=air" }).asked).toEqual([]);
+  it("asks for nothing when looking back, or where the app has no server", () => {
     expect(boot({ search: "?mode=severe&at=2011-04-27T22:10Z" }).asked).toEqual([]);
     expect(boot({ search: "?mode=severe", ask: false })).toMatchObject({ opening: "severe", asked: [] });
   });
