@@ -4,6 +4,7 @@ import { buoysFeed } from "./buoys";
 import { aviationAdvisoriesFeed, aviationAirportFeed, aviationMetarsFeed } from "./aviation";
 import { climateFeed } from "./climate";
 import { floodGaugesFeed } from "./flood-gauges";
+import { forecastRecordFeed } from "./forecast-record";
 import { forecasterNotesFeed } from "./forecaster-notes";
 import { gnssFeed } from "./gnss";
 import { hazardsFeed } from "./hazards";
@@ -48,5 +49,6 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     newsFeed,
     stormHistoryFeed,
     addressFeed,
+    forecastRecordFeed,
   ].map((f) => [f.path, f as Feed]),
 );
