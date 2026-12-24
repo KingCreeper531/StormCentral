@@ -17,6 +17,8 @@ export interface StoredForecast {
   utcOffsetSeconds: number;
   /** The National Weather Service's: its chances are for blocks of hours, so no hour is the likeliest. */
   nws?: true;
+  /** The National Blend is mixed in: a temperature asked for later is the best match's alone (StoredForecast.blend). */
+  mixed?: true;
   /** °C, m/s; `date` is the place's local date. */
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
@@ -56,5 +58,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours };
 }
