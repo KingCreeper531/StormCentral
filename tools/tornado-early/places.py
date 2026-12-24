@@ -116,7 +116,7 @@ def one(a):
     there = q.t[(q.t >= O.begins(day)) & (q.t < O.begins(day) + 86400)].nunique() / 360
     missing = q.attrs.get("missing", 0)
     D = Places(day, q)
-    near = [x for x in O.tornadoes(work) if abs(x["t0"] - D.b - 43200) < 43200 + 7200]
+    near = [x for x in (O.tornadoes(work) if work else []) if abs(x["t0"] - D.b - 43200) < 43200 + 7200]
     q = D.q
     # A mark is seen after the last file's upload and the calculation; by then the place has moved on.
     seen = q.ready.to_numpy(float) + O.CALC_S
