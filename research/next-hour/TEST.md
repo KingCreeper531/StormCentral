@@ -60,4 +60,5 @@ On the proof days, with bias near 1 (0.8 to 1.25), against the best of 1 to 3 **
 Anything less isn't "clearly beats", and the report says so.
 
 ## Changes
-None yet.
+
+- After scoring the simple methods on the choose days: the app's own formula picks 4 km for measuring motion on this grid, where the app on a real screen would use about 2.6 km. Both 2 km (`app_fine`) and 4 km (`app`) were run. 2 km is a little better at every lead, so it stands for today's app from here on, which makes the bar higher, not lower.
