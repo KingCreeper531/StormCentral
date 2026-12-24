@@ -1,0 +1,3335 @@
+{
+"seed": 20261224,
+"first": "2020-10-15",
+"last": "2026-08-31",
+"strata": [
+[
+0,
+0
+],
+[
+1,
+4
+],
+[
+5,
+14
+],
+[
+15,
+9999
+]
+],
+"days": [
+{
+"day": "2026-05-20",
+"part": "open",
+"block": 408,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2026-03-25",
+"part": "open",
+"block": 397,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2022-10-31",
+"part": "open",
+"block": 149,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2026-05-14",
+"part": "open",
+"block": 407,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2022-02-01",
+"part": "open",
+"block": 94,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2026-04-20",
+"part": "open",
+"block": 402,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2025-09-03",
+"part": "open",
+"block": 356,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 6,
+"used_before": true
+},
+{
+"day": "2024-05-18",
+"part": "open",
+"block": 262,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2024-03-31",
+"part": "open",
+"block": 252,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2021-07-22",
+"part": "open",
+"block": 56,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2026-04-21",
+"part": "open",
+"block": 402,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2021-01-03",
+"part": "open",
+"block": 16,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2023-04-11",
+"part": "open",
+"block": 181,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2022-03-26",
+"part": "open",
+"block": 105,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2021-09-03",
+"part": "open",
+"block": 64,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2026-05-05",
+"part": "open",
+"block": 405,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 23.625,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2024-06-16",
+"part": "open",
+"block": 268,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2023-05-22",
+"part": "open",
+"block": 189,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2022-08-18",
+"part": "open",
+"block": 134,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2026-07-30",
+"part": "open",
+"block": 422,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2023-04-03",
+"part": "open",
+"block": 180,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 12.9375,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2024-08-15",
+"part": "open",
+"block": 280,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2025-11-20",
+"part": "open",
+"block": 372,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 12.9375,
+"order": 6,
+"used_before": false
+},
+{
+"day": "2024-11-20",
+"part": "open",
+"block": 299,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2022-07-11",
+"part": "open",
+"block": 126,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 12.9375,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2026-07-06",
+"part": "open",
+"block": 418,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 12.9375,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2021-04-11",
+"part": "open",
+"block": 35,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2021-08-02",
+"part": "open",
+"block": 58,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 12.9375,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2025-01-29",
+"part": "open",
+"block": 313,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2025-01-30",
+"part": "open",
+"block": 313,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 12.9375,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2024-04-03",
+"part": "open",
+"block": 253,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 12.9375,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2023-05-08",
+"part": "open",
+"block": 187,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 12.9375,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2023-06-24",
+"part": "open",
+"block": 196,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 5.375,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2023-06-26",
+"part": "open",
+"block": 196,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 5.375,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2024-07-14",
+"part": "open",
+"block": 273,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 5.375,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2023-06-11",
+"part": "open",
+"block": 193,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 5.375,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2021-06-07",
+"part": "open",
+"block": 47,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 5.375,
+"order": 4,
+"used_before": true
+},
+{
+"day": "2023-06-17",
+"part": "open",
+"block": 195,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 5.375,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2023-04-02",
+"part": "open",
+"block": 179,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 5.375,
+"order": 6,
+"used_before": true
+},
+{
+"day": "2021-06-24",
+"part": "open",
+"block": 50,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 5.375,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2025-04-24",
+"part": "open",
+"block": 330,
+"stratum": 2,
+"tornadoes": 13,
+"weight": 5.375,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2024-06-20",
+"part": "open",
+"block": 268,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 5.375,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2026-08-01",
+"part": "open",
+"block": 423,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 5.375,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2022-07-07",
+"part": "open",
+"block": 126,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 5.375,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2026-06-20",
+"part": "open",
+"block": 414,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 5.375,
+"order": 12,
+"used_before": true
+},
+{
+"day": "2021-06-25",
+"part": "open",
+"block": 50,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 5.375,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2022-04-22",
+"part": "open",
+"block": 110,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 5.375,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2022-05-23",
+"part": "open",
+"block": 117,
+"stratum": 2,
+"tornadoes": 13,
+"weight": 5.375,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2026-06-17",
+"part": "open",
+"block": 414,
+"stratum": 3,
+"tornadoes": 47,
+"weight": 1.4666666666666666,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2026-04-17",
+"part": "open",
+"block": 402,
+"stratum": 3,
+"tornadoes": 81,
+"weight": 1.4666666666666666,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2024-04-10",
+"part": "open",
+"block": 254,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.4666666666666666,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2021-03-25",
+"part": "open",
+"block": 32,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.4666666666666666,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2024-05-24",
+"part": "open",
+"block": 263,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.4666666666666666,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2026-03-15",
+"part": "open",
+"block": 395,
+"stratum": 3,
+"tornadoes": 48,
+"weight": 1.4666666666666666,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2021-03-27",
+"part": "open",
+"block": 32,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.4666666666666666,
+"order": 6,
+"used_before": false
+},
+{
+"day": "2026-05-18",
+"part": "open",
+"block": 408,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.4666666666666666,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2024-04-01",
+"part": "open",
+"block": 252,
+"stratum": 3,
+"tornadoes": 31,
+"weight": 1.4666666666666666,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2023-01-03",
+"part": "open",
+"block": 162,
+"stratum": 3,
+"tornadoes": 29,
+"weight": 1.4666666666666666,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2023-06-18",
+"part": "open",
+"block": 195,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.4666666666666666,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2024-05-26",
+"part": "open",
+"block": 263,
+"stratum": 3,
+"tornadoes": 50,
+"weight": 1.4666666666666666,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2023-05-12",
+"part": "open",
+"block": 187,
+"stratum": 3,
+"tornadoes": 32,
+"weight": 1.4666666666666666,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2024-04-02",
+"part": "open",
+"block": 253,
+"stratum": 3,
+"tornadoes": 51,
+"weight": 1.4666666666666666,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2023-06-23",
+"part": "open",
+"block": 196,
+"stratum": 3,
+"tornadoes": 23,
+"weight": 1.4666666666666666,
+"order": 14,
+"used_before": true
+},
+{
+"day": "2022-11-29",
+"part": "open",
+"block": 155,
+"stratum": 3,
+"tornadoes": 22,
+"weight": 1.4666666666666666,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2022-04-05",
+"part": "open",
+"block": 107,
+"stratum": 3,
+"tornadoes": 63,
+"weight": 1.4666666666666666,
+"order": 16,
+"used_before": false
+},
+{
+"day": "2023-05-13",
+"part": "open",
+"block": 188,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.4666666666666666,
+"order": 17,
+"used_before": false
+},
+{
+"day": "2026-04-27",
+"part": "open",
+"block": 404,
+"stratum": 3,
+"tornadoes": 22,
+"weight": 1.4666666666666666,
+"order": 18,
+"used_before": false
+},
+{
+"day": "2022-04-06",
+"part": "open",
+"block": 107,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.4666666666666666,
+"order": 19,
+"used_before": false
+},
+{
+"day": "2023-01-02",
+"part": "open",
+"block": 161,
+"stratum": 3,
+"tornadoes": 17,
+"weight": 1.4666666666666666,
+"order": 20,
+"used_before": false
+},
+{
+"day": "2026-04-28",
+"part": "open",
+"block": 404,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.4666666666666666,
+"order": 21,
+"used_before": false
+},
+{
+"day": "2023-03-31",
+"part": "open",
+"block": 179,
+"stratum": 3,
+"tornadoes": 127,
+"weight": 1.4666666666666666,
+"order": 22,
+"used_before": false
+},
+{
+"day": "2021-03-17",
+"part": "open",
+"block": 30,
+"stratum": 3,
+"tornadoes": 40,
+"weight": 1.4666666666666666,
+"order": 23,
+"used_before": false
+},
+{
+"day": "2023-04-04",
+"part": "open",
+"block": 180,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.4666666666666666,
+"order": 24,
+"used_before": false
+},
+{
+"day": "2026-06-18",
+"part": "open",
+"block": 414,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.4666666666666666,
+"order": 25,
+"used_before": false
+},
+{
+"day": "2026-04-14",
+"part": "open",
+"block": 401,
+"stratum": 3,
+"tornadoes": 27,
+"weight": 1.4666666666666666,
+"order": 26,
+"used_before": false
+},
+{
+"day": "2024-05-25",
+"part": "open",
+"block": 263,
+"stratum": 3,
+"tornadoes": 39,
+"weight": 1.4666666666666666,
+"order": 27,
+"used_before": false
+},
+{
+"day": "2026-03-10",
+"part": "open",
+"block": 394,
+"stratum": 3,
+"tornadoes": 31,
+"weight": 1.4666666666666666,
+"order": 28,
+"used_before": false
+},
+{
+"day": "2025-09-14",
+"part": "open",
+"block": 359,
+"stratum": 3,
+"tornadoes": 23,
+"weight": 1.4666666666666666,
+"order": 29,
+"used_before": false
+},
+{
+"day": "2023-09-07",
+"part": "closed",
+"block": 211,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2024-03-22",
+"part": "closed",
+"block": 250,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2026-06-15",
+"part": "closed",
+"block": 413,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2023-10-29",
+"part": "closed",
+"block": 221,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2025-08-23",
+"part": "closed",
+"block": 354,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2021-11-20",
+"part": "closed",
+"block": 80,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2026-03-03",
+"part": "closed",
+"block": 393,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 6,
+"used_before": false
+},
+{
+"day": "2023-12-13",
+"part": "closed",
+"block": 230,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2022-02-10",
+"part": "closed",
+"block": 96,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2022-02-08",
+"part": "closed",
+"block": 96,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2024-03-02",
+"part": "closed",
+"block": 246,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2024-12-19",
+"part": "closed",
+"block": 305,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2025-04-11",
+"part": "closed",
+"block": 327,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2025-03-01",
+"part": "closed",
+"block": 319,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2022-03-03",
+"part": "closed",
+"block": 100,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2022-01-20",
+"part": "closed",
+"block": 92,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2025-08-22",
+"part": "closed",
+"block": 354,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 16,
+"used_before": false
+},
+{
+"day": "2021-03-21",
+"part": "closed",
+"block": 31,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 17,
+"used_before": false
+},
+{
+"day": "2021-07-27",
+"part": "closed",
+"block": 57,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 18,
+"used_before": false
+},
+{
+"day": "2024-04-23",
+"part": "closed",
+"block": 257,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 19,
+"used_before": false
+},
+{
+"day": "2023-10-02",
+"part": "closed",
+"block": 216,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 20,
+"used_before": false
+},
+{
+"day": "2025-07-29",
+"part": "closed",
+"block": 349,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 21,
+"used_before": false
+},
+{
+"day": "2022-03-17",
+"part": "closed",
+"block": 103,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 22,
+"used_before": false
+},
+{
+"day": "2023-03-07",
+"part": "closed",
+"block": 174,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 23,
+"used_before": false
+},
+{
+"day": "2024-10-20",
+"part": "closed",
+"block": 293,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 24,
+"used_before": false
+},
+{
+"day": "2024-03-19",
+"part": "closed",
+"block": 250,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 25,
+"used_before": false
+},
+{
+"day": "2022-12-04",
+"part": "closed",
+"block": 156,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 26,
+"used_before": true
+},
+{
+"day": "2022-04-10",
+"part": "closed",
+"block": 108,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 27,
+"used_before": false
+},
+{
+"day": "2021-11-23",
+"part": "closed",
+"block": 80,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 28,
+"used_before": false
+},
+{
+"day": "2023-02-24",
+"part": "closed",
+"block": 172,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 29,
+"used_before": false
+},
+{
+"day": "2026-02-22",
+"part": "closed",
+"block": 391,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 30,
+"used_before": true
+},
+{
+"day": "2025-03-08",
+"part": "closed",
+"block": 321,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 31,
+"used_before": false
+},
+{
+"day": "2025-12-06",
+"part": "closed",
+"block": 375,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 32,
+"used_before": false
+},
+{
+"day": "2022-03-02",
+"part": "closed",
+"block": 100,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 33,
+"used_before": false
+},
+{
+"day": "2024-01-11",
+"part": "closed",
+"block": 236,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 34,
+"used_before": false
+},
+{
+"day": "2023-11-07",
+"part": "closed",
+"block": 223,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 35,
+"used_before": false
+},
+{
+"day": "2022-08-31",
+"part": "closed",
+"block": 137,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 36,
+"used_before": false
+},
+{
+"day": "2022-01-24",
+"part": "closed",
+"block": 93,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 37,
+"used_before": false
+},
+{
+"day": "2024-04-19",
+"part": "closed",
+"block": 256,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 38,
+"used_before": false
+},
+{
+"day": "2024-11-25",
+"part": "closed",
+"block": 300,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 39,
+"used_before": false
+},
+{
+"day": "2025-12-12",
+"part": "closed",
+"block": 376,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 40,
+"used_before": false
+},
+{
+"day": "2024-08-23",
+"part": "closed",
+"block": 281,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 41,
+"used_before": false
+},
+{
+"day": "2020-10-24",
+"part": "closed",
+"block": 1,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 42,
+"used_before": false
+},
+{
+"day": "2025-09-28",
+"part": "closed",
+"block": 361,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 43,
+"used_before": false
+},
+{
+"day": "2025-01-23",
+"part": "closed",
+"block": 312,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 44,
+"used_before": false
+},
+{
+"day": "2025-01-22",
+"part": "closed",
+"block": 312,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 45,
+"used_before": false
+},
+{
+"day": "2020-12-29",
+"part": "closed",
+"block": 15,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 46,
+"used_before": false
+},
+{
+"day": "2025-09-30",
+"part": "closed",
+"block": 362,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 47,
+"used_before": false
+},
+{
+"day": "2025-03-17",
+"part": "closed",
+"block": 322,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 48,
+"used_before": false
+},
+{
+"day": "2022-02-11",
+"part": "closed",
+"block": 96,
+"stratum": 0,
+"tornadoes": 0,
+"weight": 14.88,
+"order": 49,
+"used_before": false
+},
+{
+"day": "2025-02-13",
+"part": "closed",
+"block": 316,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2026-08-21",
+"part": "closed",
+"block": 427,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2023-11-05",
+"part": "closed",
+"block": 223,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2025-03-23",
+"part": "closed",
+"block": 324,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 3,
+"used_before": true
+},
+{
+"day": "2026-08-27",
+"part": "closed",
+"block": 428,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2025-03-29",
+"part": "closed",
+"block": 325,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2026-06-29",
+"part": "closed",
+"block": 416,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 6,
+"used_before": false
+},
+{
+"day": "2024-03-04",
+"part": "closed",
+"block": 247,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2021-06-27",
+"part": "closed",
+"block": 51,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 8,
+"used_before": true
+},
+{
+"day": "2026-03-07",
+"part": "closed",
+"block": 393,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2021-08-07",
+"part": "closed",
+"block": 59,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2024-07-31",
+"part": "closed",
+"block": 277,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2021-12-31",
+"part": "closed",
+"block": 88,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2025-05-05",
+"part": "closed",
+"block": 332,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2025-07-10",
+"part": "closed",
+"block": 345,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2021-09-08",
+"part": "closed",
+"block": 65,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2021-06-01",
+"part": "closed",
+"block": 45,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 16,
+"used_before": false
+},
+{
+"day": "2022-06-14",
+"part": "closed",
+"block": 121,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 17,
+"used_before": false
+},
+{
+"day": "2024-09-16",
+"part": "closed",
+"block": 286,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 18,
+"used_before": false
+},
+{
+"day": "2025-08-16",
+"part": "closed",
+"block": 353,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 19,
+"used_before": false
+},
+{
+"day": "2025-01-03",
+"part": "closed",
+"block": 308,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 20,
+"used_before": false
+},
+{
+"day": "2021-07-20",
+"part": "closed",
+"block": 55,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 21,
+"used_before": false
+},
+{
+"day": "2022-05-03",
+"part": "closed",
+"block": 113,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 22,
+"used_before": false
+},
+{
+"day": "2024-01-15",
+"part": "closed",
+"block": 237,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 23,
+"used_before": false
+},
+{
+"day": "2026-07-04",
+"part": "closed",
+"block": 417,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 24,
+"used_before": false
+},
+{
+"day": "2023-01-18",
+"part": "closed",
+"block": 165,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 25,
+"used_before": false
+},
+{
+"day": "2025-07-26",
+"part": "closed",
+"block": 349,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 26,
+"used_before": false
+},
+{
+"day": "2024-07-29",
+"part": "closed",
+"block": 276,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 27,
+"used_before": false
+},
+{
+"day": "2025-08-29",
+"part": "closed",
+"block": 355,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 28,
+"used_before": false
+},
+{
+"day": "2023-03-25",
+"part": "closed",
+"block": 178,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 29,
+"used_before": false
+},
+{
+"day": "2023-06-12",
+"part": "closed",
+"block": 194,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 30,
+"used_before": false
+},
+{
+"day": "2023-03-22",
+"part": "closed",
+"block": 177,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 31,
+"used_before": false
+},
+{
+"day": "2021-12-08",
+"part": "closed",
+"block": 83,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 32,
+"used_before": false
+},
+{
+"day": "2024-03-26",
+"part": "closed",
+"block": 251,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 33,
+"used_before": false
+},
+{
+"day": "2026-05-30",
+"part": "closed",
+"block": 410,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 34,
+"used_before": false
+},
+{
+"day": "2023-05-30",
+"part": "closed",
+"block": 191,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 35,
+"used_before": false
+},
+{
+"day": "2026-07-16",
+"part": "closed",
+"block": 420,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 36,
+"used_before": false
+},
+{
+"day": "2024-11-05",
+"part": "closed",
+"block": 296,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 37,
+"used_before": false
+},
+{
+"day": "2025-10-25",
+"part": "closed",
+"block": 367,
+"stratum": 1,
+"tornadoes": 4,
+"weight": 7.94,
+"order": 38,
+"used_before": false
+},
+{
+"day": "2021-10-14",
+"part": "closed",
+"block": 72,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 39,
+"used_before": false
+},
+{
+"day": "2024-07-26",
+"part": "closed",
+"block": 276,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 40,
+"used_before": false
+},
+{
+"day": "2023-08-29",
+"part": "closed",
+"block": 209,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 41,
+"used_before": false
+},
+{
+"day": "2022-01-09",
+"part": "closed",
+"block": 90,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 42,
+"used_before": false
+},
+{
+"day": "2021-11-11",
+"part": "closed",
+"block": 78,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 43,
+"used_before": false
+},
+{
+"day": "2025-08-28",
+"part": "closed",
+"block": 355,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 44,
+"used_before": false
+},
+{
+"day": "2024-08-09",
+"part": "closed",
+"block": 278,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 45,
+"used_before": false
+},
+{
+"day": "2021-06-13",
+"part": "closed",
+"block": 48,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 46,
+"used_before": false
+},
+{
+"day": "2024-10-31",
+"part": "closed",
+"block": 295,
+"stratum": 1,
+"tornadoes": 1,
+"weight": 7.94,
+"order": 47,
+"used_before": false
+},
+{
+"day": "2022-09-30",
+"part": "closed",
+"block": 143,
+"stratum": 1,
+"tornadoes": 2,
+"weight": 7.94,
+"order": 48,
+"used_before": false
+},
+{
+"day": "2025-05-13",
+"part": "closed",
+"block": 334,
+"stratum": 1,
+"tornadoes": 3,
+"weight": 7.94,
+"order": 49,
+"used_before": false
+},
+{
+"day": "2026-06-26",
+"part": "closed",
+"block": 416,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2024-06-02",
+"part": "closed",
+"block": 265,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2022-07-23",
+"part": "closed",
+"block": 129,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2024-09-24",
+"part": "closed",
+"block": 288,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2022-10-24",
+"part": "closed",
+"block": 147,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 4,
+"used_before": true
+},
+{
+"day": "2021-04-28",
+"part": "closed",
+"block": 39,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 5,
+"used_before": true
+},
+{
+"day": "2025-05-29",
+"part": "closed",
+"block": 337,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 6,
+"used_before": false
+},
+{
+"day": "2024-06-15",
+"part": "closed",
+"block": 267,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2021-08-29",
+"part": "closed",
+"block": 63,
+"stratum": 2,
+"tornadoes": 10,
+"weight": 3.3,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2023-02-16",
+"part": "closed",
+"block": 170,
+"stratum": 2,
+"tornadoes": 10,
+"weight": 3.3,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2021-08-11",
+"part": "closed",
+"block": 60,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 3.3,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2023-08-30",
+"part": "closed",
+"block": 209,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 3.3,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2024-08-04",
+"part": "closed",
+"block": 277,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2022-02-03",
+"part": "closed",
+"block": 95,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 13,
+"used_before": false
+},
+{
+"day": "2025-07-19",
+"part": "closed",
+"block": 347,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2024-07-09",
+"part": "closed",
+"block": 272,
+"stratum": 2,
+"tornadoes": 10,
+"weight": 3.3,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2022-05-31",
+"part": "closed",
+"block": 118,
+"stratum": 2,
+"tornadoes": 13,
+"weight": 3.3,
+"order": 16,
+"used_before": false
+},
+{
+"day": "2021-04-24",
+"part": "closed",
+"block": 38,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 17,
+"used_before": false
+},
+{
+"day": "2023-06-16",
+"part": "closed",
+"block": 194,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 18,
+"used_before": false
+},
+{
+"day": "2026-05-22",
+"part": "closed",
+"block": 409,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 3.3,
+"order": 19,
+"used_before": false
+},
+{
+"day": "2025-03-31",
+"part": "closed",
+"block": 325,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 20,
+"used_before": false
+},
+{
+"day": "2024-04-30",
+"part": "closed",
+"block": 258,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 21,
+"used_before": false
+},
+{
+"day": "2021-05-23",
+"part": "closed",
+"block": 44,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 3.3,
+"order": 22,
+"used_before": false
+},
+{
+"day": "2024-05-11",
+"part": "closed",
+"block": 260,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 23,
+"used_before": false
+},
+{
+"day": "2025-06-28",
+"part": "closed",
+"block": 343,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 3.3,
+"order": 24,
+"used_before": false
+},
+{
+"day": "2024-07-06",
+"part": "closed",
+"block": 272,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 25,
+"used_before": false
+},
+{
+"day": "2023-07-02",
+"part": "closed",
+"block": 198,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 26,
+"used_before": false
+},
+{
+"day": "2024-04-17",
+"part": "closed",
+"block": 256,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 27,
+"used_before": false
+},
+{
+"day": "2021-10-11",
+"part": "closed",
+"block": 72,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 28,
+"used_before": false
+},
+{
+"day": "2026-08-10",
+"part": "closed",
+"block": 425,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 29,
+"used_before": false
+},
+{
+"day": "2026-06-25",
+"part": "closed",
+"block": 415,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 30,
+"used_before": false
+},
+{
+"day": "2021-05-24",
+"part": "closed",
+"block": 44,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 31,
+"used_before": false
+},
+{
+"day": "2025-04-30",
+"part": "closed",
+"block": 331,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 3.3,
+"order": 32,
+"used_before": false
+},
+{
+"day": "2023-10-12",
+"part": "closed",
+"block": 218,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 33,
+"used_before": false
+},
+{
+"day": "2025-05-12",
+"part": "closed",
+"block": 334,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 34,
+"used_before": false
+},
+{
+"day": "2024-04-18",
+"part": "closed",
+"block": 256,
+"stratum": 2,
+"tornadoes": 13,
+"weight": 3.3,
+"order": 35,
+"used_before": false
+},
+{
+"day": "2021-05-27",
+"part": "closed",
+"block": 44,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 36,
+"used_before": false
+},
+{
+"day": "2024-02-04",
+"part": "closed",
+"block": 241,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 37,
+"used_before": false
+},
+{
+"day": "2022-03-23",
+"part": "closed",
+"block": 104,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 38,
+"used_before": false
+},
+{
+"day": "2024-08-08",
+"part": "closed",
+"block": 278,
+"stratum": 2,
+"tornadoes": 10,
+"weight": 3.3,
+"order": 39,
+"used_before": false
+},
+{
+"day": "2024-06-25",
+"part": "closed",
+"block": 269,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 3.3,
+"order": 40,
+"used_before": false
+},
+{
+"day": "2022-06-20",
+"part": "closed",
+"block": 122,
+"stratum": 2,
+"tornadoes": 6,
+"weight": 3.3,
+"order": 41,
+"used_before": false
+},
+{
+"day": "2021-12-29",
+"part": "closed",
+"block": 88,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 42,
+"used_before": false
+},
+{
+"day": "2025-08-07",
+"part": "closed",
+"block": 351,
+"stratum": 2,
+"tornadoes": 12,
+"weight": 3.3,
+"order": 43,
+"used_before": false
+},
+{
+"day": "2022-05-01",
+"part": "closed",
+"block": 112,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 44,
+"used_before": false
+},
+{
+"day": "2026-05-31",
+"part": "closed",
+"block": 410,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 45,
+"used_before": false
+},
+{
+"day": "2022-05-17",
+"part": "closed",
+"block": 115,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 46,
+"used_before": true
+},
+{
+"day": "2021-07-10",
+"part": "closed",
+"block": 53,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 47,
+"used_before": false
+},
+{
+"day": "2024-12-29",
+"part": "closed",
+"block": 307,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 3.3,
+"order": 48,
+"used_before": false
+},
+{
+"day": "2022-01-01",
+"part": "closed",
+"block": 88,
+"stratum": 2,
+"tornadoes": 14,
+"weight": 3.3,
+"order": 49,
+"used_before": false
+},
+{
+"day": "2025-04-06",
+"part": "closed",
+"block": 326,
+"stratum": 2,
+"tornadoes": 9,
+"weight": 3.3,
+"order": 50,
+"used_before": false
+},
+{
+"day": "2026-07-02",
+"part": "closed",
+"block": 417,
+"stratum": 2,
+"tornadoes": 5,
+"weight": 3.3,
+"order": 51,
+"used_before": false
+},
+{
+"day": "2022-03-06",
+"part": "closed",
+"block": 101,
+"stratum": 2,
+"tornadoes": 10,
+"weight": 3.3,
+"order": 52,
+"used_before": false
+},
+{
+"day": "2024-05-29",
+"part": "closed",
+"block": 264,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 53,
+"used_before": false
+},
+{
+"day": "2021-11-10",
+"part": "closed",
+"block": 78,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 54,
+"used_before": false
+},
+{
+"day": "2026-01-09",
+"part": "closed",
+"block": 382,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 55,
+"used_before": false
+},
+{
+"day": "2022-06-12",
+"part": "closed",
+"block": 121,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 56,
+"used_before": false
+},
+{
+"day": "2022-05-21",
+"part": "closed",
+"block": 116,
+"stratum": 2,
+"tornadoes": 7,
+"weight": 3.3,
+"order": 57,
+"used_before": false
+},
+{
+"day": "2026-07-18",
+"part": "closed",
+"block": 420,
+"stratum": 2,
+"tornadoes": 11,
+"weight": 3.3,
+"order": 58,
+"used_before": false
+},
+{
+"day": "2022-01-08",
+"part": "closed",
+"block": 90,
+"stratum": 2,
+"tornadoes": 8,
+"weight": 3.3,
+"order": 59,
+"used_before": false
+},
+{
+"day": "2024-04-28",
+"part": "closed",
+"block": 258,
+"stratum": 3,
+"tornadoes": 17,
+"weight": 1.0,
+"order": 0,
+"used_before": false
+},
+{
+"day": "2025-05-18",
+"part": "closed",
+"block": 335,
+"stratum": 3,
+"tornadoes": 39,
+"weight": 1.0,
+"order": 1,
+"used_before": false
+},
+{
+"day": "2021-10-10",
+"part": "closed",
+"block": 72,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 2,
+"used_before": false
+},
+{
+"day": "2024-07-08",
+"part": "closed",
+"block": 272,
+"stratum": 3,
+"tornadoes": 50,
+"weight": 1.0,
+"order": 3,
+"used_before": false
+},
+{
+"day": "2023-01-24",
+"part": "closed",
+"block": 166,
+"stratum": 3,
+"tornadoes": 16,
+"weight": 1.0,
+"order": 4,
+"used_before": false
+},
+{
+"day": "2024-05-06",
+"part": "closed",
+"block": 259,
+"stratum": 3,
+"tornadoes": 58,
+"weight": 1.0,
+"order": 5,
+"used_before": false
+},
+{
+"day": "2026-03-06",
+"part": "closed",
+"block": 393,
+"stratum": 3,
+"tornadoes": 17,
+"weight": 1.0,
+"order": 6,
+"used_before": true
+},
+{
+"day": "2024-11-02",
+"part": "closed",
+"block": 295,
+"stratum": 3,
+"tornadoes": 17,
+"weight": 1.0,
+"order": 7,
+"used_before": false
+},
+{
+"day": "2023-08-12",
+"part": "closed",
+"block": 206,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 8,
+"used_before": false
+},
+{
+"day": "2024-05-07",
+"part": "closed",
+"block": 260,
+"stratum": 3,
+"tornadoes": 36,
+"weight": 1.0,
+"order": 9,
+"used_before": false
+},
+{
+"day": "2023-03-24",
+"part": "closed",
+"block": 178,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 10,
+"used_before": false
+},
+{
+"day": "2024-01-09",
+"part": "closed",
+"block": 236,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 11,
+"used_before": false
+},
+{
+"day": "2021-07-28",
+"part": "closed",
+"block": 57,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 12,
+"used_before": false
+},
+{
+"day": "2024-04-26",
+"part": "closed",
+"block": 257,
+"stratum": 3,
+"tornadoes": 62,
+"weight": 1.0,
+"order": 13,
+"used_before": true
+},
+{
+"day": "2021-05-26",
+"part": "closed",
+"block": 44,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.0,
+"order": 14,
+"used_before": false
+},
+{
+"day": "2025-04-29",
+"part": "closed",
+"block": 331,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 15,
+"used_before": false
+},
+{
+"day": "2022-11-04",
+"part": "closed",
+"block": 150,
+"stratum": 3,
+"tornadoes": 29,
+"weight": 1.0,
+"order": 16,
+"used_before": false
+},
+{
+"day": "2025-06-18",
+"part": "closed",
+"block": 341,
+"stratum": 3,
+"tornadoes": 23,
+"weight": 1.0,
+"order": 17,
+"used_before": false
+},
+{
+"day": "2021-05-03",
+"part": "closed",
+"block": 40,
+"stratum": 3,
+"tornadoes": 51,
+"weight": 1.0,
+"order": 18,
+"used_before": false
+},
+{
+"day": "2022-04-12",
+"part": "closed",
+"block": 108,
+"stratum": 3,
+"tornadoes": 28,
+"weight": 1.0,
+"order": 19,
+"used_before": false
+},
+{
+"day": "2025-06-17",
+"part": "closed",
+"block": 341,
+"stratum": 3,
+"tornadoes": 24,
+"weight": 1.0,
+"order": 20,
+"used_before": false
+},
+{
+"day": "2022-12-13",
+"part": "closed",
+"block": 157,
+"stratum": 3,
+"tornadoes": 29,
+"weight": 1.0,
+"order": 21,
+"used_before": false
+},
+{
+"day": "2026-02-14",
+"part": "closed",
+"block": 389,
+"stratum": 3,
+"tornadoes": 31,
+"weight": 1.0,
+"order": 22,
+"used_before": false
+},
+{
+"day": "2025-06-25",
+"part": "closed",
+"block": 342,
+"stratum": 3,
+"tornadoes": 16,
+"weight": 1.0,
+"order": 23,
+"used_before": false
+},
+{
+"day": "2025-03-15",
+"part": "closed",
+"block": 322,
+"stratum": 3,
+"tornadoes": 43,
+"weight": 1.0,
+"order": 24,
+"used_before": false
+},
+{
+"day": "2026-06-11",
+"part": "closed",
+"block": 413,
+"stratum": 3,
+"tornadoes": 55,
+"weight": 1.0,
+"order": 25,
+"used_before": false
+},
+{
+"day": "2025-06-05",
+"part": "closed",
+"block": 338,
+"stratum": 3,
+"tornadoes": 22,
+"weight": 1.0,
+"order": 26,
+"used_before": false
+},
+{
+"day": "2021-10-24",
+"part": "closed",
+"block": 74,
+"stratum": 3,
+"tornadoes": 17,
+"weight": 1.0,
+"order": 27,
+"used_before": true
+},
+{
+"day": "2021-03-13",
+"part": "closed",
+"block": 29,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.0,
+"order": 28,
+"used_before": false
+},
+{
+"day": "2022-05-30",
+"part": "closed",
+"block": 118,
+"stratum": 3,
+"tornadoes": 30,
+"weight": 1.0,
+"order": 29,
+"used_before": false
+},
+{
+"day": "2024-04-27",
+"part": "closed",
+"block": 258,
+"stratum": 3,
+"tornadoes": 57,
+"weight": 1.0,
+"order": 30,
+"used_before": false
+},
+{
+"day": "2021-05-30",
+"part": "closed",
+"block": 45,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 31,
+"used_before": false
+},
+{
+"day": "2021-08-28",
+"part": "closed",
+"block": 63,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 32,
+"used_before": false
+},
+{
+"day": "2021-05-17",
+"part": "closed",
+"block": 42,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 33,
+"used_before": true
+},
+{
+"day": "2024-02-27",
+"part": "closed",
+"block": 246,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 34,
+"used_before": false
+},
+{
+"day": "2024-04-16",
+"part": "closed",
+"block": 255,
+"stratum": 3,
+"tornadoes": 25,
+"weight": 1.0,
+"order": 35,
+"used_before": false
+},
+{
+"day": "2021-05-02",
+"part": "closed",
+"block": 39,
+"stratum": 3,
+"tornadoes": 25,
+"weight": 1.0,
+"order": 36,
+"used_before": false
+},
+{
+"day": "2025-04-20",
+"part": "closed",
+"block": 329,
+"stratum": 3,
+"tornadoes": 37,
+"weight": 1.0,
+"order": 37,
+"used_before": false
+},
+{
+"day": "2025-04-19",
+"part": "closed",
+"block": 329,
+"stratum": 3,
+"tornadoes": 28,
+"weight": 1.0,
+"order": 38,
+"used_before": false
+},
+{
+"day": "2024-05-08",
+"part": "closed",
+"block": 260,
+"stratum": 3,
+"tornadoes": 59,
+"weight": 1.0,
+"order": 39,
+"used_before": false
+},
+{
+"day": "2024-09-26",
+"part": "closed",
+"block": 288,
+"stratum": 3,
+"tornadoes": 23,
+"weight": 1.0,
+"order": 40,
+"used_before": false
+},
+{
+"day": "2024-06-05",
+"part": "closed",
+"block": 265,
+"stratum": 3,
+"tornadoes": 24,
+"weight": 1.0,
+"order": 41,
+"used_before": false
+},
+{
+"day": "2022-03-22",
+"part": "closed",
+"block": 104,
+"stratum": 3,
+"tornadoes": 40,
+"weight": 1.0,
+"order": 42,
+"used_before": false
+},
+{
+"day": "2022-03-05",
+"part": "closed",
+"block": 101,
+"stratum": 3,
+"tornadoes": 20,
+"weight": 1.0,
+"order": 43,
+"used_before": false
+},
+{
+"day": "2024-06-22",
+"part": "closed",
+"block": 269,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 44,
+"used_before": false
+},
+{
+"day": "2025-05-16",
+"part": "closed",
+"block": 334,
+"stratum": 3,
+"tornadoes": 29,
+"weight": 1.0,
+"order": 45,
+"used_before": false
+},
+{
+"day": "2026-06-21",
+"part": "closed",
+"block": 415,
+"stratum": 3,
+"tornadoes": 34,
+"weight": 1.0,
+"order": 46,
+"used_before": false
+},
+{
+"day": "2023-12-09",
+"part": "closed",
+"block": 230,
+"stratum": 3,
+"tornadoes": 16,
+"weight": 1.0,
+"order": 47,
+"used_before": false
+},
+{
+"day": "2021-12-15",
+"part": "closed",
+"block": 85,
+"stratum": 3,
+"tornadoes": 118,
+"weight": 1.0,
+"order": 48,
+"used_before": false
+},
+{
+"day": "2026-04-24",
+"part": "closed",
+"block": 403,
+"stratum": 3,
+"tornadoes": 15,
+"weight": 1.0,
+"order": 49,
+"used_before": false
+},
+{
+"day": "2025-02-15",
+"part": "closed",
+"block": 316,
+"stratum": 3,
+"tornadoes": 23,
+"weight": 1.0,
+"order": 50,
+"used_before": false
+},
+{
+"day": "2022-04-13",
+"part": "closed",
+"block": 109,
+"stratum": 3,
+"tornadoes": 40,
+"weight": 1.0,
+"order": 51,
+"used_before": false
+},
+{
+"day": "2021-12-10",
+"part": "closed",
+"block": 84,
+"stratum": 3,
+"tornadoes": 62,
+"weight": 1.0,
+"order": 52,
+"used_before": false
+},
+{
+"day": "2026-06-10",
+"part": "closed",
+"block": 412,
+"stratum": 3,
+"tornadoes": 30,
+"weight": 1.0,
+"order": 53,
+"used_before": false
+},
+{
+"day": "2023-07-28",
+"part": "closed",
+"block": 203,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 54,
+"used_before": false
+},
+{
+"day": "2025-05-15",
+"part": "closed",
+"block": 334,
+"stratum": 3,
+"tornadoes": 34,
+"weight": 1.0,
+"order": 55,
+"used_before": false
+},
+{
+"day": "2022-10-29",
+"part": "closed",
+"block": 148,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 56,
+"used_before": false
+},
+{
+"day": "2023-06-15",
+"part": "closed",
+"block": 194,
+"stratum": 3,
+"tornadoes": 38,
+"weight": 1.0,
+"order": 57,
+"used_before": false
+},
+{
+"day": "2022-04-29",
+"part": "closed",
+"block": 112,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 58,
+"used_before": false
+},
+{
+"day": "2025-03-30",
+"part": "closed",
+"block": 325,
+"stratum": 3,
+"tornadoes": 51,
+"weight": 1.0,
+"order": 59,
+"used_before": false
+},
+{
+"day": "2022-12-14",
+"part": "closed",
+"block": 158,
+"stratum": 3,
+"tornadoes": 32,
+"weight": 1.0,
+"order": 60,
+"used_before": false
+},
+{
+"day": "2025-04-02",
+"part": "closed",
+"block": 326,
+"stratum": 3,
+"tornadoes": 86,
+"weight": 1.0,
+"order": 61,
+"used_before": false
+},
+{
+"day": "2025-05-20",
+"part": "closed",
+"block": 335,
+"stratum": 3,
+"tornadoes": 38,
+"weight": 1.0,
+"order": 62,
+"used_before": false
+},
+{
+"day": "2021-07-14",
+"part": "closed",
+"block": 54,
+"stratum": 3,
+"tornadoes": 24,
+"weight": 1.0,
+"order": 63,
+"used_before": false
+},
+{
+"day": "2023-02-26",
+"part": "closed",
+"block": 172,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 64,
+"used_before": false
+},
+{
+"day": "2024-12-28",
+"part": "closed",
+"block": 307,
+"stratum": 3,
+"tornadoes": 97,
+"weight": 1.0,
+"order": 65,
+"used_before": false
+},
+{
+"day": "2025-04-04",
+"part": "closed",
+"block": 326,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 66,
+"used_before": false
+},
+{
+"day": "2021-07-29",
+"part": "closed",
+"block": 57,
+"stratum": 3,
+"tornadoes": 30,
+"weight": 1.0,
+"order": 67,
+"used_before": false
+},
+{
+"day": "2023-08-07",
+"part": "closed",
+"block": 205,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 68,
+"used_before": false
+},
+{
+"day": "2024-10-09",
+"part": "closed",
+"block": 291,
+"stratum": 3,
+"tornadoes": 43,
+"weight": 1.0,
+"order": 69,
+"used_before": false
+},
+{
+"day": "2025-03-04",
+"part": "closed",
+"block": 320,
+"stratum": 3,
+"tornadoes": 26,
+"weight": 1.0,
+"order": 70,
+"used_before": false
+},
+{
+"day": "2025-06-03",
+"part": "closed",
+"block": 338,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 71,
+"used_before": false
+},
+{
+"day": "2023-04-19",
+"part": "closed",
+"block": 183,
+"stratum": 3,
+"tornadoes": 27,
+"weight": 1.0,
+"order": 72,
+"used_before": false
+},
+{
+"day": "2025-03-14",
+"part": "closed",
+"block": 322,
+"stratum": 3,
+"tornadoes": 60,
+"weight": 1.0,
+"order": 73,
+"used_before": false
+},
+{
+"day": "2023-03-03",
+"part": "closed",
+"block": 173,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 74,
+"used_before": true
+},
+{
+"day": "2024-03-14",
+"part": "closed",
+"block": 249,
+"stratum": 3,
+"tornadoes": 29,
+"weight": 1.0,
+"order": 75,
+"used_before": false
+},
+{
+"day": "2024-05-09",
+"part": "closed",
+"block": 260,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 76,
+"used_before": false
+},
+{
+"day": "2025-06-06",
+"part": "closed",
+"block": 339,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 77,
+"used_before": false
+},
+{
+"day": "2024-11-04",
+"part": "closed",
+"block": 296,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 78,
+"used_before": false
+},
+{
+"day": "2021-05-04",
+"part": "closed",
+"block": 40,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 79,
+"used_before": false
+},
+{
+"day": "2022-03-30",
+"part": "closed",
+"block": 106,
+"stratum": 3,
+"tornadoes": 74,
+"weight": 1.0,
+"order": 80,
+"used_before": false
+},
+{
+"day": "2021-08-09",
+"part": "closed",
+"block": 59,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 81,
+"used_before": false
+},
+{
+"day": "2024-08-05",
+"part": "closed",
+"block": 278,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 82,
+"used_before": false
+},
+{
+"day": "2024-01-08",
+"part": "closed",
+"block": 236,
+"stratum": 3,
+"tornadoes": 16,
+"weight": 1.0,
+"order": 83,
+"used_before": false
+},
+{
+"day": "2025-06-20",
+"part": "closed",
+"block": 341,
+"stratum": 3,
+"tornadoes": 22,
+"weight": 1.0,
+"order": 84,
+"used_before": false
+},
+{
+"day": "2022-03-21",
+"part": "closed",
+"block": 104,
+"stratum": 3,
+"tornadoes": 37,
+"weight": 1.0,
+"order": 85,
+"used_before": false
+},
+{
+"day": "2026-08-11",
+"part": "closed",
+"block": 425,
+"stratum": 3,
+"tornadoes": 19,
+"weight": 1.0,
+"order": 86,
+"used_before": false
+},
+{
+"day": "2026-04-23",
+"part": "closed",
+"block": 403,
+"stratum": 3,
+"tornadoes": 21,
+"weight": 1.0,
+"order": 87,
+"used_before": false
+},
+{
+"day": "2021-10-12",
+"part": "closed",
+"block": 72,
+"stratum": 3,
+"tornadoes": 24,
+"weight": 1.0,
+"order": 88,
+"used_before": false
+},
+{
+"day": "2026-04-25",
+"part": "closed",
+"block": 403,
+"stratum": 3,
+"tornadoes": 16,
+"weight": 1.0,
+"order": 89,
+"used_before": false
+},
+{
+"day": "2025-05-19",
+"part": "closed",
+"block": 335,
+"stratum": 3,
+"tornadoes": 44,
+"weight": 1.0,
+"order": 90,
+"used_before": false
+},
+{
+"day": "2022-05-04",
+"part": "closed",
+"block": 113,
+"stratum": 3,
+"tornadoes": 18,
+"weight": 1.0,
+"order": 91,
+"used_before": false
+},
+{
+"day": "2025-04-05",
+"part": "closed",
+"block": 326,
+"stratum": 3,
+"tornadoes": 25,
+"weight": 1.0,
+"order": 92,
+"used_before": false
+}
+]
+}
