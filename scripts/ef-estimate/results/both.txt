@@ -1,0 +1,47 @@
+HELD OUT both 245 tornadoes 116 days [36 79 69 51 10]
+  right           0.981 [0.969, 0.991]
+  dumb            0.894 [0.857, 0.924]
+  width           2.292 [2.213, 2.387]
+  strong_weak     0.000 [0.000, 0.000]
+  strong_below3   0.116 [0.029, 0.193]
+  sig_in          0.817 [0.743, 0.896]
+  weak_strong     0.000 [0.000, 0.000]
+  two             0.940 [0.915, 0.960]
+  two_gain        0.046 [0.030, 0.064]
+  rpss_clim       0.218 [0.139, 0.295]
+  radar_right     0.975 [0.963, 0.984]
+  radar_width     2.514 [2.414, 2.613]
+  radar_strong_weak  0.000 [0.000, 0.000]
+  radar_strong_below3  0.199 [0.084, 0.274]
+  radar_sig_in    0.765 [0.695, 0.848]
+  photos_right    0.961 [0.927, 0.986]
+  photos_width    2.473 [2.382, 2.565]
+  photos_strong_weak  0.033 [0.000, 0.075]
+  photos_strong_below3  0.360 [0.254, 0.446]
+  photos_sig_in   0.767 [0.671, 0.871]
+  over_radar      0.080 [-0.010, 0.158]
+  over_photos     0.082 [0.023, 0.134]
+  radar_two       0.018 [-0.015, 0.046]
+  photos_two      0.031 [0.018, 0.044]
+  radar_rpss      0.150 [0.081, 0.208]
+  photos_rpss     0.149 [0.056, 0.231]
+ef      0   1   2   3  4
+row_0                   
+0-1    28  42  10   0  0
+0-2     8  19  23   4  0
+0-3     0   2   0   2  0
+1-1     0   1   1   0  0
+1-2     0  12  19   3  0
+1-3     0   3  16  17  3
+2-3     0   0   0  25  7
+{'0-1': 0.61, '0-2': 0.235, '0-3': 0.011, '1-1': 0.006, '1-2': 0.084, '1-3': 0.042, '2-3': 0.012}
+photos only: EF3+ topped at EF1 0.03278688524590164
+
+ same tornadoes, all with 10 91 [ 5 16 34 28  8] (plain counts, no weighting to the real mix)
+radar   photos -: right 0.824 width 2.76 | EF3+ (36): range stops below EF3 0.083, at EF1 or lower 0.000 | EF0-1 told EF2+ 0.000
+photos  photos 1: right 0.549 width 2.78 | EF3+ (36): range stops below EF3 0.583, at EF1 or lower 0.250 | EF0-1 told EF2+ 0.000
+both    photos 1: right 0.714 width 2.70 | EF3+ (36): range stops below EF3 0.194, at EF1 or lower 0.000 | EF0-1 told EF2+ 0.000
+photos  photos 3: right 0.692 width 2.68 | EF3+ (36): range stops below EF3 0.333, at EF1 or lower 0.056 | EF0-1 told EF2+ 0.000
+both    photos 3: right 0.813 width 2.43 | EF3+ (36): range stops below EF3 0.139, at EF1 or lower 0.000 | EF0-1 told EF2+ 0.000
+photos  photos 10: right 0.769 width 2.64 | EF3+ (36): range stops below EF3 0.361, at EF1 or lower 0.000 | EF0-1 told EF2+ 0.000
+both    photos 10: right 0.890 width 2.40 | EF3+ (36): range stops below EF3 0.056, at EF1 or lower 0.000 | EF0-1 told EF2+ 0.000

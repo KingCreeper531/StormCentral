@@ -1,0 +1,17 @@
+threshold 0.809
+(a) unseen pictures of known kinds 316 0.984
+(b) kinds never seen 28 0.821
+               mean  size
+kind                     
+X hard         0.82    28
+barn           0.97    34
+building site  0.98    53
+flood          1.00    18
+forest         0.82    11
+hail           1.00     1
+intact house   0.99   184
+mobile home    1.00     2
+ruin           1.00    12
+winter tree    1.00     1
+survey photos refused: buildings EF1+ 0.101 671 EF3+ 0.078 trees 0.139 EF0 0.332
+without a gate, free pictures told EF2 or more possible 0.436 at least EF1 0.023
