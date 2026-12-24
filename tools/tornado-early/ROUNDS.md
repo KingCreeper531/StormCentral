@@ -85,4 +85,8 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 - **Marks before 2023:** no field is missing in those years and none is on another scale, so that isn't the cause. Still unknown.
 - **Too sure:** on days it hasn't learned from, places it gives 30 of 100 and more get 44 to 49 on average, and 18 to 30 come true in 2021 to 2025 (1 in 2020, 4 days only). The trees learn single days by heart.
 
-Next: simpler trees, because of that last point. More days are being read.
+- **120 days are closed since 2026-12-24** (`closed-days.txt`, drawn by `close.py`: ten of each calendar month, fixed start number, none of them read before, none of them a compare day). They were set aside before the next version existed, because the 80 compare days have been looked at for many versions. Nothing of them is read until a candidate is frozen; `fields.py` refuses them. Then each is scored by a model that hasn't learned from the days around it. The days next to them stay in use for learning and choosing.
+- **One curve for the chances** (`calibrate.py`, fitted on whole held-out days, measured on other days; the kept average of round 6). Said and came true, before: 0.24 and 0.14 [0.11 to 0.16], 0.38 and 0.19 [0.15 to 0.23], 0.64 and 0.37 [0.30 to 0.43]. After: 0.24 and 0.22 [0.17 to 0.27], 0.37 and 0.38 [0.30 to 0.45], 0.60 and 0.52 [0.38 to 0.63]. Kept for whatever number is shown one day. It makes the chances honest, but not the order of places better.
+- **From now on** every table against ProbTor also says how many right marks came before the first warning or without one.
+
+Next: simpler trees, because the model is too sure. More days are being read.

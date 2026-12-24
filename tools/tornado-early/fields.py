@@ -408,7 +408,8 @@ def one(a):
 if __name__ == "__main__":
     folder, days = sys.argv[1], open(sys.argv[2]).read().split()
     os.makedirs(folder, exist_ok=True)
-    days = [d for d in days if not os.path.exists(f"{folder}/{d}.parquet")]
+    closed = set() if os.environ.get("OPEN") == "1" else set(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "closed-days.txt")).read().split())
+    days = [d for d in days if d not in closed and not os.path.exists(f"{folder}/{d}.parquet")]
     # A killed process ends the whole run with an error instead of leaving it waiting; started again, it goes on where it was.
     with ProcessPoolExecutor(int(sys.argv[3]) if len(sys.argv) > 3 else 4, mp_context=get_context("spawn"), max_tasks_per_child=6) as p:
         todo = deque(days)
