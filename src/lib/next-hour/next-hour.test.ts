@@ -7,9 +7,9 @@ import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
 import { isFresh, MAX_AGE_MS } from "./fresh";
-import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, type EdgeKind, type Edges } from "./edges";
+import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, tooWideForStorms, type EdgeKind, type Edges } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
-import { HOW_OFTEN, NEXT_HOUR_LIMITS, toldWords } from "./words";
+import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "./words";
 
 const NOW = Date.UTC(2026, 11, 24, 16, 30);
 const MIN = 60_000;
@@ -55,6 +55,10 @@ describe("what it says of a place", () => {
     expect(say(chance(0), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, less than 1 in 10.");
     expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe rain or snow by 5:02 PM, about 4 in 10.");
   });
+  it("it may be snow by the temperature, and in the cold half of the year until that's known", () => {
+    const [january, july] = [Date.UTC(2026, 0, 15), Date.UTC(2026, 6, 15)];
+    expect([maySnow(undefined, january), maySnow(undefined, july), maySnow(12, january), maySnow(1, july), maySnow(-5, january)]).toEqual([true, false, false, true, true]);
+  });
   it("what it can't do and how often it's right have their Spanish", () => {
     for (const line of [NEXT_HOUR_LIMITS, ...HOW_OFTEN.rain, ...HOW_OFTEN.storms, ...STEPS.map((s) => s.word)]) expect(ES[line], line).toBeTruthy();
   });
@@ -93,6 +97,26 @@ describe("on the map", () => {
     expect(lines(edgesFor(square(0.15, 0, square(1.5, 9)), "rain", box), "very")).toHaveLength(1);
     expect(lines(edgesFor(square(0.9, 0, square(1.8, 9)), "rain", box), "very")).toHaveLength(2);
     expect(lines(edgesFor(square(0.9, 11, square(1.8, 9)), "rain", box), "very")).toHaveLength(1);
+  });
+  it("no likely storm is left out, however small: it has a circle", () => {
+    const phone = { west: -99, east: -96, south: 33.5, north: 37 };
+    const lone = (e: Edges) => words(e).filter((x) => x.kind === "lone");
+    for (const value of [6, 9]) {
+      const e = edgesFor(square(0.03, value << 4), "storms", around(phone));
+      expect(lone(e)).toHaveLength(1);
+      expect([lone(e)[0]!.lat, lone(e)[0]!.lon].map((x) => Math.round(x * 10) / 10)).toEqual([35.2, -97.4]);
+      expect([lines(e, "likely"), lines(e, "very")]).toEqual([[], []]);
+      // As rain it's too small to draw.
+      expect(edgesFor(square(0.03, value), "rain", around(phone)).features.filter((f) => f.properties.kind === "lone")).toEqual([]);
+    }
+    // A larger one has its line, and no circle.
+    const large = edgesFor(square(0.3, 9 << 4), "storms", around(phone));
+    expect([lone(large).length, lines(large, "very").length]).toEqual([0, 1]);
+  });
+  it("on a map of several states storms aren't drawn, and it says so", () => {
+    const wide = { west: -106, east: -88, south: 28, north: 42 };
+    expect([tooWideForStorms(wide), tooWideForStorms(view)]).toEqual([true, false]);
+    expect(lines(edgesFor(square(1, 9 << 4), "storms", around(wide)), "very")).toEqual([]);
   });
   it("words stand inside what they say, and not on a mark", () => {
     expect(words(edgesFor(square(1, 9), "rain", box))).toMatchObject([{ kind: "very" }]);

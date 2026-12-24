@@ -255,14 +255,14 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   const arrows = useMemo(() => new Set(marks.flatMap((m) => m.cell ?? [])), [marks]);
   // The storms' words keep off the reports' signs, the spotters' as well as the official ones, and the other storms' dots.
   const posts = useMemo(() => (!COMMUNITY_ENABLED || !layers.showReports ? null : calm ? calmPosts(d.posts, calm) : d.posts), [layers.showReports, calm, d.posts]);
-  // Small marks would cover the edges of the chance for the next hour. Rotation, tornadoes, hail, wind and every warning stay.
+  // Small marks would cover the edges of the chance for the next hour; its text says which (radar-controls). Floods, rotation, tornadoes, hail, wind and every warning stay.
   const stepBack = layers.showNextHour && !!d.nextHour.map;
   const cellList = useMemo(() => (stepBack ? d.cellList.filter((c) => cellSeverity(c) > 1 || c.tvs) : d.cellList), [stepBack, d.cellList]);
   const cells = layers.showCells ? cellList : null;
   const reports = useMemo(() => {
     if (!radar.showStormReports) return NO_REPORTS;
     if (calm) return calmReports(d.lsrList, calm);
-    return stepBack ? d.lsrList.filter((r) => !["flood", "rain", "snow", "other"].includes(r.kind)) : d.lsrList;
+    return stepBack ? d.lsrList.filter((r) => r.kind !== "rain" && r.kind !== "snow") : d.lsrList;
   }, [radar.showStormReports, calm, stepBack, d.lsrList]);
   // On air they're part of the picture's own marks (AirMarks), in the picture's own size.
   const rotations = useMemo(() => {

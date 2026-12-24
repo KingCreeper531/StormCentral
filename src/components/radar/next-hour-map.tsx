@@ -19,9 +19,9 @@ export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, l
   // It goes with the national picture it was made from.
   const found = useNextHour(radar.source === "mosaic", now);
   const warned = useMemo(() => !!alerts?.some((a) => slabLevel(a)), [alerts]);
-  const state = warned && found.status !== "off" ? UNDER_WARNING : found;
+  const state = useMemo<NextHourState>(() => (warned && found.status !== "off" ? UNDER_WARNING : found.status === "ready" ? { ...found, past: !shown } : found), [warned, found, shown]);
   useEffect(() => setNextHour(state), [setNextHour, state]);
   useEffect(() => () => setNextHour(OFF), [setNextHour]);
   const marks = useMemo(() => [loc, ...avoid], [loc, avoid]);
-  return state.map && nextHour.map && <NextHourLayer cells={state.map.cells} kind={radar.nextHourKind} view={bbox} avoid={marks} shown={shown} />;
+  return state.map && nextHour.map && <NextHourLayer key={radar.nextHourKind} cells={state.map.cells} kind={radar.nextHourKind} view={bbox} now={now} avoid={marks} shown={shown} />;
 }

@@ -2,10 +2,9 @@
 
 import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
-import { likelyShare, NEARLY_ALL } from "@/lib/next-hour/edges";
+import { likelyShare, NEARLY_ALL, tooWideForStorms } from "@/lib/next-hour/edges";
 import { HOUR_MS, toldAt, type NextHourKind } from "@/lib/next-hour/next-hour";
-import { HOW_OFTEN, NEXT_HOUR_LIMITS, toldWords } from "@/lib/next-hour/words";
-import { precipKind } from "@/lib/weather/rain-outlook";
+import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "@/lib/next-hour/words";
 import { untilIn } from "@/lib/weather/view";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
@@ -14,19 +13,20 @@ import type { RadarData } from "./use-radar-data";
 
 const INSTEAD = { loading: "Loading", missing: "This server doesn't have it.", old: "The chance for the next hour is out of date. Waiting for a new one.", failed: "The chance for the next hour can't be loaded.", warned: "Not shown while a warning is in effect for this place. Follow the warning." } as const;
 
-/** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. */
-function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: RadarData): { text: string; scan: string | null; until: string | null; cold: boolean; all: boolean } | null {
+type LineState = "all" | "some" | "past" | "far";
+
+/** What it says about the place, or why it says nothing. `scan` and `until`: the times it's about. `lines`: what the map's lines go around, or why there are none. */
+function useSaid({ nextHour, radar, bbox, loc, placeName, now, timeZone }: RadarData): { text: string; scan: string | null; until: string | null; cold: boolean; lines: LineState } | null {
   const t = useT();
   // As "Radar in words" does it: the picture itself doesn't tell rain from snow.
-  const cold = precipKind(useForecast().data?.current.temp) !== "rain";
+  const cold = maySnow(useForecast().data?.current.temp, now);
   if (nextHour.status === "off") return null;
-  if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), scan: null, until: null, cold, all: false };
+  if (!nextHour.map) return { text: t(INSTEAD[nextHour.status]), scan: null, until: null, cold, lines: "some" };
   const { cells, time } = nextHour.map;
   const [scan, until] = [time, time + HOUR_MS].map((at) => untilIn(timeZone, at, now, t)) as [string, string];
   const told = toldWords(toldAt(cells, radar.nextHourKind, loc.lat, loc.lon), { kind: radar.nextHourKind, cold, place: placeName, until, scan, t });
-  // Lines say little then, and most of them are left out.
-  const all = !!bbox && likelyShare(cells, radar.nextHourKind, bbox) > NEARLY_ALL;
-  return { text: all ? `${told} ${t("Likely nearly everywhere on this map.")}` : told, scan, until, cold, all };
+  const lines = nextHour.past ? "past" : bbox && radar.nextHourKind === "storms" && tooWideForStorms(bbox) ? "far" : bbox && likelyShare(cells, radar.nextHourKind, bbox) > NEARLY_ALL ? "all" : "some";
+  return { text: lines === "all" ? `${told} ${t("Likely nearly everywhere on this map.")}` : told, scan, until, cold, lines };
 }
 
 /** A line as on the map, on the panel's own ground. */
@@ -39,28 +39,37 @@ function Edge({ kind }: { kind: "likely" | "very" }) {
 }
 
 /** What the lines mean. `brief`: in a phone's one box. */
-function Lines({ all, brief = false, className }: { /** Likely nearly everywhere: then the dots go around the rest. */ all: boolean; brief?: boolean; className?: string }) {
+function Lines({ state, storms, brief = false, className }: { state: LineState; storms: boolean; brief?: boolean; className?: string }) {
   const t = useT();
-  if (all)
-    return (
-      <span className={cn("flex items-center gap-1.5", className)}>
-        <Edge kind="likely" />
-        {brief ? t("Inside: less likely") : t("Inside the dots: less likely, under 5 in 10. It can still come there.")}
-      </span>
-    );
+  const entry = (kind: "likely" | "very", words: string) => (
+    <span className="flex items-center gap-1.5">
+      <Edge kind={kind} />
+      {words}
+    </span>
+  );
+  if (state === "past") return <span className={cn("block", className)}>{t("Its lines show from the newest radar picture on.")}</span>;
+  if (state === "far") return <span className={cn("block", className)}>{t("Zoom in for the lines around likely storms.")}</span>;
   return (
     <span className={cn("block tabular", className)}>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-        <span className="flex items-center gap-1.5">
-          <Edge kind="likely" />
-          {brief ? t("Inside: likely") : t("Inside the dots: likely, 5 to 7 in 10")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Edge kind="very" />
-          {brief ? t("Very likely") : t("Inside the dashes: very likely, 8 to 10 in 10")}
-        </span>
+        {state === "all" ? (
+          entry("likely", brief ? t("Inside: less likely") : t("Inside the dots: less likely, under 5 in 10"))
+        ) : (
+          <>
+            {entry("likely", brief ? t("Inside: likely") : t("Inside the dots: likely, 5 to 7 in 10"))}
+            {entry("very", brief ? t("Very likely") : t("Inside the dashes: very likely, 8 to 10 in 10"))}
+            {storms && (
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="size-3 shrink-0 rounded-full border-2 border-ink" />
+                {brief ? t("A small one, likely") : t("Circle: likely, too small for a line")}
+              </span>
+            )}
+          </>
+        )}
       </span>
-      {!brief && <span className="mt-1 block">{t("Outside the lines it can still come. Hatched: not enough radar, so it can't tell.")}</span>}
+      <span className={cn("block", !brief && "mt-1")}>
+        {state === "all" ? t("It can still come there.") : t("Outside the lines it can still come.")} {!brief && t("Hatched: not enough radar, so it can't tell.")}
+      </span>
     </span>
   );
 }
@@ -84,7 +93,7 @@ function NextHourPart({ data: d }: { data: RadarData }) {
         ]}
       />
       {said && <p className="text-sm leading-6 text-ink">{said.text}</p>}
-      <Lines all={!!said?.all} className="text-[0.6875rem] text-ink-2" />
+      <Lines state={said?.lines ?? "some"} storms={kind === "storms"} className="text-[0.6875rem] text-ink-2" />
       <details className="text-[0.8125rem] leading-5 text-ink-2">
         <summary className="cursor-pointer text-accent pointer-coarse:py-2.5">{t("How often is it right?")}</summary>
         <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -108,7 +117,7 @@ function NextHourLegend({ data: d }: { data: RadarData }) {
         {said.until ? (d.radar.nextHourKind === "rain" ? t(said.cold ? "Chance of rain or snow on the radar by {time}" : "Chance of rain on the radar by {time}", { time: said.until }) : t("Chance of a heavy shower or storm by {time}", { time: said.until })) : t("Chance of rain in the next hour (Experiment)")}
       </p>
       <p className="mt-1 text-xs text-ink">{said.text}</p>
-      {said.until && <Lines all={said.all} className="mt-1.5 text-[0.6875rem] text-ink-2" />}
+      {said.until && <Lines state={said.lines} storms={d.radar.nextHourKind === "storms"} className="mt-1.5 text-[0.6875rem] text-ink-2" />}
       <p className="mt-1.5 text-[0.6875rem] text-ink-2">
         {t("Experiment")}. {said.scan && `${oneStop(t("Radar from {time}.", { time: said.scan }))} `}{t(NEXT_HOUR_LIMITS)}
       </p>
@@ -124,7 +133,7 @@ function NextHourLine({ data: d }: { data: RadarData }) {
     said && d.nextHour.status !== "warned" && (
       <span className="block">
         <b className="font-semibold text-ink">{said.text}</b> {t("Experiment")}. {said.scan && `${oneStop(t("Radar from {time}.", { time: said.scan }))} `}{t(NEXT_HOUR_LIMITS)}
-        {said.until && <Lines all={said.all} brief />}
+        {said.until && <Lines state={said.lines} storms={d.radar.nextHourKind === "storms"} brief />}
       </span>
     )
   );

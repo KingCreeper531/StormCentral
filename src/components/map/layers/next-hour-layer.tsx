@@ -5,9 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useForecast } from "@/hooks/queries";
 import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { around, edgesFor, NO_EDGES, reaches, type EdgeKind } from "@/lib/next-hour/edges";
+import { around, edgesFor, NO_EDGES, reaches, CIRCLE_PX, type EdgeKind } from "@/lib/next-hour/edges";
+import { maySnow } from "@/lib/next-hour/words";
 import type { NextHourKind } from "@/lib/next-hour/next-hour";
-import { precipKind } from "@/lib/weather/rain-outlook";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 import { useGeoJsonLayers } from "./use-geojson-source";
 
@@ -41,10 +41,12 @@ const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get",
  * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Under every
  * warning. "Maybe" has no line: the sentence for the place says it.
  */
-export function NextHourLayer({ cells, kind, view, shown, avoid }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[] }) {
+export function NextHourLayer({ cells, kind, view, shown, avoid, now }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[]; now: number }) {
   const { map, dark, satellite } = useMapContext();
   const t = useT();
-  const cold = precipKind(useForecast().data?.current.temp) !== "rain";
+  const temp = useForecast().data?.current.temp;
+  const cold = maySnow(temp, now);
+  // `kind` counts when it's made: its parent makes a new one for the other (key).
   // A move can go past what was drawn before it ends, and a missing line would look like "not likely".
   const [moved, setMoved] = useState<{ from: BBox | null; to: BBox } | null>(null);
   const drawn = useMemo(() => (moved && moved.from === view ? moved.to : view) && around((moved && moved.from === view ? moved.to : view)!), [moved, view]);
@@ -63,7 +65,7 @@ export function NextHourLayer({ cells, kind, view, shown, avoid }: { cells: Uint
   const halo = dark || satellite ? "#05070c" : "#ffffff";
   const edges = useMemo(() => (shown && drawn ? edgesFor(cells, kind, drawn, map?.getContainer().clientWidth, avoid) : NO_EDGES), [map, cells, kind, drawn, shown, avoid]);
   const data = useMemo(() => {
-    const words: Partial<Record<EdgeKind | "dry", string>> = cold
+    const words: Partial<Record<EdgeKind | "dry" | "lone", string>> = cold
         ? kind === "rain" ? { likely: t("Rain or snow likely"), very: t("Rain or snow very likely") } : { likely: t("Heavy rain or snow likely"), very: t("Heavy rain or snow very likely") }
         : kind === "rain" ? { likely: t("Rain likely"), very: t("Rain very likely") } : { likely: t("Storms likely"), very: t("Storms very likely") };
     return { ...edges, features: edges.features.map((f) => ({ ...f, properties: { ...f.properties, word: f.properties.kind === "dry" ? t("Less likely") : (words[f.properties.kind] ?? ""), ink, halo } })) };
@@ -91,12 +93,19 @@ export function NextHourLayer({ cells, kind, view, shown, avoid }: { cells: Uint
           { id: `next-hour-line-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": width, "line-dasharray": [...dash] } },
         ];
       }),
+      ...([[5, "halo"], [2, "ink"]] as const).map(([width, color]) => ({
+        id: `next-hour-lone-${color}`,
+        type: "circle" as const,
+        source: SRC,
+        filter: ["==", ["get", "kind"], "lone"] as ExpressionSpecification,
+        paint: { "circle-radius": CIRCLE_PX / 2, "circle-color": "transparent", "circle-stroke-color": ["get", color] as ExpressionSpecification, "circle-stroke-width": width },
+      })),
       {
         id: "next-hour-words",
         type: "symbol",
         source: SRC,
-        filter: ["==", ["geometry-type"], "Point"],
-        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": 15, "text-max-width": 7, "text-padding": 6, "text-variable-anchor": ["center", "top", "bottom", "left", "right"], "text-radial-offset": 0.8 },
+        filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "kind"], "lone"]],
+        layout: { "text-field": ["get", "word"], "text-font": font, "text-size": 15, "text-max-width": 7, "text-padding": 6, "text-variable-anchor": kind === "rain" ? ["center", "top", "bottom", "left", "right"] : ["bottom", "top", "left", "right"], "text-radial-offset": kind === "rain" ? 0.8 : 1.3 },
         paint: { "text-color": ["get", "ink"], "text-halo-color": ["get", "halo"], "text-halo-width": 2.2 },
       },
     ],

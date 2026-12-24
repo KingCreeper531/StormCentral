@@ -1,8 +1,8 @@
 /** The chance of rain or storms within the next hour (src/lib/next-hour, components/radar/next-hour.tsx). */
 export const NEXT_HOUR: Record<string, string> = {
   "Chance of rain in the next hour (Experiment)": "Probabilidad de lluvia en la próxima hora (experimento)",
-  "A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits}":
-    "Una computadora que aprendió de cuatro años de radar dice qué tan probable es que llueva o haya tormentas en la próxima hora, lugar por lugar. {limits}",
+  "A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.":
+    "Una computadora que aprendió de cuatro años de radar dice qué tan probable es que llueva o haya tormentas en la próxima hora, lugar por lugar. {limits} Mientras está activo, las celdas de tormenta débiles y los reportes de lluvia y nieve se retiran del mapa.",
   "It rarely sees new storms coming. This is not a warning.": "Casi nunca ve venir tormentas nuevas. Esto no es un aviso.",
   "It doesn't reach {place}.": "No llega hasta {place}.",
   "The chance for the next hour is out of date. Waiting for a new one.": "La probabilidad para la próxima hora ya es vieja. Esperando una nueva.",
@@ -30,7 +30,7 @@ export const NEXT_HOUR: Record<string, string> = {
   "Likely nearly everywhere on this map.": "Probable en casi todo este mapa.",
   "Less likely": "Menos probable",
   "Inside: less likely": "Adentro: menos probable",
-  "Inside the dots: less likely, under 5 in 10. It can still come there.": "Dentro de los puntos: menos probable, menos de 5 de cada 10. Allí también puede llegar.",
+  "Inside the dots: less likely, under 5 in 10": "Dentro de los puntos: menos probable, menos de 5 de cada 10",
   "Chance of": "Probabilidad de",
   "Heavy showers and storms": "Aguaceros y tormentas",
   Maybe: "Quizás",
@@ -39,7 +39,13 @@ export const NEXT_HOUR: Record<string, string> = {
   "Inside the dots: likely, 5 to 7 in 10": "Dentro de los puntos: probable, 5 a 7 de cada 10",
   "Inside the dashes: very likely, 8 to 10 in 10": "Dentro de las rayas: muy probable, 8 a 10 de cada 10",
   "Inside: likely": "Adentro: probable",
-  "Outside the lines it can still come. Hatched: not enough radar, so it can't tell.": "Fuera de las líneas también puede llegar. Rayado: no hay suficiente radar, así que no puede decirlo.",
+  "Outside the lines it can still come.": "Fuera de las líneas también puede llegar.",
+  "A small one, likely": "Una pequeña, probable",
+  "Circle: likely, too small for a line": "Círculo: probable, demasiado pequeña para una línea",
+  "It can still come there.": "Allí también puede llegar.",
+  "Hatched: not enough radar, so it can't tell.": "Rayado: no hay suficiente radar, así que no puede decirlo.",
+  "Its lines show from the newest radar picture on.": "Sus líneas se ven a partir de la imagen de radar más reciente.",
+  "Zoom in for the lines around likely storms.": "Acércate para ver las líneas alrededor de las tormentas probables.",
   "Rain likely": "Lluvia probable",
   "Rain very likely": "Lluvia muy probable",
   "Storms likely": "Tormentas probables",
@@ -52,8 +58,8 @@ export const NEXT_HOUR: Record<string, string> = {
     "Probado en 35 días de 2026 con cada imagen de radar, cada 2 minutos, en lugares donde aún no llovía.",
   "Where it said maybe, rain came 3 or 4 times in 10. Likely: 6 in 10. Very likely: 9 in 10.":
     "Donde dijo quizás, llovió 3 o 4 de cada 10 veces. Probable: 6 de cada 10. Muy probable: 9 de cada 10.",
-  "Of 100 places where rain came, 63 lay inside a line and 37 outside.":
-    "De 100 lugares donde llovió, 63 estaban dentro de una línea y 37 fuera.",
+  "Of 100 places where rain came, 61 to 66 lay inside a line as the map draws it, and 44 on a map of several states.":
+    "De 100 lugares donde llovió, de 61 a 66 estaban dentro de una línea tal como la dibuja el mapa, y 44 en un mapa de varios estados.",
   "With as many false alarms it found 68 of 100 places where rain came. Future radar, which only moves the storms along, found 52.":
     "Con las mismas falsas alarmas encontró 68 de cada 100 lugares donde llovió. El radar futuro, que solo mueve las tormentas, encontró 52.",
   "Drizzle and light snow are often too weak for it.":
@@ -62,8 +68,12 @@ export const NEXT_HOUR: Record<string, string> = {
     "Probado en 35 días de 2026 con cada imagen de radar, cada 2 minutos, en lugares donde aún no había aguacero ni tormenta.",
   "Where it said maybe, one came 3 or 4 times in 10. Likely: 6 in 10. Very likely: nearly 9 in 10.":
     "Donde dijo quizás, llegó 3 o 4 de cada 10 veces. Probable: 6 de cada 10. Muy probable: casi 9 de cada 10.",
-  "Of 100 places where one came, only 40 lay inside a line and 60 outside. Of new storms far from any other it saw about 1 in 8 an hour ahead.":
-    "De 100 lugares donde llegó, solo 40 estaban dentro de una línea y 60 fuera. De las tormentas nuevas lejos de cualquier otra vio 1 de cada 8 una hora antes.",
+  "Of 100 places where one came, only about 40 lay inside a line or circle as the map draws it. Of 100 with a strong storm, about 62.":
+    "De 100 lugares donde llegó, solo unos 40 estaban dentro de una línea o un círculo tal como los dibuja el mapa. De 100 con una tormenta fuerte, unos 62.",
+  "Inside dots and circles one came about half the time, inside dashes nearly 9 times in 10.":
+    "Dentro de puntos y círculos llegó más o menos la mitad de las veces, dentro de rayas casi 9 de cada 10.",
+  "Of new storms far from any other it saw about 1 in 8 an hour ahead.":
+    "De las tormentas nuevas lejos de cualquier otra vio 1 de cada 8 una hora antes.",
   "With as many false alarms it found 55 of 100 places where one came. Future radar, which only moves the storms along, found 36.":
     "Con las mismas falsas alarmas encontró 55 de cada 100 lugares donde llegó. El radar futuro, que solo mueve las tormentas, encontró 36.",
   "Around rotating storms it gives more false alarms than Future radar: 41 of 100 against 35.":

@@ -105,8 +105,8 @@ function within(r: Ring, x: number, y: number): boolean {
 export type EdgeKind = "likely" | "very" | "unknown";
 const LEVELS = { likely: 4.5, very: 7.5 } as const;
 
-/** Lines, points for the words (`dry`: where it's less likely), and what no radar sees. */
-export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "dry" }>;
+/** Lines, points for the words (`dry`: where it's less likely), middles of lone storms (`lone`), and what no radar sees. */
+export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "dry" | "lone" }>;
 export const NO_EDGES: Edges = { type: "FeatureCollection", features: [] };
 
 /** Drawn beyond the view on every side, in views. */
@@ -150,6 +150,7 @@ export const NEARLY_ALL = 0.6;
 
 /** The share of a view where it's likely, of what radars see; rain that was there already counts. */
 export function likelyShare(cells: Uint8Array, kind: NextHourKind, view: BBox): number {
+  if (kind === "storms") return 0;
   const { x0, y0, every, w, h } = frame(view);
   let [known, likely] = [0, 0];
   for (let y = 0; y < h; y++)
@@ -162,53 +163,138 @@ export function likelyShare(cells: Uint8Array, kind: NextHourKind, view: BBox): 
   return known ? likely / known : 0;
 }
 
+/** A likely storm that is smaller than this on the screen, in pixels, has no line but a circle: one alone is still seen. */
+const LINE_PX = 20;
+/** How wide that circle is. As wide as the largest it stands for, it would promise too much for the small ones. */
+export const CIRCLE_PX = 14;
+/** Fewer cells than this don't make a storm. */
+const STORM_CELLS = 4;
+/** With more cells to a value than this (several states on a phone) single storms are lost between them. */
+const STORMS_UP_TO = 4;
+
+/** Storms aren't drawn on a map that shows this much: the words say to zoom in. */
+export const tooWideForStorms = (view: BBox): boolean => frame(around(view)).every > STORMS_UP_TO;
+
+/**
+ * Where storms are likely, as a field that is 0.5 at its edge, and the middles of those too small for an edge (less than
+ * `least` values across). `part`: the share of a value's cells where it's likely, `cells`: how many those are.
+ */
+function ringed(w: number, h: number, part: Float32Array, cells: Uint8Array, least: number): { field: Field; lone: [number, number][] } {
+  // What hangs together counts as one storm.
+  const seen = new Uint8Array(w * h);
+  const lone: [number, number][] = [];
+  const large = new Float32Array(w * h);
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || !cells[start]) continue;
+    const open = [start];
+    const all: number[] = [];
+    let n = 0;
+    let size = 0;
+    seen[start] = 1;
+    while (open.length) {
+      const i = open.pop()!;
+      all.push(i);
+      n += cells[i]!;
+      size += part[i]!;
+      for (let y = Math.max(0, Math.floor(i / w) - 1); y <= Math.min(h - 1, Math.floor(i / w) + 1); y++)
+        for (let x = Math.max(0, (i % w) - 1); x <= Math.min(w - 1, (i % w) + 1); x++) {
+          const j = y * w + x;
+          if (seen[j] || !cells[j]) continue;
+          seen[j] = 1;
+          open.push(j);
+        }
+    }
+    if (n < STORM_CELLS) continue;
+    if (size < (Math.PI / 4) * least ** 2) {
+      const mean = (of: (i: number) => number) => all.reduce((sum, i) => sum + of(i), 0) / all.length;
+      lone.push([mean((i) => i % w), mean((i) => Math.floor(i / w))]);
+    } else for (const i of all) large[i] = part[i]!;
+  }
+  return { field: smooth({ w, h, v: large }, 1), lone };
+}
+
+/** What the lines go around in a box: rings with what they mean on their right, and the fields they were drawn from. */
+export function areasFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400) {
+  const f = frame(box);
+  const { x0, y0, every, w, h } = f;
+  const storms = kind === "storms";
+  const chance = new Float32Array(w * h);
+  const sure = new Uint8Array(w * h);
+  const some = new Uint8Array(w * h);
+  const unknown = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      let sum = 0;
+      let known = 0;
+      for (let b = 0; b < every; b++)
+        for (let a = 0; a < every; a++) {
+          let v = half(cells[(y0 + y * every + b) * GRID.cols + x0 + x * every + a]!, kind);
+          if (v >= UNKNOWN_FROM) continue;
+          if (v === THERE) v = 10;
+          sum += v;
+          known++;
+          if (v >= 5) some[i]!++;
+          if (v >= 8) sure[i]!++;
+        }
+      chance[i] = known ? sum / known : 0;
+      unknown[i] = known * 2 < every * every ? 1 : 0;
+    }
+  // The view's own width, in values: the box has room around it. What reaches past the map's end is as wide all the same.
+  const across = (box.east - box.west) / (1 + 2 * ROOM) / GRID.cell / every;
+  const field: Field = { w, h, v: chance };
+  const none = w < 2 || h < 2 || (storms && every > STORMS_UP_TO);
+  const least = Math.max(2, (LINE_PX / width) * across);
+  const share = (n: Uint8Array) => Float32Array.from(n, (x) => x / every ** 2);
+  const found = storms && !none ? ringed(w, h, share(some), some, least) : null;
+  const fields = none ? null : found ? { likely: found.field, very: ringed(w, h, share(sure), sure, least).field } : { likely: smooth(field, Math.max(1, Math.round((across * EVEN) / 2))), very: null };
+  // Islands and holes in rain that are too small to read only tangle the lines. A storm is what people look for: none is left out.
+  const big = (r: Ring) => Math.abs(area(r)) >= (across * SMALLEST) ** 2 || (storms && area(r) > 0);
+  const levels = storms ? { likely: 0.5, very: 0.5 } : LEVELS;
+  const inside = {
+    likely: (i: number) => !!fields && fields.likely.v[i]! >= levels.likely,
+    very: (i: number) => !!fields && (fields.very ?? fields.likely).v[i]! >= levels.very,
+  };
+  return {
+    ...f,
+    unknown,
+    across,
+    inside,
+    /** Storms too small for a line, and how wide the circle around each is, in values. */
+    lone: found?.lone ?? [],
+    circle: (CIRCLE_PX / width) * across,
+    likely: fields ? rings(fields.likely, levels.likely).filter(big) : [],
+    very: fields ? rings(fields.very ?? fields.likely, levels.very).filter(big) : [],
+  };
+}
+
 /**
  * What to draw in a box around the view. Only the drawing is simpler than the map: the sentence for a place reads the map
  * itself. `width`: the view's, in pixels. `avoid`: marks on the map that no word should lie on.
  */
 export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width = 400, avoid: readonly LatLon[] = []): Edges {
-  const { x0, y0, every, w, h } = frame(box);
+  const areas = areasFor(cells, kind, box, width);
+  const { x0, y0, every, w, h, unknown, across, inside } = areas;
   if (w < 2 || h < 2) return NO_EDGES;
-  const chance = new Float32Array(w * h);
-  const unknown = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      let sum = 0;
-      let known = 0;
-      for (let j = 0; j < every; j++)
-        for (let i = 0; i < every; i++) {
-          const v = half(cells[(y0 + y * every + j) * GRID.cols + x0 + x * every + i]!, kind);
-          if (v >= UNKNOWN_FROM) continue;
-          sum += v === THERE ? 10 : v;
-          known++;
-        }
-      chance[y * w + x] = known ? sum / known : 0;
-      unknown[y * w + x] = known * 2 < every * every ? 1 : 0;
-    }
   const place = ([x, y]: [number, number]): Position => [GRID.west + (x0 + (x + 0.5) * every) * GRID.cell, GRID.north - (y0 + (y + 0.5) * every) * GRID.cell];
-  // The view's own width, in values: the box has room around it. What reaches past the map's end is as wide all the same.
-  const across = (box.east - box.west) / (1 + 2 * ROOM) / GRID.cell / every;
   const inView = (i: number) => {
     const [lon, lat] = place([i % w, Math.floor(i / w)]) as [number, number];
     const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
     return lon > box.west + mx && lon < box.east - mx && lat > box.south + my && lat < box.north - my;
   };
-  const even = smooth({ w, h, v: chance }, Math.max(1, Math.round((across * EVEN) / 2)));
-  const big = (r: Ring) => Math.abs(area(r)) >= (across * SMALLEST) ** 2;
-  const around = (level: number) => rings(even, level).filter(big);
 
   let [known, likelyHere] = [0, 0];
   for (let i = 0; i < w * h; i++)
     if (!unknown[i] && inView(i)) {
       known++;
-      if (even.v[i]! >= LEVELS.likely) likelyHere++;
+      if (inside.likely(i)) likelyHere++;
     }
-  const nearlyAll = known > 0 && likelyHere / known > NEARLY_ALL;
+  const nearlyAll = kind === "rain" && known > 0 && likelyHere / known > NEARLY_ALL;
 
   // Two lines close together read as one: there only the thick one stays.
-  const very = nearlyAll ? [] : around(LEVELS.very);
+  const very = nearlyAll ? [] : areas.very;
   const reach = (CLOSE_PX / width) * across;
-  const toVery = depth(w, h, (i) => nearlyAll || even.v[i]! < LEVELS.very, reach + 2);
+  const toVery = depth(w, h, (i) => nearlyAll || !inside.very(i), reach + 2);
   const apart = ([x, y]: [number, number]) => {
     const i = Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)));
     return !very.length || toVery[i]! >= reach;
@@ -229,8 +315,8 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
     const [x, y] = [Math.floor(((lon - GRID.west) / GRID.cell - x0) / every), Math.floor(((GRID.north - lat) / GRID.cell - y0) / every)];
     if (x >= 0 && x < w && y >= 0 && y < h) taken[y * w + x] = 1;
   }
-  const words = (kind: EdgeKind | "dry", holds: (v: number, i: number) => boolean, room = WORD_ROOM): Feature<Point, { kind: EdgeKind | "dry" }>[] => {
-    const deep = depth(w, h, (i) => holds(even.v[i]!, i) && !unknown[i] && !taken[i] && inView(i), across);
+  const words = (kind: EdgeKind | "dry", holds: (i: number) => boolean, room = WORD_ROOM): Feature<Point, { kind: EdgeKind | "dry" }>[] => {
+    const deep = depth(w, h, (i) => holds(i) && !unknown[i] && !taken[i] && inView(i), across);
     const found: number[] = [];
     while (found.length < WORDS) {
       let best = -1;
@@ -242,15 +328,17 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
     }
     return found.map((i) => ({ type: "Feature", properties: { kind }, geometry: { type: "Point", coordinates: place([i % w, Math.floor(i / w)]) } }));
   };
-  const { likely, very: sure } = LEVELS;
-  const edges = around(likely);
+  const edges = areas.likely;
   // "Less likely" only where a line shows how far: a patch too small for one has no word either.
   const outside = (i: number) => {
     const [x, y] = [i % w, Math.floor(i / w)];
     // A ring's own side is on its right: around an area its surface comes out above 0, around a hole below.
     return edges.some((r) => area(r) < 0 && within(r, x, y)) || !edges.some((r) => area(r) > 0 && within(r, x, y));
   };
-  const said = nearlyAll ? [...words("dry", (v, i) => v < likely && outside(i), WORD_ROOM / 3), ...words("likely", (v) => v >= likely)] : [...words("very", (v) => v >= sure), ...words("likely", (v) => v >= likely && v < sure)];
+  // A storm's area may be small, and has its word too.
+  const small = kind === "storms" ? 0.02 : WORD_ROOM;
+  const said = nearlyAll ? [...words("dry", (i) => !inside.likely(i) && outside(i), WORD_ROOM / 3), ...words("likely", inside.likely)] : [...words("very", inside.very, small), ...words("likely", (i) => inside.likely(i) && !inside.very(i), small)];
+  const lone = areas.lone.map((p): Feature<Point, { kind: "lone" }> => ({ type: "Feature", properties: { kind: "lone" }, geometry: { type: "Point", coordinates: place(p) } }));
   // Rows of cells without radar, as boxes: hatched, so their outline doesn't matter.
   const blind: Feature<Polygon, { kind: EdgeKind }>[] = [];
   for (let y = 0; y < h; y++)
@@ -261,5 +349,5 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
       const corner = (a: number, b: number) => place([a - 0.5, b - 0.5]);
       blind.push({ type: "Feature", properties: { kind: "unknown" }, geometry: { type: "Polygon", coordinates: [[corner(from, y), corner(x, y), corner(x, y + 1), corner(from, y + 1), corner(from, y)]] } });
     }
-  return { type: "FeatureCollection", features: [...said, line("likely", nearlyAll ? edges.map((r) => r.toReversed()) : edges.flatMap(pieces)), line("very", very), ...blind] };
+  return { type: "FeatureCollection", features: [...said, ...lone, line("likely", nearlyAll ? edges.map((r) => r.toReversed()) : edges.flatMap(pieces)), line("very", very), ...blind] };
 }

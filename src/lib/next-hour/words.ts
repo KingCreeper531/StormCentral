@@ -1,8 +1,15 @@
 import type { Translator } from "../i18n/core";
+import { precipKind } from "../weather/rain-outlook";
 import { stepOf, type NextHourKind, type Told } from "./next-hour";
 
 /** What it can't do, beside everything it says. */
 export const NEXT_HOUR_LIMITS = "It rarely sees new storms coming. This is not a warning.";
+
+/** Whether it may be snow, by the rule of "Radar in words". Until the temperature is known: in the cold half of the year. */
+export function maySnow(tempC: number | null | undefined, now: number): boolean {
+  if (tempC == null) return [9, 10, 11, 0, 1, 2, 3].includes(new Date(now).getUTCMonth());
+  return precipKind(tempC) !== "rain";
+}
 
 const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm", "heavy rain or snow"] } as const;
 
@@ -28,20 +35,22 @@ export function toldWords(told: Told, how: { kind: NextHourKind; cold: boolean; 
 
 /**
  * How often it was right, on the proof's 35 days of 2026, counted at every 2-minute scan
- * (research/next-hour/results/every-scan-2026.md). Whoever changes the network, its table or the steps has to count these again.
+ * (research/next-hour/results/every-scan-2026.md), and inside the lines as they are drawn (as-drawn-2026.md). Whoever changes the network, its table or the steps has to count these again.
  */
 export const HOW_OFTEN: Record<NextHourKind, readonly string[]> = {
   rain: [
     "Tested on 35 days of 2026 with every radar picture, 2 minutes apart, at places where it wasn't raining yet.",
     "Where it said maybe, rain came 3 or 4 times in 10. Likely: 6 in 10. Very likely: 9 in 10.",
-    "Of 100 places where rain came, 63 lay inside a line and 37 outside.",
+    "Of 100 places where rain came, 61 to 66 lay inside a line as the map draws it, and 44 on a map of several states.",
     "With as many false alarms it found 68 of 100 places where rain came. Future radar, which only moves the storms along, found 52.",
     "Drizzle and light snow are often too weak for it.",
   ],
   storms: [
     "Tested on 35 days of 2026 with every radar picture, 2 minutes apart, at places without a heavy shower or storm yet.",
     "Where it said maybe, one came 3 or 4 times in 10. Likely: 6 in 10. Very likely: nearly 9 in 10.",
-    "Of 100 places where one came, only 40 lay inside a line and 60 outside. Of new storms far from any other it saw about 1 in 8 an hour ahead.",
+    "Of 100 places where one came, only about 40 lay inside a line or circle as the map draws it. Of 100 with a strong storm, about 62.",
+    "Inside dots and circles one came about half the time, inside dashes nearly 9 times in 10.",
+    "Of new storms far from any other it saw about 1 in 8 an hour ahead.",
     "With as many false alarms it found 55 of 100 places where one came. Future radar, which only moves the storms along, found 36.",
     "Around rotating storms it gives more false alarms than Future radar: 41 of 100 against 35.",
   ],

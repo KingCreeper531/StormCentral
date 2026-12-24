@@ -215,6 +215,8 @@ if __name__ == "__main__":
     if np.array_equal(scans[3], scans[2]): raise SystemExit("the newest scan is the one from 10 minutes before: the pictures stand still")
     gaps = np.zeros((H, W), np.uint8)
     for q in scans: gaps |= (q == 255).view(np.uint8)
+    if (fresh := ((scans[3] == 255) & ~np.logical_and.reduce([q == 255 for q in scans[:3]])).sum()) > 3000:
+        raise SystemExit(f"a new gap of {fresh} cells in the newest scan: storms far around it would seem to end")
     lost = gaps | beside_new_gaps(scans)
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)
