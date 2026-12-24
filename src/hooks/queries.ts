@@ -12,6 +12,7 @@ import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
 import { PollAs, usePageMode } from "./poll-as";
 import { useIn48 } from "./use-in48";
+import { urlLocation } from "./use-url-sync";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
@@ -211,11 +212,16 @@ const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
 });
 
 /**
- * Asks for the saved place's warnings as soon as the settings are read, before anything is drawn with them. On a return
+ * Asks for the place's warnings as soon as the settings are read, before anything is drawn with them. On a return
  * visit the map's code is there already, and running it and drawing the map take a phone a second: useLocalAlerts, which
  * asks after that, then finds the answer on its way or here.
  */
-export const askWarningsFirst = (client: QueryClient): Promise<void> => client.prefetchQuery(localAlertsQuery(client, useAppStore.getState().location));
+export function askWarningsFirst(client: QueryClient): Promise<void> {
+  const saved = useAppStore.getState().location;
+  // A link to another place opens there.
+  const { pathname, search } = window.location;
+  return client.prefetchQuery(localAlertsQuery(client, (pathname === "/" && urlLocation(new URLSearchParams(search), saved)) || saved));
+}
 
 export function useLocalAlerts() {
   const loc = useAppStore((s) => s.location);

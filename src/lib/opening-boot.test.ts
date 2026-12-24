@@ -1,6 +1,8 @@
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { askWarningsFirst, qk } from "@/hooks/queries";
 import { urlLocation } from "@/hooks/use-url-sync";
-import { DEFAULT_LOCATION } from "@/store/app-store";
+import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { openingBootScript } from "./opening-boot";
 
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" as const };
@@ -56,4 +58,17 @@ describe("the head's script asks for the warnings", () => {
     expect(boot({ saved: "not json" })).toHaveLength(1);
     expect(openingBootScript({ ask: false })).toBe("");
   });
+});
+
+it("the page then asks for that same place, not for the saved one behind a link", async () => {
+  useAppStore.setState({ location: TULSA });
+  for (const [pathname, search] of [["/", ""], ["/", "?lat=30.4383&lon=-84.2807&name=Tallahassee"], ["/settings", "?lat=30.4383&lon=-84.2807"]] as const) {
+    vi.stubGlobal("window", { location: { pathname, search } });
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("not in this test")));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await askWarningsFirst(client);
+    const opens = (pathname === "/" && urlLocation(new URLSearchParams(search), TULSA)) || TULSA;
+    expect(client.getQueryCache().getAll().map((q) => q.queryKey)).toEqual([qk.localAlerts(opens)]);
+  }
+  useAppStore.setState({ location: DEFAULT_LOCATION });
 });
