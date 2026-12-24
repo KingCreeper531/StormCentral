@@ -1,0 +1,341 @@
+{
+ "random_days": {
+  "days": 60,
+  "days_with_ProbSevere": 60,
+  "storms": 14089,
+  "tornadoes": 204,
+  "ef2": 34,
+  "rows": {
+   "network, strong": {
+    "marks_a_day": 2.65,
+    "marks": 159,
+    "right": 30.8,
+    "right_range": [
+     11.2,
+     48.7
+    ],
+    "found": 27.0,
+    "found_range": [
+     12.2,
+     36.2
+    ],
+    "tornadoes": 204,
+    "ef2_found": 55.9,
+    "ef2": "19 of 34",
+    "minutes_ahead": 0.6,
+    "ahead_at_all": 50.9
+   },
+   "network, weaker": {
+    "marks_a_day": 7.48,
+    "marks": 449,
+    "right": 13.4,
+    "right_range": [
+     5.2,
+     23.6
+    ],
+    "found": 34.3,
+    "found_range": [
+     20.5,
+     42.4
+    ],
+    "tornadoes": 204,
+    "ef2_found": 67.6,
+    "ef2": "23 of 34",
+    "minutes_ahead": 3.0,
+    "ahead_at_all": 61.4
+   },
+   "ProbTor at 30%": {
+    "marks_a_day": 13.1,
+    "marks": 786,
+    "right": 13.6,
+    "right_range": [
+     6.4,
+     21.4
+    ],
+    "found": 43.6,
+    "found_range": [
+     26.1,
+     53.8
+    ],
+    "tornadoes": 204,
+    "ef2_found": 67.6,
+    "ef2": "23 of 34",
+    "minutes_ahead": 13.6,
+    "ahead_at_all": 83.1
+   },
+   "TVS": {
+    "marks_a_day": 24.2,
+    "marks": 1452,
+    "right": 5.1,
+    "right_range": [
+     2.4,
+     8.4
+    ],
+    "found": 35.3,
+    "found_range": [
+     24.8,
+     42.8
+    ],
+    "tornadoes": 204,
+    "ef2_found": 41.2,
+    "ef2": "14 of 34",
+    "minutes_ahead": 7.2,
+    "ahead_at_all": 69.4
+   },
+   "tornado warnings": {
+    "marks_a_day": 7.42,
+    "marks": 445,
+    "right": 34.4,
+    "right_range": [
+     23.5,
+     41.2
+    ],
+    "found": 51.5,
+    "found_range": [
+     35.8,
+     60.3
+    ],
+    "tornadoes": 204,
+    "ef2_found": 67.6,
+    "ef2": "23 of 34",
+    "minutes_ahead": 14.0,
+    "ahead_at_all": 80.0
+   }
+  }
+ },
+ "drawn_tornadoes": {
+  "tornadoes": 800,
+  "days": 332,
+  "days_with_ProbSevere": 332,
+  "ef2": 79,
+  "from_reports": 21,
+  "with_a_storm_on_the_list": 459,
+  "ef2_with_a_storm_on_the_list": 62,
+  "rows": {
+   "network, strong": {
+    "marks_a_day": 0.8,
+    "marks": 266,
+    "right": 67.3,
+    "right_range": [
+     62.8,
+     72.1
+    ],
+    "found": 19.2,
+    "found_range": [
+     16.6,
+     22.0
+    ],
+    "tornadoes": 800,
+    "ef2_found": 49.4,
+    "ef2": "39 of 79",
+    "minutes_ahead": -0.7,
+    "ahead_at_all": 48.1
+   },
+   "network, weaker": {
+    "marks_a_day": 1.21,
+    "marks": 403,
+    "right": 60.3,
+    "right_range": [
+     56.6,
+     64.0
+    ],
+    "found": 26.0,
+    "found_range": [
+     23.1,
+     28.9
+    ],
+    "tornadoes": 800,
+    "ef2_found": 54.4,
+    "ef2": "43 of 79",
+    "minutes_ahead": 3.3,
+    "ahead_at_all": 57.2
+   },
+   "ProbTor at 30%": {
+    "marks_a_day": 1.99,
+    "marks": 661,
+    "right": 53.4,
+    "right_range": [
+     50.1,
+     57.2
+    ],
+    "found": 32.8,
+    "found_range": [
+     29.3,
+     36.2
+    ],
+    "tornadoes": 800,
+    "ef2_found": 57.0,
+    "ef2": "45 of 79",
+    "minutes_ahead": 10.2,
+    "ahead_at_all": 81.7
+   },
+   "TVS": {
+    "marks_a_day": 1.37,
+    "marks": 454,
+    "right": 57.3,
+    "right_range": [
+     53.7,
+     61.1
+    ],
+    "found": 26.1,
+    "found_range": [
+     23.4,
+     28.7
+    ],
+    "tornadoes": 800,
+    "ef2_found": 46.8,
+    "ef2": "37 of 79",
+    "minutes_ahead": 5.9,
+    "ahead_at_all": 68.4
+   },
+   "tornado warnings": {
+    "marks_a_day": 2.84,
+    "marks": 943,
+    "right": 59.5,
+    "right_range": [
+     56.3,
+     63.0
+    ],
+    "found": 43.2,
+    "found_range": [
+     39.9,
+     46.6
+    ],
+    "tornadoes": 800,
+    "ef2_found": 65.8,
+    "ef2": "52 of 79",
+    "minutes_ahead": 9.0,
+    "ahead_at_all": 78.3
+   }
+  }
+ },
+ "right_marks_without_a_warning_in_effect": {
+  "network, strong": [
+   1,
+   49
+  ],
+  "network, weaker": [
+   6,
+   60
+  ],
+  "ProbTor at 30%": [
+   19,
+   107
+  ],
+  "TVS": [
+   16,
+   74
+  ]
+ },
+ "limits_strong": {
+  "1 right": {
+   "value": 30.8,
+   "range": [
+    11.2,
+    48.7
+   ],
+   "met": false
+  },
+  "2 found": {
+   "value": 19.2,
+   "ef2": 49.4,
+   "met": false
+  },
+  "3 against ProbTor": {
+   "marks": [
+    159.0,
+    159.0
+   ],
+   "right_marks": [
+    49.0,
+    45.3
+   ],
+   "difference_a_day": 0.061,
+   "range": [
+    -0.133,
+    0.322
+   ],
+   "met": false
+  },
+  "3 against TVS": {
+   "marks": [
+    1452.0,
+    1452.0
+   ],
+   "right_marks": [
+    92.3,
+    74.0
+   ],
+   "difference_a_day": 0.305,
+   "range": [
+    -0.046,
+    0.776
+   ],
+   "met": false
+  },
+  "4 before a warning or without": {
+   "value": 2.0,
+   "of": 49,
+   "met": false
+  }
+ },
+ "limits_weaker": {
+  "1 right": {
+   "value": 13.4,
+   "range": [
+    5.2,
+    23.6
+   ],
+   "met": false
+  },
+  "2 found": {
+   "value": 26.0,
+   "ef2": 54.4,
+   "met": true
+  },
+  "3 against ProbTor": {
+   "marks": [
+    449.0,
+    449.0
+   ],
+   "right_marks": [
+    60.0,
+    86.5
+   ],
+   "difference_a_day": -0.442,
+   "range": [
+    -0.858,
+    -0.083
+   ],
+   "met": false
+  },
+  "3 against TVS": {
+   "marks": [
+    1452.0,
+    1452.0
+   ],
+   "right_marks": [
+    80.8,
+    74.0
+   ],
+   "difference_a_day": 0.113,
+   "range": [
+    -0.153,
+    0.427
+   ],
+   "met": false
+  },
+  "4 before a warning or without": {
+   "value": 10.0,
+   "of": 60,
+   "met": true
+  }
+ },
+ "scans": {
+  "volumes": 23321,
+  "not decoded": 17,
+  "without a velocity file": 3,
+  "asked for": 23321,
+  "cells without a volume file": 0
+ }
+}
