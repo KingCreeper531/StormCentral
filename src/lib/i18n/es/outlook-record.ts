@@ -23,13 +23,17 @@ export const OUTLOOK_RECORD: Record<string, string> = {
   "The hours between, never tested": "Las horas intermedias, nunca probadas",
   "No day is counted yet: storm reports often come late, so each day is counted three days after it ends.":
     "Aún no se ha contado ningún día: los reportes de tormentas suelen llegar tarde, así que cada día se cuenta tres días después de que termina.",
-  "Counted so far: {outlooks} outlooks and {areas} areas. Full days: {days}. Days with areas: {withAreas}.": "Contado hasta ahora: {outlooks} perspectivas y {areas} áreas. Días completos: {days}. Días con áreas: {withAreas}.",
-  "The results come once there are {days} days with at least {outlooks} outlooks each, {areas} areas, and {withAreas} days with areas. Fewer would say more about luck than about the outlook.":
-    "Los resultados llegan cuando haya {days} días con al menos {outlooks} perspectivas cada uno, {areas} áreas y {withAreas} días con áreas. Con menos dirían más de la suerte que de la perspectiva.",
+  "Counted until {day}. Outlooks: {outlooks}. Areas: {areas}. Days: {days}, with areas: {withAreas}.": "Contado hasta el {day}. Perspectivas: {outlooks}. Áreas: {areas}. Días: {days}, con áreas: {withAreas}.",
+  "The last count was on {day}. Newer days are missing.": "El último conteo fue el {day}. Faltan los días más recientes.",
+  "Days that aren't counted because their storm reports couldn't be loaded or read: {days}.": "Días que no se cuentan porque sus reportes de tormentas no se pudieron cargar o leer: {days}.",
+  "Failed by the rules on {day}.": "Falló según las reglas el {day}.",
+  "The storm outlook's record can't be read.": "No se puede leer el registro de la perspectiva de tormentas.",
+  "The results come once there are {days} days with at least {outlooks} outlooks each ({full} so far), {areas} areas, and {withAreas} days with areas. Fewer would say more about luck than about the outlook.":
+    "Los resultados llegan cuando haya {days} días con al menos {outlooks} perspectivas cada uno ({full} hasta ahora), {areas} áreas y {withAreas} días con áreas. Con menos dirían más de la suerte que de la perspectiva.",
   "The first results can come on {day} at the earliest, and later when few areas are drawn.":
     "Los primeros resultados pueden llegar el {day} como muy pronto, y más tarde si se dibujan pocas áreas.",
-  "Hours without an outlook: {data} because NOAA's data was missing, {ours} because of us, {late} because it went out too late to count. They are never filled in.":
-    "Horas sin perspectiva: {data} porque faltaban datos de la NOAA, {ours} por culpa nuestra, {late} porque salió demasiado tarde para contarla. Nunca se rellenan.",
+  "Hours missing from the record: {data} because NOAA's data was missing, {ours} because of us, {late} because the outlook went out too late to count. They are never filled in.":
+    "Horas que faltan en el registro: {data} porque faltaban datos de la NOAA, {ours} por culpa nuestra, {late} porque la perspectiva salió demasiado tarde para contarla. Nunca se rellenan.",
   "{span}: {right} of 100 areas right, {found} of 100 reports found": "{span}: {right} de 100 áreas acertadas, {found} de 100 reportes encontrados",
   "{span}: too short to say": "{span}: demasiado corto para saberlo",
   "What it missed": "Lo que se le escapó",
@@ -74,6 +78,6 @@ export const OUTLOOK_RECORD: Record<string, string> = {
   "Reports: the National Weather Service's local storm reports, from the {iem}. {rules} and {files}.": "Reportes: los reportes locales de tormentas del Servicio Nacional de Meteorología, del {iem}. {rules} y {files}.",
   "All the rules": "Todas las reglas",
   "every saved outlook": "cada perspectiva guardada",
-  "By the rules written before the first day, this experiment has failed in real use.": "Según las reglas escritas antes del primer día, este experimento ha fallado en el uso real.",
+  "By the rules written before the first day, this experiment failed in real use on {day}.": "Según las reglas escritas antes del primer día, este experimento falló en el uso real el {day}.",
   "Earlier versions": "Versiones anteriores",
 };

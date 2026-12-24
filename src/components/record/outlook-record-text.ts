@@ -1,4 +1,4 @@
-import { ENOUGH, FIRST_DAY, REPORT_KINDS, SIZES, type OutlookRecord, type Share, type Shares, type Tally } from "@/lib/auto-outlook/record-file";
+import { ENOUGH, ENOUGH_ROW, FIRST_DAY, REPORT_KINDS, SIZES, type OutlookRecord, type Share, type Shares } from "@/lib/auto-outlook/record-file";
 import { shareForSize } from "@/lib/auto-outlook/words";
 import type { Translator } from "@/lib/i18n/core";
 import type { DistanceUnit } from "@/lib/weather/units";
@@ -7,8 +7,6 @@ export type Version = OutlookRecord["versions"][number];
 
 /** What the test found with the same rules (outlook/README.md), of 100. */
 const TEST = { ours: { right: 70, found: 63, hit: 29 }, simple: { right: 65, found: 49, hit: 24 } } as const;
-/** With fewer than this a row's share says nothing yet. */
-const ENOUGH_ROW = { reports: 30, areas: 10, squares: 300 };
 const KIND = { tornado: "Tornadoes", hail: "Large hail", wind: "Damaging wind" } as const;
 
 const hundred = (part: number, all: number) => Math.round((100 * part) / all);
@@ -47,7 +45,7 @@ export function missed(v: Version, t: Translator) {
   if (s.right) lines.push(t("Of 100 areas, {n} had no severe report in their hours.", { n: shareText(rest(s.right), t) }));
   const kinds = REPORT_KINDS.map((k, i) => {
     const [all, found] = v.ours.all.kinds[i]!;
-    return { name: t(KIND[k]), value: all < ENOUGH_ROW.reports ? t("too few reports yet") : t("{n} of 100", { n: hundred(all - found, all) }) };
+    return { name: t(KIND[k]), value: all < ENOUGH_ROW.reports || v.days.kinds[i]! < ENOUGH_ROW.days ? t("too few reports yet") : t("{n} of 100", { n: hundred(all - found, all) }) };
   });
   const days = v.list
     .map(([day, , areas, , reports, found]) => ({ day, areas, reports, out: reports - found }))
@@ -72,16 +70,16 @@ export function compared(v: Version, t: Translator, radius: string): { name: str
 }
 
 /** Areas with a report by their size, beside the test. */
-export function bySize(tally: Tally, t: Translator, unit: DistanceUnit): { name: string; cells: Cell[] }[] {
+export function bySize({ ours: { all: tally }, days }: Version, t: Translator, unit: DistanceUnit): { name: string; cells: Cell[] }[] {
   const size = (km2: number) => (unit === "mi" ? `${(Math.round((km2 * 0.386102) / 100) * 100).toLocaleString(t.locale)} mi²` : `${km2.toLocaleString(t.locale)} km²`);
   return tally.sizes.map(([all, right], i) => ({
     name: i === 0 ? t("Under {size}", { size: size(SIZES[0]!) }) : i === SIZES.length ? t("{size} or more", { size: size(SIZES.at(-1)!) }) : t("{from} to {to}", { from: size(SIZES[i - 1]!), to: size(SIZES[i]!) }),
-    cells: [all.toLocaleString(t.locale), all < ENOUGH_ROW.areas ? t("too few yet") : String(hundred(right, all)), String(Math.round(100 * shareForSize(i === SIZES.length ? SIZES.at(-1)! : SIZES[i]! - 1)))].map((main) => ({ main })),
+    cells: [all.toLocaleString(t.locale), all < ENOUGH_ROW.areas || days.sizes[i]! < ENOUGH_ROW.days ? t("too few yet") : String(hundred(right, all)), String(Math.round(100 * shareForSize(i === SIZES.length ? SIZES.at(-1)! : SIZES[i]! - 1)))].map((main) => ({ main })),
   }));
 }
 
 /** What the text said for one place, and what came. */
-export const byPlace = (tally: Tally): { said: number; was: number }[] => tally.places.filter(([n]) => n >= ENOUGH_ROW.squares).map(([n, said, was]) => ({ said: hundred(said, n), was: hundred(was, n) }));
+export const byPlace = ({ ours: { all: tally }, days }: Version): { said: number; was: number }[] => tally.places.filter(([n], i) => n >= ENOUGH_ROW.squares && days.places[i]! >= ENOUGH_ROW.days).map(([n, said, was]) => ({ said: hundred(said, n), was: hundred(was, n) }));
 
 /** The hours the test had, and those between. */
 export const byHours = (v: Version, t: Translator): { name: string; cells: Cell[] }[] =>
@@ -100,19 +98,37 @@ export function soFar(v: Version | undefined, t: Translator): string[] {
   const first = later(v?.until ?? later(FIRST_DAY, -1), missing + COUNTED_AFTER);
   const when = missing > 0 ? [t("The first results can come on {day} at the earliest, and later when few areas are drawn.", { day: dateText(first, t) })] : [];
   if (!v) return [t("No day is counted yet: storm reports often come late, so each day is counted three days after it ends."), ...when];
-  const n = (x: number) => x.toLocaleString(t.locale);
   return [
-    t("Counted so far: {outlooks} outlooks and {areas} areas. Full days: {days}. Days with areas: {withAreas}.", { outlooks: n(v.ours.all.outlooks), areas: n(v.ours.all.areas[0]), days: n(v.days.full), withAreas: n(v.days.withAreas) }),
-    t("The results come once there are {days} days with at least {outlooks} outlooks each, {areas} areas, and {withAreas} days with areas. Fewer would say more about luck than about the outlook.", ENOUGH),
+    t("The results come once there are {days} days with at least {outlooks} outlooks each ({full} so far), {areas} areas, and {withAreas} days with areas. Fewer would say more about luck than about the outlook.", { ...ENOUGH, full: v.days.full }),
     ...when,
   ];
 }
 
-/** Hours without an outlook, and whose fault they were. */
+/** What everything on the page rests on. */
+export function restsOn(v: Version, t: Translator): string {
+  const n = (x: number) => x.toLocaleString(t.locale);
+  return t("Counted until {day}. Outlooks: {outlooks}. Areas: {areas}. Days: {days}, with areas: {withAreas}.", {
+    day: dateText(v.until, t),
+    outlooks: n(v.ours.all.outlooks),
+    areas: n(v.ours.all.areas[0]),
+    days: n(v.days.all),
+    withAreas: n(v.days.withAreas),
+  });
+}
+
+/** The job counts once a day. Without a new count for this long something is wrong with it. */
+const OLD_MS = 2 * 86_400_000;
+export const oldText = (made: string, now: number, t: Translator): string | null => (made && now - Date.parse(made) > OLD_MS ? t("The last count was on {day}. Newer days are missing.", { day: dateText(made.slice(0, 10), t) }) : null);
+
+export const uncountedText = (days: readonly string[], t: Translator): string | null =>
+  days.length ? t("Days that aren't counted because their storm reports couldn't be loaded or read: {days}.", { days: new Intl.ListFormat(t.locale).format(days.map((d) => dateText(d, t))) }) : null;
+
+/** Hours that aren't in the record, and whose fault it was. */
 export const gapsText = ({ gaps }: Version, t: Translator): string | null =>
-  gaps.data + gaps.ours + gaps.late === 0 ? null : t("Hours without an outlook: {data} because NOAA's data was missing, {ours} because of us, {late} because it went out too late to count. They are never filled in.", { late: gaps.late.toLocaleString(t.locale), data: gaps.data.toLocaleString(t.locale), ours: gaps.ours.toLocaleString(t.locale) });
+  gaps.data + gaps.ours + gaps.late === 0 ? null : t("Hours missing from the record: {data} because NOAA's data was missing, {ours} because of us, {late} because the outlook went out too late to count. They are never filled in.", { late: gaps.late.toLocaleString(t.locale), data: gaps.data.toLocaleString(t.locale), ours: gaps.ours.toLocaleString(t.locale) });
 
 export const earlierText = (v: Version, t: Translator): string => {
   const span = t("{from} to {to}", { from: dateText(v.since, t), to: dateText(v.until, t) });
-  return v.shares?.ours.all ? t("{span}: {right} of 100 areas right, {found} of 100 reports found", { span, right: shareText(v.shares.ours.all.right, t), found: shareText(v.shares.ours.all.found, t) }) : t("{span}: too short to say", { span });
+  const text = v.shares?.ours.all ? t("{span}: {right} of 100 areas right, {found} of 100 reports found", { span, right: shareText(v.shares.ours.all.right, t), found: shareText(v.shares.ours.all.found, t) }) : t("{span}: too short to say", { span });
+  return v.stop ? `${text}. ${t("Failed by the rules on {day}.", { day: dateText(v.stop, t) })}` : text;
 };
