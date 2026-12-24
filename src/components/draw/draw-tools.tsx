@@ -5,7 +5,8 @@ import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Redo2, Type, Undo2,
 import { useEffect, useRef, useState } from "react";
 import { isTyping, useHotkeys } from "@/hooks/use-hotkeys";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
-import { DRAW_COLOR_NAMES, DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
+import { colorName } from "@/lib/color-names";
+import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -252,11 +253,11 @@ export function DrawToolbar({ wide = false }: { /** Two rows instead of one long
       </div>
       {line}
       <div className={row}>
-        {DRAW_COLORS.map((c, i) => (
+        {DRAW_COLORS.map((c) => (
           <button
             key={c}
             type="button"
-            aria-label={t("Color {c}", { c: t(DRAW_COLOR_NAMES[i]!) })}
+            aria-label={t("Color {c}", { c: t(colorName(c)) })}
             aria-pressed={s.color === c}
             onClick={() => s.setColor(c)}
             className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
