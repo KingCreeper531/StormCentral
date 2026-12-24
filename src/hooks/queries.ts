@@ -250,6 +250,8 @@ type OwnAnswer = { data?: AlertsResponse; dataUpdatedAt: number };
 /** The place's alerts to show (`useKnownAlerts`). */
 export const useAlertsHere = (): WeatherAlert[] => useKnownAlerts(useLocalAlerts()).here;
 
+const NOTHING_YET: KnownAlerts = { here: [], around: [], answered: false, latest: undefined };
+
 /**
  * What's known of the place's alerts: its own answer, and until that is here, can't be had or is older than another
  * spot's, what the last answers say of it (`lastKnown`). So nobody loses a warning while their position is refreshed.
@@ -257,7 +259,11 @@ export const useAlertsHere = (): WeatherAlert[] => useKnownAlerts(useLocalAlerts
 export function useKnownAlerts({ data, dataUpdatedAt }: OwnAnswer): KnownAlerts {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
-  return useMemo(() => knownAlerts(client, loc, { data, dataUpdatedAt }), [client, loc, data, dataUpdatedAt]);
+  // Until the saved settings are read, `loc` is the place the app starts with, not the person's: an answer that's here
+  // already (askWarningsFirst) may cover both, and would be shown, or read out, for the wrong one.
+  // With no storage there's nothing to read (app/providers: restoreStores).
+  const read = useAppStore((s) => s.hydrated) || !useAppStore.persist;
+  return useMemo(() => (read ? knownAlerts(client, loc, { data, dataUpdatedAt }) : NOTHING_YET), [read, client, loc, data, dataUpdatedAt]);
 }
 
 export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | undefined = client.getQueryState<AlertsResponse>(qk.localAlerts(loc))): KnownAlerts {

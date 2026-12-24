@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsRestoring } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -135,7 +136,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   // On a return visit the warnings are answered before anything is drawn. The lead still comes first then, on its own:
   // the warning or the temperature doesn't wait for the hours, the rain and the map to be drawn with it.
   const says = storm || !!f;
-  const settled = useDrawn(says || arranged, says) && arranged;
+  // The forecast saved on the device comes a moment after the page starts, and the warnings may be here before it.
+  const reading = useIsRestoring();
+  const settled = useDrawn(says || (arranged && !reading), says) && arranged;
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };

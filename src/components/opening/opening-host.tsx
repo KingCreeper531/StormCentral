@@ -21,6 +21,7 @@ const CLEAR_MS = 20_000;
 function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel }) {
   const alarm = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLDivElement>(null);
+  /** Takes the words away again. */
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Another place: the last one's warning isn't to be found beside its page, not for a moment.
@@ -34,16 +35,18 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
   );
 
   useEffect(() => {
-    const text = announceNew(o.alerts, said, place, say);
-    if (!text) return;
-    clearTimeout(timer.current);
-    // After the empty region is on the page: text that comes with its region isn't read out.
-    timer.current = setTimeout(() => {
-      if (alarm.current) alarm.current.textContent = text;
+    // After the empty region is on the page: text that comes with its region isn't read out. Only then does it count as
+    // said: when the place changes in between (the saved one is read a moment after the page starts), it's said there.
+    const soon = setTimeout(() => {
+      const text = announceNew(o.alerts, said, place, say);
+      if (!text || !alarm.current) return;
+      clearTimeout(timer.current);
+      alarm.current.textContent = text;
       timer.current = setTimeout(() => {
         if (alarm.current) alarm.current.textContent = "";
       }, CLEAR_MS);
     }, 300);
+    return () => clearTimeout(soon);
   }, [o.alerts, place, say]);
 
   // Over, or not known any more: nobody comes across its words then.
