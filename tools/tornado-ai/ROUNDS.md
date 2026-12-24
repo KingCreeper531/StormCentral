@@ -396,3 +396,13 @@ What was not named beforehand, so a lead and no gain: idea 6 has more **early** 
 ProbTor at the same number: 18.7 right (15.0 to 23.6), 13.5 found (9.4 to 17.4), 21.5 of its right marks early (14.8 to 30.2; 31 to our 41 in number). The warnings: 6.7 a day, 25.4 right, 47.5 found. ProbTor at all storms and TVS weren't counted again here.
 
 **Since the change of ProbSevere** (2025-08-05) only 37 of the days with 38 tornadoes: 10 right marks to ProbTor's 8 at about 2.6 a day. That says nothing either way. Until there are more such days, the text has to be "compared with the version used until August 2025".
+
+### Second and last look at a lead: early marks with idea 6 (rule, 2026-12-24, 21:23 UTC, before any scan of these days is read)
+The keeper allows it on the 140 open days of 2023 to 2025 that lie within two days of an exam day: free, no compare days, never looked at here. They are only counted, nothing is learned from them.
+- **The one number:** early right marks at 5 a day, "2net-turn" of idea 6 minus "net-line", both moved by `at_tornado`.
+- Both versions unchanged: second steps learned on the 420 days, for each day the fold's model that has learned nothing within 3 days of it.
+- It counts if the 90% range (10,000 draws of blocks of 5 days) lies above zero and the middle value stays above zero without the three biggest days.
+- This is the last look at it, whatever comes out. It isn't a new idea.
+- If it passes, idea 6 is taken for a level of about 5 marks a day only; "net-line" stays at 2.7.
+
+For the hand-over: the exam model also leaves out the days exactly three days from an exam day (54 of the 420).

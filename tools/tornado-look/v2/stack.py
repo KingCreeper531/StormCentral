@@ -9,6 +9,7 @@ net-turn, turn, net-turn-line, turn-line (with the measured rotation), ptor, pto
 way (2net, 2net-line, 2net-turn, 2net-turn-line): network and rotation read at the tornado's usual place as well.
 
 NETS2=<folder> holds those second tables (netjoin.py with READ=tornado). LABELS=<folder> with <day>.npy: another "right" to learn.
+APPLY=<list>: only these days are scored, by the models learned on the list of days, each by its fold's; none of them is learned from.
 """
 import os
 import sys
@@ -76,7 +77,10 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     ds = T.days(folder, listed)
     LOW = 0.004  # below this chance a storm has no look and no say
-    got = {d: rows(folder, first, nets, d) for d in ds}
+    to = T.days(folder, os.environ["APPLY"]) if os.environ.get("APPLY") else ds
+    if to is not ds and set(to) & set(ds):
+        raise SystemExit("days to score are among the days to learn from")
+    got = {d: rows(folder, first, nets, d) for d in {*ds, *to}}
     for way in ways:
         a, names = time.time(), USE[way]
         X = {d: np.stack([x[n] for n in names], 1).astype(np.float32) for d, (x, _, _) in got.items()}
@@ -85,7 +89,7 @@ if __name__ == "__main__":
             k = [d for d in ds if T.apart(d, f)]
             m = {d: got[d][2] >= LOW for d in k}
             models.append(fit(way, np.concatenate([X[d][m[d]] for d in k]), np.concatenate([got[d][1][m[d]] for d in k])))
-        for d in ds:
+        for d in to:
             v = models[T.fold(d)].predict(X[d]) if len(X[d]) else np.zeros(0)
             np.save(f"{out}/{way}-{d}.npy", np.where(got[d][2] >= LOW, v, 0).astype(np.float32))
-        print(way, len(ds), "days", round(time.time() - a), "s", flush=True)
+        print(way, len(to), "days", round(time.time() - a), "s", flush=True)
