@@ -21,7 +21,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: string | un
     none,
     time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
     age: frame ? `${agoInText(frame.time, now, t)}${loop.offline ? `, ${t("no connection")}` : ""}` : null,
-    source: none ? null : loop.area === "conus" ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
+    source: none ? null : loop.canada && loop.sourceLabel ? t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel }) : loop.area === "conus" ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
 

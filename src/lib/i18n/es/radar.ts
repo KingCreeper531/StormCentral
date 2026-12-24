@@ -571,6 +571,8 @@ export const RADAR: Record<string, string> = {
   Scans: "Escaneos",
   "Next hour, our estimate": "Próxima hora, estimación nuestra",
   "Our estimate": "Estimación nuestra",
+  "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
+  "Past the edge of NOAA's radar the map has no forecast.": "Más allá del borde del radar de la NOAA, el mapa no tiene pronóstico.",
   "HRRR forecast model": "Modelo de pronóstico HRRR",
   Model: "Modelo",
   "Now {time}": "Ahora {time}",

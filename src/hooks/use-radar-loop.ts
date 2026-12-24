@@ -52,6 +52,10 @@ export interface RadarLoop {
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
   foreign: boolean;
+  /** Canada's radars are in the picture too. */
+  canada: boolean;
+  /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
+  pastNoaa: boolean;
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
@@ -64,7 +68,7 @@ export interface RadarLoop {
   usingFallback: boolean;
   /** Where the scans come from: NOAA (MRMS / super-res NEXRAD) or IEM tiles. */
   source: RadarSource;
-  /** "MRMS" or "KTLX SR" while NOAA is the source. */
+  /** "MRMS" or "KTLX SR" while NOAA is the source of the pictures. */
   sourceLabel: string | null;
   /** The Level III code IEM's frames show (the archive's mosaic is N0R before about 2010). */
   product: string;
@@ -108,7 +112,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const areas = useMosaicAreas(isMosaic ? over : undefined);
   const nowhere = isMosaic && !areas.area;
   // IEM's mosaics (the stand-in, the archive) and the HRRR model are of the lower 48 only.
-  const lower48 = !isMosaic || areas.area === "conus";
+  const lower48 = !isMosaic || areas.lower48;
   const noArchive = archived && !lower48 && !nowhere;
   const iemSite = isMosaic ? MOSAIC_SITE : iemSiteId(site);
   const iemProduct = isMosaic ? "N0Q" : product;
@@ -287,6 +291,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
+    canada: isMosaic && areas.canada,
+    pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
     playing: playing && !unavailable,
@@ -297,7 +303,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     error: usingFallback || !useIem ? null : scans.error,
     usingFallback,
     source,
-    sourceLabel: source === "noaa" && noaaLayer ? noaaLayer.label : null,
+    sourceLabel: source === "noaa" && noaaLayer && !(isMosaic && !areas.seen) ? noaaLayer.label : null,
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
     setIndex: (i) => {
