@@ -494,6 +494,9 @@ https://$APP_DOMAIN {
 	abort @direct
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:3000 {
+		# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
+		lb_try_duration 15s
+		lb_try_interval 250ms
 		header_up X-Forwarded-For {client_ip}
 		header_up X-Real-IP {client_ip}
 		header_up X-Forwarded-Host {host}
@@ -526,6 +529,8 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
+# When memory runs out, anything else on this server goes first.
+OOMScoreAdjust=-600
 
 [Install]
 WantedBy=multi-user.target
@@ -537,6 +542,10 @@ Description=Update the Storm Central web app from main
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/stormcentral-app-deploy
+# Building the next version may use what the running one leaves over, of memory too.
+CPUWeight=10
+IOWeight=10
+OOMScoreAdjust=800
 EOF
   cat >/etc/systemd/system/stormcentral-app-deploy.timer <<'EOF'
 [Unit]
