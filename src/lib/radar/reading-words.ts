@@ -4,6 +4,7 @@ import type { Translator } from "../i18n/core";
 import type { PrecipKind } from "../weather/rain-outlook";
 import { roundMinutes } from "../weather/rain-outlook";
 import { atSide } from "../weather/say-time";
+import { canadaInView, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
 import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./reading";
 
@@ -11,13 +12,14 @@ import { AROUND_KM, TIMED_MIN, type Echo, type Reading, type Strength } from "./
 export const OLD_MIN = 20;
 /** The nearest radar has sent nothing for this long, in minutes: what's near it can be missing from the picture. Every radar sends one within ten. */
 export const SILENT_MIN = 20;
-/** With no radar this near, "nothing" could just be too far away to see. */
-export const NEAR_RADAR_KM = 200;
+/** The nearest radar of the US's own is asked whether it still sends up to here; further away only where none of Canada's sees the place as well. */
+const NEAR_RADAR_KM = 200;
 
-/** The US radar whose silence can leave rain at a place out of the picture: the nearest, if it's near at all. Calgary is seen by Canada's, 440 km from the nearest of these. */
+/** The US radar whose silence can leave rain at a place out of the picture: the nearest, where the place counts as seen by it (`seenWell`). Winnipeg is seen by Canada's, 264 km from the nearest of these. */
 export function radarToMiss(p: LatLon): string | null {
   const [site] = nearestSites(p, 1);
-  return site && haversineKm(p, site) <= NEAR_RADAR_KM ? site.icao : null;
+  const km = site ? haversineKm(p, site) : Infinity;
+  return km <= NEAR_RADAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
 }
 
 export interface ReadingSaid {

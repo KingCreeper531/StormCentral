@@ -28,7 +28,7 @@ export const REACH_KM = 460;
  * nearly none beyond. An empty picture there would pass for dry weather.
  */
 const SEES_KM = 350;
-const SEES_WELL_KM = 300;
+export const SEES_WELL_KM = 300;
 
 /**
  * NOAA's mosaic of the lower 48 has Canada's radars in it too, up to its own
