@@ -21,6 +21,9 @@ const SIDES = "pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,var(--safe
 /** An answer is usually here by then, and the bar would only flash. */
 const CHECKING_MS = 800;
 
+/** Pages that tell of warnings: these say that they're being checked, too. */
+const TELLS = /^\/(alerts|history|community)(\/|$)/;
+
 /** Pages about the app and other people's stories: they don't answer for the weather here, and stay silent when warnings can't be checked. */
 const SILENT = /^\/(settings|news|login|register|forgot-password|reset-password)(\/|$)/;
 
@@ -40,8 +43,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const red = w?.level === "red" ? w : null;
   const path = usePathname();
   const silent = SILENT.test(path);
-  // The page for warnings doesn't leave it open for longer than a moment.
-  const checking = useLasting(path === "/alerts" && model.opening.kind === "checking", CHECKING_MS);
+  const checking = useLasting(TELLS.test(path) && model.opening.kind === "checking", CHECKING_MS);
   const age = useWarningsAge(model);
   const unchecked = silent ? null : model.opening.kind === "unknown" ? `${model.opening.notice!.title}.` : checking ? `${model.opening.notice!.title}. ${model.opening.notice!.detail}` : age && `${age}.`;
   const shown = red ?? unchecked;
