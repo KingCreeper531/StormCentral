@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, EyeOff, Plus, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
 import { canMoveDailyItem, columnMatters, dailyPage, defaultDailyLayout, moveDailyItem, panelInfo, type DailyColumn, type DailyItem } from "@/lib/daily-layout";
+import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
@@ -159,7 +160,9 @@ export function DailyMode() {
   const width = useStageWidth();
   const columns = useMediaQuery("(min-width: 1024px)");
   const [editing, setEditing] = useState(false);
-  const f = forecast.data;
+  // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
+  const hour = now - (now % 3_600_000);
+  const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
 
   const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);

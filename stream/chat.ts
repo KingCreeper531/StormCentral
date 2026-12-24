@@ -115,7 +115,7 @@ const MAX_CHARS = 200;
 
 export interface ForecastData {
   current?: { temperature_2m?: number; weather_code?: number; wind_gusts_10m?: number };
-  daily?: { time?: number[]; weather_code?: number[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
+  daily?: { time?: number[]; weather_code?: (number | null)[]; temperature_2m_max?: number[]; temperature_2m_min?: number[]; precipitation_probability_max?: (number | null)[]; wind_gusts_10m_max?: number[] };
 }
 
 export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
@@ -127,19 +127,21 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
     temperature_unit: "fahrenheit",
     wind_speed_unit: "mph",
     // For each day's own chance, as in the app (src/lib/day-chance).
-    hourly: "precipitation_probability",
+    hourly: "precipitation_probability,weather_code",
     timeformat: "unixtime",
     timezone: "auto",
-    forecast_days: "2",
+    // Today, tomorrow, and the midnight at which tomorrow's last hour ends.
+    forecast_days: "3",
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
   const raw = (await res.json()) as ForecastData;
-  return { ...raw, daily: { ...raw.daily, precipitation_probability_max: withDayChances(parseForecast(raw)).daily.precipProbMax } };
+  const { precipProbMax, code } = withDayChances(parseForecast(raw)).daily;
+  return { ...raw, daily: { ...raw.daily, precipitation_probability_max: precipProbMax, weather_code: code } };
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);
-const sky = (code: number | undefined) => describeCode(code).label.toLowerCase();
+const sky = (code: number | null | undefined) => describeCode(code).label.toLowerCase();
 
 /** "Moore, OK: now 72°F, partly cloudy. Today: 78°F/60°F, thunderstorm, 70% rain, gusts 35 mph. Tomorrow: …" (≤ 200 characters). */
 export function forecastText(label: string, f: ForecastData): string {

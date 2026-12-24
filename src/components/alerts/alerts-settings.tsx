@@ -513,7 +513,7 @@ function PlacesPanel() {
   );
 }
 
-/** Why an alert could never, or would always, go off ("Chance of rain: never above 150%"), or null. */
+/** Why an alert could never, or would always, go off ("Hourly chance of rain: never above 150%"), or null. */
 function reachText(metric: RuleMetric, op: RuleOp, value: number, units: UnitPrefs, t: Translator): string | null {
   const reach = ruleReach(metric, op, value);
   if (!reach) return null;

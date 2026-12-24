@@ -293,7 +293,7 @@ describe("format and metrics", () => {
     expect(describeRule("gust", "above", fromDisplay("wind", 17.6, units), units)).toBe("Wind gusts above 17.6 mph");
     expect(describeRule("gust", "above", fromDisplay("wind", 40, units), units)).toBe("Wind gusts above 40 mph");
     expect(describeRule("temp", "below", 5.5, units)).toBe("Temperature below 5.5°C");
-    expect(describeRule("precipProb", "above", 70, units)).toBe("Chance of rain above 70%");
+    expect(describeRule("precipProb", "above", 70, units)).toBe("Hourly chance of rain above 70%");
   });
 
   it("carries a typed number over to other units", () => {
