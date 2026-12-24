@@ -31,6 +31,7 @@ import { useAirCamera, useBoxSide } from "./use-air-camera";
 import { useAirMeasure } from "./use-air-measure";
 import { useAirWarnings } from "./use-air-warnings";
 import { useCredits } from "./use-credits";
+import { mapAlive } from "../map/map-view";
 
 const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "approximate">): AirFrame => ({
   time: f.time,
@@ -113,7 +114,8 @@ function useWhole(map: MlMap | null, there: boolean): boolean {
     const timer = setInterval(() => {
       if (!latest.current) return;
       since ??= performance.now();
-      rest = map.isMoving() || !map.areTilesLoaded() ? 0 : rest + 1;
+      // (One whose graphics were taken away has no tiles to ask for.)
+      rest = !mapAlive(map) || map.isMoving() || !map.areTilesLoaded() ? 0 : rest + 1;
       // Twice in a row: the way to the warning may only be starting.
       if (rest > 1 || performance.now() - since > WHOLE_MS) setWhole(true);
     }, 400);

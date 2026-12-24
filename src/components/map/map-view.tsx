@@ -8,6 +8,7 @@ import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { GraphicsWatch, type Graphics } from "@/lib/map/graphics";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { takeEarly } from "@/lib/early";
@@ -139,6 +140,18 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
   // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
   const drawn = useDrawn();
+  // Taken away, the map goes at once and a new one takes its place: nobody sees one that came back wrong (lib/map/graphics).
+  const [graphics, setGraphics] = useState<Graphics>("fine");
+  /** Counts the maps let go: the next word may come before React has drawn this one, and the old map would stay. */
+  const [losses, setLosses] = useState(0);
+  const watch = useRef<GraphicsWatch>(null);
+  useEffect(() => {
+    const w = (watch.current = new GraphicsWatch((g) => {
+      setGraphics(g);
+      if (g !== "fine") setLosses((n) => n + 1);
+    }));
+    return w.stop;
+  }, []);
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
@@ -173,7 +186,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !supported || !drawn) return;
+    if (!container.current || !supported || !drawn || graphics !== "fine") return;
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
@@ -220,8 +233,18 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     } catch (err) {
       // The probe passed but context creation still failed (e.g. GPU process crash).
       console.error("[map] could not start:", err);
+      container.current.replaceChildren();
+      watch.current?.failed();
       return;
     }
+    map.once("webglcontextlost", () => {
+      // Its layers and the page may still ask it to draw: there's nothing left to draw with.
+      map.triggerRepaint = () => {};
+      // The browser gives them back to this map too, which is no longer there: a device has only a few to give.
+      const canvas = map.getCanvas();
+      canvas.addEventListener("webglcontextrestored", () => canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(), { once: true });
+      watch.current?.lost();
+    });
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
@@ -345,6 +368,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
 
     // As soon as there's a style. The `load` event waits for the basemap's tiles, and never comes if their server doesn't
     // answer: radar and warnings mustn't wait for that.
+    watch.current?.built();
     map.once("style.load", () => {
       const { baseLayers, font } = dressed;
       setLoaded({ map, font, basemap: new Set(baseLayers.map((l) => l.id)), baseLayers, dark });
@@ -374,7 +398,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, drawn, basemapId, attempt, ownLang]);
+  }, [interactive, supported, drawn, basemapId, attempt, ownLang, graphics, losses]);
 
   useEffect(() => {
     const map = ctx.map;
@@ -401,6 +425,21 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
         <div ref={container} className="h-full w-full" style={{ background: ground }} />
+        {graphics !== "fine" && supported && (
+          // Clear of what a phone's radar has along the map's top.
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 p-4 pt-[calc(var(--slab-h,0px)_+_1rem)] text-center text-[13px] text-ink-2">
+            {graphics === "gone" ? (
+              <>
+                <p role="status">{t("The map stopped working. Forecasts and warnings still work.")}</p>
+                <button type="button" onClick={() => watch.current?.tryAgain()} className="min-h-11 rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-4 text-sm font-semibold text-ink">
+                  {t("Try again")}
+                </button>
+              </>
+            ) : (
+              <p className="label animate-[air-in_0.3s_0.5s_both] rounded-md bg-surface-2 px-2.5 py-1.5">{t("Loading map")}</p>
+            )}
+          </div>
+        )}
         {!supported && (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-[13px] text-ink-3">
             {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
