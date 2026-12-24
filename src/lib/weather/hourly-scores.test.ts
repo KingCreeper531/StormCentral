@@ -6,7 +6,7 @@ import { flyabilityAt } from "./hourly-scores";
 /** One early-afternoon hour in Norman, OK, from a model with 10 m wind only. */
 function hour(values: Record<string, number | null>): Forecast {
   const hourly: Record<string, (number | null)[]> = { time: [Date.parse("2026-06-21T18:00:00Z") / 1000] };
-  const all = { wind10: 4, dir10: 180, wind80: null, dir80: null, wind120: null, dir120: null, wind180: null, dir180: null, gust10: 5, precipProb: 0, precip: 0, temp: 22, dewPoint: 8, cloudLow: 0, cloudMid: 0, cloudHigh: 0, visibility: 20000, ...values };
+  const all = { wind10: 4, dir10: 180, wind80: null, dir80: null, wind120: null, dir120: null, wind180: null, dir180: null, gust10: 5, precipProb: 0, precip: 0, temp: 22, dewPoint: 8, cloud: 0, cloudLow: 0, cloudMid: 0, cloudHigh: 0, visibility: 20000, ...values };
   for (const [k, v] of Object.entries(all)) hourly[k] = [v];
   return { hourly } as unknown as Forecast;
 }
@@ -26,5 +26,16 @@ describe("flyabilityAt", () => {
     expect(r.gustAtAlt).toBeNull();
     expect(r.result.status).toBe("caution");
     expect(r.result.factors.filter((f) => f.status === "caution").map((f) => f.key)).toEqual(["gust", "precip"]);
+  });
+
+  it("doesn't call the ceiling unlimited when the forecast has no layers of cloud", () => {
+    const layers = { cloudLow: null, cloudMid: null, cloudHigh: null };
+    const at = (values: Record<string, number | null>) => flyabilityAt(hour({ ...layers, ...values }), 0, opts);
+    expect(at({ cloud: 80 }).ceiling).toBeNull();
+    expect(at({ cloud: 80 }).result.factors.find((f) => f.key === "ceiling")).toMatchObject({ status: "caution", detail: "No data" });
+    expect(at({ cloud: null }).ceiling).toBeNull();
+    // Less than half the sky is no ceiling, whatever its height.
+    expect(at({ cloud: 20 }).ceiling).toMatchObject({ baseM: null });
+    expect(at({ cloud: 20 }).result.status).toBe("go");
   });
 });

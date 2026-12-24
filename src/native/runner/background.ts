@@ -24,6 +24,7 @@ import { BLEND_RUN_URL, parseBlendRun, type Forecast } from "../../lib/api/forec
 import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
+import { setClock } from "../../lib/feeds/true-time";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
@@ -82,6 +83,8 @@ const io: EngineIO = {
     // Without a list it says nothing about warnings, and none is over because of it.
     if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
     off = clockOff(raw.updated, Date.now());
+    // Forecasts are read by the right time too: what is now, and which day is today.
+    setClock(off, true);
     return normalizeAlerts(raw.features, io.now());
   },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
@@ -155,7 +158,7 @@ function readConfig(): WatchConfig | null {
 
 /** Android's own code reads these (StoredForecast.java), so the widgets and the briefing say what the app says. */
 function store(key: string, at: { lat: number; lon: number }, f: Forecast) {
-  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, Date.now())));
+  CapacitorKV.set(key, JSON.stringify(storedForecast(at, f, io.now())));
 }
 
 /** The briefing's place gets a new forecast this often when it isn't the selected one, which every check loads anyway. */
@@ -167,7 +170,7 @@ async function storeHome(cfg: WatchConfig, shown: { lat: number; lon: number }, 
   if (!home || samePlace(home, shown)) return;
   const last = readStored(STORED_HOME_KEY);
   const ready = loaded.get(home.id);
-  if (!ready && last && samePlace(last, home) && Math.abs(Date.now() - Date.parse(last.made)) < HOME_EVERY_MS) return;
+  if (!ready && last && samePlace(last, home) && Math.abs(io.now() - Date.parse(last.made)) < HOME_EVERY_MS) return;
   const f = ready ?? (await io.fetchForecast(home.lat, home.lon).catch(() => null));
   if (f) store(STORED_HOME_KEY, home, f);
 }

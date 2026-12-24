@@ -46,6 +46,8 @@ export interface Gaps {
 export interface OutlookRecord {
   v: 1;
   made: string;
+  /** For the job: the first day of the outage someone was mailed about. */
+  told?: string;
   /** Days whose reports couldn't be had. */
   uncounted: string[];
   /** One for each version of the formula, the newest first. */
