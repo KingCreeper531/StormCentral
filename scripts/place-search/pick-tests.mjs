@@ -77,6 +77,8 @@ function mistype(name) {
 const searches = written("written-searches.txt").map(({ kind, cells: [q, lat, lon, km, names, from] }) => ({
   kind, q, lat: +lat, lon: +lon, km: +km, names: names.split("/"), ...(from ? { from: from.split(",").map(Number) } : {}),
 }));
+/** 300 in all, so that the services are asked no more than that: 200 of the written ones, drawn. */
+while (searches.length > 200) searches.splice(Math.floor(random() * searches.length), 1);
 const seen = new Set();
 function draw(n, kind, list, make, ok = () => true) {
   for (let i = 0; i < n; ) {
@@ -87,17 +89,22 @@ function draw(n, kind, list, make, ok = () => true) {
     i++;
   }
 }
-draw(45, "drawn: town and state", bySchool, (f) => ({ q: `${f.city} ${f.state}` }));
-draw(35, "drawn: ZIP code", byHome, (f) => ({ q: f.zip, names: [f.city, f.zip] }));
-draw(40, "drawn: town and state, typed wrong", byHome, (f) => ({ q: `${mistype(f.city)} ${f.state}` }), (f) => Math.max(...f.city.split(" ").map((w) => w.length)) >= 6);
+draw(25, "drawn: town and state", bySchool, (f) => ({ q: `${f.city} ${f.state}` }));
+draw(25, "drawn: ZIP code", byHome, (f) => ({ q: f.zip, names: [f.city, f.zip] }));
+draw(25, "drawn: town and state, typed wrong", byHome, (f) => ({ q: `${mistype(f.city)} ${f.state}` }), (f) => Math.max(...f.city.split(" ").map((w) => w.length)) >= 6);
 // The town alone, by somebody within about 50 km of it.
-draw(40, "drawn: town alone, seen from nearby", bySchool, (f) => ({ q: f.city, from: [+(f.lat + (random() - 0.5) * 0.7).toFixed(3), +(f.lon + (random() - 0.5) * 0.9).toFixed(3)] }));
+draw(25, "drawn: town alone, seen from nearby", bySchool, (f) => ({ q: f.city, from: [+(f.lat + (random() - 0.5) * 0.7).toFixed(3), +(f.lon + (random() - 0.5) * 0.9).toFixed(3)] }));
 
 const positions = written("written-positions.txt").map(({ kind, cells: [where, lat, lon, names] }) => ({ kind, where, lat: +lat, lon: +lon, names: names.split("/") }));
-for (const [n, list, kind] of [[90, bySchool, "drawn: a school's address"], [50, byHome, "drawn: a nursing home's address"]])
+for (const [n, list, kind] of [[70, bySchool, "drawn: a town's school"], [43, byHome, "drawn: a town's nursing home"]])
   for (let i = 0; i < n; i++) {
     const f = pick(list);
-    positions.push({ kind, where: `${f.city}, ${f.state}`, lat: +f.lat.toFixed(4), lon: +f.lon.toFixed(4), names: [f.city], state: f.state });
+    // A made-up point 150 to 400 m away, so that nobody's real address is sent anywhere.
+    const turn = random() * 2 * Math.PI;
+    const far = (0.15 + random() * 0.25) / 111.2;
+    const lat = +(f.lat + far * Math.cos(turn)).toFixed(4);
+    const lon = +(f.lon + (far * Math.sin(turn)) / Math.cos((f.lat * Math.PI) / 180)).toFixed(4);
+    positions.push({ kind, where: `${f.city}, ${f.state}`, lat, lon, names: [f.city], state: f.state });
   }
 // Anywhere in the lower 48 states, mostly far from a town. Nobody's address says what is right here; compare.mjs says how they are judged.
 for (let i = 0; i < 60; i++) positions.push({ kind: "drawn: anywhere", where: "", lat: +(((Math.asin(0.4384 + random() * (0.7431 - 0.4384)) * 180) / Math.PI).toFixed(4)), lon: +(-124 + random() * 56).toFixed(4), names: [] });
