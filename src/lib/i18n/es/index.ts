@@ -55,6 +55,7 @@ import { PRIVACY } from "./privacy";
 import { PRO } from "./pro";
 import { RADAR } from "./radar";
 import { SENTENCES } from "./sentences";
+import { OUTLOOK_RECORD } from "./outlook-record";
 import { RECORD } from "./record";
 import { SETTINGS } from "./settings";
 import { SHELL } from "./shell";
@@ -79,6 +80,7 @@ export const ES: Readonly<Record<string, string>> = {
   ...BROADCAST,
   ...NEWS,
   ...HISTORY,
+  ...OUTLOOK_RECORD,
   ...RECORD,
   ...OPENING,
   ...ADDONS,

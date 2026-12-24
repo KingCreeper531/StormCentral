@@ -52,7 +52,7 @@ const REQ = { headers: { Accept: "application/geo+json, application/json" }, tim
 /** Latest storm-cell attributes from every NEXRAD (Iowa Environmental Mesonet). */
 export const stormCellsFeed: Feed<StormCellsResponse> = {
   path: "/api/storm-cells",
-  maxAge: 120,
+  maxAge: 60,
   async load() {
     return cached("nexrad-attr", 120_000, async (): Promise<StormCellsResponse> => {
       let raw: unknown;
@@ -64,6 +64,6 @@ export const stormCellsFeed: Feed<StormCellsResponse> = {
         raw = await upstreamJson(`${IEM}/nexrad_attr.py`, REQ);
       }
       return { cells: parseNexradAttr(raw, { now: trueNow() }), updated: new Date(trueNow()).toISOString() };
-    });
+    }, { aheadMs: 30_000 });
   },
 };

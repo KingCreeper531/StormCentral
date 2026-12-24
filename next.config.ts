@@ -158,6 +158,11 @@ async function headers() {
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     },
     {
+      // Who lives and what is mapped where (lib/places). A file has the checksum of its contents in its name, so it never changes.
+      source: "/places/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+    {
       source: "/sw.js",
       headers: [
         { key: "Cache-Control", value: "no-cache" },

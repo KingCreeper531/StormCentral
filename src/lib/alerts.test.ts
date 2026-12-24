@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources } from "./alerts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { alertsUnknown, clockOff, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards } from "./alerts";
 import type { AlertSource, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 
@@ -222,5 +222,54 @@ describe("clockOff", () => {
 
   it("never ends a warning because of a time from the NWS that's ahead", () => {
     expect([-60, -24 * 60].map(at)).toEqual([0, 0]);
+  });
+});
+
+describe("the hazard map's newest list", () => {
+  const NOW = Date.UTC(2026, 11, 24, 6);
+  const list = (ids: string[], min: number, extra: Partial<HazardsResponse> = {}): HazardsResponse => ({
+    alerts: ids.map((id) => ({ id, rank: 1, sent: new Date(NOW - 60 * 60_000).toISOString(), ends: new Date(NOW + 3_600_000).toISOString() }) as unknown as HazardsResponse["alerts"][number]),
+    updated: new Date(NOW + min * 60_000).toISOString(),
+    failed: [],
+    ...extra,
+  });
+  const made = (n: number, run = "a") => ({ made: { run, n } });
+  beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+  afterEach(() => void vi.useRealTimers());
+
+  it("goes by the server's own numbers, not by what its clock said", () => {
+    const [first, second] = [list(["over"], 90, made(1)), list(["new"], -90, made(2))]; // its clock was put back in between
+    expect(newestHazards(second, first)).toBe(second);
+    expect(newestHazards(first, second)).toBe(second);
+  });
+
+  it("knows an answer of the server from before it was started anew", () => {
+    const [before, after] = [list(["over"], -3, made(80, "a")), list(["new"], -1, made(1, "b"))];
+    expect(newestHazards(after, before)).toBe(after);
+    expect(newestHazards(before, after)).toBe(after);
+  });
+
+  it("takes a list with a message from after the page's own, whatever time it gives, and any list when the page's is minutes old", () => {
+    const mine = list(["a"], -1, made(5, "a"));
+    const later = list(["a"], -30, made(1, "b"));
+    expect(newestHazards(later, mine)).toBe(mine);
+    later.alerts.push({ ...later.alerts[0]!, id: "tornado", sent: new Date(NOW).toISOString() });
+    expect(newestHazards(later, mine)).toBe(later);
+    const old = list(["a"], -6, made(5, "a"));
+    const wrong = list(["b"], -60, made(1, "b"));
+    expect(newestHazards(wrong, old)).toBe(wrong);
+  });
+
+  it("takes what comes straight from the source", () => {
+    const mine = list(["a"], 0, made(5));
+    const direct = list(["b"], -2);
+    expect(newestHazards(direct, mine)).toBe(direct);
+    expect(newestHazards(direct, undefined)).toBe(direct);
+  });
+
+  it("remembers the later answer when it says the same as the one shown", () => {
+    const shown = sameHazards(list(["a"], -3, made(5)), list(["a"], -1, made(7)));
+    expect(shown.made?.n).toBe(7);
+    expect(newestHazards(list(["a", "over"], -2, made(6)), shown)).toBe(shown);
   });
 });
