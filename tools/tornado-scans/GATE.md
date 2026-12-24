@@ -51,3 +51,8 @@ With 6,000 made-up rows and something hidden in one scan, both models find it (6
 - The tables give the time in milliseconds and the code took it for seconds. Mended.
 - The joining was tried with the real rows and invented looks. With a weak hidden signal both models find it (62 and 65 of 100). With nothing hidden, A had 48.7 and B 53.6 [47.5 to 57.8]. B also knew how many scans there were, which wasn't invented. That number partly shows how people steer a radar, and `GAIN.md` doesn't allow that as an input. So it is out.
 - On the 128 days there are 655 tornadoes. Path 1's level is 0.311 for 2.7 marks a day. With invented looks at every storm and time, 437 tornadoes have a row with a low chance; with the real looks it will be fewer.
+
+## Where the looks come from (written 2026-12-24, 21:48 UTC, before the reading starts)
+Path 1's stored looks weren't there yet, so the 128 days are read again with its own code (`tables.py`, `read.py`): 15,966 scans, 31,222 looks, with the rebuilt network (same SHA-256 as the frozen one). **The gate is counted once:** on path 1's own files if they come before this reading is through, otherwise on these.
+- **Checked on 80 scans** against path 1's tables: 78 of 122 values are the same to 0.01. The others differ because its public tables round a storm's place to about 100 m, so the picture begins a gate or two off. Moving a picture by 250 m changes the network's number (a logit) by 0.10 in the middle and by up to 0.4, by 500 m up to 0.95 (20 scans).
+- The cut-outs keep one byte a value. The network's number changes by 0.013 in the middle, 0.05 at the 95% mark, 0.89 at most.
