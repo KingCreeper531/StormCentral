@@ -10,7 +10,7 @@ const STALE = { staleMs: 60_000 };
 
 /** The radar map asks for the last six hours. */
 const RECENT_HOURS = 6;
-const RECENT_MAX = 1_000;
+const RECENT_MAX = 3_000;
 const EVERYWHERE: BBox = { west: -180, south: -90, east: 180, north: 90 };
 
 const recent = () => cached("posts:recent", SHARED_MS, () => listPosts({ sort: "bbox", bbox: EVERYWHERE, hours: RECENT_HOURS, limit: RECENT_MAX }, null), STALE);
@@ -41,4 +41,23 @@ export async function postsForVisitors(q: FeedQuery): Promise<FeedResponse> {
   if (quick) return quick;
   const feed = await cached(`posts:${JSON.stringify(q)}`, SHARED_MS, () => listPosts(q, null), STALE);
   return { ...feed }; // the caller may leave some out
+}
+
+/** What `/api/posts?…` asks for, or what's wrong with it. */
+export function feedQuery(sp: URLSearchParams): FeedQuery | string {
+  const sort = sp.get("sort") ?? "latest";
+  if (sort === "nearby") {
+    const lat = Number(sp.get("lat"));
+    const lon = Number(sp.get("lon"));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return "lat/lon required";
+    return { sort, origin: { lat, lon }, radiusKm: Math.min(500, Math.max(5, Number(sp.get("radiusKm")) || 150)), cursor: sp.get("cursor") };
+  }
+  if (sort === "top") return { sort, hours: Math.min(168, Math.max(1, Number(sp.get("hours")) || 24)) };
+  if (sort === "bbox") {
+    const [west, south, east, north] = (sp.get("bbox") ?? "").split(",").map(Number);
+    if (![west, south, east, north].every(Number.isFinite)) return "bbox=w,s,e,n required";
+    return { sort, bbox: { west: west!, south: south!, east: east!, north: north! }, hours: Math.min(24, Math.max(1, Number(sp.get("hours")) || 6)) };
+  }
+  const username = sp.get("user");
+  return username ? { sort: "user", username, cursor: sp.get("cursor") } : { sort: "latest", cursor: sp.get("cursor") };
 }

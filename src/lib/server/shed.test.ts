@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { isExtra, noRoom, shedWhenFull } from "./shed";
+import { answerFirst, isExtra, noRoom } from "./shed";
 
 describe("what gives way when the server is full", () => {
   it("is what nobody's safety depends on", () => {
@@ -28,7 +28,7 @@ describe("what gives way when the server is full", () => {
     });
     let base = "";
     beforeAll(async () => {
-      shedWhenFull();
+      answerFirst({ isVisitor: () => false, answerVisitor: async () => false }, { directRoute: () => undefined, answerDirectly: async () => {} });
       await new Promise<void>((r) => void server.listen(0, "127.0.0.1", r));
       base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });

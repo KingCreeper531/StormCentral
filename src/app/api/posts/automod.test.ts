@@ -14,9 +14,9 @@ vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<typeof import("@
 const limits = vi.hoisted(() => ({ rateLimit: vi.fn<(key: string, limit: number, windowMs: number) => Promise<{ ok: boolean }>>(async () => ({ ok: true })) }));
 vi.mock("@/lib/server/rate-limit", () => ({ ...limits, clientIp: () => "test" }));
 // Visitors share an answer for a few seconds (lib/server/shared-posts.test.ts); here each look is a new one.
-vi.mock("@/lib/server/shared-posts", async () => {
+vi.mock("@/lib/server/shared-posts", async (orig) => {
   const { listPosts } = await import("@/lib/server/community-repo");
-  return { postsForVisitors: (q: import("@/lib/server/community-repo").FeedQuery) => listPosts(q, null) };
+  return { ...(await orig<typeof import("@/lib/server/shared-posts")>()), postsForVisitors: (q: import("@/lib/server/community-repo").FeedQuery) => listPosts(q, null) };
 });
 vi.mock("@/lib/server/reverse-geocode", () => ({ placeNameAt: async () => "Norman, OK" }));
 const mping = vi.hoisted(() => ({ sendPostToMping: vi.fn(async () => {}) }));

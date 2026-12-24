@@ -23,10 +23,16 @@ export const isExtra = (url: string, ahead = false) => ahead || EXTRAS.test(url)
 /** Whether one more extra has to go, with this many under way. */
 export const noRoom = (extras: number, busy: number) => busy >= FULL && extras >= EXTRAS_AT_ONCE;
 
+type Visitors = Pick<typeof import("./visitors"), "isVisitor" | "answerVisitor">;
+type Direct = Pick<typeof import("./direct"), "directRoute" | "answerDirectly">;
+
 let installed = false;
 
-/** Called once, when the server starts (instrumentation.ts). It has to answer before Next.js, whose work is the cost. */
-export function shedWhenFull() {
+/**
+ * Looks at each request before Next.js, whose work is most of what one costs: extras go when there's no room, and what
+ * can be answered without it is (visitors.ts, direct.ts). Called once, when the server starts (instrumentation.ts).
+ */
+export function answerFirst({ isVisitor, answerVisitor }: Visitors, { directRoute, answerDirectly }: Direct) {
   if (installed || process.env.VERCEL) return;
   installed = true;
   let before: EventLoopUtilization = performance.eventLoopUtilization();
@@ -41,6 +47,11 @@ export function shedWhenFull() {
   const emit = Server.prototype.emit;
   Server.prototype.emit = function (this: Server, event: string, ...args: unknown[]): boolean {
     const [req, res] = args as [IncomingMessage, ServerResponse];
+    const route = event === "request" ? directRoute(req) : undefined;
+    if (route) {
+      void answerDirectly(route, req, res);
+      return true;
+    }
     if (event === "request" && isExtra(req.url ?? "", req.headers["next-router-prefetch"] !== undefined)) {
       if (noRoom(extras, busy)) {
         // An upload nobody reads would hold the connection.
@@ -51,6 +62,10 @@ export function shedWhenFull() {
       }
       extras++;
       res.once("close", () => extras--);
+      if (isVisitor(req)) {
+        void answerVisitor(req, res).then((done) => done || Reflect.apply(emit, this, [event, ...args]));
+        return true;
+      }
     }
     return Reflect.apply(emit, this, [event, ...args]) as boolean;
   } as typeof emit;

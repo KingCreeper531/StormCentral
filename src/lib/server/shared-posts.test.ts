@@ -79,7 +79,7 @@ describe("an answer from the latest reports", () => {
     expect(fromRecent({ ...near, cursor: "1_a" }, storm, NOW)).toBeNull();
     expect(fromRecent({ ...box, hours: 24 }, storm, NOW)).toBeNull();
     // The list is full: it may not reach six hours back.
-    const full = Array.from({ length: 1_000 }, (_, i) => ({ ...storm[0]!, id: `f${i}`, lat: 45 }));
+    const full = Array.from({ length: 3_000 }, (_, i) => ({ ...storm[0]!, id: `f${i}`, lat: 45 }));
     expect(fromRecent(box, full, NOW)).toBeNull();
   });
 
