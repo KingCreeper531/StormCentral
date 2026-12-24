@@ -1,0 +1,62 @@
+"use client";
+
+import { useState } from "react";
+import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
+import { useOpening } from "@/hooks/use-opening";
+import { useT } from "@/lib/i18n/use-t";
+import { wordsIn, WORDS_AFTER_MS } from "@/lib/loading-words";
+import { cn } from "@/lib/utils";
+import { CheckLine, OpeningLead } from "../opening";
+import { SHORT_QUERY, useColumnWidth, useLowColumn } from "../radar/column-size";
+import { PlaceHeader } from "./place-header";
+
+/** Map-first modes load into the full area between the bars. It says so only when it takes long (lib/loading-words). */
+export function MapLoading() {
+  const t = useT();
+  // On opening, the words the head's script has written already, in its language: ours come seconds later on a slow line, and it would say it in English in between.
+  const [said] = useState(() => {
+    const words = typeof document !== "undefined" && document.documentElement.dataset.opening && document.documentElement.style.getPropertyValue("--opening-words");
+    return words ? words.trim().replace(/^"|"$/g, "") : null;
+  });
+  const [wait] = useState(() => (typeof document === "undefined" ? WORDS_AFTER_MS : wordsIn(!!document.documentElement.dataset.opening, performance.now())));
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-[var(--map-ground,var(--color-canvas))]">
+      {/* The head's script has said so already: these take their place. */}
+      <p className={cn("label rounded-md bg-surface-2 px-2.5 py-1.5", wait > 0 && "animate-[air-in_0.3s_both]")} style={{ animationDelay: `${wait}ms` }}>{said ?? t("Loading map")}</p>
+    </div>
+  );
+}
+
+/**
+ * The radar while its code comes in, once the place is known: what leads (its warning, or that warnings can't be
+ * checked) is there already, where the page will have it. On a slow line, or coming from Daily, that takes seconds,
+ * and nobody waits those for a tornado warning. Screen readers hear of it from OpeningHost, as always.
+ */
+export function RadarLoading() {
+  const desktop = useIsDesktop();
+  const short = useMediaQuery(SHORT_QUERY);
+  const low = useLowColumn();
+  const width = useColumnWidth();
+  const model = useOpening();
+  if (!desktop || short)
+    return (
+      <>
+        <MapLoading />
+        <div className={cn("on-frame absolute overflow-hidden", desktop ? "map-card empty:hidden top-3 left-3 w-[360px]" : "inset-x-0 top-0")}>
+          <OpeningLead model={model} size="bar" />
+        </div>
+      </>
+    );
+  return (
+    <div className="absolute inset-0 flex">
+      <div className="on-frame relative z-10 shrink-0 overflow-y-auto border-r border-line [--bar-beside:9.75rem] [--bar-pl:1.5rem]" style={{ width }}>
+        <PlaceHeader className="border-b border-line" />
+        <OpeningLead model={model} size={low ? "bar" : "full"} />
+        <CheckLine model={model} className="border-t-0 px-4 md:px-6" />
+      </div>
+      <div className="relative flex-1">
+        <MapLoading />
+      </div>
+    </div>
+  );
+}

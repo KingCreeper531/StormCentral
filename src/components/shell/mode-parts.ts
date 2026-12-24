@@ -6,14 +6,32 @@ import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
 import { askRest } from "@/lib/early";
+import { savedLang } from "@/lib/i18n/lang";
+import { loadWords } from "@/lib/i18n/words";
 import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
 
+/** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
+const SLOW_START_MS = 1_500;
+/** The radar's code waits this long at most for what shows the place's warnings. */
+const WARNINGS_FIRST_MS = 4_000;
+let warningsFirst: Promise<unknown> = Promise.resolve();
+
+/**
+ * On a slow line the radar's code is by far the largest file, and what comes beside it takes as long as it does: the
+ * warning for the place, long on the phone, waited seconds for the few KB that read it. So those come first, and the
+ * loading screen shows it (app-shell: MapLoading). On a fast line they all come at once.
+ */
+export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], started: number): Promise<unknown> {
+  if (started < SLOW_START_MS) return Promise.resolve();
+  return Promise.race([Promise.allSettled(ready), new Promise((r) => setTimeout(r, WARNINGS_FIRST_MS))]);
+}
+
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => import("../modes/severe").then((m) => m.Severe),
+  severe: () => warningsFirst.then(() => import("../modes/severe")).then((m) => m.Severe),
   drone: () => import("../modes/drone-mode").then((m) => m.DroneMode),
   angler: () => import("../modes/angler-mode").then((m) => m.AnglerMode),
   air: () => import("../modes/air-mode").then((m) => m.AirMode),
@@ -38,9 +56,10 @@ export function loadOpeningCode() {
     /* site data is blocked: the app starts with its defaults */
   }
   const mode = openingMode(window.location.search, saved);
+  // The words too: the page isn't drawn before it can speak its language.
+  warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
   void preloadPart(MODE_CODE[mode]).then(askRest);
-  warmBrowserFeeds();
-  if (mode !== "daily") loadFiguresFont();
+  if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
 }
 
 /** What decides the radar's first tab is read while the radar's code comes in. */
