@@ -23,7 +23,7 @@ type Item =
 const placeName = (p: Place) => [p.name, p.countryCode === "US" ? p.region : p.country].filter(Boolean).join(", ");
 const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
-const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[11px] leading-4 text-ink-2";
+const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[0.6875rem] leading-4 text-ink-2";
 
 const geocode = (term: string) =>
   queryOptions({ queryKey: ["geocode", term.toLowerCase()], queryFn: ({ signal }) => searchPlaces(term, signal), staleTime: 24 * 3_600_000 });
@@ -216,7 +216,7 @@ export function CommandPalette() {
                 autoCorrect="off"
                 spellCheck={false}
                 // 16 px on phones so iOS doesn't zoom the page on focus.
-                className="h-full min-w-0 flex-1 bg-transparent text-base text-ink md:text-[15px]"
+                className="h-full min-w-0 flex-1 bg-transparent text-base text-ink md:text-[0.9375rem]"
                 // The whole header row reads as the field; a focus outline around the bare input would be noise.
                 style={{ outline: "none" }}
                 role="combobox"
@@ -287,7 +287,7 @@ export function CommandPalette() {
                         </>
                       ) : (
                         <>
-                          <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[11px] text-ink-2">
+                          <span className="grid h-5 min-w-7 shrink-0 place-items-center rounded-[4px] border border-line px-1 font-mono text-[0.6875rem] text-ink-2">
                             {item.place.countryCode}
                           </span>
                           <span className="min-w-0 flex-1 truncate">

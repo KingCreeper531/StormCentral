@@ -126,6 +126,8 @@ Every colour slot and layer option, plus ready-made examples to copy (Nord, Drac
 | Terrain shading and 3D terrain | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen; SRTM, USGS 3DEP, GMTED, ETOPO1 and others) |
 | County lines when zoomed out | [US Census Bureau](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) cartographic boundaries via [us-atlas](https://github.com/topojson/us-atlas) |
 | Satellite map (cloud-free imagery of the ground) | [Sentinel-2 cloudless 2016](https://s2maps.eu) by EOX IT Services (contains modified Copernicus Sentinel data 2016, CC BY 4.0) |
+| Satellite map close in, over the US | [USGS The National Map: Orthoimagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) (USDA, USGS; pictures from 2012 to 2021). Map services and data available from U.S. Geological Survey, National Geospatial Program |
+| Flood zones | [FEMA National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). FEMA does not endorse Storm Central |
 | Suggested custom layers: spotter positions, storm attributes, warning motion (placefiles) | [Spotter Network](https://www.spotternetwork.org), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/grx/) |
 | Planetary Kp | [NOAA SWPC](https://www.swpc.noaa.gov) |
 | River discharge, stage, water temperature | [USGS Water Data API](https://api.waterdata.usgs.gov) (the older [Water Services](https://waterservices.usgs.gov) helps out until USGS closes it in February 2027) |

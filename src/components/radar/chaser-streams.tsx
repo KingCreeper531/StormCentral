@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonClass } from "../ui/button";
 import { ErrorNote } from "../ui/misc";
 
-const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[10px] leading-4 font-bold tracking-wide text-white uppercase";
+const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bold tracking-wide text-white uppercase";
 
 /**
  * The radar's Chasers panel: storm chasers live on YouTube right now, to
@@ -61,7 +61,7 @@ export function ChaserStreams({
             referrerPolicy="strict-origin-when-cross-origin"
             className="aspect-video w-full rounded-[var(--radius-control)] border border-line bg-black"
           />
-          <p className="text-[13px] leading-snug font-semibold text-ink">{current.channelName}</p>
+          <p className="text-[0.8125rem] leading-snug font-semibold text-ink">{current.channelName}</p>
           <p className="line-clamp-2 text-xs text-ink-2">{current.title}</p>
           <div className="flex flex-wrap items-center gap-1">
             <Button variant="ghost" size="sm" onClick={() => setPlaying(null)}>
@@ -86,7 +86,7 @@ export function ChaserStreams({
         <section>
           <h3 className="label px-4 pt-3 pb-1">{t.plural(live.length, "Live now · {n} chaser", "Live now · {n} chasers")}</h3>
           {!live.length ? (
-            <p className="px-4 pb-2 text-[13px] text-ink-3">{t("No storm chasers on the list are live right now.")}</p>
+            <p className="px-4 pb-2 text-[0.8125rem] text-ink-3">{t("No storm chasers on the list are live right now.")}</p>
           ) : (
             <ul>
               {live.map((s) => {
@@ -107,9 +107,9 @@ export function ChaserStreams({
                         <span className={cn(LIVE_PILL, "absolute top-1 left-1")}>{t("Live")}</span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold text-ink">{s.channelName}</span>
+                        <span className="block truncate text-[0.8125rem] font-semibold text-ink">{s.channelName}</span>
                         <span className="line-clamp-2 text-xs text-ink-2">{s.title}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-ink-3">
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-ink-3">
                           {s.viewers != null && <span className="tabular">{t.plural(s.viewers, "{n} watching", "{n} watching")}</span>}
                           {s.startedAt && <span>{t("started {ago}", { ago: timeAgo(Date.parse(s.startedAt), now, t) })}</span>}
                           {chaser && (
@@ -135,7 +135,7 @@ export function ChaserStreams({
           <ul className="px-4 pb-1">
             {offline.map((c) => (
               <li key={c.url}>
-                <a href={c.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 py-1.5 text-[13px] text-ink-2 hover:text-ink">
+                <a href={c.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 py-1.5 text-[0.8125rem] text-ink-2 hover:text-ink">
                   <span className="truncate">{c.name}</span>
                   <ExternalLink className="size-3.5 shrink-0 text-ink-3" aria-hidden />
                 </a>

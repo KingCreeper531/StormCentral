@@ -6,6 +6,7 @@ import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
 import { useFormat } from "@/hooks/use-format";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
@@ -17,8 +18,10 @@ import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";
 import { GisManager } from "../map/gis-manager";
+import { PhotoChoice } from "../map/photo-choice";
 import { sentenceCase } from "./radar-legend";
 import { RingOptions } from "./ring-options";
+import { SignPicker } from "./sign-picker";
 import { SnowField } from "./snow-field";
 
 const INPUT =
@@ -42,7 +45,7 @@ function Field({ label, htmlFor, aside, children }: { label: string; htmlFor?: s
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4 border-t border-line pt-4 first:border-t-0 first:pt-0">
-      <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
+      <h3 className="text-[0.8125rem] font-semibold text-ink">{title}</h3>
       {children}
     </section>
   );
@@ -68,6 +71,7 @@ export function RadarControls({
   onAir?: boolean;
 }) {
   const fmt = useFormat();
+  const canRecolor = useCanRecolor();
   const t = useT();
   const isSite = settings.source === "site";
   // Only products the radar actually has: the rest would load an empty loop.
@@ -80,6 +84,7 @@ export function RadarControls({
   // Under a switch that's on but has nothing to show for a past moment. It counts again back at live.
   const past = archived && t("Not in the archive.");
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
+  const quiet = onAir && t("Not in the picture on air: too small for a video.");
   const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
@@ -207,6 +212,10 @@ export function RadarControls({
           <Toggle label={t("Smoothed radar")} checked={settings.smooth} onChange={(smooth) => onChange({ smooth })} />
           <p className="label">{t("Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.")}</p>
         </div>
+        <div>
+          <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
+          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.")}</p>
+        </div>
         <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
           <Toggle label={t("Other countries' radar")} waiting={past} checked={settings.intlRadar} onChange={(intlRadar) => onChange({ intlRadar })} />
@@ -239,6 +248,11 @@ export function RadarControls({
         <div>
           <Toggle label={t("Satellite map (no clouds)")} checked={settings.satelliteMap} onChange={(satelliteMap) => onChange({ satelliteMap })} />
           <p className="label">{t("Cloud-free pictures of the ground in place of the plain map, under the radar. Borders, roads and place names stay on top.")}</p>
+          {settings.satelliteMap && (
+            <div className="mt-2">
+              <PhotoChoice />
+            </div>
+          )}
         </div>
         <div>
           <SnowField settings={settings} onChange={onChange} />
@@ -330,6 +344,11 @@ export function RadarControls({
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
+          <SignPicker value={settings.signs} blocked={quiet} onChange={(signs) => onChange({ signs })} />
+          <div className="pb-2.5">
+            <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
+            <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>
+          </div>
           <Toggle label={t("Radar sites")} waiting={past} checked={settings.showSites} onChange={(showSites) => onChange({ showSites })} />
           <Toggle label={t("Range rings")} checked={settings.showRings} onChange={(showRings) => onChange({ showRings })} />
           {settings.showRings && (

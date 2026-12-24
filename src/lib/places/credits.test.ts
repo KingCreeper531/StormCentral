@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PLACE_CREDITS } from "./credits";
 import { KINDS } from "./format";
+import { PLACES_CREDIT, SHOWN_KINDS } from "./places";
 
 describe("PLACE_CREDITS", () => {
   it("names a source for the people and for every kind of place, with the page its words are from", () => {
@@ -15,5 +16,9 @@ describe("PLACE_CREDITS", () => {
     const cc = PLACE_CREDITS.filter((c) => c.licenses.some((l) => l.name.startsWith("CC BY")));
     expect(cc.length).toBeGreaterThan(0);
     for (const c of cc) expect(c.licenses.every((l) => l.url) && c.changes, c.short).toBeTruthy();
+  });
+
+  it("are all named in the corner of the map, when they have something that is shown there", () => {
+    for (const c of PLACE_CREDITS) if (c.of.some((what) => what !== "people" && SHOWN_KINDS.includes(what))) expect(PLACES_CREDIT).toContain(c.short.replace("&", "&amp;"));
   });
 });

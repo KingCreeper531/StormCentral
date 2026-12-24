@@ -25,11 +25,15 @@ export interface AreaAnswer {
   places: StormPlace[];
 }
 
-/** Kinds that may be shown. Hospitals are in the files only if they come from a current list, and stay out of here until they are checked. */
+/** Kinds that may be shown. Hospitals are in the files and stay out of here: they close and move faster than their list says. */
 export const SHOWN_KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport"];
 
 /** The year or years each list is from, for the small print ("" for one that isn't in the files). */
 export { LIST_YEARS } from "./years";
+
+/** Whose lists they are, for the corner of the map (HTML). credits.ts has each with its terms. */
+export const PLACES_CREDIT =
+  'Places: National Center for Education Statistics, Centers for Medicare &amp; Medicaid Services, Federal Aviation Administration, <a href="https://source.coop/seerai/hifld">HIFLD Archive (SeerAI)</a> <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, Overture Maps Foundation';
 
 /** The Census the people are from. */
 export const PEOPLE_YEAR = 2020;

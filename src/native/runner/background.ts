@@ -9,7 +9,7 @@
  * The runner has fetch, timers, console and Capacitor's KV/notification APIs,
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
- * lib/forecast-sources, lib/google-weather).
+ * lib/forecast-sources, lib/google-weather, lib/nws-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
@@ -20,6 +20,7 @@ import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, typ
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
+import { fetchNwsForecast } from "../../lib/nws-forecast";
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -83,6 +84,17 @@ async function fetchBest(lat: number, lon: number, model: string | null = null) 
   }
 }
 
+/** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
+async function fetchSteady(lat: number, lon: number) {
+  try {
+    return await fetchBest(lat, lon);
+  } catch (err) {
+    return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
+      throw err;
+    });
+  }
+}
+
 /** The forecast model chosen in the app ("Forecast from"), falling back to the best match where it has nothing. */
 async function fetchChosen(lat: number, lon: number) {
   const model = kvGet("forecastModel") || null;
@@ -94,7 +106,7 @@ async function fetchChosen(lat: number, lon: number) {
       /* the best match below */
     }
   }
-  return fetchBest(lat, lon);
+  return fetchSteady(lat, lon);
 }
 
 /** Google's free tier is per key: while the app is closed, refresh the widget from Google at most hourly. */
