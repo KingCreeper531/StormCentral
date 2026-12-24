@@ -243,7 +243,10 @@ def one_building(a, b, away):
     same = a["address"] and a["address"] == b["address"]
     # A program or preschool of the school at the same address.
     beside = max(a["rank"], b["rank"]) >= 0.5 and a["source"] == b["source"]
-    return away <= 30 or same and (away <= 100 or beside) or away <= 250 and a["plain"] == b["plain"]
+    # A private school that got another number in a later survey. The address has to be the same: a high school and an
+    # elementary school of one name are often a street apart, and one of them may not have answered this time.
+    again = a["source"] == b["source"] == "nces-private" and a["year"] != b["year"] and a["plain"].split()[:2] == b["plain"].split()[:2]
+    return away <= 30 or same and (away <= 100 or beside or again and away <= 400) or away <= 250 and a["plain"] == b["plain"]
 
 
 def one_each(schools):

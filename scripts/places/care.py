@@ -5,9 +5,9 @@ of Homeland Security (rows of 2020 to 2023).
 import collections
 import re
 
-from .addresses import alike, close_street, same_street, street
+from .addresses import alike, capitals, close_street, same_street, street
 from .by_hand import CLOSED_HOMES
-from .medicare import AGREE, Point, at, by, groups, overture_point, score, town, whose
+from .medicare import AGREE, Point, at, by, digits, groups, overture_point, score, town, whose
 from .names import Ends, care_name, clean, plain
 from .near import Near, metres
 from .overture import MARKED, Closed
@@ -63,15 +63,62 @@ def without_county(row, name):
     return re.sub(rf"(?<! OF)(?<! AT)(?<! THE)(?<!-) ({'|'.join(map(re.escape, counties))})$", "", name, flags=re.I).rstrip(" ,-")
 
 
+def address_of(row):
+    """Medicare's address of a nursing home. In Queens a house number is two, and it often loses the dash: "71 44 Yellowstone Boulevard"."""
+    in_queens = row["State"] == "NY" and re.match(r"11[013456]", row["ZIP Code"])
+    return re.sub(r"^(\d{1,3})\s*-?\s+(\d\d)(?=\s+\S)", r"\1-\2", row["Provider Address"]) if in_queens else row["Provider Address"]
+
+
 def own_point(row):
     """Medicare's point of a nursing home. Footnote 22: it has no address it could look up."""
     return (float(row["Longitude"]), float(row["Latitude"])) if row["Geocoding Footnote"] != "22" and row["Latitude"] else None
 
 
+def uncut(name, whole):
+    """Medicare cut some names in the middle of a word: "SOUTH MOUNTAIN RESTORATION CEN". `whole`: the archive's name of the same home."""
+    return whole if whole.upper().startswith(name.upper()) and whole[len(name) :][:1].isalpha() else name
+
+
+def with_phone(old_homes):
+    """{phone: the archive's homes that have it and a point someone put there on a satellite picture}."""
+    addresses = collections.defaultdict(set)
+    for old in old_homes:
+        addresses[at(old)].add(old["ADDRESS"])
+    found = collections.defaultdict(list)
+    for old in old_homes:
+        # Many addresses on one point: the middle of a town.
+        if old["STATUS"] == "OPEN" and (old["VAL_METHOD"] or "").startswith("IMAGERY") and len(addresses[at(old)]) < 3:
+            found[digits(old["TELEPHONE"])].append(old)
+    return found
+
+
+def by_phone(row, old_by_phone, zips):
+    """
+    The archive's entry of a nursing home whose address nobody can look up: "BUILDING #1", "FIRST & EMMERT STREET",
+    "2001Health Street". It has the same phone in the same ZIP code or town, and a name like it or the address written the
+    same way. Where both have a street and a number and they are others, the home has moved: then it is no help.
+    """
+    letters = lambda text: re.sub(r"[^A-Z0-9]", "", capitals(text))  # noqa: E731
+    phone, code, here = digits(row["Telephone Number"]), row["ZIP Code"][:5].zfill(5), street(address_of(row))
+    homes = []
+    for old in old_by_phone.get(phone, ()) if len(phone) == 10 else ():
+        written = letters(old["ADDRESS"]) == letters(address_of(row))
+        if old["state"] != row["State"] or old["zip"] != code and old["town"] != town(row["City/Town"]):
+            continue
+        if not written and (alike(row["Provider Name"], old["NAME"]) < 0.6 or here and old["at"] and not (same_street(here, old["at"]) or close_street(here, old["at"]))):
+            continue
+        homes.append(old)
+    middle, reach = zips.get(code, (None, 0))
+    if len(groups([Point("archive", *at(old)) for old in homes])) != 1 or not middle or metres(at(homes[0]), middle) > reach * 1.6 + 2000:
+        return None
+    return homes[0]
+
+
 def nursing_homes(lists, overture_at, whole, left):
     old_at = by([old for old in lists.old_homes if old["STATUS"] == "OPEN"], "state", "number")
+    old_by_phone = with_phone(lists.old_homes)
     for row in lists.nursing:
-        name, address, code, state = row["Provider Name"], row["Provider Address"], row["ZIP Code"][:5].zfill(5), row["State"]
+        name, address, code, state = row["Provider Name"], address_of(row), row["ZIP Code"][:5].zfill(5), row["State"]
         here, place, number = street(address), town(row["City/Town"]), row["CMS Certification Number (CCN)"]
         medicare = Point("medicare", *own) if (own := own_point(row)) else None
         points = [medicare] if medicare else []
@@ -84,6 +131,9 @@ def nursing_homes(lists, overture_at, whole, left):
                 if (one["zip"] == code or one["town"] == place) and same_street(here, one["at"]) and alike(name, one["name"]) >= 0.3:
                     points.append(overture_point(one))
         points += lists.exact_points(address, code)
+        if not points and (known := by_phone(row, old_by_phone, lists.zips)):
+            points = [Point("archive", *at(known))]
+            name = uncut(name, known["NAME"])
         if not points:
             left.put("no point for its address", id=number, name=name, address=f"{address}; {code}; {row['City/Town']}, {state}")
             continue
@@ -188,7 +238,7 @@ def one_each(homes, left):
 
 def addresses(lists):
     """What `read` wants to have looked up."""
-    wanted = [(row["Provider Address"], row["ZIP Code"][:5].zfill(5), own_point(row)) for row in lists.nursing]
+    wanted = [(address_of(row), row["ZIP Code"][:5].zfill(5), own_point(row)) for row in lists.nursing]
     wanted += [(row["ADDRESS"], row["zip"], at(row)) for row in lists.old_homes if not not_a_home(row)]
     return wanted
 
