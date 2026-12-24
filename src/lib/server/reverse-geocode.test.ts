@@ -6,7 +6,7 @@ vi.mock("./place-search", () => ({ ownPlaceName: async () => own.name }));
 afterEach(() => vi.unstubAllGlobals());
 
 it("tells nobody a report's position when our own lists name it, and otherwise to about a kilometre", async () => {
-  const asked = vi.fn(async (_url: string) => Response.json({ address: { town: "Moore", "ISO3166-2-lvl4": "US-OK" } }));
+  const asked = vi.fn<(url: string) => Promise<Response>>(async () => Response.json({ address: { town: "Moore", "ISO3166-2-lvl4": "US-OK" } }));
   vi.stubGlobal("fetch", asked);
   own.name = "Norman, OK";
   expect(await placeNameAt(35.33951, -97.48671)).toBe("Norman, OK");
