@@ -18,3 +18,33 @@ Beside it, what would have made the wrong ones right, each an upper end that kno
 - **motion:** standing still, or the motion of the storm's rows of the last 30 minutes, instead of the list's.
 
 An upper end alone proves little, because a second chance is also a second draw. So for "wait" the same is counted the other way round: how many right marks would have become wrong by waiting as long.
+
+### What came out (22:10)
+`step0.txt`. 378 marks, 177 right (the count of tornado-ai-2's log, so the rows and the judge are the same), 201 wrong:
+
+| group | wrong marks |
+|---|---|
+| time only: tornado at the place within 60 minutes | 64: over already 58, still to come 6 |
+| place only: in time, 10 to 25 km off | 16 |
+| both | 14 |
+| nothing near | 107 |
+
+- **Upper end:** 68 of the 201 could be mended by someone who knows the future, with a mark within 30 minutes on the same storm's rows or a place up to 10 km off. That would be 245 right marks instead of 177. 107 have nothing near and no rule for speaking can help them.
+- **The wrong ones in time are too late, hardly ever too early:** 58 to 6. So waiting is the wrong way: if everybody waits 4 minutes, 8 wrong marks become right and 20 right ones wrong, and 3 right ones are lost. 10 minutes: 13 against 42 and 14.
+- Sooner would have helped 21 (10 minutes), 33 (20) or 40 (30 minutes), but there the chance was below the level, and lowering it costs marks elsewhere.
+- **Place:** one shift for all brings 3 more at best (2 km ahead, 2 km left, picked out of 81), any shift up to 5 km could mend 27, up to 10 km 32.
+- **Motion:** standing still 166, the storm's own mean of 30 minutes 179, the list's 177. Nothing there.
+
+**Added after that** (`more.py`, `step0-more.txt`; ways of looking, no tries): 160 of the 378 marks repeat an earlier one at the same storm or within 15 km of it in the last 90 minutes. They are right as often as first ones (80 of 160, 97 of 218), so simply forbidding them loses. After a wrong mark a repeat is right in 18 of 65, after a right one in 62 of 95, but nobody knows at that time which it was. Rising or jumping chances are not right more often than others (jump of 1 or more in log odds: 76 of 173; falling or level: 25 of 34). With three or more other storms near half the level within 40 km: 5 of 19.
+
+## The tries (written 2026-12-24 22:10, before any of them has run)
+All on the 140 days, everything learned in the usual folds (`date.toordinal() // 14 % 5`), 3 days clear. A learned score takes the place of the chance and goes through the same judge at the same number of marks. Inputs are only the course of the chance itself: the chance now (log odds), its highest and mean of the last 10, 30 and 60 minutes, its change over 5 to 15 minutes and since the last row, minutes since its highest value of the last hour, minutes the storm has been known and how many of the last 30 it was above half the level, the highest chance of other storms within 40 km in the last 10 minutes and how many are above half the level, minutes since today's rule last began a mark at this storm, age of the network's look, km to the radar, speed. Learned from the rows with a chance of 0.02 or more. No setting is tuned.
+
+1. **Line:** logistic regression towards "right if begun now" (C = 0.05).
+2. **Trees:** the same goal and inputs, small trees (7 leaves, at least 300 rows a leaf, 200 rounds of 0.03).
+3. **Now or one look later:** as 2, and a second set of trees towards "right if begun at this storm's first row 4 or more minutes on" (none within 12 minutes: not right). A storm speaks only when the first chance is at least as high as the second.
+4. **Place:** today's chance, but the mark moved by a learned shift, ahead and to the right, up to 5 km. Learned by trees of the same size from the rows with a chance of 0.1 or more that have a tornado within 20 km in the right minutes; inputs km to the radar, speed, direction, minutes known, and the network's value at the place minus the one at the list's place.
+
+**What decides here:** right marks at 2.7 a day minus today's 177. The best of the four goes on to the one count on other days only if it has at least 12 more and the 90% range (10,000 draws of blocks of 5 days) lies above zero. 12 is 7 of 100; less than that could hardly be shown with a 99% range on 280 days (idea 6 of tornado-ai-2 had -34 to 34 there). If none gets there, it's a no, and the counting days stay shut.
+
+**A weakness known beforehand:** `second` on the days that are learned from came from folds that had learned from the judged days. It is a line with three numbers, so that hardly matters (GAIN.md); a version that passes is counted with that step learned again for each fold.

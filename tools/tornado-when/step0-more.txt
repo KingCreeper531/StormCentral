@@ -1,0 +1,57 @@
+wrong marks that another moment within 30 min on its own path, or a place up to 10 km off, could mend (knowing the future): 68 of 201 ; by group {'both': 3, 'nothing near': 1, 'place only': 13, 'time only': 51}
+        size  sum  mean
+repeat                 
+first    218   97  0.44
+repeat   160   80  0.50 
+
+         size  sum  mean
+prev_ok                 
+False      65   18  0.28
+True       95   62  0.65 
+
+tornado over already: {'repeat': 37, 'first': 21} 
+
+          size  sum  mean
+since                    
+(0, 31]     65   29  0.45
+(31, 35]    51   31  0.61
+(35, 45]    25    9  0.36
+(45, 90]    19   11  0.58 
+
+             size  sum  mean
+rise                        
+(-9.0, 0.0]    26   17  0.65
+(0.0, 0.5]     31   17  0.55
+(0.5, 1.0]     52   23  0.44
+(1.0, 2.0]    120   50  0.42
+(2.0, 9.0]    109   52  0.48
+NaN            40   18  0.45 
+
+               size  sum  mean
+jump                          
+(-9.0, 0.001]    34   25  0.74
+(0.001, 0.3]     56   24  0.43
+(0.3, 1.0]       92   43  0.47
+(1.0, 9.0]      173   76  0.44
+NaN              23    9  0.39 
+
+             size  sum  mean
+over_level                  
+(-1.0, 0.1]    75   29  0.39
+(0.1, 0.3]    102   41  0.40
+(0.3, 0.7]     96   39  0.41
+(0.7, 9.0]    105   68  0.65 
+
+          size  sum  mean
+neigh                    
+(-1, 0]    169   91  0.54
+(0, 2]     190   81  0.43
+(2, 999]    19    5  0.26 
+
+           size  sum  mean
+age                       
+(-1, 0]      23    9  0.39
+(0, 10]      49   23  0.47
+(10, 30]     58   24  0.41
+(30, 999]   248  121  0.49 
+

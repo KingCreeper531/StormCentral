@@ -1,0 +1,24 @@
+level 0.3374, 378 marks on 140 days, right 177, wrong 201
+  time only       64
+  place only      16
+  both            14
+  nothing near   107
+  time only, tornado was over already: 58  still to come: 6
+  wait 0 to 10 min: 18 of 201 wrong ones have a right row there (200 have any row)
+  wait 0 to 20 min: 26 of 201 wrong ones have a right row there (200 have any row)
+  wait 0 to 30 min: 29 of 201 wrong ones have a right row there (200 have any row)
+  sooner -10 to 0 min: 21 of 201 wrong ones have a right row there (186 have any row)
+  sooner -20 to 0 min: 33 of 201 wrong ones have a right row there (187 have any row)
+  sooner -30 to 0 min: 40 of 201 wrong ones have a right row there (187 have any row)
+everyone waits so long (first row of the storm at or after that; none: mark is lost):
+   2 min: lost 5 (2 of them right before), wrong to right 5, right to wrong 8, right now 172 of 373
+   4 min: lost 11 (3 of them right before), wrong to right 8, right to wrong 20, right now 162 of 367
+   6 min: lost 21 (7 of them right before), wrong to right 10, right to wrong 29, right now 151 of 357
+  10 min: lost 32 (14 of them right before), wrong to right 13, right to wrong 42, right now 134 of 346
+  15 min: lost 58 (21 of them right before), wrong to right 14, right to wrong 45, right now 125 of 320
+  20 min: lost 76 (29 of them right before), wrong to right 17, right to wrong 64, right now 101 of 302
+  any shift up to 5 km: 27 of the wrong ones
+  any shift up to 10 km: 32 of the wrong ones
+  one shift for all: none 177, best (np.float64(2.0), np.float64(-2.0)) (km ahead, right) 180
+  motion still: right 166
+  motion own mean of 30 min: right 179
