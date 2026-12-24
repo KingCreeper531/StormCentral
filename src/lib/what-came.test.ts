@@ -12,6 +12,7 @@ import { keyOfAlert, type CameKind, type WarningKey } from "./what-came-key";
 addWords("es", ES);
 const [en, es] = [translator("en"), translator("es")];
 const show = { hail: (mm: number) => `${Math.round((mm / 25.4) * 100) / 100} in`, wind: (ms: number) => `${Math.round(ms * 2.236936)} mph`, distance: (km: number) => `${Math.round((km / 1.609344) * 10) / 10} mi` };
+const LONG = "A long tornado is often reported only where it began, so one may have crossed this area without a report here.";
 const LATER = Date.parse("2026-12-24T12:00:00Z");
 const MIN = 60_000;
 
@@ -57,38 +58,45 @@ describe("the sentences", () => {
     const c = came([report(16, "TORNADO"), report(20, "TORNADO"), report(5, "HAIL", { magnitude: 2.5, unit: "INCH" }), report(8, "TSTM WND GST", { magnitude: 70, unit: "MPH" }), report(9, "TSTM WND DMG"), report(10, "FLASH FLOOD"), report(11, "FLOOD"), report(12, "FUNNEL CLOUD")]);
     expect(say(c)).toBe("Inside it: 2 tornado reports, 1 funnel cloud report, hail up to 2.5 in, wind up to 70 mph, 1 report of wind damage, and 2 reports of flooding. The first tornado report came 16 minutes after the warning.");
     expect(say(c, es)).toBe("Dentro de él: 2 reportes de tornado, 1 reporte de nube embudo, granizo de hasta 2.5 in, viento de hasta 70 mph, 1 reporte de daños por viento y 2 reportes de inundación. El primer reporte de tornado llegó 16 minutos después del aviso.");
-    expect(say(came([report(1, "HAIL"), report(2, "TSTM WND GST")]))).toBe("Inside it: hail of unknown size and strong wind.");
+    expect(say(came([report(1, "HAIL"), report(2, "TSTM WND GST")]))).toBe(`Inside it: hail of unknown size and strong wind. ${LONG}`);
     expect(say(came([report(0, "TORNADO")]))).toContain("The first tornado report is from the minute the warning came.");
     expect(say(came([report(1, "TORNADO")]))).toContain("came 1 minute after the warning.");
   });
 
   it("never says that nothing happened", () => {
-    const nothing = say(came([]));
-    expect(nothing).toBe("Nobody reported anything inside it. That doesn't mean nothing happened: at night and where few people live, much is never reported.");
+    const nothing = say(came([], "SV"));
+    expect(nothing).toBe("There's no report from inside it. That doesn't mean nothing happened: at night and where few people live, much is never reported.");
     // Heavy rain was reported: "nobody reported anything" would be wrong.
-    expect(say(came([report(5, "HEAVY RAIN")]))).toMatch(/^No tornado, hail, thunderstorm wind or flooding was reported inside it\. That doesn't mean/);
+    expect(say(came([report(5, "HEAVY RAIN")], "SV"))).toMatch(/^No tornado, hail, thunderstorm wind or flooding was reported inside it\. That doesn't mean/);
   });
 
   it("says so far for a day, and that floods come in later", () => {
     const end = Date.parse(ENDED);
-    expect(say(came([]), en, end + SO_FAR_MS - 1)).toBe("Nobody has reported anything inside it so far. Reports often come in hours later.");
-    expect(say(came([report(5, "HAIL", { magnitude: 1, unit: "INCH" })]), en, end + SO_FAR_MS - 1)).toBe("Inside it so far: hail up to 1 in. Reports often come in hours later.");
+    expect(say(came([], "SV"), en, end + SO_FAR_MS - 1)).toBe("There's no report from inside it so far. Reports often come in hours later.");
+    expect(say(came([report(5, "HAIL", { magnitude: 1, unit: "INCH" })], "SV"), en, end + SO_FAR_MS - 1)).toBe("Inside it so far: hail up to 1 in. Reports often come in hours later.");
     expect(say(came([]), en, end + SO_FAR_MS)).not.toContain("so far");
     expect(say(came([], "FF"), en, end + 3 * SO_FAR_MS)).toMatch(/Flooding is often reported days later\.$/);
     expect(say(came([], "FF"), en, end + 8 * SO_FAR_MS)).not.toContain("days later");
   });
 
   it("tells a tornado just before or after apart, and whether another warning held that spot", () => {
-    expect(say(came([report(-4, "TORNADO")]))).toContain("Nobody reported anything inside it. A tornado was reported 4 minutes before it. That doesn't");
+    expect(say(came([report(-4, "TORNADO")]))).toBe(`There's no report from inside it. A tornado was reported 4 minutes before it. ${LONG}`);
     expect(say(came([report(-4, "TORNADO")], "TO", () => true))).toContain("A tornado was reported 4 minutes before it, when another tornado warning was in effect there.");
     // Beside one that came before nobody was warned of, "the first came after" would be wrong.
     const both = say(came([report(-4, "TORNADO"), report(10, "TORNADO")]));
     expect(both).toBe("Inside it: a tornado. A tornado was reported 4 minutes before it.");
     expect(say(came([report(-4, "TORNADO"), report(10, "TORNADO")], "TO", (r) => r.time < ISSUED))).toContain("The first tornado report came 10 minutes after the warning. A tornado was reported 4 minutes before it, when");
     expect(say(came([report(46, "TORNADO")]))).toContain("A tornado was reported 1 minute after its end.");
-    for (const far of [-16, 61]) expect(say(came([report(far, "TORNADO")]))).not.toContain("tornado");
+    for (const far of [-16, 61]) expect(say(came([report(far, "TORNADO")]))).toBe(`There's no report from inside it. ${LONG}`);
     // Of two, the one no other warning held.
     expect(came([report(-2, "TORNADO", { id: "held" }), report(-9, "TORNADO")], "TO", (r) => r.id === "held").before).toEqual({ minutes: 9, warned: false });
+  });
+
+  it("says that a tornado may have crossed, for a tornado warning with none reported", () => {
+    const hail = [report(5, "HAIL", { magnitude: 1, unit: "INCH" })];
+    expect(say(came(hail))).toBe(`Inside it: hail up to 1 in. ${LONG}`);
+    expect(say(came([]), en, Date.parse(ENDED) + MIN)).toBe(`There's no report from inside it so far. ${LONG} Reports often come in hours later.`);
+    for (const c of [came([report(5, "TORNADO")]), came(hail, "SV"), came([], "FF")]) expect(say(c)).not.toContain("long tornado");
   });
 
   it("says when a tornado came only for tornado warnings", () => {
@@ -108,15 +116,21 @@ describe("the sentences", () => {
     expect(["*** 9 FATAL_ 100 INJ *** THIS TORNADO", "*** 1 FATAL *** EF3", "*** 3 INJ ***", "NO INJURIES OR FATALITIES", "Fatalities: 0", "POSSIBLE ONE DEATH", null].map(deathsIn)).toEqual([9, 1, 0, 0, 0, 0, 0]);
     // Reports of one storm repeat its dead: the most a single one says, never their sum.
     const c = came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" }), report(9, "TORNADO", { remark: "*** 7 FATAL ***" }), report(12, "TSTM WND DMG", { remark: "*** 1 FATAL *** TREE ON CAR" })]);
-    expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. A report from inside it says that 9 people died\./);
+    expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. One report alone says that 9 people died\./);
+    expect(say(came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" })]))).toContain("A report from inside it says that 9 people died.");
+    // The drowned of a rip current are marked the same way.
+    expect(came([report(5, "RIP CURRENTS", { remark: "*** 1 FATAL ***" })], "SV").deaths).toBe(0);
     expect(say(came([report(5, "TSTM WND DMG", { remark: "*** 1 FATAL ***" })]), es)).toContain("dice que murió 1 persona.");
   });
 
   it("takes no rating or length from a remark that has two", () => {
     expect(tornadoWords("A SUPERCELL THAT HAD AN EF-2 TORNADO IN OTTAWA DEVELOPED A SECOND ONE_ RATED EF0.").ef).toBeNull();
+    expect(tornadoWords("SURVEYS ARE ONGOING, BUT A MINIMUM OF EF-3 DAMAGE HAS OCCURRED")).toMatchObject({ ef: 3, atLeast: true });
+    expect(tornadoWords("AT LEAST ONE EF2 TORNADO")).toMatchObject({ ef: 2, atLeast: false });
+    for (const none of ["DAMAGE WAS BELOW EF0", "NOT HIGHER THAN AN EF1"]) expect(tornadoWords(none).ef, none).toBeNull();
     expect(tornadoWords("PRELIMINARY DAMAGE RATING OF AT LEAST EF4. ESTIMATED PATH LENGTH OF 20 MILES THRU MOORE.")).toEqual({ ef: 4, atLeast: true, pathMi: 20 });
     expect(tornadoWords("Path Length /statute/: 0.32 miles Path Width /maximum/: 100 yards Rating: EF1").pathMi).toBe(0.32);
-    for (const none of ["1/4 MILE PATH", "PATH WIDTH OF 2 MILES", "2 MILE PATH WIDTH", "PATH LENGTH OF 3 MILES... A 5 MILE PATH", "LIFTED 3.5 MILES SE"]) expect(tornadoWords(none).pathMi, none).toBeNull();
+    for (const none of ["1/4 MILE PATH", "PATH WIDTH OF 2 MILES", "2 MILE PATH WIDTH", "A 1.5 TO 2 MILE PATH LENGTH", "2-3 MILE PATH", "3 OR 4 MILE TRACK", "MULTIPLE BRIEF TORNADOES CAUSED EF-0 DAMAGE ALONG A MORE THAN 50 MILE PATH", "PATH LENGTH OF 3 MILES... A 5 MILE PATH", "LIFTED 3.5 MILES SE"]) expect(tornadoWords(none).pathMi, none).toBeNull();
   });
 
   it("judges nobody", () => {
@@ -127,14 +141,14 @@ describe("the sentences", () => {
 
 describe("the archive's answers", () => {
   afterEach(() => void vi.useRealTimers());
-  const answers = (f: (typeof FIXTURE)["moore" | "garden"]) => {
+  const answers = (f: (typeof FIXTURE)["moore" | "garden" | "lawrence"], held: object[] = []) => {
     const asked: string[] = [];
     setUpstreamTransport(async (url) => {
       asked.push(url);
       if (url.includes("/json/vtec_event.py")) return f.event;
       if (url.includes("/geojson/vtec_event.py")) return f.shape;
       if (url.includes("lsrs_by_point")) return f.reports;
-      if (url.includes("sbw_by_point")) return { sbws: [] };
+      if (url.includes("sbw_by_point")) return { sbws: held };
       throw new Error(url);
     });
     return asked;
@@ -153,7 +167,19 @@ describe("the archive's answers", () => {
     answers(FIXTURE.garden);
     const c = await loadWhatCame({ wfo: "LBF", year: 2024, kind: "SV", number: 62 });
     expect(c.page).toBeNull();
-    expect(say(c)).toMatch(/^Nobody reported anything inside it\. That doesn't mean/);
+    expect(say(c)).toMatch(/^There's no report from inside it\. That doesn't mean/);
+  });
+
+  it("reads a warning that an EF5 crossed on April 27, 2011, without a report from inside it", async () => {
+    // 14 people died in Lawrence County, Alabama. The tornado's reports are from before, to the west and at the edge.
+    answers(FIXTURE.lawrence, [
+      { phenomena: "TO", significance: "W", eventid: 69, wfo: "HUN", issue: "2011-04-27T20:17Z", expire: "2011-04-27T21:00Z" },
+      { phenomena: "TO", significance: "W", eventid: 73, wfo: "HUN", issue: "2011-04-27T20:56Z", expire: "2011-04-27T21:30Z" },
+    ]);
+    const c = await loadWhatCame({ wfo: "HUN", year: 2011, kind: "TO", number: 73 });
+    expect(say(c)).toBe(`There's no report from inside it. A tornado was reported 1 minute before it, when another tornado warning was in effect there. ${LONG}`);
+    expect(say(c, es)).toContain("uno pudo haber cruzado esta zona sin ningún reporte aquí.");
+    expect(c.page).toContain("event_04272011");
   });
 
   it("never takes a missing part for nothing", async () => {

@@ -251,5 +251,262 @@
     }
    ]
   }
+ },
+ "lawrence": {
+  "event": {
+   "event_exists": true,
+   "utc_issue": "2011-04-27T20:56:00Z",
+   "utc_expire": "2011-04-27T21:30:00Z"
+  },
+  "shape": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "properties": {
+      "phenomena": "TO",
+      "significance": "W",
+      "eventid": 73
+     },
+     "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+       [
+        [
+         [
+          -87.86,
+          34.32
+         ],
+         [
+          -87.57,
+          34.66
+         ],
+         [
+          -87.27,
+          34.47
+         ],
+         [
+          -87.51,
+          34.3
+         ],
+         [
+          -87.86,
+          34.32
+         ]
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "reports": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:44:00Z",
+      "type": "H",
+      "magnitude": 1.0,
+      "city": "MT HOPE",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "EMERGENCY MNGR",
+      "remark": "MEASURED BY SPOTTER.",
+      "wfo": "HUN",
+      "typetext": "HAIL",
+      "product_id": "201104281016-KHUN-NWUS54-LSRHUN",
+      "unit": "INCH",
+      "qualifier": "M",
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.48,
+      "lat": 34.46
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.48,
+       34.46
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:45:00Z",
+      "type": "H",
+      "magnitude": 1.75,
+      "city": "MT HOPE",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "BROADCAST MEDIA",
+      "remark": null,
+      "wfo": "HUN",
+      "typetext": "HAIL",
+      "product_id": "201104272109-KHUN-NWUS54-LSRHUN",
+      "unit": "INCH",
+      "qualifier": "E",
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.48,
+      "lat": 34.46
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.48,
+       34.46
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:46:00Z",
+      "type": "T",
+      "magnitude": null,
+      "city": "MT HOPE",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "BROADCAST MEDIA",
+      "remark": "TORNADO ON GROUND WITH DEBRIS AND ROARING SOUND.",
+      "wfo": "HUN",
+      "typetext": "TORNADO",
+      "product_id": "201104272108-KHUN-NWUS54-LSRHUN",
+      "unit": null,
+      "qualifier": null,
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.48,
+      "lat": 34.46
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.48,
+       34.46
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:48:00Z",
+      "type": "T",
+      "magnitude": null,
+      "city": "MT HOPE",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "EMERGENCY MNGR",
+      "remark": "TORNADO ON GROUND.",
+      "wfo": "HUN",
+      "typetext": "TORNADO",
+      "product_id": "201104281016-KHUN-NWUS54-LSRHUN",
+      "unit": null,
+      "qualifier": null,
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.48,
+      "lat": 34.46
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.48,
+       34.46
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:52:00Z",
+      "type": "T",
+      "magnitude": null,
+      "city": "HATTON",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "EMERGENCY MNGR",
+      "remark": "MT HOPE TO HATTON. NUMEROUS HOUSES ARE GONE.",
+      "wfo": "HUN",
+      "typetext": "TORNADO",
+      "product_id": "201104272133-KHUN-NWUS54-LSRHUN",
+      "unit": null,
+      "qualifier": null,
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.41,
+      "lat": 34.56
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.41,
+       34.56
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:53:00Z",
+      "type": "T",
+      "magnitude": null,
+      "city": "HATTON",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "TRAINED SPOTTER",
+      "remark": "ONE HALF MILE WIDE TORNADO ALONG HWY 157 AND HWY 101 NEAR HATTON.",
+      "wfo": "HUN",
+      "typetext": "TORNADO",
+      "product_id": "201104272104-KHUN-NWUS54-LSRHUN",
+      "unit": null,
+      "qualifier": null,
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.41,
+      "lat": 34.56
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.41,
+       34.56
+      ]
+     }
+    },
+    {
+     "type": "Feature",
+     "properties": {
+      "valid": "2011-04-27T20:55:00Z",
+      "type": "T",
+      "magnitude": null,
+      "city": "MOULTON",
+      "county": "LAWRENCE",
+      "state": "AL",
+      "source": "AMATEUR RADIO",
+      "remark": "TORNADO ON GROUN NORTH OF MOULTON AT 102 AND CR41.",
+      "wfo": "HUN",
+      "typetext": "TORNADO",
+      "product_id": "201104272101-KHUN-NWUS54-LSRHUN",
+      "unit": null,
+      "qualifier": null,
+      "ugc": "ALC079",
+      "product_id_summary": "201104281016-KHUN-NWUS54-LSRHUN",
+      "lon": -87.29,
+      "lat": 34.48
+     },
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       -87.29,
+       34.48
+      ]
+     }
+    }
+   ]
+  }
  }
 }
