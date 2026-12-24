@@ -34,7 +34,7 @@ export function frameTimeLabel(loop: RadarLoop, timeZone?: string, t: Translator
 }
 
 /** What stands in the time's place while there are no scans. */
-export const noTimeLabel = (loop: Pick<RadarLoop, "isLoading" | "unavailable">, t: Translator) => (loop.isLoading ? t("Loading scans") : loop.unavailable === "nowhere" ? t("No radar") : t("No scans"));
+export const noTimeLabel = (loop: Pick<RadarLoop, "isLoading" | "unavailable">, t: Translator) => (loop.isLoading ? t("Loading scans") : loop.unavailable === "nowhere" ? t("No radar") : loop.unavailable === "offline" ? t("Offline") : t("No scans"));
 
 /**
  * Loop transport: play/pause, step, scrubber with per-frame buffer state

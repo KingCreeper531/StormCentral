@@ -77,6 +77,12 @@ export function dayFmtIn(tz: string | undefined, opts: Intl.DateTimeFormatOption
   }
 }
 
+/**
+ * The middle (epoch ms) of a forecast's day, to name it by. Open-Meteo cuts every day by the clock of today, so in the
+ * week before the clocks go back the later ones begin at 11 PM the evening before.
+ */
+export const middayOf = (day: number) => (day + 12 * 3600) * 1000;
+
 /** Clock formatters by zone and locale (`""` = the device's); lists render many rows per tick. */
 const clocks = new Map<string, Intl.DateTimeFormat>();
 function clockFmt(tz: string | undefined, withZone: boolean, locale: string | undefined) {

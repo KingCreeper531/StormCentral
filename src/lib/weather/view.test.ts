@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Forecast } from "../api/open-meteo";
 import { setTimePrefs } from "../clock";
 import { translator } from "../i18n/core";
-import { clockIn, dailyTempRange, dayFmtIn, issuedIn, todayIndex, untilIn, withReading } from "./view";
+import { clockIn, dailyTempRange, dayFmtIn, issuedIn, middayOf, todayIndex, untilIn, withReading } from "./view";
 
 afterEach(() => setTimePrefs({ zone: "auto" }));
 
@@ -83,6 +83,17 @@ describe("todayIndex", () => {
     expect(todayIndex(spring, Date.parse("2027-03-15T04:30Z"))).toBe(1);
     // The last day still lasts 24 hours.
     expect(todayIndex(spring, Date.parse("2027-03-15T20:00Z"))).toBe(2);
+  });
+});
+
+describe("middayOf", () => {
+  it("names each day once in the week before the clocks go back", () => {
+    // Asked on Oct 30, 2026: every day cut at UTC-4, so Monday, Nov 2 begins on Sunday at 11 PM in New York.
+    const cut = ["2026-10-30T04:00Z", "2026-10-31T04:00Z", "2026-11-01T04:00Z", "2026-11-02T04:00Z", "2026-11-03T04:00Z"].map(s);
+    const names = dayFmtIn("America/New_York", { weekday: "short" }, "en-US");
+    expect(cut.map((d) => names.format(middayOf(d)))).toEqual(["Fri", "Sat", "Sun", "Mon", "Tue"]);
+    // The week after, the days before the change begin at 1 AM.
+    expect(names.format(middayOf(s("2026-10-31T05:00Z")))).toBe("Sat");
   });
 });
 

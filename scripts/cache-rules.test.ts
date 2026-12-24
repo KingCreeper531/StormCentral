@@ -36,7 +36,7 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh's cache rules", () =
     const first = run({ rules: [theirs] });
     expect(first.rules.map((r) => r.description)).toEqual([theirs.description, FEEDS, PAGE]);
     expect(first.rules[0]).toEqual(theirs);
-    expect(first.rules[2]!.expression).toBe('(http.host eq "www.app.test" and http.request.uri.path eq "/" and not has_key(http.request.headers, "rsc"))');
+    expect(first.rules[2]!.expression).toBe('(http.host eq "www.app.test" and http.request.uri.path eq "/" and not has_key(http.request.headers, "rsc") and not has_key(http.request.headers, "next-router-prefetch") and not has_key(http.request.headers, "next-router-segment-prefetch"))');
     expect(first.said).toBe("");
     // Run again, they are replaced, not added twice.
     expect(run({ rules: first.rules }).rules).toEqual(first.rules);

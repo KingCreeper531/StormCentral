@@ -15,6 +15,7 @@ import { SECTION_TITLE } from "../ui/section";
 import { ClimatePanel } from "./climate-panel";
 import { ConditionsPanel } from "./conditions-panel";
 import { FireSmokePanel } from "./fire-smoke-panel";
+import { ForecastCredit } from "./forecast-credit";
 import { ForecastSource } from "./forecast-source";
 import { ForecasterNotesPanel } from "./forecaster-notes-panel";
 import { NowBlock } from "./now";
@@ -255,6 +256,7 @@ export function PageFoot({ onCustomize, f, now, source, narrow }: { onCustomize:
         {t("Customize this page")}
       </button>
       {source && f && <ForecastSource f={f} now={now} className="vivid:rounded-[var(--radius-control)] vivid:bg-surface-1 vivid:px-3 vivid:py-1.5" />}
+      {f && <ForecastCredit f={f} className="w-full vivid:rounded-[var(--radius-control)] vivid:bg-surface-1 vivid:px-3 vivid:py-1.5" />}
     </div>
   );
 }

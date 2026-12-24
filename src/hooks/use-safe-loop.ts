@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { ProductFamily } from "@/lib/radar/products";
-import { safeFrames } from "@/lib/radar/recolor-client";
+import { recolorAhead, safeFrames } from "@/lib/radar/recolor-client";
 import type { RadarLoop } from "./use-radar-loop";
 import { useSafeColors } from "./use-safe-colors";
 
@@ -12,7 +12,14 @@ import { useSafeColors } from "./use-safe-colors";
  */
 export function useSafeLoop(loop: RadarLoop, family: ProductFamily, keep = false): RadarLoop {
   const safe = useSafeColors() && !keep;
-  const { drawn, beside } = loop;
+  const { drawn, beside, offline } = loop;
+  // Once the radar is up and has had the connection to itself.
+  const up = !safe && !keep && !offline && loop.frames.length > 0;
+  useEffect(() => {
+    if (!up) return;
+    const id = setTimeout(recolorAhead, 6_000);
+    return () => clearTimeout(id);
+  }, [up]);
   const own = useMemo(() => (safe && family === "reflectivity" ? { ...drawn, frames: safeFrames(drawn.frames) } : drawn), [safe, family, drawn]);
   // The mosaics are reflectivity always.
   const others = useMemo(() => (safe ? beside.map((b) => ({ ...b, frames: safeFrames(b.frames) })) : beside), [safe, beside]);

@@ -26,17 +26,28 @@ import { WarningsTab } from "./warnings-tab";
 /** The names fade out at both ends of the row: there are more to that side. */
 const FADE = "[mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)]";
 
+/** Where a row must be scrolled to so that one of its items is in sight whole; where it is when it already is. */
+export function scrollToShow(left: number, width: number, scrolled: number, room: number): number {
+  if (left < scrolled) return left - 16;
+  return left + width > scrolled + room ? left + width - room + 16 : scrolled;
+}
+
 export function PanelTabs({ items, value, onChange, className }: { items: PanelTabItem[]; value: PanelTab; onChange: (v: PanelTab) => void; className?: string }) {
   const t = useT();
   const row = useRef<HTMLDivElement>(null);
   // The chosen one in sight, moving only this row (scrollIntoView would scroll the panel too).
+  // Again when the row gets narrower: the frame's time comes in beside it once the loop plays.
   useEffect(() => {
     const el = row.current;
-    const on = el?.querySelector<HTMLElement>("[aria-selected=true]");
-    if (!el || !on) return;
-    const left = on.offsetLeft;
-    if (left < el.scrollLeft) el.scrollLeft = left - 16;
-    else if (left + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + on.offsetWidth - el.clientWidth + 16;
+    if (!el) return;
+    const show = () => {
+      const on = el.querySelector<HTMLElement>("[aria-selected=true]");
+      if (on) el.scrollLeft = scrollToShow(on.offsetLeft, on.offsetWidth, el.scrollLeft, el.clientWidth);
+    };
+    show();
+    const ro = new ResizeObserver(show);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [value]);
   return (
     <div
