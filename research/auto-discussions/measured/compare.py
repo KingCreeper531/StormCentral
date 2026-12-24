@@ -2,6 +2,7 @@
 AD_DATA=... python3 compare.py mchoose"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fields import *
+import learn, warnings; learn.KEEP = .01; warnings.filterwarnings("ignore")  # fewer squares without a report to fit on: scoring takes them all
 from sklearn.ensemble import HistGradientBoostingClassifier
 from concurrent.futures import ProcessPoolExecutor
 ST = ["t_3", "td_3", "t_8", "td_8", "conv_3", "conv_6", "u_6", "v_6", "t_3_moved", "td_3_moved", "conv_3_moved", "td_3_x", "t_3_x", "conv_3_x"]
@@ -15,8 +16,8 @@ def list_of(folder): return [(t, d, f"{S}/{folder}-f/{t:%Y%m%d%H}.npy") for t, d
 
 def fold(a):
     folder, year = a; names = json.load(open(f"{S}/{folder}-f/names.json")); rs = list_of(folder); base = ["live"] + OWN; col = lambda s: [names.index(n) for n in base + SETS[s]]
-    x, y, w = sample([r for r in rs if r[1][:4] != year], list(range(len(names))), seed=5); ms = {(s, k): (col(s), fit(KIND[k](), x[:, col(s)], y, w)) for s in SETS for k in KIND}
-    out, test = [], [r for r in rs if r[1][:4] == year]
+    x, y, w = sample([r for r in rs if r[1][:4] != year], list(range(len(names))), seed=5); t0 = time.time(); print(year, len(x), "squares to fit on", flush=True); ms = {(s, k): (col(s), fit(KIND[k](), x[:, col(s)], y, w)) for s in SETS for k in KIND}
+    print(year, f"fitted, {time.time() - t0:.0f} s", flush=True); out, test = [], [r for r in rs if r[1][:4] == year]
     for t, _, p in test:
         v = np.load(p).astype(np.float32); r = reports_between(t + WINDOW[0], t + WINDOW[1]); h = hits(r); row = [[score_run(grid(1 / (1 + np.exp(-v[:, 0]))) >= CUT, r, h)] * len(CUTS)]
         for c, m in ms.values(): g = grid(m.predict_proba(v[:, c])[:, 1]); row.append([score_run(g >= q, r, h) for q in CUTS])

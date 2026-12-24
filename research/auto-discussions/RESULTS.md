@@ -88,3 +88,5 @@ one place in an area (places.py):
 275819 squares in areas; said 0.30, was 0.29
 said 0.18 was 0.17 (n 68233); said 0.24 was 0.24 (n 99430); said 0.35 was 0.35 (n 52842); said 0.45 was 0.44 (n 30165); said 0.54 was 0.51 (n 15512); said 0.64 was 0.58 (n 7055); said 0.74 was 0.68 (n 2140); said 0.83 was 0.81 (n 442); 
 ```
+
+**Added on 2026-12-24:** whether balloons and stations improve the chance has been tested since, on other days: `measured/RESULTS.md`. They don't, by the rules set for it.
