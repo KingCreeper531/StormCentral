@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import evening from "./__fixtures__/nws-grid-evening.json";
 import { fetchNwsForecast, offsetIn, parseNwsGrid, parseSpan, wmoOf } from "./nws-forecast";
 
 const NOW = Date.parse("2026-06-10T15:20:00Z"); // 10:20 in Chicago
@@ -67,6 +68,27 @@ describe("the National Weather Service's forecast", () => {
     expect(f.hourly.uv.every((v) => v === null)).toBe(true);
   });
 
+  // Norman, OK, December 23, 2026, as the service gave it that evening: the day's only minimum is the one that ended at
+  // 9 AM (32 °F), tonight's is dated by the morning it ends on, and the hours before 6 AM are gone.
+  it.each(["2026-12-24T01:47:00Z", "2026-12-24T05:50:00Z", "2026-12-24T06:20:00Z", "2026-12-24T14:00:00Z"])("a day's low and high cover its own hours, and the temperature now (%s)", (at) => {
+    const f = parseNwsGrid(evening, { lat: 35.22, lon: -97.44, timezone: "America/Chicago" }, Date.parse(at));
+    expect(f.daily.time.length).toBeGreaterThanOrEqual(7);
+    f.daily.time.forEach((start, d) => {
+      const end = f.daily.time[d + 1] ?? start + 86_400;
+      const hours = f.hourly.temp.filter((v, i): v is number => v != null && f.hourly.time[i]! >= start && f.hourly.time[i]! < end);
+      expect(f.daily.tMin[d]!).toBeLessThanOrEqual(Math.min(...hours));
+      expect(f.daily.tMax[d]!).toBeGreaterThanOrEqual(Math.max(...hours));
+    });
+    expect(f.current.temp!).toBeGreaterThanOrEqual(f.daily.tMin[0]!);
+    expect(f.current.temp!).toBeLessThanOrEqual(f.daily.tMax[0]!);
+  });
+
+  it("that evening's low is the one still to come, 27 °F, not the morning's 32", () => {
+    const f = parseNwsGrid(evening, { lat: 35.22, lon: -97.44, timezone: "America/Chicago" }, Date.parse("2026-12-24T01:47:00Z"));
+    expect(Math.round(f.daily.tMin[0]! * 1.8 + 32)).toBe(27);
+    expect(Math.round(f.daily.tMax[0]! * 1.8 + 32)).toBe(37);
+  });
+
   it("shows storms that are likely, and the sky where rain only may come", () => {
     const f = parseNwsGrid(grid(), place, NOW);
     const at = (iso: string) => f.hourly.code[f.hourly.time.indexOf(Date.parse(iso) / 1000)];
@@ -76,7 +98,7 @@ describe("the National Weather Service's forecast", () => {
     expect(wmoOf([{ coverage: null, weather: null }])).toBeNull();
   });
 
-  it("asks for the place's grid square once, without trailing zeros, and refuses an empty forecast", async () => {
+  it("asks for the place's grid square without trailing zeros, and refuses an empty forecast", async () => {
     vi.useFakeTimers({ now: NOW });
     const urls: string[] = [];
     let answer: unknown = grid();
@@ -84,11 +106,10 @@ describe("the National Weather Service's forecast", () => {
       urls.push(url);
       return url.includes("/points/") ? { properties: { forecastGridData: "https://api.weather.gov/gridpoints/OUN/1,2", timeZone: "America/Chicago" } } : answer;
     };
-    await fetchNwsForecast(35.2, -97.4, undefined, get);
-    await fetchNwsForecast(35.2, -97.4, undefined, get);
-    expect(urls).toEqual(["https://api.weather.gov/points/35.2,-97.4", "https://api.weather.gov/gridpoints/OUN/1,2", "https://api.weather.gov/gridpoints/OUN/1,2"]);
+    await fetchNwsForecast(35.2, -97.4, undefined, { getJson: get });
+    expect(urls).toEqual(["https://api.weather.gov/points/35.2,-97.4", "https://api.weather.gov/gridpoints/OUN/1,2"]);
     answer = grid({ temperature: { values: [] } });
-    await expect(fetchNwsForecast(35.2, -97.4, undefined, get)).rejects.toThrow(/empty/);
+    await expect(fetchNwsForecast(35.2, -97.4, undefined, { getJson: get })).rejects.toThrow(/empty/);
     vi.useRealTimers();
   });
 });

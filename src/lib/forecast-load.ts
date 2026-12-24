@@ -4,11 +4,12 @@ import { forecastSource, hasForecastData, type ForecastSourceId } from "./foreca
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
+import { nwsPoint } from "./nws-point";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
 /** …and by now the National Weather Service is asked as well. */
-export const OTHER_MS = 4_000;
+export const OTHER_MS = 2_500;
 
 interface Try<T> {
   /** Start after this long without an answer, or as soon as every earlier one has failed. */
@@ -77,7 +78,7 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   const nws: Try<Forecast> = {
     after: OTHER_MS,
     run: async (s) => ({
-      ...(await fetchNwsForecast(lat, lon, s)),
+      ...(await fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
       notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
     }),
   };
