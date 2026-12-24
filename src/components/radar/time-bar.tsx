@@ -5,29 +5,14 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import type { StormMarkKind } from "@/lib/map-marks";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { SPEEDS, type Speed } from "@/lib/radar/playback";
-import { frameAt, layoutBar, placeLabels, warningSpan, xOf, type AxisLabel, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
+import { frameAt, layoutBar, placeLabels, xOf, type AxisLabel, type BarPart, type BarPartKind, type TimeBar } from "@/lib/radar/time-bar";
 import { cn } from "@/lib/utils";
 import { clockIn, fmtIn } from "@/lib/weather/view";
-import { MarkGlyph } from "../map/layers/mark-icons";
 import { onRovingKey } from "../ui/roving";
 import { useLoop } from "./loop-context";
-import { frameTimeLabel, noTimeLabel } from "./radar-timeline";
-
-/** A storm's arrival, marked in the hour ahead. Our estimate. */
-export interface BarArrival {
-  id: string;
-  at: number;
-  kind: StormMarkKind;
-}
-/** The warning that leads: a line under the bar from when it was sent, or begins, to its end. */
-export interface BarWarning {
-  from: number;
-  until: number;
-  level: "red" | "orange";
-}
+import { noTimeLabel } from "./radar-timeline";
 
 /**
  * Everything in the bar is measured in `--u`, a CSS pixel that grows with the browser's text size, but only by a
@@ -125,7 +110,7 @@ function frameNote(loop: RadarLoop, now: number, t: Translator, archived: boolea
   if (!f) return "";
   if (archived) return fmtIn(zone, { month: "short", day: "numeric", year: "numeric" }, t.locale).format(f.time);
   if (f.nowcast) return t("our estimate");
-  if (f.forecast) return t("HRRR model");
+  if (f.forecast) return t("forecast, HRRR model");
   return agoLabel(f.time, now, t);
 }
 
@@ -148,12 +133,14 @@ function FrameTime({ loop, timeZone, className }: { loop: RadarLoop; timeZone?: 
 
 /* ---------- the bar itself ---------- */
 
-type Size = "wide" | "phone" | "row";
-/** In units (--u): the bar's height, the frames' top and height, the names' and labels' baselines' tops, the model blocks' height. */
-const GEOMETRY: Record<Size, { h: number; top: number; fh: number; name: number; axis: number; model: number; over: number }> = {
-  wide: { h: 107, top: 32, fh: 24, name: 3, axis: 75, model: 12, over: 5 },
-  phone: { h: 76, top: 24, fh: 20, name: 0, axis: 57, model: 10, over: 4 },
-  row: { h: 60, top: 19, fh: 15, name: 0, axis: 43, model: 9, over: 3 },
+/** `slim`: a phone's bar beside the play button, without the forecast; `phone`: all of it, once "More" is open. */
+type Size = "wide" | "phone" | "row" | "slim";
+/** In units (--u): the bar's height, the names' top, the track's top and height, the labels' top, the knob's size. */
+const GEOMETRY: Record<Size, { h: number; name: number; top: number; fh: number; axis: number; knob: number }> = {
+  wide: { h: 96, name: 12, top: 38, fh: 14, axis: 62, knob: 24 },
+  phone: { h: 78, name: 0, top: 37, fh: 12, axis: 58, knob: 22 },
+  row: { h: 60, name: 2, top: 25, fh: 10, axis: 42, knob: 18 },
+  slim: { h: 56, name: 0, top: 23, fh: 12, axis: 41, knob: 22 },
 };
 const u = (n: number) => `calc(${n} * var(--u))`;
 /** Below the names. A browser set to enlarge only the text makes their line taller than its 16 units: all of this then moves down by that much. */
@@ -161,11 +148,14 @@ const GROW = "[--grow:max(0px,1lh_-_16*var(--u))]";
 const below = (n: number, times = 1) => `calc(${n} * var(--u) + ${times} * var(--grow))`;
 const pc = (x: number) => `${(x * 100).toFixed(3)}%`;
 
-const NAMES: Record<BarPartKind, readonly [string, string]> = {
-  scans: ["Radar scans", "Scans"],
-  estimate: ["Next hour, our estimate", "Our estimate"],
-  model: ["HRRR forecast model", "Model"],
+/** When each part of the bar is, and how anyone knows: what was seen, what we work out from it, what a model says. */
+const NAMES: Record<BarPartKind, { when: string; what: string }> = {
+  scans: { when: "Past", what: "seen by radar" },
+  estimate: { when: "Next hour", what: "our estimate" },
+  model: { when: "Later", what: "forecast" },
 };
+/** The same on a slim bar, under the part itself. */
+const SLIM: Record<BarPartKind, readonly string[]> = { scans: ["Seen by radar", "Radar"], estimate: ["Our estimate", "Estimate"], model: ["Forecast"] };
 
 /** How wide a text is in a font, in em, at the weight of the bar's bolder words. Undefined where text can't be measured. */
 function measurer(font: string) {
@@ -208,89 +198,64 @@ function useLabelRoom() {
   return [ref, room] as const;
 }
 
-/** The colours of the warning's line and words: the slab's own hue, light enough for the frame. */
-const WARN = { red: "[--w:var(--bar-warn)] [--w-ink:var(--bar-warn-ink)]", orange: "[--w:var(--bar-urgent)] [--w-ink:var(--bar-urgent-ink)]" } as const;
+/** Solid is seen, dashed is our estimate, an outline is a forecast: also without colours. A frame that isn't loaded yet is fainter. */
+const PART: Record<BarPartKind, { box: string; ready: string; waiting: string }> = {
+  scans: { box: "", ready: "bg-(--bar-scan) forced-colors:bg-[CanvasText]", waiting: "bg-(--bar-scan)/40" },
+  estimate: { box: "border-2 border-dashed border-est/80", ready: "bg-est/20", waiting: "" },
+  model: { box: "border border-ink-2/60", ready: "bg-surface-3", waiting: "" },
+};
+const CORNERS = (parts: readonly BarPart[], i: number) => cn(i === 0 && "rounded-l-full", i === parts.length - 1 && "rounded-r-full");
 
 /** Everything on the bar that stays the same from one frame to the next. */
-const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals, warning, loading }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; arrivals: readonly BarArrival[]; warning: BarWarning | null; loading: string | null }) {
+const Around = memo(function Around({ bar, frames, size, now, timeZone, loading, none }: { bar: TimeBar; frames: readonly RadarFrame[]; size: Size; now: number; timeZone?: string; loading: string | null; none?: string | null }) {
   const t = useT();
   const g = GEOMETRY[size];
+  const slim = size === "slim";
   const [ref, { em, measure }] = useLabelRoom();
   const nowX = xOf(bar, now);
-  const span = warning && warningSpan(bar, warning.from, warning.until);
   const labels = useMemo(() => {
     const out: AxisLabel[] = [];
     const time = (at: number) => [bareTime(at, timeZone, t), noHalf(bareTime(at, timeZone, t))];
-    const cells = (kind: BarPartKind) => bar.cells.filter((c) => c.kind === kind);
-    const scans = cells("scans");
-    const model = cells("model");
+    // In the estimate's place, at the end where it would be: nothing to work one out from.
+    const instead: AxisLabel[] = none && !bar.parts.some((p) => p.kind === "estimate") ? [{ key: "none", x: 1, texts: [none], align: "end" }] : [];
+    if (slim) {
+      out.push(...instead);
+      if (nowX != null) out.push({ key: "now", x: nowX, texts: [t("Now")], align: "middle" });
+      bar.parts.forEach((p, i) => out.push({ key: p.kind, x: i ? p.x1 : p.x0, texts: SLIM[p.kind].map((n) => t(n)), align: i ? "end" : "start" }));
+      return placeLabels(out, em, measure);
+    }
+    // The start and the end of each part, on one clock from left to right.
+    const last = (kind: BarPartKind) => bar.cells.findLast((c) => c.kind === kind);
+    const [scan, estimate, model] = [last("scans"), last("estimate"), last("model")];
     if (nowX != null) out.push({ key: "now", x: nowX, texts: [t("Now {time}", { time: noHalf(bareTime(now, timeZone, t)) }), t("Now")], align: "middle" });
-    if (span && warning) {
-      const until = noHalf(bareTime(warning.until, timeZone, t));
-      out.push(
-        span.open
-          ? { key: "ends", x: span.x1, texts: [t("Warning until {time}", { time: until }), t("Until {time}", { time: until })], align: "end" }
-          : { key: "ends", x: span.x1, texts: [t("{time} warning ends", { time: until }), t("{time} ends", { time: until })], align: "start" },
-      );
-    }
-    const at = (i: number) => frames[i]!.time;
-    if (scans.length) out.push({ key: "first", x: scans[0]!.x0, texts: time(at(scans[0]!.i)), align: "start" });
-    if (model.length) {
-      out.push({ key: "model", x: model[0]!.x0, texts: [noHalf(bareTime(at(model[0]!.i), timeZone, t))], align: "start" });
-      if (model.length > 1) out.push({ key: "end", x: model.at(-1)!.x1, texts: [roundTime(at(model.at(-1)!.i), timeZone, t)], align: "end" });
-      const mid = model[model.length >> 1]!;
-      if (model.length > 4) out.push({ key: "model-mid", x: (mid.x0 + mid.x1) / 2, texts: [roundTime(at(mid.i), timeZone, t)], align: "middle" });
-    }
-    if (nowX == null && scans.length > 1) out.push({ key: "last", x: scans.at(-1)!.x1, texts: time(at(scans.at(-1)!.i)), align: "end" });
-    if (size !== "phone" && scans.length > 4) {
-      const mid = scans[Math.round(scans.length * 0.55)]!;
-      out.push({ key: "scan-mid", x: (mid.x0 + mid.x1) / 2, texts: [noHalf(bareTime(at(mid.i), timeZone, t))], align: "middle" });
-    }
+    if (scan) out.push({ key: "first", x: 0, texts: time(frames[bar.cells[0]!.i]!.time), align: "start" });
+    if (model) out.push({ key: "end", x: 1, texts: [roundTime(frames[model.i]!.time, timeZone, t)], align: "end" });
+    if (estimate) out.push({ key: "hour", x: estimate.x1, texts: time(frames[estimate.i]!.time), align: "end" });
+    if (!model) out.push(...instead);
+    if (nowX == null && scan && bar.cells.length > 1 && !out.some((l) => l.key === "none")) out.push({ key: "last", x: scan.x1, texts: time(frames[scan.i]!.time), align: "end" });
     return placeLabels(out, em, measure);
-  }, [bar, frames, em, measure, now, nowX, span, warning, timeZone, t, size]);
+  }, [bar, frames, em, measure, now, nowX, timeZone, t, slim, none]);
 
   return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-0", warning && WARN[warning.level])}>
-      {bar.parts.map((p, i) => {
-        const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
-        const [long, short] = NAMES[p.kind].map((n) => t(n)) as [string, string];
-        const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
-        const name = size !== "phone" && fits(long) ? long : short;
-        return (
-          <span key={p.kind} className="absolute truncate font-semibold text-ink" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
-            {name}
-            {p.kind === "scans" && loading && fits(`${name}   ${loading}`) && <span className="ml-2 font-normal text-ink-2 tabular">{loading}</span>}
-          </span>
-        );
-      })}
-      {bar.hour &&
-        Array.from({ length: 6 }, (_, k) => {
-          const w = (bar.hour!.x1 - bar.hour!.x0) / 6;
-          return <span key={k} className="absolute rounded-[3px] border border-dashed border-ink-2/70 bg-surface-3" style={{ left: `calc(${pc(bar.hour!.x0 + k * w)} + 1.5px)`, width: `calc(${pc(w)} - 3px)`, top: below(g.top), height: u(g.fh) }} />;
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      {!slim &&
+        bar.parts.map((p, i) => {
+          const room = (bar.parts[i + 1]?.x0 ?? 1) - p.x0;
+          const { when, what } = NAMES[p.kind];
+          const fits = (s: string) => (measure?.(s) ?? s.length * 0.56) + 0.4 < room * em;
+          const words = `${t(when)}, ${t(what)}`;
+          return (
+            <span key={p.kind} className="absolute truncate text-ink-2" style={{ left: pc(p.x0), width: pc(room), top: u(g.name) }}>
+              <span className="font-semibold text-ink">{size === "row" && !fits(words) ? t(SLIM[p.kind][0]!) : t(when)}</span>
+              {size === "phone" ? <span className="block truncate">{t(what)}</span> : fits(words) && `, ${t(what)}`}
+              {size === "wide" && p.kind === "scans" && loading && fits(`${words}   ${loading}`) && <span className="ml-3 tabular">{loading}</span>}
+            </span>
+          );
         })}
-      {span && (
-        <span className="absolute h-1 bg-(--w)" style={{ left: pc(span.x0), width: pc(span.x1 - span.x0), top: below(g.top + g.fh + 7) }}>
-          {!span.open && <span className="absolute -top-[3px] right-0 h-2.5 w-[3px] bg-inherit" />}
-        </span>
-      )}
-      {arrivals.map((a) => {
-        const x = xOf(bar, a.at);
-        // On the frames of our estimate only: over the model's hours it would claim a precision it doesn't have.
-        if (x == null || !bar.parts.some((p) => p.kind === "estimate" && x >= p.x0 && x <= p.x1)) return null;
-        const s = size === "wide" ? 18 : size === "phone" ? 15 : 13;
-        return <MarkGlyph key={a.id} id={a.kind} size={s} className="absolute z-[2] -translate-x-1/2 -translate-y-1/2 text-est" style={{ left: pc(x), top: below(g.top + g.fh / 2) }} />;
-      })}
-      {nowX != null && <span className="absolute z-[1] w-0.5 -translate-x-1/2 bg-ink" style={{ left: pc(nowX), top: below(g.top - 9), height: u(g.fh + 21) }} />}
+      {nowX != null && <span className="absolute z-[1] w-0.5 -translate-x-1/2 bg-ink forced-colors:bg-[CanvasText]" style={{ left: pc(nowX), top: below(g.top - 5), height: u(g.fh + 10) }} />}
       <div ref={ref} className="absolute inset-x-0 h-4 tabular" style={{ top: below(g.axis) }}>
         {labels.map((l) => (
-          <span
-            key={l.key}
-            className={cn(
-              "absolute whitespace-nowrap",
-              l.key === "now" ? "font-bold text-ink" : l.key === "ends" ? "font-semibold text-(--w-ink)" : "font-medium text-ink-2",
-            )}
-            style={{ left: pc(l.left) }}
-          >
+          <span key={l.key} className={cn("absolute whitespace-nowrap", l.key === "now" ? "font-bold text-ink" : l.key === "estimate" ? "font-medium text-est" : "font-medium text-ink-2")} style={{ left: pc(l.left) }}>
             {l.text}
           </span>
         ))}
@@ -299,30 +264,22 @@ const Around = memo(function Around({ bar, frames, size, now, timeZone, arrivals
   );
 });
 
-/** What each kind of frame looks like: observed scans are solid, our estimate is dashed, the model is hollow. */
-function blockClass(kind: BarPartKind, ready: boolean): string {
-  if (kind === "scans") return ready ? "rounded-[1.5px] bg-(--bar-scan) group-hover:bg-ink forced-colors:bg-[CanvasText]" : "rounded-[1.5px] border border-ink-2/50 group-hover:border-ink-2";
-  if (kind === "estimate") return cn("rounded-[3px] border border-dashed group-hover:border-ink", ready ? "border-ink-2/80 bg-surface-3" : "border-ink-2/45");
-  return cn("rounded-[1.5px] border group-hover:border-ink", ready ? "border-ink-2/80" : "border-ink-2/40");
-}
-
 /**
- * The bar: drag across it or press a frame; the arrow keys, Home and End move it. The scans and the model's frames
- * (and our estimate's, when "Future radar" is on) are the ones that play.
+ * The bar: drag across it or press a place on it; the arrow keys, Home and End move it frame by frame. Every frame of
+ * the loop is on it, and nothing that can't be shown.
  */
-export function TimeScale({ size, now, timeZone, arrivals, warning, className }: { size: Size; now: number; timeZone?: string; arrivals: readonly BarArrival[]; warning: BarWarning | null; className?: string }) {
+export function TimeScale({ size, now, timeZone, none, className }: { size: Size; now: number; timeZone?: string; /** A few words in the estimate's place, when there's nothing to work one out from. */ none?: string | null; className?: string }) {
   const t = useT();
   const { loop } = useLoop();
   const { frames, index } = loop;
   const n = frames.length;
   const g = GEOMETRY[size];
-  const newest = loop.liveCount > 0 ? frames[loop.liveCount - 1]?.time : undefined;
-  // The next hour is drawn even without frames to play when something happens in it.
-  const hour = newest != null && (arrivals.some((a) => a.at > newest && a.at <= newest + 3_600_000) || (!!warning && warning.until > newest && warning.from <= now));
-  const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
+  const bar = useMemo(() => layoutBar(frames), [frames]);
   const frame = frames[index];
-  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
   const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
+  const cell = bar.cells.find((c) => c.i === index);
+  const at = cell && (cell.x0 + cell.x1) / 2;
+  const shown = frame && bareTime(frame.time, timeZone, t);
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
@@ -331,16 +288,19 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
     const i = frameAt(bar, (e.clientX - r.left) / r.width);
     if (i != null && (press || i !== index)) loop.setIndex(i);
   };
-  // The part people can press is 44 px high, more than the blocks.
+  // The part people can press is 44 px high, more than the track.
   const pad = Math.max(0, (44 - g.fh) / 2);
   const top = Math.max(0, g.top - pad);
 
   return (
     <div data-chrome className={cn("relative", size === "row" ? "text-[calc(12*var(--u))]" : "text-[calc(13*var(--u))]", "leading-[calc(16*var(--u))]", GROW, className)} style={{ height: below(g.h, 2) }}>
       {n > 0 ? (
-        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} loading={loading} />
+        <Around bar={bar} frames={frames} size={size} now={now} timeZone={timeZone} loading={loading} none={none} />
       ) : (
-        <span aria-hidden className={cn("absolute inset-x-0 rounded-[2px] bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
+        <>
+          {size === "slim" && <span className="absolute left-0 font-semibold text-ink">{noTimeLabel(loop, t)}</span>}
+          <span aria-hidden className={cn("absolute inset-x-0 rounded-full bg-surface-3", loop.isLoading && "animate-pulse")} style={{ top: below(g.top), height: u(g.fh) }} />
+        </>
       )}
       <div
         className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
@@ -350,7 +310,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
         aria-valuemin={1}
         aria-valuemax={n}
         aria-valuenow={index + 1}
-        aria-valuetext={frame ? `${timeLabel}, ${agoLabel(frame.time, now, t)}` : timeLabel}
+        aria-valuetext={frame ? `${shown}, ${frame.forecast ? `${t(frame.nowcast ? "our estimate" : "forecast")}, ` : ""}${agoLabel(frame.time, now, t)}` : noTimeLabel(loop, t)}
         tabIndex={0}
         onKeyDown={(e) => {
           let handled = true;
@@ -374,25 +334,27 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
           if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
         }}
       >
-        {bar.cells.map((c) => {
-          const f = frames[c.i]!;
-          const current = c.i === index;
-          const h = current ? g.fh + 2 * g.over : c.kind === "model" ? g.model : g.fh;
-          return (
-            <span
-              key={f.id}
-              className="group absolute inset-y-0"
-              style={{ left: pc(c.x0), width: pc(c.x1 - c.x0) }}
-            >
-              <span
-                aria-hidden
-                className={cn("absolute -translate-y-1/2", c.kind === "scans" || current ? "inset-x-[min(1.25px,12%)]" : "inset-x-[min(1.5px,14%)]", current ? "rounded-[2.5px] bg-ink forced-colors:bg-[Highlight]" : blockClass(c.kind, !!loop.ready[c.i]))}
-                style={{ top: u(g.top + g.fh / 2 - top), height: u(h) }}
-              />
-            </span>
-          );
-        })}
+        {bar.parts.map((p, i) => (
+          <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
+            {bar.cells.filter((c) => c.kind === p.kind).map((c) => (
+              <span key={frames[c.i]!.id} className={cn("h-full flex-1", loop.ready[c.i] ? PART[p.kind].ready : PART[p.kind].waiting)} />
+            ))}
+          </span>
+        ))}
+        {at != null && (
+          <span
+            aria-hidden
+            className="absolute z-[2] -translate-1/2 rounded-full border-[3px] border-surface-1 bg-ink forced-colors:bg-[Highlight]"
+            style={{ left: `clamp(${u(g.knob / 2)}, ${pc(at)}, 100% - ${u(g.knob / 2)})`, top: u(g.top + g.fh / 2 - top), width: u(g.knob), height: u(g.knob) }}
+          />
+        )}
       </div>
+      {/* Which picture is showing, over the knob: the slim bar has no other place for it. */}
+      {size === "slim" && at != null && shown && (
+        <span aria-hidden className="pointer-events-none absolute top-0 -translate-x-1/2" style={{ left: `clamp(${(shown.length * 0.3).toFixed(1)}em, ${pc(at)}, 100% - ${(shown.length * 0.3).toFixed(1)}em)` }}>
+          <FrameTime loop={loop} timeZone={timeZone} className="font-bold" />
+        </span>
+      )}
     </div>
   );
 }
@@ -402,14 +364,12 @@ export interface TimeBarProps {
   onSpeed: (s: Speed) => void;
   now: number;
   timeZone?: string;
-  arrivals: readonly BarArrival[];
-  warning: BarWarning | null;
   /** Looking back at a past date: the frame's day stands where its age would. */
   archived: boolean;
 }
 
 /** Desktop: across the bottom of the page. The buttons stand under the column, the bar under the map. */
-export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arrivals, warning, archived }: TimeBarProps & { /** Null while the column is hidden. */ columnWidth: string | null }) {
+export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, archived }: TimeBarProps & { /** Null while the column is hidden. */ columnWidth: string | null }) {
   const t = useT();
   const { loop } = useLoop();
   return (
@@ -433,7 +393,7 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
           </div>
         </div>
       </div>
-      <TimeScale size="wide" now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} className="mr-6 min-w-0 flex-1" />
+      <TimeScale size="wide" now={now} timeZone={timeZone} className="mr-6 min-w-0 flex-1" />
     </div>
   );
 }
@@ -441,8 +401,23 @@ export function DesktopTimeBar({ columnWidth, speed, onSpeed, now, timeZone, arr
 const GHOST =
   "inline-flex h-[calc(44*var(--u))] shrink-0 items-center justify-center gap-[7px] rounded-[max(9px,var(--radius-control))] border border-line-strong px-[calc(10*var(--u))] text-[calc(14*var(--u))] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-surface-2 aria-expanded:bg-surface-3 min-w-[calc(44*var(--u))]";
 
-/** Phones: under the map and its scale strip. `row` is a phone on its side: everything in one line. */
-export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
+/**
+ * Phones: under the map and its scale strip. At first one row: play, the scans and the next hour, and "More", which
+ * brings the hours after that, the key, the speed and the tools (`more`). `row` is a phone on its side: everything in one line.
+ */
+export function PhoneTimeBar({
+  speed,
+  onSpeed,
+  now,
+  timeZone,
+  archived,
+  source,
+  scale,
+  tools,
+  more,
+  onMore,
+  row = false,
+}: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; more: boolean; onMore: (open: boolean) => void; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   // With no frame there's nothing it could be the source of.
@@ -466,24 +441,36 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
       <div data-chrome className={cn("on-frame relative z-20 flex shrink-0 items-center gap-2.5 border-t border-line px-3", BAR_UNIT)}>
         {play}
         {time}
-        <TimeScale size="row" now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} className="min-w-0 flex-1" />
+        <TimeScale size="row" now={now} timeZone={timeZone} className="min-w-0 flex-1" />
         {tools.key}
         {speedButton}
         {tools.menu}
       </div>
     );
   }
+  const toggle = (
+    <button type="button" aria-expanded={more} onClick={() => onMore(!more)} className={cn(GHOST, "px-[calc(9*var(--u))]")}>
+      {more ? t("Less") : t("More")}
+    </button>
+  );
   return (
     <div data-chrome className={cn("on-frame relative shrink-0 border-t border-line px-3 pb-1", BAR_UNIT)}>
       <div className="pt-2.5">{scale}</div>
-      <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 max-[379px]:gap-1.5 py-[calc(5*var(--u))]">
-        {play}
-        {time}
-        {tools.key}
-        {speedButton}
-        {tools.menu}
+      {more && (
+        <div className="flex min-h-[calc(54*var(--u))] flex-wrap items-center gap-2 max-[379px]:gap-1.5 pt-[calc(5*var(--u))]">
+          {play}
+          {time}
+          {tools.key}
+          {speedButton}
+          {tools.menu}
+        </div>
+      )}
+      {/* The same bar and button before and after, so the focus stays where it was. */}
+      <div className={cn("flex items-center gap-[calc(12*var(--u))]", more ? "pt-[calc(6*var(--u))]" : "pt-[calc(5*var(--u))]")}>
+        {!more && play}
+        <TimeScale key="bar" size={more ? "phone" : "slim"} now={now} timeZone={timeZone} className="min-w-0 flex-1" />
+        {toggle}
       </div>
-      <TimeScale size="phone" now={now} timeZone={timeZone} arrivals={arrivals} warning={warning} />
     </div>
   );
 }
