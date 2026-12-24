@@ -74,7 +74,7 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
       // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
       const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
       list.catch(() => {}); // it's waited for there
-      const { hazardsFromPacks } = await import("./hazard-packs-client");
+      const { hazardsFromPacks } = await packsCode();
       return hazardsFromPacks(source, () => list, helpings);
     };
     if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), here, signal)) as T;
@@ -159,6 +159,27 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
   const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
   // It isn't known here what's out either: then the server gets its 5 seconds after all.
   return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
+}
+
+/** The code for the packs gets this long to come in: then the whole map is asked for, and each later look asks for that at once until the code is there. */
+const CODE_MS = 10_000;
+let codeIsLate = false;
+async function packsCode() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(
+      () => {
+        codeIsLate = true;
+        no(new Error("The code for the packs isn't coming in"));
+      },
+      codeIsLate ? 0 : CODE_MS,
+    );
+  });
+  const code = import("./hazard-packs-client").then((m) => {
+    codeIsLate = false;
+    return m;
+  });
+  return Promise.race([code, late]).finally(() => clearTimeout(timer));
 }
 
 /** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
