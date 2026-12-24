@@ -31,7 +31,7 @@ export const SLOTS = {
   outlook: "slot-outlook",
   heat: "slot-heat",
   radar: "slot-radar",
-  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of airports and schools. */
+  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of hospitals, airports and schools. */
   streets: "slot-streets",
   flood: "slot-flood",
   signs: "slot-signs",

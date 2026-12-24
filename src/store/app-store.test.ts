@@ -131,8 +131,16 @@ describe("the satellite map in color or in black and white", () => {
 });
 
 it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
-  expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
-  expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+  expect(normalizeRadar(DEFAULT_RADAR).placeSigns).toEqual(["hospital", "airport", "school"]);
+  expect(normalizeRadar({ ...DEFAULT_RADAR, placeSigns: ["care", "bridge"] as never }).placeSigns).toEqual(["care"]);
+  // Hospitals switched off stay off.
+  expect(normalizeRadar({ ...DEFAULT_RADAR, placeSigns: ["airport", "school"] }).placeSigns).toEqual(["airport", "school"]);
+});
+
+it("shows hospitals to who has the app already: airports and schools were saved for them before there was a choice", () => {
+  const { placeSigns, ...before } = DEFAULT_RADAR;
+  expect(placeSigns).toHaveLength(3);
+  expect(normalizeRadar({ ...before, signs: ["airport", "school"] } as never).placeSigns).toEqual(["hospital", "airport", "school"]);
 });
 
 describe("where they live, asked once", () => {

@@ -38,6 +38,7 @@ import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
+import type { OutlookRecord } from "@/lib/auto-outlook/record-file";
 import type { ForecastRecord } from "@/lib/forecast-record";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
@@ -45,7 +46,7 @@ import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { joinHazards, keepFailedSources, lastKnown, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
@@ -295,10 +296,19 @@ const hazardsOf = (source: AlertSource) => ({
   queryKey: ["hazards", source] as const,
   queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
     // A slow phone may need most of a minute for the US map.
-    const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
-    const last = client.getQueryState<HazardsResponse>(queryKey);
-    return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
+    const before = client.getQueryState<HazardsResponse>(queryKey);
+    const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, {
+      signal,
+      timeoutMs: source === "nws" ? 60_000 : 40_000,
+      // At the start, what's around the place is drawn before the rest of the country is here. Only of the US map: other
+      // countries' lists also say that there are no warnings, which half a list can't.
+      helpings: { near: useAppStore.getState().location, part: source !== "nws" || before?.data ? undefined : (data) => void client.setQueryData(queryKey, data) },
+    });
+    const now = client.getQueryState<HazardsResponse>(queryKey);
+    const last = now?.data?.part ? before : now;
+    return keepFailedSources(newestHazards(next, last?.data), last?.data, last?.dataUpdatedAt ?? 0);
   },
+  structuralSharing: sameHazards,
 });
 
 /** Environment Canada's warnings, for a place in Canada: on every page, not only with the radar's map. */
@@ -323,8 +333,8 @@ export function useHazards(enabled: boolean, us = true) {
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.
       refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
-        data?.failed.includes("nws") || data?.asOf ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
-      staleTime: source === "nws" ? 45_000 : 90_000,
+        data?.failed.includes("nws") || data?.asOf || data?.part ? 10_000 : source === "nws" || !IS_STATIC_BUNDLE ? US_MAP_MS : HAZARDS_MS,
+      staleTime: ({ state: { data } }: { state: { data?: HazardsResponse } }) => (data?.part ? 0 : 45_000),
     })),
     combine: joinHazards,
   });
@@ -636,6 +646,17 @@ export function useForecastRecord() {
     queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
     enabled: hydrated && in48States(loc.lat, loc.lon),
     // It changes once a day.
+    staleTime: 3 * 3_600_000,
+    gcTime: 24 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** How the automatic storm outlook did so far (outlook/RECORD.md). It changes once a day. */
+export function useOutlookRecord() {
+  return useQuery({
+    queryKey: ["outlook-record"] as const,
+    queryFn: ({ signal }) => getJson<OutlookRecord>("/api/outlook-record", { signal }),
     staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
     retry: 1,

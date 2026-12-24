@@ -11,6 +11,7 @@ import { gnssFeed } from "./gnss";
 import { hazardsFeed } from "./hazards";
 import { newsFeed } from "./news";
 import { outlookFeed } from "./outlook";
+import { outlookRecordFeed } from "./outlook-record";
 import { intlTimesFeed, noaaTimesFeed, radarProductsFeed, radarScansFeed } from "./radar";
 import { riversFeed } from "./rivers";
 import { spaceWeatherFeed } from "./space-weather";
@@ -56,5 +57,6 @@ export const FEEDS: ReadonlyMap<string, Feed> = new Map(
     pastWarningsFeed,
     addressFeed,
     forecastRecordFeed,
+    outlookRecordFeed,
   ].map((f) => [f.path, f as Feed]),
 );

@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
+import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -39,7 +40,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{a.description}</p>
+      <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
       {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
     </details>
   );
