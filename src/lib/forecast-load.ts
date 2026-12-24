@@ -1,9 +1,10 @@
 import { HttpError, withTimeout } from "./api/http";
-import { fetchForecast, type Forecast } from "./api/open-meteo";
+import { fetchBlend, fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
+import { mixUs } from "./us-mix";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -84,6 +85,21 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   return firstAnswer([...askOpenMeteo(lat, lon, null), nws], signal);
 }
 
+/** How long the page waits for the National Blend once the best match is there. */
+const BLEND_WAIT_MS = 1_500;
+/** Roughly the National Blend's area; past its edge it answers that it has nothing. */
+const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
+
+/** The best match, with the National Blend mixed in where it has a forecast. It is never waited for long, nor needed. */
+async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
+  if (!nearConus(lat, lon)) return fetchSteady(lat, lon, signal, t);
+  const blend = fetchBlend(lat, lon, signal).catch(() => null);
+  const base = await fetchSteady(lat, lon, signal, t);
+  if (base.source === "nws") return base;
+  const nbm = await Promise.race([blend, new Promise<null>((r) => setTimeout(r, BLEND_WAIT_MS, null))]);
+  return nbm ? mixUs(base, nbm) : base;
+}
+
 /**
  * The forecast from the chosen source. When that source can't serve this
  * place (a regional model elsewhere, a missing or rejected Google key, a
@@ -120,7 +136,7 @@ export async function loadForecast(
     }
   }
 
-  const base = await steady();
+  const base = id === "auto" ? await fetchMixed(lat, lon, signal, t) : await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   try {

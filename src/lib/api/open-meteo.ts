@@ -212,6 +212,25 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   return parseForecast(raw);
 }
 
+/** What the National Blend adds to the best match in the contiguous US (lib/us-mix): about 4 KB. */
+const BLEND_HOURLY = ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "precipitation_probability", "snowfall", "weather_code", "wind_speed_10m", "wind_gusts_10m"] as const;
+
+export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal): Promise<Pick<Forecast, "hourly" | "daily">> {
+  const url = `${FORECAST_URL}?${qs({
+    models: "ncep_nbm_conus",
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    timezone: "auto",
+    timeformat: "unixtime",
+    wind_speed_unit: "ms",
+    past_days: 1,
+    forecast_days: 10,
+    hourly: BLEND_HOURLY,
+    daily: "weather_code",
+  })}`;
+  return parseForecast(await getJson<RawForecast>(url, { signal, timeoutMs: 8_000 }));
+}
+
 // ─── Recent rainfall ────────────────────────────────────────────────────────
 
 /** Hourly and daily precipitation for the last 31 days and the next 3 (model analysis, not gauges). */
