@@ -20,8 +20,9 @@ export interface StormPlace {
 }
 
 /**
- * What our lists don't have in some states, or only a part of. "None mapped" would be wrong there: say that there is no
- * list, and beside a number that it isn't all. "assistedLiving": the `care` places are nearly all nursing homes.
+ * What our lists don't have in some states, or only a small part of. "None mapped" would be wrong there: say that there is
+ * no list, and beside a number that it isn't all. "assistedLiving": the `care` places are nearly all nursing homes, or
+ * without the many small homes.
  */
 export type Gap = "assistedLiving" | "mobileHomes" | "privateSchools";
 

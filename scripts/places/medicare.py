@@ -80,7 +80,7 @@ def groups(points):
 class Lists:
     """Everything that is read, once for both kinds."""
 
-    def __init__(self, work, release=None):
+    def __init__(self, work, release):
         self.work = work
         catalog = json.loads(fetch(CMS + "/data.json"))["dataset"]
         self.hospitals = self.provider_data("Medicare hospitals", "xubh-q36u")
@@ -98,9 +98,7 @@ class Lists:
         self.old_hospitals = self.archive("hospitals", "Archived hospitals")
         self.old_homes = self.archive("nursing-homes", "Archived nursing and assisted living homes")
 
-        release = release or overture.newest()
         self.folder = work.folder / f"overture-{release}"
-        self.folder.mkdir(exist_ok=True)
         self.release = release
         self.places = overture.places(self.folder, release)
         work.rows("Overture places, hospitals and care", len(self.places), release)

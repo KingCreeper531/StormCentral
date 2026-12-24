@@ -6,10 +6,11 @@ import collections
 import re
 
 from .addresses import alike, close_street, same_street, street
+from .by_hand import CLOSED_HOMES
 from .medicare import AGREE, Point, at, by, groups, overture_point, score, town, whose
 from .names import Ends, care_name, clean, plain
 from .near import Near, metres
-from .overture import Closed
+from .overture import MARKED, Closed
 
 ELSEWHERE = "one list has the place, and one we can only check with has the address elsewhere"
 IS_CARE = re.compile(r"nursing|assisted_living_facility|retirement_home|senior_citizen_service|memory_care_facility|rehabilitation_center|hospital")
@@ -49,7 +50,8 @@ def whole_names(lists):
     names = [clean(name) for name in [row["Provider Name"] for row in lists.nursing] + [row["NAME"] for row in lists.old_homes]]
     towns = {row["City/Town"] for row in lists.nursing} | {row["CITY"] or "" for row in lists.old_homes}
     short, long = Ends(names, 50, towns), Ends(names, 64, towns)
-    return lambda name: long.whole(short.whole(clean(name)))
+    # Two spaces in a row count too, so it is asked before the name is cleaned.
+    return lambda name: (short if len(name) <= 50 else long).whole(name)
 
 
 def without_county(row, name):
@@ -144,11 +146,14 @@ def assisted_living(lists, overture_at, whole, left):
             why = "assisted living: point is the middle of the ZIP code"
         if not why and votes == 1 and lists.elsewhere(row["ADDRESS"], code, point):
             why = f"assisted living: {ELSEWHERE}"
-        if not why and closed.has(row["NAME"], point[1:3]):
-            why = "assisted living: closed for good, by Overture"
+        if row["ID"] in CLOSED_HOMES:
+            why = "assisted living: closed, by hand"
+        about = dict(id=row["ID"], name=row["NAME"], address=f"{row['ADDRESS']}; {code}; {row['CITY']}, {row['state']}")
         if why:
-            left.put(why, id=row["ID"], name=row["NAME"], address=f"{row['ADDRESS']}; {code}; {row['CITY']}, {row['state']}")
+            left.put(why, **about)
             continue
+        if closed.has(row["NAME"], point[1:3]):
+            left.look.append({"why": MARKED, **about})
         year = int(row["SOURCEDATE"][-4:]) if row["SOURCEDATE"] else 2023
         yield dict(
             id="archive-" + row["ID"], name=care_name(without_county(row, whole(row["NAME"]))), state=row["state"], lon=point.lon, lat=point.lat,

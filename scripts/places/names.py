@@ -41,6 +41,16 @@ def plain(text):
 
 THE = re.compile(r"(?<! OF)(?<! AT)(?<! IN)(?<! ON)(?<! BY)[\s,]+(?:THE|\(THE\))$", re.I)
 COMPANY = re.compile(r"[ ,]+(L\.? ?L\.? ?C\.?|LL|PLLC|LLLP|INC\.?|INCORPORATED|L\.?P\.?|LTD\.?|CORP\.?|L\.L\.P\.?|LLP|P\.?C\.?|CO\.)$", re.I)
+
+
+def the_first(name):
+    """PAVILION AT JACKSONVILLE, THE -> THE PAVILION AT JACKSONVILLE"""
+    first = THE.sub("", name)
+    if first == name or re.match(r"THE\b", first, re.I):
+        return first
+    return f"{'The' if has_small(first) else 'THE'} {first}"
+
+
 DBA = re.compile(r"[\s,(/-]*(?:\bD(?:/B/A|BA)\b|\bD\.B\.A\b\.?|(?-i:(?<=[a-z])dba(?=[A-Z ])))\)?[\s:,-]*", re.I)
 
 
@@ -59,7 +69,7 @@ def called(name):
 def uncut(name):
     """No half word at the end of a name that a list stopped after so many letters."""
     name = name[: name.rfind(" ")] if " " in name else name
-    return re.sub(r"([\s,&/-]+(of|the|and|at|for|in|de|del|la|a|&)?)+$", "", name.strip(), flags=re.I) + " …"
+    return re.sub(r"([\s,&/-]+(of|the|and|at|for|in|on|by|with|de|del|la|a|&)?)+$", "", name.strip(), flags=re.I) + " …"
 
 
 class Ends:
@@ -158,10 +168,13 @@ KEEP = set(
     """VA UPMC SSM HCA OSF UCI UCLA UCSF USC USA USMD UF UK UH UNC UVA VCU WVU ECU MUSC IU DMC CHI CHRISTUS TMC INC LLC
     LP PHS AFB NYC NYU SUNY AHN MHP UT UW UM TX OK LHH JFK FHN UHS LDS CGH DCH GBMC BSA UVM UCHICAGO UNM LSU LAC NW SW
     CAMC ACMH PIH AMG AMC SJRH YRMC SLU ABC YMCA CCRC ALF NC AFH ALH ALP ALR ALC ACLF RCAC RCFE LTCU TCU HFA TBI ADL ILC
-    REM VIP US AZ WI""".split()
+    REM VIP US AZ WI UC SE NE NY AL UAB UCF UMD IHS CAH ARH""".split()
 )
 # Shortened words, not letters that stand for words like SNF.
 SHORTENED = set("CTR CNTR LTD NRSG NSG LVG LVNG HLTH RHB SRVS SVCS SVC BLDG SKLD SKD RTRMT CNVL MNR VLG GDNS TWP CTRS PRKS TRS RSPD CRK SRVCS SRV MGMT HTS SQ BLDNG NWST".split())
+
+# These don't read as words at all.
+SPELLED = {"HSP": "HOSPITAL", "MDL": "MEDICAL", "GRP": "GROUP", "CMP": "CAMPUS", "HGHTS": "HEIGHTS", "HRT": "HEART", "CNV": "CONVALESCENT"}
 
 
 def in_capitals(word):
@@ -176,15 +189,20 @@ def in_capitals(word):
 def care_name(name):
     """NORMAN REGIONAL HOSPITAL, LLC -> Norman Regional Hospital; PAVILION AT JACKSONVILLE, THE -> The Pavilion at Jacksonville"""
     name = called(clean(name).strip(" ,-"))
-    if (first := THE.sub("", name)) != name:
-        name = first if re.match(r"THE\b", first, re.I) else f"THE {first}" if not has_small(first) else f"The {first}"
-    name = COMPANY.sub("", name).strip(" ,-")
+    # "BRADFORD HOME, LLC, THE", and "CHALET AT OLD CUTLER (THE), LLC"
+    for _ in range(2):
+        name = COMPANY.sub("", the_first(name)).strip(" ,-")
+    # MC CAMEY HOSPITAL; behind a name MC is memory care.
+    name = re.sub(r"^MC (?=[A-Z]{4,}\b(?!.*[a-z]))(?!PROPERTIES)", "MC", re.sub(r"\bFT (?=[A-Z][a-z])", "Fort ", name))
     if has_small(name):
         return name
+    name = WORD.sub(lambda word: SPELLED.get(word[0], word[0]), name)
     out = []
     for word in name.split(" "):
         if not in_capitals(word):
-            word = re.sub(r"(^|[-/])([(\"']*)([a-z])", lambda m: m[1] + m[2] + m[3].upper(), word.lower())
+            # SNF/DP, ELDERLY-ALH
+            parts = [part if in_capitals(part) and len(part) > 1 else part.lower() for part in re.split(r"([-/])", word)]
+            word = re.sub(r"(^|[-/])([(\"']*)([a-z])", lambda m: m[1] + m[2] + m[3].upper(), "".join(parts))
             word = re.sub(r"\bMc([a-z])|\bO'([a-z])", lambda m: m[0][:2] + (m[1] or m[2]).upper(), word)
             if out and word.lower() in SMALL - {"e", "a", "an"}:
                 word = word.lower()

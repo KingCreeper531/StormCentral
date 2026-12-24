@@ -2,11 +2,11 @@
 Tests of what scripts/build-places.py reads and cleans, with small made-up rows. Nothing is downloaded.
 scripts/build-places.test.ts runs them with all the others; alone: python3 -I scripts/places/test_places.py
 """
-import collections
 import contextlib
 import io
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -15,7 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.dont_write_bytecode = True
 
-from places import by_hand, care, changes, files, net, overture, schools, where  # noqa: E402
+from places import by_hand, care, changes, files, net, overture, parks, schools, where  # noqa: E402
 from places import names  # noqa: E402
 from places.addresses import address_key, street  # noqa: E402
 from places.net import Left  # noqa: E402
@@ -87,6 +87,8 @@ class Schools(Stops):
             "Tri State Christian Academydba Boonsboro Academy": "Boonsboro Academy",
             "SSDS of GMC D/B/A the Hebrew Academy": "The Hebrew Academy",
             "Diamondback Elementary School": "Diamondback Elementary School",
+            "GRAUER SCHOOL THE": "The Grauer School",
+            "Achievement Center of Sarasota the": "The Achievement Center of Sarasota",
         }.items():
             self.assertEqual(schools.school_name(writer, listed), said)
 
@@ -108,6 +110,13 @@ class CareNames(unittest.TestCase):
             "ALPINE VIEW LODGE - DBA CIOFFI ENT.": "Alpine View Lodge",
             "ADIRONDACK MANOR HFA D.B.A. WILLOW PARK": "Willow Park",
             "GOOD SAMARITAN SOCIETY - LAS CRUCES": "Good Samaritan Society - Las Cruces",
+            "MC CAMEY HOSPITAL": "McCamey Hospital",
+            "CHALET AT OLD CUTLER (THE), LLC": "The Chalet at Old Cutler",
+            "TORRANCE MEMORIAL MED CTR SNF/DP": "Torrance Memorial Med Ctr SNF/DP",
+            "WINSTON-SALEM MANOR": "Winston-Salem Manor",
+            "BROOKDALE CHAMBREL ROSWELL MC": "Brookdale Chambrel Roswell MC",
+            "ASCENSION MACOMB OAKLAND HOSP - MADISON HGHTS CAMPUS": "Ascension Macomb Oakland Hosp - Madison Heights Campus",
+            "FT Washington Rehabilitation and Wellness Center": "Fort Washington Rehabilitation and Wellness Center",
         }.items():
             self.assertEqual(names.care_name(listed), said)
 
@@ -333,10 +342,22 @@ class Where(Stops):
 
 
 class ByHand(unittest.TestCase):
+    def test_park_names(self):
+        self.assertEqual([parks.park_name(name) for name in ("Lakes at Countrywood, The", "HOLDING LLC DBA SUNNY MHP", "N/A")], ["THE LAKES AT COUNTRYWOOD", "SUNNY MOBILE HOME PARK", None])
+
     def test_parks_that_are_gone(self):
         self.assertEqual(len(by_hand.GONE_PARKS), 31)
         for stays in ("9375", "9355", "9350", "9366", "9378"):
             self.assertNotIn(stays, by_hand.GONE_PARKS)
+
+    def test_what_has_closed_is_out_and_what_may_have_is_looked_at(self):
+        shut = [dict(name=name, status="permanently_closed", lon=-89, lat=43) for name in ("COHEN HOME, THE", "HOLLY HOUSE")]
+        lists = types.SimpleNamespace(places=[dict(one, kind="assisted_living_facility", state="WI", at=None) for one in shut], old_homes=[], zips={}, elsewhere=lambda *_: False)
+        for number, name in (("13445", "COHEN HOME, THE"), ("7", "HOLLY HOUSE"), ("8", "ELM HOUSE")):
+            lists.old_homes.append({**archived(name), "ID": number, "STATUS": "OPEN", "ADDRESS": "", "CITY": "", "SOURCEDATE": "", "at": None, "zip": "", "town": "", "state": "WI", "lon": -89, "lat": 43})
+        left = Left()
+        found = [one["name"] for one in care.assisted_living(lists, {}, str, left)]
+        self.assertEqual((found, [row["name"] for row in left.look]), (["Holly House", "Elm House"], ["HOLLY HOUSE"]))
 
 
 if __name__ == "__main__":

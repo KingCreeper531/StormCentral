@@ -9,9 +9,10 @@ import sys
 
 from .addresses import address_key
 from .by_hand import GONE_PARKS
-from .names import plain, tidy
+from .names import plain, the_first, tidy
 from .near import Groups, metres, pairs
 from .net import Left, bucket
+from .overture import MARKED
 
 ARCHIVE = "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/"
 WORDS = [
@@ -42,7 +43,7 @@ def park_name(name):
     name = re.sub(r"[ /(-]+[AF]/?K/?A\b.*$", "", name) or name
     for short, long in WORDS:
         name = re.sub(short, long, name)
-    name = re.sub(r"[\s,]+(INC|LLC|L\.L\.C|LP|LLP|LTD|CORP|CO)\b\.?$", "", name)
+    name = the_first(re.sub(r"[\s,]+(INC|LLC|L\.L\.C|LP|LLP|LTD|CORP|CO)\b\.?$", "", name))
     return tidy(re.sub(r"\b(\w+) PARK PARK\b", r"\1 PARK", name)) or None
 
 
@@ -73,8 +74,8 @@ def same_park(a, b, away):
     return "same spot" if away <= 25 and not named else None
 
 
-def read(work, names, known):
-    """`known`: (ZIP code, longitude, latitude) of other places, to notice points that are far off."""
+def read(work, names, known, closed):
+    """`known`: (ZIP code, longitude, latitude) of other places, to notice points that are far off. `closed`: see overture.Closed."""
     import pyarrow.parquet as parquet
 
     rows = []
@@ -92,6 +93,8 @@ def read(work, names, known):
         elif not mobile and (row["TYPE"] != "MOBILE HOME PARK" or name and CAMPING.search(name)):
             left["only for campers, or not known what for"] += 1
         else:
+            if name and closed.has(name, (row["LONGITUDE"], row["LATITUDE"])):
+                left.look.append({"why": MARKED, "id": int(row["OBJECTID"]), "name": name, "address": f"{row['ADDRESS']}; {row['ZIP']}, {row['STATE']}"})
             parks.append(
                 dict(
                     id=int(row["OBJECTID"]), name=name, at=(row["LONGITUDE"], row["LATITUDE"]), zip=row["ZIP"], state=row["STATE"], units=row["UNITS"] or 0,

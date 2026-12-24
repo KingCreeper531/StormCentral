@@ -1,5 +1,5 @@
 """
-What a person decided about single hospitals and mobile home parks, where the lists are wrong, late or silent. Looked up
+What a person decided about single places, where the lists are wrong, late or silent. Looked up
 on December 23 and 24, 2026. Hospitals close and open faster than the lists say so: go through this again with every new edition.
 
 A hospital's number of six is Medicare's (CCN), one of ten the archived list's of Homeland Security.
@@ -276,6 +276,30 @@ NEW_SITES = [
     ("150058", "Beacon Granger Hospital", "IN", "Granger", "46530", "overture", 41.733796, -86.150089),
     ("150059", "Riverview Health Westfield Hospital", "IN", "Westfield", "46074", "overture", 40.043443, -86.134204),
 ]
+
+# Private schools of the last surveys (2021, 2023) that have closed since: by the news, their own page or Private School
+# Review. Guidepost's owner went bankrupt in June 2025 and about 60 of its schools closed. Of the 37 on the list these six
+# are gone (the last two only by Overture's mark), the others are said to be open, or nothing was found.
+CLOSED_SCHOOLS = {
+    "PA0509211": "The Oxbow School, Napa CA, 2024",
+    "P00925649": "St. Matthias Catholic Academy, Ridgewood NY, June 2024",
+    "P00516487": "Hayfield Montessori School, Louisville KY, 2024",
+    "PA1904160": "Restoring Hope Christian Academy, Hendersonville TN, 2025",
+    "PA9503791": "Cedar Grove School, Murfreesboro TN, 2025",
+    "PA0507134": "Guidepost Montessori of Aurora, Aurora CO, 2025",
+    "PA1303611": "Guidepost Montessori at Aldie, Aldie VA, 2025",
+    "PA2190094": "Guidepost Montessori at Las Flores, Rancho Santa Margarita CA, 2025",
+    "PA2100390": "Guidepost Montessori at Fort Mason, San Francisco CA, 2024",
+    "PA2102618": "Guidepost Montessori at Museum Mile, New York NY",
+    "PA2302870": "Guidepost Montessori at Green Hills, Nashville TN",
+}
+# Assisted living homes of the archived list that have closed.
+CLOSED_HOMES = {
+    "13445": "The Cohen Home, Johns Creek GA, by the Atlanta Jewish Times",
+    "13525": "Tapestry House, 2725 Holcomb Bridge Rd, Alpharetta GA",
+    "37678": "Oliver House, Wendell NC",
+    "361058": "Lockport Presbyterian Home, Lockport NY: apartments now",
+}
 
 # Mobile home parks that are on the archived list and gone. The number is the list's own (OBJECTID).
 #

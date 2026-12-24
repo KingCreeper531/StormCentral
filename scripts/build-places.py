@@ -34,7 +34,7 @@ sys.dont_write_bytecode = True
 
 import numpy as np  # noqa: E402
 
-from places import airports, care, census, changes, expected, files, gaps, hospitals, medicare, net, parks, schools, where  # noqa: E402
+from places import airports, care, census, changes, expected, files, gaps, hospitals, medicare, net, overture, parks, schools, where  # noqa: E402
 from places.names import Names  # noqa: E402
 
 OUT = ROOT / "public/places"
@@ -93,14 +93,20 @@ def read_places(work, homes):
     """The five lists, each place with its kind. `homes`: where the people of each state live."""
     left = {kind: net.Left() for kind in files.KINDS}
     names, found = Names(), {}
+    release = overture.newest()
+    folder = work.folder / f"overture-{release}"
+    folder.mkdir(exist_ok=True)
+    others = overture.others(folder, release)
+    work.rows("Overture schools and mobile home parks", len(others), release)
+    is_park = lambda one: one["kind"] == "mobile_home_park"  # noqa: E731
     print("Schools", flush=True)
-    found["school"], left["school"], known = schools.read(work, names)
+    found["school"], left["school"], known = schools.read(work, names, overture.Closed([one for one in others if not is_park(one)]))
     print("Airports", flush=True)
     found["airport"], left["airport"] = airports.read(work, names)
     print("Mobile home parks", flush=True)
-    found["mobileHomes"], left["mobileHomes"] = parks.read(work, names, known)
+    found["mobileHomes"], left["mobileHomes"] = parks.read(work, names, known, overture.Closed([one for one in others if is_park(one)]))
     print("Hospitals and care homes", flush=True)
-    lists = medicare.Lists(work)
+    lists = medicare.Lists(work, release)
     listed = hospitals.Medicare(lists)
     # All at once: a search takes half an hour, for few or for many.
     lists.look_up(hospitals.addresses(listed) + care.addresses(lists))
@@ -119,9 +125,10 @@ def read_places(work, homes):
         print(f"{kind}: {len(rows):,}. Not in:")
         for why, count in left[kind].most_common():
             print(f"  {count:,} {why}")
-        for row in getattr(left[kind], "rows", ()):
-            if row["why"].startswith(schools.LOOK):
-                print(f"    {row['why']}: {row['name']}, {row['address']}, {row['pupils']} pupils")
+        if left[kind].look:
+            print("Look at:")
+            for row in left[kind].look:
+                print(f"  {row['why']}: {row['name']}, {row['address']} ({row['id']}{', {:,} pupils'.format(row['pupils']) if 'pupils' in row else ''})")
         # src/lib/places/credits.ts has to have them all.
         if whose := collections.Counter(licenses(place["point"]) for place in found[kind] if "point" in place):
             print("Points from:")

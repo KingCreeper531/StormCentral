@@ -9,13 +9,14 @@ import json
 import numpy as np
 
 # In the states' own numbers: Michigan licenses about 4,500 homes for adults, Pennsylvania about 1,000, and the archived list
-# has none of them. Of Georgia's and Hawaii's it has the big ones only (300 of about 2,900, and 15). Medicare's nursing homes are
-# complete everywhere. No list has a mobile home park in Puerto Rico, Hawaii or D.C., and no survey asked Puerto Rico's
-# private schools.
+# has none of them. Of three others it has the big ones only: Georgia (300 of about 2,900), Hawaii (14, without the 465
+# licensed care homes) and Washington (537, without its small adult family homes). Medicare's nursing homes are complete
+# everywhere. No list has a mobile home park in Puerto Rico, Hawaii or D.C., and no survey asked Puerto Rico's private schools.
 MISSING = {
     "MI": ["assistedLiving"],
     "PA": ["assistedLiving"],
     "GA": ["assistedLiving"],
+    "WA": ["assistedLiving"],
     "HI": ["assistedLiving", "mobileHomes"],
     "DC": ["assistedLiving", "mobileHomes"],
     "PR": ["assistedLiving", "mobileHomes", "privateSchools"],

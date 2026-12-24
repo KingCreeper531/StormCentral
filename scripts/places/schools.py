@@ -4,7 +4,6 @@ Schools, from the National Center for Education Statistics (nces.ed.gov).
 Public ones: every year's points (EDGE) and directory (Common Core of Data). Private ones: a survey every second year.
 One building is one place: two signs on one roof would read as two schools hit.
 """
-import collections
 import csv
 import io
 import json
@@ -12,16 +11,17 @@ import re
 import sys
 
 from .addresses import address_key
-from .names import Ends, called, plain, tidy
+from .by_hand import CLOSED_SCHOOLS
+from .names import Ends, called, plain, the_first, tidy
 from .near import Near
 from .net import Left, dbf, fetch, member, table
+from .overture import MARKED
 from .where import NUMBERS
 
 NCES = "https://nces.ed.gov"
 EDGE = NCES + "/programs/edge/data"
 
 # An ordinary school that only its name keeps out: they are printed, to look through after every new edition.
-LOOK = "ordinary school, but"
 NOT_A_SCHOOL = {
     "online only": r"\bVIRTUAL|\bONLINE\b|\bCYBER (ACADEMY|CS|CHARTER|SCHOOL|HIGH)|\bE-?LEARNING|\bE-?ACADEMY|\bE-?SCHOOL|CONNECTIONS ACADEMY|DISTANCE (LEARN|ED)",
     "teaching at home": r"HOME ?-?BOUND|HOSPITAL ?(/|AND|&)? ?HOME|HOME ?-?SCHOOL|HOME (INSTRUCTION|STUDY)|INDEPENDENT STUDY|CREDIT RECOVERY|OUT[- ]OF[- ]DISTRICT|\bTUITION\b|SHARED TIME|\bITINERANT\b|^EARLY ?ON\b",
@@ -75,7 +75,7 @@ def school_name(names, name):
     name = re.sub(r"(?<=[A-Z]{3}) S (?=(SCHOOL|ACADEMY|CATHOLIC|LUTHERAN|EPISCOPAL|PAROCHIAL|REGIONAL|CHRISTIAN|MONTESSORI|PRESCHOOL)\b)", "'S ", name)
     if "(" in name and ")" not in name:
         name = name[: name.index("(")].strip()
-    name = re.sub(r"[\s,-]+(INC|LLC|L\.L\.C|CORP|LTD)\.?$", "", name, flags=re.I)
+    name = the_first(re.sub(r"[\s,-]+(INC|LLC|L\.L\.C|CORP|LTD)\.?$", "", name, flags=re.I))
     for short, long in WORDS:
         name = re.sub(short, long.upper() if name.isupper() else long, name)
     return names.write(name) or None
@@ -171,7 +171,7 @@ def public_schools(work, names, left, year, files):
         if why:
             left["public: " + why] += 1
             if why in NOT_A_SCHOOL and kind == "1" and (many or 0) >= 100 and online.get(number) in ("NOTVIRTUAL", "MISSING"):
-                left.rows.append({"why": f"{LOOK}: {why}", "id": number, "name": name, "pupils": many, "address": f"{row['LCITY']}, {row['LSTATE']}"})
+                left.look.append({"why": f"ordinary school, but {why}", "id": number, "name": name, "pupils": many, "address": f"{row['LCITY']}, {row['LSTATE']}"})
             continue
         rank = RANK.get(kind, 3) + (0.5 if row["LEVEL"] == "Prekindergarten" else 0)
         schools.append(
@@ -186,7 +186,7 @@ def public_schools(work, names, left, year, files):
     return schools
 
 
-def private_schools(work, left, years):
+def private_schools(work, closed, left, years):
     """
     A school that didn't answer the newest survey isn't in it, but the survey's frame file says it is still there: then
     its last answer counts, up to two surveys back. Closed ones and those that are no school stay out.
@@ -225,6 +225,12 @@ def private_schools(work, left, years):
                 continue
             # The columns are called LAT2324 or so.
             lat, lon = (float(next(value for key, value in point.items() if key.rstrip("0123456789") == want)) for want in ("LAT", "LON"))
+            if "P" + number in CLOSED_SCHOOLS:
+                left["private: closed, by hand"] += 1
+                continue
+            # The public schools' directory is newer than whoever says they have closed. The survey is from years ago.
+            if closed.has(name, (lon, lat)):
+                left.look.append({"why": MARKED, "id": "P" + number, "name": name, "address": f"{point['STREET']}; {point['CITY']}, {point['STATE']}"})
             rank = RANK["2"] if answer["P415"] == "4" else 0.2
             schools.append(
                 dict(id="P" + number, name=name, lat=lat, lon=lon, state=point["STATE"], town=point["CITY"], street=point["STREET"], zip=point["ZIP"][:5], rank=rank, pupils=int(answer["NUMSTUDS"] or 0), source="nces-private", year=begin)
@@ -259,11 +265,11 @@ def one_each(schools):
     return mains
 
 
-def read(work, names):
-    """The places, and every school's (ZIP code, longitude, latitude) to check other lists with."""
+def read(work, names, closed):
+    """The places, and every school's (ZIP code, longitude, latitude) to check other lists with. `closed`: see overture.Closed."""
     public, private, files = newest()
     left = Left()
-    schools = public_schools(work, names, left, public, files) + private_schools(work, left, private)
+    schools = public_schools(work, names, left, public, files) + private_schools(work, closed, left, private)
     ends = {
         source: Ends((school["name"].strip() for school in schools if school["source"] == source), limit, {school["town"] for school in schools})
         for source, limit in (("nces-public", 60), ("nces-private", 50))

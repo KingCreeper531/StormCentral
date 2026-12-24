@@ -32,11 +32,11 @@ def fetch(url, first=None, last=None):
 
 
 class Left(collections.Counter):
-    """How many rows of a source aren't in our lists, for each reason, and where it is worth a look, which."""
+    """How many rows of a source aren't in our lists, for each reason, and where it is worth a look, which. `look`: what a person should look at, whether it is in or not."""
 
     def __init__(self):
         super().__init__()
-        self.rows = []
+        self.rows, self.look = [], []
 
     def put(self, why, **row):
         self[why] += 1

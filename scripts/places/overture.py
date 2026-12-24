@@ -178,10 +178,15 @@ def find_others(block):
     return found
 
 
+MARKED = "marked as closed for good by Overture: has it?"
+
+
 class Closed:
     """
     The places that are marked as closed for good, to ask about one of ours from an older list. Overture writes a second
-    entry when a place gets a new name or owner: then it is still there.
+    entry when a place gets a new name or owner: then it is still there. Only a reason to look: of 24 schools and homes with
+    this mark that were looked up, 9 had closed, 5 were open by a newer official list or their own page, and about 10 nothing
+    was found. Those that have closed are in by_hand.py.
     """
 
     def __init__(self, places):
