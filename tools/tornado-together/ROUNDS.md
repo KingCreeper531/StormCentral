@@ -70,3 +70,20 @@ Moving path 1's places 40 seconds forward cost 9 right marks, 40 seconds back ga
 - **Chosen** on path 1's 663 older days (first step alone), at 2.7 marks a day: s from 0 to 480 in steps of 60, f 1, 0.9 or 0.8.
 - **Tested** once on the 140 newer days with the network (of which I have already seen s = -120 to 40 at f = 1, so they aren't quite fresh). For path 2 the same: chosen on its open days up to 2022, tested on those from 2023 on.
 - **Gain:** the bar above. This is one idea, for both paths.
+
+**The answer (19:35 UTC).** Right of 100 at 2.7 marks a day, path 1's 663 older days, moved back by 0, 60, … 480 seconds with the full motion: 19.4, 21.2, 22.3, 23.3, **24.0**, 23.8, 23.4, 22.9, 22.0. With 0.9 or 0.8 of the motion no better (at most 23.7 and 23.5). A smooth hill, not a single lucky step. Path 2, 60 open days up to 2022: 14.9, 14.6, 14.2, 13.7, 12.5, … : it is best as it is. That fits: its places are the rotation itself, path 1's are the storm list's cells. So for path 2 nothing changes, and for path 1 it is 240 seconds, full motion.
+
+The one test, path 1 with its network on the 140 newer days, against its places as they are:
+
+| Marks a day | Right of 100 | Moved back 240 s | Difference |
+|---|---|---|---|
+| 1.0 | 60.9 | 65.8 | +4.9, 99% [0.0 to 11.3] |
+| **2.7** | 37.2 [26.4 to 49.8] | 41.1 [28.3 to 55.2] | **+3.9, 90% [1.1 to 6.4], 99% [-0.2 to 8.0]**; without the three biggest days +1.5 |
+| 5.0 | 27.3 | 29.5 | +2.3, 99% [0.0 to 6.3] |
+| 8.0 | 20.7 | 22.4 | +1.7, 99% [0.0 to 3.8] |
+
+(Days weighted as they are among the free days, so the first column isn't the log's.)
+
+**By the bar: a lead, not yet a gain.** The 99% range just touches zero. It is tried once more, unchanged (240 seconds, full motion), on the newer days that the network hasn't looked at yet. The share of right marks before a warning doesn't rise (5.5 to 7.5 of 100).
+
+**To keep in mind:** ProbTor at the listed storms, which every candidate is measured against, stands at the same cells and would gain from the same move. A lead over it that comes from the place alone has to be called that.
