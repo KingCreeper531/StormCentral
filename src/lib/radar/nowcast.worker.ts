@@ -25,6 +25,7 @@ import {
   type ReadingJob,
   type ReadingResponse,
 } from "./nowcast-view";
+import { fromMap } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
@@ -161,19 +162,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
   const g = job.grid;
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
-    const late = new AbortController();
-    const stop = () => late.abort();
-    signal.addEventListener("abort", stop, { once: true });
-    const timer = setTimeout(stop, WIDE_WAIT_MS);
-    try {
-      return await draw(src, wide, null, late.signal, true);
-    } catch (err) {
-      if (signal.aborted) throw err;
-      return null;
-    } finally {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", stop);
-    }
+    return within(WIDE_WAIT_MS, signal, (s) => draw(src, wide, null, s, true));
   };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
@@ -206,8 +195,16 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
 /** The wider area of the job before. */
 let lastWide: Grid | null = null;
 
+/** A radar layer's address, whatever the scan. */
+const layerOf = (src: NowcastSource) => src.template.replace(/([?&]time=)[^&]*/, "$1");
+/** The view the newest estimate is for, with the zoom of its tiles and the layers it has them of: the map has loaded those, and so has the estimate. */
+let onMap: { view: NowcastJob["view"]; z: number; layers: string[]; at: number } | null = null;
+/** There's a new estimate with every scan. An older one is of a map that shows something else by now, and those tiles would be loaded for nothing else. */
+const ON_MAP_MS = 5 * 60_000;
+
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
+  onMap = job.tilesAt === null ? null : { view: job.view, z: job.tilesAt, layers: job.layers.map((l) => layerOf(l.newer)), at: Date.now() };
   const wide = (lastWide = wideGrid(job.view, g, lastWide));
   const failed = { id: job.id, ok: false, gap: "failed" } as const;
   const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, wide, signal)));
@@ -263,9 +260,57 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
 const small = new Map<string, Scan>();
 const KEEP = 8;
 
+/** A scan from the tiles the map has loaded anyway, and a picture of what they leave out; null where that can't be done. */
+async function fromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
+  if (!onMap || Date.now() - onMap.at > ON_MAP_MS) return null;
+  const plan = onMap.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && fromMap(g, src, onMap);
+  if (!plan) return null;
+  const { cover, strips } = plan;
+  const [tiles, beside] = await Promise.all([Promise.all(cover.tiles.map((t) => bitmap(wmsTileUrl(src.template, t), signal))), Promise.all(strips.map((s) => bitmap(wmsUrl(src.template, s), signal)))]);
+  const all = [...tiles, ...beside];
+  try {
+    // A hole would read as no rain.
+    if (!all.every(Boolean)) return null;
+    const mosaic = new OffscreenCanvas(Math.max(1, Math.ceil(cover.width)), Math.max(1, Math.ceil(cover.height)));
+    const canvas = new OffscreenCanvas(g.width, g.height);
+    const [mctx, ctx] = [mosaic.getContext("2d"), canvas.getContext("2d", { willReadFrequently: true })];
+    if (!mctx || !ctx) return null;
+    mctx.imageSmoothingEnabled = ctx.imageSmoothingEnabled = false;
+    cover.tiles.forEach((t, i) => mctx.drawImage(tiles[i]!, t.px, t.py, src.tileSize, src.tileSize));
+    ctx.drawImage(mosaic, 0, 0, cover.width, cover.height, 0, 0, g.width, g.height);
+    strips.forEach((s, i) => {
+      ctx.clearRect(s.x, s.y, s.width, s.height);
+      ctx.drawImage(beside[i]!, s.x, s.y, s.width, s.height);
+    });
+    const picture = ctx.getImageData(0, 0, g.width, g.height);
+    return { picture, echoes: echoIntensity(picture.data, g.width, g.height), whole: false };
+  } finally {
+    for (const bmp of all) bmp?.close();
+  }
+}
+
+/** So long the map's tiles may take: one that hangs would use up the reading's whole time, and a picture of its own is small. */
+const TILES_WAIT_MS = 6_000;
+/** What `load` brings within `ms`, else null: it's called off then. Only the job's own end is an error. */
+async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSignal) => Promise<T | null>): Promise<T | null> {
+  const late = new AbortController();
+  const stop = () => late.abort();
+  signal.addEventListener("abort", stop, { once: true });
+  const timer = setTimeout(stop, ms);
+  try {
+    return await load(late.signal);
+  } catch (err) {
+    if (signal.aborted) throw err;
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await draw(src, g, null, signal));
+  const scan = small.get(key) ?? (await within(TILES_WAIT_MS, signal, (s) => fromTheMap(src, g, s))) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);
