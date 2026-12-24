@@ -1,6 +1,6 @@
 /**
  * What a list of warnings "within 100 miles" leaves out near a border: the NWS warns for the US only. Canada's list is
- * asked as well where Canada is in reach; Mexico has none we can read. A list may only be called empty, without "US",
+ * asked as well where Canada is in reach; Mexico, the Bahamas, Cuba and the other islands have none we can read. A list may only be called empty, without "US",
  * when all of what's in reach was asked.
  */
 import type { WeatherAlert } from "./api/types";
@@ -10,18 +10,29 @@ import { in48States } from "./us-outline";
 
 /** Land south of the US. Not the Gulf's or the Pacific's water, where the NWS warns ships. */
 const inMexico = ({ lat, lon }: LatLon) => lat > 14 && lat < 32.72 && lon > -117.13 && lon < -97.15 && !(lat > 25.9 && lon > -97.4) && !in48States(lat, lon);
+/** [south, west, north, east] of islands with weather services of their own: the Bahamas, Cuba, the Dominican Republic, the British Virgin Islands and on. The sea between them counts too: it only makes the words more careful. */
+const ISLANDS = [
+  [20.8, -79.5, 27.3, -72.6],
+  [19.7, -85, 23.3, -74],
+  [17.5, -72, 20, -68.3],
+  [18.3, -64.68, 18.8, -62.9],
+  [10, -64.3, 18.3, -59],
+] as const;
+const inIslands = ({ lat, lon }: LatLon) => ISLANDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
+/** Neighbours whose warnings nobody reads here. */
+const silent = (p: LatLon) => inMexico(p) || inIslands(p);
 const inCanada = (p: LatLon) => warnedByCanada(p, null) && !in48States(p.lat, p.lon);
 
 /** Which neighbours are within `radiusKm` of a place, looked for at points around it, some 40 km apart at 100 miles. */
-export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; mexico: boolean } {
-  const out = { canada: inCanada(at), mexico: inMexico(at) };
+export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; others: boolean } {
+  const out = { canada: inCanada(at), others: silent(at) };
   const k = Math.cos((at.lat * Math.PI) / 180);
   for (let ring = 1; ring <= 4; ring++)
     for (let i = 0; i < 24; i++) {
       const [d, a] = [((radiusKm * ring) / 4 / 111.2) * 0.999, (i * Math.PI) / 12];
       const p = { lat: at.lat + d * Math.cos(a), lon: at.lon + (d * Math.sin(a)) / k };
       out.canada ||= inCanada(p);
-      out.mexico ||= inMexico(p);
+      out.others ||= silent(p);
     }
   return out;
 }
@@ -46,4 +57,4 @@ export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly Weath
 }
 
 /** Whether an empty list of nearby warnings covers all there is around: every neighbour in reach has a list, and it's here. */
-export const allAsked = (reach: { canada: boolean; mexico: boolean }, canadaKnown: boolean): boolean => !reach.mexico && (!reach.canada || canadaKnown);
+export const allAsked = (reach: { canada: boolean; others: boolean }, canadaKnown: boolean): boolean => !reach.others && (!reach.canada || canadaKnown);

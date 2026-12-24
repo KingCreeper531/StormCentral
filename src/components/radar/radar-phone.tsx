@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { Layers } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
@@ -30,7 +31,7 @@ import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
  * It has one width for "8:12 PM" and "Forecast 11:30 PM" (on two lines), or the tabs would shift with every loop.
  * With large text the row is short of room for both, and the tabs have it.
  */
-function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
+function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; brief?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   const still = !loop.playing && loop.index === loop.liveCount - 1;

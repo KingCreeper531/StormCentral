@@ -7,19 +7,23 @@ const P = {
   toronto: { lat: 43.7, lon: -79.4 }, windsor: { lat: 42.31, lon: -83.04 }, vancouver: { lat: 49.28, lon: -123.12 }, edmonton: { lat: 53.55, lon: -113.49 },
   detroit: { lat: 42.33, lon: -83.05 }, buffalo: { lat: 42.89, lon: -78.88 },
   tijuana: { lat: 32.52, lon: -117.03 }, juarez: { lat: 31.69, lon: -106.42 }, matamoros: { lat: 25.87, lon: -97.5 }, sanDiego: { lat: 32.72, lon: -117.16 }, elPaso: { lat: 31.76, lon: -106.49 },
-  norman: { lat: 35.22, lon: -97.44 }, houston: { lat: 29.76, lon: -95.37 }, newOrleans: { lat: 29.95, lon: -90.07 }, losAngeles: { lat: 34.05, lon: -118.24 }, newYork: { lat: 40.71, lon: -74.01 },
+  miami: { lat: 25.76, lon: -80.19 }, keyWest: { lat: 24.56, lon: -81.78 }, saintThomas: { lat: 18.34, lon: -64.93 }, mayaguez: { lat: 18.2, lon: -67.14 },
+  norman: { lat: 35.22, lon: -97.44 }, houston: { lat: 29.76, lon: -95.37 }, newOrleans: { lat: 29.95, lon: -90.07 }, losAngeles: { lat: 34.05, lon: -118.24 }, newYork: { lat: 40.71, lon: -74.01 }, tampa: { lat: 27.95, lon: -82.46 }, honolulu: { lat: 21.31, lon: -157.86 }, guam: { lat: 13.46, lon: 144.79 },
 };
 
 describe("neighboursInReach", () => {
   const reach = (p: { lat: number; lon: number }) => neighboursInReach(p, MILES_100);
   it("finds Canada from both sides of the border", () => {
-    for (const k of ["toronto", "windsor", "vancouver", "edmonton", "detroit", "buffalo"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: true, mexico: false }]);
+    for (const k of ["toronto", "windsor", "vancouver", "edmonton", "detroit", "buffalo"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: true, others: false }]);
   });
   it("finds Mexico from both sides", () => {
-    for (const k of ["tijuana", "juarez", "matamoros", "sanDiego", "elPaso"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, mexico: true }]);
+    for (const k of ["tijuana", "juarez", "matamoros", "sanDiego", "elPaso"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, others: true }]);
+  });
+  it("finds the islands from Florida, Puerto Rico and the Virgin Islands", () => {
+    for (const k of ["miami", "keyWest", "saintThomas", "mayaguez"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, others: true }]);
   });
   it("finds neither inside the country or at its other coasts", () => {
-    for (const k of ["norman", "houston", "newOrleans", "losAngeles", "newYork"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, mexico: false }]);
+    for (const k of ["norman", "houston", "newOrleans", "losAngeles", "newYork", "tampa", "honolulu", "guam"] as const) expect([k, reach(P[k])]).toEqual([k, { canada: false, others: false }]);
   });
 });
 

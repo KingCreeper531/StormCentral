@@ -1,7 +1,8 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFeed } from "@/hooks/queries";
@@ -132,7 +133,7 @@ export default function RadarStage({
 }: {
   model: OpeningModel;
   now: number;
-  timeZone?: string;
+  timeZone?: PlaceZone;
   /** Under a warning or an approaching storm: arrows, report and the bar in the frame's colours. */
   storm: boolean;
   /** A phone's small map on a quiet day: time and buttons on the map instead of a bar. */

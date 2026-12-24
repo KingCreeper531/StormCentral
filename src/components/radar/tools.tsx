@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import type { Map as MlMap } from "maplibre-gl";
 import { CalendarClock, Clapperboard, Minus, Navigation2, PencilLine, Plus, Ruler, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -215,7 +216,7 @@ function MenuBox({ button, onClose, children }: { button: React.RefObject<HTMLBu
 }
 
 /** Pick a past date, over the map. */
-export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: string; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
+export function ArchivePanel({ timeZone, onEvent, onClose, className }: { timeZone?: PlaceZone; onEvent: (e: ArchiveEvent) => void; onClose: () => void; className?: string }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   usePanelFocus(box, "archive");

@@ -98,6 +98,7 @@ const ASKS_FOR_DATA = [
   "rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "next-url", "next-action", "next-hmr-refresh",
   "x-nextjs-data",
 ].map((key) => ({ type: "header" as const, key }));
+const MAIN_SCREENS = "/:screen(news|settings|community|alerts|history)?";
 const PAGE = [
   {
     source: "/",
@@ -112,6 +113,22 @@ const PAGE = [
     has: [header],
     headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
   })),
+  /**
+   * What the app asks for ahead so that switching to a main screen is instant (components/ui/link.tsx): kept like the
+   * page. The `_rsc` in its address stands for the headers the answer depends on, which Next.js checks when `rsc` is 1,
+   * and only then may it be kept (src/lib/server/pages.ts). For everything else, and for browsers, it's private: Next.js
+   * itself would say a year.
+   */
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }],
+    headers: [{ key: "Cache-Control", value: "private, max-age=0, must-revalidate" }],
+  },
+  {
+    source: MAIN_SCREENS,
+    has: [{ type: "header" as const, key: "next-router-prefetch" }, { type: "header" as const, key: "rsc", value: "1" }],
+    headers: [{ key: "Cloudflare-CDN-Cache-Control", value: "public, max-age=60, stale-while-revalidate=300, stale-if-error=0" }],
+  },
 ];
 
 async function headers() {

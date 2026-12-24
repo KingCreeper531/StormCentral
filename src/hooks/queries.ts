@@ -42,6 +42,7 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
@@ -50,6 +51,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
@@ -188,16 +190,18 @@ export function useLocalAlerts() {
     queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
-      lastAnswers.set(client, { ...answer, asked: loc, at: Date.now() });
-      return answer;
+      const now = Date.now();
+      const data = newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), now);
+      lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
+      return data;
     },
     enabled,
     refetchInterval,
     // Back from another spot that was asked for since: at once, that answer may have what this one doesn't.
-    staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > state.dataUpdatedAt ? 0 : 60_000),
+    staleTime: ({ state }) => ((lastAnswers.get(client)?.at ?? 0) > knownAt(state) ? 0 : 60_000),
   });
 }
 
@@ -221,10 +225,10 @@ export function knownAlerts(client: QueryClient, loc: LatLon, own: OwnAnswer | u
   const cached = client.getQueryCache().findAll({ queryKey: ["alerts", "local"], predicate: (q) => q.state.data != null });
   const answers = cached.map(({ queryKey, state }): SpotAnswer => {
     const [, , lat, lon] = queryKey as ReturnType<typeof qk.localAlerts>;
-    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: state.dataUpdatedAt };
+    return { ...(state.data as AlertsResponse), asked: { lat, lon }, at: knownAt(state as OwnAnswer) };
   });
   const last = lastAnswers.get(client);
-  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: own.dataUpdatedAt });
+  return lastKnown(last ? [...answers, last] : answers, loc, own?.data && { ...own.data, asked: loc, at: knownAt(own) });
 }
 
 /** Calls `tell` when a place's answer has an alert that its answer before didn't have: one just issued or updated. */
@@ -253,9 +257,10 @@ export function useArchivedAlerts(at: number | null) {
 export function useNationalAlerts(force = false) {
   const hydrated = useAppStore((s) => s.hydrated);
   const { enabled, refetchInterval } = usePoll("nationalAlerts");
+  const client = useQueryClient();
   return useQuery({
     queryKey: qk.nationalAlerts,
-    queryFn: ({ signal }) => getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }),
+    queryFn: async ({ signal }) => newest(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }), client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now()),
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),
     staleTime: 40_000,

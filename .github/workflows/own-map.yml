@@ -43,7 +43,14 @@ jobs:
     steps:
       - name: Without the storage's secrets there's nothing to do
         if: env.HAS_KEYS != 'true'
-        run: echo "::notice::No map was built, because the OWN_MAP secrets aren't all set."
+        # Switched on, this would leave the map to grow old behind a green check. Every fifth day says it with a mail.
+        run: |
+          if [ "${{ vars.OWN_MAP }}" != "on" ]; then
+            echo "::notice::No map was built, because the secrets OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET aren't both set."
+            exit 0
+          fi
+          echo "::error::Our own map isn't being renewed: OWN_MAP is on, but the secrets OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET are missing or have another name."
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ $(( $(date -u +%-d) % 5 )) = 1 ]; then exit 1; fi
       - uses: actions/checkout@v5
         if: env.HAS_KEYS == 'true'
       - uses: actions/setup-node@v5

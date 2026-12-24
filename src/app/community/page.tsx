@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CommunityUnavailable } from "@/components/community/community-unavailable";
 import { Feed } from "@/components/community/feed";
 import { SubpageShell } from "@/components/shell/subpage-shell";

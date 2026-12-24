@@ -6,10 +6,12 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { MotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
+import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeacon } from "@/components/community/chaser-beacon";
 import { isTransient, retryDelay } from "@/lib/api/http";
+import { trueNow } from "@/lib/feeds/true-time";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
@@ -119,7 +121,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       // Light while the sun is up at the selected location (civil twilight counts as day), dark at night.
       const apply = () => {
         const { lat, lon } = useAppStore.getState().location;
-        applyTheme(sunTheme(Date.now(), lat, lon));
+        applyTheme(sunTheme(trueNow(), lat, lon));
       };
       apply();
       const id = setInterval(apply, 5 * 60_000);
@@ -163,8 +165,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     >
       <MotionConfig reducedMotion="user">
         {children}
-        {/* Headless: warning/custom-alert checks and the Windows tray temperature. */}
+        {/* Headless: warning/custom-alert checks, the right time on a device whose clock is wrong and the Windows tray temperature. */}
         <AlertWatcher />
+        <ClockWatcher />
         <DesktopTraySync />
         <LocationFollower />
         {COMMUNITY_ENABLED && <ChaserBeacon />}

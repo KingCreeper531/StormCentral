@@ -4,6 +4,7 @@ import { nwsPoint } from "../nws-point";
 import { cached } from "./cache";
 import type { Feed } from "./types";
 import { badParams, parseLatLon, upstreamJson } from "./upstream";
+import { trueNow } from "./true-time";
 
 const NWS = "https://api.weather.gov";
 
@@ -36,7 +37,7 @@ export const forecasterNotesFeed: Feed<ForecasterNotesResponse> = {
       if (!product.productText) throw new HttpError("Empty forecast discussion", 502);
       return {
         office,
-        issued: product.issuanceTime ?? new Date().toISOString(),
+        issued: product.issuanceTime ?? new Date(trueNow()).toISOString(),
         url: `https://forecast.weather.gov/product.php?site=${office}&issuedby=${office}&product=AFD`,
         ...parseAfd(product.productText),
       };

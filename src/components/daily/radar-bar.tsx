@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
@@ -10,7 +11,7 @@ import { useAppStore } from "@/store/app-store";
 import { frameTimeLabel } from "../radar/radar-timeline";
 
 /** When the scan on the map was made, how long ago, and whose picture it is. Without one (`none`), that: a map without rain must not pass for a dry one. */
-export function useScanWords(loop: RadarLoop, now: number, timeZone: string | undefined) {
+export function useScanWords(loop: RadarLoop, now: number, timeZone: PlaceZone) {
   const t = useT();
   const frame = loop.frames[loop.index];
   const none = !frame && !loop.isLoading;
@@ -42,7 +43,7 @@ export function PlayButton({ loop, className, iconClass }: { loop: RadarLoop; cl
 }
 
 /** One bar per scan, oldest on the left. Drag along it or use the arrow keys, Home and End. Hollow: still loading. `thin`: a line along an edge, for a phone, with room for a finger above it. */
-export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLoop; now: number; timeZone: string | undefined; thin?: boolean; className?: string }) {
+export function Frames({ loop, now, timeZone, thin, className }: { loop: RadarLoop; now: number; timeZone: PlaceZone; thin?: boolean; className?: string }) {
   const t = useT();
   const n = loop.frames.length;
   const { time, age } = useScanWords(loop, now, timeZone);
@@ -131,7 +132,7 @@ export function RadarBar({
 }: {
   loop: RadarLoop;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onOpen: () => void;
   /** The map's credits, when this bar opens them; null while there's no map. */
   credits: { open: boolean; toggle: () => void } | null;
