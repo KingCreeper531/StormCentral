@@ -1,6 +1,6 @@
 /**
  * An Open-Meteo forecast: what is asked for, and its answer in the shape every page reads. No requests and no
- * packages in here, so the live stream's jobs, which run without the app's packages, can use it too.
+ * packages in here: the Android background runner uses it too.
  */
 import { trueNow } from "../feeds/true-time";
 import { qs } from "./qs";

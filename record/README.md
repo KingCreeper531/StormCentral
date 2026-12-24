@@ -32,6 +32,8 @@ These rules were written before the first number was known. A change to them sta
 - Only a case that has all of it: our high, low and chance, the Weather Service's, and all three measured. Both are
   judged by the very same cases. The Weather Service's forecast reaches six days ahead, and the seventh only at some places: for that day only ours is counted.
 - A station without a report that day isn't counted. Nothing is filled in.
+- A broken report isn't counted either: one whose high or low is more than 25° from both forecasts for tomorrow, like a
+  low of 99° in Montana. It is left out for both, at every number of days ahead, and stays in `measured/` as it came.
 - A day on which no forecast could be saved is a gap. It stays one, and the page says so. A report that comes late is
   still read for up to ten days: it doesn't change afterwards.
 - The figures are for the last 30 measured days. Under 14 counted days the page says only since when it has been counting.

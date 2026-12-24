@@ -2,8 +2,6 @@
 # Sets up a self-hosted Storm Central on one or more Ubuntu 24.04 servers. It
 # asks which parts this server gets; an empty answer skips that part:
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
-#   • the 24/7 live stream to YouTube (radar, warnings read aloud, briefings), and optionally a vertical copy for the Shorts feed
-#   • the local AI (Ollama, gemma3:4b) that rewords the stream's briefings
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
 #   • with the web app, our own US forecast (forecast-server/), while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
@@ -11,9 +9,7 @@
 #
 # It installs the packages those parts need, opens the firewall for SSH and web traffic only, puts the code and
 # builds in /opt/stormcentral and the answers and settings in /etc/stormcentral (readable by root and the service
-# only), and runs each part as a systemd service or a Docker container. Settings changed by hand in stream.env,
-# stream-vertical.env and app.env are kept (stream/run.sh lists the stream's; the live stream also has a local
-# control API, stream/control.ts).
+# only), and runs each part as a systemd service or a Docker container. Settings changed by hand in app.env are kept.
 #
 # Install, or run it again to update (the answers are kept; Enter keeps each one):
 #   curl -fsSL https://raw.githubusercontent.com/KingCreeper531/StormCentral/main/vps/setup.sh | sudo bash
@@ -27,11 +23,7 @@ REPO=https://github.com/KingCreeper531/StormCentral.git
 BRANCH=${STORMCENTRAL_BRANCH:-main}
 BASE=/opt/stormcentral
 SRC=$BASE/StormCentral
-RUNTIME=$BASE/stream
-BROWSERS=$BASE/browsers
 CONF=/etc/stormcentral
-STREAM_ENV=$CONF/stream.env
-VERTICAL_ENV=$CONF/stream-vertical.env
 SETTINGS=$CONF/setup.env
 SVC_USER=stormcentral
 # With the web app on the same server, the Pro data server's own Caddy moves here (local only) and the app's Caddy
@@ -47,7 +39,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 # ── The answers ─────────────────────────────────────────────────────────────
 mkdir -p "$CONF"
 chmod 755 "$CONF"
-DOMAIN="" YT_STREAM_KEY="" YT_VERTICAL_STREAM_KEY="" YT_CLIENT_ID="" YT_CLIENT_SECRET="" YT_REFRESH_TOKEN="" ANTHROPIC_API_KEY="" GEMINI_API_KEY="" STREAM_EXTRA_OUTPUTS="" AI="no" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
+DOMAIN="" APP_DOMAIN="" WATCHER_IP="" WATCH_DOMAIN="" WATCH_IP="" CF_API_TOKEN="" NTFY_TOPIC="" BACKUP_HOST="storm-central-pi.vercel.app"
 # shellcheck disable=SC1090
 [ -f "$SETTINGS" ] && . "$SETTINGS"
 
@@ -68,30 +60,6 @@ ask() { # ask VAR "Question" [secret]
 
 echo "Storm Central server setup. Leave an answer empty to skip that part."
 ask DOMAIN "Pro data server on this server? Its domain (e.g. pro.example.com; DNS A record pointing here, not proxied)"
-ask YT_STREAM_KEY "Live stream on this server? YouTube stream key" secret
-if [ -n "$YT_STREAM_KEY" ]; then
-  # Enter keeps a saved key, so "none" is how to turn the vertical stream off again.
-  ask YT_VERTICAL_STREAM_KEY "Vertical live stream for the Shorts feed too? A second stream key (empty skips, none turns it off)" secret
-  [ "${YT_VERTICAL_STREAM_KEY,,}" = none ] && YT_VERTICAL_STREAM_KEY=""
-  [ "$YT_VERTICAL_STREAM_KEY" = "$YT_STREAM_KEY" ] && { echo "The vertical stream needs its own stream key, not the main one's." >&2; exit 1; }
-else
-  YT_VERTICAL_STREAM_KEY=""
-fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  echo "Optional: YouTube API credentials let the stream retitle itself as storms change and post clips as Shorts"
-  echo "(the refresh token needs the https://www.googleapis.com/auth/youtube scope)."
-  ask YT_CLIENT_ID "YouTube client ID"
-  ask YT_CLIENT_SECRET "YouTube client secret" secret
-  ask YT_REFRESH_TOKEN "YouTube refresh token" secret
-fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  echo "Optional: the AI that words the stream's commentary, best first. Each is fact-checked before it's read."
-  ask ANTHROPIC_API_KEY "Anthropic API key (empty to skip)" secret
-  ask GEMINI_API_KEY "Google AI Studio API key (Gemini; empty to skip)" secret
-  ask STREAM_EXTRA_OUTPUTS "Other platforms, RTMP URLs with keys, space-separated (Twitch, Kick…)"
-fi
-ask AI "Local AI on this server (free; the stream server)? yes/no"
-case "${AI,,}" in y | yes) AI=yes ;; *) AI=no ;; esac
 ask APP_DOMAIN "Web app on this server? Its domain (e.g. app.example.com, on Cloudflare)"
 if [ -n "$APP_DOMAIN" ]; then
   ask WATCHER_IP "IP of the server that will watch this one for failover (it's let through the firewall; empty if you have no watcher)"
@@ -110,9 +78,64 @@ if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]; then
   echo "The watcher has to run on a different server from the app it watches." >&2
   exit 1
 fi
+
+# ── The old live stream ─────────────────────────────────────────────────────
+# Storm Central once had a live stream of its own. On a server that ran it, its services, keys and files go, before the
+# answers are saved without it. Anywhere else there's nothing to do, and nothing of the other parts is touched.
+STREAM_REMOVED=""
+remove_old_stream() {
+  local units=/etc/systemd/system u f ollama_set=""
+  for u in stormcentral-stream-restart.timer stormcentral-stream-restart.service stormcentral-stream-vertical.service stormcentral-stream.service; do
+    [ -e "$units/$u" ] || continue
+    systemctl disable --now "$u" >/dev/null 2>&1 || warn "Couldn't stop $u; a restart of this server does."
+    rm -rf "$units/$u" "$units/$u.d"
+    systemctl reset-failed "$u" >/dev/null 2>&1 || true
+    STREAM_REMOVED=yes
+  done
+  for f in "$CONF"/stream{,-vertical}.env{,.new} "$BASE"/{stream,browsers,stream-state.json,stream-vertical-state.json}; do
+    if [ -e "$f" ]; then rm -rf "$f"; STREAM_REMOVED=yes; fi
+  done
+  # The web app runs as the same user, so only the names the stream and its Chromium used.
+  find /tmp -maxdepth 1 -user "$SVC_USER" \( -name 'scl-chromium-*' -o -name 'scl-chat-*' -o -name '*org.chromium.*' \
+    -o -name 'playwright-artifacts-*' -o -name stormcentral-chromium -o -name stormcentral-chromium-vertical -o -name stormcentral-segments \
+    -o -name stormcentral-segments-vertical -o -name stormcentral-xdg -o -name stormcentral-stream \) -exec rm -rf {} + 2>/dev/null || true
+  # Ollama worded what the stream said. Our settings for it go; Ollama itself and its models are never deleted.
+  if [ -e "$units/ollama.service.d/stormcentral.conf" ]; then
+    rm -f "$units/ollama.service.d/stormcentral.conf"
+    rmdir "$units/ollama.service.d" 2>/dev/null || true
+    ollama_set=yes STREAM_REMOVED=yes
+  fi
+  if [ -n "$STREAM_REMOVED" ]; then
+    systemctl daemon-reload || true
+    say "The live stream is gone from this server: Storm Central doesn't have one any more"
+    echo "Programs it used stay, in case something else needs them: ffmpeg, xvfb, pulseaudio, pipx and edge-tts."
+  fi
+  # AI=yes among the saved answers: it was installed for the stream.
+  if grep -qsx 'AI=yes' "$SETTINGS" && systemctl cat ollama.service >/dev/null 2>&1; then
+    if systemctl disable --now ollama.service >/dev/null 2>&1; then
+      echo "Ollama, the stream's local AI, is turned off and can be uninstalled (if you use it yourself: sudo systemctl enable --now ollama)."
+    else
+      warn "Couldn't turn off Ollama, the stream's local AI. To try again: sudo systemctl disable --now ollama"
+    fi
+  elif [ -n "$ollama_set" ] && systemctl cat ollama.service >/dev/null 2>&1; then
+    echo "Ollama, once set up for the stream, stays as it is. If nothing else uses it, it can be uninstalled."
+  fi
+}
+remove_old_stream
+
 umask 077
-for v in DOMAIN YT_STREAM_KEY YT_VERTICAL_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS AI APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
+for v in DOMAIN APP_DOMAIN WATCHER_IP WATCH_DOMAIN WATCH_IP CF_API_TOKEN BACKUP_HOST NTFY_TOPIC; do printf '%s=%q\n' "$v" "${!v}"; done >"$SETTINGS"
 umask 022
+
+if [ -z "$DOMAIN$APP_DOMAIN$WATCH_DOMAIN" ]; then
+  echo
+  if [ -n "$STREAM_REMOVED" ]; then
+    echo "The live stream was this server's only part, so there's nothing left for it to run. To give it another part, run the same command again."
+  else
+    echo "No part picked, so nothing was installed. To pick one, run the same command again."
+  fi
+  return 0
+fi
 
 # The web app's settings (.env.example lists them): the same values as the backup copy's.
 APP_ENV=$CONF/app.env
@@ -201,15 +224,12 @@ apt-get update -qq
 apt-get install -y -qq ca-certificates curl git jq ufw gnupg >/dev/null
 # Only what this server's parts need (Docker isn't installed over one that's already there).
 if [ -n "$DOMAIN" ] && ! command -v docker >/dev/null; then apt-get install -y -qq docker.io docker-compose-v2 >/dev/null; fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  apt-get install -y -qq xvfb ffmpeg pulseaudio pulseaudio-utils pipx unzip fonts-inter fonts-dejavu-core fonts-noto-color-emoji >/dev/null
-fi
-if { [ -n "$YT_STREAM_KEY" ] || [ -n "$APP_DOMAIN" ]; } && { ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; }; then
+if [ -n "$APP_DOMAIN" ] && { ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; }; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null
 fi
 
-# Room for memory spikes (a model loading while a GOES scan is processed).
+# Room for memory spikes (the app being built while a GOES scan is processed).
 if ! swapon --show | grep -q .; then
   say "Adding a 4 GB swap file"
   fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
@@ -263,205 +283,10 @@ if [ -n "$DOMAIN" ]; then
   else
     printf 'DOMAIN=%s\n' "$DOMAIN" >"$SRC/pro-server/.env"
   fi
-  # Sharing the server with the stream: the processor is capped so it can't stall the video.
-  compose=(-f docker-compose.yml)
-  [ -n "$YT_STREAM_KEY" ] && compose+=(-f docker-compose.shared.yml)
   systemctl enable --now docker >/dev/null
-  (cd "$SRC/pro-server" && docker compose "${compose[@]}" up -d --build --remove-orphans)
+  (cd "$SRC/pro-server" && docker compose -f docker-compose.yml up -d --build --remove-orphans)
 else
   warn "No domain: skipping the Pro data server."
-fi
-
-# ── Local AI ────────────────────────────────────────────────────────────────
-OLLAMA_MODEL=""
-if [ "$AI" = yes ]; then
-  # The biggest model the server's memory allows next to the stream.
-  mem_gb=$(awk '/MemTotal/ {print int($2 / 1024 / 1024 + 0.5)}' /proc/meminfo)
-  LOCAL_MODEL=gemma3:1b
-  [ "$mem_gb" -ge 7 ] && LOCAL_MODEL=gemma3:4b
-  say "Local AI (Ollama, $LOCAL_MODEL for ${mem_gb} GB of memory)"
-  command -v ollama >/dev/null || curl -fsSL https://ollama.com/install.sh | sh
-  mkdir -p /etc/systemd/system/ollama.service.d
-  # One request at a time, and the stream always comes first for the CPU.
-  cat >/etc/systemd/system/ollama.service.d/stormcentral.conf <<'EOF'
-[Service]
-Environment=OLLAMA_NUM_PARALLEL=1
-Environment=OLLAMA_MAX_LOADED_MODELS=1
-Environment=OLLAMA_KEEP_ALIVE=10m
-Nice=10
-CPUWeight=50
-CPUQuota=200%
-EOF
-  systemctl daemon-reload
-  systemctl enable --now ollama >/dev/null
-  for _ in $(seq 30); do curl -sf http://127.0.0.1:11434/api/version >/dev/null && break; sleep 1; done
-  ollama pull "$LOCAL_MODEL"
-  OLLAMA_MODEL=$LOCAL_MODEL
-fi
-
-# ── Live stream ─────────────────────────────────────────────────────────────
-if [ -n "$YT_STREAM_KEY" ]; then
-  say "Live stream: Chromium, the director and the narrator's voice"
-  mkdir -p "$RUNTIME"
-  # Playwright 1.63 or newer: 1.56 refuses to install Chromium on Ubuntu 26.04.
-  npm install --prefix "$RUNTIME" --no-audit --no-fund --silent playwright-core@1.63.0 @grpc/grpc-js@1.14.5 @grpc/proto-loader@0.8.1
-  PLAYWRIGHT_BROWSERS_PATH=$BROWSERS "$RUNTIME/node_modules/.bin/playwright-core" install --with-deps chromium >/dev/null
-  (cd "$SRC" && npx --yes esbuild@0.28.2 stream/director.ts --bundle --platform=node --format=esm --target=node22 --external:playwright-core --external:@grpc/grpc-js --external:@grpc/proto-loader --outfile="$RUNTIME/director.mjs" --log-level=warning)
-  PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install --force edge-tts==7.4.2 >/dev/null
-  # US towns of 5,000 people and more, for "6 miles west of Bristow" and arrival times (GeoNames, CC BY 4.0).
-  if curl -fsSL -o /tmp/cities5000.zip https://download.geonames.org/export/dump/cities5000.zip; then
-    unzip -p /tmp/cities5000.zip cities5000.txt | awk -F'\t' '$9 == "US" && $11 ~ /^[A-Z][A-Z]$/ {print $3 "\t" $11 "\t" $5 "\t" $6 "\t" $15}' >"$RUNTIME/places.tsv"
-    rm -f /tmp/cities5000.zip
-    echo "$(wc -l <"$RUNTIME/places.tsv") towns for distances."
-  else
-    warn "Couldn't download the town list; the stream says where storms are without distances to towns."
-  fi
-  chmod -R a+rX "$RUNTIME" "$BROWSERS" /opt/pipx
-
-  umask 027
-  # The answers and paths are rewritten; any other setting already in the file (changed by hand) is kept.
-  local answered="YT_STREAM_KEY YT_CLIENT_ID YT_CLIENT_SECRET YT_REFRESH_TOKEN ANTHROPIC_API_KEY GEMINI_API_KEY STREAM_EXTRA_OUTPUTS STREAM_PLACES OLLAMA_MODEL STREAM_RUNTIME PLAYWRIGHT_BROWSERS_PATH"
-  {
-    cat <<EOF
-YT_STREAM_KEY=$YT_STREAM_KEY
-YT_CLIENT_ID=$YT_CLIENT_ID
-YT_CLIENT_SECRET=$YT_CLIENT_SECRET
-YT_REFRESH_TOKEN=$YT_REFRESH_TOKEN
-ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
-GEMINI_API_KEY=$GEMINI_API_KEY
-STREAM_EXTRA_OUTPUTS=$STREAM_EXTRA_OUTPUTS
-STREAM_PLACES=$RUNTIME/places.tsv
-OLLAMA_MODEL=$OLLAMA_MODEL
-STREAM_RUNTIME=$RUNTIME
-PLAYWRIGHT_BROWSERS_PATH=$BROWSERS
-EOF
-    [ -f "$STREAM_ENV" ] && grep -E '^[A-Z_][A-Z0-9_]*=' "$STREAM_ENV" | grep -vE "^(${answered// /|})=" || true
-  } >"$STREAM_ENV.new"
-  # YouTube's 10,000 daily units are shared with the Shorts (1,600 an upload): a title is ~51, a clip 1,600.
-  for kv in STREAM_APP_URL=https://app.stormcentralwx.com STREAM_FPS=30 STREAM_VIDEO_KBPS=3500 STREAM_TITLE_DAILY_MAX=20 STREAM_CLIPS_DAILY_MAX=1; do
-    grep -q "^${kv%%=*}=" "$STREAM_ENV.new" || echo "$kv" >>"$STREAM_ENV.new"
-  done
-  mv "$STREAM_ENV.new" "$STREAM_ENV"
-  umask 022
-  chown root:"$SVC_USER" "$STREAM_ENV"
-  chmod 640 "$STREAM_ENV"
-
-  cat >/etc/systemd/system/stormcentral-stream.service <<EOF
-[Unit]
-Description=Storm Central 24/7 live stream
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=$SVC_USER
-EnvironmentFile=$STREAM_ENV
-Environment=XDG_RUNTIME_DIR=/run/stormcentral-stream
-RuntimeDirectory=stormcentral-stream
-RuntimeDirectoryMode=0700
-ExecStart=$SRC/stream/run.sh
-Restart=always
-RestartSec=3
-# The stream gets the CPU first; Ollama and the Pro server wait.
-Nice=-5
-CPUWeight=400
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  # A fresh start every night at 5:30 AM Eastern-ish (09:30 UTC), when it's quietest, so Chromium never runs for days.
-  cat >/etc/systemd/system/stormcentral-stream-restart.service <<'EOF'
-[Unit]
-Description=Restart the Storm Central live stream
-
-[Service]
-Type=oneshot
-ExecStart=/bin/systemctl try-restart stormcentral-stream.service
-# The vertical stream too, when there is one.
-ExecStart=-/bin/systemctl try-restart stormcentral-stream-vertical.service
-EOF
-  cat >/etc/systemd/system/stormcentral-stream-restart.timer <<'EOF'
-[Unit]
-Description=Restart the Storm Central live stream nightly
-
-[Timer]
-OnCalendar=*-*-* 09:30:00 UTC
-Persistent=false
-
-[Install]
-WantedBy=timers.target
-EOF
-  systemctl daemon-reload
-  systemctl enable --now stormcentral-stream-restart.timer >/dev/null
-  systemctl enable stormcentral-stream >/dev/null
-  systemctl restart stormcentral-stream
-  # What earlier versions left in /tmp on every restart (a whole Chromium profile each); the stream now reuses one folder.
-  find /tmp -maxdepth 1 -user "$SVC_USER" -mmin +1 \( -name 'scl-chromium-*' -o -name 'scl-chat-*' \) -exec rm -rf {} + 2>/dev/null || true
-else
-  warn "No stream key: skipping the live stream."
-fi
-
-# ── Vertical live stream (9:16, for the Shorts feed) ────────────────────────
-# A second copy of the stream with its own key, 720x1280 (the overlay's portrait layout), screen, sound,
-# Chromium profile and control port. It reads stream.env first, then its own file on top. The main stream keeps
-# the titles, clips and chat commands: YouTube's 10,000 daily API units are already shared with the Shorts uploads.
-if [ -n "$YT_STREAM_KEY" ] && [ -n "$YT_VERTICAL_STREAM_KEY" ]; then
-  say "Vertical live stream for the Shorts feed"
-  umask 027
-  # The key and what keeps the two copies apart are rewritten; the rest stays as changed by hand.
-  local vanswered="YT_STREAM_KEY STREAM_WIDTH STREAM_HEIGHT STREAM_DISPLAY STREAM_CONTROL_PORT STREAM_STATE STREAM_PROFILE STREAM_SEGMENTS STREAM_EXTRA_OUTPUTS"
-  {
-    cat <<EOF
-YT_STREAM_KEY=$YT_VERTICAL_STREAM_KEY
-STREAM_WIDTH=720
-STREAM_HEIGHT=1280
-STREAM_DISPLAY=98
-STREAM_CONTROL_PORT=8788
-STREAM_STATE=$BASE/stream-vertical-state.json
-STREAM_PROFILE=/tmp/stormcentral-chromium-vertical
-STREAM_SEGMENTS=/tmp/stormcentral-segments-vertical
-STREAM_EXTRA_OUTPUTS=
-EOF
-    [ -f "$VERTICAL_ENV" ] && grep -E '^[A-Z_][A-Z0-9_]*=' "$VERTICAL_ENV" | grep -vE "^(${vanswered// /|})=" || true
-  } >"$VERTICAL_ENV.new"
-  for kv in STREAM_VIDEO_KBPS=3000 STREAM_TITLE_DAILY_MAX=0 STREAM_CLIPS_DAILY_MAX=0 STREAM_CHAT=off; do
-    grep -q "^${kv%%=*}=" "$VERTICAL_ENV.new" || echo "$kv" >>"$VERTICAL_ENV.new"
-  done
-  mv "$VERTICAL_ENV.new" "$VERTICAL_ENV"
-  umask 022
-  chown root:"$SVC_USER" "$VERTICAL_ENV"
-  chmod 640 "$VERTICAL_ENV"
-
-  cat >/etc/systemd/system/stormcentral-stream-vertical.service <<EOF
-[Unit]
-Description=Storm Central vertical live stream (Shorts feed)
-After=network-online.target stormcentral-stream.service
-Wants=network-online.target
-
-[Service]
-User=$SVC_USER
-EnvironmentFile=$STREAM_ENV
-EnvironmentFile=$VERTICAL_ENV
-Environment=XDG_RUNTIME_DIR=/run/stormcentral-stream-vertical
-RuntimeDirectory=stormcentral-stream-vertical
-RuntimeDirectoryMode=0700
-ExecStart=$SRC/stream/run.sh
-Restart=always
-RestartSec=3
-# After the main stream for the CPU, still ahead of Ollama and the Pro server.
-Nice=0
-CPUWeight=200
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  systemctl daemon-reload
-  systemctl enable stormcentral-stream-vertical >/dev/null
-  systemctl restart stormcentral-stream-vertical
-elif [ -f /etc/systemd/system/stormcentral-stream-vertical.service ]; then
-  say "Turning the vertical live stream off"
-  systemctl disable --now stormcentral-stream-vertical >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/stormcentral-stream-vertical.service "$VERTICAL_ENV"
-  systemctl daemon-reload
 fi
 
 # ── Web app ─────────────────────────────────────────────────────────────────
@@ -541,7 +366,7 @@ https://$APP_DOMAIN {
 		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/account
 	}
 	# 6. What asks our database.
-	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /api/live-drawing /u/* /moderation /moderation/*
+	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
 	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
 	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
 	@place {
@@ -839,23 +664,6 @@ Pro data server:  https://$DOMAIN/index.json   (products appear within a few min
   The web app on this server already uses it. Any other build needs NEXT_PUBLIC_PRO_SERVER=https://$DOMAIN
   (the release workflow takes it from the repository variable PRO_SERVER_URL).
   Logs:  cd $SRC/pro-server && docker compose logs -f processor
-EOF
-fi
-if [ -n "$YT_STREAM_KEY" ]; then
-  cat <<EOF
-Live stream:  on its way to YouTube (it shows up there within a minute)
-  Logs:     journalctl -u stormcentral-stream -f
-  Stop:     sudo systemctl stop stormcentral-stream      Start: sudo systemctl start stormcentral-stream
-  Control:  ssh -L 8787:127.0.0.1:8787 root@<this server>, then e.g.
-            curl localhost:8787/state     (stream/control.ts lists show, pin, say and title)
-EOF
-fi
-if [ -n "$YT_STREAM_KEY" ] && [ -n "$YT_VERTICAL_STREAM_KEY" ]; then
-  cat <<EOF
-Vertical stream (Shorts feed):  720x1280 on its own key (YouTube needs Auto-start on for that key).
-  Logs:     journalctl -u stormcentral-stream-vertical -f
-  Stop:     sudo systemctl stop stormcentral-stream-vertical      Settings: $VERTICAL_ENV (on top of $STREAM_ENV)
-  Control:  the same API on port 8788 (ssh -L 8788:127.0.0.1:8788 …)
 EOF
 fi
 if [ -n "$APP_DOMAIN" ]; then

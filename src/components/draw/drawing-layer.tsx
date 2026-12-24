@@ -38,12 +38,11 @@ const headId = (color: string) => `draw-head-${color.slice(1)}`;
 
 /**
  * Drawings on the map, above everything else: strokes with a dark casing so
- * they read on any radar colour, arrowheads, and labels. One instance per
- * set of shapes (yours, and the live stream's).
+ * they read on any radar colour, arrowheads, and labels.
  */
-export function DrawingLayer({ shapes, id }: { shapes: readonly Shape[]; id: string }) {
+export function DrawingLayer({ shapes }: { shapes: readonly Shape[] }) {
   const { map, font } = useMapContext();
-  const src = `draw-${id}`;
+  const src = "draw-mine";
   const data = useMemo(() => shapesToGeoJSON(shapes), [shapes]);
   const fontKey = font.join(",");
   const scale = useAirShared(drawingScale);

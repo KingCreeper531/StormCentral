@@ -17,7 +17,7 @@
 import "../../lib/i18n/all";
 import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
 import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
-import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
+import { checkRules, checkWarnings, forPhoneClock, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
 import { homePlace } from "../../lib/alerting/watch";
 import { BLEND_RUN_URL, parseBlendRun, type Forecast } from "../../lib/api/forecast-shape";
@@ -209,23 +209,25 @@ async function check() {
   if (!place) return;
   let f = cache.forecasts.get(place.id) ?? (await io.fetchForecast(place.lat, place.lon).catch(() => null));
   const placeAlerts = alerts.get(place.id) ?? (await io.fetchAlerts(place.lat, place.lon).catch(() => null));
-  const now = Date.now();
+  // The phone's own clock, and the right time as far as the list of warnings told it.
+  const own = Date.now();
+  const now = io.now();
   const note = carryNote(prev, place, now);
 
   // Google chosen: its forecast over the model one, hourly at most; in between, keep the last forecast and refresh only the warning.
   const key = kvGet("forecastSource") === "google" ? kvGet("googleKey") : null;
   if (key) {
     const last = Number(kvGet("widgetGoogleAt") ?? 0);
-    if (prev?.now && samePlace(prev.place, place) && now - last < GOOGLE_EVERY_MS) {
+    if (prev?.now && samePlace(prev.place, place) && own - last < GOOGLE_EVERY_MS) {
       const fresh = widgetSnapshot(place, prev.unit, null, placeAlerts, now, note, cfg.lang ?? "en");
-      CapacitorKV.set("widget", JSON.stringify(keepLastGood(fresh, prev, { forecast: false, alerts: placeAlerts != null }, now)));
+      CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(fresh, now, own), prev, { forecast: false, alerts: placeAlerts != null }, own)));
       await storeHome(cfg, place, cache.forecasts);
       return;
     }
     if (f) {
       try {
         f = await fetchGoogleForecast(key, f);
-        CapacitorKV.set("widgetGoogleAt", String(now));
+        CapacitorKV.set("widgetGoogleAt", String(own));
       } catch {
         /* a rejected key or no network: the model forecast */
       }
@@ -235,7 +237,7 @@ async function check() {
   if (f) store(STORED_KEY, place, f);
   const snapshot = widgetSnapshot(place, prev?.unit ?? cfg.units.temp, f, placeAlerts, now, note, cfg.lang ?? "en");
   // A failed download (no network while the phone dozes) keeps the last forecast and warning rather than blanking the widget.
-  CapacitorKV.set("widget", JSON.stringify(keepLastGood(snapshot, prev, { forecast: f != null, alerts: placeAlerts != null }, now)));
+  CapacitorKV.set("widget", JSON.stringify(keepLastGood(forPhoneClock(snapshot, now, own), prev, { forecast: f != null, alerts: placeAlerts != null }, own)));
   await storeHome(cfg, place, cache.forecasts);
 }
 

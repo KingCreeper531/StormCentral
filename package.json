@@ -63,8 +63,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
-    "@grpc/grpc-js": "1.14.5",
-    "@grpc/proto-loader": "0.8.1",
     "@maplibre/maplibre-gl-style-spec": "26.4.4",
     "@photostructure/tz-lookup": "^11.8.0",
     "@tailwindcss/postcss": "^4.3.3",
