@@ -88,6 +88,19 @@ Which of the two blurred versions (optical flow or the app's own motion) goes to
 
 Always reported, whatever they show: small showers in quiet blocks, new storms missed, each region and season, and what wasn't tested.
 
+## Fixed before the proof days
+
+Written on 24 December 2026, before any scan of a proof day was downloaded.
+
+- **The candidate is `net_a`**, the network trained for 100 minutes. A second one, trained 240 minutes longer from there, was better in the first half hour and for storms (35 dBZ), but worse for rain within the hour: 36 % false alarms against 34 % at nearly the same share caught. Rain within the hour is what the map is for, so it was left out, and it isn't scored on the proof days.
+- `weights/` holds the network (half precision; chances differ by 0.2 points at most from the full one) and the tables of the two blurred versions. `chosen.json` holds their fingerprints, all cut-offs, and what "within the hour" means for each method, counted on 30 training days.
+- Scored once: persistence, today's app (2 km), optical flow, both blurred versions and `net_a`, all 23 hours of the 35 days.
+- `proof.py check` gives A to D, `verdict.py` E to G. Where the table above left room, this is how it is read:
+  - A: "against the best of 1 to 3" is asked of each of the three, and "against 4" of both blurred versions. A Brier skill has to be a win at every lead, at 20 and 35 dBZ. "Better" at FSS is the middle value.
+  - B: the middle value of what came is compared with what was said.
+  - D: each method announces from the lowest chance at which its share of false alarms on the choose days wasn't above today's. A win is a win in the share caught, without a clear loss in false alarms. A loss is a loss in the share caught.
+- Nothing is changed after the proof days were opened. If something fails, it is reported as failed.
+
 ## Changes
 
 - After scoring the simple methods on the choose days: the app's own formula picks 4 km for measuring motion on this grid, where the app on a real screen would use about 2.6 km. Both 2 km (`app_fine`) and 4 km (`app`) were run. 2 km is a little better at every lead, so it stands for today's app from here on, which makes the bar higher, not lower.
