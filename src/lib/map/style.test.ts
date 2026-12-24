@@ -1,4 +1,8 @@
+import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
+import { SLOTS } from "@/components/map/map-view";
+import CARTO_STYLES from "./__fixtures__/carto-styles.json";
+import { streetKinds, streetLines } from "./street-lines";
 import {
   basemapOps,
   basemapUrl,
@@ -413,5 +417,53 @@ describe("namesAboveGround", () => {
   it("keeps the names on top when the last layer isn't one, and copes with a map without names", () => {
     expect(stacked([land, river, road, town, houses])).toEqual(["land", "road", "houses", "radar", "warnings", "river name", "town name"]);
     expect(stacked([land])).toEqual(["land", "radar", "warnings"]);
+  });
+});
+
+/** Every layer of CARTO's three styles as served on December 23, 2026, in order (id, type, source, zooms; a filter only where a test asks it). */
+describe.each(Object.entries(CARTO_STYLES) as [string, BaseLayer[]][])("what is over and under the radar on CARTO's %s", (name, layers) => {
+  const slots = Object.values(SLOTS);
+  const underNames = slots.slice(0, slots.indexOf(SLOTS.warnings) + 1);
+  const { early, next } = namesAboveGround(layers);
+  const streets = streetLines(layers, streetKinds({ on: true, onAir: false, satellite: false, saveData: false }), name !== "dark-matter");
+  // As components/map/map-view.tsx does it: the early names move up, our slots go under the first name, a layer goes under its slot.
+  const stack = layers.map((l) => l.id).filter((id) => !early.includes(id));
+  stack.splice(next ? stack.indexOf(next) : stack.length, 0, ...early);
+  stack.splice(stack.indexOf(early[0] ?? next!), 0, ...underNames);
+  stack.splice(stack.indexOf(SLOTS.radar), 0, "radar");
+  stack.splice(stack.indexOf(SLOTS.streets), 0, ...streets.map((l) => l.id));
+  const radar = stack.indexOf("radar");
+  const at = (id: string) => stack.indexOf(id);
+
+  it("keeps every layer of the basemap, one time", () => {
+    expect(layers.length).toBeGreaterThan(80);
+    expect(stack.filter((id) => layers.some((l) => l.id === id)).sort()).toEqual(layers.map((l) => l.id).sort());
+  });
+
+  it("has no road, building, water or other ground over the radar but our thin lines", () => {
+    expect(layers.filter((l) => l.type !== "symbol" && at(l.id) > radar).map((l) => l.id)).toEqual([]);
+    const over = stack.slice(radar + 1).filter((id) => !layers.some((l) => l.id === id) && !slots.includes(id as (typeof slots)[number]));
+    expect(over).toEqual(streets.map((l) => l.id));
+    expect(over).toHaveLength(8);
+  });
+
+  it("has no name under the radar, our lines or the warnings", () => {
+    const names = layers.filter((l) => l.type === "symbol");
+    expect(names.length).toBeGreaterThan(20);
+    expect(names.filter((l) => at(l.id) < at(SLOTS.warnings)).map((l) => l.id)).toEqual([]);
+  });
+
+  it("names a river over the radar: North Fork Kentucky River at Hazard, KY", () => {
+    const river = { type: 2, properties: { kind: "river", name: "North Fork Kentucky River" } };
+    const drawnBy = layers.filter((l) => l.type === "symbol" && l["source-layer"] === "water" && featureFilter(l.filter as never, "filter").filter({ zoom: 13 } as never, river as never));
+    expect(drawnBy.map((l) => l.id)).toEqual(["waterway_label"]);
+    expect(at("waterway_label")).toBeGreaterThan(at(SLOTS.warnings));
+    // The light styles have it under their roads, which is why it's moved.
+    expect(early).toEqual(name === "dark-matter" ? [] : ["waterway_label"]);
+  });
+
+  it("draws our lines from the source and layers the basemap has its streets and houses in", () => {
+    expect(new Set(streets.map((l) => l.source))).toEqual(new Set(["protomaps"]));
+    for (const l of streets) expect(layers.some((b) => b.source === l.source && b["source-layer"] === l["source-layer"])).toBe(true);
   });
 });

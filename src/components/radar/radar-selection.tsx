@@ -15,6 +15,9 @@ import type { Translator } from "@/lib/i18n/core";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { placeById } from "@/lib/place-signs";
+import { PLACE_KINDS, placeTitle } from "@/lib/place-words";
+import type { StormPlace } from "@/lib/places/places";
 import { TVS_TITLE } from "@/lib/tvs-marks";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -22,13 +25,14 @@ import { IconButton } from "../ui/button";
 import { AlertDetail } from "./alert-detail";
 import { AdvisoryDetail, AirportDetail, advisoryTitle } from "./aviation-detail";
 import { BuoyDetail } from "./buoy-detail";
+import { PlaceDetail } from "./place-detail";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import type { RadarData } from "./use-radar-data";
 import { WebcamDetail } from "./webcam-detail";
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport or an aviation advisory. */
-export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory";
+export type SelectionKind = "alert" | "post" | "lsr" | "cell" | "storm" | "chaser" | "cam" | "buoy" | "airport" | "advisory" | "place";
 export interface Selection {
   kind: SelectionKind;
   id: string;
@@ -47,6 +51,7 @@ export type ActiveSelection =
   | { kind: "cam"; id: string; cam: RadarData["camList"][number] }
   | { kind: "buoy"; id: string; buoy: RadarData["buoyList"][number] }
   | { kind: "airport"; id: string }
+  | { kind: "place"; id: string; place: StormPlace }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] };
 
 /**
@@ -99,6 +104,10 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
       // The airport's card loads its own reports, so it stays open after panning its dot out of view.
       case "airport":
         return layers.showAviation ? { kind, id } : null;
+      case "place": {
+        const place = placeById(id);
+        return place && layers.signs.includes(place.kind) ? { kind, id, place } : null;
+      }
       case "advisory": {
         const advisory = layers.showAviation ? d.advisoryList.find((a) => a.id === id) : undefined;
         return advisory ? { kind, id, advisory } : null;
@@ -128,6 +137,8 @@ export function selectionTitle(a: ActiveSelection, t: Translator): string {
       return a.buoy.name;
     case "airport":
       return a.id;
+    case "place":
+      return placeTitle(a.place, t);
     case "advisory":
       return advisoryTitle(a.advisory, t);
   }
@@ -150,6 +161,8 @@ export function selectionLine(a: ActiveSelection, t: Translator): string | null 
       return t(a.buoy.kind === "buoy" ? "Buoy {id}" : "Station {id}", { id: a.buoy.id });
     case "airport":
       return t("Airport weather");
+    case "place":
+      return a.place.name ? t(PLACE_KINDS[a.place.kind as keyof typeof PLACE_KINDS].one) : t("Tap for details");
     default:
       return t("Tap for details");
   }
@@ -215,6 +228,8 @@ export function SelectionDetail({
       return <BuoyDetail buoy={a.buoy} location={loc} {...common} />;
     case "airport":
       return <AirportDetail id={a.id} {...common} />;
+    case "place":
+      return <PlaceDetail place={a.place} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "advisory":
       return <AdvisoryDetail advisory={a.advisory} {...common} />;
   }

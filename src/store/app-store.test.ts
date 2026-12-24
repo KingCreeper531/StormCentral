@@ -65,3 +65,37 @@ describe("the switch for radar-detected rotation", () => {
     expect(normalizeRadar(radar())).toMatchObject({ showTvs: false, showCells: DEFAULT_RADAR.showCells });
   });
 });
+
+describe("the satellite map in color or in black and white", () => {
+  const open = async (saved: object, panes?: object[]) => {
+    if (panes) localStorage.setItem("stormcentral:pro", JSON.stringify({ state: { panes }, version: 1 }));
+    localStorage.setItem("stormcentral:v1", JSON.stringify({ state: { radar: saved }, version: 1 }));
+    await useAppStore.persist.rehydrate();
+    localStorage.removeItem("stormcentral:pro");
+    return radar().photos;
+  };
+  beforeEach(() => useAppStore.setState({ radar: DEFAULT_RADAR }));
+
+  it("starts in black and white", async () => {
+    expect(DEFAULT_RADAR.photos).toBe("gray");
+    expect(await open({ satelliteMap: false })).toBe("gray");
+    set({ satelliteMap: true });
+    expect(radar().photos).toBe("gray");
+    // Saved now, with the choice: on the next visit it isn't taken for a map from before.
+    const saved = JSON.parse(localStorage.getItem("stormcentral:v1")!).state.radar;
+    expect(await open(saved)).toBe("gray");
+  });
+
+  it("stays in color for who had it on before there was a choice", async () => {
+    expect(await open({ satelliteMap: true })).toBe("color");
+    useAppStore.setState({ radar: DEFAULT_RADAR });
+    expect(await open({ satelliteMap: false }, [{ satelliteMap: false }, { satelliteMap: true }])).toBe("color");
+    set({ photos: "gray" });
+    expect(radar()).toMatchObject({ photos: "gray" });
+  });
+});
+
+it("keeps the chosen signs while there are no lists of places yet, so they're there when the lists are", () => {
+  expect(normalizeRadar(DEFAULT_RADAR).signs).toEqual(["airport", "school"]);
+  expect(normalizeRadar({ ...DEFAULT_RADAR, signs: ["care", "hospital"] }).signs).toEqual(["care"]);
+});
