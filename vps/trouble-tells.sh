@@ -17,7 +17,8 @@ AGAIN_AFTER=$((6 * 3600))
 A_DAY=4
 
 ask() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN$1"; }
-send() { curl -sSf -m 10 -H "Title: Storm Central" -H "Priority: $1" -d "$2" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null; }
+# The topic goes to curl through a pipe: every user here can read the command lines of all processes.
+send() { curl -sSf -m 10 -H "Title: Storm Central" -H "Priority: $1" -d "$2" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null; }
 get() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
 # How many minutes in a row it has to be there first. (The weather service has been silent for five by then. A new forecast
