@@ -61,3 +61,6 @@ Spanish only (branch): started on the example under the tornado warning, found t
 ## The example place again, first-look 58ea1a60: written down before the visits
 The warning's line now says "Are you there? See what to do". Question B for three fresh English readers who live in Norman, and for one who reads only Spanish; and one who lives in Denver (`ask-e.txt`).
 **Good enough** when all four in Norman read that they have to leave the mobile home after the first tap, and the one in Denver doesn't take the warning for their own. Noted too: whether they'd have known it from the first screen alone, without a tap.
+
+**What came out:** good enough by that rule. All four in Norman, the Spanish one included, tapped "Are you there? See what to do" first and read there that they have to leave the mobile home. The one in Denver took the warning for Norman's: "Are you there?" said so. From the first screen alone, without a tap, all three English readers would have gone to an inside room of the mobile home; the Spanish one knew of the danger, not what to do. All four wondered for a moment whether it was real, because of "Example". Picture: `norman-again.png`.
+(In Denver the made-up warning came along after "Use my location": the test's own fault, which answers with it for every place.)
