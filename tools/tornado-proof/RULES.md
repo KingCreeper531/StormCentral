@@ -30,7 +30,7 @@ NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports 
   - **Warnings:** one mark per tornado warning and listed storm in its first polygon, from its issue.
 
 ## What a candidate may know
-- Only files that were uploaded before the time of the mark: the upload time in the public store. Where that time is lost (copied later), the time in the name plus the slow end (90% mark) of the usual delay of newer files.
+- Only files that were uploaded before the time of the mark: the upload time in the public store. Where that time is lost (copied later), the time in the name plus the slow end (90% mark) of the usual delay of newer files. A file that is an hour late isn't a copy: it counts from when it came.
 - **The radars' storm list** (cells, rotation rank, TVS, motion): 7 minutes after the scan's true start, or 7.5 minutes after the listed minute where only that is known. A storm, its place and its rank count from then on, not before.
 - **Raw radar data (Level II)** may count from the live pieces (`unidata-nexrad-level2-chunks`), which aren't kept: the end of the last ray that is used, read from the volume itself, plus 15 seconds. No flat time after the scan's start: the first two tilts take 80 seconds in some scan patterns and 230 in others. Measured on 2026-12-24 on 76 volumes of 19 radars: the slowest piece of a volume came 4 seconds after its last ray in the middle, 13 at the 90% mark.
 - On top the time for the calculation: at least 30 seconds, more if it takes longer.

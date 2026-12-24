@@ -1,9 +1,9 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "0d6c6379de1524564b0b454525b509a3149be8b9e30ae13520cbe6b236cb81e3",
+  "RULES.md": "c48f5c5de2d6b38f0bc42054bfdbbca20286a389c3e3dc7bc8f90cb08315c099",
   "judge.py": "4848455be6251393bde4471b7ee55c78251581adfa9f0a5dcbd3f6a01a1736e3",
-  "prepare.py": "fb916cf02ddcdcbaf6ad184d555541b53adf1b1d9261835e0c8885fd52281a83",
+  "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
   "free-days.txt": "fbf2851f8453477e8b8c9b38dddca5fd7234d7893647ed74f6c3b8479b47365d",
   "compare-days.txt": "f5adf70ea1d93e32a86a5da280f056403218b3fb099c5b0c8012a03774aa63c3",
@@ -18,8 +18,9 @@
   "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
   "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac"
  },
- "version": 2,
+ "version": 3,
  "changes": [
-  "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself."
+  "Version 2, 2026-12-24 05:51 UTC, before any candidate was handed over: \"ProbTor, listed storms\" had counted at storms up to 17 minutes before the storm list naming them could be read. Now a storm counts only from then on, as its last readable scan showed it. All other sources are counted as before. prepare.py makes older tables again by itself.",
+  "Version 3, 2026-12-24 18:51 UTC, before any candidate was handed over: ProbSevere files that really came more than 30 minutes late had been taken for later copies and counted as 2 minutes late. Now their real upload time counts from March 22, 2023 on. On the free days that is 28 files on four dates; tables of version 2 stay good except for 2023-05-23, 2023-05-24, 2024-03-19, 2025-06-26, 2025-06-27, 2025-10-19 and 2025-10-20 (and 2024-03-18, which is not a free day). prepare.py makes those again by itself."
  ]
 }
