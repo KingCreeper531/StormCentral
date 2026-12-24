@@ -445,7 +445,9 @@ const GHOST =
 export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning, archived, source, scale, tools, row = false }: TimeBarProps & { source?: string; /** The colour scale: a strip above, or inside the row. */ scale: React.ReactNode; /** The Key and Tools buttons. */ tools: { key: React.ReactNode; menu: React.ReactNode }; row?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
-  const from = source ?? loop.sourceLabel;
+  // With no frame there's nothing it could be the source of.
+  const frame = loop.frames[loop.index];
+  const from = frame && !frame.forecast ? (source ?? loop.sourceLabel) : null;
   const time = (
     <p className={cn("min-w-[calc(80*var(--u))] flex-1 text-[calc(13*var(--u))] leading-[calc(17*var(--u))] text-ink-2 tabular", row && "w-auto min-w-[calc(128*var(--u))] flex-none")}>
       <FrameTime loop={loop} timeZone={timeZone} className="block truncate text-[calc(18.5*var(--u))] leading-[calc(22*var(--u))] font-bold tracking-[-0.01em]" />
@@ -453,7 +455,7 @@ export function PhoneTimeBar({ speed, onSpeed, now, timeZone, arrivals, warning,
       <span className={cn("block truncate", row && "w-0 min-w-full")}>
         {frameNote(loop, now, t, archived, timeZone)}
         {/* The radar's name where there's room for all of it. */}
-        {from && !loop.frames[loop.index]?.forecast && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
+        {from && <span className={cn(!row && "max-[379px]:hidden")}>, {from}</span>}
       </span>
     </p>
   );

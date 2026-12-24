@@ -19,7 +19,7 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: string | un
   const foreign = intlRadarsInView([lon, lat, lon, lat]).length > 0;
   return {
     none,
-    time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
+    time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : loop.unavailable === "offline" ? t("No connection for the radar") : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
     age: frame ? agoInText(frame.time, now, t) : null,
     source: none ? null : loop.area === "conus" ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };

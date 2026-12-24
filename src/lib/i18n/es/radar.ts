@@ -113,6 +113,8 @@ export const RADAR: Record<string, string> = {
   "Loading scans": "Cargando escaneos",
   "No scans": "Sin escaneos",
   "No radar": "Sin radar",
+  Offline: "Sin red",
+  "No connection for the radar": "Sin conexión para el radar",
   Canada: "Canadá",
   Germany: "Alemania",
   Finland: "Finlandia",
