@@ -8,7 +8,7 @@ import { DRONE_PROFILES } from "../science/scores";
 import { windAtHeight } from "../science/wind";
 import type { TempUnit, WindUnit } from "../weather/units";
 import { anglerModel, flyabilityAt, windProfileAt } from "../weather/hourly-scores";
-import { fallsIn, skyIn } from "../weather/hour-row";
+import { fallsIn } from "../weather/hour-row";
 import { hourRange } from "../weather/view";
 import { translator, type Translator } from "../i18n/core";
 import { convertWindMs, formatTemp, WIND_LABEL, windToMs } from "./format";
@@ -149,7 +149,7 @@ export function metricSeries(metric: RuleMetric, ctx: MetricContext, hours: numb
       case "temp":
         return { t, v: f.hourly.temp[i] ?? null };
       case "gust":
-        return { t, v: f.hourly.gust10[skyIn(f, i)] ?? null };
+        return { t, v: f.hourly.gust10[fallsIn(f, i)] ?? null };
       case "precipProb":
         return { t, v: f.hourly.precipProb[fallsIn(f, i)] ?? null };
       case "uv":

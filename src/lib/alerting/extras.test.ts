@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
+import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
 import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
@@ -187,6 +188,22 @@ describe("morning briefing", () => {
     f.hourly.code = f.hourly.time.map((_, i) => (i <= 6 ? 65 : 3));
     f.daily.code = [65, 3];
     expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
+  });
+
+  it("promises no dry day under a red or orange warning", async () => {
+    const dry = forecast();
+    dry.daily.code = [0, 3];
+    dry.daily.precipProbMax = [5, 0];
+    const flood = { id: "a", event: "Flash Flood Warning", tags: [], source: "nws", severity: "Severe", ends: new Date(NOW + 3_600_000).toISOString(), expires: null } as unknown as WeatherAlert;
+    const body = async (fetchAlerts: ExtrasIO["fetchAlerts"], f = dry) => (await checkBriefing(cfg({ briefing: { enabled: true, time: "07:00" } }), io({ fetchForecast: async () => f, fetchAlerts }).io))!.body;
+    const usual = "Clear. High 79°, low 59°. Little chance of rain. Gusts to 36 mph. UV 7 (high).";
+    expect(await body(async () => [flood])).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => [])).toBe(usual);
+    expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
+    expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
+    // The list can't be had: the briefing still comes.
+    expect(await body(async () => Promise.reject(new Error("offline")))).toBe(usual);
+    expect(await body(async () => [flood], forecast())).toContain("80% chance of rain");
   });
 
   it("sends once a day, from the chosen time until three hours later", async () => {

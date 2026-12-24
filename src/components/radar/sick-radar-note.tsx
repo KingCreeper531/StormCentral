@@ -1,15 +1,18 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import { useMemo } from "react";
 import { useT } from "@/lib/i18n/use-t";
+import { warnedInPicture } from "@/lib/radar/sick-radar-client";
 import { Button } from "../ui/button";
 import type { RadarData } from "./use-radar-data";
 import { useSickLoop } from "./use-sick-loop";
 
-/** Under one radar's picture when it shows the ground instead of the weather (lib/radar/sick-radar.ts). `warned`: there are warnings here, and a false picture is no reason to doubt them. `brief`: one short line low down, so that on a phone the place and its warning stay in sight. */
-export function SickRadarNote({ icao, warned, brief, setRadar }: { icao: string; warned: boolean; brief: boolean; setRadar: RadarData["setRadar"] }) {
+/** Under one radar's picture when it shows the ground instead of the weather (lib/radar/sick-radar.ts). `alerts`: with a warning near the place or in this radar's picture it says that it stays in effect. `brief`: one short line low down, so that on a phone the place and its warning stay in sight. */
+export function SickRadarNote({ icao, alerts, brief, setRadar }: { icao: string; alerts: Pick<RadarData["alerts"], "ranked" | "all">; brief: boolean; setRadar: RadarData["setRadar"] }) {
   const t = useT();
   const sick = useSickLoop(icao);
+  const warned = useMemo(() => sick && (alerts.ranked.length > 0 || warnedInPicture(icao, alerts.all)), [sick, icao, alerts.ranked, alerts.all]);
   if (!sick) return null;
   if (brief) {
     return (

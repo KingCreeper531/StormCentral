@@ -23,7 +23,7 @@ export interface TrackLine extends TrackingRow {
   /** For the smallest labels on the map: "Rain, hail", "Rotating storm". */
   tag: string;
   /** What it means for the place, first in plain words, then what else there is to know. */
-  plain: { head: string; rest: string; /** "It could make a tornado.", also part of `rest`. */ risk: string | null };
+  plain: { head: string; rest: string; /** What its rotation means, also part of `rest`. */ risk: string | null; /** What to do about that, where there's room. */ act: string | null };
   /** The label on the map, under the time: "Heaviest rain and hail," / "7 mi west now". */
   label: readonly string[];
 }
@@ -39,13 +39,16 @@ export const TRACK_OFF_KM_PER_MIN = 0.5;
 export const surelyMisses = (closestKm: number, minutes: number) => closestKm > Math.max(0, minutes) * TRACK_OFF_KM_PER_MIN;
 
 /**
- * What's coming, for someone without a word of weather. Only what the radar and the track say: a tornado is possible
- * where the radar shows rotation, never there; and a storm only "passes by" when its track can be trusted to miss.
+ * What's coming, for someone without a word of weather. Only what the radar and the track say: a storm turns
+ * where the radar shows rotation, and no tornado is there for that; and a storm only "passes by" when its track can be trusted to miss.
  */
-function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator): TrackLine["plain"] {
+function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean): TrackLine["plain"] {
   const about = t("About {time}.", { time: withArticle(row.time, t) });
-  const risk = kind === "rotation" ? t("It could make a tornado.") : null;
-  const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk });
+  // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
+  const turns = kind === "rotation";
+  const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
+  const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
+  const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
   if (vars && "closestKm" in row.storm) {
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
@@ -59,7 +62,7 @@ export const MAX_TRACKS = 3;
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const noStop = (s: string) => s.replace(/\.$/, "");
 
-function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
+function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean): TrackLine {
   const { t, units, now } = say;
   const { storm: s, from } = row;
   const fmt = formatters(units);
@@ -72,7 +75,7 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
       id,
       kind: "rotation",
       tag: t("Rotating storm"),
-      plain: plainWords(row, "rotation", vars, t),
+      plain: plainWords(row, "rotation", vars, t, calm),
       label: [surelyMisses(s.closestKm, row.minutes) ? t("Rotating storm passes") : t("Rotating storm may pass"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
     };
   }
@@ -85,14 +88,14 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
     ...row,
     id,
     kind,
-    plain: plainWords(row, kind, null, t),
+    plain: plainWords(row, kind, null, t, calm),
     tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
     label: [`${row.title},`, lowerFirst(where)],
   };
 }
 
-/** The storm tracking rows as lines to draw, soonest first. */
-export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking): TrackLine[] => rows.map((r) => trackLine(r, place, say));
+/** The storm tracking rows as lines to draw, soonest first. `calm`: whether a rotating storm may be spoken of calmly; by what the storm itself knows when it's left out. */
+export const trackLines = (rows: readonly TrackingRow[], place: Place, say: Speaking, calm: (s: TrackingRow["storm"]) => boolean = (s) => !!s.unwarned): TrackLine[] => rows.map((r) => trackLine(r, place, say, calm(r.storm)));
 
 /** The storms to show when there isn't room for all: the next one to come, then rotating ones before the rest; in order of time. With room for one, a rotating one. */
 export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): TrackLine[] {
