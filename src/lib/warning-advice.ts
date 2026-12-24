@@ -161,6 +161,31 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
   },
 };
 
+/**
+ * For a tornado warning and a flash flood warning at the same place, where
+ * "go to a basement" and "move to higher ground" contradict each other. No
+ * official text for both at once was found, so the joining is ours. Its parts:
+ * an inside room on the lowest floor (https://www.weather.gov/safety/tornado-ww),
+ * out of basements and flood water, and to the highest point when trapped
+ * (https://www.weather.gov/safety/flood-during), and up when the water rises
+ * but not into a closed attic (FEMA, Shelter-in-Place for Hurricane, 2021:
+ * https://www.fema.gov/sites/default/files/documents/fema_shelter-in-place_guidance-hurricane.pdf).
+ * No ditch here, which the tornado advice has: it can fill with water.
+ */
+export const BOTH_ADVICE = {
+  /** Under "Take cover now". */
+  tornadoLeads: "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.",
+  /** Under "Move to higher ground now". */
+  floodLeads: "Get above any water, then shelter in an inside room on the lowest floor that stays dry.",
+  steps: [
+    { id: "building", title: "In a building", text: "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood." },
+    { id: "ground", title: "If water comes in", text: "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there." },
+    { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water." },
+    { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
+    { id: "trapped", title: "If water traps you", text: "Go to the highest point you can and call 911 or your local emergency number." },
+  ] satisfies readonly AdviceStep[],
+};
+
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
 type Named = Pick<WeatherAlert, "event" | "category" | "tags">;
@@ -225,6 +250,16 @@ export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, 
   const kind = warningKind(a);
   if (kind === "thunderstorm" && slabLevel(a) === "red") return t(ADVICE.tornado.action);
   return t(ADVICE[kind].action);
+}
+
+/** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
+export const isTornadoNow = (a: Named) => warningKind(a) === "tornado" && a.tags.some((x) => x === "OBSERVED" || x === "PDS" || x === "TORNADO EMERGENCY");
+
+/** The tornado warning and the flash flood warning among a place's alerts (most urgent first), when it has both. */
+export function bothDangers(alerts: readonly WeatherAlert[]): { tornado: WeatherAlert; flood: WeatherAlert } | null {
+  const first = (kind: WarningKind) => alerts.find((a) => slabLevel(a) && warningKind(a) === kind);
+  const [tornado, flood] = [first("tornado"), first("flashFlood")];
+  return tornado && flood ? { tornado, flood } : null;
 }
 
 /** Who issued it, by name. The NWS unless the alert says otherwise. */

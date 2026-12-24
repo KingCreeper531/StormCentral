@@ -19,7 +19,7 @@ import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
-import { actionFor, agencyOf, creditLine, officialText, shortInstruction, slabLevel, stepsFor, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { clockIn, issuedIn, untilIn } from "./weather/view";
@@ -73,10 +73,11 @@ const NOT_FOR_PLACES = new Set<WeatherAlert["source"]>(["spc", "wpc", "spotter"]
 const LEVEL_ORDER = { red: 2, orange: 1 } as const;
 const levelRank = (a: WeatherAlert) => {
   const level = slabLevel(a);
+  if (level && isTornadoNow(a)) return 3;
   return level ? LEVEL_ORDER[level] : 0;
 };
 
-/** Most urgent first: red, orange, the rest; then the app's usual rank; then the newest. */
+/** Most urgent first: a tornado that's there, red, orange, the rest; then the app's usual rank; then the newest. */
 export const byUrgency = (a: WeatherAlert, b: WeatherAlert) =>
   levelRank(b) - levelRank(a) || b.rank - a.rank || Date.parse(b.sent) - Date.parse(a.sent) || a.id.localeCompare(b.id);
 
@@ -226,6 +227,8 @@ export interface WarningWords {
   coverage: Coverage;
   /** "Norman is inside the warning area."; null when there's no telling. */
   inside: string | null;
+  /** With a tornado warning and a flash flood warning at once: names the other one and says what to do about both. Our words. */
+  both: string | null;
   /** "Radar indicated tornado.", "Hail to 1.75 in and 60 mph wind." */
   threat: string | null;
   /** The short instruction, and whose words it is. */
@@ -240,12 +243,21 @@ export interface WarningWords {
   tags: string[];
 }
 
-/** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. */
-export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { applies = false } = {}): WarningWords {
+/** What to do about both a tornado warning and a flash flood warning, for one of the two; null when the place doesn't have both, or for any other alert. */
+export function bothAdvice(a: WeatherAlert, alerts: readonly WeatherAlert[], t: Translator): { other: WeatherAlert; text: string } | null {
+  const both = bothDangers(alerts);
+  const kind = warningKind(a);
+  if (!both || !slabLevel(a) || (kind !== "tornado" && kind !== "flashFlood")) return null;
+  return kind === "tornado" ? { other: both.flood, text: t(BOTH_ADVICE.tornadoLeads) } : { other: both.tornado, text: t(BOTH_ADVICE.floodLeads) };
+}
+
+/** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. `alerts`: all of the place's own. */
+export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { applies = false, alerts = [] as readonly WeatherAlert[] } = {}): WarningWords {
   const { t } = say;
   const name = warningName(a, t);
   const until = untilText(a, say);
   const instruction = shortInstruction(a, t);
+  const both = bothAdvice(a, alerts, t);
   return {
     alert: a,
     level: slabLevel(a),
@@ -255,6 +267,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     action: actionFor(a, t),
     coverage: coverageOf(a, place, applies),
     inside: insideLine(a, place, t, applies),
+    both: both && `${t("Also in effect: {name}.", { name: warningName(both.other, t) })} ${both.text}`,
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),
@@ -270,6 +283,8 @@ export interface WhatToDo {
   alert: WeatherAlert;
   /** The sheet's title: the action. */
   title: string;
+  /** The place has a tornado warning and a flash flood warning, and this is one of them: the steps are for both, and these are the two in their own words. */
+  both: { line: string; texts: { name: string; agency: string; official: string[] }[] } | null;
   steps: WhatToDoStep[];
   /** Whether some steps are ours: show `ourNote` with them. */
   ours: boolean;
@@ -286,10 +301,17 @@ export interface WhatToDo {
 /** The "What to do" sheet for a warning; `others`: the rest of the place's alerts. */
 export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: Speaking): WhatToDo {
   const { t } = say;
-  const steps = stepsFor(a, t);
+  const alerts = [a, ...others.filter((o) => o.id !== a.id)].sort(byUrgency);
+  const both = bothAdvice(a, alerts, t);
+  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t);
+  const words = (x: WeatherAlert) => officialText(x.instruction).map((p) => p.join(" "));
   return {
     alert: a,
     title: actionFor(a, t),
+    both: both && {
+      line: oneStop(t("Also in effect: {name}.", { name: [warningName(both.other, t), untilText(both.other, say)].filter(Boolean).join(" ") })),
+      texts: [a, both.other].map((x) => ({ name: warningName(x, t), agency: agencyOf(x, t), official: words(x) })).filter((x) => x.official.length > 0),
+    },
     steps,
     ours: steps.some((s) => !s.credit),
     ourNote: steps.some((s) => s.credit)
@@ -297,10 +319,10 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
       : t("This is general safety advice, not part of the warning."),
     ends: endsLine(a, say),
     also: others
-      .filter((o) => o.id !== a.id && slabLevel(o))
+      .filter((o) => o.id !== a.id && o.id !== both?.other.id && slabLevel(o))
       .sort(byUrgency)
-      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: creditLine(shortInstruction(o, t), t) })),
-    official: officialText(a.instruction).map((p) => p.join(" ")),
+      .map((o) => ({ alert: o, name: warningName(o, t), action: actionFor(o, t), instructionLine: bothAdvice(o, alerts, t)?.text ?? creditLine(shortInstruction(o, t), t) })),
+    official: words(a),
     agency: agencyOf(a, t),
   };
 }
@@ -608,7 +630,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   return {
     kind,
     calm: kind === "quiet" && covered,
-    warning: level ? describeWarning(alerts[0]!, place, say, { applies: true }) : null,
+    warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,
     moreText: more > 0 ? t("{n} more", { n: more }) : null,

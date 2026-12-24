@@ -8,7 +8,7 @@ import type { WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
 import { geometryContains, haversineKm, type LatLon } from "./geo";
 import type { StormMark, StormMarkKind } from "./map-marks";
-import { describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
+import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
 import { stormPosition } from "./storm-eta";
 import { slabLevel } from "./warning-advice";
 import { atSide, oneStop } from "./weather/say-time";
@@ -148,6 +148,7 @@ const saidAs = (a: WeatherAlert) => `${slabLevel(a)} ${a.event} ${a.tags.filter(
  */
 export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: Place, say: Speaking): string | null {
   const out: string[] = [];
+  let both: string | null = null;
   for (const a of alerts) {
     if (!slabLevel(a)) continue;
     const as = saidAs(a);
@@ -155,7 +156,12 @@ export function announceNew(alerts: readonly WeatherAlert[], said: Said, place: 
     said.set(a.id, as);
     if (known) continue;
     const w = describeWarning(a, place, say, { applies: true });
-    out.push([`${[w.name, w.until].filter(Boolean).join(" ")}.`, `${w.action}.`, w.inside].filter(Boolean).join(" "));
+    // A tornado and a flash flood at once: "take cover" and "higher ground" in one breath would contradict each other.
+    const joint = bothAdvice(a, alerts, say.t);
+    const lead = alerts.find((x) => bothAdvice(x, alerts, say.t));
+    if (joint && lead) both = bothAdvice(lead, alerts, say.t)!.text;
+    out.push([`${[w.name, w.until].filter(Boolean).join(" ")}.`, (!joint || a === lead) && `${w.action}.`, w.inside].filter(Boolean).join(" "));
   }
+  if (both) out.push(both);
   return out.length ? oneStop(out.join(" ")) : null;
 }

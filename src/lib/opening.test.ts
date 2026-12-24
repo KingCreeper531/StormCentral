@@ -254,15 +254,15 @@ describe("a warning in words", () => {
 
 describe("What to do", () => {
   it("gives steps, the end, and the other warnings to act on", () => {
-    const flood = alert("Flash Flood Warning");
+    const storm = alert("Severe Thunderstorm Warning");
     const watch = alert("Tornado Watch");
-    const s = whatToDo(tornado, [tornado, watch, flood], say);
+    const s = whatToDo(tornado, [tornado, watch, storm], say);
     expect(s.title).toBe("Take cover now");
     expect(s.steps[0]).toEqual({ title: "In a building", text: "Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows.", credit: "National Weather Service" });
     expect(s.ours).toBe(true);
     expect(s.ourNote).toMatch(/^Steps without an agency's name/);
     expect(plain(s.ends)).toBe("The warning ends at 8:00 PM unless it is extended.");
-    expect(s.also).toEqual([{ alert: flood, name: "Flash Flood Warning", action: "Move to higher ground now", instructionLine: "If you are where water can collect, move to high ground right away. Never walk or drive through flood water." }]);
+    expect(s.also).toEqual([{ alert: storm, name: "Severe Thunderstorm Warning", action: "Move indoors now", instructionLine: "Go inside a sturdy building and stay away from windows." }]);
     expect(s.official).toEqual(["Take cover now. Move to a basement or an interior room on the lowest floor of a sturdy building. Avoid windows."]);
   });
   it("says all of it is ours when the warning gives no instruction", () => {
@@ -574,5 +574,47 @@ describe("openingState", () => {
     expect(plain(o.warning!.until)).toBe("hasta las 8:00 p. m.");
     expect(o.rows[0]!.name).toBe("Vigilancia de tornado");
     expect(open({}, { ...say, t: es }).noWarnings).toEqual({ title: "Sin avisos para Norman", detail: "Servicio Nacional de Meteorología, comprobado hace un momento" });
+  });
+});
+
+describe("a tornado warning and a flash flood warning at once", () => {
+  const tor = (...tags: string[]) => alert("Tornado Warning", { tags, rank: 120 + (tags.includes("TORNADO EMERGENCY") ? 70 : tags.length * 10), instruction: "TAKE COVER NOW! Move to a basement or an interior room on the lowest floor of a sturdy building." });
+  const flood = (...tags: string[]) => alert("Flash Flood Warning", { tags, rank: tags.length ? 160 : 90, instruction: "Move to higher ground now. Act quickly to protect your life." });
+  const EMERGENCY = "FLASH FLOOD EMERGENCY";
+  const lead = (local: WeatherAlert[], s = say) => open({ local }, s).warning!;
+  const DRY = "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.";
+
+  it("leads with a tornado that's there, before a flash flood emergency", () => {
+    for (const t of [tor("OBSERVED"), tor("PDS"), tor("TORNADO EMERGENCY")]) {
+      expect(lead([flood(EMERGENCY), t])).toMatchObject({ alert: t, action: "Take cover now", both: `Also in effect: Flash Flood Emergency. ${DRY}` });
+    }
+  });
+  it("leads with the emergency before a tornado only the radar indicates", () => {
+    const f = flood(EMERGENCY);
+    expect(lead([tor(), f])).toMatchObject({ alert: f, action: "Move to higher ground now", both: "Also in effect: Tornado Warning. Get above any water, then shelter in an inside room on the lowest floor that stays dry." });
+  });
+  it("leads with any tornado warning before a plain flash flood warning", () => {
+    expect(lead([flood(), tor()])).toMatchObject({ action: "Take cover now", both: `Also in effect: Flash Flood Warning. ${DRY}` });
+  });
+  it("adds nothing with one of them alone, or with other warnings", () => {
+    expect(lead([tor("OBSERVED"), alert("Severe Thunderstorm Warning"), alert("Flood Warning"), alert("Flash Flood Watch")]).both).toBeNull();
+    expect(lead([flood(EMERGENCY), alert("Tornado Watch")]).both).toBeNull();
+  });
+  it("never sends anyone to a basement or a ditch in the joint steps, and keeps both warnings' own words", () => {
+    const [t, f, svr] = [tor("OBSERVED"), flood(EMERGENCY), alert("Severe Thunderstorm Warning")];
+    for (const [a, b] of [[t, f], [f, t]] as const) {
+      const w = whatToDo(a, [a, b, svr], say);
+      expect(w.steps.every((x) => x.credit === null)).toBe(true);
+      expect(w.steps.map((x) => x.text).join(" ")).not.toMatch(/(go|move|get down) (in)?to a (basement|ditch)|low ground such as/i);
+      expect(w.both!.texts.map((x) => x.official.join(" "))).toEqual([a, b].map((x) => (x === t ? "Take cover now. Move to a basement or an interior room on the lowest floor of a sturdy building." : "Move to higher ground now. Act quickly to protect your life.")));
+      expect(w.also.map((x) => x.name)).toEqual(["Severe Thunderstorm Warning"]);
+    }
+    expect(whatToDo(svr, [t, f, svr], say)).toMatchObject({ both: null, also: [{ instructionLine: DRY }, {}] });
+  });
+  it("says it all in Spanish", () => {
+    const s = { ...say, t: es };
+    expect(lead([tor("OBSERVED"), flood()], s).both).toBe("También vigente: Aviso de inundación repentina. Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.");
+    expect(plain(whatToDo(tor(), [flood()], s).both!.line)).toMatch(/^También vigente: Aviso de inundación repentina hasta las 8:00 p\. m\.$/);
+    expect(whatToDo(tor(), [flood()], s).steps.map((x) => x.title + x.text).join(" ")).not.toMatch(/\b(the|floor|water|shelter)\b/);
   });
 });

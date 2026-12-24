@@ -127,6 +127,7 @@ export function WarningSlab({
               </PlainHeading>
               <span className="@xl:hidden">{what(true)}</span>
             </div>
+            {w.both && <p className="mt-1 text-[0.90625rem] leading-[1.1875rem] font-semibold text-pretty">{w.both}</p>}
             <p className="mt-[3px] text-[0.90625rem] leading-[1.1875rem]">
               {[says(w) ? w.threat : null, where, `${w.agency}.`].filter(Boolean).join(" ")}
               {old && <> {old}</>}
