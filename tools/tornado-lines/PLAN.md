@@ -40,3 +40,11 @@ All from files uploaded at least 30 s before the row's time: the newest radar pi
 As in `tools/tornado-sky/PLAN.md` (branch `tornado-sky`). Truth: a tornado that begins in the next 30 minutes within 10 km of the moving place; places whose tornado had already begun are left out. Each number as ranks on a bell curve. Measured: the odds ratio for one standard deviation more, with path 2's chance accounted for as a smooth curve; ranges from 1,000 draws of 5-day blocks.
 
 **Stands out** means all of these: clear of 1 after Holm's correction over the nine (95%); an odds ratio of at least 1.15 or at most 0.87; the same direction in both halves of the days (halves drawn with start number 1). One that stands out against the direction expected is reported but opens nothing. If none passes, this ends here, and no idea is counted.
+
+## Days (agreed with the proof keeper, 2026-12-24 21:45 UTC)
+- **Gate:** path 2's open days of version 2 of its table, held-out chances only, without the 71 days of `tornado-missed` (`not-these.txt`): about 98. The exact list, the seeds and the smallest effect that can be seen are pushed before a tornado is read. 49 of them also belong to path 2's try 2, so nothing is said here about how good its chance is on them.
+- **Already used to try the measuring code, without any tornado:** 2022-03-10, 2023-02-27, 2023-07-11, 2024-05-27.
+- **Count, only if the gate passes:** once, on the 119 days of `../tornado-early/to-read/first.txt`, after path 2 has counted its try 2. Only the columns that passed. Right marks at 2.7 a day, path 2's trees with and without them, the usual folds 3 days clear, the 99% range from 10,000 draws of 5-day blocks, and above zero without the three biggest days as well.
+
+## What can be reached at all
+By the keeper's count about a third of path 2's marks at 2.7 a day lie in a line at least 100 km long (38 of 119 on 44 days, `../tornado-proof/WIDER.md`). In an earlier test of this kind the 99% range was about 10 of 100 right marks to each side (`tornado-far`: 95 right marks to 92, -6 to 15). If all of a gain comes from lines, their right marks would have to rise by very roughly a third to show. So a number can pass the gate and still not show in the count. Then it is a lead, not a gain.
