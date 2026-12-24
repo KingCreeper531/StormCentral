@@ -344,10 +344,21 @@ describe("readingWords", () => {
     expect(say({ here: 1, heavierIn: 5, strongIn: 12, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here about 12:10 PM (our estimate).", weather: "storm", danger: { minutes: 10, hail: false } });
     expect(say({ here: 1, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here within half an hour (our estimate).", weather: "storm", danger: { minutes: Infinity } });
     // The arrival line's words and time, not another of our own.
-    expect(say({ here: 1, heavier: true, strongIn: 12, strongMay: true }, { track })).toMatchObject({ text: "Light rain here now. Rain and hail about 12:35\u00a0PM.", danger: { minutes: 35, hail: true } });
-    expect(say({}, { track }).text).toBe("Rain and hail about 12:35\u00a0PM.");
-    expect(say({ coming: { ...nearest, strength: 3, minutes: 12 } }, { track }).text).toBe("Heavy rain 40 mi northeast, moving toward you. Rain and hail about 12:35\u00a0PM.");
+    expect(say({ here: 1, heavier: true, strongIn: 12, strongMay: true }, { track })).toMatchObject({ text: "Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", danger: { minutes: 35, hail: true } });
+    expect(say({}, { track }).text).toBe("Rain and hail about 12:35\u00a0PM (our estimate).");
+    expect(say({ coming: { ...nearest, strength: 3, minutes: 12 } }, { track }).text).toBe("Heavy rain 40 mi northeast, moving toward you. Rain and hail about 12:35\u00a0PM (our estimate).");
     expect(say({ here: 3 }, { track }).text).toBe("Heavy rain here now.");
+    // Its time has run out and the storm is late: then it's told once it's here.
+    const by = new Told();
+    const heard = ([[12, 1], [4, 1], [0, 1], [0, 3]] as const).map(([minutes, here], i) => {
+      const said = say({ here }, { track: { ...track, minutes } });
+      const wait = by.wait(said, i * 360_000);
+      if (wait === 0) by.tell(said, i * 360_000);
+      return wait === 0 && said.text;
+    });
+    expect(heard).toEqual(["Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", expect.any(String), false, "Heavy rain here now."]);
+    // No "ending" beside it.
+    expect(say({ here: 1, ends: 5, strongMay: true }).text).toBe("Light rain here now. A strong storm may be here within half an hour (our estimate).");
     // Snow is no storm.
     expect(say({ here: 1, strongIn: 12, strongMay: true }, {}, "snow")).toMatchObject({ text: "Snow here now.", weather: "snow" });
     // Before freezing rain nearby, and once.

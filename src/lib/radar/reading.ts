@@ -76,7 +76,7 @@ export interface Reading {
   heavierIn: number | null;
   /** Until heavy rain is, the same way. */
   strongIn: number | null;
-  /** Whether heavy rain comes close enough within half an hour that it may get here: it does 4 times in 10. */
+  /** Whether heavy rain comes close enough within half an hour that it may get here: it does 3 to 4 times in 10. */
   strongMay: boolean;
   /** The nearest, when none is here. */
   nearest: (Echo & { going: "here" | "away" | "past" | "nowhere" | null }) | null;

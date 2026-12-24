@@ -4,7 +4,7 @@ import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import { precipKind, roundMinutes, type PrecipKind } from "../weather/rain-outlook";
-import { atSide, oneStop } from "../weather/say-time";
+import { atSide } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { canadaInView, FAR_KM, SEES_WELL_KM } from "./areas";
 import { nearestSites } from "./site-utils";
@@ -200,8 +200,8 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const kind = kindAt(how);
   const parts: Part[] = [];
   const strongHere = (r.here ?? 0) >= 3;
-  /** The minutes until a strong storm is here, where they're known. */
-  const soon = strongHere ? null : track ? track.minutes : r.strongIn !== null && kind === "rain" ? Math.max(1, r.strongIn - how.ageMin) : null;
+  /** The minutes until a strong storm is here, where they're known. Never 0: that it's here is for the picture to say. */
+  const soon = strongHere ? null : track ? Math.max(1, track.minutes) : r.strongIn !== null && kind === "rain" ? Math.max(1, r.strongIn - how.ageMin) : null;
   const may = soon === null && !strongHere && r.strongMay && kind === "rain";
   let saysFar = false;
   let owned = false;
@@ -209,11 +209,12 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     if (owned) return;
     owned = true;
     // The arrival line knows of a storm that this picture doesn't have.
-    if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: oneStop(`${track.title}.`), meaning: "strong" });
+    if (track && !r.here && !r.coming && !r.nearest) return void parts.push({ text: t("{storm} (our estimate).", { storm: track.title }), meaning: "strong" });
     saysFar = !r.here && !r.coming && !r.nearest;
-    parts.push(first(r, how, kind, names));
+    // That it ends soon isn't worth a word when more is on its way.
+    parts.push(first(soon !== null || may ? { ...r, ends: null } : r, how, kind, names));
     const n = r.heavierIn === null ? 0 : r.heavierIn - how.ageMin;
-    if (soon !== null) parts.push({ text: track ? oneStop(`${track.title}.`) : t("A strong storm may be here about {time} (our estimate).", { time: how.clock(soon) }), meaning: "strong" });
+    if (soon !== null) parts.push({ text: track ? t("{storm} (our estimate).", { storm: track.title }) : t("A strong storm may be here about {time} (our estimate).", { time: how.clock(soon) }), meaning: "strong" });
     else if (may) parts.push({ text: t("A strong storm may be here within half an hour (our estimate)."), meaning: "strong-may" });
     else if (n >= 2) parts.push({ text: t({ snow: "Heavier snow in about {n} minutes (our estimate).", rain: "Heavier rain in about {n} minutes (our estimate).", mix: "Heavier rain or snow in about {n} minutes (our estimate)." }[kind], { n: roundMinutes(n) }), meaning: "heavier" });
     else if (r.heavier || r.heavierIn) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
