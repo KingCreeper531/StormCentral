@@ -1,14 +1,18 @@
 """
 The gate: of two storms with the same chance of "net-line", one with a tornado and one without, how often has the one with the tornado the higher value?
 
-  python gate.py <newer-days.parquet> <days.txt> <past.parquet>
+  python gate.py <newer-days.parquet> <days.txt> <past.parquet> <judge's work folder>
 """
+import os
 import sys
 
 import numpy as np
 import pandas as pd
 
 import past as P
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tornado-proof"))
+import prepare  # noqa: E402
 
 DRAWS, STEPS, FROM = 10000, 20, 0.03
 
@@ -40,15 +44,16 @@ def share(num, den, W):
 
 
 if __name__ == "__main__":
-    path, listed, joined = sys.argv[1:]
+    path, listed, joined, work = sys.argv[1:]
     days = open(listed).read().split()
     d = P.table(path, days).join(pd.read_parquet(joined))
     truth = pd.read_parquet(path, columns=["right", "minutes"]).loc[d.index]
     day, y, p = pd.Categorical(d.day, categories=days).codes, truth.right.to_numpy(), d.second.to_numpy(float)
     begun = y & (truth.minutes.to_numpy() <= 0)
-    three = np.argsort(-np.bincount(day, y, minlength=len(days)), kind="stable")[:3]
+    tor = pd.Series([q["day"] for q in prepare.tornadoes(work)]).value_counts()
+    three = np.argsort([-tor.get(x, 0) for x in days], kind="stable")[:3]
     W = weights(days)
-    print("right rows are most on", [days[i] for i in three])
+    print("most tornadoes on", [days[i] for i in three])
     main = p >= FROM
     for title, keep in ((f"chance {FROM} or more (decides)", main), ("the same, tornado not begun", main & ~begun), ("all rows", np.ones(len(d), bool))):
         print(f"\n{title}: {keep.sum()} rows, {y[keep].sum()} right")

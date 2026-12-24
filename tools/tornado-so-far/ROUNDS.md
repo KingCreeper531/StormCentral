@@ -11,7 +11,7 @@ Rules: `../tornado-proof/RULES.md` and `GAIN.md`. Never opened here: closed days
 ### What is measured
 All of it only from inside the storm day (from 12 UTC on), because the day before can be a closed one. A row of the table is one storm at one time, `known`.
 
-**A. Reports** (Local Storm Reports, type TORNADO, Iowa Environmental Mesonet). A report counts from the time in the heading of the first product that carried it, plus 2 minutes (corrected at 22:20 UTC, before any use: the archive's `product_id` names the last product a report stood in, often the evening summary, so the raw texts are read). Reports by "NWS Storm Survey" come hours or days later and drop out by that time alone. Not the time of the event, and never Storm Events.
+**A. Reports** (Local Storm Reports, type TORNADO, Iowa Environmental Mesonet). A report counts from the time in the heading of the first product that carried it, plus 2 minutes (corrected at 22:17 UTC, before any use: the archive's `product_id` names the last product a report stood in, often the evening summary, so the raw texts are read). Reports by "NWS Storm Survey" come hours or days later and drop out by that time alone. Not the time of the event, and never Storm Events.
 - A1: 1 if a report known by then lies on this storm's track: within 15 km of where the storm was at the report's event time (its own rows of the table; before the first of them moved back with its motion). Event times at most 3 hours back.
 - A2, A3, A4: how many reports of the last 3 hours (event time) known by then lie within 50, 100, 200 km of the storm now, as log(1 + n).
 
