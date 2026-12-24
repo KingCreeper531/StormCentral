@@ -380,7 +380,7 @@ function landmark(f: string[], cc: string, region: number) {
   if (/National (Park|Monument|Memorial|Seashore|Recreation Area|Lakeshore|Forest|Historic)/.test(name)) weight += /National Park$/.test(name) ? 35 : 15;
   weight = Math.min(kind === KIND.airport ? 180 : 165, weight);
   const key = nameKey(name);
-  const beach = kind === KIND.landmark && (code === "BCH" || /\b(Beach|Seashore|Lakeshore)\b/.test(name));
+  const beach = kind === KIND.landmark && (code === "BCH" || /\b(Beach(?:es)?|Seashore|Lakeshore)\b/.test(name));
   const same = landmarks.find(Number(lat), Number(lon), 15, (e) => e.region === region && keyOf(e.name) === key);
   if (same) {
     same.weight = Math.max(same.weight, weight);
