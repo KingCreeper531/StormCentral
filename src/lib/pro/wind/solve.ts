@@ -21,9 +21,11 @@
  *  - Where nothing is measured, a weak pull to the mean wind.
  *
  * The answer is only for places that both radars saw at a good angle
- * (`seenByBoth`). It's worked out, not measured: on made-up storms updrafts
- * come out up to half too weak and never too strong, and nothing smaller than
- * about 4 km shows, so no tornado.
+ * (`seenByBoth`). It's worked out, not measured: on steady made-up storms
+ * updrafts come out up to half too weak. Too strong happens as well: when a
+ * storm changes between the two scans, when gates near strong rotation are
+ * unfolded wrong, or in fast shear without a storm (storm-wind.ts gives no
+ * rising air there). Nothing smaller than about 4 km shows, so no tornado.
  *
  * The heavy part is in Stormy (../../stormy/kernels/wind.stormy). Pure; runs
  * in wind.worker.ts.
@@ -96,17 +98,24 @@ export interface Measured {
 /** How fast rain falls (m/s) that gives an echo of `dbz`, `z` km up: faster in thin air. */
 export const fallSpeed = (dbz: number, z: number) => 2.6 * 10 ** (0.0107 * dbz) * Math.exp((0.4 * z) / THIN_KM);
 
-/** One radar's volume (unfolded winds and reflectivity, knots and dBZ) as measured winds around the grid's middle. */
+/** Where a radar is in the grid (km from its middle), and how much its north is turned there (degrees): north at the radar isn't quite north at the storm. */
+function radarIn(frame: WindFrame, radar: LatLon) {
+  const km = haversineKm(radar, frame.center);
+  const back = bearingDeg(frame.center, radar);
+  return { rx: km * Math.sin(back * DEG), ry: km * Math.cos(back * DEG), turn: back + 180 - bearingDeg(radar, frame.center) };
+}
+
+/**
+ * One radar's volume (unfolded winds and reflectivity, knots and dBZ) as measured winds around the grid's middle. A tilt
+ * without Nyquist velocities couldn't be unfolded: its winds may be whole folds off, so it's left out.
+ */
 export function measuredWinds(vel: readonly Sweep[], ref: readonly Sweep[], frame: WindFrame): Measured {
   const lists = Array.from({ length: 8 }, () => [] as number[]);
   const first = vel[0];
   if (first && ref.length) {
-    const km = haversineKm(first, frame.center);
-    const back = bearingDeg(frame.center, first);
-    const [rx, ry] = [km * Math.sin(back * DEG), km * Math.cos(back * DEG)];
-    // North at the radar isn't quite north at the storm.
-    const turn = back + 180 - bearingDeg(first, frame.center);
+    const { rx, ry, turn } = radarIn(frame, first);
     for (const s of vel) {
+      if (!s.nyquist) continue;
       const echo = ref.reduce((a, b) => (Math.abs(b.elevation - s.elevation) < Math.abs(a.elevation - s.elevation) ? b : a));
       if (Math.abs(echo.elevation - s.elevation) <= 0.3) tiltWinds(s, echo, frame, rx, ry, turn, lists);
     }
@@ -157,6 +166,28 @@ function tiltWinds(s: Sweep, echo: Sweep, frame: WindFrame, rx: number, ry: numb
       row.forEach((value, i) => lists[i]!.push(value));
     }
   }
+}
+
+/** How much of the ground (km²) within `reach` km of the grid's middle one tilt of a radar's reflectivity shows with `dbz` or more at least `up` km above it: the tilt with the most. */
+export function echoAbove(ref: readonly Sweep[], frame: WindFrame, dbz: number, up: number, reach: number): number {
+  let most = 0;
+  for (const s of ref) {
+    const { rx, ry, turn } = radarIn(frame, s);
+    const { ground, height } = gatePlaces(s);
+    let area = 0;
+    for (let r = 0; r < s.nRadials; r++) {
+      const a = (s.azStart[r]! + s.azWidth[r]! / 2 + turn) * DEG;
+      const [sin, cos] = [Math.sin(a), Math.cos(a)];
+      const seconds = (s.time - frame.at) / 1000 + (s.seconds?.[r] ?? 0);
+      const [x, y] = [rx - (frame.motion.east * seconds) / 1000, ry - (frame.motion.north * seconds) / 1000];
+      for (let g = 0; g < s.nGates; g++) {
+        if (height[g]! - frame.groundKm < up || !(s.table[s.data[r * s.nGates + g]!]! >= dbz)) continue;
+        if (Math.hypot(x + ground[g]! * sin, y + ground[g]! * cos) <= reach) area += s.gateKm * ground[g]! * s.azWidth[r]! * DEG;
+      }
+    }
+    most = Math.max(most, area);
+  }
+  return most;
 }
 
 /** Two radars' measured winds as one list. */

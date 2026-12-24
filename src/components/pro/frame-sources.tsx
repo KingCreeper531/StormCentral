@@ -410,8 +410,10 @@ function ServerSource({ product, frameCount, onFeed }: SourceProps) {
   return null;
 }
 
-function MosaicSource({ frameCount, onFeed, until = null }: SourceProps) {
-  const loop = useRadarLoop({ site: null, product: "N0Q", frameCount, speed: 1, crossfade: false, autoplay: false, archiveEnd: until });
+function MosaicSource({ site, frameCount, onFeed, until = null }: SourceProps) {
+  // The panes follow one radar: its part of the country.
+  const place = getSite(site);
+  const loop = useRadarLoop({ site: null, product: "N0Q", over: place && { map: null, place }, frameCount, speed: 1, crossfade: false, autoplay: false, archiveEnd: until });
   const { frames } = loop.drawn;
   useReport(onFeed, {
     frames,

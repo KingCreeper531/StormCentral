@@ -219,6 +219,8 @@ export const LIB: Record<string, string> = {
     "{source} no tiene pronóstico para este lugar, así que se muestra la mejor opción de Open-Meteo.",
   "Couldn't load {source} right now, so this is Open-Meteo's best match.":
     "No se pudo cargar {source} en este momento, así que se muestra la mejor opción de Open-Meteo.",
+  "Open-Meteo isn't answering right now, so this is the National Weather Service's forecast.":
+    "Open-Meteo no responde en este momento, así que se muestra el pronóstico del Servicio Nacional de Meteorología.",
   "Add your Google Weather API key to see Google's forecast.": "Agrega tu clave de la API Google Weather para ver el pronóstico de Google.",
   "Google: {message}": "Google: {message}",
   "Couldn't reach Google right now, so this is Open-Meteo's best match.":

@@ -8,10 +8,11 @@
  *
  * Widespread rain can fit in a wrong place too, more often the longer the two
  * are apart: one radar with ten minutes between them was wrong in one of five
- * places on eleven days. So the volume just before is taken, and both radars
- * have to find the same motion on their own (`agreed`).
+ * places on eleven days. So the volume just before is taken, and what both
+ * radars find on their own counts more than what one does (`followed`).
  */
-import type { LatLon } from "@/lib/geo";
+import { destination, haversineKm, type LatLon } from "@/lib/geo";
+import type { Motion } from "../storm-tools";
 import { azimuthIndex, slantRange, type Sweep } from "../nexrad/sweep";
 import { MS_TO_KT } from "../surface-look";
 import { focusFromRadar } from "../volume3d";
@@ -108,13 +109,42 @@ export function motionFromEcho(now: Sweep, before: Sweep, spot: LatLon): StormMo
   return { east: (-wasX * 1000) / seconds, north: (-wasY * 1000) / seconds };
 }
 
-/** Two radars' motions of one storm have to be this near each other (m/s). The wind hardly gets worse with one that's 10 m/s off. */
+/**
+ * Two radars' motions of one storm have to be this near each other (m/s). With volumes a minute or two apart the wind
+ * hardly gets worse with one that's 10 m/s off; eight minutes apart it's worth nothing then (so choosePair refuses that).
+ */
 const AGREE = 10;
+const apart = (a: StormMotion, b: StormMotion) => Math.hypot(a.east - b.east, a.north - b.north);
 
 /** The motion that two radars found on their own, or null when they don't find the same. */
 export function agreed(a: StormMotion | null, b: StormMotion | null): StormMotion | null {
-  if (!a || !b || Math.hypot(a.east - b.east, a.north - b.north) > AGREE) return null;
+  if (!a || !b || apart(a, b) > AGREE) return null;
   return { east: (a.east + b.east) / 2, north: (a.north + b.north) / 2 };
+}
+
+/**
+ * The storm's motion from what each radar found on its own (null: nothing) and one from elsewhere (`known`: the cells'
+ * mean, a warning's). Where both found the same, that. One radar alone comes next: over 10 m/s off at 3% of the spots,
+ * and the mean of the other storms around at about 15%. When the two contradict each other, `known` tells which is right.
+ */
+export function followed(a: StormMotion | null, b: StormMotion | null, known: StormMotion | null): StormMotion | null {
+  if (!a || !b) return a ?? b ?? known;
+  const both = agreed(a, b);
+  if (both || !known) return both;
+  const near = apart(a, known) <= apart(b, known) ? a : b;
+  return apart(near, known) <= AGREE ? near : known;
+}
+
+/** A motion that somebody drew counts for an hour before and after, and for storms this near (km) to where that one is by then. */
+const DRAWN_MS = 60 * 60_000;
+const DRAWN_KM = 30;
+
+/** The motion drawn with the Storm vector tool, if it can be the one of the storm at `spot` at the time `at`: not one from another storm or day, or from a slip of the hand. */
+export function drawnFor(m: Motion | null, spot: LatLon, at: number): StormMotion | null {
+  if (!m || Math.abs(at - m.origin.t) > DRAWN_MS || m.speedKt / MS_TO_KT > FASTEST) return null;
+  const km = (((at - m.origin.t) / 1000) * m.speedKt) / MS_TO_KT / 1000;
+  const there = destination(m.origin, km < 0 ? m.headingDeg + 180 : m.headingDeg, Math.abs(km));
+  return haversineKm(there, spot) <= DRAWN_KM ? asStormMotion({ towardDeg: m.headingDeg, speedKt: m.speedKt }) : null;
 }
 
 /** A motion as the storm tools give it (degrees toward, knots) in m/s to the east and north. */

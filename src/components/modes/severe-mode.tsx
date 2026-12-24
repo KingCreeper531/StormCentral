@@ -21,6 +21,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
+import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { LayerLegends, MapNotes } from "../radar/map-notes";
@@ -359,7 +360,7 @@ export function SevereMode() {
                 map={map}
                 phone={!desktop || short}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!">{<LayerLegends data={data} />}</div>}
+                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />

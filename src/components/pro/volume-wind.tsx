@@ -89,7 +89,11 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
     return range ? t("roughly {from} to {to} m/s ({kt} to {kt2} kt) at {h}", { from: range[0], to: range[1], kt: inKnots(range[0]), kt2: inKnots(range[1]), h: formatHeight(s.km, imperial) }) : t("under 5 m/s");
   };
 
-  const moving = (m: StormMotion) => t("Moving {dir} at {speed}.", { dir: t(compassPoint((Math.atan2(m.east, m.north) * 180) / Math.PI)), speed: fmt.wind(Math.hypot(m.east, m.north)) });
+  const moving = (m: StormMotion) => t("Moving {dir} at about {speed}.", { dir: t(compassPoint((Math.atan2(m.east, m.north) * 180) / Math.PI)), speed: fmt.wind(Math.hypot(m.east, m.north)) });
+
+  // Whether there's any rising and sinking air to talk about, and a number for one of them.
+  const upright = wind.state === "ready" && !!wind.wind.up;
+  const given = upright && [wind.wind.rising, wind.wind.sinking].some((s) => s && roughly(s.ms));
 
   const range = "mt-1 block w-full accent-[var(--color-accent)]";
   return (
@@ -98,29 +102,32 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
         <Toggle label={t("Wind from two radars")} checked={settings.wind} onChange={(v) => onChange({ wind: v })} />
         {!settings.wind && <p className="label">{t("Works out the wind inside the storm. Loads about 10 to 50 MB.")}</p>}
       </div>
-      {wind.state === "no" && <p className={line}>{whyNot(wind.no, t, fmt.distanceKm, at != null ? null : now)}</p>}
-      {wind.state === "ask" && (
-        <p className={line}>
-          {t("This connection may cost money or be slow.")}{" "}
-          <button type="button" className={button} onClick={wind.load}>
-            {t("Load {n} MB", { n: megabytes(wind.bytes) })}
-          </button>
-        </p>
-      )}
-      {wind.state === "loading" && <p className={line}>{wind.bytes ? t("Loading {n} MB from {a} and {b}…", { n: megabytes(wind.bytes), a: wind.radars[0]!.icao, b: wind.radars[1]!.icao }) : t("Looking for two radars…")}</p>}
-      {wind.state === "solving" && <p className={line}>{t("Working out the wind…")}</p>}
-      {wind.state === "failed" && (
-        <p className={line}>
-          {t("The wind couldn't be worked out.")}{" "}
-          <button type="button" className={button} onClick={wind.again}>
-            {t("Try again")}
-          </button>
-        </p>
-      )}
+      <div role="status" className={wind.state === "off" || wind.state === "ready" ? "sr-only" : line}>
+        {wind.state === "no" && whyNot(wind.no, t, fmt.distanceKm, at != null ? null : now)}
+        {wind.state === "ask" && (
+          <>
+            {t("This connection may cost money or be slow.")}{" "}
+            <button type="button" className={button} onClick={wind.load}>
+              {t("Load {n} MB", { n: megabytes(wind.bytes) })}
+            </button>
+          </>
+        )}
+        {wind.state === "loading" && (wind.bytes ? t("Loading {n} MB from {a} and {b}…", { n: megabytes(wind.bytes), a: wind.radars[0]!.icao, b: wind.radars[1]!.icao }) : t("Looking for two radars…"))}
+        {wind.state === "solving" && t("Working out the wind…")}
+        {wind.state === "failed" && (
+          <>
+            {t("The wind couldn't be worked out.")}{" "}
+            <button type="button" className={button} onClick={wind.again}>
+              {t("Try again")}
+            </button>
+          </>
+        )}
+        {wind.state === "ready" && t("The wind is ready.")}
+      </div>
       {wind.state === "ready" && (
         <>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
-            <dt className="text-ink-2">{t("Measured by")}</dt>
+            <dt className="text-ink-2">{t("Radars")}</dt>
             <dd className="text-ink tabular">
               {wind.radars.map((r) => (
                 <span key={r.icao} className="block">
@@ -129,36 +136,32 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
               ))}
             </dd>
             <dt className="text-ink-2">{t("Both see it")}</dt>
-            <dd className="text-ink tabular">{t("from {h} up", { h: formatHeight(wind.wind.fromKm, imperial) })}</dd>
+            <dd className="text-ink tabular">{t("from about {h} up", { h: formatHeight(wind.wind.fromKm, imperial) })}</dd>
             <dt className="text-ink-2">{t("Motion")}</dt>
             <dd className="text-ink tabular">{moving(wind.motion)}</dd>
-            <dt className="text-ink-2">{t("Rising air")}</dt>
+            <dt className="text-ink-2">{upright ? t("Rising air") : t("Rising and sinking air")}</dt>
             <dd className="text-ink">
-              {wind.coarse ? (
-                t("Can't be told: {site} is over {km} away. The wind across is coarse too.", { site: wind.radars[1]!.icao, km: fmt.distanceKm(FULL_KM) })
-              ) : (
-                <>
-                  {strong(wind.wind.rising)}
-                  {". "}
-                  <span className="text-ink-2">{t("Worked out, not measured; the strongest part is usually stronger.")}</span>
-                </>
-              )}
+              {wind.coarse
+                ? t("Can't be told: {site} is over {km} away. The wind across is coarse too.", { site: wind.radars[1]!.icao, km: fmt.distanceKm(FULL_KM) })
+                : wind.wind.strong
+                  ? strong(wind.wind.rising)
+                  : t("Can't be told here: this is rain or snow without a strong storm.")}
             </dd>
-            {!wind.coarse && (
+            {upright && (
               <>
                 <dt className="text-ink-2">{t("Sinking air")}</dt>
                 <dd className="text-ink">{strong(wind.wind.sinking)}</dd>
               </>
             )}
           </dl>
-          {!wind.coarse && <p className="label">{t("The speeds are the strongest within {km} of the spot.", { km: fmt.distanceKm(STORM_KM) })}</p>}
-          <p className="label">{t("Nothing smaller than about {km} shows, so a tornado doesn't. Stripes mark what was worked out.", { km: fmt.distanceKm(4) })}</p>
+          {given && <p className="label">{t("The strongest within {km} of the spot. In a steady storm the real peak is usually stronger, but the number can also be too high.", { km: fmt.distanceKm(STORM_KM) })}</p>}
+          <p className="label">{t("Speeds, arrows and stripes are worked out, not measured. Nothing smaller than about {km} shows, so a tornado doesn't.", { km: fmt.distanceKm(4) })}</p>
           <label className="block">
             <span className="flex items-baseline justify-between">
               <span className="label">{t("Arrows at")}</span>
               <span className="label tabular">{formatHeight(arrowHeight(wind.wind, settings.windKm), imperial)}</span>
             </span>
-            <input type="range" min={Math.max(0.5, Math.ceil(ground * 2) / 2)} max={15} step={0.5} value={settings.windKm} onChange={(e) => onChange({ windKm: Number(e.target.value) })} className={range} />
+            <input type="range" min={Math.max(0.5, Math.ceil(ground * 2) / 2)} max={15} step={0.5} value={settings.windKm} aria-valuetext={formatHeight(arrowHeight(wind.wind, settings.windKm), imperial)} onChange={(e) => onChange({ windKm: Number(e.target.value) })} className={range} />
           </label>
           <Segmented
             ariaLabel={t("Arrows show the wind")}
@@ -172,17 +175,17 @@ export function VolumeWind({ wind, settings, ground, at, onChange }: { wind: Sto
             ]}
           />
           <p className="label">{t("An arrow of {km} is {speed}.", { km: fmt.distanceKm(ARROW_KM), speed: speed(ARROW_MS) })}</p>
-          {!wind.coarse && (
+          {upright && (
             <label className="block">
               <span className="flex items-baseline justify-between">
                 <span className="label">{t("Rising and sinking air from")}</span>
                 <span className="label tabular">{speed(settings.windMs)}</span>
               </span>
-              <input type="range" min={WEAKEST_AIR} max={30} step={1} value={settings.windMs} onChange={(e) => onChange({ windMs: Number(e.target.value) })} className={range} />
+              <input type="range" min={WEAKEST_AIR} max={30} step={1} value={settings.windMs} aria-valuetext={speed(settings.windMs)} onChange={(e) => onChange({ windMs: Number(e.target.value) })} className={range} />
             </label>
           )}
           <p className="label">
-            {!wind.coarse && (
+            {upright && (
               <>
                 <Swatch color={RISING.color} />
                 {t("rising")} <Swatch color={SINKING.color} />

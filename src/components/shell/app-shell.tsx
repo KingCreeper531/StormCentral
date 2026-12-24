@@ -146,7 +146,6 @@ export function AppShell() {
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
-      <OpenInApp />
       <LayerLink />
       <ProOffNotice />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
@@ -181,6 +180,8 @@ export function AppShell() {
             {hydrated ? <Mode id={mode} /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
           </motion.div>
         </AnimatePresence>
+        {/* At the page's end: over a page or a map it lay on their buttons. */}
+        {!immersive && <OpenInApp className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>
 
       <TabBar />

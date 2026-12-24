@@ -19,6 +19,7 @@ import { OpeningLead } from "../opening";
 import { useFrameTone } from "../shell/frame-tone";
 import { PlaceHeader } from "../shell/place-header";
 import { Button } from "../ui/button";
+import { neverLoaded } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
@@ -173,7 +174,7 @@ export function DailyMode() {
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
-  const failed = !f && (forecast.errorUpdateCount > 0 || forecast.fetchStatus === "paused");
+  const failed = neverLoaded(forecast);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: has("reports"), stern: storm };
   const phone = width === "phone";
@@ -202,7 +203,7 @@ export function DailyMode() {
         now={now}
         width={width}
         top={page.top}
-        error={failed ? (forecast.error ?? new Error("offline")) : null}
+        failed={failed ? forecast : null}
         spotters={c.spotters}
         details={page.designed?.has("conditions") ?? false}
         resetKey={resetKey}

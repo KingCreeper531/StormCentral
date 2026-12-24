@@ -10,6 +10,7 @@ import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeacon } from "@/components/community/chaser-beacon";
 import { isTransient, retryDelay } from "@/lib/api/http";
+import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
 import { applyCustomVars, applyTheme, resolveTheme, restoreBootTheme, sunTheme } from "@/lib/theme";
@@ -85,6 +86,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     restoreStores();
+    // Android: a link to the website that opened the app goes to its page.
+    void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production" && !IS_STATIC_BUNDLE) {
       navigator.serviceWorker.register("/sw.js").catch(() => {

@@ -113,7 +113,8 @@ export function scanStorm(center: LatLon, bearing: number, km: number, at: numbe
         winds[r * nGates + g] = Math.round((sum / weight + noise()) * 100) + 32768;
       }
     }
-    vel.push({ ...base, data: winds, table: Float32Array.from({ length: 65536 }, (_, l) => (l < 2 ? NaN : ((l - 32768) / 100) * KT)) });
+    // This radar measures any wind without folding it.
+    vel.push({ ...base, nyquist: new Float32Array(nRadials).fill(327 * KT), data: winds, table: Float32Array.from({ length: 65536 }, (_, l) => (l < 2 ? NaN : ((l - 32768) / 100) * KT)) });
     ref.push({ ...base, data: echo, table: Float32Array.from({ length: 256 }, (_, l) => (l < 2 ? NaN : (l - 66) / 2)) });
   });
   return { radar, km, vel, ref };

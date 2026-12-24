@@ -331,7 +331,7 @@ export const TOOL_GUIDE: Record<ProTool, ToolTopic> = {
       "Pick 3D volume and click a storm on any panel. Click again to move the view.",
       "Drag to turn it, scroll or pinch to zoom, right-drag or Shift-drag to move it, double-click to start over.",
       "Set the lowest reflectivity shown, how far around the spot, and how much taller than life heights are drawn.",
-      "Where two radars see the storm at a good angle, Wind from two radars works out the wind inside it: arrows at a height you pick, and striped shells of rising, sinking and turning air. It's worked out, not measured, and a tornado is too small to show.",
+      "Where two radars see the storm at a good angle, Wind from two radars works out the wind inside it: arrows at a height you pick, and striped shells of turning air and, in strong storms, of rising and sinking air. It's worked out, not measured, and a tornado is too small to show.",
     ],
     read: "The height scale is above sea level. The blue sheet is the model's freezing level (0 °C) and the violet one −20 °C, where hail grows fastest. The panel lists the highest echo shown and the top of the 50 dBZ core.",
     look: [
