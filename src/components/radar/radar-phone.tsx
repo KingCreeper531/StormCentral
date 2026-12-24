@@ -138,7 +138,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
-        <ReadingLine className="border-b border-line px-4 py-2.5" />
+        <ReadingLine model={opening} className="border-b border-line px-4 py-2.5" />
         <TabBody tab={tab} data={d} selection={selection} actions={actions} />
       </div>
     </Sheet>
@@ -160,7 +160,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
-  const reading = useReadingText();
+  const reading = useReadingText(opening);
   const top = ranked[0];
   // A 360-pixel phone at twice the text size: even one storm would lie over "What to do". The open sheet has them.
   const tiny = useMediaQuery("(max-width: 11.75rem)");
@@ -172,7 +172,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
         <StormTracking model={opening} size="minutes" glance mapped={mapped && "keyed"} />
-        <ReadingLine className="sr-only" />
+        <ReadingLine model={opening} />
       </div>
     );
   }
@@ -192,14 +192,17 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
   else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: reading ?? t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
-    <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
-      {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
-      {/* With large text the count goes under these lines, so their words stay whole. */}
-      <span className="min-w-0 flex-1 basis-[6.5rem]">
-        <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
-        {line.sub && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>}
-      </span>
-      {!detail && !named && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
-    </button>
+    <>
+      <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
+        {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}
+        {/* With large text the count goes under these lines, so their words stay whole. */}
+        <span className="min-w-0 flex-1 basis-[6.5rem]">
+          <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
+          {line.sub && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>}
+        </span>
+        {!detail && !named && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+      </button>
+      {!reading && <ReadingLine model={opening} />}
+    </>
   );
 }

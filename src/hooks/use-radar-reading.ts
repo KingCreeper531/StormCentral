@@ -91,7 +91,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
 
   return useMemo(() => {
     if (archived) return null;
-    if (!near) return { text: area ? t("No radar is near enough to tell what falls here.") : t("No radar here that can be told in words."), meaning: "blind" };
+    if (!near) return area ? { text: t("No radar is near enough to tell what falls here."), meaning: "far" } : { text: t("No radar here that can be told in words."), meaning: "blind", spoken: true };
     if (!nowcastSupported()) return null;
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;

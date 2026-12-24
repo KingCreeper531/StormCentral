@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncedSettings } from "./settings";
-import { disableSync, enableSync, syncOnFor, useSyncStatus } from "./client";
+import { disableSync, enableSync } from "./client";
+import { syncOnFor, useSyncStatus } from "./on";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -71,6 +72,7 @@ describe("two devices of one account", () => {
     hold();
     vi.resetModules();
     const sync = await import("./client");
+    const { useSyncStatus: status } = await import("./on");
     const { useAlertsStore: alerts } = await import("@/store/alerts-store");
     const { useAppStore: app } = await import("@/store/app-store");
     await Promise.all([alerts.persist.rehydrate(), app.persist.rehydrate()]);
@@ -80,6 +82,7 @@ describe("two devices of one account", () => {
       app,
       alerts,
       sync,
+      status,
       saved,
       /** The change, and nothing sent yet. */
       change: (f: () => void) => (hold(), f()),
@@ -115,7 +118,7 @@ describe("two devices of one account", () => {
       expect(d.alerts.getState().settings.categories).toMatchObject({ heat: false, wind: false });
       expect(d.alerts.getState().places.map((p) => p.name).sort()).toEqual(["Denver", "Tulsa"]);
     }
-    expect(a.sync.useSyncStatus.getState().state).toBe("synced");
+    expect(a.status.getState().state).toBe("synced");
     // And comes to rest.
     const at = account.changedAt;
     for (const d of [a, b]) await d.settle();

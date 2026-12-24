@@ -1,5 +1,5 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
-import { compassWord } from "../alerting/extras";
+import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
 import type { PrecipKind } from "../weather/rain-outlook";
 import { roundMinutes } from "../weather/rain-outlook";
@@ -17,6 +17,8 @@ export interface ReadingSaid {
   text: string;
   /** Changes when it means something else, not with every scan: a screen reader is only told then. */
   meaning: string;
+  /** For screen readers only: whoever sees the map doesn't need it. */
+  spoken?: boolean;
 }
 
 const WHAT: Record<PrecipKind, readonly [string, string, string, string]> = {
