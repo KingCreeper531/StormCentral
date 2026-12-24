@@ -46,5 +46,8 @@ export function thisDevice(): PushDevice {
   });
 }
 
+/** A phone or tablet our Android app is for. The app itself never gets here (`thisDevice`). */
+export const isAndroid = () => /Android/i.test(navigator.userAgent);
+
 /** Where notifications are switched back on differs: an iPhone or iPad has them in its own settings. */
 export const isApple = () => /iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

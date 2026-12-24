@@ -8,12 +8,13 @@ import { PERMISSION_EVENT, subscribePermission, webPermission } from "@/lib/aler
 import { watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { isApple } from "@/lib/push/device";
+import { isAndroid, isApple } from "@/lib/push/device";
 import type { PushState } from "@/lib/push/store";
 import { askForTest, readState, serverKey, switchOff, switchOn, useWebPush, type TestResult } from "@/lib/push/web-push";
+import { GITHUB_REPO } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useAlertsStore } from "@/store/alerts-store";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import { useWatchConfig } from "./alert-watcher";
 import { IphoneSteps } from "./iphone-steps";
 
@@ -83,7 +84,9 @@ export function HowToAllow() {
     <p className="text-nogo">
       {isApple()
         ? t("Notifications are off for Storm Central. To turn them on: open the Settings app, then Notifications, then Storm Central, and switch on Allow Notifications. Then come back here.")
-        : t("Notifications are blocked for this site. Allow them in your browser's settings for this site (the sign beside the address), then come back here.")}
+        : isAndroid()
+          ? t("Notifications are blocked for Storm Central. In Chrome: tap the sign beside the address, then Permissions, then Notifications. On your home screen: hold Storm Central's icon, then tap App info, then Notifications. Then come back here.")
+          : t("Notifications are blocked for this site. Allow them in your browser's settings for this site (the sign beside the address), then come back here.")}
     </p>
   );
 }
@@ -141,6 +144,21 @@ function Works({ state, places, busy, test, result }: { state: PushState } & Pic
   );
 }
 
+/** On Android our app comes first: it needs nobody to wake it. The browser can't tell whether it's installed, so what both together do is said. */
+function AndroidFirst({ on }: { on: boolean }) {
+  const t = useT();
+  if (on) return <p className="mt-2">{t("If you have our Android app too, switch this off in one of them, or every warning comes twice.")}</p>;
+  return (
+    <div className="mb-3 border-b border-line pb-3">
+      <p>{t("Our Android app checks for warnings by itself about every 15 minutes while it's closed, and for rain and lightning if you want. It doesn't depend on our server for warnings.")}</p>
+      <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={buttonClass("primary", "md", "mt-3 h-auto min-h-9 max-w-full shrink py-2 text-center whitespace-normal")}>
+        {t("Get the Android app")}
+      </a>
+      <p className="mt-3 font-medium text-ink">{t("Or without the app, in this browser. Use only one of the two, or every warning comes twice.")}</p>
+    </div>
+  );
+}
+
 /**
  * Warnings from our server while the app is closed, in the Alerts settings: on an iPhone the way to the Home Screen
  * first, then the button, and from then on whether it works. Not there at all unless our server serves browsers.
@@ -158,6 +176,9 @@ export function ClosedWarnings() {
   // One that is on says how it is, also when our server doesn't answer.
   if (device === "no" || (!key && !state?.on && !state?.leaving)) return null;
 
+  const on = !!state?.on && permission === "granted";
+  const android = device === "can" && isAndroid();
+
   return (
     <div className="mt-4 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-3 note" data-closed-warnings>
       <h3 className="mb-1.5 text-[0.9375rem] font-semibold text-ink">{t("Warnings while the app is closed")}</h3>
@@ -167,19 +188,23 @@ export function ClosedWarnings() {
       {device === "ipad" && <p>{t("On an iPad: open this page in Safari, tap Share, then Add to Home Screen. Open Storm Central from there, and press Warn me.")}</p>}
       {device === "can" && (
         <>
+          {android && !on && <AndroidFirst on={false} />}
           <p>{t("Our server watches the National Weather Service and sends new warnings to this device, usually a minute or two after they're issued. They can be late or never arrive.")}</p>
           {permission === "denied" ? (
             <div className="mt-2">
               <HowToAllow />
             </div>
-          ) : state?.on && permission === "granted" ? (
-            <Works state={state} places={places} busy={busy} test={test} result={result} />
+          ) : on ? (
+            <>
+              <Works state={state} places={places} busy={busy} test={test} result={result} />
+              {android && <AndroidFirst on />}
+            </>
           ) : (
             <>
               {state?.leaving && <p className="mt-2 font-medium text-ink">{t("Off. Our server is still being asked to forget this device.")}</p>}
               {state?.problem && <p className="mt-2 font-medium text-ink">{t(PROBLEM[state.problem])}</p>}
               {key && (
-                <Button variant="primary" className="mt-3" onClick={() => void warnMe()} disabled={busy || !places.length}>
+                <Button variant={android ? "secondary" : "primary"} className="mt-3" onClick={() => void warnMe()} disabled={busy || !places.length}>
                   <BellRing className="size-4" aria-hidden />
                   {t("Warn me")}
                 </Button>

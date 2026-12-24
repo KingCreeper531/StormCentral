@@ -78,6 +78,13 @@ export const PUSH: Readonly<Record<string, string>> = {
     "En un iPad: abre esta página en Safari, toca Compartir y luego Agregar a Inicio. Abre Storm Central desde ahí y toca Avísame.",
   "Notifications are off for Storm Central. To turn them on: open the Settings app, then Notifications, then Storm Central, and switch on Allow Notifications. Then come back here.":
     "Las notificaciones de Storm Central están desactivadas. Para activarlas: abre la app Configuración, luego Notificaciones, luego Storm Central, y activa Permitir notificaciones. Después vuelve aquí.",
+  "Our Android app checks for warnings by itself about every 15 minutes while it's closed, and for rain and lightning if you want. It doesn't depend on our server for warnings.":
+    "Nuestra app para Android busca avisos por sí misma cada 15 minutos aproximadamente mientras está cerrada, y también lluvia y rayos si quieres. Para los avisos no depende de nuestro servidor.",
+  "Get the Android app": "Descargar la app para Android",
+  "Or without the app, in this browser. Use only one of the two, or every warning comes twice.": "O sin la app, en este navegador. Usa solo una de las dos opciones, o cada aviso llegará dos veces.",
+  "If you have our Android app too, switch this off in one of them, or every warning comes twice.": "Si también tienes nuestra app para Android, desactívalo en una de las dos, o cada aviso llegará dos veces.",
+  "Notifications are blocked for Storm Central. In Chrome: tap the sign beside the address, then Permissions, then Notifications. On your home screen: hold Storm Central's icon, then tap App info, then Notifications. Then come back here.":
+    "Las notificaciones de Storm Central están bloqueadas. En Chrome: toca el símbolo junto a la dirección, luego Permisos y luego Notificaciones. En la pantalla de inicio: mantén pulsado el icono de Storm Central, luego Información de la app y luego Notificaciones. Después vuelve aquí.",
   "Notifications are blocked for this site. Allow them in your browser's settings for this site (the sign beside the address), then come back here.":
     "Las notificaciones de este sitio están bloqueadas. Permítelas en la configuración del navegador para este sitio (el símbolo junto a la dirección) y vuelve aquí.",
 };
