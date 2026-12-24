@@ -118,6 +118,10 @@ def main(file, rot, lists, work, out=None):
         for s in (5, 10, 20):
             a = m[f"radar_trace_{k}_{s}"]
             print(f"  {k} km, {s} of 100: radar trace {share(a, m)}; no trace at all {share(~(a | m.before), m)} = {int((~(a | m.before)).sum())}; the found ones: radar trace {share(t[~t.missed][f'radar_trace_{k}_{s}'], t[~t.missed])}")
+    for n, f in (("EF0, EF1 and unknown", m.ef < 2), ("EF2 and stronger", m.ef >= 2)):
+        for s in (5, 10, 20):
+            a = ~(m[f"radar_trace_10_{s}"] | m.before)[f]
+            print(f"  missed {n}, {s} of 100: no trace {share(a, m[f])} = {int(a.sum())} of {len(a)}")
     groups = {
         "days since 2023": lambda x: x.group == "new", "days up to 2022": lambda x: x.group == "old",
         "EF unknown": lambda x: x.ef < 0, "EF0": lambda x: x.ef == 0, "EF1": lambda x: x.ef == 1, "EF2 and stronger": lambda x: x.ef >= 2,

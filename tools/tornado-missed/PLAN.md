@@ -38,3 +38,8 @@ Shown with 5 and 20 of 100 as well, and with 5 km instead of 10. Ranges are 90%,
 
 ## Then
 The largest group *with* a trace, and why both paths miss it: no place or storm there, a low chance, a chance just under the level, or a mark that was too early, too late or too far off. A detector comes only after that and only if step 1 is worth it, with its own gate.
+
+## Added before any result (2026-12-24, 19:42 UTC), from the proof keeper
+- The keeper has checked the 71 days: all free, none of them a compare or closed day.
+- The share without a trace is given apart for weak tornadoes (EF0, EF1, unknown) and for EF2 and stronger.
+- **If an idea for a detector comes out of this, its gate and its count need other days than these 71.** Nothing tuned to them goes to the joining session.
