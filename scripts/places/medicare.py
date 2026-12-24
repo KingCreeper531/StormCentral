@@ -91,7 +91,7 @@ class Lists:
         self.services, _ = self.edition(catalog, "Provider of Services File - Quality Improvement and Evaluation System", "Medicare provider of services")
 
         self.zips = {}
-        for row in table(member(work.zip(ZIP_CODES), ".txt"), delimiter="\t"):
+        for row in table(member(work.save(ZIP_CODES), ".txt"), delimiter="\t"):
             row = {key.strip(): value.strip() for key, value in row.items()}
             # The middle, and how far the ZIP code would reach if it were a circle.
             self.zips[row["GEOID"]] = (float(row["INTPTLONG"]), float(row["INTPTLAT"])), math.sqrt(float(row["ALAND"]) / math.pi)

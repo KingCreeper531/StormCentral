@@ -2,7 +2,8 @@
 What Overture Maps knows about hospitals and care homes, read out of its big files on Amazon over the net.
 
   places     hospitals and homes for the elderly, each with its name, address and point
-  grounds    hospital grounds from OpenStreetMap, only to check with: nothing of them goes into our files
+  others     schools and mobile home parks, only to check with: which of them have closed
+  grounds    hospital grounds from OpenStreetMap, only to check with too: nothing of them goes into our files
   addresses  exact points of the street addresses we ask for
 
 It takes most of an hour, and then they stay in the work folder. A search that was stopped goes on where it was.
@@ -15,9 +16,8 @@ import struct
 import threading
 import zlib
 
-import numpy as np
-
-from .addresses import joined, street
+from .addresses import alike, joined, street
+from .near import Near
 from .net import Remote, bucket
 
 BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
@@ -25,6 +25,8 @@ BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 US = [(-125, 24, -66.5, 49.5), (-180, 51, -129, 72), (-161, 18.5, -154, 22.6), (-68, 17.5, -64.4, 18.7), (144, 13, 146.5, 16), (-171.5, -15, -168, -13)]
 COUNTRIES = {"US", "PR", "VI", "GU", "MP", "AS"}
 OF_USE = re.compile(r"hospital|emergency_|medical_center|nursing|assisted|retirement|senior|memory_care|rehabilitation|(^|_)elder")
+
+OTHERS = re.compile(r"school|montessori|kindergarten|child_care|day_care|academy|education|learning|mobile_home|trailer_park|manufactured_home")
 
 # Every row names its license. Only these give us points: some states' and counties' addresses are proprietary, and a few
 # counties under CC BY would each need a credit, for two points altogether. src/lib/places/credits.ts has the licenses.
@@ -157,6 +159,41 @@ def find_places(block):
     return found
 
 
+def find_others(block):
+    """[name, longitude, latitude, whether it is open, kind] of schools and parks, in as few bytes as that takes."""
+    block.fetch("operating_status", "taxonomy.primary")
+    rows = block.read("operating_status", "taxonomy.primary").to_pylist()
+    wanted = [i for i, row in enumerate(rows) if row["taxonomy"] and OTHERS.search(row["taxonomy"]["primary"] or "")]
+    if not wanted:
+        return []
+    block.fetch("names.primary", "names.primary")
+    names = block.read("names.primary").take(wanted).to_pylist()
+    block.fetch("bbox.xmin", "bbox.ymin")
+    boxes = block.read("bbox.xmin", "bbox.ymin").take(wanted).to_pylist()
+    found = []
+    for i, row, box in zip(wanted, names, boxes):
+        lon, lat = box["bbox"]["xmin"], box["bbox"]["ymin"]
+        if row["names"] and in_us(lon, lat, lon, lat):
+            found.append([row["names"]["primary"], round(lon, 5), round(lat, 5), rows[i]["operating_status"], rows[i]["taxonomy"]["primary"]])
+    return found
+
+
+class Closed:
+    """
+    The places that are marked as closed for good, to ask about one of ours from an older list. Overture writes a second
+    entry when a place gets a new name or owner: then it is still there.
+    """
+
+    def __init__(self, places):
+        self.near = Near(places, lambda one: (one["lon"], one["lat"]))
+
+    def has(self, name, at):
+        around = self.near.within(at, 300)
+        shut = any(away <= 100 and one["status"] == "permanently_closed" and alike(name, one["name"]) >= 0.75 for away, one in around)
+        there = any(one["status"] != "permanently_closed" and (away <= 60 or alike(name, one["name"]) >= 0.5) for away, one in around)
+        return shut and not there
+
+
 def find_grounds(block):
     kinds = block.range("class")
     if kinds and not kinds[0] <= "hospital" <= kinds[1]:
@@ -200,6 +237,8 @@ class Asked:
         return self.known.get(name) or self.spelled(name)
 
     def find(self, block):
+        import numpy as np
+
         block.fetch("street", "postcode")
         rows = block.read("street", "number", "postcode")
         streets, which_street = different(rows["street"])
@@ -229,6 +268,11 @@ def different(column):
 
 def places(folder, release):
     return [place for place in search(folder / "places.json", release, "theme=places/type=place", in_us, find_places) if free(place["origins"])]
+
+
+def others(folder, release):
+    keys = ("name", "lon", "lat", "status", "kind")
+    return [dict(zip(keys, row)) for row in search(folder / "others.json", release, "theme=places/type=place", in_us, find_others)]
 
 
 def grounds(folder, release):

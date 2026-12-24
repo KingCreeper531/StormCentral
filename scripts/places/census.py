@@ -40,11 +40,11 @@ def read_state(code, name):
     return lon, lat, people.astype("i4")
 
 
-def blocks(work):
-    """Longitude, latitude and people of every block where anyone lived."""
+def by_state(work):
+    """{"AL": longitude, latitude and people of every block of the state where anyone lived}"""
     folder = work.folder / "census-2020"
     folder.mkdir(exist_ok=True)
-    states = []
+    states = {}
     for code, name in STATES.items():
         file = folder / f"{code}.npz"
         if not file.exists():
@@ -53,9 +53,14 @@ def blocks(work):
             np.savez_compressed(part, **dict(zip(("lon", "lat", "people"), read_state(code, name))))
             part.replace(file)
         with np.load(file) as state:
-            states.append([state[key] for key in ("lon", "lat", "people")])
-    lon, lat, people = (np.concatenate(parts) for parts in zip(*states))
-    if people.sum() != EVERYONE:
-        sys.exit(f"The blocks have {people.sum():,} people, not the {EVERYONE:,} of the 2020 Census")
-    work.rows("Census 2020, blocks with people", len(people), "April 1, 2020", URL)
-    return lon, lat, people
+            states[code.upper()] = [state[key] for key in ("lon", "lat", "people")]
+    everyone = [people for _, _, people in states.values()]
+    if (total := sum(int(people.sum()) for people in everyone)) != EVERYONE:
+        sys.exit(f"The blocks have {total:,} people, not the {EVERYONE:,} of the 2020 Census")
+    work.rows("Census 2020, blocks with people", sum(map(len, everyone)), "April 1, 2020", URL)
+    return states
+
+
+def blocks(states):
+    """The same for the whole country at once."""
+    return [np.concatenate(parts) for parts in zip(*states.values())]

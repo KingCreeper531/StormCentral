@@ -390,7 +390,7 @@ def read(lists, medicare, left):
     year = int(lists.work.sources["Medicare hospitals"]["edition"][:4])
     return [
         dict(
-            id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], year=year, point=whose(site["point"]),
+            id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], state=site["state"], year=year, point=whose(site["point"]),
             source="medicare-site" if site["kind"] == "site" else "medicare",
         )
         for site in kept

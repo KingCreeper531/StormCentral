@@ -4,8 +4,9 @@ import gzip
 import math
 import struct
 import sys
+import zlib
 
-import numpy as np
+from .names import clean
 
 # As in src/lib/places/format.ts.
 VERSION = 1
@@ -34,6 +35,8 @@ def varints(numbers):
 
 def people_by_square(lon, lat, people):
     """{(lat, lon): the people part of the file}"""
+    import numpy as np
+
     west, south = np.floor(lon), np.floor(lat)
     east, north = (lon - west) * CELLS, (lat - south) * CELLS
     col, row = np.minimum(np.floor(east), CELLS - 1), np.minimum(np.floor(north), CELLS - 1)
@@ -60,7 +63,7 @@ def places_by_square(places):
     squares = collections.defaultdict(lambda: {kind: [] for kind in KINDS})
     for place in places:
         north, east, name = parts(place["lat"]), parts(place["lon"]), place["name"] or ""
-        if not (-90 * PARTS < north < 90 * PARTS and -180 * PARTS <= east < 180 * PARTS) or len(name) > MOST["name"] or "\n" in name:
+        if not (-90 * PARTS < north < 90 * PARTS and -180 * PARTS <= east < 180 * PARTS) or len(name) > MOST["name"] or name != clean(name):
             sys.exit(f"Not a place: {place}")
         squares[north // PARTS, east // PARTS][place["kind"]].append((north % PARTS, east % PARTS, name))
     return {square: pack_places(kinds) for square, kinds in squares.items()}
@@ -94,15 +97,30 @@ def pack(blocks, places):
     return out
 
 
+def replace(file, data):
+    """Writes a file whole or not at all, also when the disk is full or someone stops it."""
+    part = file.with_name(file.name + ".part")
+    part.write_bytes(data)
+    part.replace(file)
+
+
 def zipped(raw):
     # No time in it, so that the same contents make the same file.
     return gzip.compress(raw, 9, mtime=0)
 
 
+def contents(file):
+    """What is in a file, unzipped. None when it isn't there or was written only halfway."""
+    try:
+        return gzip.decompress(file.read_bytes()) or None
+    except (OSError, EOFError, zlib.error):
+        return None
+
+
 def read_places(file):
-    """(kind, north, east, name) of every place in a file, in parts of a degree. Nothing for one of another version."""
-    raw = gzip.decompress(file.read_bytes())
-    if raw[:3] != b"SP" + bytes([VERSION]):
+    """(kind, north, east, name) of every place in a file, in parts of a degree. Nothing for one of another version, or half of one."""
+    raw = contents(file)
+    if not raw or raw[:3] != b"SP" + bytes([VERSION]):
         return []
     at = 6
 

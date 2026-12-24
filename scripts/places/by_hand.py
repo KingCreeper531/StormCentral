@@ -1,8 +1,8 @@
 """
-What a person decided about single hospitals, where Medicare's files are wrong, late or silent. Looked up on December 23
-and 24, 2026. Hospitals close and open faster than the lists say so: go through this again with every new edition.
+What a person decided about single hospitals and mobile home parks, where the lists are wrong, late or silent. Looked up
+on December 23 and 24, 2026. Hospitals close and open faster than the lists say so: go through this again with every new edition.
 
-A number of six is Medicare's (CCN), one of ten the archived list's of Homeland Security.
+A hospital's number of six is Medicare's (CCN), one of ten the archived list's of Homeland Security.
 """
 
 # Medicare calls these acute care or children's hospitals, but they treat one thing only.
@@ -276,3 +276,17 @@ NEW_SITES = [
     ("150058", "Beacon Granger Hospital", "IN", "Granger", "46530", "overture", 41.733796, -86.150089),
     ("150059", "Riverview Health Westfield Hospital", "IN", "Westfield", "46074", "overture", 40.043443, -86.134204),
 ]
+
+# Mobile home parks that are on the archived list and gone. The number is the list's own (OBJECTID).
+#
+# Paradise, California: the Camp Fire of November 2018 took nearly all of its 36 parks, and six had opened again by
+# November 2023 (Associated Press). Five are known and stay: Paradise Mobile Estates, Quail Trails, Edgewood/Sawmill,
+# Pine Grove and Sherwood Forest. Whoever finds the sixth, or a later one, takes it out of here.
+PARADISE = """9369 9347 9380 9381 9372 9374 9370 9379 9353 9371 9351 9360 9354 9383 9365 9373 9361 9352 9357 9364 9362 9376
+    9368 9382 9356 9358 9359 9377"""
+GONE_PARKS = {
+    **dict.fromkeys(PARADISE.split(), "burned down in 2018, Paradise CA"),
+    "11994": "Ranch Estates, 2855 W Indian Hills Rd, Norman OK: empty lanes on satellite pictures",
+    "19236": "6149 Crosspointe Dr, Oklahoma City OK: empty lanes on satellite pictures",
+    "18191": "Debusk Trailer Park, 622 Croley Dr, Nashville TN: townhouses now",
+}

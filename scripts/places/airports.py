@@ -7,7 +7,7 @@ import urllib.error
 import zipfile
 
 from .names import tidy
-from .net import table
+from .net import Left, table
 
 URL = "https://nfdc.faa.gov/webContent/28DaySub/extra/{:%d_%b_%Y}_APT_CSV.zip"
 ONE_EDITION = datetime.date(2026, 12, 24)
@@ -41,7 +41,7 @@ def newest(work, today):
     day = ONE_EDITION + datetime.timedelta((today - ONE_EDITION).days // 28 * 28)
     for edition in (day, day - datetime.timedelta(28)):
         try:
-            return work.zip(URL.format(edition)), edition
+            return work.save(URL.format(edition)), edition
         except urllib.error.HTTPError:
             pass
     sys.exit(f"No airport file at {URL.format(day)}")
@@ -57,7 +57,7 @@ def read(work, names):
             runway[row["SITE_NO"]] = max(runway[row["SITE_NO"]], int(row["RWY_LEN"] or 0))
     rows = list(table(archive.open("APT_BASE.csv"), "latin-1"))
     work.rows("Airports", len(rows), edition, URL.format(edition))
-    left, places = collections.Counter(), []
+    left, places = Left(), []
     for row in rows:
         if row["SITE_TYPE_CODE"] != "A":
             left["heliport, seaplane base, glider, ultralight or balloon port"] += 1
@@ -71,5 +71,5 @@ def read(work, names):
             left["no runway"] += 1
         else:
             name, lat, lon = airport_name(names, row["ARPT_NAME"]), float(row["LAT_DECIMAL"]), float(row["LONG_DECIMAL"])
-            places.append(dict(id=row["ARPT_ID"], name=name, lat=lat, lon=lon, source="faa", year=edition.year))
+            places.append(dict(id=row["ARPT_ID"], name=name, lat=lat, lon=lon, state=row["STATE_CODE"], source="faa", year=edition.year))
     return places, left

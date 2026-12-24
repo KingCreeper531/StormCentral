@@ -20,6 +20,8 @@ from .where import NUMBERS
 NCES = "https://nces.ed.gov"
 EDGE = NCES + "/programs/edge/data"
 
+# An ordinary school that only its name keeps out: they are printed, to look through after every new edition.
+LOOK = "ordinary school, but"
 NOT_A_SCHOOL = {
     "online only": r"\bVIRTUAL|\bONLINE\b|\bCYBER (ACADEMY|CS|CHARTER|SCHOOL|HIGH)|\bE-?LEARNING|\bE-?ACADEMY|\bE-?SCHOOL|CONNECTIONS ACADEMY|DISTANCE (LEARN|ED)",
     "teaching at home": r"HOME ?-?BOUND|HOSPITAL ?(/|AND|&)? ?HOME|HOME ?-?SCHOOL|HOME (INSTRUCTION|STUDY)|INDEPENDENT STUDY|CREDIT RECOVERY|OUT[- ]OF[- ]DISTRICT|\bTUITION\b|SHARED TIME|\bITINERANT\b|^EARLY ?ON\b",
@@ -101,7 +103,7 @@ def pupils(work, url):
     """{school: how many pupils}, out of a very large file. Only the totals stay in the work folder."""
     kept = work.folder / (re.sub(r"\W+", "-", url.rsplit("/", 1)[-1]) + ".json")
     if not kept.exists():
-        big, totals = work.zip(url), {}
+        big, totals = work.save(url), {}
         with member(big, ".csv") as lines:
             head = next(csv.reader([lines.readline().decode("utf-8-sig")]))
             for line in lines:
@@ -127,9 +129,9 @@ def school_points(lines, url="the file"):
 
 def public_schools(work, names, left, year, files):
     begin = 2000 + int(year[:2])
-    directory = {row["NCESSCH"]: row for row in table(member(work.zip(files["029"]), ".csv"))}
+    directory = {row["NCESSCH"]: row for row in table(member(work.save(files["029"]), ".csv"))}
     work.rows("Public schools, directory", len(directory), year, files["029"])
-    online = {row["NCESSCH"]: row["VIRTUAL"] for row in table(member(work.zip(files["129"]), ".csv"))}
+    online = {row["NCESSCH"]: row["VIRTUAL"] for row in table(member(work.save(files["129"]), ".csv"))}
     work.rows("Public schools, kinds", len(online), year, files["129"])
     count = pupils(work, files["052"])
     work.rows("Public schools, pupils", len(count), year, files["052"])
@@ -139,7 +141,7 @@ def public_schools(work, names, left, year, files):
         names.learn(row["LEA_NAME"], first=True)
 
     url = f"{EDGE}/EDGE_GEOCODE_PUBLICSCH_{year}.zip"
-    with member(work.zip(url), ".txt") as lines:
+    with member(work.save(url), ".txt") as lines:
         points = school_points(io.TextIOWrapper(lines, encoding="utf-8", errors="replace", newline=""), url)
     work.rows("Public schools, points", len(points), year, url)
     schools = []
@@ -168,16 +170,15 @@ def public_schools(work, names, left, year, files):
             why = "a program without a building of its own"
         if why:
             left["public: " + why] += 1
-            # An ordinary school that only its name keeps out: look through these after every new edition.
             if why in NOT_A_SCHOOL and kind == "1" and (many or 0) >= 100 and online.get(number) in ("NOTVIRTUAL", "MISSING"):
-                left.rows.append({"why": f"ordinary school, but: {why}", "id": number, "name": name, "pupils": many, "address": f"{row['LCITY']}, {row['LSTATE']}"})
+                left.rows.append({"why": f"{LOOK}: {why}", "id": number, "name": name, "pupils": many, "address": f"{row['LCITY']}, {row['LSTATE']}"})
             continue
         rank = RANK.get(kind, 3) + (0.5 if row["LEVEL"] == "Prekindergarten" else 0)
         schools.append(
             dict(id=number, name=name, lat=lat, lon=lon, state=row["LSTATE"], town=row["LCITY"], street=row["LSTREET1"], zip=row["LZIP"][:5], rank=rank, pupils=many or 0, source="nces-public", year=begin)
         )
 
-    old = {row["NCESSCH"]: row for row in dbf(member(work.zip(EDGE + "/EDGE_GEOCODE_PUBLICSCH_1516.zip"), ".dbf"))}
+    old = {row["NCESSCH"]: row for row in dbf(member(work.save(EDGE + "/EDGE_GEOCODE_PUBLICSCH_1516.zip"), ".dbf"))}
     for number in ON_BASES:
         row = old[number]
         name = re.sub(r"\bMidd$", "Middle School", re.sub(r"\b(S|Sc|Sch|Scho|Schoo)$", "School", row["NAME"]))
@@ -199,11 +200,12 @@ def private_schools(work, left, years):
                 frame = {row["PPIN"]: row for row in table(file)}
             work.rows("Private schools, frame", len(frame), year, url)
         url = f"{NCES}/surveys/pss/zip/pss{year}_pu_csv.zip"
-        answers = {row["PPIN"].rjust(8, "0"): row for row in table(member(work.zip(url), ".csv"), "latin-1")}
-        points = list(dbf(member(work.zip(f"{EDGE}/EDGE_GEOCODE_PRIVATESCH_{year}.zip"), ".dbf")))
+        answers = {row["PPIN"].rjust(8, "0"): row for row in table(member(work.save(url), ".csv"), "latin-1")}
+        places = f"{EDGE}/EDGE_GEOCODE_PRIVATESCH_{year}.zip"
+        points = list(dbf(member(work.save(places), ".dbf")))
         if not back:
             work.rows("Private schools, survey", len(answers), year, url)
-            work.rows("Private schools, points", len(points), year)
+            work.rows("Private schools, points", len(points), year, places)
         for point in points:
             number, name = point["PPIN"].rjust(8, "0"), point["NAME"]
             answer = answers.get(number)
