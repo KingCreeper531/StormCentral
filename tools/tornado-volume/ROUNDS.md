@@ -69,3 +69,15 @@ How the reader was checked: a made-up vortex of 20 m/s reads 18.9 at every heigh
 - The two signs with a published direction, upright rotation (`tilt`) and ZDR to the right of KDP (`cross`), show nothing here. The papers looked at supercells; these are all rotating storms of the lists, many of them in lines, and not every storm lets the tilt be measured (73 and 68 of 100).
 - The quiet storms come from other days. How much of `column` is the kind of day and not the storm isn't separated here.
 - Only these three go on. Winning 58 to 61 of 100 pairs isn't yet a right mark more.
+
+## The plan (2026-12-24, before any mark is counted)
+**One version, "net-line and three":** net-line's own seven inputs (first chance, ProbTor, the network's five values) and `depth`, `mid`, `column`, in the same regression (`Line`, c=1.0), the same rows (first chance 0.004 or more), the usual folds, 3 days clear. A missing number counts as the middle one, so a missing tilt says nothing by itself. This is try 1 of at most ten.
+
+**How the three are read** (`days.py`): once for each whole volume of the nearest radar, for storms with a kept chance of 0.03 or more. The level for 2.7 marks a day is about 0.27, so what lies below 0.03 can't become a mark through these numbers. A value counts from the end of the last ray used plus 15 and 30 seconds, and holds until the next one, 12 minutes after the volume's end at most. Between volumes the numbers are therefore the higher tilts of the volume before, while network and ProbTor go on with the newest low scans.
+
+**Step 1, choosing days.** Learned and judged in folds on the 140 days alone, against net-line learned the same way on the same days. If it doesn't have at least 5 of 100 more right marks at 2.7 a day, both at `at_tornado` (middle value), it stops here and no counting day is touched. For a gain that the count could prove, about 13 of 100 are needed (GAIN.md).
+
+**Step 2, the count, once.** Learned in folds on all 420 days, counted on the 280 days that chose nothing, with `gain.py`.
+- **The one number: right marks at 2.7 a day, "net-line and three" minus net-line,** both at `at_tornado`. It counts if the 99.5% range is above zero and the middle value without the three biggest days as well.
+- Shown beside it, deciding nothing: a tornado still to come, on the ground, just over; before a warning; tornadoes found.
+- The network's `n_wide` and `n_chip` for the 280 days aren't in the shared tables. They are asked for only if step 1 passes.
