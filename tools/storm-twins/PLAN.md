@@ -178,6 +178,6 @@ Only storms with 10 m/s or more, none from the first round, outcome hidden, verd
 | Long wind-shift line | 12 | 37 |
 | Hardly any rotation, or noise at the edge of the echo | 1 | 19 |
 
-False rotation is still 24 points more common among quiet storms (90% range 14 to 33). The limit is 10. **By this plan that is a stop: no sign is computed with this cleaning.** Any further step is decided and written down here before it is taken.
+False rotation is still 24 points more common among quiet storms (90% range 14 to 35). The limit is 10. **By this plan that is a stop: no sign is computed with this cleaning.** Any further step is decided and written down here before it is taken.
 
 What stays uncertain: one viewer, one scan of each storm, and only 31 tornado storms, because no more were left on the days loaded so far. That storms of their own are more common among the tornado storms was seen while looking. It is not one of the signs, and it is a reason why the groups aren't alike yet.
