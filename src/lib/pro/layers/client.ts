@@ -15,7 +15,8 @@
  * or decoded twice. That worker does one thing at a time, the picture that's
  * being looked at first, and it's replaced when it doesn't answer.
  */
-import { decodeParts, type VolumeFiles } from "../nexrad/client";
+import type { VolumeFiles } from "../nexrad/aws";
+import { decodeParts } from "../nexrad/client";
 import type { CutPart } from "../nexrad/protocol";
 import type { SrvMotion } from "../nexrad/srv";
 import { azimuthIndex, levelAt } from "../nexrad/sweep";
