@@ -1,0 +1,243 @@
+/**
+ * The best match for the contiguous US: NOAA's National Blend of Models mixed with what Open-Meteo's best match gives
+ * there (HRRR for two days, then GFS), and each day's high, low and strongest wind corrected for the errors both share.
+ *
+ * The days' weights (`STEPS`) were fitted on 82 days from December 2024 to December 2026 at 168 airports and checked
+ * on 41 others: closer than the best match alone on every day tested, up to a week ahead. Days 8 and 9 use the
+ * seventh's and weren't tested. The hours' weights were chosen on the same 82 days.
+ *
+ * Everything here has to agree: a day's low and high are the lowest and highest of its hours, and icons go with the
+ * chance of rain. Runs in the Android background runner too.
+ */
+import type { Forecast } from "./api/open-meteo";
+import { withDayChances } from "./day-chance";
+
+type Series = (number | null)[];
+
+/** The National Blend's part. */
+export type Blend = Pick<Forecast, "hourly" | "daily">;
+
+interface Mix {
+  nbm: number;
+  base: number;
+  add: number;
+}
+interface Step {
+  high: Mix;
+  low: Mix;
+  wind: Mix;
+  gust: Mix;
+}
+
+const HOUR = 3600;
+const F = 5 / 9;
+const MPH = 0.44704;
+/** a·°F + b, as fitted, in °C: the scale's own 32° comes along. */
+const temp = (nbm: number, base: number, addF: number): Mix => ({ nbm, base, add: ((nbm + base - 1) * 32 + addF) * F });
+const speed = (nbm: number, base: number, addMph: number): Mix => ({ nbm, base, add: addMph * MPH });
+
+/** By days ahead: today and 1, 2, 3, 4 and 5, 6 on. Fitted in °F and mph. */
+const STEPS: readonly Step[] = [
+  { high: temp(0.776, 0.223, 1.706), low: temp(1.02, 0, -2.567), wind: speed(0.657, 0.37, 2.647), gust: speed(0.802, 0.462, -2.506) },
+  { high: temp(0.844, 0.156, 1.715), low: temp(1.021, 0, -2.694), wind: speed(0.708, 0.299, 3.153), gust: speed(1.013, 0.28, -2.141) },
+  { high: temp(0.871, 0.125, 2.103), low: temp(1.02, 0, -2.729), wind: speed(0.748, 0.246, 3.681), gust: speed(1.071, 0.224, -1.267) },
+  { high: temp(0.863, 0.129, 2.365), low: temp(1.03, 0, -3.441), wind: speed(0.778, 0.228, 3.68), gust: speed(1.104, 0.22, -1.399) },
+  { high: temp(0.918, 0.072, 2.677), low: temp(1.033, 0, -3.721), wind: speed(0.82, 0.149, 4.368), gust: speed(1.149, 0.167, -0.319) },
+];
+const stepFor = (ahead: number) => STEPS[ahead <= 1 ? 0 : ahead <= 3 ? ahead - 1 : ahead <= 5 ? 3 : 4]!;
+
+/** How much the best match counts in an hour's temperature: half now, as its newest run knows the weather best, and nothing after a day. */
+function baseShare(hoursAhead: number): number {
+  if (hoursAhead <= 0) return 0.5;
+  if (hoursAhead <= 3) return 0.5 - (0.2 * hoursAhead) / 3;
+  if (hoursAhead <= 6) return 0.3 - (0.1 * (hoursAhead - 3)) / 3;
+  return hoursAhead < 24 ? (0.2 * (24 - hoursAhead)) / 18 : 0;
+}
+/** …and in its wind, which HRRR and GFS help with all the way. */
+const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
+
+/** Hours on either side of a day's top or bottom that are bent towards it. */
+const BEND = 3;
+
+/** Under this chance (%) nothing falls in an icon, and from `SURE` on something does. */
+const SLIGHT = 20;
+const SURE = 60;
+const isWet = (code: number | null) => code != null && code >= 51;
+const skyOf = (cloud: number | null) => (cloud == null ? 2 : cloud < 20 ? 0 : cloud < 50 ? 1 : cloud < 80 ? 2 : 3);
+/** Rain or snow for an icon, from an hour's amounts (mm, cm) and temperature. */
+function wetCode(mm: number | null, cm: number | null, tempC: number | null): number {
+  if ((cm ?? 0) > 0 || (tempC != null && tempC <= 0)) return (cm ?? 0) >= 1.5 ? 75 : (cm ?? 0) >= 0.5 ? 73 : 71;
+  return (mm ?? 0) >= 4 ? 65 : (mm ?? 0) >= 1 ? 63 : 61;
+}
+
+const isNum = (v: number | null | undefined): v is number => v != null && Number.isFinite(v);
+
+/** Whether the Blend has every hour of the next day: a late or broken one isn't used at all. */
+function covers(nbm: Blend, now: number): boolean {
+  let n = 0;
+  nbm.hourly.time.forEach((t, i) => {
+    if (t > now - HOUR && t <= now + 24 * HOUR && isNum(nbm.hourly.temp[i]) && isNum(nbm.hourly.wind10[i]) && isNum(nbm.hourly.precipProb[i])) n++;
+  });
+  return n >= 24;
+}
+
+/** The best match with the National Blend mixed in (pure). Hours and days the Blend doesn't have stay as they were. */
+export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): Forecast {
+  if (!covers(nbm, now)) return base;
+  const h = base.hourly;
+  const time = h.time;
+  const at = new Map(nbm.hourly.time.map((t, i) => [t, i]));
+  type Key = Exclude<keyof Forecast["hourly"], "time">;
+  /** The Blend's series on the forecast's own hours. */
+  const blend = (key: Key): Series => time.map((t) => nbm.hourly[key][at.get(t) ?? -1] ?? null);
+  const nTemp = blend("temp");
+  const has = nTemp.map(isNum);
+  const mixed = (key: Key, share: (hoursAhead: number) => number, own = blend(key)): Series =>
+    time.map((t, i) => {
+      const a = has[i] ? own[i] : null;
+      const b = h[key][i] ?? null;
+      if (!isNum(a) || !isNum(b)) return isNum(a) ? a : b;
+      const w = share((t - now) / HOUR);
+      return (1 - w) * a + w * b;
+    });
+  const taken = (key: Key): Series => blend(key).map((v, i) => (has[i] ? v : null) ?? h[key][i] ?? null);
+
+  const nWind = blend("wind10");
+  const nGust = blend("gust10");
+  const hourly: Forecast["hourly"] = {
+    ...h,
+    temp: mixed("temp", baseShare, nTemp),
+    rh: mixed("rh", baseShare),
+    dewPoint: mixed("dewPoint", baseShare),
+    feelsLike: mixed("feelsLike", baseShare),
+    precipProb: taken("precipProb"),
+    precip: taken("precip"),
+    snowfall: taken("snowfall"),
+    code: taken("code"),
+    wind10: mixed("wind10", baseWindShare, nWind),
+    gust10: mixed("gust10", baseWindShare, nGust),
+  };
+
+  const d = base.daily;
+  const daily: Forecast["daily"] = { ...d, code: [...d.code], tMax: [...d.tMax], tMin: [...d.tMin], precipSum: [...d.precipSum], windMax: [...d.windMax], gustMax: [...d.gustMax] };
+  const today = d.time.reduce((k, t, i) => (t <= now ? i : k), 0);
+  /** The days that are mixed, with their hours. A day the Blend has only in part would get a wrong high or low. */
+  const days = d.time.flatMap((start, k) => {
+    const end = d.time[k + 1] ?? start + 24 * HOUR;
+    const hours = time.flatMap((t, i) => (t >= start && t < end ? [i] : []));
+    const all = hours.length >= 23 && hours.every((i) => has[i] && [h.temp[i], h.wind10[i], h.gust10[i], nWind[i], nGust[i]].every(isNum));
+    return k >= today && all ? [{ k, start, end, hours }] : [];
+  });
+
+  const extreme = (s: Series, hours: readonly number[], best: (...v: number[]) => number) => best(...hours.map((i) => s[i]!));
+  const apply = (m: Mix, a: number, b: number) => m.nbm * a + m.base * b + m.add;
+  /** What the hours around the days' tops and bottoms are moved by. */
+  const bend = { temp: time.map(() => 0), wind10: time.map(() => 0), gust10: time.map(() => 0) };
+  /** The hours at hand keep what was found best for them: the bend starts at nothing now and is whole `BEND` hours on. */
+  const whole = (i: number) => (time[i]! <= now - HOUR ? 1 : Math.min(1, Math.max(0, time[i]! - now) / (BEND * HOUR)));
+  const pull = (key: keyof typeof bend, i: number, by: number) => {
+    for (let j = Math.max(0, i - BEND + 1); j < Math.min(time.length, i + BEND); j++) if (has[j]) bend[key][j]! += by * (1 - Math.abs(j - i) / BEND) * whole(j);
+  };
+  const plan = days.map(({ k, hours }) => {
+    const s = stepFor(k - today);
+    const t1 = apply(s.high, extreme(nTemp, hours, Math.max), extreme(h.temp, hours, Math.max));
+    const t0 = apply(s.low, extreme(nTemp, hours, Math.min), 0);
+    const wind = Math.max(0, apply(s.wind, extreme(nWind, hours, Math.max), extreme(h.wind10, hours, Math.max)), extreme(hourly.wind10, hours, Math.max));
+    const gust = Math.max(wind, apply(s.gust, extreme(nGust, hours, Math.max), extreme(h.gust10, hours, Math.max)), extreme(hourly.gust10, hours, Math.max));
+    const where = (series: Series, best: (...v: number[]) => number) => hours.find((i) => series[i] === extreme(series, hours, best))!;
+    const top = where(hourly.temp, Math.max);
+    const bottom = where(hourly.temp, Math.min);
+    const windy = where(hourly.wind10, Math.max);
+    const gusty = where(hourly.gust10, Math.max);
+    pull("temp", top, Math.max(t0, t1) - hourly.temp[top]!);
+    pull("temp", bottom, Math.min(t0, t1) - hourly.temp[bottom]!);
+    pull("wind10", windy, wind - hourly.wind10[windy]!);
+    pull("gust10", gusty, gust - hourly.gust10[gusty]!);
+    /** What the day's figure becomes: as far as its own hour goes. */
+    const reach = (series: Series, i: number, to: number) => series[i]! + (to - series[i]!) * whole(i);
+    const peakWind = reach(hourly.wind10, windy, wind);
+    return {
+      k, hours, top, bottom, windy, gusty,
+      high: reach(hourly.temp, top, Math.max(t0, t1)),
+      low: reach(hourly.temp, bottom, Math.min(t0, t1)),
+      wind: peakWind,
+      gust: Math.max(peakWind, reach(hourly.gust10, gusty, gust)),
+    };
+  });
+  const moved = (s: Series, by: readonly number[]): Series => s.map((v, i) => (isNum(v) ? v + by[i]! : v));
+  hourly.temp = moved(hourly.temp, bend.temp);
+  hourly.feelsLike = moved(hourly.feelsLike, bend.temp);
+  hourly.wind10 = moved(hourly.wind10, bend.wind10);
+  hourly.gust10 = moved(hourly.gust10, bend.gust10);
+  for (const { k, hours, high, low, wind, gust, top, bottom, windy, gusty } of plan) {
+    for (const i of hours) {
+      const was = hourly.temp[i]!;
+      hourly.temp[i] = i === top ? high : i === bottom ? low : Math.min(high, Math.max(low, was));
+      if (isNum(hourly.feelsLike[i])) hourly.feelsLike[i] = hourly.feelsLike[i]! + hourly.temp[i]! - was;
+      hourly.wind10[i] = i === windy ? wind : Math.min(wind, Math.max(0, hourly.wind10[i]!));
+      hourly.gust10[i] = i === gusty ? gust : Math.min(gust, Math.max(hourly.wind10[i]!, hourly.gust10[i]!));
+    }
+    daily.tMax[k] = high;
+    daily.tMin[k] = low;
+    daily.windMax[k] = wind;
+    daily.gustMax[k] = gust;
+  }
+  hourly.dewPoint = hourly.dewPoint.map((v, i) => (isNum(v) && isNum(hourly.temp[i]) ? Math.min(v, hourly.temp[i]!) : v));
+
+  // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky.
+  hourly.code = hourly.code.map((code, i) => {
+    const chance = has[i] ? hourly.precipProb[i] : null;
+    if (!isNum(chance)) return code;
+    if (isWet(code) && chance < SLIGHT) return skyOf(h.cloud[i] ?? null);
+    if (!isWet(code) && chance >= SURE) return wetCode(hourly.precip[i] ?? null, hourly.snowfall[i] ?? null, hourly.temp[i] ?? null);
+    return code;
+  });
+
+  // Now goes with the hours on either side of it.
+  const i = time.findIndex((t) => t <= base.current.time && base.current.time < t + HOUR);
+  const between = (s: Series, was: number | null) => {
+    const a = s[i] ?? null;
+    const b = s[i + 1] ?? null;
+    return isNum(a) && isNum(b) ? a + ((b - a) * (base.current.time - time[i]!)) / HOUR : was;
+  };
+  const c = base.current;
+  const known = i >= 0 && has[i];
+  const current: Forecast["current"] = known
+    ? {
+        ...c,
+        temp: between(hourly.temp, c.temp),
+        feelsLike: between(hourly.feelsLike, c.feelsLike),
+        rh: between(hourly.rh, c.rh),
+        // What falls now is the newest run's to say.
+        code: (c.precip ?? 0) > 0 || isWet(c.code) ? c.code : isWet(hourly.code[i]!) ? c.code : (hourly.code[i] ?? c.code),
+      }
+    : c;
+  const cover = (key: "tMax" | "tMin" | "windMax" | "gustMax", v: number | null, best: (...v: number[]) => number) => {
+    const day = daily[key][today];
+    if (isNum(v) && isNum(day)) daily[key][today] = best(day, v);
+  };
+  cover("tMax", current.temp, Math.max);
+  cover("tMin", current.temp, Math.min);
+  cover("windMax", current.windSpeed, Math.max);
+  cover("gustMax", current.windGust, Math.max);
+
+  const f = withDayChances({ ...base, current, hourly, daily, mixed: true });
+  for (const { k, start, end, hours } of days) {
+    // Rain is for the hour that ends: from the one after midnight up to the next midnight.
+    const rainy = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));
+    const amounts = rainy.map((j) => hourly.precip[j]).filter(isNum);
+    if (amounts.length) f.daily.precipSum[k] = amounts.reduce((a, b) => a + b, 0);
+    const chance = f.daily.precipProbMax[k];
+    const own = nbm.daily.code[nbm.daily.time.indexOf(start)] ?? f.daily.code[k] ?? null;
+    const codes = (k === today ? hours.filter((j) => time[j]! > now - HOUR) : hours).map((j) => hourly.code[j]).filter(isNum);
+    const wet = codes.filter(isWet);
+    const dry = codes.filter((x) => !isWet(x));
+    if (!isNum(chance)) f.daily.code[k] = own;
+    else if (chance < SLIGHT) f.daily.code[k] = isWet(own) ? (dry.length ? Math.max(...dry) : 3) : own;
+    else if (chance >= SURE && !isWet(own)) {
+      const most = rainy.reduce((a, b) => ((hourly.precipProb[b] ?? 0) > (hourly.precipProb[a] ?? 0) ? b : a), rainy[0]!);
+      f.daily.code[k] = wet.length ? Math.max(...wet) : wetCode(hourly.precip[most] ?? null, hourly.snowfall[most] ?? null, hourly.temp[most] ?? null);
+    } else f.daily.code[k] = own;
+  }
+  return f;
+}

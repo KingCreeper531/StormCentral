@@ -1,10 +1,12 @@
 import { HttpError, withTimeout } from "./api/http";
-import { fetchForecast, type Forecast } from "./api/open-meteo";
+import { fetchBlend, fetchForecast, type Forecast } from "./api/open-meteo";
+import { nearConus } from "./day-chance";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
+import { mixUs, type Blend } from "./us-mix";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -85,6 +87,53 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   return firstAnswer([...askOpenMeteo(lat, lon, null), nws], signal);
 }
 
+/** How long the page waits for the National Blend once the best match is there. */
+export const BLEND_WAIT_MS = 1_500;
+/** A Blend this old still goes in when the next one doesn't come, so the page doesn't change forecasts for that. */
+const BLEND_KEEP_MS = 3 * 3_600_000;
+const blends = new Map<string, { at: number; blend: Blend }>();
+
+/**
+ * The best match, with the National Blend mixed in (lib/us-mix) in the contiguous US. The two are asked for at once,
+ * and the page shows what is there once: a Blend that's late waits for the next refresh, it never changes a forecast
+ * somebody is reading.
+ */
+async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
+  if (!nearConus(lat, lon)) return fetchSteady(lat, lon, signal, t);
+  const stop = new AbortController();
+  const cancel = () => stop.abort(signal?.reason);
+  signal?.addEventListener("abort", cancel, { once: true });
+  const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const asked = firstAnswer<Blend>(
+    [
+      { after: 0, run: (s) => fetchBlend(lat, lon, s) },
+      { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, s, "no-store"), onlyIfSlow: true },
+    ],
+    stop.signal,
+  ).then(
+    (blend) => {
+      blends.delete(place);
+      blends.set(place, { at: Date.now(), blend });
+      if (blends.size > 20) blends.delete(blends.keys().next().value!);
+      return blend;
+    },
+    () => null,
+  );
+  try {
+    const base = await fetchSteady(lat, lon, signal, t);
+    if (base.source === "nws") return base;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fresh = await Promise.race([asked, new Promise<null>((r) => (timer = setTimeout(r, BLEND_WAIT_MS, null)))]);
+    clearTimeout(timer);
+    const kept = blends.get(place);
+    const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
+    return blend ? mixUs(base, blend) : base;
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    stop.abort();
+  }
+}
+
 /**
  * The forecast from the chosen source. When that source can't serve this
  * place (a regional model elsewhere, a missing or rejected Google key, a
@@ -121,7 +170,7 @@ export async function loadForecast(
     }
   }
 
-  const base = await steady();
+  const base = id === "auto" ? await fetchMixed(lat, lon, signal, t) : await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   try {

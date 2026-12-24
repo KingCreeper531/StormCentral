@@ -62,7 +62,7 @@ const WITH_BLEND = new Set<string | null>([null, "gfs_seamless", "ncep_nbm_conus
 /** The same, as a forecast names them (lib/forecast-sources). */
 const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]);
 /** Roughly the contiguous US, where the weights were fitted. */
-const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
+export const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
 export const worksOutDays = (f: Forecast) => FROM_BLEND.has(f.source) && nearConus(f.lat, f.lon);

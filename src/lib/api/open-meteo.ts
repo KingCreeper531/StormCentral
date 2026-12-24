@@ -118,6 +118,8 @@ export interface Forecast {
   minutely15: { time: number[]; precip: Series } | null;
   /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
+  /** NOAA's National Blend is mixed in (lib/us-mix). */
+  mixed?: true;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;
 }
@@ -212,6 +214,27 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
   return withDayChances(parseForecast(raw), model);
+}
+
+/** What the National Blend adds to the best match in the contiguous US (lib/us-mix): about 4 KB. */
+const BLEND_HOURLY = ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "apparent_temperature", "precipitation", "precipitation_probability", "snowfall", "weather_code", "wind_speed_10m", "wind_gusts_10m"] as const;
+
+export const blendUrl = (lat: number, lon: number) =>
+  `${FORECAST_URL}?${qs({
+    models: "ncep_nbm_conus",
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    timezone: "auto",
+    timeformat: "unixtime",
+    wind_speed_unit: "ms",
+    past_days: 1,
+    forecast_days: 10,
+    hourly: BLEND_HOURLY,
+    daily: "weather_code",
+  })}`;
+
+export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
+  return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 8_000, cache }));
 }
 
 // ─── Recent rainfall ────────────────────────────────────────────────────────

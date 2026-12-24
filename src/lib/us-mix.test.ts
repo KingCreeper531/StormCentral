@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { parseForecast, type Forecast } from "./api/open-meteo";
+import { mixUs } from "./us-mix";
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+const start = Date.parse("2026-06-10T05:00:00Z") / 1000; // midnight in Chicago
+const f = (c: number) => c * 1.8 + 32;
+
+interface Shape {
+  temp?: (h: number) => number | null;
+  wind?: (h: number) => number;
+  chance?: (h: number) => number;
+  mm?: (h: number) => number;
+  code?: (h: number) => number;
+  days?: number;
+  now?: number;
+  dayCode?: number;
+}
+/** From midnight on; each day a cosine from `lo` at 5 AM to `hi` at 5 PM unless told otherwise. */
+const wave = (lo: number, hi: number) => (h: number) => lo + ((hi - lo) * (1 - Math.cos((((h % 24) - 5) / 24) * 2 * Math.PI))) / 2;
+function forecast({ temp = wave(14, 30), wind = () => 4, chance = () => 0, mm = () => 0, code = () => 1, days = 7, now = start + 9.4 * HOUR, dayCode = 1 }: Shape = {}): Forecast {
+  const hours = Array.from({ length: days * 24 }, (_, i) => i);
+  const time = hours.map((i) => start + i * HOUR);
+  const all = (v: number) => Array<number>(days).fill(v);
+  return parseForecast(
+    {
+      latitude: 35.2, longitude: -97.4, elevation: 300, timezone: "America/Chicago", utc_offset_seconds: -18000,
+      current: { time: now, temperature_2m: temp(Math.floor((now - start) / HOUR)) ?? 20, wind_speed_10m: 4, wind_gusts_10m: 6, precipitation: 0, weather_code: 1 },
+      hourly: { time, temperature_2m: hours.map(temp), dew_point_2m: hours.map(() => 10), apparent_temperature: hours.map(temp), wind_speed_10m: hours.map(wind), wind_gusts_10m: hours.map((h) => wind(h) * 1.5), precipitation_probability: hours.map(chance), precipitation: hours.map(mm), weather_code: hours.map(code), cloud_cover: hours.map(() => 30), is_day: hours.map(() => 1) },
+      daily: { time: Array.from({ length: days }, (_, i) => start + i * DAY), temperature_2m_max: all(30), temperature_2m_min: all(14), weather_code: all(dayCode), wind_speed_10m_max: all(4), wind_gusts_10m_max: all(6), precipitation_sum: all(0), precipitation_probability_max: all(0) },
+    },
+    now * 1000,
+  );
+}
+
+/** Nothing on the page may contradict anything else on it. */
+function agrees(m: Forecast, where = "") {
+  const now = m.fetchedAt / 1000;
+  const today = m.daily.time.findLastIndex((t) => t <= now);
+  m.daily.time.forEach((from, k) => {
+    if (k < today) return;
+    const to = m.daily.time[k + 1] ?? from + DAY;
+    const at = m.hourly.time.flatMap((t, i) => (t >= from && t < to ? [i] : []));
+    const temps = [...at.map((i) => m.hourly.temp[i]), ...(k === today ? [m.current.temp] : [])].filter((v): v is number => v != null);
+    const near = (a: number, b: number) => expect(Math.abs(a - b), `${where} day ${k}`).toBeLessThan(1e-9);
+    if (temps.length < 24) return;
+    near(Math.min(...temps), m.daily.tMin[k]!);
+    near(Math.max(...temps), m.daily.tMax[k]!);
+    expect(Math.max(...at.map((i) => m.hourly.gust10[i]!))).toBeLessThanOrEqual(m.daily.gustMax[k]! + 1e-9);
+    expect(Math.max(...at.map((i) => m.hourly.wind10[i]!))).toBeLessThanOrEqual(m.daily.windMax[k]! + 1e-9);
+    const p = m.daily.precipProbMax[k]!;
+    if (p < 20) expect(m.daily.code[k], `${where} day ${k}: rain at ${p}%`).toBeLessThan(51);
+    if (p >= 60) expect(m.daily.code[k], `${where} day ${k}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
+  });
+  m.hourly.time.forEach((_, i) => {
+    const [p, code] = [m.hourly.precipProb[i], m.hourly.code[i]];
+    if (p == null || code == null) return;
+    if (p < 20) expect(code, `${where} hour ${i}: rain at ${p}%`).toBeLessThan(51);
+    if (p >= 60) expect(code, `${where} hour ${i}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
+    expect(m.hourly.gust10[i]!).toBeGreaterThanOrEqual(m.hourly.wind10[i]! - 1e-9);
+  });
+}
+
+describe("the National Blend mixed into the best match", () => {
+  it("makes highs, lows and wind as they were fitted, in °F and mph", () => {
+    const m = mixUs(forecast(), forecast({ temp: wave(12, 28), wind: () => 3 }));
+    expect(m.mixed).toBe(true);
+    expect(f(m.daily.tMax[1]!)).toBeCloseTo(0.776 * f(28) + 0.223 * f(30) + 1.706, 6);
+    expect(f(m.daily.tMin[1]!)).toBeCloseTo(1.02 * f(12) - 2.567, 6);
+    expect(f(m.daily.tMax[2]!)).toBeCloseTo(0.844 * f(28) + 0.156 * f(30) + 1.715, 6);
+    expect(f(m.daily.tMin[5]!)).toBeCloseTo(1.03 * f(12) - 3.441, 6);
+    expect(m.daily.windMax[1]! / 0.44704).toBeCloseTo(0.657 * (3 / 0.44704) + 0.37 * (4 / 0.44704) + 2.647, 6);
+    agrees(m);
+  });
+
+  it("bends the hours only near the day's top and bottom, and starts half and half", () => {
+    const now = start + 9 * HOUR;
+    const m = mixUs(forecast({ now, temp: () => 20 }), forecast({ now, temp: (h) => (h % 24 === 17 ? 26 : h % 24 === 5 ? 14 : 18) }));
+    expect(m.current.temp).toBeCloseTo(19);
+    expect(m.hourly.temp[9]).toBeCloseTo(19);
+    expect(m.hourly.temp[24 + 11]).toBeCloseTo(18); // the Blend's own
+    expect(m.hourly.temp[24 + 17]).toBeCloseTo(m.daily.tMax[1]!);
+    // The hour before the top goes along with it, a little.
+    expect(m.hourly.temp[24 + 16]! - 18).toBeCloseTo(((m.daily.tMax[1]! - 26) * 2) / 3);
+  });
+
+  it("the temperature now isn't bent towards the day's low when they meet", () => {
+    const now = start + 5.5 * HOUR; // the coldest hour
+    const m = mixUs(forecast({ now }), forecast({ now }));
+    expect(Math.abs(m.current.temp! - 14)).toBeLessThan(0.3);
+    expect(m.daily.tMin[0]!).toBeGreaterThan(m.daily.tMin[1]! + 0.3);
+    expect(f(m.daily.tMin[1]!)).toBeCloseTo(1.02 * f(14) - 2.567, 6);
+    agrees(m);
+  });
+
+  it("an evening colder than the morning is today's low", () => {
+    const cold = (h: number) => 10 - h / 3;
+    const m = mixUs(forecast({ temp: cold, now: start + 20.7 * HOUR }), forecast({ temp: cold, now: start + 20.7 * HOUR }));
+    expect(m.daily.tMin[0]!).toBeLessThanOrEqual(m.hourly.temp[23]!);
+    expect(m.daily.tMin[0]!).toBeLessThanOrEqual(m.current.temp!);
+    agrees(m);
+  });
+
+  it("no rain icon at 10%, no sun at 70%", () => {
+    const wetCodes = mixUs(forecast(), forecast({ code: () => 61, dayCode: 61, chance: () => 1 }));
+    expect(wetCodes.hourly.code[30]).toBe(1);
+    expect(wetCodes.daily.code[2]).toBe(1);
+    const sunny = mixUs(forecast(), forecast({ code: () => 0, dayCode: 0, chance: () => 70, mm: () => 1.5 }));
+    expect(sunny.hourly.code[30]).toBe(63);
+    expect(sunny.daily.code[2]).toBe(63);
+    agrees(wetCodes);
+    agrees(sunny);
+  });
+
+  it("a Blend that's late, broken or short leaves everything as it was", () => {
+    const base = forecast();
+    expect(mixUs(base, forecast({ temp: () => null }))).toBe(base);
+    expect(mixUs(base, forecast({ days: 1 }))).toBe(base);
+    const old = forecast();
+    old.hourly.time = old.hourly.time.map((t) => t - 6 * DAY);
+    expect(mixUs(base, old)).toBe(base);
+  });
+
+  it("days past its reach stay the best match's", () => {
+    const base = forecast();
+    const m = mixUs(base, forecast({ temp: wave(12, 28), days: 3 }));
+    expect(m.daily.tMax[2]).not.toBe(base.daily.tMax[2]);
+    expect(m.daily.tMax[4]).toBe(base.daily.tMax[4]);
+    expect(m.hourly.temp[100]).toBe(base.hourly.temp[100]);
+  });
+
+  it("agrees with itself in a few hundred odd forecasts", () => {
+    let s = 7;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 300; n++) {
+      const walk = (from: number, step: number, lo: number, hi: number) => {
+        let v = from;
+        const out = Array.from({ length: 7 * 24 }, () => (v = Math.min(hi, Math.max(lo, v + (r() - 0.5) * step))));
+        return (h: number) => out[h]!;
+      };
+      const now = start + Math.floor(r() * 24 * 60) * 60;
+      const codes = [0, 1, 2, 3, 45, 61, 73, 95];
+      const one = (): Shape => {
+        const chance = walk(r() * 60, 40, 0, 100);
+        return { now, temp: walk(r() * 30 - 5, 5, -40, 45), wind: walk(4, 3, 0, 30), chance: (h) => Math.round(chance(h)), mm: () => (r() < 0.2 ? r() * 5 : 0), code: () => codes[Math.floor(r() * codes.length)]!, dayCode: codes[Math.floor(r() * codes.length)]! };
+      };
+      agrees(mixUs(forecast(one()), forecast(one())), `odd ${n}:`);
+    }
+  });
+});

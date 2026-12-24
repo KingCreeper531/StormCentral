@@ -9,19 +9,20 @@
  * The runner has fetch, timers, console and Capacitor's KV/notification APIs,
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
- * lib/forecast-sources, lib/google-weather, lib/nws-forecast).
+ * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
 import { normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
-import { airQualityUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
+import { airQualityUrl, blendUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
-import { withDayChances } from "../../lib/day-chance";
+import { nearConus, withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
+import { mixUs } from "../../lib/us-mix";
 
 declare const CapacitorKV: {
   get(key: string): { value?: string | null } | null | undefined;
@@ -85,6 +86,14 @@ async function fetchBest(lat: number, lon: number, model: string | null = null) 
   }
 }
 
+/** The best match with the National Blend mixed in where it has one, as the page shows it (lib/forecast-load). */
+async function fetchMixed(lat: number, lon: number) {
+  const blend = nearConus(lat, lon) ? getJson(blendUrl(lat, lon)).then((r) => parseForecast(r)).catch(() => null) : null;
+  const base = await fetchSteady(lat, lon);
+  const nbm = await blend;
+  return nbm && base.source !== "nws" ? mixUs(base, nbm) : base;
+}
+
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
 async function fetchSteady(lat: number, lon: number) {
   try {
@@ -107,7 +116,7 @@ async function fetchChosen(lat: number, lon: number) {
       /* the best match below */
     }
   }
-  return fetchSteady(lat, lon);
+  return kvGet("forecastSource") === "google" ? fetchSteady(lat, lon) : fetchMixed(lat, lon);
 }
 
 /** Google's free tier is per key: while the app is closed, refresh the widget from Google at most hourly. */
