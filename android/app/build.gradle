@@ -12,7 +12,8 @@ def (vMajor, vMinor, vPatch) = appVersion.tokenize("-")[0].tokenize(".").collect
 // over each other. Like React Native's template, it is for development use.
 def releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
 
-// The setting that has our server wake the phone for a warning (PushRegistration.java). Only trial builds show it.
+// The setting that has our server wake the phone for a warning (PushRegistration.java), and the alarm for tornado
+// warnings with the rights it needs (src/trial). Only trial builds have them.
 def fastWarnings = System.getenv("FAST_WARNINGS") == "true"
 
 android {
@@ -99,6 +100,10 @@ android {
     sourceSets {
         main {
             java.srcDirs += glyphSdk.exists() ? 'src/glyph/java' : 'src/noglyph/java'
+        }
+        if (fastWarnings) {
+            debug.manifest.srcFile 'src/trial/AndroidManifest.xml'
+            release.manifest.srcFile 'src/trial/AndroidManifest.xml'
         }
     }
 }

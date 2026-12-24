@@ -149,6 +149,9 @@ final class Notifier {
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
         // Nothing phones: the Glyph lights breathe for a warning while the app is open (GlyphLights).
         if (!silent && WARNINGS.equals(channel)) GlyphLights.warningPosted(context, title != null && LIFE_THREATENING.matcher(title).find());
+        // One of these with a sound would end the alarm that's ringing.
+        boolean quiet = silent || NightAlarm.quiet(context);
+        if (!quiet) NightAlarm.giveWay();
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_stormcentral)
                 .setColor(ICON_BLUE)
@@ -158,13 +161,14 @@ final class Notifier {
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(false)
-                .setSilent(silent)
+                .setSilent(quiet)
                 .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(urgent ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setGroup(channel);
         try {
             NotificationManagerCompat.from(context).notify(id, b.build());
+            if (!quiet) NightAlarm.sounded();
             return true;
         } catch (SecurityException e) {
             return false;

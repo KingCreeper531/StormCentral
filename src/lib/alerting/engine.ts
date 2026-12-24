@@ -262,6 +262,16 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   };
 }
 
+/** Until when Android's alarm for tornado warnings rings, by the phone's own clock (NightAlarm.java). */
+export const ALARM_KEY = "night-until";
+/** It rings for five minutes at most; more than that is an old note and another clock. */
+const ALARM_MAX_MS = 6 * 60_000;
+
+function alarmRings(io: EngineIO): boolean {
+  const left = Number(io.kvGet(ALARM_KEY) ?? 0) - Date.now();
+  return left > 0 && left < ALARM_MAX_MS;
+}
+
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
  * day of the hour that meets it.
@@ -291,6 +301,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
       if (fired[rule.id] === day) continue;
+      // On Android any notification with a sound ends the alarm's. The next check tells it.
+      if (alarmRings(io)) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now);
       await io.notify(n);

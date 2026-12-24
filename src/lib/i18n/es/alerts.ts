@@ -172,4 +172,63 @@ export const ALERTS: Record<string, string> = {
   "Copy the results": "Copiar los resultados",
   "Count from zero": "Contar desde cero",
   "Couldn't copy the results.": "No se pudieron copiar los resultados.",
+  // The alarm for tornado warnings (alerts/night-alarm.tsx). Its name and its button are NightRules.java's.
+  "Wake me for tornado warnings": "Despiértame con los avisos de tornado",
+  "An alarm that rings over the lock screen, also on silent, when one of your saved places in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.":
+    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundación repentina. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
+  "Only an extra. The alarm can come late or not at all.": "Es solo una ayuda más. La alarma puede llegar tarde o no sonar.",
+  "Warnings usually reach this phone a minute or two after they're issued, but not always.":
+    "Los avisos suelen llegar a este teléfono uno o dos minutos después de emitirse, pero no siempre.",
+  "Without fast warnings, Android checks only about every 15 minutes, and less often while the phone sleeps. A tornado can be there sooner.":
+    "Sin los avisos rápidos, Android solo comprueba cada 15 minutos, más o menos, y con menos frecuencia mientras el teléfono duerme. Un tornado puede llegar antes.",
+  "After the phone restarts, nothing is checked until you unlock it once.": "Después de reiniciarse el teléfono, no se comprueba nada hasta que lo desbloqueas una vez.",
+  "Keep Wireless Emergency Alerts on in the phone's settings. A weather radio with an alarm is the safest way to be woken.":
+    "Deja activadas las alertas de emergencia inalámbricas en los ajustes del teléfono. Una radio meteorológica con alarma es la forma más segura de despertarte.",
+  "Rings for: {places}": "Suena por: {places}",
+  "This alarm needs Android 8 or newer.": "Esta alarma necesita Android 8 o posterior.",
+  "In the way right now: {n}": "Impedimentos ahora mismo: {n}",
+  "Nothing in the way right now.": "Ahora mismo nada lo impide.",
+  "It needs a connection, so not flight mode. If the phone has a sleep schedule or other Do Not Disturb rules, let alarms through there too. During a call it may ring only afterwards.":
+    "Necesita conexión, así que nada de modo avión. Si el teléfono tiene un horario de sueño u otras reglas de No molestar, deja pasar las alarmas también ahí. Durante una llamada puede que suene solo después.",
+  "Samsung phones put apps to sleep that nobody opens for a few days. In the phone's settings, under Battery and Background usage limits, add Storm Central to the apps that never sleep.":
+    "Los teléfonos Samsung suspenden las apps que nadie abre durante unos días. En los ajustes del teléfono, en Batería y Límites de uso en segundo plano, añade Storm Central a las apps que nunca se suspenden.",
+  "It rings only for saved places, not for one you just look at, and none is saved.": "Solo suena por los lugares guardados, no por uno que solo miras, y no hay ninguno guardado.",
+  "Android puts away apps that nobody opens for a few months. Then nothing is checked and nothing rings. On the app's page, switch off the setting for unused apps.":
+    "Android suspende las apps que nadie abre durante unos meses. Entonces no se comprueba nada y nada suena. En la página de la app, desactiva el ajuste para apps sin usar.",
+  "The phone has no connection, or is in flight mode. No warning gets through.": "El teléfono no tiene conexión o está en modo avión. No llega ningún aviso.",
+  "Connection settings": "Ajustes de conexión",
+  "Notify me is off, so nothing is checked.": "Notificarme está desactivado, así que no se comprueba nada.",
+  "Turn on Notify me": "Activar Notificarme",
+  "Switched off under Notify me about, so the alarm doesn't ring for it: {what}.": "Desactivado en Notificarme sobre, así que la alarma no suena por ello: {what}.",
+  "Turn on": "Activar",
+  "Storm Central's notifications are off, so nothing can ring.": "Las notificaciones de Storm Central están desactivadas, así que nada puede sonar.",
+  "The alarm's own notification category is off or has no sound.": "La categoría de notificaciones de la alarma está desactivada o no tiene sonido.",
+  "The alarm's own notification category is set low, so it can't open over the lock screen.":
+    "La categoría de notificaciones de la alarma tiene poca prioridad, así que no puede abrirse sobre la pantalla de bloqueo.",
+  "Do Not Disturb is on and silences everything, alarms too.": "No molestar está activado y silencia todo, también las alarmas.",
+  "Do Not Disturb is on and doesn't let alarms through.": "No molestar está activado y no deja pasar las alarmas.",
+  "Do Not Disturb doesn't let alarms through. When it turns on, this alarm is silent.": "No molestar no deja pasar las alarmas. Cuando se activa, esta alarma no suena.",
+  "The alarm volume is all the way down.": "El volumen de las alarmas está al mínimo.",
+  "The alarm volume is below half.": "El volumen de las alarmas está por debajo de la mitad.",
+  "Android doesn't let Storm Central run in the background, so nothing is checked while it's closed.":
+    "Android no deja que Storm Central funcione en segundo plano, así que no se comprueba nada mientras está cerrada.",
+  "Battery optimization can delay the checks by an hour or more. After about a week without opening Storm Central, Android may check only once a day.":
+    "La optimización de batería puede retrasar las comprobaciones una hora o más. Tras una semana, más o menos, sin abrir Storm Central, puede que Android solo compruebe una vez al día.",
+  "Android doesn't let the alarm open over the lock screen. It rings, but only as a notification, and the next sound from another app ends it.":
+    "Android no deja que la alarma se abra sobre la pantalla de bloqueo. Suena, pero solo como notificación, y el siguiente sonido de otra app la corta.",
+  "Alarm category settings": "Ajustes de la categoría",
+  "Do Not Disturb settings": "Ajustes de No molestar",
+  "Sound settings": "Ajustes de sonido",
+  "App settings": "Ajustes de la app",
+  "Allow it": "Permitirlo",
+  "Couldn't open that page. Look for it in the phone's settings.": "No se pudo abrir esa página. Búscala en los ajustes del teléfono.",
+  "Try it now": "Probarla ahora",
+  "Rings in 10 seconds, as loud as a real one, and says TEST.": "Suena en 10 segundos, tan fuerte como una de verdad, y dice PRUEBA.",
+  "It rings in {n} s. Lock the phone now.": "Suena en {n} s. Bloquea el teléfono ahora.",
+  "It rings in 10 seconds. Lock the phone now.": "Suena en 10 segundos. Bloquea el teléfono ahora.",
+  "The test rang.": "La prueba sonó.",
+  "It's about to ring.": "Está a punto de sonar.",
+  "The test rang {time}.": "La prueba sonó {time}.",
+  "The test hasn't rung. See what's in the way, or look for a battery setting for Storm Central in the phone's settings.":
+    "La prueba no ha sonado. Mira qué lo impide, o busca un ajuste de batería para Storm Central en los ajustes del teléfono.",
 };

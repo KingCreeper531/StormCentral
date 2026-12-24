@@ -40,7 +40,7 @@ final class WarningRules {
     private static final Pattern MODERATE = Pattern.compile("\\bMODERATE(?: TO [A-Z]+)? FLOODING");
 
     /** Listed until they end (tornado, thunderstorm, flash flood...). The rest drop off the list when a message runs out, and come back with the next one, hours later at times. */
-    private static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
+    static final Pattern LISTED_TO_THE_END = Pattern.compile("^\\d+\\.\\w{4}\\.(?:TO|SV|FF|SQ|MA|EW|DS)\\.W\\.");
 
     /** The levels there are ({@link #dangerLevel}), as the notifications' ids have them. */
     static final double[] LEVELS = {0, 0.5, 1, 1.5, 2, 2.5, 3};
@@ -195,7 +195,7 @@ final class WarningRules {
     }
 
     /** What a message is known by: its event (the message itself where that has no number), itself, and the messages it says it updates. */
-    private static List<String> namesOf(JSONObject props, JSONObject told, String place) {
+    static List<String> namesOf(JSONObject props, JSONObject told, String place) {
         String id = idOf(props);
         long sent = IsoTime.parse(str(props, "sent"));
         List<String> names = new ArrayList<>();

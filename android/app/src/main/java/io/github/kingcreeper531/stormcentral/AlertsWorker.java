@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.SystemClock;
 import android.webkit.CookieManager;
 
 import androidx.annotation.NonNull;
@@ -22,6 +23,7 @@ import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -123,6 +125,10 @@ public final class AlertsWorker extends Worker {
         prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
         if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
         PushRegistration.tend(ctx);
+        if (NightAlarm.asks(ctx)) {
+            NightAlarm.again(ctx);
+            AlertsScheduler.whileRinging(ctx, getTags().contains(AlertsScheduler.RINGING));
+        }
         // The on-time briefing run plans tomorrow's.
         if (getTags().contains(AlertsScheduler.BRIEFING_TAG)) AlertsScheduler.scheduleBriefing(ctx, false);
         // Again in half a minute, a minute and two when warnings couldn't be asked for. Then the next turn is soon enough,
@@ -371,13 +377,14 @@ public final class AlertsWorker extends Worker {
         if (features == null) throw new IOException("no list of alerts");
         // With the phone's clock an hour ahead, a warning that has just begun would be over: then by the clock of the NWS.
         // Never the other way, or a wrong time from there would end warnings that are in effect (clockOff in alerts.ts).
-        long off = answered[0] > 0 ? Math.min(0, answered[0] - now) : 0;
-        now += off;
+        long off = answered[0] > 0 ? answered[0] - now : 0;
+        now += Math.min(0, off);
         List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();
         for (int i = 0; i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
             if (props == null) continue;
+            props.put(NightRules.AREA, features.optJSONObject(i).optJSONObject("geometry"));
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
@@ -398,7 +405,10 @@ public final class AlertsWorker extends Worker {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             int sent = 0;
-            for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
+            Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
+            // The alarm first: of two sounds within a second Android plays only one.
+            NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
+            for (WarningRules.News n : news) {
                 if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
@@ -422,7 +432,10 @@ public final class AlertsWorker extends Worker {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             Map<Integer, Notifier.Showing> showing = Notifier.showing(ctx, Notifier.WARNINGS);
-            for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
+            // The alarm goes by the time since the phone started, which a corrected clock doesn't change. The server's has whole seconds.
+            NightAlarm.checked(ctx, cfg, p.id, all, told, now, changed == IsoTime.NONE ? changed : changed - 1_000 - System.currentTimeMillis() + SystemClock.elapsedRealtime());
+            List<WarningRules.News> since = showing.isEmpty() ? new ArrayList<>() : WarningRules.sinceTold(told, levels, all, p.id, now);
+            for (WarningRules.News n : since) {
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, p, level);
                     Notifier.Showing shown = showing.get(id);
