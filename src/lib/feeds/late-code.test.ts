@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Browser from "./browser";
 import type { HazardsResponse } from "./hazards";
 
 /** The browser's own way to the warning map hangs: its file never comes, and never fails either. */
 vi.mock("./hazards", () => new Promise(() => {}));
-const { browserFeed } = await import("./browser");
+let browserFeed: typeof Browser.browserFeed;
 
 const held = { alerts: [{ id: "urn:held" }], failed: [] } as unknown as HazardsResponse;
 const run = async (p: Promise<HazardsResponse>) => {
@@ -19,7 +20,13 @@ const run = async (p: Promise<HazardsResponse>) => {
 };
 
 describe("the warning map while the code for loading it in the browser hangs", () => {
-  beforeEach(() => void vi.useFakeTimers());
+  beforeEach(async () => {
+    // Each its own page: a question to the server that's still open is shared by the next one.
+    vi.resetModules();
+    ({ browserFeed } = await import("./browser"));
+    await import("./hazard-packs-client");
+    vi.useFakeTimers();
+  });
   afterEach(() => void vi.useRealTimers());
 
   it("still comes from a slow server", async () => {

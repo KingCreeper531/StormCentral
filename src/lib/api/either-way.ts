@@ -9,27 +9,33 @@ const LAST_MS = 5_000;
 
 /**
  * A question the browser answers itself with code that `load` brings (`ask`), or our server (`server`). When the code is
- * late, or its file fails (gone after an update, a dead spot), our server is asked as well: whichever answers first
- * counts, and when one of the two can't, the other does. What's older than what the page has, the page leaves
- * (lib/warnings-age: `newest`).
+ * late, or its file fails (gone after an update, a dead spot), our server is asked, and the code still helps out when
+ * that can't answer. Of an urgent question both go on side by side, and whichever answers first counts.
  */
 export function eitherWayWith<C>(load: () => Promise<C>) {
   const [inUrgent, inCalm] = [inTime(load, URGENT_MS), inTime(load, CALM_MS)];
   return async function eitherWay<T>(urgent: boolean, ask: (code: C) => Promise<T>, server: () => Promise<T>): Promise<T> {
     const code = await (urgent ? inUrgent : inCalm)();
     if (code) return ask(code);
-    let done = false;
     // A file that failed is asked for again here.
     const file = load();
+    file.catch(() => {}); // it's waited for below, maybe
+    let own: Promise<T> | undefined;
+    const through = () => (own ??= file.then(ask));
     const asked = server();
-    const own = file.then((c) => (done ? asked : ask(c)));
     const ours = asked.catch(async (err: unknown) => {
       // "Not a question I can answer" stays the answer.
       if ((err instanceof HttpError && err.status === 400) || !(await soon(file, LAST_MS))) throw err;
-      return own.catch(() => {
+      return through().catch(() => {
         throw err;
       });
     });
-    return Promise.race([ours, own.catch(() => ours)]).finally(() => (done = true));
+    // Not both at once for the warning map: what the browser's own way hands over in parts would take the place of our server's whole one.
+    if (!urgent) return ours;
+    // One question has one answer: once it's there, the other way isn't begun any more, and what it still brings is
+    // dropped. So an old list can't come after a new one here. Of the lists of two questions, the page keeps the newer
+    // (lib/warnings-age: `newest`).
+    let done = false;
+    return Promise.race([ours, file.then(() => (done ? asked : through())).catch(() => ours)]).finally(() => (done = true));
   };
 }

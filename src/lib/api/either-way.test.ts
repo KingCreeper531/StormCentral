@@ -77,6 +77,17 @@ describe("a question the browser answers itself, or our server", () => {
     expect(viaOwn).not.toHaveBeenCalled();
   });
 
+  it("doesn't wait for our server's silence when the file comes after all", async () => {
+    expect(await page([once(() => comes(6_000))], { server: hangs }).ask()).toEqual(["own", 6_000]);
+  });
+
+  it("begins the browser's own way beside our server only for a place's warnings", async () => {
+    const calm = page([once(() => comes(11_000))], { urgent: false, server: async () => (await after(8_000), "server") });
+    expect(await calm.ask()).toEqual(["server", 18_000]);
+    expect(calm.viaOwn).not.toHaveBeenCalled();
+    expect(await page([once(() => comes(11_000))], { urgent: false, server: down }).ask()).toEqual(["own", 11_000]);
+  });
+
   it("goes on through the file when our server is down, and the other way round", async () => {
     expect(await page([once(() => comes(6_000))], { server: down }).ask()).toEqual(["own", 6_000]);
     const own = async (): Promise<string> => {
