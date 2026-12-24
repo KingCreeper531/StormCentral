@@ -35,6 +35,7 @@ Right marks a day more than NOAA's version 3, 147 days, range 99%; in brackets b
 | 3 | 5: on top of that, shape, motion, neighbours | +0.16 [-0.13 to 0.45] (+0.14) | +0.35 [-0.09 to 0.85] (+0.25) | +0.04 [-0.10 to 0.20] (+0.03) | no |
 | 4 | 1: trees on the days read here, version 2's inputs | -0.51 [-0.88 to -0.10] (-0.45) | +0.19 [-0.29 to 0.70] (+0.06) | -0.18 [-0.34 to -0.01] (-0.19) | no; worse for hail |
 | 5 | 2: the same, learned only where people live | -0.86 [-1.30 to -0.45] (-0.82) | +0.01 [-0.51 to 0.57] (-0.09) | -0.12 [-0.30 to 0.05] (-0.15) | no; worse for hail |
+| 6 | 6: NOAA's chance, idea 4's and idea 1's, one curve | +0.08 [-0.18 to 0.38] (+0.11) | **+0.54 [0.07 to 1.08] (+0.43 [0.01 to 0.90])** | +0.06 [-0.06 to 0.18] (+0.05) | **wind: yes, a lead**; hail: no |
 
 - **Idea 4** learned from 1,052 days and does as well as NOAA, not better. Right of 100: hail 38.3 to 38.6, wind 37.2 to 35.4, 2 inches 18.6 to 19.3. On the live days all three are a little below NOAA (-0.10, -0.11, -0.06, none clear). What a storm did over the last half hour is mostly in what it is now.
 
@@ -51,3 +52,13 @@ Written 22:21 UTC, before ideas 1 and 2 were counted:
 
 - **Idea 1** learned from 347 days. For hail it is worse than NOAA: version 2's files lack the reflectivity high in the storm, which idea 4 uses a lot. For wind it does as well as NOAA with fewer inputs of the air, probably because it knows shape and motion (a guess).
 - **Idea 2:** leaving out empty country costs two thirds of the rows and brings nothing, not even where people live for hail (47.4 of 100 right, NOAA 51.0).
+
+- **Idea 6 passes for wind:** 40.5 of 100 marks right, NOAA 35.4, at 10.6 marks a day; 1.5 reports more found a day [0.4 to 2.9]. For hail nothing changes.
+- **Trying to break it** (looked at after the count, decides nothing): ahead in all five folds (+0.40, +0.32, +0.55, +0.97, +0.45); at as many marks as NOAA makes at 20, 30, 40 and 60% +0.95, +0.80, +0.63 and +0.19 (the last not clear); for 30 minutes +0.70 [0.16 to 1.33]; better on 47 days and worse on 27.
+- **Where it is weak:** most of it comes from March to June (+1.2 a day; July to September +0.4, the rest nothing). On the 50 live days alone +0.18 [-0.17 to 0.62], the same way but not clear: they have no spring. In 2023 alone +0.51 [-0.09 to 1.17]. Measured gusts +0.15 [-0.04 to 0.35], not clear.
+- **How much could be luck:** six tries for three dangers are 18 looks, so about 9 in 100 that some useless one passes. That is why it is a lead until the check days say the same.
+- **Why it may work** (a guess): the three were learned from different storms with different inputs. NOAA's has the best air and reflectivity, idea 1 the shape, the motion and whole lives of storms.
+
+Written 22:39 UTC, before idea 7 was counted:
+
+8. **Idea 6 with the trees of ideas 5 and 7 on top:** starts from idea 6's chance and sees shape, neighbours and the measured wind. For wind only. If it isn't better than idea 6 by the same bar, idea 6 stays, because it is simpler. No more ideas after this one before the check days.
