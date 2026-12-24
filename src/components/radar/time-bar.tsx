@@ -327,7 +327,7 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
       )}
       {gap && <span className="sr-only">{`${t("Our estimate")}: ${gap[0]}`}</span>}
       <div
-        className="absolute inset-x-0 cursor-pointer touch-none rounded-[4px] select-none"
+        className="group/bar absolute inset-x-0 cursor-pointer touch-none select-none outline-none!"
         style={{ top: below(top), height: u(g.top + g.fh + pad - top) }}
         role="slider"
         aria-label={t("Radar frame")}
@@ -358,6 +358,12 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
           if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
         }}
       >
+        {/* The keyboard's ring goes around the bar itself: around all that can be pressed it ran through the words above and below. */}
+        <span
+          aria-hidden
+          className="absolute inset-x-0 z-[1] rounded-full outline-offset-2 outline-accent group-focus-visible/bar:outline-2 group-focus-visible/bar:outline-solid"
+          style={{ top: u(g.top - top), height: u(g.fh) }}
+        />
         {bar.parts.map((p, i) => (
           <span key={p.kind} aria-hidden className={cn("absolute flex overflow-hidden", CORNERS(bar.parts, i), p.kind === "estimate" && gap ? "border border-dashed border-ink-2/70" : PART[p.kind].box)} style={{ left: pc(p.x0), width: pc(p.x1 - p.x0), top: u(g.top - top), height: u(g.fh) }}>
             {bar.cells.filter((c) => c.kind === p.kind).map((c) => (
