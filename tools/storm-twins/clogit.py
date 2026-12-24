@@ -3,6 +3,7 @@ Conditional logistic regression with one tornado storm in each set, ranges and p
 made-up data (PLAN.md).
 
   python clogit.py test <sets.parquet> <spells.txt> [rounds]      made-up signs on the real sets' sizes and spells
+  python clogit.py correction <sets.parquet> <spells.txt> [rounds]      the same for the correction of the rotation's error
 """
 import sys
 from multiprocessing import Pool
@@ -73,13 +74,35 @@ def odds(d, sign, terms=(), curve=(), draws=0, seed=1):
     return r
 
 
+def simex(d, sign, terms, curve, error, seed=1, copies=12):
+    """
+    The odds as they would be without the error of the rotation's terms: noise is added in steps, and the line of the results
+    is followed back to none (quadratic; Cook and Stefanski). error: column → its SD, a number or one per row's storm.
+    A storm that stands in several sets gets the same noise in each.
+    """
+    rnd = np.random.default_rng(seed)
+    base = odds(d, sign, terms, curve)
+    lam, B, V = [0.0, 0.5, 1.0, 1.5, 2.0], [base["b"]], [base["se"] ** 2]
+    k = pd.factorize(d.name)[0]
+    for l in lam[1:]:
+        b, v = [], []
+        for _ in range(copies):
+            e = d.assign(**{c: d[c] + np.sqrt(l) * sd * rnd.normal(0, 1, k.max() + 1)[k] for c, sd in error.items()})
+            r = odds(e, sign, terms, curve)
+            b.append(r["b"]), v.append(r["se"] ** 2)
+        B.append(np.mean(b)), V.append(np.mean(v) - np.var(b, ddof=1))
+    back = lambda y: float(np.polyval(np.polyfit(lam, y, 2), -1))
+    b, se = back(B), np.sqrt(max(back(V), base["se"] ** 2))
+    return base | dict(b=b, se=se, odds=np.exp(b), lo=np.exp(b - 1.645 * se), hi=np.exp(b + 1.645 * se), p=2 * norm.sf(abs(b) / se), uncorrected=base["odds"], uncorrected_p=base["p"])
+
+
 def made_up(a):
     """
     Signs with a known effect on the real sets. Rotation drives tornadoes on a bent curve AND the signs; each spell has its
     own level; a storm that stands in several sets keeps its values. `effect`: log odds per SD of the part of the sign that
     rotation doesn't explain.
     """
-    shape, effect, seed, repeat, noise, wrong, seen = a
+    shape, effect, seed, repeat, noise, wrong, seen, *known = a
     rnd = np.random.default_rng(seed)
     d = shape
     if repeat != 1:  # more or fewer sets of the same kind
@@ -106,9 +129,23 @@ def made_up(a):
     d = d.merge(e, on="name")
     d["rot"], d["trend"] = d.rot + d.e1, d.trend + d.e2
     d = d[d.near]
-    full = odds(d, "sign", ["trend"], ["rot"])
+    if known:  # corrected with an error that is itself known only roughly (known: its size against the true one)
+        full = simex(d, "sign", ["trend"], ["rot"], dict(rot=known[0] * noise * u.rot.std(), trend=known[0] * noise * u.trend.std()), seed)
+    else:
+        full = odds(d, "sign", ["trend"], ["rot"])
     bare = odds(d, "sign")
     return full["b"], full["se"], full["p"], bare["b"], bare["p"], u["sign"].std()
+
+
+def correction(p, m, rounds):
+    """How far the correction can be trusted: no effect and 1.4, for errors of several sizes, known exactly or 30% too low."""
+    for noise in (0.3, 0.5, 0.7, 1.0):
+        for known in (1.0, 0.7):
+            out = []
+            for true in (1.0, 1.4):
+                r = np.array(p.map(made_up, [(m, np.log(true), k, 2.2, noise, 0, 1, known) for k in range(rounds)], chunksize=5))
+                out.append(f"true {true}: {np.exp(np.median(r[:, 0]) / np.median(r[:, 5])):.2f}, p<.05 {100 * ((r[:, 2] < .05) & (r[:, 0] > 0)).mean():.0f}%, p<.0125 {100 * ((r[:, 2] < .0125) & (r[:, 0] > 0)).mean():.0f}%")
+            print(f"error {noise} SD, taken as {known * noise:.2f}: " + " | ".join(out), flush=True)
 
 
 if __name__ == "__main__":
@@ -120,6 +157,9 @@ if __name__ == "__main__":
     rounds = int(sys.argv[4]) if len(sys.argv) > 4 else 300
     print("sets", m.set.nunique(), "spells", m.spell.nunique())
     with Pool(4) as p:
+        if sys.argv[1] == "correction":
+            correction(p, m, rounds)
+            sys.exit()
         for name, repeat, noise, wrong, seen in (("ideal", 2.2, 0, 0, 1), ("rotation noisy (0.5 SD)", 2.2, 0.5, 0, 1), ("noisy, a fifth of the tornadoes on the wrong storm", 2.2, 0.5, 0.2, 1), ("the same, only 6 of 10 storms near enough", 2.2, 0.5, 0.2, 0.6)):
             print(name)
             for true in (1.0, 1.4, 1.7, 2.0):

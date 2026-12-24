@@ -89,7 +89,7 @@ Coffer 2019 (NOAA repository 52891), Coffer 2025 (arXiv 2503.15466), Coffer 2017
 - `pairs.py` still holds the older rules.
 
 ## Step 1: the count of strict pairs
-On the open days from October 2020 to 2022, with the matching above. First result, from 97 of 213 tornado days that hold about nine tenths of the tornadoes: step A 0 pairs, step B 2, step C 6. The full count is added when it is done. That is far below 90, so **no claim is made from strict pairs**. Why so few: of 401 first tornadoes of listed rotating storms, 107 storms rotated strongly half an hour before, 57 of these were old enough and at the right distance, and 24 had a strongly rotating quiet storm at the same time on the same radar.
+On the open days from October 2020 to 2022, with the matching above. All 213 tornado days, 1,515 tornadoes: **step A 0 pairs, step B 2, step C 7.** With rank 3 instead of 5 as "strong": 0, 2 and 9. That is far below 90, so **no claim is made from strict pairs**. Why so few: of 468 first tornadoes of listed rotating storms, 119 storms rotated strongly half an hour before, 61 of these were old enough and at the right distance, and 25 had a strongly rotating quiet storm at the same time on the same radar.
 
 "Closeness" here is the root mean square of the differences in rotation, trend, beam height and age, in standard deviations.
 
@@ -138,4 +138,4 @@ If the measured error is too large for the correction to be trusted, the sign is
 
 **Reported as well:** the odds ratio with its range without the quiet storms that qualify only after zero, because "alive" and "no tornado" move along with them.
 
-**Said in the result:** the sets hold only storms that are on the radars' storm lists with strong rotation. Tornadoes of other storms, more than half of all, are not in them.
+**Said in the result:** the sets hold only storms that are on the radars' storm lists with strong rotation. Most tornadoes are not in them: on the open days loaded so far, 98 tornado storms for 2,630 tornadoes.
