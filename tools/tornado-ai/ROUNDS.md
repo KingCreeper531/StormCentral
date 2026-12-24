@@ -340,6 +340,10 @@ At 2.7 a day the move brings 89 more right marks (99% range 41 to 154) and 18 mo
 
 **The named test, settled:** on the newer days of `net2` parts 02 to 05, "net-line" minus "ptor-line", right marks at 2.7 a day, **both moved by `at_tornado`**. Everything else as written above.
 
-**Next idea (6, try 5 of 10), after that test:** read the network's map at the new place, aim its look there, and learn "right" there. That can change the forecast itself, so it has to pass the bar.
+**Idea 6 (try 5 of 10), rule written at 20:11 UTC, before any result of it and before the named test above has run.** Until now everything measured at a storm is read at the list's place, 6 km from where the tornado usually is, and "right" is learned there too. Now:
+- The network's map and the measured rotation (both already stored for every scan) are read at the list's place and also at the judge's place (`at_tornado`, 5 km behind and 3.7 km right); the tables have both.
+- "Right" is learned at the judge's place, in the first step (again 2020 to 2022 only) and in the second.
+- **Choosing** (line or trees, with or without the rotation, with or without the first step learned anew) happens on the 140 days, by right marks at 2.7 a day; early ones break a tie. Nothing else is tuned.
+- **Counting:** the one chosen version once on the newer days of `net2` parts 02 to 05. The number: right marks at 2.7 a day minus those of "net-line" as it is now, both moved, 99% range from 10,000 draws, then without the three biggest days. Early right marks (at 2.7 and 5 a day) are shown beside it, with ProbTor moved: limit 4 wants 10 of 100 right marks early, and 9 of 92 were on the days of the far-storm session.
 
 **Days beside the exam days:** three days instead of two, and only for the model that takes the exam (GAIN.md); the final one may learn from them.
