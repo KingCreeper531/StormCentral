@@ -8,7 +8,7 @@ import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
 import { in48, knownIn48 } from "./us-outline";
-import { isTornadoNow } from "./warning-advice";
+import { byDanger } from "./warning-advice";
 
 /** Not known to be in the US: also while only the outline can tell and it isn't here yet. A neighbour is asked too then, and no list is called empty too soon. */
 const maybeAbroad = ({ lat, lon }: LatLon) => in48(lat, lon) !== true;
@@ -74,7 +74,7 @@ export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly Weath
     if (distanceKm <= radiusKm) out.set(a.id, { alert: a, distanceKm, inside });
   }
   for (const a of here) if (one.has(a) && !out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
-  return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || Number(isTornadoNow(y.alert)) - Number(isTornadoNow(x.alert)) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
+  return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || byDanger(x.alert, y.alert) || x.distanceKm - y.distanceKm);
 }
 
 /** Whether an empty list of nearby warnings covers all there is around: every neighbour in reach has a list, and it's here. */

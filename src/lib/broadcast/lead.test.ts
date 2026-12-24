@@ -23,6 +23,8 @@ describe("the warning that leads", () => {
     expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, far], place: HERE })?.id).toBe("s");
     expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, tornado, far], place: HERE })?.id).toBe("t");
     expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, tornado, flood], place: HERE })?.id).toBe("f");
+    // One that has been seen comes before the flood, as in every list.
+    expect(pickLead({ now: NOW, pick: "auto", warnings: [severe, { ...tornado, tags: ["OBSERVED"] }, flood], place: HERE })?.id).toBe("t");
     expect(pickLead({ now: NOW, pick: "auto", warnings: [far], place: HERE })).toBeNull();
     expect(pickLead({ now: NOW, pick: "auto", warnings: [], place: HERE })).toBeNull();
   });

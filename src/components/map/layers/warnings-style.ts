@@ -2,6 +2,7 @@ import type { FeatureCollection } from "geojson";
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { WeatherAlert } from "@/lib/api/types";
 import { casingFor } from "@/lib/map-mark-colors";
+import { byDanger, isTornadoNow } from "@/lib/warning-advice";
 
 export const WARNINGS_SRC = "warnings";
 
@@ -32,7 +33,7 @@ export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<
   features: alerts
     .filter((a) => a.geometry)
     .map((a) => ({ a, look: lookOf(a, elsewhere) }))
-    .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || x.a.rank - y.a.rank)
+    .sort((x, y) => LAYER_ORDER[x.look] - LAYER_ORDER[y.look] || byDanger(y.a, x.a))
     .map(({ a, look }) => ({
       type: "Feature",
       geometry: a.geometry!,
@@ -42,7 +43,7 @@ export const warningFeatures = (alerts: WeatherAlert[], elsewhere?: ReadonlySet<
         casing: casingFor(a.color),
         look,
         emergency: a.tags.some((t) => t.includes("EMERGENCY") || t === "PDS") ? 1 : 0,
-        order: LAYER_ORDER[look] * 10_000 + a.rank,
+        order: LAYER_ORDER[look] * 10_000 + (isTornadoNow(a) ? 1_000 : 0) + a.rank,
         label: look === "spotter" ? `SPOTTER ${SPOTTER_SHORT[a.event] ?? ""}`.trim() : "",
       },
     })),

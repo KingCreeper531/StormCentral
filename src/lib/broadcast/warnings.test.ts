@@ -58,3 +58,10 @@ describe("what else is out for the place", () => {
     expect(out("Tornado Warning")).toEqual({ other: null, none: false });
   });
 });
+
+it("has a tornado that is there before a flash flood emergency, as every list does", () => {
+  const flood = alert({ id: "f", event: "Flash Flood Warning", rank: 150, tags: ["FLASH FLOOD EMERGENCY"] });
+  const seen = alert({ id: "t", rank: 130, tags: ["OBSERVED"] });
+  expect(broadcastWarnings([flood, seen], NOW).map((a) => a.id)).toEqual(["t", "f"]);
+  expect(broadcastWarnings([flood, { ...seen, tags: [] }], NOW).map((a) => a.id)).toEqual(["f", "t"]);
+});

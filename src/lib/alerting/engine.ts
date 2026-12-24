@@ -14,7 +14,7 @@ import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, isTornadoNow, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
 import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
@@ -213,7 +213,7 @@ async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<
   const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
-    .sort((x, y) => y.news.a.rank - x.news.a.rank);
+    .sort((x, y) => byDanger(x.news.a, y.news.a));
 
   const rest = fresh.slice(MAX_PER_CHECK);
   const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, spotTold(spots, f.news.event, f.place.id, spotOf(f.place)), now, cfg), about: [f] }));
