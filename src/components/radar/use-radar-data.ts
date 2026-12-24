@@ -12,6 +12,7 @@ import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
+import { warnedByCanada } from "@/lib/canada";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -194,7 +195,10 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
   const canadaList = useCanadaWarnings(reach.canada && !archived);
   const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
-  const asked = archived || allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS);
+  // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
+  const abroad = !archived && local.data?.covered === false;
+  const nobody = abroad && !warnedByCanada(loc, warningZone);
+  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...hazards, ...spotter];
@@ -256,6 +260,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     layers,
     archiveAt,
     archived,
+    /** Outside the area the National Weather Service covers. */
+    abroad,
     now,
     timeZone,
     warningZone,

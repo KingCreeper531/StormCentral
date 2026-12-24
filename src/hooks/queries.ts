@@ -38,10 +38,12 @@ import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
+import type { ForecastRecord } from "@/lib/forecast-record";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
@@ -92,6 +94,7 @@ export const qk = {
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
+  forecastRecord: (p: LatLon) => ["forecast-record", r1(p.lat), r1(p.lon)] as const,
   climate: (p: LatLon) => ["climate", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   wildfires: (p: LatLon) => ["wildfires", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   session: ["session"] as const,
@@ -590,6 +593,21 @@ export function useClimate() {
     enabled,
     // Without normals (they couldn't be had just then) it's worth asking again soon.
     staleTime: (q) => (q.state.data && !hasNormals(q.state.data) ? 5 * 60_000 : 24 * 3_600_000),
+    gcTime: 24 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** How close the forecast was near the place, and in the whole country (record/). In the 48 states only: elsewhere nobody has counted. */
+export function useForecastRecord() {
+  const loc = useAppStore((s) => s.location);
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({
+    queryKey: qk.forecastRecord(loc),
+    queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
+    enabled: hydrated && in48States(loc.lat, loc.lon),
+    // It changes once a day.
+    staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
     retry: 1,
   });
