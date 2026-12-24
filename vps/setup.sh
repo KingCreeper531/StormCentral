@@ -389,6 +389,9 @@ https://$APP_DOMAIN {
 		path /api/alerts
 		query lat=*
 	}
+	# 8. The place search and the names of positions: the app answers them from its own list. Who doesn't get that in time
+	# asks another service, which then learns what was typed.
+	@places path /api/places /api/places/names
 	reverse_proxy @pages 127.0.0.1:3000 {
 		import app 96
 	}
@@ -413,7 +416,10 @@ https://$APP_DOMAIN {
 	reverse_proxy @place 127.0.0.1:3000 {
 		import app 224
 	}
-	# 8. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
+	reverse_proxy @places 127.0.0.1:3000 {
+		import app 48
+	}
+	# 9. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
 	reverse_proxy 127.0.0.1:3000 {
 		import app 160
 	}
