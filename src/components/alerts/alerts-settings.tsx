@@ -156,9 +156,8 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       // Android 0.4.3+: through the same native path real alerts use.
       if (nativeChecks.available) setTested((await nativeAlerts.test()).shown ? "sent" : "failed");
       else {
-        if (native) await showNativeNotification(n);
-        else showWebNotification(n);
-        setTested("sent");
+        const shown = native ? (await showNativeNotification(n), true) : await showWebNotification(n);
+        setTested(shown ? "sent" : "failed");
       }
     } catch {
       setTested("failed");
