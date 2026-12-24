@@ -1,0 +1,14 @@
+# Trying the live stores, once
+
+Written 2026-12-24, 22:47 UTC, before the start. Allowed by the keeper of the proof (`../tornado-proof/LIVE.md`, part 9), the main session and the user. Today is a closed day, so **only times, sizes, delays, errors and memory** are kept or shown. No chance, place, mark, storm, radar name or number of storms, also not in an error's text: of an error only its kind is kept.
+
+It runs with stand-in models (random numbers in a network of the real shape), so its chances mean nothing. It passes the loop's lock on dates, which is for runs that say something, and it silences error messages, because they could name a radar. It stops by itself after 6 hours, and what it held in memory is deleted.
+
+**What is measured** (`try_live.py`), each as the middle, the 90% mark and the largest:
+1. ProbSevere: from the time in the name to the upload; from the upload until it was read here.
+2. **The storm lists: from the listed minute until that list was first read here.** The tests assume 7.5 minutes. They are asked for every 2 minutes, as the loop does.
+3. Level III: from the scan's start to the upload of the last file needed.
+4. Raw radar pieces: from the scan's start to the last ray used, and to the end of the look; and that end against what the tests assume (last upload or last ray plus 15 seconds, then 40).
+5. How long a calculation takes, how many were made, the longest gap between two; memory; what came over the line; errors by kind; how far the clock is off.
+
+**What would count as trouble:** more than 1 in 10 lists later than 7.5 minutes; looks later than the tests assume in more than 1 of 10; a gap of over 5 minutes; memory above 1.5 GB; or errors in more than 1 of 50 scans.
