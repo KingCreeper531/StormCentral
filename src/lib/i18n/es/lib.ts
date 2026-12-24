@@ -204,6 +204,8 @@ export const LIB: Record<string, string> = {
     "La versión de aprendizaje automático del GFS de la NOAA: temperatura, lluvia, viento y presión, sin humedad, ráfagas, UV ni probabilidad de lluvia.",
   "NOAA GFS (US)": "NOAA GFS (EE. UU.)",
   "The US global model, with HRRR for the first hours over the US.": "El modelo global de EE. UU., con HRRR para las primeras horas sobre EE. UU.",
+  "Storm Central (test)": "Storm Central (prueba)",
+  "Our own forecast, made from NOAA's files. Still being tested.": "Nuestro propio pronóstico, hecho con archivos de la NOAA. Todavía en pruebas.",
   "NWS National Blend": "Combinación Nacional del NWS",
   "NWS Blend": "Combinación NWS",
   "The National Weather Service's statistical blend.": "La combinación estadística del Servicio Nacional de Meteorología.",

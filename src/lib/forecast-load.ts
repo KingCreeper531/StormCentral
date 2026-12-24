@@ -1,10 +1,11 @@
-import { HttpError, withTimeout } from "./api/http";
+import { getJson, HttpError, withTimeout } from "./api/http";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
+import { OWN_WAIT_MS, ownServes, ownUrl, readOwn } from "./own-forecast";
 import { mixUs, runTooOld, type Blend } from "./us-mix";
 import { in48States } from "./us-outline";
 
@@ -147,6 +148,10 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   return blend ? mixUs(base, blend) : base;
 }
 
+/** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */
+export const fetchOwn = (lat: number, lon: number, signal: AbortSignal | undefined, other: (signal: AbortSignal) => Promise<Forecast>) =>
+  firstAnswer<Forecast>([{ after: 0, run: async (s) => readOwn(await getJson(ownUrl(lat, lon), { signal: s, timeoutMs: 8_000 }), Date.now()) }, { after: OWN_WAIT_MS, run: other }], signal);
+
 /**
  * The forecast from the chosen source. When that source can't serve this
  * place (a regional model elsewhere, a missing or rejected Google key, a
@@ -183,7 +188,15 @@ export async function loadForecast(
     }
   }
 
-  const base = id === "auto" ? await fetchMixed(lat, lon, signal, t) : await steady();
+  if (id === "own" || id === "auto") {
+    const mixed = () => fetchMixed(lat, lon, signal, t);
+    if (!ownServes(id, lat, lon)) return id === "own" ? { ...(await mixed()), notice: t("{source} has no forecast for this location, so this is Open-Meteo's best match.", { source: t(src.label) }) } : mixed();
+    return fetchOwn(lat, lon, signal, async (s) => {
+      const f = await fetchMixed(lat, lon, s, t);
+      return id === "auto" || f.source === "nws" ? f : { ...f, notice: t("Couldn't load {source} right now, so this is Open-Meteo's best match.", { source: t(src.label) }) };
+    });
+  }
+  const base = await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
   try {

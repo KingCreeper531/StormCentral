@@ -61,7 +61,7 @@ export function chanceOf(hours: readonly { time: number; chance: number | null }
 /** The Open-Meteo sources whose US chances are the National Blend's: the best match, GFS and the Blend itself. */
 const WITH_BLEND = new Set<string | null>([null, "gfs_seamless", "ncep_nbm_conus"]);
 /** The same, as a forecast names them (lib/forecast-sources). */
-const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]);
+const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm", "own"]);
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
 export const worksOutDays = (f: Forecast) => f.dayChances === true && FROM_BLEND.has(f.source);

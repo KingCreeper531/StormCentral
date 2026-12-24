@@ -102,9 +102,11 @@ if (target === "desktop") {
   if (!existsSync(path.join(out, "server.js"))) throw new Error("standalone build is missing server.js");
   console.log(`✓ desktop server staged in ${path.relative(root, out)}/`);
 } else {
+  // Where our own forecast is (lib/own-forecast): the runner has no process.env, so the build puts it in.
+  const OWN_FORECAST = ["NEXT_PUBLIC_OWN_FORECAST", "NEXT_PUBLIC_OWN_FORECAST_FOR_ALL"].map((k) => `--define:process.env.${k}=${JSON.stringify(process.env[k] ?? "")}`);
   // The background runner (alert checks and the widget while the app is closed) is a separate,
   // self-contained script; Capacitor copies it from out/ into the APK's assets.
-  npx(["esbuild", "src/native/runner/background.ts", "--bundle", "--format=iife", "--target=es2019", "--platform=neutral", "--main-fields=module,main", "--minify", "--outfile=out/runners/background.js"]);
+  npx(["esbuild", "src/native/runner/background.ts", "--bundle", "--format=iife", "--target=es2019", "--platform=neutral", "--main-fields=module,main", ...OWN_FORECAST, "--minify", "--outfile=out/runners/background.js"]);
   // The offline page (Capacitor's server.errorPath when a hosted app doesn't load) retries the build's addresses.
   if (process.env.STORMCENTRAL_URL) {
     const file = path.join(root, "out", "offline.html");

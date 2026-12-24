@@ -10,7 +10,7 @@
  * but no DOM, Intl, URLSearchParams or AbortSignal, so only runner-safe
  * modules may be imported here (lib/alerting, lib/alerts, open-meteo parsing,
  * lib/forecast-sources, lib/google-weather, lib/nws-forecast, lib/us-mix,
- * lib/stored-forecast).
+ * lib/own-forecast, lib/stored-forecast).
  * Its KV store is the SharedPreferences file named after the runner label,
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
@@ -25,6 +25,7 @@ import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
+import { ownServes, ownUrl, readOwn } from "../../lib/own-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { in48States } from "../../lib/us-outline";
@@ -99,6 +100,8 @@ async function fetchBest(lat: number, lon: number, model: string | null = null) 
 
 /** How long the National Blend may take: Android gives a run little time, and the forecast is worth more without it than not at all. */
 const BLEND_MS = 8_000;
+/** …and our own forecast, before Open-Meteo is asked instead. */
+const OWN_MS = 5_000;
 /** `p`, or null when it fails or takes longer. (No AbortSignal in here.) */
 const within = <T>(ms: number, p: Promise<T>): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 
@@ -126,6 +129,10 @@ async function fetchSteady(lat: number, lon: number) {
 /** The forecast model chosen in the app ("Forecast from"), falling back to the best match where it has nothing. */
 async function fetchChosen(lat: number, lon: number) {
   const model = kvGet("forecastModel") || null;
+  if (ownServes(kvGet("forecastSource"), lat, lon)) {
+    const f = await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now())));
+    if (f) return f;
+  }
   if (model) {
     try {
       const f = await fetchBest(lat, lon, model);

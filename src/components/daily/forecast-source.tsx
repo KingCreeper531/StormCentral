@@ -6,6 +6,7 @@ import { useForecast } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { FORECAST_SOURCES, forecastSource, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { useT } from "@/lib/i18n/use-t";
+import { ownOffered } from "@/lib/own-forecast";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { Button } from "../ui/button";
@@ -97,6 +98,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const setSource = useAppStore((s) => s.setForecastSource);
   const hasKey = useAppStore((s) => !!s.googleKey.trim());
   const [keyOpen, setKeyOpen] = useState(false);
+  const [offered] = useState(ownOffered);
   // While another source or key loads, the page keeps the last forecast. What that one had to say isn't about this one.
   const loading = useForecast().isPlaceholderData;
   const checking = loading && source === "google" && hasKey && f.source !== "google";
@@ -127,7 +129,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
               setKeyOpen(false);
             }}
           >
-            {FORECAST_SOURCES.map((s) => (
+            {FORECAST_SOURCES.filter((s) => s.id !== "own" || source === "own" || offered).map((s) => (
               <option key={s.id} value={s.id}>
                 {"region" in s ? t("{label} ({region} only)", { label: t(s.label), region: t(s.region) }) : t(s.label)}
               </option>

@@ -17,8 +17,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
-import { BLEND_RUN_URL, blendUrl, forecastUrl, parseBlendRun, parseForecast } from "../src/lib/api/forecast-shape";
+import { BLEND_RUN_URL, blendUrl, forecastUrl, type Forecast, parseBlendRun, parseForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
+import { ownServes, ownUrl, readOwn } from "../src/lib/own-forecast";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
 import { in48States } from "../src/lib/us-outline";
 import { describeCode } from "../src/lib/weather/wmo";
@@ -129,6 +130,11 @@ async function answer(url: string): Promise<unknown> {
 
 /** The app's own forecast for a place, worked out as the page does (src/lib/forecast-load), so chat and app agree. */
 export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
+  const own = ownServes("auto", lat, lon) ? await answer(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now()), () => null) : null;
+  return inWords(own ?? (await fetchMixed(lat, lon)));
+}
+
+async function fetchMixed(lat: number, lon: number): Promise<Forecast> {
   const us = in48States(lat, lon);
   const [raw, blend, began] = await Promise.all([
     answer(forecastUrl(lat, lon)),
@@ -136,7 +142,11 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
     us ? answer(BLEND_RUN_URL).then(parseBlendRun, () => null) : null,
   ]);
   const base = withDayChances(parseForecast(raw), null, { lat, lon });
-  const f = blend && !runTooOld(began, Date.now()) ? mixUs(base, parseForecast(blend)) : base;
+  return blend && !runTooOld(began, Date.now()) ? mixUs(base, parseForecast(blend)) : base;
+}
+
+/** What the answer needs of a forecast, in °F and mph. */
+function inWords(f: Forecast): ForecastData {
   const today = Math.max(0, f.daily.time.findLastIndex((t) => t * 1000 <= f.fetchedAt));
   const days = <T>(s: (T | null)[], to: (v: T) => number) => s.slice(today, today + 2).map((v) => (v == null ? undefined : to(v))) as number[];
   const f2 = (c: number) => c * 1.8 + 32;
