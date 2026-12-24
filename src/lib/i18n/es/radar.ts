@@ -197,7 +197,6 @@ export const RADAR: Record<string, string> = {
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
   "Storm motion": "Movimiento de la tormenta",
-  "{deg}° at {speed}": "{deg}° a {speed}",
   "{deg}° at {speed} kt": "{deg}° a {speed} kt",
   "Safety instructions": "Instrucciones de seguridad",
   "Full text and safety instructions": "Texto completo e instrucciones de seguridad",
