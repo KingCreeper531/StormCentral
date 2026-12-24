@@ -25,6 +25,7 @@ A_DAY = 25  # rows are kept down to about so many storms a day
 
 
 def said(folder, scores, way, ds, files=1):
+    """Our marks, put where a listed storm's tornado usually is, as the judge does with ProbTor there (PLACE=list: the list's own place)."""
     from table import smoothed
 
     def one(d):
@@ -41,7 +42,8 @@ def said(folder, scores, way, ds, files=1):
     for d, (t, v) in zip(ds, got):
         k = np.flatnonzero(v >= low)
         out.append(pd.DataFrame({"day": d, "t": t.c["_up"][k] + O.CALC_S, "lat": t.c["_lat"][k], "lon": t.c["_lon"][k], "east": t.c["_east"][k], "north": t.c["_north"][k], "score": v[k], "id": t.track[k].astype(str)}))
-    return pd.concat(out, ignore_index=True)
+    out = pd.concat(out, ignore_index=True)
+    return out if os.environ.get("PLACE") == "list" else J.at_tornado(out)
 
 
 def strong(r):
