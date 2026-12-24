@@ -83,6 +83,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
+  const storms = stormsLead(d, opening, detail);
   const peek = (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
@@ -119,6 +120,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       peekHeight={(peekH || 72) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
+      // With the storm times the sheet rests 7 px under the time bar's slider, which keeps its whole height.
+      handleReach={detent === "peek" && storms && !barCovered ? 6 : undefined}
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>
@@ -138,6 +141,10 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
   );
 }
 
+/** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
+const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
+  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
+
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
   const fmt = useFormat();
@@ -150,8 +157,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   };
   const top = ranked[0];
 
-  // Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that.
-  if (!detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || opening.trackNote)) {
+  if (stormsLead(d, opening, detail)) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
