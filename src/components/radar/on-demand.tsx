@@ -103,9 +103,12 @@ export const Archive = ({ open, ...props }: { open: boolean } & Parameters<Await
 
 export const FLOATING_DETAIL = "on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain";
 /** The card of what's selected (`id`), on the map of a large screen. It fades with the animation library, which comes once the page is quiet or with the first press; without it the card is simply there. */
-export function FloatingDetail({ id, children }: { id: string | null; children: React.ReactNode }) {
+export function FloatingDetail({ id, children }: React.PropsWithChildren<{ id: string | null }>) {
   const { Part } = useDialogPart(fadingDetail, false);
-  if (Part) return <Part id={id}>{children}</Part>;
+  // One that opened without it stays as it is until it closes: changed for the fading one it would blink.
+  const [plain, setPlain] = useState(false);
+  if (plain !== (!!id && (plain || !Part))) setPlain(!plain);
+  if (Part && !plain) return <Part id={id}>{children}</Part>;
   return id ? (
     <div key={id} {...MAP_OVERLAY} className={FLOATING_DETAIL}>
       {children}
