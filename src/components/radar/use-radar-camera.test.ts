@@ -40,29 +40,59 @@ describe("the radar camera's padding", () => {
 
   describe("when a phone's alerts come late", () => {
     afterEach(() => vi.unstubAllGlobals());
-    /** Opens a map this high, lets `then` happen to it, has `bar` px of alerts come in and says how much of the top the map leaves out. */
-    async function topAfter(height: number, bar: number, then: (on: Record<string, (e: object) => void>) => void = () => {}) {
+    /** A page with a map this high, and what the page has the map leave out at the top. */
+    async function opened(height: number) {
       const el = barePage();
-      vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 0));
-      vi.stubGlobal("cancelAnimationFrame", () => {});
+      let frames: (() => void)[] = [];
+      vi.stubGlobal("requestAnimationFrame", (f: () => void) => frames.push(f));
+      vi.stubGlobal("cancelAnimationFrame", (n: number) => void (frames[n - 1] = () => {}));
       let padding: Partial<Padding> = {};
       const on: Record<string, (e: object) => void> = {};
       const go = (o: { padding: Padding }) => (padding = o.padding);
       const map = { getContainer: () => ({ clientWidth: 360, clientHeight: height }), getPadding: () => padding, isMoving: () => false, on: (t: string, f: () => void) => (on[t] = f), off: () => {}, jumpTo: go, easeTo: go } as unknown as MlMap;
-      const phone = (top: number) => ({ top, right: 8, bottom: 8, left: 8 });
-      function Camera({ padding, bar }: { padding: Padding; bar: number }) {
-        useRadarCamera(map, padding, false, () => {}, bar);
+      function Camera({ map, bar }: { map: MlMap | null; bar: number }) {
+        useRadarCamera(map, { top: 8 + bar, right: 8, bottom: 8, left: 8 }, false, () => {}, bar);
         return null;
       }
       const root = (await import("react-dom/client")).createRoot(el);
-      const show = (p: { padding: Padding; bar: number }) => act(async () => root.render(createElement(Camera, p)));
-      await show({ padding: phone(8), bar: 0 });
-      then(on);
-      await show({ padding: phone(8 + bar), bar });
-      const { top } = padding;
-      await act(async () => root.unmount());
+      return {
+        on,
+        show: (bar: number, there = true) => act(async () => root.render(createElement(Camera, { map: there ? map : null, bar }))),
+        frame() {
+          const now = frames;
+          frames = [];
+          for (const f of now) f();
+        },
+        top: () => padding.top,
+        close: () => act(async () => root.unmount()),
+      };
+    }
+    /** Opens a map this high, lets `then` happen to it, has `bar` px of alerts come in and says how much of the top the map leaves out. */
+    async function topAfter(height: number, bar: number, then: (on: Record<string, (e: object) => void>) => void = () => {}) {
+      const page = await opened(height);
+      await page.show(0);
+      page.frame();
+      then(page.on);
+      await page.show(bar);
+      page.frame();
+      const top = page.top();
+      await page.close();
       return top;
     }
+
+    it("has a new map right in the frame it comes in, also when the alerts are measured in that same frame", async () => {
+      const page = await opened(480);
+      await page.show(0, false);
+      await page.show(88);
+      expect(page.top()).toBe(96);
+      await page.close();
+      const other = await opened(480);
+      await other.show(0);
+      expect(other.top()).toBe(8);
+      await other.show(88);
+      expect(other.top()).toBe(96);
+      await other.close();
+    });
 
     it("moves the place out from under one that takes a large part of a small map, unless the person has moved it", async () => {
       expect(await topAfter(480, 88)).toBe(8);

@@ -67,6 +67,13 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
   useEffect(() => {
     if (!map) return;
     let waiting: (() => void) | null = null;
+    const opening = padded.current !== map;
+    // A map that has just come has nothing to glide from: it's right in the very frame it comes in, or the warnings that
+    // are drawn on it already would jump. The same goes for what's measured later in that frame.
+    if (opening && !framed && !(request && request.n !== done.current) && !map.isMoving()) {
+      const pad = clampPadding(padding, map.getContainer().clientWidth, map.getContainer().clientHeight);
+      if (apart(map.getPadding(), pad) > 0) map.jumpTo({ padding: pad });
+    }
     // Wait a frame so layout changes that land together (selection, sheet detent, measured bars) become one camera
     // move, not several that cut each other off.
     const id = requestAnimationFrame(() => {
@@ -87,7 +94,6 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
       }
       const follow = () => {
         // On opening there's nothing to glide from, and while the map moves, only one scan of the loop loads.
-        const opening = padded.current !== map;
         padded.current = map;
         if (framed) {
           if (worthMoving(map.getPadding(), padding)) reframeRef.current();
