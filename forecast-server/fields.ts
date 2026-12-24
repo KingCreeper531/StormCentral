@@ -2,6 +2,8 @@
 
 export interface Field {
   id: string;
+  /** Left out of updates: the last whole run's will do. */
+  whole?: true;
   /** From the HRRR instead of the Blend, moved to the Blend's points. */
   hrrr?: true;
   /** Its line in the index (.idx), from the name on; HH stands for the file's hour and H-n for n hours before it. */
@@ -23,19 +25,17 @@ const POP = "prob >0.254:prob fcst 255/255";
 
 export const FIELDS: readonly Field[] = [
   { id: "temp", line: "TMP:2 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1, plus: KELVIN },
-  { id: "dew", line: "DPT:2 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1, plus: KELVIN },
+  { id: "dew", whole: true, line: "DPT:2 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1, plus: KELVIN },
   { id: "wind", line: "WIND:10 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1 },
-  { id: "dir", line: "WDIR:10 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 1 },
+  { id: "dir", whole: true, line: "WDIR:10 m above ground:HH hour fcst:", every: 1, until: 48, unit: 1 },
   { id: "gust", line: "GUST:10 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1 },
-  { id: "wind80", line: "WIND:80 m above ground:HH hour fcst:", every: 1, until: LAST, unit: 0.1 },
+  { id: "wind80", whole: true, line: "WIND:80 m above ground:HH hour fcst:", every: 1, until: 48, unit: 0.1 },
   { id: "cloud", line: "TCDC:surface:HH hour fcst:", every: 1, until: LAST, unit: 1 },
-  { id: "cape", line: "CAPE:surface:HH hour fcst:", every: 1, until: LAST, unit: 10 },
-  { id: "vis", line: "VIS:surface:HH hour fcst:", every: 1, until: 72, unit: 10 },
+  { id: "vis", whole: true, line: "VIS:surface:HH hour fcst:", every: 1, until: 48, unit: 10 },
   { id: "rain1", line: "APCP:surface:H-1-HH hour acc fcst:", every: 1, until: LAST, unit: 0.1 },
   { id: "rain6", line: "APCP:surface:H-6-HH hour acc fcst:", every: 6, until: LAST, unit: 0.1 },
   { id: "pop1", line: `APCP:surface:H-1-HH hour acc fcst:${POP}`, every: 1, until: 48, unit: 1 },
   { id: "pop6", line: `APCP:surface:H-6-HH hour acc fcst:${POP}`, every: 6, until: LAST, unit: 1 },
-  { id: "pop12", line: `APCP:surface:H-12-HH hour acc fcst:${POP}`, every: 6, until: LAST, unit: 1 },
   { id: "snow1", line: "ASNOW:surface:H-1-HH hour acc fcst:", every: 1, until: 48, unit: 0.1, times: 100 },
   { id: "snow6", line: "ASNOW:surface:H-6-HH hour acc fcst:", every: 6, until: LAST, unit: 0.1, times: 100 },
   { id: "ice1", line: "FICEAC:surface:H-1-HH hour acc fcst:", every: 1, until: 48, unit: 0.1 },

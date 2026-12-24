@@ -103,7 +103,8 @@ if (target === "desktop") {
   console.log(`✓ desktop server staged in ${path.relative(root, out)}/`);
 } else {
   // Where our own forecast is (lib/own-forecast): the runner has no process.env, so the build puts it in.
-  const OWN_FORECAST = ["NEXT_PUBLIC_OWN_FORECAST", "NEXT_PUBLIC_OWN_FORECAST_FOR"].map((k) => `--define:process.env.${k}=${JSON.stringify(process.env[k] ?? "")}`);
+  // Without an address it stays off there: "the app's own server" means nothing to it.
+  const OWN_FORECAST = ["NEXT_PUBLIC_OWN_FORECAST", "NEXT_PUBLIC_OWN_FORECAST_FOR"].map((k) => `--define:process.env.${k}=${JSON.stringify((process.env.NEXT_PUBLIC_OWN_FORECAST && process.env[k]) || "")}`);
   // The background runner (alert checks and the widget while the app is closed) is a separate,
   // self-contained script; Capacitor copies it from out/ into the APK's assets.
   npx(["esbuild", "src/native/runner/background.ts", "--bundle", "--format=iife", "--target=es2019", "--platform=neutral", "--main-fields=module,main", ...OWN_FORECAST, "--minify", "--outfile=out/runners/background.js"]);

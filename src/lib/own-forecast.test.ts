@@ -27,7 +27,7 @@ describe("when our own forecast is asked for", () => {
     for (const [lat, lon] of [[61.2, -149.9], [21.3, -157.9], [51.5, 0], [43.7, -79.4]] as const) expect(ownServes("own", lat, lon, URL, true)).toBe(false);
   });
   it("without more of the place than it needs", () => {
-    expect(ownUrl(40.123456, -90.98765, URL)).toBe("https://own.example/forecast?lat=40.123&lon=-90.988");
+    expect(ownUrl(40.123456, -90.98765, `${URL}/forecast`)).toBe("https://own.example/forecast?lat=40.123&lon=-90.988");
   });
 });
 
@@ -108,6 +108,14 @@ describe("the page", () => {
     const { result, asked } = await refused(() => Promise.resolve(Response.json(ours(12))), "stand-in");
     expect(result).toMatchObject({ source: "own", notice: "Open-Meteo isn't answering right now, so this is Storm Central's own forecast." });
     expect(asked).not.toContain("api.weather.gov");
+  });
+  it("asks its own server when no other address is named, and nothing without the setting", async () => {
+    for (const [use, url] of [["stand-in", "/api/own-forecast"], ["", ""]] as const) {
+      vi.resetModules();
+      vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST", "");
+      vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", use);
+      expect((await import("./own-forecast")).OWN_URL).toBe(url);
+    }
   });
   it("asks the Weather Service when ours is too old as well, and only it when a build doesn't want ours", async () => {
     expect((await refused(() => Promise.resolve(Response.json(ours(40))), "stand-in")).asked).toContain("api.weather.gov");

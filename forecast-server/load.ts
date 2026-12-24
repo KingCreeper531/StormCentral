@@ -313,6 +313,7 @@ export async function loadRun(began: number, dir: string, script: string, log: (
     const firsts: FieldInfo[] = [];
     let total = 0;
     for (const field of hrrrIndexes.size ? [...FIELDS, ...HRRR_FIELDS] : FIELDS) {
+      if (field.whole && kind === "update") continue;
       const t0 = performance.now();
       const jobs: Omit<Job, "step">[] = [];
       const hours: number[] = [];

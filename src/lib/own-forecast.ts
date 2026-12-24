@@ -1,8 +1,9 @@
 /**
- * Our own US forecast (forecast-server/): where it is, when it may be used, and asking for it. Off unless a build names
- * its address, and then only for whoever turns it on: open the app once with ?own-forecast=on (or =off), and it is in
- * the list of forecast sources. NEXT_PUBLIC_OWN_FORECAST_FOR gives it to everybody in the 48 states: "stand-in" for
- * when Open-Meteo refuses or doesn't answer, before the National Weather Service, and "all" as the first choice too.
+ * Our own US forecast (forecast-server/): where it is, when it may be used, and asking for it. Off unless a build has
+ * NEXT_PUBLIC_OWN_FORECAST_FOR, which gives it to everybody in the 48 states: "stand-in" for when Open-Meteo refuses or
+ * doesn't answer, before the National Weather Service, and "all" as the first choice too. The app's own server hands it
+ * on (/api/own-forecast), unless NEXT_PUBLIC_OWN_FORECAST names another address. Either also puts it in the list of
+ * forecast sources on a device that has opened the app once with ?own-forecast=on (=off takes it out).
  *
  * As a choice it has Open-Meteo to fall back on: outside the 48 states, when the run is too old, and when no answer
  * comes within `OWN_WAIT_MS`. Used by the page, the Android background runner and the stream's chat, so nothing here may need
@@ -19,8 +20,9 @@ const setting = (read: () => string | undefined) => {
     return "";
   }
 };
-export const OWN_URL = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST).replace(/\/+$/, "");
-const FOR = OWN_URL && setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST_FOR);
+const FOR = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST_FOR);
+/** Where a forecast is asked for, without the place. */
+export const OWN_URL = setting(() => process.env.NEXT_PUBLIC_OWN_FORECAST).replace(/\/*$/, "/forecast").replace(/^\/forecast$/, FOR ? "/api/own-forecast" : "");
 export const OWN_FOR_ALL = FOR === "all";
 export const OWN_STANDS_IN = FOR === "all" || FOR === "stand-in";
 
@@ -38,7 +40,7 @@ export const ownServes = (source: string | null, lat: number, lon: number, url =
 /** Whether it comes before the National Weather Service's when Open-Meteo has nothing. */
 export const ownStandsIn = (lat: number, lon: number, stands = OWN_STANDS_IN) => stands && in48States(lat, lon);
 
-export const ownUrl = (lat: number, lon: number, url = OWN_URL) => `${url}/forecast?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
+export const ownUrl = (lat: number, lon: number, url = OWN_URL) => `${url}?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 
 /** The server's answer, or an error when it isn't a forecast from a recent run that covers the next day. */
 export function readOwn(raw: unknown, now: number, oldest = OWN_OLDEST_MS): Forecast {

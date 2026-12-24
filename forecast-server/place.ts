@@ -231,7 +231,8 @@ export function makeForecast(at: Place, runs: readonly Part[], sky: Part | null,
     gust10: g2,
     uv,
     isDay: time.map((t) => (sunPosition(new Date(t * 1000), lat, lon).altitude > HORIZON ? 1 : 0)),
-    cape: curve("cape"),
+    // No page asks a forecast for it.
+    cape: time.map(() => null),
   };
 
   const i = Math.max(0, Math.min(time.length - 1, Math.floor((nowS - start) / HOUR)));
