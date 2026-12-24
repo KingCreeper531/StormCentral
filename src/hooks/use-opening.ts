@@ -12,6 +12,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
+import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { useForecast, useHazards, useIncomingStorms, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
@@ -132,13 +133,14 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     ];
   }, [national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, lastAlerts, now, unknown]);
 
+  const checkedAt = knownAt(local);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt: local.dataUpdatedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
+        { place, local: local.data?.alerts ?? NO_ALERTS, national: elsewhere, unknown, checkedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
         say,
       ),
-    [place, local.data, local.dataUpdatedAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, local.data, checkedAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);
