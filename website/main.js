@@ -100,7 +100,8 @@
   const caption = $("#tour-caption");
   const note = $("#tour-note");
   const navLinks = $$(".nav-links a");
-  const sections = navLinks.map((a) => $(a.getAttribute("href")));
+  // A tab that leads to a page of its own has no section here.
+  const sections = navLinks.map((a) => (a.getAttribute("href").startsWith("#") ? $(a.hash) : null));
   let activeStep = 0;
   let queued = false;
 

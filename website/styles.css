@@ -1,7 +1,7 @@
 /*
  * Storm Central website: black canvas, flat neutral surfaces, hairlines, one
  * blue accent; color lives in the data and in the app's pictures, not in the
- * chrome. Motion is driven from main.js?v=e365441e through
+ * chrome. Motion is driven from main.js?v=004d33d8 through
  * classes and custom properties, and switched off for reduced motion.
  */
 
@@ -296,21 +296,83 @@ section[tabindex="-1"]:focus-visible {
 .icon-link:hover {
   color: var(--ink);
 }
-@media (min-width: 820px) {
+/* Narrow screens: the tabs and the two icons are in the menu. */
+.nav-end .icon-link {
+  display: none;
+}
+.menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary .i {
+  width: 24px;
+  height: 24px;
+}
+.menu .cross,
+.menu[open] .lines {
+  display: none;
+}
+.menu[open] .cross {
+  display: inline;
+}
+.menu-panel {
+  position: absolute;
+  inset: var(--nav-h) 0 auto;
+  max-height: calc(100vh - var(--nav-h));
+  max-height: calc(100dvh - var(--nav-h));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  padding: 8px var(--gutter) 20px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+}
+.menu-panel a {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 17px;
+  text-decoration: none;
+}
+.menu-panel a:last-child {
+  border-bottom: 0;
+}
+.menu-panel a.on {
+  color: var(--accent);
+}
+.menu-panel .more {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.nav:has(.menu[open]) {
+  background: var(--canvas);
+  border-bottom-color: var(--line);
+}
+@media (min-width: 960px) {
   .nav-links {
     display: flex;
   }
+  .nav-end .icon-link {
+    display: inline-flex;
+  }
+  .menu {
+    display: none;
+  }
 }
-/* Small phones: keep the name on one line next to the two icons and the button. */
 @media (max-width: 400px) {
   .nav-inner {
     gap: 12px;
-  }
-  .nav-end {
-    gap: 2px;
-  }
-  .icon-link {
-    width: 36px;
   }
 }
 /* The very smallest phones (320 px): the logo alone, so nothing overlaps. */
