@@ -20,6 +20,9 @@ import days as D
 def read(places, folder, ds, names, score, least):
     q = C.table(places, ds)
     have = {f[-18:-8]: f for f in glob.glob(f"{folder}/*.parquet")}
+    missing = set(ds) - D.NOT_YET - set(have)
+    if missing:
+        raise SystemExit(f"{len(missing)} of the days aren't there yet; nothing is counted on a part of them")
     q = q[q.day.isin(have) & ~q.day.isin(D.NOT_YET)]
     parts = [pd.read_parquet(have[d]).assign(day=d) for d in q.day.unique()]
     q = q.merge(pd.concat(parts), on=["day", "row"], how="left", validate="1:1")

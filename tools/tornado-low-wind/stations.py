@@ -27,10 +27,14 @@ def ask(day):
     p += [("tz", "Etc/UTC"), ("format", "onlycomma"), ("latlon", "yes"), ("elev", "yes"), ("missing", "empty"), ("trace", "empty"), ("direct", "no")]
     p += [("sts", a.strftime("%Y-%m-%dT%H:%MZ")), ("ets", (a + pd.Timedelta("1D")).strftime("%Y-%m-%dT%H:%MZ"))]
     for k in range(6):
-        r = requests.get(URL, params=p, timeout=600)
-        if r.status_code == 200 and r.text.startswith("station,valid"):
-            return pd.read_csv(io.StringIO(r.text), low_memory=False)
-        print(day, r.status_code, r.text[:80].replace("\n", " "), flush=True)
+        try:
+            r = requests.get(URL, params=p, timeout=600)
+            if r.status_code == 200 and r.text.startswith("station,valid"):
+                return pd.read_csv(io.StringIO(r.text), low_memory=False)
+            why = f"{r.status_code} {r.text[:80]!r}"
+        except requests.RequestException as e:
+            why = type(e).__name__
+        print(day, why, flush=True)
         time.sleep(90 * (k + 1))
     raise SystemExit("the server doesn't want to; not asked further")
 
