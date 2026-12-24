@@ -1,0 +1,130 @@
+# Where | latitude | longitude | names that are right (/ between them)
+# -- on water
+Lake Thunderbird|35.215|-97.225|Lake Thunderbird
+Lake Texoma|33.87|-96.70|Lake Texoma
+Lake Tahoe|39.10|-120.03|Lake Tahoe
+Lake Okeechobee|26.95|-80.80|Lake Okeechobee
+Lake Michigan off Chicago|41.95|-87.40|Lake Michigan
+Lake Superior|47.40|-88.90|Lake Superior/Eagle Harbor/Copper Harbor/Eagle River
+Lake Erie off Cleveland|41.62|-81.80|Lake Erie
+Lake Ontario|43.45|-77.50|Lake Ontario
+Lake Huron|44.80|-82.80|Lake Huron
+Great Salt Lake|41.10|-112.55|Great Salt Lake
+Lake Mead|36.09|-114.70|Lake Mead
+Lake Powell|37.07|-111.25|Lake Powell
+Lake of the Ozarks|38.125|-92.690|Lake of the Ozarks/Lake Ozark/Osage Beach/Sunrise Beach
+Seneca Lake|42.65|-76.90|Seneca Lake
+Lake Champlain|44.55|-73.32|Lake Champlain
+Lake Winnebago|44.00|-88.42|Lake Winnebago
+Mille Lacs|46.24|-93.64|Mille Lacs/Mille Lacs Lake
+Lake Pontchartrain|30.18|-90.12|Lake Pontchartrain
+Tampa Bay|27.72|-82.55|Tampa Bay/Old Tampa Bay
+Galveston Bay|29.50|-94.85|Galveston Bay
+Chesapeake Bay|38.60|-76.42|Chesapeake Bay
+San Francisco Bay|37.70|-122.30|San Francisco Bay
+Puget Sound|47.60|-122.42|Puget Sound/Elliott Bay/Seattle
+Long Island Sound|41.05|-73.10|Long Island Sound
+Senecaville Lake|39.915|-81.42|Senecaville Lake/Seneca Lake
+Lake Lanier|34.235|-83.955|Lake Lanier/Lake Sidney Lanier/Lanier
+Lake Sakakawea|47.60|-102.35|Lake Sakakawea
+Salton Sea|33.30|-115.85|Salton Sea
+Atlantic off Cape Hatteras|35.10|-75.20|Atlantic/Hatteras/Buxton/Frisco/Avon
+Atlantic off Miami|25.75|-79.95|Atlantic/Miami Beach/Miami/Fisher Island/Key Biscayne
+Gulf off Galveston|29.00|-94.60|Gulf/Galveston/Jamaica Beach/Bolivar Peninsula/Crystal Beach
+Gulf off Pensacola|30.00|-87.20|Gulf/Pensacola Beach/Pensacola/Perdido
+Gulf far out|27.00|-90.00|Gulf/Louisiana/Port Eads/Grand Isle/Venice
+Pacific off San Diego|32.60|-117.60|Pacific/San Diego/Coronado/Imperial Beach
+Pacific off Newport|44.60|-124.50|Pacific/Newport/Agate Beach/Seal Rock
+Mississippi at Memphis|35.14|-90.075|Mississippi/Memphis/West Memphis
+English Channel|50.35|0.00|English Channel/Channel/Newhaven/Eastbourne/Seaford/Peacehaven
+Lake Geneva|46.45|6.55|Lake Geneva/Geneva/Léman/Lausanne/Evian/Évian/Lutry/Pully/Thonon/Rolle/Morges/Saint-Sulpice
+Lake Victoria|-1.00|33.00|Lake Victoria/Victoria
+Mid Atlantic|35.00|-45.00|Atlantic
+# -- abroad
+London, Westminster|51.500|-0.130|London/Westminster/City of Westminster
+Greenwich|51.480|0.000|London/Greenwich
+Oxford|51.752|-1.258|Oxford
+Edinburgh|55.950|-3.190|Edinburgh
+Cardiff|51.480|-3.180|Cardiff
+Manchester|53.480|-2.240|Manchester
+Dublin|53.345|-6.265|Dublin
+Galway|53.274|-9.050|Galway
+Paris|48.857|2.350|Paris
+Versailles|48.804|2.130|Versailles
+Lyon|45.760|4.840|Lyon
+Berlin|52.520|13.400|Berlin
+Munich|48.137|11.575|Munich/München
+Cologne|50.940|6.958|Cologne/Köln
+Potsdam|52.396|13.058|Potsdam
+Vienna|48.208|16.372|Vienna/Wien
+Innsbruck|47.267|11.392|Innsbruck
+Zürich|47.374|8.541|Zurich/Zürich
+Rome|41.895|12.482|Rome/Roma
+Florence|43.770|11.256|Florence/Firenze
+Madrid|40.417|-3.703|Madrid
+Seville|37.389|-5.985|Seville/Sevilla
+Barcelona|41.387|2.170|Barcelona
+Lisbon|38.713|-9.140|Lisbon/Lisboa
+Amsterdam|52.372|4.895|Amsterdam
+Brussels|50.847|4.352|Brussels/Bruxelles/Brussel
+Copenhagen|55.676|12.568|Copenhagen/København
+Oslo|59.913|10.745|Oslo
+Stockholm|59.330|18.065|Stockholm
+Helsinki|60.170|24.940|Helsinki
+Reykjavík|64.145|-21.930|Reykjavík/Reykjavik
+Warsaw|52.230|21.010|Warsaw/Warszawa
+Prague|50.087|14.421|Prague/Praha
+Budapest|47.498|19.045|Budapest
+Athens|37.980|23.728|Athens/Athína/Athina
+Istanbul|41.010|28.970|Istanbul/Fatih/İstanbul/Beyoğlu
+Kyiv|50.450|30.523|Kyiv/Kiev
+Toronto|43.653|-79.383|Toronto/Old Toronto
+Mississauga|43.589|-79.644|Mississauga
+Ottawa|45.421|-75.697|Ottawa
+Montréal|45.505|-73.560|Montreal/Montréal
+Québec|46.813|-71.208|Quebec/Québec/Quebec City/Québec City
+Vancouver|49.282|-123.120|Vancouver
+Calgary|51.046|-114.065|Calgary
+Winnipeg|49.895|-97.138|Winnipeg
+Windsor, Ontario|42.310|-83.035|Windsor
+Moose Jaw|50.393|-105.545|Moose Jaw
+Mexico City|19.433|-99.133|Mexico City/Ciudad de México/Cuauhtémoc
+Tijuana|32.525|-117.020|Tijuana
+Ciudad Juárez|31.735|-106.480|Ciudad Juárez/Juárez/Ciudad Juarez
+Monterrey|25.670|-100.310|Monterrey
+Cancún|21.161|-86.851|Cancún/Cancun
+Havana|23.135|-82.370|Havana/La Habana/Centro Habana/Habana Vieja/Old Havana
+Nassau|25.060|-77.345|Nassau
+Santo Domingo|18.480|-69.930|Santo Domingo
+Kingston|17.985|-76.795|Kingston
+Guatemala City|14.635|-90.507|Guatemala City/Ciudad de Guatemala
+San José, Costa Rica|9.930|-84.080|San José/San Jose
+Bogotá|4.610|-74.080|Bogotá/Bogota
+Lima|-12.050|-77.040|Lima
+Santiago|-33.450|-70.660|Santiago
+Buenos Aires|-34.605|-58.385|Buenos Aires
+São Paulo|-23.550|-46.633|São Paulo/Sao Paulo
+Rio de Janeiro|-22.910|-43.180|Rio de Janeiro
+Cairo|30.050|31.240|Cairo
+Lagos|6.455|3.390|Lagos/Lagos Island
+Nairobi|-1.287|36.820|Nairobi
+Cape Town|-33.925|18.424|Cape Town
+Johannesburg|-26.205|28.045|Johannesburg
+Tel Aviv|32.080|34.780|Tel Aviv/Tel Aviv-Yafo
+Dubai|25.265|55.300|Dubai
+Mumbai|18.950|72.835|Mumbai
+Delhi|28.655|77.230|Delhi/New Delhi/Old Delhi
+Bangkok|13.755|100.500|Bangkok
+Singapore|1.290|103.850|Singapore
+Hong Kong|22.282|114.158|Hong Kong/Central
+Beijing|39.907|116.397|Beijing/Dongcheng
+Seoul|37.566|126.978|Seoul
+Tokyo, Shinjuku|35.690|139.700|Tokyo/Shinjuku
+Osaka|34.690|135.500|Osaka
+Manila|14.590|120.980|Manila
+Jakarta|-6.200|106.820|Jakarta/Central Jakarta
+Sydney|-33.868|151.208|Sydney
+Melbourne|-37.814|144.963|Melbourne
+Perth|-31.953|115.858|Perth
+Auckland|-36.850|174.765|Auckland
+Wellington|-41.290|174.777|Wellington

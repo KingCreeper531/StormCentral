@@ -4,7 +4,7 @@ import { badParams, upstreamText } from "./upstream";
 
 /**
  * Street addresses → coordinates, from the U.S. Census Bureau's geocoder (free, no key, public domain).
- * Town and city names are searched with Open-Meteo's geocoder (searchPlaces) instead: the Census one
+ * Town and city names are searched in our own list (searchPlaces) instead: the Census one
  * only knows street addresses.
  */
 export interface AddressMatch {

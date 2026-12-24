@@ -80,8 +80,8 @@ function usePlaces(storm: LatLon | null, ring: Ring | null) {
     const id = setTimeout(async () => {
       const [place, ...names] = await Promise.all([storm ? placeAt(storm) : Promise.resolve(null), ...(ring ? samplePoints(ring).map(placeAt) : [])]);
       if (!alive) return;
-      // "Norman, OK" → "Norman"; "Wayne Township, Noble County, OH" → "Wayne Township".
-      const locations = [...new Set(names.filter((n): n is string => !!n).map((n) => n.split(",")[0]!.trim()))].slice(0, 12);
+      // "Norman, OK" → "Norman"; "Wayne Township, Noble County, OH" → "Wayne Township". Between towns ("3 mi N of Norman, OK") there is none to list.
+      const locations = [...new Set(names.filter((n): n is string => !!n && !/^\d/.test(n)).map((n) => n.split(",")[0]!.trim()))].slice(0, 12);
       setState({ key, place, locations });
     }, 900);
     return () => {

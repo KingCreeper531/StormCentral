@@ -156,19 +156,24 @@ function useDecodedFrames(jobs: readonly { job: DecodeJob; time: number }[], sca
   // Re-render as frames land (anywhere); `readyKey` below decides whether this pane's changed.
   useSyncExternalStore(subscribeDecoded, decodedVersion, () => 0);
   // Identity only changes when the set of finished frames does.
-  // (Newline-separated: job keys themselves contain "|".)
-  const readyKey = jobs.map((j) => decodedFrame(j.job)?.key ?? "").join("\n");
+  // (Newlines and tabs between them: job keys themselves contain "|".)
+  const readyKey = jobs
+    .map((j) => {
+      const f = decodedFrame(j.job);
+      return f ? `${f.key}\t${f.id}\t${f.windCheck ?? ""}` : "";
+    })
+    .join("\n");
   const { frames, marks } = useMemo(() => {
     const keys = readyKey.split("\n");
     const marks = new Map<number, TdsMark[]>();
     const frames = jobs.flatMap(({ time }, i): RadarFrame[] => {
-      const e = keys[i] ? peekDecoded(keys[i]) : undefined;
+      const e = keys[i] ? peekDecoded(keys[i].split("\t")[0]!) : undefined;
       if (e?.state !== "done") return [];
       if (e.frame.marks) marks.set(time, e.frame.marks);
       // A new id for new colours: the GPU layer uploads each frame once per id.
-      const id = palette ? `${e.frame.key}#${palette.id}` : e.frame.key;
+      const id = palette ? `${e.frame.id}#${palette.id}` : e.frame.id;
       const colors = palette ? coloursIn(e.frame.sweep, scaleId, palette) : e.frame.colors;
-      return [{ id, time, tileUrl: "", maxzoom: 0, sweep: { sweep: e.frame.sweep, colors } }];
+      return [{ id, time, tileUrl: "", maxzoom: 0, sweep: { sweep: e.frame.sweep, colors }, ...(e.frame.windCheck && { windCheck: e.frame.windCheck }) }];
     });
     return { frames, marks: marks.size ? marks : undefined };
   }, [jobs, readyKey, scaleId, palette]);

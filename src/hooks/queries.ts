@@ -17,6 +17,7 @@ import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
 import { translator } from "@/lib/i18n/core";
+import type { WaterTempsResponse } from "@/lib/science/water-gauges";
 import { currentLang } from "@/lib/i18n/use-t";
 import type { AlertSource,
   AlertsResponse,
@@ -515,6 +516,19 @@ export function useRivers() {
     // An older copy comes first, so nobody waits for USGS.
     refetchInterval: (q) => pollAgain(refetchInterval, q.state),
     staleTime: 5 * 60_000,
+  });
+}
+
+/** What gauges near the place say of the water's temperature. */
+export function useWaterTemps() {
+  const loc = useAppStore((s) => s.location);
+  const { enabled, refetchInterval } = usePoll("rivers");
+  return useQuery({
+    queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
+    queryFn: ({ signal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+    enabled,
+    refetchInterval: refetchInterval && 30 * 60_000,
+    staleTime: 15 * 60_000,
   });
 }
 

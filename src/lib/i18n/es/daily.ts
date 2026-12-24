@@ -62,6 +62,8 @@ export const DAILY: Record<string, string> = {
   "Open radar": "Abrir radar",
   "Radar preview": "Vista previa del radar",
   "Map credits": "Créditos del mapa",
+  "Use two fingers to move the map": "Usa dos dedos para mover el mapa",
+  "Use {key} + scroll to zoom the map": "Usa {key} + la rueda para acercar o alejar el mapa",
   "{who}, {distance} away, just now": "{who}, a {distance}, hace un momento",
   "{who}, {distance} away, {n} min ago": "{who}, a {distance}, hace {n} min",
   "Not an official warning.": "No es un aviso oficial.",

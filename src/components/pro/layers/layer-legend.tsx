@@ -62,7 +62,7 @@ export function LayerLegend({ layer, feed, onNormal, onEdit }: { layer: ShownLay
           </ul>
         )}
         {notes.map((n) => (
-          <p key={n} className="mt-1 [@container_(height<480px)]:mt-0">
+          <p key={n} className={cn("mt-1 [@container_(height<480px)]:mt-0", n === "checking" && "transition-opacity delay-1000 starting:opacity-0")}>
             {t(NOTE_WORDS[n])}
           </p>
         ))}

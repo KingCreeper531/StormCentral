@@ -53,6 +53,12 @@ describe("the Blend's packing", () => {
     expect([nx, ny, scale]).toEqual([8, 6, 0.1]);
     expect([...numbers]).toEqual(wave);
   });
+  it("refuses a file without its end", () => {
+    const b = field(wave, 8, 0x40);
+    expect(() => readGrib2(b.slice(0, -1))).toThrow("cut short");
+    b.fill(0, b.length - 4);
+    expect(() => readGrib2(b)).toThrow("no end");
+  });
   it("turns round the rows sent from east to west", () => {
     const { numbers } = readGrib2(field(wave, 8, 0x50));
     expect([...numbers.subarray(0, 8)]).toEqual(wave.slice(0, 8));

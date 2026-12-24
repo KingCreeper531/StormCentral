@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { useLayerList, useLayersOffered } from "@/hooks/use-pane-layer";
 import { readyId } from "@/lib/pro/layers/saved";
 import { isSatellite, PRO_PRODUCT_IDS, PRO_PRODUCTS, productUsable, SAT_LATENCY_MS, type ProProduct, type ProProductId } from "@/lib/pro/products";
-import { frameAt, syncTime } from "@/lib/pro/sync";
+import { frameAt, syncTime, useProSync } from "@/lib/pro/sync";
 import { PALETTE_SCALES } from "@/lib/pro/palettes";
 import { SRV_SOURCES, type ResolvedSrvMotion, type SrvSource } from "@/lib/pro/storm-tools";
 import { useAppStore } from "@/store/app-store";
@@ -134,6 +134,14 @@ function FrameClock({ feed, satellite }: { feed: PaneFeed; satellite: boolean })
     });
   }, [feed.frames, sync, satellite]);
   return <span ref={ref} className="font-mono tabular-nums" />;
+}
+
+/** When nobody else's winds could be compared with those on screen: before May 2020, on high tilts, or without a signal. */
+export function UncheckedWinds({ frames }: { frames: PaneFeed["frames"] }) {
+  const t = useT();
+  const { sync } = usePro();
+  const none = useProSync(sync, (s) => frames.some((f) => f.windCheck === "none") && frames[frameAt(frames.map((f) => f.time), syncTime(s))]?.windCheck === "none");
+  return none ? <p className="text-[11px] text-ink-2">{t("Wind directions here couldn't be checked against the weather service's.")}</p> : null;
 }
 
 export function PaneHeader({
@@ -347,6 +355,7 @@ export function PaneHeader({
             </RingOptions>
           )}
           <p className={cn("text-[11px] text-ink-2", compact && "pt-1")}>{feed.source || t("Loading")}</p>
+          <UncheckedWinds frames={feed.frames} />
         </div>
       </details>
     </div>

@@ -14,6 +14,8 @@ import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
   key: string;
+  /** Its key, or another one once it has changed: the map draws a picture again only under a new name. */
+  id: string;
   sweep: Sweep;
   /** RGBA per raw level. */
   colors: Uint8Array;
@@ -22,6 +24,8 @@ export interface DecodedFrame {
   complete: boolean;
   /** Debris signatures (the derived "tds" product). */
   marks?: TdsMark[];
+  /** "running": its winds may still change, since the weather service's own aren't there yet (guide.ts). "none": there are none to compare them with. */
+  windCheck?: "running" | "none";
 }
 
 export type DecodeJob =
@@ -93,14 +97,30 @@ export function subscribeDecoded(cb: () => void) {
 export const decodedVersion = () => version;
 export const peekDecoded = (key: string) => entries.get(key);
 
+/** Radar and start of a volume, the same for its file and its real-time chunks. */
+const scanOf = (url: string) => (/([A-Z]{4}\d{8}_\d{6})/.exec(url) ?? /([A-Z]{4})\/\d+\/(\d{8})-(\d{6})-/.exec(url))?.slice(1).join("").replace("_", "");
+
+/** The same picture made from the real-time chunks, when a volume's file has only just come. */
+function fromChunks(job: Extract<DecodeJob, { kind: "l2" }>): DecodedFrame | null {
+  const scan = scanOf(job.url);
+  for (const live of scan ? settled.values() : []) {
+    if (scanOf(live.urls[0]!) !== scan || live.moment !== job.moment || live.angle !== job.angle || live.scale !== job.scale || flags(live) !== flags(job)) continue;
+    const e = entries.get(jobKey(live));
+    if (e?.state === "done") return e.frame;
+  }
+  return null;
+}
+
 /**
  * A job's decoded frame, once there is one. For a sweep still being scanned
  * whose newest chunks are decoding (or failed to): the last one decoded, so
- * the live frame doesn't blink out each time more of it arrives.
+ * the live frame doesn't blink out each time more of it arrives, nor when the
+ * finished volume takes its place.
  */
 export function decodedFrame(job: DecodeJob): DecodedFrame | null {
   const e = entries.get(jobKey(job));
   if (e?.state === "done") return e.frame;
+  if (job.kind === "l2") return fromChunks(job);
   if (job.kind !== "l2chunks") return null;
   const group = `${chunkGroup(job)}|`;
   let best: DecodedFrame | null = null;
@@ -119,6 +139,13 @@ let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
 const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse) => void>();
+/** Whoever has a wind that may change once more when the weather service's folds come: whether it's still wanted, and how to say it. */
+interface Changing<R> {
+  wanted: () => boolean;
+  /** Not `ok`: it stays as it is. */
+  tell: (r: R) => void;
+}
+const changing = new Map<number, Changing<DecodeResponse & PartsResponse>>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -128,7 +155,7 @@ function restSoon() {
   if (held.size) return;
   rest = setTimeout(() => {
     if (held.size) return;
-    if (waiting.size) return restSoon();
+    if (waiting.size || [...changing.values()].some((c) => c.wanted())) return restSoon();
     resetPool("Unused");
     entries.clear();
     trails.clear();
@@ -142,6 +169,8 @@ function restSoon() {
 function resetPool(error: string) {
   for (const [id, resolve] of waiting) resolve({ id, ok: false, error });
   waiting.clear();
+  for (const [id, c] of changing) c.tell({ id, ok: false, error, later: true, unchecked: true });
+  changing.clear();
   for (const x of pool ?? []) x.terminate();
   pool = null;
   homes.clear();
@@ -155,8 +184,11 @@ function workers(): Worker[] {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
     w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse>) => {
-      waiting.get(e.data.id)?.(e.data);
-      waiting.delete(e.data.id);
+      const { id } = e.data;
+      if ("later" in e.data && e.data.later) changing.get(id)?.tell(e.data as DecodeResponse & PartsResponse);
+      else waiting.get(id)?.(e.data);
+      waiting.delete(id);
+      if (!("more" in e.data && e.data.more)) changing.delete(id);
     };
     // A worker that can't start (or crashes, out of memory say) fails what's in flight; those are retried later.
     w.onerror = (e) => {
@@ -198,8 +230,15 @@ function post<R>(req: DecodeRequest, volume?: string, moved: Transferable[] = []
 
 const volumeOf = (job: DecodeJob) => (job.kind === "l3" ? undefined : job.kind === "l2" ? job.url : job.urls[0]);
 
+/** What an answer says about its winds. */
+export const checkOf = (r: { more?: boolean; unchecked?: boolean }): Pick<DecodedFrame, "windCheck"> => (r.more ? { windCheck: "running" } : r.unchecked ? { windCheck: "none" } : {});
+
 /** Everything from one volume goes to one worker, which downloads and unpacks it once for all of it. */
-const run = (job: DecodeJob) => post<DecodeResponse>({ ...job, id: nextId++ } as DecodeRequest, volumeOf(job));
+function run(job: DecodeJob, patient: boolean, changed: Changing<DecodeResponse>) {
+  const id = nextId++;
+  changing.set(id, changed);
+  return post<DecodeResponse>({ ...job, id, ...(patient && { patient }) } as DecodeRequest, volumeOf(job));
+}
 
 /**
  * Past MAX_ENTRIES, drop the least recently used frames no pane shows. Not
@@ -221,18 +260,28 @@ function touch(key: string) {
   entries.set(key, e);
 }
 
-/** Decode (once) and cache; listeners are notified when it lands. */
-export function requestDecode(job: DecodeJob): void {
+/**
+ * Decode (once) and cache; listeners are notified when it lands, and once more when the weather service's folds change
+ * a velocity picture after that. `patient`: nobody looks at it yet, so it may wait for those.
+ */
+export function requestDecode(job: DecodeJob, patient = false): void {
   const key = jobKey(job);
   const hit = entries.get(key);
   if (hit?.state === "error" && Date.now() - hit.at > RETRY_MS) entries.delete(key);
   else if (hit) return touch(key);
-  const landed = run(job).then((r) => {
+  const frameOf = (r: Extract<DecodeResponse, { ok: true }>, id: string): DecodedFrame => ({ key, id, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }), ...checkOf(r) });
+  const changed = (r: DecodeResponse) => {
+    const e = entries.get(key);
+    if (e?.state !== "done") return;
+    entries.set(key, { state: "done", frame: r.ok ? frameOf(r, `${key}|guided`) : { ...e.frame, windCheck: checkOf(r).windCheck } });
+    notify();
+  };
+  const landed = run(job, patient, { wanted: () => held.has(key), tell: changed }).then((r) => {
     // A scan under way that hasn't got to this tilt yet has no picture: the one before it is the newest then.
     letGo(key, job.kind === "l2chunks" && !r.ok && !!r.cuts?.length);
     if (!entries.has(key)) return;
     if (r.ok) {
-      entries.set(key, { state: "done", frame: { key, sweep: r.sweep, colors: r.colors, cuts: r.cuts, complete: r.complete, ...(r.marks && { marks: r.marks }) } });
+      entries.set(key, { state: "done", frame: frameOf(r, key) });
       tries.delete(key);
     } else {
       entries.set(key, { state: "error", error: r.error, cuts: r.cuts, at: Date.now() });
@@ -289,7 +338,8 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
   const asked = Date.now();
   // Whether every volume is downloaded from its beginning now, and nothing else is.
   const tells = !waiting.size && jobs.every((j) => j.kind !== "l3" && !homes.has(volumeOf(j)!));
-  requestDecode(job);
+  // The finished volume of a scan that's on screen already: that picture has the weather service's folds, so this one waits for them.
+  requestDecode(job, !ahead || (job.kind === "l2" && !!decodedFrame(job)));
   // Level III files are small.
   const wait = ahead && job.kind !== "l3" && entries.get(key)?.state === "pending";
   const others = jobs.filter((_, i) => i !== first);
@@ -297,7 +347,7 @@ function requestLoop(jobs: readonly DecodeJob[], first = jobs.length - 1, ahead 
     const k = jobKey(other);
     queued.delete(k);
     if (wait && !entries.has(k)) queued.set(k, { job: other, behind: key, rest: others });
-    else requestDecode(other);
+    else requestDecode(other, true);
   }
   if (wait) setTimeout(() => letGo(key), room() ? HEAD_START_MS : FIRST_ALONE_MS);
   if (wait && tells) void learn(key, others.map(jobKey), asked);
@@ -484,11 +534,17 @@ const nextTask = () =>
 
 // ── Several parts of one cut (radar layers) ─────────────────────────────────
 
-/** Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. */
-export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }): Promise<PartsResponse> {
+/**
+ * Several parts of the cut at `angle`. Nothing is kept here: they belong to whoever asked. With `more` in the answer,
+ * the wind in it may still change: `changed` then gets all of them once more, or hears that they stay as they are.
+ * `patient`: nobody looks at this scan yet, so it may wait a moment for that.
+ */
+export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[], site?: { lat: number; lon: number }, changed?: Changing<PartsResponse>, patient = false): Promise<PartsResponse> {
   const live = "urls" in files;
   const urls = live ? files.urls : [files.url];
-  return post<PartsResponse>({ id: nextId++, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
+  const id = nextId++;
+  if (changed) changing.set(id, changed);
+  return post<PartsResponse>({ id, kind: "l2parts", urls, live, angle, parts, site, ...(patient && { patient }) }, urls[0]);
 }
 
 /** The number of the pattern a volume is scanned in (null: it doesn't say). Loads only its beginning, which `decodeVolume` then goes on from. */
