@@ -25,6 +25,13 @@ let folder: string;
 let service: Awaited<ReturnType<typeof pushService>>;
 let ip = 0;
 
+/** `retryMs`: the pauses before the push service is asked again. */
+function watchWith(retryMs?: number[]) {
+  const nothing = async (): Promise<NwsMessage[]> => [];
+  const keys = { publicKey: Buffer.from(KEYS.PUSH_PUBLIC_KEY, "base64url"), privateKey: Buffer.from(KEYS.PUSH_PRIVATE_KEY, "base64url"), contact: "https://example.com" };
+  held.__stormcentralPush = new Watcher({ sender: new PushSender(keys, Date.now, retryMs), registrations: new Registrations(folder), weather: { since: nothing, active: nothing, squaresIn: async () => [], others: async () => [] }, folder });
+}
+
 beforeEach(async () => {
   folder = mkdtempSync(path.join(tmpdir(), "sc-push-routes-"));
   service = await pushService();
@@ -32,9 +39,7 @@ beforeEach(async () => {
   held.__stormcentralDb = undefined;
   for (const [name, value] of Object.entries({ ...KEYS, PUSH_WATCH: "send", PUSH_TEST_SERVICE: service.origin, DATABASE_URL: `file:${path.join(folder, "test.db")}`, VERCEL: "" })) vi.stubEnv(name, value);
   vi.spyOn(console, "error").mockImplementation(() => {});
-  const nothing = async (): Promise<NwsMessage[]> => [];
-  const keys = { publicKey: Buffer.from(KEYS.PUSH_PUBLIC_KEY, "base64url"), privateKey: Buffer.from(KEYS.PUSH_PRIVATE_KEY, "base64url"), contact: "https://example.com" };
-  held.__stormcentralPush = new Watcher({ sender: new PushSender(keys, Date.now, [1]), registrations: new Registrations(folder), weather: { since: nothing, active: nothing, squaresIn: async () => [], others: async () => [] }, folder });
+  watchWith([1]);
   ip++;
 });
 afterEach(async () => {
@@ -230,6 +235,24 @@ describe("POST /api/push/test", () => {
     await put(token);
     service.answer = () => 500;
     expect((await test(token)).status).toBe(503);
+  });
+
+  it("doesn't keep the phone waiting while the push service is asked again and again", async () => {
+    watchWith();
+    const token = newToken();
+    await put(token);
+    let asked = 0;
+    service.answer = () => (asked++, 500);
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const answer = test(token);
+      await vi.waitFor(() => expect(asked).toBeGreaterThan(0));
+      vi.advanceTimersByTime(10_000);
+      const res = await answer;
+      expect([res.status, Object.keys((await res.json()) as object)]).toEqual([200, ["sentAt"]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

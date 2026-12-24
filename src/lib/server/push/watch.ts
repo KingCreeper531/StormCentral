@@ -24,6 +24,10 @@ const LOOK_BACK_MS = 15 * 60_000;
 const FULL_LIST_MS = 10 * 60_000;
 const OTHERS_MS = 15_000;
 const LATE_MS = 60_000;
+/** A test is kept so long for a phone that can't be reached: one that comes late says more than one that never does. */
+const TEST_KEPT_MS = 10 * LATE_MS;
+/** Whoever asked for a test waits no longer than this to hear what the push service said. */
+const TEST_ANSWER_MS = 10_000;
 const DAY_MS = 86_400_000;
 /** Months of notes about delays. */
 const MAX_NOTES = 5_000_000;
@@ -355,11 +359,11 @@ export class Watcher {
     });
   }
 
-  /** For the test button: a message that can't be taken for a warning, to this phone alone. */
+  /** For the test button: a message that can't be taken for a warning, to this phone alone. `outcome`: null while nothing is known. */
   async test(phone: Registration, delayMs: number): Promise<{ sentAt: number; outcome: Outcome | null }> {
     const sentAt = this.now() + delayMs;
-    const send = () => this.sender!.send(phone, JSON.stringify({ v: 1, t: "test", at: sentAt }), 0, sentAt + LATE_MS);
-    if (!delayMs) return { sentAt, outcome: await send() };
+    const send = () => this.sender!.send(phone, JSON.stringify({ v: 1, t: "test", at: sentAt }), 0, sentAt + TEST_KEPT_MS);
+    if (!delayMs) return { sentAt, outcome: await Promise.race([send(), new Promise<null>((r) => setTimeout(r, TEST_ANSWER_MS, null).unref())]) };
     setTimeout(() => void send(), delayMs);
     return { sentAt, outcome: null };
   }

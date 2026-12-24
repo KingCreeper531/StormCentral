@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
-import { Fragment, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
@@ -27,6 +27,7 @@ import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
 import { usePlaceName } from "../shell/place-header";
+import { FastWarnings } from "./fast-warnings";
 
 const INPUT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11";
@@ -81,20 +82,18 @@ function usePermission() {
 function useNativeStatus() {
   const available = useSyncExternalStore(noSubscribe, nativeAlertsAvailable, () => false);
   const [status, setStatus] = useState<NativeAlertsStatus | null>(null);
+  const read = useCallback(() => void nativeAlerts.status().then(setStatus, () => {}), []);
   useEffect(() => {
     if (!available) return;
-    let live = true;
-    const read = () => void nativeAlerts.status().then((s) => live && setStatus(s), () => {});
     read();
     const t = setInterval(read, 15_000);
     document.addEventListener("visibilitychange", read);
     return () => {
-      live = false;
       clearInterval(t);
       document.removeEventListener("visibilitychange", read);
     };
-  }, [available]);
-  return { available, status };
+  }, [available, read]);
+  return { available, status, read };
 }
 
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
@@ -236,6 +235,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       </Button>
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
+      {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
     </Section>
   );
 }

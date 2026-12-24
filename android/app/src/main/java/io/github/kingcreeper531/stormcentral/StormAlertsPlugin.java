@@ -15,6 +15,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import org.json.JSONException;
+
 /**
  * The page's handle on native notifications (src/lib/native/storm-alerts.ts):
  * schedule and run checks, send a test, and report whether anything (the
@@ -31,6 +33,7 @@ public class StormAlertsPlugin extends Plugin {
         AlertsScheduler.ensure(ctx);
         AlertsScheduler.scheduleBriefing(ctx, true);
         AlertsScheduler.runNow(ctx);
+        PushRegistration.changed(ctx);
         call.resolve();
     }
 
@@ -58,7 +61,44 @@ public class StormAlertsPlugin extends Plugin {
         JSArray features = new JSArray();
         for (String f : AlertsWorker.FEATURES) features.put(f);
         r.put("features", features);
+        // The page shows its part about this only when it's there: in trial builds.
+        if (BuildConfig.FAST_WARNINGS) {
+            try {
+                r.put("push", PushRegistration.status(ctx));
+            } catch (JSONException e) {
+                call.reject("Couldn't read how it stands");
+                return;
+            }
+        }
         call.resolve(r);
+    }
+
+    /** Whether our server wakes this phone for warnings ({@link PushRegistration}). */
+    @PluginMethod
+    public void pushSwitch(PluginCall call) {
+        if (BuildConfig.FAST_WARNINGS) PushRegistration.turn(getContext(), Boolean.TRUE.equals(call.getBoolean("on", false)));
+        call.resolve();
+    }
+
+    /** Has our server send a message that says it's a test: now, or in a minute with {@code later}. */
+    @PluginMethod
+    public void pushTest(PluginCall call) {
+        boolean later = Boolean.TRUE.equals(call.getBoolean("later", false));
+        // Plugin calls run one after another, and this one waits for the network.
+        new Thread(() -> {
+            JSObject r = new JSObject();
+            r.put("result", BuildConfig.FAST_WARNINGS ? PushRegistration.test(getContext(), later) : "failed");
+            call.resolve(r);
+        }).start();
+    }
+
+    /** {@code follow}: also warnings from elsewhere, see {@link PushTrial}. {@code startOver}: count from zero. */
+    @PluginMethod
+    public void pushTrial(PluginCall call) {
+        Boolean follow = call.getBoolean("follow");
+        if (BuildConfig.FAST_WARNINGS && follow != null) PushTrial.follow(getContext(), follow);
+        if (BuildConfig.FAST_WARNINGS && Boolean.TRUE.equals(call.getBoolean("startOver", false))) PushTrial.startOver(getContext());
+        call.resolve();
     }
 
     @PluginMethod

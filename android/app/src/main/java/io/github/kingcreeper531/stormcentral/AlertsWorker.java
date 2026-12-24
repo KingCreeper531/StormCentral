@@ -56,7 +56,7 @@ public final class AlertsWorker extends Worker {
     static final String PREFS = WeatherWidgetData.PREFS;
     static final String CURRENT_PLACE = "current";
 
-    private static final String UA = "StormCentral/0.4 (github.com/KingCreeper531/StormCentral)";
+    static final String UA = "StormCentral/0.4 (github.com/KingCreeper531/StormCentral)";
     private static final int TIMEOUT_MS = 15_000;
     private static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final long HOUR = 3_600_000L;
@@ -119,6 +119,8 @@ public final class AlertsWorker extends Worker {
         }
         // Stored as text: the background runner shares this file and reads only strings.
         prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
+        if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
+        PushRegistration.tend(ctx);
         // The on-time briefing run plans tomorrow's.
         if (getTags().contains(AlertsScheduler.BRIEFING_TAG)) AlertsScheduler.scheduleBriefing(ctx, false);
         // Always success: the periodic schedule retries in 15 minutes anyway.
@@ -206,6 +208,12 @@ public final class AlertsWorker extends Worker {
             out.add(p);
         }
         return out;
+    }
+
+    /** The places the settings ask to be warned about. */
+    static List<Place> watched(JSONObject cfg) {
+        JSONObject settings = cfg.optJSONObject("settings");
+        return watched(places(cfg), settings == null || settings.optBoolean("watchCurrent", true));
     }
 
     /** Where a place is, for a notification's id: the same news for the same spot replaces what's showing. */

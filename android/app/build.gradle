@@ -12,6 +12,9 @@ def (vMajor, vMinor, vPatch) = appVersion.tokenize("-")[0].tokenize(".").collect
 // over each other. Like React Native's template, it is for development use.
 def releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
 
+// The setting that has our server wake the phone for a warning (PushRegistration.java). Only trial builds show it.
+def fastWarnings = System.getenv("FAST_WARNINGS") == "true"
+
 android {
     namespace = "io.github.kingcreeper531.stormcentral"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,12 +25,16 @@ android {
         // 0.1.0 → 1000, 1.2.3 → 1002003: always increases with the version.
         versionCode vMajor * 1000000 + vMinor * 1000 + vPatch
         versionName appVersion
+        buildConfigField "boolean", "FAST_WARNINGS", String.valueOf(fastWarnings)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    buildFeatures {
+        buildConfig = true
     }
     signingConfigs {
         debug {

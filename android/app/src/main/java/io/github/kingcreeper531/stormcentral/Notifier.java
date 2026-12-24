@@ -30,6 +30,8 @@ final class Notifier {
     static final String RAIN = "sc_rain";
     static final String STORMS = "sc_storms";
     static final String ACTIVITY = "sc_activity";
+    /** Messages of ours that say they're a test ({@link PushReceiver}). Only made when there is one. */
+    static final String TEST = "sc_test";
 
     private static final int ICON_BLUE = 0xFF2A62D8;
     /** Warnings that flash the Glyph lights faster and longer. */
@@ -55,6 +57,14 @@ final class Notifier {
         nm.createNotificationChannel(channel(ALERTS, Lang.pick(es, "Custom alerts", "Alertas personalizadas"), Lang.pick(es, "Your custom weather alerts and tests", "Tus alertas personalizadas y pruebas"), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
+    /** The channel for tests, which most people never need. */
+    private static void ensureTestChannel(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        boolean es = Lang.spanish(context);
+        if (nm != null) nm.createNotificationChannel(channel(TEST, Lang.pick(es, "Tests", "Pruebas"), Lang.pick(es, "Test messages from our server, never a warning", "Mensajes de prueba de nuestro servidor, nunca un aviso"), NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
     @RequiresApi(Build.VERSION_CODES.O)
     private static NotificationChannel channel(String id, String name, String description, int importance) {
         NotificationChannel c = new NotificationChannel(id, name, importance);
@@ -75,16 +85,29 @@ final class Notifier {
 
     /** Shows a notification that opens the app; returns false when Android won't allow it. */
     static boolean show(Context context, int id, String channel, String title, String body) {
+        return showWithIntent(context, id, channel, title, body, openApp(context, id));
+    }
+
+    /** The same without a sound or a buzz, whatever its channel does. */
+    static boolean showSilently(Context context, int id, String channel, String title, String body) {
+        return post(context, id, channel, title, body, openApp(context, id), true);
+    }
+
+    private static PendingIntent openApp(Context context, int id) {
         Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
         if (open == null) open = new Intent(context, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent tap = PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return showWithIntent(context, id, channel, title, body, tap);
+        return PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Shows a notification with its own tap action. */
     static boolean showWithIntent(Context context, int id, String channel, String title, String body, PendingIntent tap) {
+        return post(context, id, channel, title, body, tap, false);
+    }
+
+    private static boolean post(Context context, int id, String channel, String title, String body, PendingIntent tap, boolean silent) {
         ensureChannels(context);
+        if (TEST.equals(channel)) ensureTestChannel(context);
         if (!allowed(context)) return false;
 
         boolean urgent = WARNINGS.equals(channel) || LIGHTNING.equals(channel) || STORMS.equals(channel);
@@ -99,6 +122,7 @@ final class Notifier {
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(false)
+                .setSilent(silent)
                 .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(urgent ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

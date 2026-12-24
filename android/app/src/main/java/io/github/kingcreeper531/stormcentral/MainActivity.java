@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         inForeground = true;
         AlertsScheduler.runNow(this);
+        PushTrial.opened(this);
     }
 
     /**
