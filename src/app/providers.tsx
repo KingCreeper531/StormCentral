@@ -10,8 +10,6 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
-import { scrollBack } from "@/lib/keep-view";
-import { VERSION_PARAM, withoutVersion } from "@/lib/version-param";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
@@ -92,11 +90,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has(VERSION_PARAM)) {
-      window.history.replaceState(window.history.state, "", withoutVersion(window.location.href));
-      scrollBack();
-    }
     if (IS_STATIC_BUNDLE) return;
+    if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
     // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
     let stop = () => {};
     const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);

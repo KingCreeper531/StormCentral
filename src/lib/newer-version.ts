@@ -4,7 +4,7 @@ import { useAppStore } from "@/store/app-store";
 import { alertCategory, inEffect } from "./alerts";
 import type { AlertsResponse } from "./api/types";
 import { trueNow } from "./feeds/true-time";
-import { putView } from "./keep-view";
+import { putView } from "./put-view";
 import { VERSION_PARAM } from "./version-param";
 
 /**
