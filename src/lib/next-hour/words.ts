@@ -12,7 +12,7 @@ export function maySnow(tempC: number | null | undefined, now: number): boolean 
 }
 
 /** What a small chance of rain is about: faint echo may be over the place now, and doesn't count (it starts at 20 dBZ). */
-const MORE = ["more than drizzle", "more than drizzle or light snow"] as const;
+const MORE = ["rain, more than drizzle,", "rain or snow, more than drizzle or flurries,"] as const;
 const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm", "heavy rain or snow"] } as const;
 
 /**

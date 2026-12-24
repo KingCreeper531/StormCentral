@@ -53,9 +53,9 @@ describe("what it says of a place", () => {
     expect(say(chance(6), "en")).toBe("Norman: rain likely by 5:02 PM, about 6 in 10.");
     expect(say(chance(2), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, about 2 in 10.");
     expect(say(chance(0), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, less than 1 in 10.");
-    expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe more than drizzle or light snow by 5:02 PM, about 4 in 10.");
+    expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe rain or snow, more than drizzle or flurries, by 5:02 PM, about 4 in 10.");
     // Faint echo may be over the place now: that isn't what the small chance is about.
-    expect([say(chance(0), "en"), say(chance(0), "es")]).toEqual(["Norman: more than drizzle by 5:02 PM, less than 1 in 10.", "Norman: más que llovizna antes de las 5:02 p. m., menos de 1 de cada 10."]);
+    expect([say(chance(0), "en"), say(chance(0), "es")]).toEqual(["Norman: rain, more than drizzle, by 5:02 PM, less than 1 in 10.", "Norman: lluvia, más que llovizna, antes de las 5:02 p. m., menos de 1 de cada 10."]);
   });
   it("it may be snow by the temperature, and in the cold half of the year until that's known", () => {
     const [january, july] = [Date.UTC(2026, 0, 15), Date.UTC(2026, 6, 15)];
