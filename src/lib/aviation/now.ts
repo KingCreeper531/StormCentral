@@ -4,7 +4,7 @@
  * from snow, for the others say nothing about it.
  */
 import { bearingDeg, haversineKm, type LatLon } from "../geo";
-import { parseWeather, type WxGroup } from "./decode";
+import { parseWeather, type WxGroup } from "./weather";
 
 export interface AirportNow extends LatLon {
   id: string;

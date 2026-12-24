@@ -209,6 +209,9 @@ describe("readingWords", () => {
     // Nothing near is heavier than heavy.
     expect(at(null, "snow", { reports: "+SN" }, { nearest })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports heavy snow. Snow 40 mi northeast, hardly moving.");
     expect(at(null, "snow", { reports: "" }, dry)).toBe("Radar shows nothing within 60 mi.");
+    // The sensor couldn't tell which.
+    expect(at(null, "snow", { reports: "UP" }, dry)).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reports precipitation.");
+    expect(at(null, "snow", { reports: "FZUP", lang: "es" }, dry)).toBe("El radar no muestra nada aquí, pero el aeropuerto de Duluth, a 12 mi al norte, reporta precipitación engelante.");
     // More than light where the radar says light, no more often.
     expect(at(10, "snow", { reports: "SN" }, { nearest })).toBe("Light snow here now. The airport at Duluth, 12 mi north, reports snow. Heavier snow 40 mi northeast, hardly moving.");
     expect(at(10, "snow", { reports: "-SN" })).toBe("Light snow here now.");
@@ -290,7 +293,7 @@ describe("readingWords", () => {
   });
 
   it("is all Spanish with every report", () => {
-    for (const code of [undefined, 67]) for (const minutes of [5, 50]) for (const behind of [undefined, "-FZDZ"]) for (const reports of [undefined, "", "-SN", "SN", "+SN", "-RA", "+TSRA", "-FZRA", "PL", "UP", "-RASN"])
+    for (const code of [undefined, 67]) for (const minutes of [5, 50]) for (const behind of [undefined, "-FZDZ"]) for (const reports of [undefined, "", "-SN", "SN", "+SN", "-RA", "+TSRA", "-FZRA", "PL", "UP", "FZUP", "-RASN"])
       for (const town of [undefined, null] as const)
         for (const over of [null, 5, 10, 15] as const)
           for (const r of [{}, { nearest }, { here: 1 as const }, { coming: { ...nearest, minutes: 10 } }])

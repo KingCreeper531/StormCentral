@@ -1,6 +1,6 @@
 /** What the radar shows around a place (reading.ts), as one sentence. It speaks of the radar's picture only: it's no forecast and no all-clear. */
 import { isIce, type NearestReport, type ReportsNear } from "../aviation/now";
-import { weatherText, type WxGroup } from "../aviation/decode";
+import { weatherText, WX_NAMES, type WxGroup } from "../aviation/weather";
 import { compassWord, haversineKm, type LatLon } from "../geo";
 import type { Translator } from "../i18n/core";
 import { precipKind, roundMinutes, type PrecipKind } from "../weather/rain-outlook";
@@ -223,12 +223,14 @@ function kindOf({ phenomena, descriptor }: WxGroup): PrecipKind | null {
 const strength = (w: WxGroup) => (w.intensity === "heavy" ? 3 : w.intensity !== "light" && w.phenomena.some((p) => /SN|RA|PL|GR/.test(p)) ? 2 : 1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
+/** The sensor couldn't tell the kind: that's for the airport's card, here it's precipitation. */
+const NAMES = { ...WX_NAMES, UP: "Precipitation" };
 /** From so many minutes on a report's age is told. */
 const AGED_MIN = 30;
 /** "The airport at Duluth, 12 mi north, reports light snow." */
 function airportWords({ airport, km, deg, minutes, falls }: NearestReport, unseen: boolean, how: Around): string {
   const { t } = how;
-  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: lower(weatherText(falls!, t)), n: Math.round(minutes / 5) * 5 };
+  const v = { town: airport.town ?? "", distance: how.km(Math.max(1, Math.round(km))), side: atSide(t(compassWord(deg)), t), weather: lower(weatherText(falls!, t, NAMES)), n: Math.round(minutes / 5) * 5 };
   const town = airport.town !== null;
   if (minutes >= AGED_MIN) {
     if (unseen) return town ? t("Radar shows nothing here, but the airport at {town}, {distance} {side}, reported {weather} {n} minutes ago.", v) : t("Radar shows nothing here, but the airport {distance} {side} reported {weather} {n} minutes ago.", v);
