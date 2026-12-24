@@ -8,14 +8,18 @@ import { briefingText } from "../alerting/extras";
 import { metricSeries } from "../alerting/metrics";
 import type { WatchConfig } from "../alerting/types";
 import { parseForecast, type Forecast } from "../api/open-meteo";
+import { fireDays } from "../fire-weather";
 import { applyGoogle } from "../google-weather";
 import { translator } from "../i18n/core";
 import { parseNwsGrid } from "../nws-grid";
 import { DRONE_PROFILES } from "../science/scores";
+import { snowIn } from "../snow";
 import { storedForecast } from "../stored-forecast";
-import { fallsIn, skyIn } from "./hour-row";
+import { hourDetail } from "./forecast-detail";
+import { fallsIn } from "./hour-row";
 import { anglerModel, flyabilityAt } from "./hourly-scores";
-import { nextRain, quietHeading } from "./sentences";
+import { rainAhead, rainToCome } from "./rain-to-come";
+import { nextRain, quietHeading, windLine } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 
 vi.stubEnv("TZ", "America/Chicago");
@@ -89,14 +93,18 @@ const odd = (values: readonly unknown[], first = 0) => {
 const READERS: Record<string, (f: Forecast) => number> = {
   "the row's chance": (f) => {
     const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(HoursChart, { f, now: NOW, heading: null })));
-    return odd(html.replaceAll("<!-- -->", "").split(/<li (?=class|title)/).slice(1).map((li) => li.includes("90%"))) + 9;
+    return odd(html.replaceAll("<!-- -->", "").split("<li class").slice(1).map((li) => li.includes("90%"))) + 9;
   },
   "the row's icon": (f) => {
     const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(HoursChart, { f, now: NOW, heading: null })));
-    return odd(html.replaceAll("<!-- -->", "").split(/<li (?=class|title)/).slice(1).map((li) => /<span class="sr-only">, Rain</.test(li))) + 9;
+    return odd(html.replaceAll("<!-- -->", "").split("<li class").slice(1).map((li) => /<span class="sr-only">, Rain</.test(li))) + 9;
   },
-  "the heading": (f) => clock(/from about (.+?), \d+% chance/.exec(plain(quietHeading(f, say)!))![1]!),
-  "the next rain": (f) => clock(/ about (.+)$/.exec(plain(nextRain(f, say)!.title))![1]!),
+  "a tapped hour's rain": (f) => odd(time.slice(9, 33).map((_, k) => hourDetail(f, k + 9, say).lines.some((l) => l.startsWith("90%"))), 9),
+  "a tapped hour's name": (f) => odd(time.slice(9, 33).map((_, k) => hourDetail(f, k + 9, say).title.endsWith("Rain")), 9),
+  "a tapped hour's gust": (f) => odd(time.slice(9, 33).map((_, k) => hourDetail(f, k + 9, say).lines.at(-1)!.includes("gusts to 40")), 9),
+  "the heading": (f) => clock(/from about (.+?)\./.exec(plain(quietHeading(f, say)!))![1]!),
+  "the next rain": (f) => clock(/from about (.+)$/.exec(plain(nextRain(f, say)!.title))![1]!),
+  "the wind line": (f) => clock(/from (\S+) to/.exec(plain(windLine(f, say)!.title))![1]! + " PM"),
   "the briefing": (f) => (f.source === "nws" ? NaN : clock(/most likely around (.+?)\./.exec(plain(briefingText(f, { units: say.units, lang: "en" } as unknown as WatchConfig, NOW)))![1]!)),
   "the drone score": (f) => odd(time.slice(9, 33).map((_, k) => flyabilityAt(f, k + 9, { altitudeM: 60, profile: DRONE_PROFILES[0]!, lat: LAT, lon: LON }).result.score < 40), 9),
   "the alert for rain": (f) => hourOf(metricSeries("precipProb", { forecast: f, air: null, now: NOW, lat: LAT, lon: LON, drone }, 24).find((x) => x.v === 90)!.t),
@@ -113,12 +121,19 @@ const clock = (s: string) => {
 
 describe.each([["Open-Meteo", openMeteo], ["the Weather Service", weatherService], ["Google", google]] as const)("rain from 1 to 2 PM, by %s", (_, make) => {
   const f = make(13);
-  it("the row, the score and the alert find it at the same hour", () => {
-    expect([f.hourly.precipProb[fallsIn(f, 13)], f.hourly.precip[fallsIn(f, 13)], f.hourly.code[skyIn(f, 13)], Math.round(f.hourly.gust10[skyIn(f, 13)]!)]).toEqual([90, 4, 63, 18]);
+  it("stands at the end of its hour in the forecast", () => {
+    expect([f.hourly.precipProb, f.hourly.code, f.hourly.gust10].map((s) => s.findIndex((v) => v === Math.max(...s.filter((x) => x != null))))).toEqual([14, 14, 14]);
+    expect(f.hourly.precipProb[fallsIn(f, 13)]).toBe(90);
   });
   it.each(Object.keys(READERS))("%s means 1 PM", (who) => {
     const hour = READERS[who]!(f);
     if (!Number.isNaN(hour)) expect(hour).toBe(13);
+  });
+  it("still counts as to come until 2 PM, and not after", () => {
+    const at = (h: number) => (START + h * H) * 1000;
+    expect([12, 13.5, 14].map((h) => rainToCome(f, at(h)))).toEqual([4, 4, 0]);
+    expect([12, 13.5, 14].map((h) => rainAhead(f, at(h), 6))).toEqual([4, 4, 0]);
+    if (f.source !== "google") expect([snowIn(f, at(12), at(13)), snowIn(f, at(13), at(14)), snowIn(f, at(14), at(15))]).toEqual([false, true, false]);
   });
   it("the bite index knows the weather of its own hour", () => {
     const clear = make(60);
@@ -126,4 +141,9 @@ describe.each([["Open-Meteo", openMeteo], ["the Weather Service", weatherService
     const [with_, without] = [scores({ ...f, hourly: { ...f.hourly, code: f.hourly.code.map((c) => (c === 63 ? 95 : c)) } }), scores(clear)];
     expect(with_.flatMap((s, k) => (s !== without[k] ? [k + 9] : []))).toEqual([13]);
   });
+});
+
+it("the last hour before midnight is that day's, in the fire outlook too", () => {
+  const f = openMeteo(23);
+  expect(fireDays(f, NOW, 2).map((d) => d.rainMm)).toEqual([4, 0]);
 });

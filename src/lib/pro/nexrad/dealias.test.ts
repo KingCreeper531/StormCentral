@@ -8,6 +8,7 @@ import { parseLevel2 } from "./level2";
 import type { Sweep } from "./sweep";
 import { polarSweep, rankine } from "./test-sweeps";
 import { readVolume } from "./test-volumes";
+import { workedMs } from "@/lib/test-speed";
 
 const KT = 1.943844;
 const DEG = Math.PI / 180;
@@ -261,9 +262,9 @@ describe.each([["one sweep's regions and a fit", dealiasSweep], ["the volume's m
     unfold(sweep);
     const times: number[] = [];
     for (let k = 0; k < 15; k++) {
-      const t0 = performance.now();
+      const t0 = workedMs();
       unfold(sweep);
-      times.push(performance.now() - t0);
+      times.push(workedMs() - t0);
     }
     times.sort((a, b) => a - b);
     // Well under 150 ms on a laptop; generous here for slow CI machines.

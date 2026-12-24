@@ -1,6 +1,9 @@
 import type { WeatherAlert } from "@/lib/api/types";
+import { neighboursInReach } from "@/lib/abroad";
 import { national } from "@/lib/feeds/alerts";
+import { hazardsFeed } from "@/lib/feeds/hazards";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
+import type { LatLon } from "@/lib/geo";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
 import { isRotating, stormWarned } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
@@ -8,16 +11,30 @@ import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
 const WARNINGS_MS = 3_000;
-
 /** A list older than this doesn't say what holds now. */
 const OLD_MS = 5 * 60_000;
-const NOT_KNOWN: { alerts: WeatherAlert[]; known: boolean } = { alerts: [], known: false };
+/** How far off a storm that comes within the hour can be. */
+const COMES_KM = 160;
 
-/** The official warnings, asked for only for a rotating storm. When they can't be had it leads only by itself, and nothing calm is said of it (lib/rotation-rule). */
-async function warnings() {
+interface Known {
+  alerts: readonly WeatherAlert[];
+  known: boolean;
+}
+const NOT_KNOWN: Known = { alerts: [], known: false };
+
+/** That list, or that it isn't known: it failed or takes too long. */
+async function soon(list: Promise<Known>): Promise<Known> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<typeof NOT_KNOWN>((done) => (timer = setTimeout(() => done(NOT_KNOWN), WARNINGS_MS)));
-  return Promise.race([national().then(({ alerts, updated }) => ({ alerts, known: trueNow() - Date.parse(updated) <= OLD_MS }), () => NOT_KNOWN), late]).finally(() => clearTimeout(timer));
+  const late = new Promise<Known>((done) => (timer = setTimeout(() => done(NOT_KNOWN), WARNINGS_MS)));
+  return Promise.race([list.catch(() => NOT_KNOWN), late]).finally(() => clearTimeout(timer));
+}
+
+/** The official warnings around a place, near the border Canada's too, asked for only for a rotating storm. What isn't known is never taken for "none" (lib/rotation-rule). */
+async function warnings(at: LatLon): Promise<Known> {
+  const lists = [soon(national().then(({ alerts, updated }) => ({ alerts, known: trueNow() - Date.parse(updated) <= OLD_MS })))];
+  if (neighboursInReach(at, COMES_KM).canada) lists.push(soon(hazardsFeed.load(new URLSearchParams("sources=eccc")).then(({ alerts, failed }) => ({ alerts, known: !failed.length }))));
+  const all = await Promise.all(lists);
+  return { alerts: all.flatMap((x) => x.alerts), known: all.every((x) => x.known) };
 }
 
 /**
@@ -37,10 +54,11 @@ export async function GET(req: Request) {
     const rotating = cells.filter(isRotating);
     const all = { inside: () => true, clear: () => false };
     const ask = incomingStorms(rotating, at, now, all, 1).length + passingStorms(rotating, at, now, all, 1).length > 0;
-    const { alerts, known } = ask ? await warnings() : NOT_KNOWN;
+    const { alerts, known } = ask ? await warnings(at) : NOT_KNOWN;
     const warned = stormWarned(alerts, now, known);
     const body: StormEtaResponse = { storms: incomingStorms(cells, at, now, warned), passing: passingStorms(cells, at, now, warned), turning: turningStorms(cells, at, now, warned), updated };
-    return jsonResponse(body, 120);
+    // One made without the warnings is only for now.
+    return jsonResponse(body, ask && !known ? 15 : 120);
   } catch (err) {
     return errorResponse(err);
   }

@@ -74,8 +74,12 @@ export function newest<T extends { old?: number; from?: string; listChanged?: st
 /** Whether one of the lists on the screen is from the archive. */
 export const fromArchive = (lists: readonly (Asked & { data?: { from?: string } })[], now: number): boolean => lists.some((l) => !!l.data?.from && now - trueTime(l.dataUpdatedAt) < LEFT_MS);
 
-/** The oldest of the lists on the screen, as time of day like `now`. One left from an earlier look at the radar isn't on it. */
+/**
+ * The oldest of the lists on the screen, as time of day like `now`, once it's old enough to be told: a page that kept its
+ * own list of a minute ago, because a newer one is only slow to come, says nothing yet. One left from an earlier look at
+ * the radar isn't on it.
+ */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
-  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l, now)).filter((at) => at !== null).map(trueTime);
+  const since = lists.filter((l) => now - trueTime(l.dataUpdatedAt) < LEFT_MS).map((l) => oldSince(l) ?? keptSince(l, now)).filter((at) => at !== null).map(trueTime).filter((at) => now - at >= OLD_MS);
   return since.length ? Math.min(...since) : null;
 }

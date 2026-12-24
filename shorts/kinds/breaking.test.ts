@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RawAlertFeature } from "../../src/lib/alerts";
 import type { GeoCollection } from "../meta";
 import { narration } from "../narration";
@@ -9,6 +9,7 @@ import {
   breakingLines,
   breakingText,
   breakingTiming,
+  findEvents,
   highRiskEvent,
   parseAreas,
   placesText,
@@ -54,6 +55,18 @@ describe("breaking triggers", () => {
     const [first] = alertEvents([tornado[1]!], null, NOW); // the NEW message, a PDS warning then
     expect(first!.key).toBe("pds-tornado-warning:KOUN.TO.W.45.2026");
     expect(first!.key.split(":")[1]).toBe(alertEvents(tornado, null, NOW)[0]!.key.split(":")[1]);
+  });
+
+  it("says on the run's page what it can't see, and still finds the rest", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", async (url: string) => (url.includes("alerts/active") ? Response.json({ features: tornado }) : new Response("", { status: 404 })));
+    try {
+      expect((await findEvents({ env: {} }, NOW)).map((e) => e.trigger)).toEqual(["tornado-emergency"]);
+      expect(warn.mock.calls.map(([line]) => String(line)).sort()).toEqual([expect.stringMatching(/^::warning::Breaking news can't see the severe weather outlook: .*404$/), expect.stringMatching(/^::warning::Breaking news can't see the watches' outlines: .*404$/)]);
+    } finally {
+      vi.unstubAllGlobals();
+      warn.mockRestore();
+    }
   });
 
   it("skips a warning that ends within 20 minutes", () => {

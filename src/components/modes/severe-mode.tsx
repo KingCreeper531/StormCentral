@@ -12,20 +12,18 @@ import { useOpening } from "@/hooks/use-opening";
 import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
-import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
-import { LayerLegends, MapNotes } from "../radar/map-notes";
-import { LoopExport } from "../radar/on-demand";
+import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
+import { Archive, Drawing, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -33,7 +31,7 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
 import { keepView, takeView } from "@/lib/keep-view";
 import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
@@ -307,7 +305,7 @@ export function SevereMode() {
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <RadarReading archived={archived} warned={!!opening.opening.warning} />
+      <RadarReading archived={archived} warned={!!opening.opening.warning} storm={opening.opening.storm} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
@@ -358,8 +356,7 @@ export function SevereMode() {
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
-            {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar map={map} wide={!desktop || short} />}
+            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={!desktop || short} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -398,20 +395,19 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
 
-            {tools.archive && (
-              <ArchivePanel
-                timeZone={timeZone}
-                onEvent={actions.showEvent}
-                onClose={() => tools.setArchive(false)}
-                className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
-              />
-            )}
+            <Archive
+              open={tools.archive}
+              timeZone={timeZone}
+              onEvent={actions.showEvent}
+              onClose={() => tools.setArchive(false)}
+              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+            />
             {tools.key && (
               <KeyPanel
                 data={data}
@@ -419,7 +415,7 @@ export function SevereMode() {
                 phone={!desktop || short}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
+                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />

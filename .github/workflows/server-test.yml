@@ -207,6 +207,23 @@ jobs:
           # ...and nothing else.
           if ahead | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a stray piece as a main screen"; exit 1; fi
           if page -o /dev/null -D - -H 'next-router-prefetch: 1' https://app.test/news | grep -iE '^cloudflare-cdn|s-maxage'; then echo "::error::Cloudflare could keep a whole page as a main screen's data"; exit 1; fi
+      - name: Our own radar map and the chance for the next hour stay off after the commands that the setup prints for that
+        run: |
+          # Off for good, not until the next look for updates. (With the lock taken, that look ends at once, as when there's nothing new.)
+          look() { sudo flock /run/stormcentral-app-deploy.lock systemctl start stormcentral-app-deploy.service; sleep 3; }
+          for unit in stormcentral-mosaic stormcentral-next-hour.timer; do
+            printed() { grep -oP "^  $1: +sudo \Ksystemctl [^(]*$unit" vps/setup.sh; }
+            systemctl is-active $unit
+            sudo $(printed Stop)
+            look
+            test "$(systemctl is-active $unit)" = inactive
+            sudo $(printed "Go on")
+            systemctl is-active $unit
+            # Left stopped by an update that was cut off: it goes on.
+            sudo systemctl stop $unit
+            look
+            systemctl is-active $unit
+          done
       - name: Logs if it failed
         if: failure()
         run: |

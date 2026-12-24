@@ -14,6 +14,8 @@
 # The running version is /opt/stormcentral/app/current (a link into releases/);
 # the newest three releases are kept for rolling back by hand:
 #   sudo ln -sfn /opt/stormcentral/app/releases/<sha> /opt/stormcentral/app/current && sudo systemctl restart stormcentral-app
+# That lasts until main moves on. To stay there longer, no updates (vps/setup.sh turns them on again, and updates at once):
+#   sudo systemctl disable --now stormcentral-app-deploy.timer
 set -euo pipefail
 # The clone runs as the service user, and git (2.5x) refuses to start in a folder that user can't read: setup.sh run
 # from root's home, or a CI checkout ("fatal: Invalid path ... Permission denied"). Start somewhere everyone can.
