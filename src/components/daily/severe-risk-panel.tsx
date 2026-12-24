@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useOutlook } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import { useIn48 } from "@/hooks/use-in48";
 import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { OutlookFeature, OutlookKind, OutlookResponse } from "@/lib/api/types";
@@ -11,7 +12,6 @@ import { OUTLOOK_RADIUS_KM, SPC_CATEGORICAL, SPC_PROB_STEPS, type SpcCategory, t
 import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { in48States } from "@/lib/us-outline";
 import { cn } from "@/lib/utils";
 import { oneStop } from "@/lib/weather/say-time";
 import { clockIn, fmtIn } from "@/lib/weather/view";
@@ -85,6 +85,7 @@ function untilLabel(expires: string, now: number, timeZone: PlaceZone, t: Transl
 /** Today's SPC Day 1 outlook where the selected location is. "none": outside every risk area, "failed": SPC covers the place but can't be reached. */
 export function useSevereRisk(enabled = true) {
   const loc = useAppStore((s) => s.location);
+  const inside = useIn48(loc);
   const categorical = useOutlook(enabled, "categorical");
   const tornado = useOutlook(enabled, "tornado");
   const hail = useOutlook(enabled, "hail");
@@ -112,7 +113,7 @@ export function useSevereRisk(enabled = true) {
   const loading = [categorical, tornado, hail, wind].some((q) => q.data === undefined && !q.isError);
   const some = !!risk.level || HAZARDS.some(({ kind }) => (risk.hazards[kind]?.pct ?? 0) > 0 || risk.hazards[kind]?.significant);
   // Left out, the panel would say what it says on a quiet day.
-  const state = categorical.isError && !cat ? (in48States(loc.lat, loc.lon) ? "failed" : "none") : loading ? "loading" : some ? "shown" : "none";
+  const state = categorical.isError && !cat ? (inside === false ? "none" : "failed") : loading ? "loading" : some ? "shown" : "none";
   return { ...risk, byHazard: { tornado, hail, wind }, state } as const;
 }
 
