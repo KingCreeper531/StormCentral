@@ -4,10 +4,12 @@ import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { Info, X } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { useSafeColors } from "@/hooks/use-safe-colors";
 import type { Translator } from "@/lib/i18n/core";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import { useT } from "@/lib/i18n/use-t";
 import { FAMILIES, familiesAvailable, legendGradient, type ProductFamily } from "@/lib/radar/products";
+import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
@@ -34,9 +36,9 @@ const WORDS: Record<Exclude<ProductFamily, "hc">, readonly (readonly [number, st
 };
 
 /** The product's colours in equal steps, with what they mean under them. */
-export const ScaleWords = memo(function ScaleWords({ family, className }: { family: ProductFamily; className?: string }) {
+export const ScaleWords = memo(function ScaleWords({ family, safe = false, className }: { family: ProductFamily; /** In the colour-blind safe colours. */ safe?: boolean; className?: string }) {
   const t = useT();
-  const stops = FAMILIES[family].legend;
+  const stops = legendOf(family, safe);
   const name = sentenceCase(t(FAMILIES[family].label));
   if (family === "hc") {
     return (
@@ -163,7 +165,7 @@ export function LegendCard({ data, keyOpen, onKey, className }: { data: RadarDat
     <section {...MAP_OVERLAY} data-chrome aria-label={t("Radar legend")} className={cn("on-frame map-card pointer-events-auto w-[max(436px,min(27.25rem,540px))] max-w-full min-w-0", className)}>
       <ProductSwitch product={data.product} archived={data.archived} onChange={data.setRadar} />
       <div className="px-3.5 pt-[13px] pb-[7px]">
-        <ScaleWords family={data.product.family} />
+        <ScaleWords family={data.product.family} safe={useSafeColors()} />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-[min(0.8125rem,18px)] leading-[1.3] text-ink-2">
           <Caption data={data} />
           <KeyButton open={keyOpen} onClick={onKey} className="-mr-2 inline-flex min-h-7 shrink-0 items-center gap-[7px] rounded-[var(--radius-control)] px-2 text-ink-2 transition-colors hover:bg-surface-3 hover:text-ink aria-expanded:bg-surface-3 aria-expanded:text-ink pointer-coarse:-my-1.5 pointer-coarse:min-h-11">
@@ -214,7 +216,7 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
   const box = useRef<HTMLElement>(null);
   usePanelFocus(box, "key");
   const def = FAMILIES[product.family];
-  const stops = def.legend;
+  const stops = legendOf(product.family, useSafeColors());
   const newest = loop.liveCount > 0 ? loop.frames[loop.liveCount - 1]?.time : undefined;
   const age = newest ? Math.max(0, Math.round((now - newest) / 60_000)) : null;
   const caption = useCaption(product, now, data.timeZone);

@@ -50,8 +50,19 @@ export interface FreshPositionOptions {
   timeoutMs?: number;
   /** Stop early once a fresh fix is at least this tight (default 100 m). */
   goodAccuracyM?: number;
+  /**
+   * The town is enough, and soon: takes the best fix a moment after the first usable one, and gives up soon after the
+   * device says it can't tell. The time only runs once the person has allowed it, however long they read the question.
+   */
+  quick?: boolean;
   now?: () => number;
 }
+
+/** `quick`: the device has this long for its first fix, and this much longer for a better one. */
+export const QUICK_FIX_MS = 8_000;
+const QUICK_SETTLE_MS = 1_200;
+/** `quick`: after "position unavailable", a fix may still follow this soon. */
+const QUICK_UNAVAILABLE_MS = 2_500;
 
 export class PositionError extends Error {
   constructor(
@@ -69,33 +80,42 @@ export class PositionError extends Error {
  * fixes are never returned, so a cached location from elsewhere can't win.
  */
 export function getFreshPosition(geo: Geolocation, opts: FreshPositionOptions = {}): Promise<GeolocationPosition> {
-  const { timeoutMs = 20_000, goodAccuracyM = 100, now = Date.now } = opts;
+  const { timeoutMs = 20_000, goodAccuracyM = opts.quick ? 3_000 : 100, quick = false, now = Date.now } = opts;
   return new Promise((resolve, reject) => {
     let best: GeolocationPosition | null = null;
     let done = false;
     let watchId: number | null = null;
 
+    let soon: ReturnType<typeof setTimeout> | undefined;
+
     const finish = (pos: GeolocationPosition | null, err?: PositionError) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      clearTimeout(soon);
       if (watchId != null) geo.clearWatch(watchId);
       if (pos) resolve(pos);
       else reject(err ?? new PositionError("Couldn't get a current location fix. Try again with a clear view of the sky."));
     };
     const settle = () => finish(best && isUsableFix(best, now()) ? best : null);
-    const timer = setTimeout(settle, timeoutMs);
+    // Quick: the browser's own limit (below) starts once it's allowed; this one only ends a question left open.
+    const timer = setTimeout(settle, quick ? Math.max(timeoutMs, 120_000) : timeoutMs);
+    const settleIn = (ms: number) => {
+      soon ??= setTimeout(settle, ms);
+    };
 
     watchId = geo.watchPosition(
       (pos) => {
         best = betterFix(best, pos, now());
         if (isUsableFix(pos, now()) && fixQuality(pos, now()).accuracyM <= goodAccuracyM) finish(pos);
+        else if (quick && isUsableFix(pos, now())) settleIn(QUICK_SETTLE_MS);
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) finish(null, new PositionError("Location permission denied", true));
         // Timeouts and "unavailable" can be followed by a fix while the GPS warms up; the overall timer decides.
+        else if (quick) settleIn(err.code === err.TIMEOUT ? 0 : QUICK_UNAVAILABLE_MS);
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: quick ? QUICK_FIX_MS : timeoutMs },
     );
     // A watch that reported synchronously and finished before the id existed.
     if (done && watchId != null) geo.clearWatch(watchId);

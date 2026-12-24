@@ -93,4 +93,30 @@ describe("getFreshPosition", () => {
     geo.fail(1);
     await expect(p).rejects.toMatchObject({ denied: true, message: "Location permission denied" });
   });
+
+  it("quick: takes a rough fix a moment later, or a town-sized one at once", async () => {
+    const geo = fakeGeo();
+    const p = getFreshPosition(geo as unknown as Geolocation, { now: () => NOW, quick: true });
+    vi.advanceTimersByTime(60_000); // reading the browser's question
+    const rough = fix(42.6, 0, 8_000);
+    geo.emit(rough);
+    vi.advanceTimersByTime(1_500);
+    await expect(p).resolves.toBe(rough);
+    const next = getFreshPosition(geo as unknown as Geolocation, { now: () => NOW, quick: true });
+    const town = fix(42.6, 0, 1_800);
+    geo.emit(town);
+    await expect(next).resolves.toBe(town);
+  });
+
+  it("quick: gives up soon when the device can't tell where it is", async () => {
+    const geo = fakeGeo();
+    const p = getFreshPosition(geo as unknown as Geolocation, { now: () => NOW, quick: true });
+    geo.fail(2);
+    vi.advanceTimersByTime(3_000);
+    await expect(p).rejects.toBeInstanceOf(PositionError);
+    const next = getFreshPosition(geo as unknown as Geolocation, { now: () => NOW, quick: true });
+    geo.fail(3);
+    vi.advanceTimersByTime(0);
+    await expect(next).rejects.toBeInstanceOf(PositionError);
+  });
 });

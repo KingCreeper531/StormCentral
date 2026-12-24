@@ -9,6 +9,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useRadarLoop, type RadarLoop } from "@/hooks/use-radar-loop";
+import { useSafeLoop } from "@/hooks/use-safe-loop";
 import { badgeFor, isGenericPlace, type PostDto } from "@/lib/community";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
@@ -150,6 +151,7 @@ export default function RadarStage({
   // The map may reach a radar at its edge: at the place there's none all the same, and no time that says otherwise.
   const seen = useMemo(() => areaAt(loc) !== null, [loc]);
   const loop: RadarLoop = seen ? whole : { ...whole, frames: [], index: 0, playing: false, isLoading: false, unavailable: "nowhere" };
+  const painted = useSafeLoop(loop, "reflectivity");
   const box = useInView(loop);
   const credits = useCredits(chips ? null : map);
   const place = useMemo(() => ({ lat: loc.lat, lon: loc.lon }), [loc.lat, loc.lon]);
@@ -185,8 +187,8 @@ export default function RadarStage({
         )}
       >
         <MapView center={loc} zoom={ZOOM} interactive={false} onReady={setMap}>
-          <BesideRadarLayers loop={loop} opacity={0.8} />
-          <RadarLayer {...loop.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
+          <BesideRadarLayers loop={painted} opacity={0.8} />
+          <RadarLayer {...painted.drawn} opacity={0.8} crisp={false} crossfadeMs={loop.crossfadeMs} onStatus={loop.onStatus} />
           <WarningsLayer alerts={alerts} selectedId={null} onSelect={open} />
           {posts.length > 0 && <ReportsLayer posts={posts} now={now} storms={m.marks} rotations={rotations} onSelect={() => router.push("/community")} />}
           <StormMarksLayer marks={m.marks} place={place} now={m.marksAt} area={m.lead?.geometry} avoid={posts} detections={rotations} />

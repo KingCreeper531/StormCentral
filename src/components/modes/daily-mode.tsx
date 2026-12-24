@@ -23,9 +23,6 @@ import { useNeverLoaded } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 
-/** Panels this build can show at all (the spotter network is off in some builds). */
-const available = (item: DailyItem) => item.id !== "reports" || COMMUNITY_ENABLED;
-
 const COLUMN_OPTIONS: { value: DailyColumn; label: string }[] = [
   { value: "main", label: "Left" },
   { value: "side", label: "Right" },
@@ -164,8 +161,7 @@ export function DailyMode() {
   const [editing, setEditing] = useState(false);
   const f = forecast.data;
 
-  const usable = layout.filter(available);
-  const visible = usable.filter((x) => !x.hidden);
+  const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);
   const page = dailyPage(visible);
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
@@ -176,13 +172,13 @@ export function DailyMode() {
   // Offline, the request waits for the connection instead of failing.
   const failed = useNeverLoaded(forecast);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
-  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: has("reports"), stern: storm };
+  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
   const phone = width === "phone";
 
   if (editing)
     return (
       <div className={COLORS}>
-        <Editor model={model} items={visible} hidden={usable.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
+        <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing(false)} />
         {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
       </div>
     );
