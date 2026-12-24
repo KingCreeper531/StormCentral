@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=390">
+<style>
+@font-face{font-family:G;src:url(../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{font:15px/1.4 G,system-ui,sans-serif;width:390px;background:#fff;color:#14223f}
+header{background:#101c34;color:#fff;padding:18px 16px 16px}h1{font-size:22px;line-height:1.2;font-weight:700}header p{color:#b1bed5;margin-top:4px}
+.when{display:flex;justify-content:space-between;align-items:center;margin-top:14px;background:#1d2d4e;border-radius:6px;padding:12px;min-height:48px}.when b{font-weight:600}.when span{color:#b1bed5}
+section{padding:16px;border-bottom:1px solid #dfe3ea}h2{font-size:15px;font-weight:600;margin-bottom:10px}
+.worst b{display:block;font-size:20px;line-height:1.25;font-weight:700}.worst p,.s{color:#4a5670}.worst p{margin-top:6px}
+.al{background:#101c34;color:#fff;border-radius:10px;padding:2px 12px}.al div{padding:10px 0}.al div+div{border-top:1px solid #2b3c5e}.al b{display:block;font-weight:600}.al span{color:#b1bed5;font-size:14px}
+ol{list-style:none;padding:0}li{display:grid;grid-template-columns:66px 16px 1fr;gap:10px;min-height:48px}li time{text-align:right;color:#4a5670;font-size:14px;padding-top:1px}
+li i{position:relative;display:block}li i:before{content:"";position:absolute;left:5px;top:8px;bottom:-8px;width:6px;background:var(--c)}li:last-child i:before{display:none}li i:after{content:"";position:absolute;left:1px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #14223f}
+li b{font-weight:600;display:block}li p{color:#4a5670;font-size:14px;padding-bottom:10px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:60px}.bars u{flex:1;background:#2a78d6;border-radius:2px 2px 0 0}.bars u.on{background:#14223f}.ax{display:flex;justify-content:space-between;font-size:13px;color:#4a5670;margin:4px 0 10px}
+footer{padding:16px 16px 22px;color:#4a5670;font-size:14px}footer p+p{margin-top:8px}footer b{color:#14223f;font-weight:600}
+</style>
+<header><h1>Seattle to Spokane</h1><p>281 miles, about 4 h 10 min without stops or traffic</p><div class="when"><b>Leave today, 6:00 AM</b><span>Change</span></div></header>
+<section class="worst"><h2>Worst part</h2><b>Snow and thick fog from Snoqualmie Pass to past Cle Elum</b><p>You'd be there from about 6:50 to 7:35 AM. Rain may freeze on the road just before the pass.</p></section>
+<section><h2>In effect on your way when you're there</h2><div class="al"><div><b>Winter Storm Warning</b><span>Miles 39 to 52, until 4 PM tomorrow</span></div><div><b>Winter Weather Advisory</b><span>Miles 53 to 76, until 4 PM tomorrow</span></div><div><b>Winter Weather Advisory</b><span>Mile 138 to Spokane, until 4 PM today</span></div></div></section>
+<section><h2>Along the way</h2><ol>
+<li><time>6:00 AM</time><i style="--c:#7fb2ea"></i><div><b>Seattle</b><p>Rain, 47°</p></div></li>
+<li><time>6:40 AM</time><i style="--c:#7c4bc0"></i><div><b>Before Snoqualmie Pass</b><p>Rain that may freeze, 37°</p></div></li>
+<li><time>6:50 AM</time><i style="--c:#7c4bc0"></i><div><b>Snoqualmie Pass to past Cle Elum</b><p>Snow and thick fog, 29° to 31°</p></div></li>
+<li><time>7:45 AM</time><i style="--c:#c3cbd8"></i><div><b>Ellensburg to George</b><p>No rain or snow in the forecast</p></div></li>
+<li><time>8:30 AM</time><i style="--c:#7fb2ea"></i><div><b>Moses Lake to Ritzville</b><p>Light snow, 30° to 33°</p></div></li>
+<li><time>9:25 AM</time><i style="--c:#7c4bc0"></i><div><b>Ritzville to Spokane</b><p>Snow and thick fog, ice possible, 33° to 35°</p></div></li>
+<li style="min-height:0"><time>10:10 AM</time><i></i><div><b>Spokane</b><p style="padding:0">Snow, 34°</p></div></li></ol></section>
+<section><h2>If you leave later</h2><div class="bars" role="img" aria-label="Snow, ice and fog in the forecast by departure time: most at 6 AM, less from noon on, least at 5 and 6 PM"><u class="on" style="height:60px"></u><u style="height:42px"></u><u style="height:31px"></u><u style="height:33px"></u><u style="height:24px"></u><u style="height:25px"></u><u style="height:13px"></u><u style="height:18px"></u><u style="height:13px"></u><u style="height:13px"></u><u style="height:11px"></u><u style="height:9px"></u><u style="height:9px"></u></div><div class="ax"><span>6 AM</span><span>Noon</span><span>6 PM</span></div>
+<p>From noon on the forecast has less snow and fog. <b style="font-weight:600">The Winter Storm Warning is still in effect then,</b> until 4 PM tomorrow.</p></section>
+<footer><p><b>This is a forecast, not a road report.</b> It doesn't know about closed roads, ice on the road or traffic, and it can miss snow, ice and fog. Ask 511 or the state's road department before you leave.</p><p>For planning before the trip. Don't use it while driving.</p><p>Forecast from 2 AM. Warnings checked just now. Roads © OpenStreetMap contributors, Overture Maps Foundation.</p></footer>

@@ -1,0 +1,30 @@
+== forecast 6 h old
+snow                       snow ≥ 0.2 cm/h    seen  3695 | foreseen of those  44% 37%-50%   | came true when forecast  71% 68%-74%   n 2274
+snow                       snow ≥ 0.05 cm/h   seen  3695 | foreseen of those  44% 37%-50%   | came true when forecast  71% 67%-73%   n 2324
+steady snow (vis ≤ 1 mi)   snow ≥ 0.5 cm/h    seen   900 | foreseen of those  51% 42%-57%   | came true when forecast  41% 36%-46%   n 1111
+steady snow (vis ≤ 1 mi)   snow ≥ 0.2 cm/h    seen   900 | foreseen of those  72% 63%-78%   | came true when forecast  28% 25%-31%   n 2274
+ice                        ice ≥ 0.1 mm/h     seen   118 | foreseen of those  26% 7%-37%    | came true when forecast  25% 11%-40%   n 123
+ice                        ice > 0            seen   118 | foreseen of those  55% 33%-69%   | came true when forecast  11% 6%-15%    n 567
+freezing rain              ice ≥ 0.1 mm/h     seen   104 | foreseen of those  29% 10%-42%   | came true when forecast  24% 12%-39%   n 123
+fog                        vis < 800 m        seen  2385 | foreseen of those  28% 20%-34%   | came true when forecast  49% 42%-54%   n 1343
+fog                        vis < 1600 m       seen  2385 | foreseen of those  41% 34%-47%   | came true when forecast  37% 29%-44%   n 2643
+gust 40+                   gust ≥ 40 mph      seen   890 | foreseen of those  29% 22%-36%   | came true when forecast  67% 57%-74%   n 390
+gust 40+                   gust ≥ 35 mph      seen   890 | foreseen of those  56% 46%-65%   | came true when forecast  43% 32%-52%   n 1179
+heavy rain                 rain ≥ 4 mm/h      seen   372 | foreseen of those  31% 23%-37%   | came true when forecast  35% 30%-41%   n 322
+any rain or snow           chance ≥ 50 %      seen  9172 | foreseen of those  32% 28%-36%   | came true when forecast  75% 73%-77%   n 3955
+any rain or snow           chance ≥ 30 %      seen  9172 | foreseen of those  50% 45%-53%   | came true when forecast  67% 65%-69%   n 6762
+== forecast 24 h old
+snow                       snow ≥ 0.2 cm/h    seen  3695 | foreseen of those  42% 36%-48%   | came true when forecast  64% 60%-68%   n 2404
+snow                       snow ≥ 0.05 cm/h   seen  3695 | foreseen of those  42% 36%-48%   | came true when forecast  64% 59%-67%   n 2460
+steady snow (vis ≤ 1 mi)   snow ≥ 0.5 cm/h    seen   900 | foreseen of those  47% 39%-55%   | came true when forecast  37% 33%-42%   n 1150
+steady snow (vis ≤ 1 mi)   snow ≥ 0.2 cm/h    seen   900 | foreseen of those  68% 60%-75%   | came true when forecast  26% 22%-29%   n 2404
+ice                        ice ≥ 0.1 mm/h     seen   118 | foreseen of those  25% 7%-35%    | came true when forecast  15% 6%-19%    n 196
+ice                        ice > 0            seen   118 | foreseen of those  50% 25%-63%   | came true when forecast   9% 4%-13%    n 681
+freezing rain              ice ≥ 0.1 mm/h     seen   104 | foreseen of those  27% 9%-38%    | came true when forecast  14% 6%-19%    n 196
+fog                        vis < 800 m        seen  2385 | foreseen of those  20% 13%-25%   | came true when forecast  37% 28%-44%   n 1247
+fog                        vis < 1600 m       seen  2385 | foreseen of those  27% 21%-31%   | came true when forecast  28% 19%-35%   n 2326
+gust 40+                   gust ≥ 40 mph      seen   890 | foreseen of those  25% 19%-30%   | came true when forecast  64% 53%-72%   n 348
+gust 40+                   gust ≥ 35 mph      seen   890 | foreseen of those  50% 39%-59%   | came true when forecast  42% 31%-50%   n 1072
+heavy rain                 rain ≥ 4 mm/h      seen   372 | foreseen of those  22% 13%-28%   | came true when forecast  29% 22%-34%   n 278
+any rain or snow           chance ≥ 50 %      seen  9172 | foreseen of those  29% 25%-33%   | came true when forecast  71% 68%-73%   n 3797
+any rain or snow           chance ≥ 30 %      seen  9172 | foreseen of those  48% 43%-52%   | came true when forecast  61% 58%-63%   n 7227

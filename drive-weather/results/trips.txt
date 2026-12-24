@@ -1,0 +1,33 @@
+all set on 15: { e: 1.1877364674911248, am: 1, ao: 1.05, bj: 2 }
+  plain, at the limit | all: avg 10.8% middle 7.7% within 10%: 16/30 worst 28% | check half: avg 9.9% middle 7.7% within 10%: 8/15 worst 27% | bias -10.4% | miles within 5%: 21/28
+  set | all: avg 6.8% middle 4.9% within 10%: 20/30 worst 25% | check half: avg 5.7% middle 3.7% within 10%: 11/15 worst 18% | bias -1.2% | miles within 5%: 23/28
+set   interstate Rochester, NY → Boston, MA                                        6.5-6.5 h | ours 6.14   -5% | mi 392 393 | off-net 0.1 0.1 | I 90
+check interstate Rochester, NY → Pittsburgh, PA                                        5-5 h | ours 4.41  -12% | mi 284 284 | off-net 0.1 0.0 | I 90, I 79
+set   interstate Milwaukee, WI → Minneapolis, MN                                       5-5 h | ours 4.99   -0% | mi 337 337 | off-net 0.0 0.0 | I 94, I 39, I 90
+check interstate Milwaukee, WI → St. Louis, MO                                   5.75-5.75 h | ours 5.60   -3% | mi 373 381 | off-net 0.0 0.0 | I 43, I 39, I 55
+set   interstate Dallas, TX → Des Moines, IA                                         11-11 h | ours 11.04   +0% | mi 698 756 | off-net 0.1 0.0 | I 35
+check interstate Auburn, AL → Nashville, TN                                            5-5 h | ours 5.01   +0% | mi 330 335 | off-net 0.1 0.1 | I 85, I 65
+set   interstate Auburn, AL → Charlotte, NC                                        5.5-5.5 h | ours 5.57   +1% | mi 350 354 | off-net 0.1 0.0 | I 85
+check interstate Portland, OR → Boise, ID                                        6.42-6.42 h | ours 6.43   +0% | mi 430 430 | off-net 0.1 0.0 | I 84
+set   two-lane   Port Angeles, WA → Forks, WA                                      1.5-1.5 h | ours 1.30  -13% | mi 59 56 | off-net 0.1 0.1 | US 101
+check two-lane   Port Angeles, WA → Ozette, Olympic National Park, WA              2.5-2.5 h | ours 2.70   +8% | mi 88 91 | off-net 0.1 21.3 | WA 112
+set   two-lane   Port Angeles, WA → Staircase, Olympic National Park, WA               3-3 h | ours 2.62  -13% | mi 100 99 | off-net 0.1 1.6 | US 101
+check two-lane   Jewel Cave National Monument, SD → Devils Tower National Monum        2-2 h | ours 1.76  -12% | mi 98.7 96 | off-net 0.8 0.2 | US 85, WY 585, US 14, WY 24
+set   two-lane   Rapid City, SD → Wind Cave National Park, SD                    1.08-1.08 h | ours 1.35  +25% | mi 56 69 | off-net 0.0 0.7 | SD 79
+check two-lane   Blanding, UT → Hovenweep National Monument, UT                        1-1 h | ours 0.99   -1% | mi 45 46 | off-net 0.1 0.6 | US 191, UT 262, Navajo 5099
+set   two-lane   Cortez, CO → Hovenweep National Monument, UT                          1-1 h | ours 1.01   +1% | mi 42 44 | off-net 0.1 0.6 | Navajo 5068, Navajo 5099
+check two-lane   Grand Canyon South Rim Village, AZ → Grand Canyon North Rim Vi    4.5-4.5 h | ours 4.34   -4% | mi 212 212 | off-net 2.1 0.1 | AZ 64, US 89, US 89A, AZ 67
+set   two-lane   Jackson, WY → Sun Valley, ID                                    4.47-4.47 h | ours 4.93  +10% | mi 241 246 | off-net 0.0 0.4 | ID 31, US 26, US 20, ID 75
+check two-lane   Minneapolis, MN → Grand Marais, MN                                  5-5.5 h | ours 4.94   -6% | mi 285 264 | off-net 0.0 0.0 | I 35W, I 35, MN 61
+set   two-lane   Copper Harbor, MI → Houghton, MI                                1.25-1.25 h | ours 1.25   +0% | mi null 47 | off-net 0.1 0.1 | US 41
+check two-lane   Bryson City, NC → Chattanooga, TN                               2.67-2.67 h | ours 2.99  +12% | mi 139 139 | off-net 0.5 0.0 | US 19, US 64, I 75
+set   mountain   Estes Park, CO → Grand Lake, CO                                     1.5-2 h | ours 1.41  -19% | mi 48 48 | off-net 0.1 0.1 | US 34
+check mountain   Seattle, WA → Paradise, Mount Rainier National Park, WA           2.5-2.5 h | ours 2.60   +4% | mi 107 106 | off-net 0.0 0.9 | I 5, WA 7, WA 706
+set   mountain   Merced, CA → Yosemite Valley, CA                                      2-2 h | ours 2.01   +0% | mi 81 82 | off-net 0.3 0.1 | CA 140, (no number)
+check mountain   Yosemite Valley, CA → Lee Vining, CA                                  2-2 h | ours 2.07   +4% | mi 74 75 | off-net 0.1 0.1 | (no number), CA 120
+set   mountain   Port Angeles, WA → Hurricane Ridge, Olympic National Park, WA   0.75-0.75 h | ours 0.65  -13% | mi 17 19 | off-net 0.1 12.3 | US 101
+check short      Fresno, CA → Big Stump Entrance, Kings Canyon National Park, C  1.25-1.25 h | ours 1.03  -18% | mi 60 52 | off-net 0.0 0.1 | CA 180
+set   short      Visalia, CA → Ash Mountain Entrance, Sequoia National Park, CA  0.75-0.75 h | ours 0.82  +10% | mi 36 35 | off-net 0.0 0.1 | CA 198
+check short      Milwaukee, WI → Chicago, IL                                       1.5-1.5 h | ours 1.53   +2% | mi 92 93 | off-net 0.0 0.3 | I 94, I 41, I 90
+set   short      Milwaukee, WI → Green Bay, WI                                   1.75-1.75 h | ours 1.84   +5% | mi 117 119 | off-net 0.0 0.0 | I 43
+check short      El Paso, TX → White Sands National Park Visitor Center, NM        1.5-1.5 h | ours 1.48   -1% | mi null 96 | off-net 0.0 0.1 | I 10, US 70

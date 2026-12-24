@@ -1,0 +1,10 @@
+import {build,router,snapper} from "./graph.mjs";import fs from "node:fs";
+const T=JSON.parse(fs.readFileSync("picked.json"));const T0=T.map(t=>(t.h[0]+t.h[1])/2*3600);
+for(const sel of process.argv.slice(2)){const G=build(sel);const sn=snapper(G);const g=(a,b)=>[[0,sn(a,b,{am:1,ao:1,bj:1}).off]];
+ const run=m=>{const R=router(G,m);return T.map(t=>{const M={am:1,ao:1,bj:0,...m};const A=sn(...t.a,M),B=sn(...t.b,M,true),r=R.route(A.ends,B.ends);r.off=[A.off,B.off];return{...r,mi:(r.km+A.kms.get(r.first)+B.kms.get(r.end))/1.609344}})};
+ let best=null;for(const am of [.95,1,1.05])for(const ao of [1,1.05,1.1,1.15])for(const bj of [0,1,2,3]){const r=run({am,ao,bj});let e=0;r.forEach((x,i)=>{if(i%2===0)e+=Math.abs(Math.log(x.s/T0[i]))});if(!best||e<best.e)best={e,am,ao,bj}}
+ console.log(sel,"set on 15:",best);for(const[name,m]of[["plain, at the limit",{}],["set",best]]){const R=run(m);const er=R.map((x,i)=>x.s/T0[i]-1);const out=T.map((t,i)=>{const lo=t.h[0]*3600,hi=t.h[1]*3600;return x=>x});
+  const sum=k=>{const e=er.filter((_,i)=>k==null||i%2===k).map(Math.abs).sort((a,b)=>a-b);const n=e.length;return`avg ${(e.reduce((a,b)=>a+b)/n*100).toFixed(1)}% middle ${(e[n>>1]*100).toFixed(1)}% within 10%: ${e.filter(x=>x<=.1).length}/${n} worst ${(e.at(-1)*100).toFixed(0)}%`};
+  const dm=R.map((x,i)=>T[i].mi?x.mi/T[i].mi-1:null).filter(x=>x!=null);console.log(" ",name,"| all:",sum(null),"| check half:",sum(1),"| bias",(er.reduce((a,b)=>a+b)/30*100).toFixed(1)+"%","| miles within 5%:",dm.filter(x=>Math.abs(x)<=.05).length+"/"+dm.length);
+  if(name==="set")T.forEach((t,i)=>{const ref=[];for(const p of R[i].path){const q=G.E[p>=0?p:~p].ps[0];const e=q<0?~q:q;const n=G.meta.refs[G.ref[e]];const L=G.E[p>=0?p:~p].L;const z=ref.find(r=>r[0]===n);z?z[1]+=L:ref.push([n,L])}
+   console.log((i%2?"check":"set  "),t.kind.padEnd(10),(t.from+" → "+t.to).slice(0,62).padEnd(63),t.h.join("-").padStart(9),"h | ours",(R[i].s/3600).toFixed(2),`${er[i]>0?"+":""}${(er[i]*100).toFixed(0)}%`.padStart(5),"| mi",t.mi,Math.round(R[i].mi),"| off-net",...R[i].off.map(x=>x.toFixed(1)),"|",ref.filter(r=>r[1]/1e3>R[i].km*.08).map(r=>r[0]||"(no number)").join(", "))})}}

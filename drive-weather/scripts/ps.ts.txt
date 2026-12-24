@@ -1,0 +1,2 @@
+import {readFileSync} from "node:fs";import {brotliDecompressSync} from "node:zlib";import {readList} from "../../src/lib/place-search/format";import {placeSearch as p} from "../../src/lib/place-search/search";
+export const placeSearch=async()=>p(await readList(brotliDecompressSync(readFileSync("../../src/lib/place-search/data/search.br"))));

@@ -1,0 +1,42 @@
+// flat pieces -> contracted graph. selection: which secondary roads are in
+import fs from "node:fs";import zlib from "node:zlib";
+const T={i4:Int32Array,f4:Float32Array,u1:Uint8Array,u2:Uint16Array};const rd=(n,t)=>{const b=fs.readFileSync("flat/"+n);return new T[t](b.buffer,b.byteOffset,b.length/T[t].BYTES_PER_ELEMENT)};
+export function build(sel="ref",{shut=false,links=true}={}){
+ const t0=performance.now();const meta=JSON.parse(fs.readFileSync("flat/meta.json"));const a=rd("a","i4"),b=rd("b","i4"),l=rd("l","f4"),cl=rd("cl","u1"),link=rd("link","u1"),vf=rd("vf","f4"),vb=rd("vb","f4"),j=rd("j","u2"),ref=rd("ref","i4"),rk=rd("rk","u1"),sh=rd("shut","u1"),st=rd("st","u1"),goff=rd("goff","i4"),g=rd("g","f4");
+ const m=a.length,n=meta.n;const use=new Uint8Array(m);for(let e=0;e<m;e++){if(shut&&sh[e])continue;if(cl[e]<=2)use[e]=1;else if(cl[e]===3)use[e]=sel==="all"?1:sel==="ref"?(meta.refs[ref[e]]!==""||link[e]?1:0):0}
+ // largest strongly connected part (forward and backward reach of a node on I-70)
+ let alive=use;const adj=()=>{const d=new Int32Array(n+1);for(let e=0;e<m;e++)if(use[e]){d[a[e]+1]++;d[b[e]+1]++}for(let i=0;i<n;i++)d[i+1]+=d[i];const f=new Int32Array(d[n]);const p=d.slice(0,n);for(let e=0;e<m;e++)if(use[e]){f[p[a[e]]++]=e;f[p[b[e]]++]=e}return[d,f]};
+ let [d,f]=adj();let s=-1;for(let e=0;e<m;e++)if(use[e]&&cl[e]===0&&meta.refs[ref[e]]==="I 70"){s=a[e];break}
+ const reach=back=>{const r=new Uint8Array(n);const q=[s];r[s]=1;while(q.length){const x=q.pop();for(let k=d[x];k<d[x+1];k++){const e=f[k];const fw=a[e]===x;const y=fw?b[e]:a[e];const ok=(fw!==back)?(fw?vf[e]:vb[e])>0:(fw?vb[e]:vf[e])>0;if(!r[y]&&(back?((fw?vb[e]:vf[e])>0):((fw?vf[e]:vb[e])>0))){r[y]=1;q.push(y)}}}return r};
+ const A=reach(false),B=reach(true);let lost=0,kept=0;for(let e=0;e<m;e++)if(use[e]){if(A[a[e]]&&B[a[e]]&&A[b[e]]&&B[b[e]])kept+=l[e];else{use[e]=0;lost+=l[e]}}
+ [d,f]=adj();
+ // contraction: a node with two pieces that only passes through
+ const through=new Uint8Array(n);for(let x=0;x<n;x++){if(d[x+1]-d[x]!==2)continue;const e=f[d[x]],h=f[d[x]+1];if(e===h)continue;const inE=a[e]===x?vb[e]>0:vf[e]>0,outE=a[e]===x?vf[e]>0:vb[e]>0,inH=a[h]===x?vb[h]>0:vf[h]>0,outH=a[h]===x?vf[h]>0:vb[h]>0;if((inE&&outE&&inH&&outH)||(inE&&outH&&!outE&&!inH)||(inH&&outE&&!outH&&!inE))through[x]=1}
+ const done=new Uint8Array(m),E=[];const id=new Int32Array(n).fill(-1);let N=0;const nid=x=>id[x]<0?(id[x]=N++):id[x];const nodes=[];
+ const walk=(x0,e0)=>{let x=x0,e=e0;const ps=[];for(;;){done[e]=1;const fw=a[e]===x;ps.push(fw?e:~e);x=fw?b[e]:a[e];if(!through[x]||x===x0)break;const p=f[d[x]]===e?f[d[x]+1]:f[d[x]];if(done[p])break;e=p}
+  let fwd=true,bwd=true,tm=0,to=0,bm=0,bo=0,L=0,J=0;for(const q of ps){const r=q<0,e=r?~q:q;const F=r?vb[e]:vf[e],K=r?vf[e]:vb[e];if(!(F>0))fwd=false;if(!(K>0))bwd=false;const motor=cl[e]===0;if(F>0){if(motor)tm+=l[e]/F*3.6;else to+=l[e]/F*3.6}if(K>0){if(motor)bm+=l[e]/K*3.6;else bo+=l[e]/K*3.6}L+=l[e];if(!motor)J+=j[e]}
+  E.push({u:nid(x0),v:nid(x),fwd,bwd,tm,to,bm,bo,L,J,ps})};
+ for(let x=0;x<n;x++)if(!through[x])for(let k=d[x];k<d[x+1];k++)if(!done[f[k]])walk(x,f[k]);
+ const lat=new Float64Array(N),lon=new Float64Array(N);for(const x of E){const p=x.ps[0],q=x.ps.at(-1);const e=p<0?~p:p,h=q<0?~q:q;const i=p<0?goff[e+1]-1:goff[e],o=q<0?goff[h]:goff[h+1]-1;lon[x.u]=g[2*i];lat[x.u]=g[2*i+1];lon[x.v]=g[2*o];lat[x.v]=g[2*o+1]}
+ return{N,E,lat,lon,meta,ref,st,cl,goff,g,l,ms:performance.now()-t0,kept:kept/1e3,lost:lost/1e3}}
+export function router(G,{am=1,ao=1,bj=0,links=0}={}){
+ const {N,E,lat,lon}=G;const M=E.length;const deg=new Int32Array(N+1),rdeg=new Int32Array(N+1);for(const e of E){if(e.fwd){deg[e.u+1]++;rdeg[e.v+1]++}if(e.bwd){deg[e.v+1]++;rdeg[e.u+1]++}}for(let i=0;i<N;i++){deg[i+1]+=deg[i];rdeg[i+1]+=rdeg[i]}
+ const A=deg[N];const to=new Int32Array(A),w=new Float32Array(A),ed=new Int32Array(A),rt=new Int32Array(A),rw=new Float32Array(A),re=new Int32Array(A);const p=deg.slice(0,N),q=rdeg.slice(0,N);
+ E.forEach((e,i)=>{const put=(u,v,t,x)=>{let k=p[u]++;to[k]=v;w[k]=t;ed[k]=x;k=q[v]++;rt[k]=u;rw[k]=t;re[k]=x};if(e.fwd)put(e.u,e.v,e.tm*am+e.to*ao+e.J*bj,i);if(e.bwd)put(e.v,e.u,e.bm*am+e.bo*ao+e.J*bj,~i)});
+ const df=new Float32Array(N),db=new Float32Array(N),pf=new Int32Array(N),pb=new Int32Array(N),sf=new Int32Array(N),sb=new Int32Array(N);let stamp=0;
+ class H{constructor(){this.k=new Float32Array(1<<21);this.v=new Int32Array(1<<21);this.n=0}push(k,v){let i=this.n++;const K=this.k,V=this.v;while(i){const p=(i-1)>>1;if(K[p]<=k)break;K[i]=K[p];V[i]=V[p];i=p}K[i]=k;V[i]=v}pop(){const K=this.k,V=this.v,t=V[0];const k=K[--this.n],v=V[this.n];let i=0;for(;;){let c=2*i+1;if(c>=this.n)break;if(c+1<this.n&&K[c+1]<K[c])c++;if(K[c]>=k)break;K[i]=K[c];V[i]=V[c];i=c}K[i]=k;V[i]=v;return t}}
+ const hf=new H,hb=new H;
+ return{arcs:A,route(S,D){stamp++;hf.n=hb.n=0;for(const[x,t]of S){df[x]=t;sf[x]=stamp;pf[x]=-1;hf.push(t,x)}for(const[x,t]of D){db[x]=t;sb[x]=stamp;pb[x]=-1;hb.push(t,x)}let best=Infinity,mid=-1,seen=0;
+  while(hf.n&&hb.n&&hf.k[0]+hb.k[0]<best){if(hf.k[0]<=hb.k[0]){const k=hf.k[0],x=hf.pop();if(k>df[x])continue;seen++;if(sb[x]===stamp&&k+db[x]<best){best=k+db[x];mid=x}for(let i=deg[x];i<deg[x+1];i++){const y=to[i],t=Math.fround(k+w[i]);if(sf[y]!==stamp||t<df[y]){df[y]=t;sf[y]=stamp;pf[y]=i;hf.push(t,y);if(sb[y]===stamp&&t+db[y]<best){best=t+db[y];mid=y}}}}
+   else{const k=hb.k[0],x=hb.pop();if(k>db[x])continue;seen++;if(sf[x]===stamp&&k+df[x]<best){best=k+df[x];mid=x}for(let i=rdeg[x];i<rdeg[x+1];i++){const y=rt[i],t=Math.fround(k+rw[i]);if(sb[y]!==stamp||t<db[y]){db[y]=t;sb[y]=stamp;pb[y]=i;hb.push(t,y);if(sf[y]===stamp&&t+df[y]<best){best=t+df[y];mid=y}}}}}
+  if(mid<0)return null;const path=[];const src=i=>{const e=ed[i];return e>=0?E[e].u:E[~e].v};for(let x=mid;pf[x]>=0;){path.push(ed[pf[x]]);x=src(pf[x])}path.reverse();for(let x=mid;pb[x]>=0;){const e=re[pb[x]];path.push(e);x=e>=0?E[e].v:E[~e].u}
+  let L=0;for(const e of path)L+=E[e>=0?e:~e].L;const first=path.length?(path[0]>=0?E[path[0]].u:E[~path[0]].v):mid,end=path.length?(path.at(-1)>=0?E[path.at(-1)].v:E[~path.at(-1)].u):mid;return{s:best,km:L/1e3,path,seen,first,end}}}}
+const R=Math.PI/180;export const dist=(a,b,c,d)=>{const x=(d-b)*R*Math.cos((a+c)/2*R),y=(c-a)*R;return 6371*Math.hypot(x,y)};
+export function grid(G){const c=new Map();for(let i=0;i<G.N;i++){const k=Math.floor(G.lat[i]*4)*10000+Math.floor(G.lon[i]*4);(c.get(k)??c.set(k,[]).get(k)).push(i)}return(la,lo,max=12)=>{const out=[];for(let r=1;r<=4&&out.length<max;r++){out.length=0;for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)for(const i of c.get((Math.floor(la*4)+y)*10000+Math.floor(lo*4)+x)??[])out.push([i,dist(la,lo,G.lat[i],G.lon[i])])}out.sort((a,b)=>a[1]-b[1]);const near=out[0]?.[1]??0;return out.slice(0,max).filter(o=>o[1]<=near+3)}}
+/** Joins a point to the roads: the nearest place on each of the nearest edges (corners of the lines, up to ~100 m apart in curves; long straights are stepped every 500 m). */
+export function snapper(G){const C=20;const cells=new Map();const add=(la,lo,e,f)=>{const k=Math.floor(la*C)*20000+Math.floor(lo*C)+4000;let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push(la,lo,e,f)};
+ G.E.forEach((e,i)=>{let s=0,last=-1e9;for(const q of e.ps){const r=q<0,h=r?~q:q;const a=G.goff[h],b=G.goff[h+1];let px,py;for(let z=0;z<b-a;z++){const k=r?b-1-z:a+z;const x=G.g[2*k],y=G.g[2*k+1];if(z){const d=dist(py,px,y,x)*1e3;const n=Math.ceil(d/500);for(let t=1;t<=n;t++){const at=s+d*t/n;if(at-last>150){last=at;add(py+(y-py)*t/n,px+(x-px)*t/n,i,Math.min(1,at/e.L))}}s+=d}else if(last<0)add(y,x,i,0),last=0;px=x;py=y}}});
+ return(la,lo,m,rev)=>{let near=new Map();for(let r=1;r<=12&&near.size<4;r=r<3?r+1:r*2){near=new Map();for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const c=cells.get((Math.floor(la*C)+y)*20000+Math.floor(lo*C)+x+4000);if(c)for(let i=0;i<c.length;i+=4){const d=dist(la,lo,c[i],c[i+1]);const o=near.get(c[i+2]);if(!o||d<o[0])near.set(c[i+2],[d,c[i+3]])}}}
+  const l=[...near].sort((a,b)=>a[1][0]-b[1][0]);if(!l.length)return{ends:[],off:NaN};const off=l[0][1][0];const best=new Map(),kms=new Map();const put=(n,t,k)=>{if(!(best.get(n)<=t)){best.set(n,t);kms.set(n,k)}};
+  for(const[i,[d,f]]of l.filter(x=>x[1][0]<=off+1.5).slice(0,24)){const e=G.E[i],t0=d*1.3/40*3600,K=e.L/1e3,k0=d*1.3;const F=e.tm*m.am+e.to*m.ao+e.J*m.bj,B=e.bm*m.am+e.bo*m.ao+e.J*m.bj;if(!rev){if(e.fwd)put(e.v,t0+(1-f)*F,k0+(1-f)*K);if(e.bwd)put(e.u,t0+f*B,k0+f*K)}else{if(e.fwd)put(e.u,t0+f*F,k0+f*K);if(e.bwd)put(e.v,t0+(1-f)*B,k0+(1-f)*K)}}
+  return{ends:[...best],off,kms}}}
