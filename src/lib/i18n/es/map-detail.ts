@@ -16,6 +16,7 @@ export const MAP_DETAIL: Record<string, string> = {
   Hospital: "Hospital",
   Hospitals: "Hospitales",
   "Emergency hospital": "Hospital de emergencias",
+  "Emergency room, no beds for staying.": "Sala de emergencias, sin camas para quedarse.",
   "Emergency hospitals": "Hospitales de emergencias",
   "Public airport": "Aeropuerto público",
   "Public airports": "Aeropuertos públicos",

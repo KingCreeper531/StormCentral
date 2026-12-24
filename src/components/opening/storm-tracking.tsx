@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { compassPoint } from "@/lib/geo";
 import { useFormat } from "@/hooks/use-format";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import type { TrackLine } from "@/lib/opening-tracks";
 import { MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
@@ -29,7 +30,7 @@ function Eta({ line: l, compact }: { line: TrackLine; compact: boolean }) {
     <span className={cn("block", !compact && "min-w-[6.625rem]")}>
       <time
         dateTime={new Date(l.at).toISOString()}
-        className={cn("font-bold whitespace-nowrap text-est tabular", compact ? "text-[1.25rem] leading-[1.5625rem] tracking-[-0.02em] @[21rem]:text-[1.375rem]" : "block text-[1.625rem] leading-7 tracking-[-0.025em]")}
+        className={cn("font-bold whitespace-nowrap text-est tabular", compact ? "text-[1.25rem] leading-[1.5625rem] tracking-[-0.02em] @[21rem]:text-[1.375rem]" : "block text-[1.625rem] leading-[1.75rem] tracking-[-0.025em]")}
       >
         {clock}
         {zone && <small className="ml-1 text-[0.8125rem] font-medium tracking-normal">{zone}</small>}
@@ -53,12 +54,12 @@ function Row({ line: l }: { line: TrackLine }) {
     <li className="flex flex-wrap items-start gap-x-3 border-t border-line py-[9px] first:border-t-0">
       <Eta line={l} compact={false} />
       <span className="block min-w-0 grow basis-32 pt-1">
-        <span className="flex items-center gap-[7px] text-[0.9375rem] leading-5 font-semibold">
+        <span className="flex items-center gap-[7px] text-[0.9375rem] leading-[1.25rem] font-semibold">
           <StormMarkIcon kind={l.kind} size={20} className="shrink-0" />
-          <span className="min-w-0 break-words">{l.title}</span>
+          <span className="min-w-0 break-words">{l.plain.head}</span>
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
+          {l.plain.risk} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>
@@ -76,13 +77,36 @@ function Cell({ line: l }: { line: TrackLine }) {
   );
 }
 
+/** One storm in Radar's sheet: how many minutes, large, then what it means for the place. */
+function Minutes({ line: l, brief }: { line: TrackLine; brief: boolean }) {
+  const t = useT();
+  const soon = l.minutes < 1;
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 first:border-t-0 first:pt-0 min-[380px]:gap-x-3 max-[17rem]:block">
+      {/* With very large text the words run on after the minutes: a column of their own would be a word wide. */}
+      <span className="min-w-[3.375rem] font-bold min-[380px]:min-w-[4.25rem] min-[380px]:text-right whitespace-nowrap text-est tabular">
+        <span aria-hidden>
+          <span className={cn("leading-[1.75rem] tracking-[-0.03em]", soon ? "text-[1.25rem]" : "text-[1.5rem] min-[380px]:text-[1.625rem]")}>{soon ? t("Now") : l.minutes}</span>
+          {!soon && <span className="text-sm"> {t("min")}</span>}
+        </span>
+        <span className="sr-only">{soon ? t("Now") : t.plural(l.minutes, "in {n} minute", "in {n} minutes")}</span>
+      </span>{" "}
+      <span className="min-w-min grow basis-32">
+        <span className="block text-[0.9375rem] leading-[1.25rem] font-bold break-words text-ink min-[380px]:text-base max-[17rem]:inline">{l.plain.head}</span>
+        <span className={cn("block text-[0.84375rem] leading-[1.125rem] break-words text-ink-2", brief && "sr-only")}>{l.plain.rest}</span>
+      </span>
+    </li>
+  );
+}
+
 /**
  * "Storm tracking": when the storms on radar get here, in yellow, always
  * called our estimate and always next to "Follow official warnings".
  *
  * - `size="column"`: Daily's and Radar's column.
- * - `size="compact"`: the two times side by side under a phone's map, or in
- *   Radar's sheet. No heading; the line below says whose estimate it is.
+ * - `size="compact"`: the two times side by side under a phone's map. No
+ *   heading; the line below says whose estimate it is.
+ * - `size="minutes"`: the same in Radar's sheet, the minutes first and large.
  *
  * Takes the colours of the surface it's on (on-frame, on-frame-2). Nothing
  * at all when there's no storm and no storm warning, or when the only storm
@@ -92,19 +116,27 @@ export function StormTracking({
   model: m,
   size = "column",
   mapped = true,
+  glance = false,
   className,
 }: {
   model: Pick<OpeningModel, "opening" | "tracks" | "marks" | "trackNote" | "trackStatus">;
-  size?: "column" | "compact";
+  size?: "column" | "compact" | "minutes";
   /** Whether a map on this page draws the dashed arrows; without one the list doesn't point to it. */
   mapped?: Mapped;
+  /** Radar's sheet at rest: no more than leaves the warning in sight. */
+  glance?: boolean;
   className?: string;
 }) {
   const t = useT();
   const [all, setAll] = useState(false);
   const listId = useId();
-  const compact = size === "compact";
-  const max = compact ? 2 : MAX_TRACKS;
+  const minutes = size === "minutes";
+  const compact = size === "compact" || minutes;
+  // With very large text, or on a phone on its side, all of it would cover the warning above: the open sheet has the rest.
+  const large = useMediaQuery("(max-width: 17rem)");
+  const low = useMediaQuery("(max-height: 499px)");
+  const brief = glance && (large || low);
+  const max = glance && large ? 1 : compact ? 2 : MAX_TRACKS;
   const shown = all ? m.tracks : mainTracks(m.tracks, max);
   const more = m.tracks.length - shown.length;
   const waiting = m.trackStatus === "loading" && !!m.opening.warning;
@@ -112,7 +144,16 @@ export function StormTracking({
   const arrow = m.tracks.length > 0 && mapped;
 
   const list = m.tracks.length ? (
-    compact ? (
+    minutes ? (
+      // Side by side where there's width for it: a phone on its side has no height to spare.
+      <div className="@container">
+        <ul id={listId} className="@min-[30rem]:flex @min-[30rem]:gap-x-6 @min-[30rem]:*:flex-1 @min-[30rem]:*:border-t-0 @min-[30rem]:*:pt-0">
+          {shown.map((l) => (
+            <Minutes key={rowKey(l)} line={l} brief={brief} />
+          ))}
+        </ul>
+      </div>
+    ) : compact ? (
       // Each one has a line on its left; the first one's is outside the box.
       <div className="@container overflow-hidden">
         <ul id={listId} className="-ml-[15px] flex flex-wrap gap-y-2">
@@ -137,7 +178,7 @@ export function StormTracking({
       <Skeleton className="h-3.5 w-44" />
     </div>
   );
-  const moreButton = (m.tracks.length > max || all) && (
+  const moreButton = !brief && (m.tracks.length > max || all) && (
     <button
       type="button"
       aria-expanded={all}
@@ -156,8 +197,8 @@ export function StormTracking({
         {list}
         {moreButton}
         <p className="mt-1.5 flex items-center gap-2 text-[0.84375rem] leading-[1.0625rem] font-semibold text-ink-2">
-          {arrow && <EstimateArrowIcon size={30} className="shrink-0 text-ink" />}
-          <span>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
+          {arrow && <EstimateArrowIcon size={30} className={cn("shrink-0 text-ink", minutes && "max-[379px]:hidden")} />}
+          <span className={cn(minutes && "max-[379px]:text-[0.8125rem]")}>{m.tracks.length ? t("Our estimate. Follow official warnings.") : t("Follow official warnings.")}</span>
         </p>
         <RotationKey marks={m.marks} mapped={mapped} className="mt-1.5 gap-2 text-[0.84375rem] leading-[1.0625rem] text-ink-2" />
       </section>

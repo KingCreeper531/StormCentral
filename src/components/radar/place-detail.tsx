@@ -41,6 +41,7 @@ export function PlaceDetail({ place: p, hideTitle = false, onClose, className }:
         </div>
       )}
       <p className="text-[0.8125rem] leading-5 text-ink-2">
+        {p.kind === "emergencyHospital" && `${t("Emergency room, no beds for staying.")} `}
         {signOf(p.kind) === "hospital"
           ? t("From Medicare's list of {year}. Call 911 in an emergency.", { year: LIST_YEARS[p.kind] || LIST_YEARS.hospital })
           : t("From a public list of {year}. It may have closed or moved since.", { year: LIST_YEARS[p.kind] })}

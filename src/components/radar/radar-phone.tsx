@@ -133,7 +133,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       <div hidden={!!showDetail}>
         {/* With storms on their way they lead the open sheet too: the times mustn't go away for the layers. */}
         {tab !== "radar" && opening.tracks.length > 0 && (
-          <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} className="border-b border-line" />
+          <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
         <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
@@ -157,19 +157,24 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     return r.inside ? t("Over your location, {when}", { when }) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
   };
   const top = ranked[0];
+  // A 360-pixel phone at twice the text size: even one storm would lie over "What to do". The open sheet has them.
+  const tiny = useMediaQuery("(max-width: 11.75rem)");
+  const storms = stormsLead(d, opening, detail);
+  const named = storms && tiny && !!opening.opening.warning;
 
-  if (stormsLead(d, opening, detail)) {
+  if (storms && !named) {
     return (
       // Close under the sheet's handle, which still takes a press that lands beside the words.
       <div className="pointer-events-none -mt-[13px] min-w-0 flex-1 [&_button]:pointer-events-auto">
-        <StormTracking model={opening} size="compact" mapped={mapped && "keyed"} />
+        <StormTracking model={opening} size="minutes" glance mapped={mapped && "keyed"} />
       </div>
     );
   }
   // Otherwise one useful line: the selection, else the most serious warning nearby, else what's known about warnings.
   const { notice } = opening.opening;
-  let line: { color?: string; title: string; sub: string; press: () => void };
-  if (detail) {
+  let line: { color?: string; title: string; sub?: string; press: () => void };
+  if (named) line = { title: t("Storm tracking"), press: () => onOpen("alerts") };
+  else if (detail) {
     const r = detail.kind === "alert" ? ranked.find((x) => x.alert.id === detail.id) : undefined;
     const sub = detail.kind === "alert" ? (r ? where(r) : whenLine(detail.alert, d.warningZone, d.now, t)) : (selectionLine(detail, t) ?? "");
     line = { color: detail.kind === "alert" ? detail.alert.color : undefined, title: selectionTitle(detail, t), sub, press: () => onOpen() };
@@ -186,9 +191,9 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
       {/* With large text the count goes under these lines, so their words stay whole. */}
       <span className="min-w-0 flex-1 basis-[6.5rem]">
         <span className="block text-[0.9375rem] leading-[1.25rem] font-semibold break-words text-ink">{line.title}</span>
-        <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>
+        {line.sub && <span className="block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular">{line.sub}</span>}
       </span>
-      {!detail && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+      {!detail && !named && ranked.length > 1 && <span className="shrink-0 text-xs text-ink-2 tabular">{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
     </button>
   );
 }

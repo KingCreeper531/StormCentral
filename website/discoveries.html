@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Weather discoveries: what forecasts and radar really tell you | Storm Central</title>
+    <meta
+      name="description"
+      content="What we found when we checked forecasts and radar against what really happened: rain chances that are too low, snow the radar misses, where tornadoes start. With the numbers, how we tested it, and what didn't work."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="assets/icon.svg?v=ca865716" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png?v=5abd9ff5" />
+    <link rel="canonical" href="https://www.stormcentralwx.com/discoveries" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.stormcentralwx.com/discoveries" />
+    <meta property="og:site_name" content="Storm Central" />
+    <meta property="og:title" content="Weather discoveries | Storm Central" />
+    <meta property="og:description" content="When an app says 30% for tomorrow, it can mean about 60%. What we found when we checked forecasts and radar against what really happened, and what didn't work." />
+    <meta property="og:image" content="https://www.stormcentralwx.com/assets/og-4.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href="assets/fonts/geist.woff2?v=d92afc1a" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css?v=059ea6ae" />
+    <script src="menu.js?v=5b4805b8" defer></script>
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav scrolled" id="nav">
+      <div class="nav-inner">
+        <a class="brand" href="/" aria-label="Storm Central home">
+          <img src="assets/icon.svg?v=ca865716" alt="" width="28" height="28" />
+          <span>Storm Central</span>
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="/#tour">Tour</a>
+          <a href="/#alerts">Alerts</a>
+          <a href="/#pro">Pro</a>
+          <a href="/#features">Features</a>
+          <a href="/news">News</a>
+          <a class="on" href="/discoveries" aria-current="page">Discoveries</a>
+          <a href="/#download">Download</a>
+        </nav>
+        <div class="nav-end">
+          <a class="icon-link" href="https://github.com/KingCreeper531/StormCentral" aria-label="Source code on GitHub"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+          <a class="icon-link" href="https://www.youtube.com/@Storm_CentralWX" aria-label="Storm Central on YouTube"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+          <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+          <!-- Narrow screens: the same tabs behind a button. Opens without JavaScript; menu.js?v=5b4805b8 only closes it. -->
+          <details class="menu" id="menu">
+            <summary aria-label="Menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path class="lines" d="M4 7h16M4 12h16M4 17h16" /><path class="cross" d="M6 6l12 12M18 6L6 18" /></svg></summary>
+            <nav class="menu-panel" aria-label="Menu">
+              <a href="/news">News</a>
+              <a class="on" aria-current="page" href="/discoveries">Discoveries</a>
+              <a href="/#download">Download</a>
+              <a href="/#tour">Tour</a>
+              <a href="/#alerts">Alerts</a>
+              <a href="/#pro">Pro</a>
+              <a href="/#features">Features</a>
+              <a class="more" href="https://app.stormcentralwx.com/">Web app</a>
+              <a class="more" href="https://www.youtube.com/@Storm_CentralWX">YouTube</a>
+              <a class="more" href="https://github.com/KingCreeper531/StormCentral">GitHub</a>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <!-- The four marks. Every finding shows one, with its word: the color alone never says it. -->
+    <svg width="0" height="0" class="marks-art" aria-hidden="true">
+      <symbol id="m-held" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.5 3 3 6-6.5" /></symbol>
+      <symbol id="m-once" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M10 9.2 12.4 8v8.2" /></symbol>
+      <symbol id="m-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" /></symbol>
+      <symbol id="m-now" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.6 3.5" /></symbol>
+    </svg>
+
+    <main id="main" class="disc">
+      <div class="disc-top">
+        <h1>Our weather discoveries</h1>
+        <p>We check what forecasts and radar say against what really happened. What didn't work is here too.</p>
+        <p class="disc-official">
+          Warnings come from the National Weather Service. Nothing here is a reason to wait or to ignore one. We build on NOAA's free data.
+        </p>
+      </div>
+
+      <section class="disc-group" aria-labelledby="found-title">
+        <h2 id="found-title">What we found</h2>
+        <details class="disc-key">
+          <summary>What the four marks mean</summary>
+          <dl>
+            <div>
+              <dt class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</dt>
+              <dd>We checked it on days we hadn't used while working it out.</dd>
+            </div>
+            <div>
+              <dt class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</dt>
+              <dd>The numbers are real, but they still need that check.</dd>
+            </div>
+            <div>
+              <dt class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</dt>
+              <dd>We tried it, and it wasn't good enough.</dd>
+            </div>
+            <div>
+              <dt class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</dt>
+              <dd>No answer yet.</dd>
+            </div>
+          </dl>
+          <p>
+            In the charts, every bar starts at zero, and blue is what the headline is about. A range shows how far a number could move with
+            other days. 95% ranges are a little wider than 90% ones.
+          </p>
+        </details>
+
+        <article class="find" id="rain-chance" aria-labelledby="rain-chance-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted on 31 new days</span></p>
+            <h3 id="rain-chance-t">When an app says 30% for tomorrow, it can mean about 60%</h3>
+            <p>
+              Some forecasts give a day the chance of rain of its wettest hour. That number is far too low, because the other hours can bring rain
+              too. When the wettest hour said 30%, it rained on 63 of 100 days.
+            </p>
+            <p>Storm Central did this too until December 2026, and still does outside the lower 48 states.</p>
+            <p class="find-known">
+              The National Weather Service's own 30% isn't meant here. It covers
+              <a href="https://www.weather.gov/lmk/pops">a whole period, usually 12 hours</a>. That a day's chance is higher than its wettest hour's is
+              plain probability, not our discovery.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Days with rain when the forecast for tomorrow said 30%</figcaption>
+            <ul class="bars whole">
+              <li><span>What 30% should mean</span> <b>30 of 100</b><i style="--w: 30%"></i></li>
+              <li class="hit"><span>30% was the wettest hour's chance</span> <b>63 of 100</b><i style="--w: 62.7%"></i></li>
+              <li><span>30% was worked out from all the day's hours</span> <b>30 of 100</b><i style="--w: 30%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: rain chance</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took the hourly rain chances of NOAA's National Blend of Models as they were the day before, and compared them with the rain
+                measured at 168 US airports. &ldquo;30%&rdquo; stands for 25 to 34%, and rain for 0.01 inch or more. The 31 days, December 2025 to
+                December 2026, weren't used for working out the better number.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The wettest hour said 30% 322 times, and it rained in 63 of 100 of those (95% range 57 to 68). Worked out from all the hours,
+                &ldquo;30%&rdquo; was followed by rain in 30 of 100 (24 to 36). That way of adding up the hours was fitted on 82 days, and on 41
+                others it had come to 30 of 100 as well. For the day after tomorrow, the wettest hour's 30% meant 47 of 100 (42 to 52), and the one
+                from all the hours 35 (29 to 41).
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It covers the lower 48 states only, and days 8 and 9 weren't tested. For a spell of two hours today, our numbers are still about 12
+                points too high. Apps that don't use the wettest hour aren't meant here.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 24 new storms</span></p>
+            <h3 id="snow-on-radar-t">At more than half of the snow reports, the radar map showed next to nothing</h3>
+            <p>
+              When airport stations reported snow, NOAA's national radar maps showed something there only 43 to 45 times out of 100. One known reason:
+              snow clouds are low, and far from a radar the beam passes above them.
+            </p>
+            <p>
+              A test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed something at 59 of 100. About two thirds of
+              that gain would come on NOAA's maps too.
+            </p>
+            <p class="find-known">
+              Already known: light snow and drizzle from shallow clouds
+              <a href="https://www.weather.gov/iwx/wsr_88d">&ldquo;are not necessarily detected&rdquo;</a>, says the weather service.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>When an airport reported snow, the radar map showed something</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>NOAA's base map</span> <b>43 of 100</b><i style="--w: 43.3%"></i></li>
+              <li class="hit"><span>NOAA's lowest-beam map</span> <b>45 of 100</b><i style="--w: 45.3%"></i></li>
+              <li><span>Our test map</span> <b>59 of 100</b><i style="--w: 58.8%"></i></li>
+            </ul>
+            <div class="pic">
+              <svg viewBox="0 0 320 122" aria-hidden="true">
+                <path class="beam" d="M12 114 38.6 107.2 65.1 99.5 91.7 91 118.2 81.6 144.8 71.3 171.3 60.1 197.9 48.1 224.4 35.2 251 21.4 277.5 6.7 304.1 -8.8 320 -18.5 L320 52.9 304.1 59 277.5 68.3 251 76.8 224.4 84.5 197.9 91.2 171.3 97.1 144.8 102.1 118.2 106.2 91.7 109.5 65.1 111.9 38.6 113.4 12 114z" />
+                <path class="cloud" d="M71.9 100.1a6.4 6.4 0 0 1 -0.4 -12.9C77.5 82.5 88.6 80.6 94.1 84.9C99.6 78.2 114.8 79.8 117.6 86.4C131.4 84.9 134.1 100.1 128.3 100.1z" />
+                <path class="cloud" d="M239.2 100.1a6.4 6.4 0 0 1 -0.4 -12.9C245.8 82.5 257.7 80.6 263.6 84.9C269.6 78.2 285.9 79.8 288.9 86.4C303.8 84.9 306.7 100.1 300.9 100.1z" />
+                <g class="flake"><circle cx="72" cy="105.1" r="1.3" /><circle cx="76.8" cy="109.6" r="1.3" /><circle cx="83.3" cy="114.1" r="1.3" /><circle cx="87.6" cy="105.1" r="1.3" /><circle cx="92.6" cy="109.6" r="1.3" /><circle cx="99.2" cy="114.1" r="1.3" /><circle cx="106.6" cy="105.1" r="1.3" /><circle cx="111.4" cy="109.6" r="1.3" /><circle cx="116.6" cy="114.1" r="1.3" /><circle cx="119.7" cy="105.1" r="1.3" /><circle cx="126.3" cy="109.6" r="1.3" /><circle cx="239.7" cy="105.1" r="1.3" /><circle cx="245.1" cy="109.6" r="1.3" /><circle cx="250.6" cy="114.1" r="1.3" /><circle cx="256.8" cy="105.1" r="1.3" /><circle cx="265.5" cy="109.6" r="1.3" /><circle cx="270.9" cy="114.1" r="1.3" /><circle cx="276.6" cy="105.1" r="1.3" /><circle cx="282.3" cy="109.6" r="1.3" /><circle cx="285.7" cy="114.1" r="1.3" /><circle cx="292" cy="105.1" r="1.3" /><circle cx="299" cy="109.6" r="1.3" /></g>
+                <path class="mid" d="M12 114 38.6 110.3 65.1 105.8 91.7 100.3 118.2 94 144.8 86.9 171.3 78.8 197.9 69.9 224.4 60.1 251 49.4 277.5 37.9 304.1 25.4 320 17.6" />
+                <path class="ground" d="M0 118H320" />
+                <path class="tower" d="M7 118l5-14 5 14M9 112h6" /><circle class="dish" cx="12" cy="101" r="5" />
+              </svg>
+              <p class="pic-two"><span><b>Near the radar</b> The beam goes through the snow cloud.</span> <span><b>Far away</b> The same beam passes above it.</span></p>
+              <p class="pic-note">The clouds are an example, and heights are drawn much larger than distances.</p>
+            </div>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: snow on radar</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared the maps with what airport stations reported at the same minute, in 24 storms nobody had used while building: 2,981
+                reports of rain or snow, 741 of them snow, and 44,976 dry ones.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Light rain, 1,175 reports: NOAA's two maps showed 74 and 72 of 100, ours 77. Moderate and heavy rain, 277 reports: 92 and 91, ours
+                92. Far from every radar, the lowest-beam map showed something at 46 of 100 stations with rain or snow (150 to 200 km, 93 to 125
+                miles) and at 27 of 100 beyond that. Those two are from the earlier cases we built with. By our calculation, 35% of the land in
+                the US has no radar beam lower than 3 km (10,000 feet) above the sea. In the West it's 68%.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Very faint echo (under 5 dBZ) counts as nothing here, and a snow report can mean very light snow. We didn't measure how much of it is
+                because of low clouds. These are 24 storms, not whole winters. For rain you can clearly see, NOAA's maps were better than ours, and
+                ours paints rain a little too wide near its edge. In Canada, 42% of the stronger echo is missing in ours. It's a test and not in the
+                app.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="tornado-place" aria-labelledby="tornado-place-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on tornadoes of October 2020 to December 2022</span></p>
+            <h3 id="tornado-place-t">Half of tornadoes began more than 6 miles from the middle of the storm's outline</h3>
+            <p>
+              NOAA's computer draws an outline around each storm and gives the whole storm one tornado chance. In 2,036 US tornadoes, about half
+              began more than 6 miles from the middle of the nearest outline. Outlines can be long, so a tornado can start far from the middle and
+              still belong to that storm. The chance is for the whole storm. It was never meant to mark a spot.
+            </p>
+            <p class="find-note">In a tornado warning, the whole warned area counts, not the middle of the storm.</p>
+            <p class="find-known">
+              That tornadoes don't form in a storm's middle is known. The National Severe Storms Laboratory describes the hook,
+              <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/detection/">a sign of tornado danger usually at the storm's right rear side</a>.
+              We found no count of the distance.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How far from the middle of the nearest outline tornadoes began</figcaption>
+            <div class="pic">
+              <svg viewBox="0 0 320 196" aria-hidden="true">
+                <path class="outline" d="M231.3 66.3L222.8 86.6L198 109.5L167.5 129.9L126 145L101.1 137L88.7 129.7L90.2 110.6L116.6 86.7L148.5 65.8L184.9 59.3L217.2 56.2z" />
+                <circle class="ring" cx="160" cy="98" r="38.6" />
+                <path class="middle" d="M155 98h10M160 93v10" />
+                <g class="dots"><circle class="in" cx="158.3" cy="91" r="5" /><circle class="in" cx="150.7" cy="105.6" r="5" /><circle class="in" cx="175.4" cy="102.4" r="5" /><circle class="in" cx="167" cy="116.3" r="5" /><circle class="in" cx="165.2" cy="75.8" r="5" /><circle class="in" cx="150.4" cy="121.3" r="5" /><circle class="in" cx="182.9" cy="81.2" r="5" /><circle class="in" cx="133.8" cy="114.9" r="5" /><circle class="in" cx="182.8" cy="123.7" r="5" /><circle class="in" cx="135.7" cy="68.8" r="5" /><circle class="out" cx="187.7" cy="65.9" r="5" /><circle class="out" cx="156.6" cy="52.1" r="5" /><circle class="out" cx="190.5" cy="139.2" r="5" /><circle class="out" cx="102.7" cy="104.2" r="5" /><circle class="out" cx="160.9" cy="161.6" r="5" /><circle class="out" cx="231.2" cy="99.6" r="5" /><circle class="out" cx="113.7" cy="29.8" r="5" /><circle class="out" cx="252" cy="143.9" r="5" /><circle class="out" cx="20.5" cy="86.5" r="5" /></g>
+              </svg>
+              <ul class="pic-key">
+                <li class="in"><span>Within 6 miles (dashed circle)</span> <b>1,016</b></li>
+                <li class="out"><span>Farther away</span> <b>1,020</b></li>
+              </ul>
+              <p class="pic-note">
+                20 dots stand for all 2,036 tornadoes, and one of them lies outside the picture. Only the distances are measured: the directions are
+                drawn freely, and the outline is an example, 24 miles long.
+              </p>
+            </div>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: where tornadoes begin</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>We compared every tornado in the official records of those days with NOAA's storm outlines at that time: 2,036 tornadoes.</dd>
+              <dt>More numbers</dt>
+              <dd>
+                1,016 began within 6 miles (10 km), 754 at 6 to 16 miles and 266 farther away. Counted a second time from the raw list, it was 1,023,
+                748 and 265. Of the tornadoes within 6 miles, 51 of 100 had a high chance in the storm next to them. Of those 6 to 16 miles away,
+                only 9 of 100 had one. The outlines next to those were longer, usually about 24 miles, against 15 miles for the ones close by.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It has only tornadoes somebody reported, and it hasn't been repeated on newer days. NOAA changed its method in August 2025. Long
+                outlines explain only part of it. We also tried marking the place with strong rotation instead of the middle. More of those marks were
+                right, but part of that came from the way we counted, so we don't give a number for it.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="rotation" aria-labelledby="rotation-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on random days of 2021 to 2026</span></p>
+            <h3 id="rotation-t">A rotation mark on radar is not a tornado warning</h3>
+            <p>
+              Radar has an automatic mark for tornado-like rotation. Counted over whole days, 2 to 5 of 100 such marks had a reported tornado within 6
+              miles and 30 minutes. And about 4 in 10 tornadoes never had strong rotation in the radars' storm list. So a mark isn't proof, and no mark
+              isn't safety.
+            </p>
+            <p class="find-note">
+              A tornado warning is different. A forecaster has looked at much more than this mark. Take shelter every time, also when it says
+              &ldquo;radar indicated&rdquo;.
+            </p>
+            <p class="find-known">
+              The National Severe Storms Laboratory says such a signature
+              <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/detection/">&ldquo;does not guarantee a tornado&rdquo;</a>, but it
+              &ldquo;does strongly increase the probability&rdquo;.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>800 tornadoes: did the radars' storm list have strong rotation or the mark within 6 miles?</figcaption>
+            <ul class="bars whole">
+              <li><span>Yes, at some time</span> <b>57 of 100</b><i style="--w: 57.4%"></i></li>
+              <li class="hit"><span>Never</span> <b>43 of 100</b><i style="--w: 42.6%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: rotation marks</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared all marks of whole days, picked at random, with the official tornado records, not only the marks near known tornadoes. The
+                other way round, we picked 800 tornadoes of 2023 to 2026 at random and looked for rotation near them: 459 had it.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Marks with a tornado near them, of 100: 2.5 on 72 storm days of 2021 and 2022, 2.4 (90% range 1.6 to 3.3) on 100 random days of the
+                same years, and 5.1 (2.4 to 8.4) on 60 random days of 2023 to 2026.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It says nothing about how often official warnings are right. A tornado nobody saw or reported counts as none here, so some of the marks
+                may have been right after all.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="storm-moved-on" aria-labelledby="storm-moved-on-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark once"><svg aria-hidden="true"><use href="#m-once" /></svg>Measured once</span> <span>December 2026, on 32 storm hours of 2026</span></p>
+            <h3 id="storm-moved-on-t">The storm isn't where the radar picture shows it</h3>
+            <p>
+              Every radar picture is a few minutes old, and storms move. At the speed storms had in our test hours, a strong storm is about 3 miles
+              farther on after 10 minutes and 11 miles after 30. By then 18 of 100 had gone, 35 had shrunk by a third or more, 15 had grown by half
+              or more, and new ones had formed.
+            </p>
+            <p class="find-note">A storm can be closer to you than the picture shows.</p>
+            <p class="find-known">
+              That storms are short-lived is known: the weather service gives
+              <a href="https://www.weather.gov/spotterguide/types">a single storm 30 to 45 minutes</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How far a strong storm moves on, worked out from its speed</figcaption>
+            <ul class="bars">
+              <li class="hit"><span>In 10 minutes</span> <b>3.4 miles</b><i style="--w: 29.8%"></i></li>
+              <li class="hit"><span>In 20 minutes</span> <b>7.3 miles</b><i style="--w: 64%"></i></li>
+              <li class="hit"><span>In 30 minutes</span> <b>11.4 miles</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: storms on the move</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The miles come from the speed the radar measured, as middle values. What became of the storms is what the same radar saw 5 to 30 minutes
+                later, for 1,563 storms after 30 minutes. That moving the picture along puts more storms in the right place was checked again on 9 new
+                hours, against what separate airport radars saw in the same second.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                In those 9 hours, NOAA's base map had 26 of 100 storms in the right place, and 30 when moved along (4.0 more, 95% range 1.1 to 7.7).
+                Its lowest-beam map had 28, and 34 when moved along (6.7 more, 4.1 to 9.6). Our test map had 39, and 41 when moved along, but that last
+                difference can still be chance (-2.4 to 6.1). After 30 minutes, 5 of 100 storms on the radar were new.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Our hours were busy ones, so storms there may be faster than usual. Most of our map's lead comes from fresher and sharper scans, not from
+                the moving. No arrow sees a storm that is born or dies in between.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="two-forecasts" aria-labelledby="two-forecasts-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 31 new days in the US and four new weeks in Europe</span></p>
+            <h3 id="two-forecasts-t">Mixed and corrected forecasts came closer than one alone</h3>
+            <p>
+              In the US we took NOAA's National Blend, itself a mix of many forecasts, and took out its usual errors. For the highs we added a little of
+              a second forecast. Tomorrow's high was then off by 2.1&nbsp;°F and the low by 2.5, closer than either forecast alone.
+            </p>
+            <p>
+              In Europe a mix of twelve forecasts, corrected with airports nearby, made tomorrow's miss 12 to 15% smaller and day 5's 16 to 19%.
+            </p>
+            <p class="find-known">
+              Long known: NOAA builds its National Blend of Models on this idea.
+              <a href="https://www.weather.gov/media/mdl/AMS2017-NBMVerification.pdf">Its own check in 2017</a> (PDF) came to the same result.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Average miss for tomorrow in the US, in °F</figcaption>
+            <p class="bars-of" id="miss-high">Tomorrow's high</p>
+            <ul class="bars" aria-labelledby="miss-high">
+              <li><span>Second forecast alone</span> <b>2.7</b><i style="--w: 82%"></i></li>
+              <li><span>NOAA's Blend alone</span> <b>2.6</b><i style="--w: 78.7%"></i></li>
+              <li class="hit"><span>Mixed and corrected</span> <b>2.1</b><i style="--w: 64.1%"></i></li>
+            </ul>
+            <p class="bars-of" id="miss-low">Tomorrow's low</p>
+            <ul class="bars" aria-labelledby="miss-low">
+              <li><span>Second forecast alone</span> <b>3.3</b><i style="--w: 100%"></i></li>
+              <li><span>NOAA's Blend alone</span> <b>2.8</b><i style="--w: 84.4%"></i></li>
+              <li class="hit"><span>NOAA's Blend, corrected</span> <b>2.5</b><i style="--w: 73.7%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: mixed forecasts</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                Forecasts that were out at the time were compared with what airports measured. In the US the mix was fitted on 82 days at 168 airports,
+                December 2024 to December 2026, checked on 41 others, and then on 31 more, which the numbers here are from. The second forecast is
+                Open-Meteo's best match. In Europe the recipe and the pass mark were written down before the test days were opened: November 26 to
+                December 23, 2026, at about 215 airports.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Against NOAA's Blend alone, our high was closer by 0.5&nbsp;°F (95% range 0.4 to 0.6) and our low by 0.4 (0.3 to 0.5). In Europe, the miss
+                for tomorrow's high got 12% smaller (95% range 8 to 15) and for the low 15% (12 to 17). On day 5 it was 19% for the high (13 to 24) and
+                16% for the low (11 to 21). From February to October 2026, the miss for tomorrow's high in Europe got only 3 to 11% smaller, and in
+                summer that could be chance.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                It wasn't compared with every weather app. For NOAA's Blend alone we took the highest and lowest of its hourly temperatures. NOAA also gives
+                out a high and a low of its own, and those weren't compared. On very cold days (20&nbsp;°F or less), the Blend was just as close for
+                today's high without us: 1.8&nbsp;°F off, both of them. All checks are at airports, and in the US in the lower 48 states. In Europe,
+                &ldquo;one alone&rdquo; is Open-Meteo's best match too. For February to October we couldn't rebuild it, so the single forecasts it mostly
+                uses there (ICON-EU and ECMWF) stood in. Without the correction from airports nearby, the gain for tomorrow was about zero in those months.
+                The European mix isn't in the app.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="rain-gauges" aria-labelledby="rain-gauges-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on 8 new days</span></p>
+            <h3 id="rain-gauges-t">For rain totals, volunteers' gauges matter more than whose radar map it is</h3>
+            <p>
+              For yesterday's rain, thousands of volunteers read a gauge in their yard each morning. Correcting our radar map with their numbers cut its
+              miss by more than a third. NOAA's map with the same gauges came closer still.
+            </p>
+            <p>NOAA's own map is ready within about an hour. It can't wait for the volunteers, who report the next morning.</p>
+            <p class="find-known">
+              Known: the weather service's river forecasters use gauges,
+              <a href="https://www.weather.gov/lmrfc/wxobsfcst_past_precipitation">&ldquo;both official and volunteer&rdquo;</a>, as well as radar.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Average miss of a day's rain, in millimeters (25 mm is an inch)</figcaption>
+            <ul class="bars">
+              <li><span>Our radar map alone</span> <b>3.85</b><i style="--w: 100%"></i></li>
+              <li><span>NOAA's radar map alone</span> <b>3.35</b><i style="--w: 87%"></i></li>
+              <li class="hit"><span>Our map with the volunteers' gauges</span> <b>2.36</b><i style="--w: 61.3%"></i></li>
+              <li class="hit"><span>NOAA's best map with the volunteers' gauges</span> <b>2.15</b><i style="--w: 55.8%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: rain totals</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                7,721 checks at volunteers' gauges that were kept out of the correction, on 8 days that weren't used for building it. The gauges are
+                those of CoCoRaHS volunteers and of the weather service's cooperative observers, about 16,000 to 18,500 a day.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The gauges alone, without any radar, were off by 2.77 mm. NOAA's best map with its own gauges, the one ready after an hour, was off by
+                2.51 mm. Ours with the volunteers' gauges was 0.15 mm closer than that (95% range 0.06 to 0.24), and NOAA's with the same gauges was
+                closer still. All of it mixed: 2.13 mm.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                These are only 8 days. Where the big misses count more, NOAA's best map beat ours. Far from every gauge the gain is gone: with none within
+                10 km (6 miles) our map was level with NOAA's, with none within 20 km it lost (from 16 days, 8 of them used for building). And it works
+                for the whole day, in the morning, not for the last hour.
+              </dd>
+            </dl>
+          </details>
+        </article>
+      </section>
+
+      <section class="disc-group" aria-labelledby="failed-title">
+        <h2 id="failed-title">What didn't work</h2>
+
+        <article class="find" id="hail-size" aria-labelledby="hail-size-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 22 new hail hours</span></p>
+            <h3 id="hail-size-t">Our radar map couldn't tell how big the hail was</h3>
+            <p>
+              Radar can show where big hail falls, but the exact size stays a guess. In 22 new test hours, always saying 1¼ inches missed the reported
+              size by 0.3 inch, NOAA's hail map by 0.6 and ours by about 1. NOAA's map shows the largest hail likely, so it is meant to be above most
+              reports.
+            </p>
+            <p class="find-note">When a warning names a size, prepare for that size. Always guessing 1¼ inches misses the giant hail.</p>
+            <p class="find-known">
+              Known in part: about its newer radar method, the weather service in Jackson, Mississippi, writes
+              <a href="https://www.weather.gov/jan/dualpolupgrade-applications">&ldquo;we cannot determine exact hail sizes&rdquo;</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Average miss of the hail's size, in inches</figcaption>
+            <ul class="bars">
+              <li class="hit"><span>Our hail map</span> <b>about 1</b><i style="--w: 100%"></i></li>
+              <li><span>NOAA's hail map</span> <b>0.6</b><i style="--w: 58%"></i></li>
+              <li><span>Always saying 1¼ inches</span> <b>0.3</b><i style="--w: 28.8%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: hail size</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared both hail maps with the weather service's hail reports: 308 reports of ¾ inch and more in 22 new hours of 2025 and 2026. A map's
+                size is its highest one within 5 km (3 miles) of the report, over an hour.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                In 12 hours with a lot of hail, always saying 1¼ inches was off by 7.6 mm, NOAA's map by 15.3 and ours by 26.5. In 10 hours with little
+                hail it was 7.8, 15.9 and 27.1. In 12 earlier hours, with 280 reports and more giant hail, it was 12.6, 16.9 and 24.2. Where the hail fell
+                works better: in the 12 new hours, with the same small area marked, our map held 158 of 204 reports of 1 inch and more and NOAA's 146, a
+                little more. In the hours with little hail the two were about level.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Reported sizes are people comparing with coins and balls, and the biggest stone is often not found. In the 12 earlier hours, 63 of the 280
+                reports were 2 inches or more, and those are the ones a fixed guess gets wrong.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="one-big-day" aria-labelledby="one-big-day-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, on 60 random days of 2023 to 2026</span></p>
+            <h3 id="one-big-day-t">A tornado AI looked good, mostly because of one day</h3>
+            <p>
+              We tested a free, published AI that looks for tornadoes in radar pictures, on days picked at random. 31 of 100 of its marks were right, but
+              more than half of the right ones came from one big outbreak day. Without that day it was 17 of 100, and it mostly spoke up when a tornado
+              warning was already out.
+            </p>
+            <p>
+              We only let it look at storms on the radars' storm list with strong rotation. 43 of 100 tornadoes never had one there, so part of what it
+              missed is our doing.
+            </p>
+            <p class="find-known">
+              The AI is TorNet, published free by MIT Lincoln Laboratory. It does what its makers say: it tells radar samples apart, and in our copy just as
+              well as published. Using it on whole days was our idea.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Marks of the AI that were right</figcaption>
+            <ul class="bars whole">
+              <li><span>All 60 days</span> <b>31 of 100</b><i style="--w: 30.8%"></i></li>
+              <li class="hit"><span>Without April 26, 2024</span> <b>17 of 100</b><i style="--w: 16.5%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: tornado AI</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The settings were chosen on 72 days of 2021 and 2022 and then locked. Only after that did we open the 60 random days and 800 random
+                tornadoes. A second, separately written count gave the same marks.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                49 of its 159 marks were right: 30.8 of 100, with a wide 90% range of 11.2 to 48.7. 29 of the 49 came on April 26, 2024. Without that
+                day it was 16.5 of 100 (8.7 to 26.8). 48 of the 49 came with a tornado warning already in effect. It found 19 of 100 tornadoes, and
+                half of those had begun already. It missed all four limits we had written down before the test.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                This is one AI, not all of them. It does tell storms apart, but tornadoes are rare, so most marks are still wrong. We're trying a newer
+                kind, and that isn't settled.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="also-failed" aria-labelledby="also-failed-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026</span></p>
+            <h3 id="also-failed-t">Three smaller things that didn't work either</h3>
+          </div>
+          <ul class="also">
+            <li><b>Taking less off the low in bitter cold.</b> It helped in one winter and hurt in two.</li>
+            <li><b>Mixed forecasts for highs in Europe's mountains.</b> Above 500 m (1,640 feet) their miss got only 3% smaller, and that can be chance (95% range -2 to 7).</li>
+            <li><b>Our radar map for the last hour's rain.</b> Corrected with airport stations it was off by 0.82 mm, NOAA's best map by 0.61.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="disc-group" aria-labelledby="testing-title">
+        <h2 id="testing-title">What we're testing now</h2>
+
+        <article class="find" id="storm-twins" aria-labelledby="storm-twins-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started in December 2026</span></p>
+            <h3 id="storm-twins-t">Storm twins: why does one make a tornado and the next one not?</h3>
+            <p>
+              Two storms on the same day can look the same on radar, spin just as hard, and only one makes a tornado. We compare each tornado storm with the other rotating storms of its day, half an hour before the tornado. There is no result yet.
+            </p>
+            <p class="find-known">
+              An open question for the experts too: the National Severe Storms Laboratory studies
+              <a href="https://www.nssl.noaa.gov/research/tornadoes/">&ldquo;why some rotating thunderstorms produce tornadoes and others do not&rdquo;</a>.
+            </p>
+          </div>
+          <details>
+            <summary>How we test it<span class="sr">: storm twins</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                Exact twins turned out to be rare. So every tornado storm is compared with all the other rotating storms of the same day, and differences in rotation and in distance from the radar are taken out by calculation. Our ideas are written down first, and most of the days stay closed until the final check.
+              </dd>
+              <dt>What is known</dt>
+              <dd>
+                By the Laboratory's count,
+                <a href="https://www.nssl.noaa.gov/education/svrwx101/tornadoes/types/">&ldquo;as few as 20 percent&rdquo;</a> of rotating storms
+                (supercells) make a tornado.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
+        <article class="find" id="phone-videos" aria-labelledby="phone-videos-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>December 2026, with made-up tornadoes</span></p>
+            <h3 id="phone-videos-t">Can three phone videos measure a tornado?</h3>
+            <p>
+              If people film the same tornado from different sides, its place, width and height can be worked out. So far we have shown that only with
+              made-up tornadoes. With three phones on different sides, each showing things on the ground whose place is known, it worked 88 of 100 times,
+              with one phone never.
+            </p>
+            <p class="find-note">Never go near a tornado to film it. In a warning, take shelter.</p>
+            <p class="find-known">
+              Experts have measured tornadoes in photos for a long time, and have matched films of one real tornado by hand. We haven't found several films
+              of one that we may use.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often it worked, by number of phones around a made-up tornado</figcaption>
+            <ul class="bars whole">
+              <li><span>1 phone</span> <b>0 of 100</b><i style="--w: 0%"></i></li>
+              <li><span>2 phones</span> <b>67 of 100</b><i style="--w: 67%"></i></li>
+              <li class="hit"><span>3 phones</span> <b>88 of 100</b><i style="--w: 88%"></i></li>
+              <li><span>5 phones</span> <b>93 of 100</b><i style="--w: 93%"></i></li>
+              <li><span>8 phones</span> <b>96 of 100</b><i style="--w: 96%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we test it<span class="sr">: phone videos</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                A computer made up tornadoes and phones with the usual errors of place, compass and clock, 120 scenes for each case, with three known
+                things on the ground in every picture. &ldquo;It worked&rdquo; was fixed before the first run: the place within 100 m, the width within 20%,
+                the height within 15% and the lean within 5 degrees, all at once.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                These are for five phones. All on nearly one side: 28 of 100. In heavy rain: 40. With nothing known on the ground and the zoom unknown:
+                never.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Real films will do worse. One real tornado (Kansas, April 29, 2022) gave a rough size from one camera and the surveyed path. That
+                film seems to run faster than real time. If it doesn't, the sizes are only about half.
+              </dd>
+            </dl>
+          </details>
+        </article>
+      </section>
+
+      <section class="disc-ask" id="suggest" aria-labelledby="suggest-title">
+        <h2 id="suggest-title">What should we test next?</h2>
+        <p>
+          Is there something people say about the weather that you've always wondered about? Write it on the project's issues page on GitHub, with &ldquo;New
+          issue&rdquo;. You need a free GitHub account, and everyone can read what you write. We can't test everything.
+        </p>
+        <a class="btn btn-primary btn-lg" href="https://github.com/KingCreeper531/StormCentral/issues">Suggest something to test</a>
+        <p class="disc-data">
+          The weather data on this page is NOAA's, free for everyone. For Europe we use the open forecasts of its own weather services.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a class="brand" href="/"><img src="assets/icon.svg?v=ca865716" alt="" width="28" height="28" /><span>Storm Central</span></a>
+          <p>
+            Storm Central is not an official warning system. Always follow the National Weather Service and your local emergency management.
+          </p>
+        </div>
+        <nav class="footer-links" aria-label="More">
+          <a href="https://app.stormcentralwx.com/">Web app</a>
+          <a href="/discoveries">Discoveries</a>
+          <a href="https://www.youtube.com/@Storm_CentralWX">YouTube</a>
+          <a href="https://github.com/KingCreeper531/StormCentral">GitHub</a>
+          <a href="https://github.com/KingCreeper531/StormCentral/releases">Releases</a>
+          <a href="https://app.stormcentralwx.com/privacy">Privacy</a>
+        </nav>
+      </div>
+      <p class="footer-fine">
+        Data from NOAA, the National Weather Service, the Storm Prediction Center, the Iowa Environmental Mesonet and Open-Meteo, with radar and
+        warnings from Environment and Climate Change Canada, Deutscher Wetterdienst, FMI, KNMI and the Japan Meteorological Agency.
+      </p>
+    </footer>
+  </body>
+</html>

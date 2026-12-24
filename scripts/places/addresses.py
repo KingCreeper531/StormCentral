@@ -119,9 +119,21 @@ def joined(name):
     return name.replace(" ", "")
 
 
+# "NC-801" and "NC HIGHWAY 801" are "HIGHWAY 801". NE is a direction.
+STATE_ROAD = re.compile(
+    r"(AK|AL|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NH|NJ|NM|NV|NY|OH|OK|OR|PA|PR|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY)"
+    r" (HWY\s+)?(?=\d)"
+)
+
+
+def road(name):
+    match = STATE_ROAD.match(name)
+    return joined("HWY " + name[match.end() :] if match else name)
+
+
 def same_street(a, b):
     """2: the same address. 1: a direction or the kind of street is missing in one, or the kind is another. 0: not."""
-    if not a or not b or a.number != b.number or joined(a.name) != joined(b.name):
+    if not a or not b or a.number != b.number or joined(a.name) != joined(b.name) and road(a.name) != road(b.name):
         return 0
     if a.directions == b.directions and a.kind == b.kind:
         return 2

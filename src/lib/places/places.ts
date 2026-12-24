@@ -7,6 +7,7 @@
  */
 import type { Geometry } from "geojson";
 
+/** "emergencyHospital": a rural emergency hospital, with an emergency room day and night and no beds. */
 export type PlaceKind = "school" | "care" | "mobileHomes" | "airport" | "hospital" | "emergencyHospital";
 
 export interface StormPlace {

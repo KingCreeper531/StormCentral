@@ -46,7 +46,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     gaps: "Many private schools are missing: not all of them answer the survey, and nobody asks those in Puerto Rico.",
   },
   {
-    of: ["care", "hospital"],
+    of: ["care", "hospital", "emergencyHospital"],
     short: "Centers for Medicare & Medicaid Services",
     credit: "Centers for Medicare & Medicaid Services (CMS)",
     terms: "Works of the U.S. Government are in the public domain and you don’t need permission to reuse them, but an attribution to the agency as the source is appreciated. Your materials, however, shouldn’t give the false impression that the government’s endorsing your commercial products or services.",
@@ -56,7 +56,7 @@ export const PLACE_CREDITS: readonly PlaceCredit[] = [
     gaps: null,
   },
   {
-    of: ["care", "mobileHomes", "hospital"],
+    of: ["care", "mobileHomes", "hospital", "emergencyHospital"],
     short: "HIFLD Archive (SeerAI)",
     credit: "SeerAI, Inc. (2025). HIFLD Archive. Retrieved from https://www.seer.ai/",
     terms: "The HIFLD archive provided by SeerAI is released under the Creative Commons Attribution 4.0 International (CC BY 4.0).",

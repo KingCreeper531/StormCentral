@@ -22,7 +22,7 @@ import { gunzipIfNeeded } from "../pro/nexrad/gzip";
 import type { PlaceKind, StormPlace } from "./places";
 import { EVERY, turns } from "./turns";
 
-export const VERSION = 1;
+export const VERSION = 2;
 /** Cells along a side of the square, and steps along a side of a cell. */
 export const CELLS = 200;
 export const STEPS = 16;
@@ -31,7 +31,7 @@ export const LINES = CELLS * STEPS;
 /** Parts of a degree that places are kept in: 11 m. */
 export const PARTS = 10_000;
 /** In the order of the file: new ones go at the end, with a new version. */
-export const KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport", "hospital"];
+export const KINDS: readonly PlaceKind[] = ["school", "care", "mobileHomes", "airport", "hospital", "emergencyHospital"];
 
 /** Far more than there is anywhere (Philadelphia's file has 0.2 MB and 3,500 places, and a cell in New York 19,000 people). */
 export const MOST = { bytes: 4_000_000, people: 100_000, places: 50_000, name: 200 } as const;

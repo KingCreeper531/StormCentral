@@ -67,6 +67,8 @@ export interface RadarSettings {
   future: boolean;
   /** Future radar: the newest reflectivity scan extrapolated an hour ahead (lib/radar/nowcast). */
   nowcast: boolean;
+  /** A phone's time bar has "More" open: the hours after the next one, the key, the speed and the tools. */
+  barMore: boolean;
   /** NOAA lightning strike density. */
   showLightning: boolean;
   /** Blend radar pixels when zoomed in (velocity and dual-pol stay sharp). */
@@ -243,6 +245,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showTracks: true,
   future: true,
   nowcast: true,
+  barMore: false,
   showLightning: true,
   smooth: true,
   safeColors: false,
@@ -325,6 +328,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     photos: r.photos === "color" ? "color" : "gray",
     safeColors: r.safeColors === true,
     nowcast: r.nowcast !== false,
+    barMore: r.barMore === true,
   };
 }
 
