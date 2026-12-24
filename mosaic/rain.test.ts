@@ -125,6 +125,31 @@ describe("mountains", () => {
     expect(piece.data[210 * 2 * piece.nGates + 80 * PER_KM]).toBe(HIDDEN);
     expect(piece.data[300 * 2 * piece.nGates + 80 * PER_KM]).toBe(0);
   });
+  it("can't hide a storm from the one beam that gets past them", () => {
+    // The next beam (1.3 degrees) is behind them as well, and the trees say no.
+    const storm: Echo = (az, km) => (near(az, km, 90, 60, 5) ? levelOf(56) : 0);
+    const t = table({ hidden: patch(90, 60, 0b000111, 10) });
+    const high = scan(storm, 1.8);
+    const l = look(() => 0, () => 0, { tops: product(TOPS, (az, km) => (near(az, km, 90, 60, 10) ? 46 : 0)) });
+    expect(at(judge(l, [null, l.above, high, null, null], t, null, model(never, never)).dbz, 90, 60)).toBe(56);
+    expect(at(judge({ ...l, tops: null }, [null, l.above, high, null, null], t, null, model(never, never)).dbz, 90, 60)).toBe(-99);
+  });
+  it("leave places to NOAA's map where the beam past them is too high to tell", () => {
+    // 2.4 degrees is under 5 km high at 100 km, and over it at 140.
+    const t = table({ hidden: new Uint8Array(PLANE).fill(0b001111) });
+    const l = look(() => 0);
+    const j = judge(l, [null, null, null, scan(() => levelOf(20), 2.4), null], t, null, model(always, always));
+    expect(at(j.dbz, 90, 90)).toBe(20);
+    expect(at(j.dbz, 90, 140)).toBeNaN();
+    // Above the ground, not above the sea.
+    const plateau = new Int16Array(CELLS);
+    plateau.fill(3000, 180 * KMS, 200 * KMS);
+    const west = judge(l, [null, null, null, scan(() => levelOf(20), 2.4), null], { ...t, ground: plateau }, null, model(always, always));
+    expect(at(west.dbz, 190, 140)).toBe(20);
+    expect(at(west.dbz, 210, 140)).toBeNaN();
+    // The lowest beam itself is never too high.
+    expect(at(judged(look(() => levelOf(20))).dbz, 90, 240)).toBe(20);
+  });
 });
 
 describe("wind farms", () => {

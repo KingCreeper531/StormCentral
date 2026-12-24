@@ -483,7 +483,7 @@ export class Watch {
     }
     const moved = before && motion(before, piece);
     if (moved && time >= (r.motion?.time ?? 0)) r.motion = { ...moved, time };
-    piece.motion = this.moving(r, time, moved && { ...moved, time }) ?? before?.motion ?? null;
+    piece.motion = this.moving(r, time, moved && { ...moved, time });
     await this.store.put(r.site.id, time, number, pack(piece));
     this.fullUntil = -Infinity;
     if (this.store.newest(r.site.id)?.time === time) this.store.state(r.site.id, classes ? "ok" : "no classes");

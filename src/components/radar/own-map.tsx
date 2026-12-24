@@ -10,7 +10,7 @@ import { useOwnMap, type OwnMap, type OwnMapState } from "@/store/own-map-store"
 import { Toggle } from "../ui/misc";
 
 /** Why it doesn't look like NOAA's map. */
-export const OWN_MAP_WHY = "It can look stronger than NOAA's map: it shows the lowest beam of one radar, where NOAA's mixes several radars and heights.";
+export const OWN_MAP_WHY = "It can look stronger than NOAA's map: it shows the lowest beam of one radar, where NOAA's mixes several radars and heights. In our test it was closer to what falls at the ground from October to April. From May to September, NOAA's was.";
 
 const NOAA_INSTEAD: Partial<Record<OwnMapState, string>> = {
   loading: "Loading our own radar map",

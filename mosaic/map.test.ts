@@ -224,5 +224,8 @@ describe("how storms move", () => {
     expect(agreed(null, near)!.north).toBeCloseTo(5, 0);
     expect(agreed({ east: 7, north: 8 }, [])).toEqual({ east: 7, north: 8 });
     expect(agreed(null, [])).toBeNull();
+    // Nobody agrees: the storms stand still.
+    expect(agreed({ east: -20, north: 5 }, [{ east: 20, north: 5 }, { east: 21, north: 6 }])).toBeNull();
+    expect(agreed(null, [{ east: 20, north: 0 }, { east: -5, north: 15 }, { east: 0, north: -20 }])).toBeNull();
   });
 });

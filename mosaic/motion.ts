@@ -105,13 +105,19 @@ export function motion(before: Piece, now: Piece): Motion | null {
   return Math.hypot(east, north) > MOST ? null : { east, north };
 }
 
+/** Arrows this close to each other are the same movement, m/s. */
+const SAME = 8;
+
 const middle = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1]!;
 
 /**
  * A radar's motion checked against its neighbours': the middle of its own (counted twice) and theirs. One that mistook a
- * storm for another gets theirs, and so does one with too little echo to tell. null: nobody knows.
+ * storm for another gets theirs, and so does one with too little echo to tell. null: nobody knows, or most of them say
+ * something else (storms that split, or two lines that go different ways). Then the storms stay where they were seen.
  */
 export function agreed(own: Motion | null, near: Motion[]): Motion | null {
   const all = own ? [own, own, ...near] : near;
-  return all.length ? { east: middle(all.map((m) => m.east)), north: middle(all.map((m) => m.north)) } : null;
+  if (!all.length) return null;
+  const both = { east: middle(all.map((m) => m.east)), north: middle(all.map((m) => m.north)) };
+  return all.filter((m) => Math.hypot(m.east - both.east, m.north - both.north) <= SAME).length * 2 > all.length ? both : null;
 }

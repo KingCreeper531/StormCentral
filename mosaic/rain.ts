@@ -28,9 +28,15 @@ export const ALWAYS_ECHO = 50;
 /**
  * No verdict hides a storm that goes on above: 25 dBZ and more in the next beam under a top of 18,000 ft. The trees learn
  * that a wind farm is never rain, and a tornado goes over wind farms too (Greenfield, Iowa, May 21, 2024). Turning
- * blades, birds and the ground have neither.
+ * blades, birds and the ground have neither. Where mountains hide the next beam too, the one that gets past them counts.
  */
 const STORM = { above: 25, top: 18 };
+/**
+ * A beam that looks past mountains higher than this above the ground, km, can't tell what falls there, and NOAA's map
+ * shows. It's as high as the lowest beam is at the end of what we show. Over Roswell, New Mexico, on May 11, 2024, our
+ * nearest radar looked 7 km up and had next to nothing where two others behind it had 72 dBZ of hail.
+ */
+const TOO_HIGH_KM = 5;
 /** With this share of 15 dBZ and more within 12 km it's close to stronger rain. */
 const NEAR_RAIN = 0.1;
 /** What a map shows at all, dBZ. */
@@ -55,14 +61,16 @@ export interface Judged {
   evidence: Evidence;
 }
 
-/** The lowest beam that gets past the mountains at each place, of those that are there. */
-export function freeBeams(table: Table, beams: readonly (Level3Product | null)[]): Uint8Array {
+/** The lowest beam that gets past the mountains at each place and isn't too high to tell, of those that are there. */
+export function freeBeams(table: Table, beams: readonly (Level3Product | null)[], antennaM: number): Uint8Array {
   const out = new Uint8Array(DIRECTIONS * KMS).fill(NO_BEAM);
   for (let i = 0; i < out.length; i++) {
     const km = (i % KMS) + 0.5;
+    // The ground is known for whole degrees.
+    const ground = table.ground[(Math.floor(i / KMS) >> 1) * KMS + (i % KMS)]! / 1000;
     for (let b = 0; b < BEAMS.length; b++) {
       if (!beams[b] || (table.hidden[i]! >> b) & 1 || km > REACH[b]!) continue;
-      out[i] = b;
+      if (!b || beamHeight(antennaM, beams[b]!.elevation || ANGLES[b]!, km) - ground <= TOO_HIGH_KM) out[i] = b;
       break;
     }
   }
@@ -74,7 +82,7 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   startOver();
   const { scan } = look;
   const beams = [scan, ...higher];
-  const beam = freeBeams(table, beams);
+  const beam = freeBeams(table, beams, scan.heightM);
   const lowest = echoOf(scan);
   const x = evidenceOf(look, lowest);
 
@@ -138,7 +146,9 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   const again = new Uint8Array(CELLS);
   if (planes) for (let i = 0; i < CELLS; i++) again[i] = ask[i] && rain[i]! < first.from && x.seen![i]! >= SECOND_LOOK_DBZ && x.often![i]! < ALWAYS_ECHO ? 1 : 0;
   const second = likely(model.without, x, again);
-  const storm = (i: number) => x.m1Up != null && x.topx4 != null && x.m1Up[i]! >= STORM.above && x.topx4[i]! >= STORM.top;
+  // From 1.3 degrees on, the beam that looks past the mountains is itself one that sees above.
+  const above = (i: number) => (x.beam![i]! >= BEAMS.indexOf("N1B") ? x.seen1![i]! : (x.m1Up?.[i] ?? -99));
+  const storm = (i: number) => x.topx4 != null && above(i) >= STORM.above && x.topx4[i]! >= STORM.top;
 
   const dbz = new Float32Array(DIRECTIONS * QUARTERS).fill(-99);
   const read = beams.map((p) => p && { p, at: azimuthIndex(p), over: gatesOver(p), value: Float32Array.from(p.table, (v, i) => (i < 2 || Number.isNaN(v) ? -99 : v)) });
