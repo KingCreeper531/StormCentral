@@ -38,6 +38,7 @@ export const BUILTIN_PRESETS: readonly MapPreset[] = [
     poiLabels: false,
     landcover: false,
     buildings: false,
+    streetLines: false,
     labelSize: 1.3,
   }),
   preset("terrain", "Terrain", { hillshade: 0.8, terrain3d: true, exaggeration: 2 }),
@@ -49,6 +50,7 @@ export const BUILTIN_PRESETS: readonly MapPreset[] = [
     poiLabels: false,
     landcover: false,
     buildings: false,
+    streetLines: false,
   }),
   preset("light", "Light", { basemap: "light", states: { show: true, color: "#374151", width: 1.25 } }),
 ];
@@ -73,6 +75,8 @@ export const cleanName = (name: unknown) =>
 function diff(style: MapStyle): Partial<MapStyle> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(normalizeMapStyle(style))) if (!same(v, DEFAULT_MAP_STYLE[k as keyof MapStyle])) out[k] = v;
+  // Codes from before there were streets over the radar don't say, and with the roads off that means none (decodeStyle).
+  if (style.roads === "off") out.streetLines = style.streetLines;
   return out as Partial<MapStyle>;
 }
 
@@ -101,7 +105,7 @@ export function decodeStyle(input: string): { name: string; style: MapStyle } | 
   try {
     const raw = JSON.parse(fromBase64Url(code)) as { v?: unknown; n?: unknown; s?: unknown };
     if (raw?.v !== 1 || typeof raw.s !== "object" || raw.s === null) return null;
-    return { name: cleanName(raw.n) || "Shared style", style: normalizeMapStyle({ ...DEFAULT_MAP_STYLE, ...(raw.s as object) }) };
+    return { name: cleanName(raw.n) || "Shared style", style: normalizeMapStyle({ ...DEFAULT_MAP_STYLE, streetLines: undefined, ...(raw.s as object) }) };
   } catch {
     return null;
   }

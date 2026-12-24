@@ -135,8 +135,8 @@ export function WebcamList({
           >
             <HazardSwatch color={WEBCAM_SOURCES[cam.source].color} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] text-ink">{cam.name}</span>
-              <span className="block text-[11px] text-ink-3">{t(WEBCAM_SOURCES[cam.source].label)}</span>
+              <span className="block truncate text-[0.8125rem] text-ink">{cam.name}</span>
+              <span className="block text-[0.6875rem] text-ink-3">{t(WEBCAM_SOURCES[cam.source].label)}</span>
             </span>
             <span className="shrink-0 text-xs text-ink-3 tabular">{fmt.distanceKm(km)}</span>
           </button>

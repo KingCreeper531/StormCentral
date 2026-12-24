@@ -14,7 +14,7 @@ import { RailLabel, railItem } from "./rail-item";
 import { UnitsToggle } from "./units-toggle";
 
 const ITEM =
-  "flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 text-left text-[13px] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:bg-surface-2 pointer-coarse:h-11";
+  "flex h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 text-left text-[0.8125rem] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:bg-surface-2 pointer-coarse:h-11";
 
 const DIVIDER = "my-1 border-t border-line";
 
@@ -107,7 +107,7 @@ export function UserMenu({ placement }: { placement: "bar" | "rail" }) {
     <div className={cn(rail && "hidden rail-short:block")}>
       <div className={DIVIDER} />
       <div className="flex items-center justify-between gap-3 py-1 pr-1 pl-2.5">
-        <span className="text-[13px] text-ink-2">{t("Units")}</span>
+        <span className="text-[0.8125rem] text-ink-2">{t("Units")}</span>
         <UnitsToggle />
       </div>
     </div>
@@ -177,7 +177,7 @@ export function UserMenu({ placement }: { placement: "bar" | "rail" }) {
           {user ? (
             <>
               <div className="mb-1 border-b border-line px-2.5 pt-1.5 pb-2">
-                <p className="truncate text-[13px] font-medium text-ink">{user.displayName}</p>
+                <p className="truncate text-[0.8125rem] font-medium text-ink">{user.displayName}</p>
                 <p className="truncate text-xs text-ink-3">@{user.username}</p>
               </div>
               <Link href={`/u/${user.username}`} onClick={close} className={ITEM}>

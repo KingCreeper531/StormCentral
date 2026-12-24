@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SATELLITE_MAP_SOURCE, satelliteMapPlan } from "./satellite-map";
+import { photoPaint, SATELLITE_MAP_SOURCE, satelliteMapPlan } from "./satellite-map";
 
 // The start of CARTO's dark-matter style (positron has the same layers), then ours.
 const CARTO = [
@@ -53,5 +53,46 @@ describe("SATELLITE_MAP_SOURCE", () => {
     const [t] = SATELLITE_MAP_SOURCE.tiles;
     expect(t).toMatch(/^https:\/\/tiles\.maps\.eox\.at\/wmts\/1\.0\.0\/s2cloudless_3857\/default\/g\/\{z\}\/\{y\}\/\{x\}\.jpg$/);
     expect(SATELLITE_MAP_SOURCE.attribution).toMatch(/EOX.*Copernicus Sentinel data 2016.*CC BY 4\.0/);
+  });
+});
+
+describe("photoPaint", () => {
+  const at = (v: unknown, z: number) => {
+    if (typeof v === "number") return v;
+    const s = (v as unknown[]).slice(3) as number[];
+    if (z <= s[0]!) return s[1]!;
+    if (z >= s[2]!) return s[3]!;
+    return s[1]! + ((s[3]! - s[1]!) * (z - s[0]!)) / (s[2]! - s[0]!);
+  };
+  const themes = ["dark", "light"] as const;
+
+  it("keeps the world's pictures as dim as ever far out in color", () => {
+    expect(at(photoPaint("dark", "color")["raster-brightness-max"], 9)).toBe(0.72);
+    expect(at(photoPaint("light", "color")["raster-brightness-max"], 9)).toBe(0.88);
+  });
+
+  it("takes the color out of both for black and white, and only then", () => {
+    for (const theme of themes) for (const sharp of [false, true]) {
+      expect(photoPaint(theme, "gray", sharp)["raster-saturation"]).toBe(-1);
+      expect(photoPaint(theme, "color", sharp)["raster-saturation"]).toBe(0);
+    }
+  });
+
+  it("gives the sharp ones light and contrast close in, for houses under the radar", () => {
+    for (const theme of themes) for (const look of ["color", "gray"] as const) {
+      const p = photoPaint(theme, look, true);
+      expect(at(p["raster-contrast"], 12.5)).toBe(0);
+      expect(at(p["raster-contrast"], 15)).toBe(look === "gray" ? 0.5 : 0.35);
+      expect(at(p["raster-brightness-max"], 15)).toBeGreaterThan(at(p["raster-brightness-max"], 12.5));
+    }
+  });
+
+  it("keeps black and white short of white, the radar's color for hail", () => {
+    for (const theme of themes) expect(at(photoPaint(theme, "gray", true)["raster-brightness-max"], 16)).toBeLessThanOrEqual(0.8);
+  });
+
+  it("sets the same values for every look, so another one leaves nothing behind", () => {
+    const keys = Object.keys(photoPaint("dark", "color"));
+    for (const theme of themes) for (const look of ["color", "gray"] as const) for (const sharp of [false, true]) expect(Object.keys(photoPaint(theme, look, sharp))).toEqual(keys);
   });
 });

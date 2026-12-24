@@ -57,7 +57,7 @@ type Status =
   | { kind: "done"; result: LoopExport; url: string; shareable: boolean }
   | { kind: "error"; message: string };
 
-const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
+const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const noSubscribe = () => () => {};
 
 /**
@@ -218,7 +218,7 @@ function ExportPanel({ map, loop, title, subtitle, note, timeZone, speed = 1, ov
         </Button>
       </div>
       <div className="min-w-0 text-center md:text-left">
-        <h2 id="export-loop-title" className="truncate text-[15px] font-semibold text-ink">
+        <h2 id="export-loop-title" className="truncate text-[0.9375rem] font-semibold text-ink">
           {t("Export radar loop")}
         </h2>
         <p className="hidden truncate text-xs text-ink-3 md:block">{t("Save the loop as an animated GIF or a video.")}</p>
