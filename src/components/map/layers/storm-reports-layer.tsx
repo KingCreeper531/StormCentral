@@ -3,7 +3,7 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo } from "react";
 import { useFormat } from "@/hooks/use-format";
-import { reportMagnitude, type ReportGroup } from "@/lib/feeds/storm-parse";
+import { reportMagnitude, type ReportGroup } from "@/lib/feeds/report-words";
 import type { LatLon } from "@/lib/geo";
 import type { StormReport, StormReportKind } from "@/lib/feeds/storm-reports";
 import type { StormMark } from "@/lib/map-marks";

@@ -23,7 +23,7 @@ import { AlertTag, HazardSwatch } from "./alert-list";
 import { InThisWarning } from "./in-this-warning";
 import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
-import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/report-words";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { usePart } from "@/hooks/use-part";

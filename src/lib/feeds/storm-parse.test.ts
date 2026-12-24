@@ -5,25 +5,9 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { getSite } from "../radar/site-utils";
 import { stormCellsFeed, type StormCell } from "./storm-cells";
-import {
-  cellEta,
-  cellSeverity,
-  cellTrack,
-  iemTime,
-  lsrKind,
-  lsrWindow,
-  parseHours,
-  parseLsrGeoJson,
-  parseMagnitude,
-  parseNexradAttr,
-  placeName,
-  reportCounty,
-  reportGroup,
-  reportMagnitude,
-  reportRegion,
-  reportTitle,
-  sourceLabel,
-} from "./storm-parse";
+import { cellEta, cellSeverity, cellTrack } from "./cell-track";
+import { placeName, reportCounty, reportGroup, reportMagnitude, reportRegion, reportTitle, sourceLabel } from "./report-words";
+import { iemTime, lsrKind, lsrWindow, parseHours, parseLsrGeoJson, parseMagnitude, parseNexradAttr } from "./storm-parse";
 import { stormReportsFeed } from "./storm-reports";
 import { setUpstreamTransport, type UpstreamTransport } from "./upstream";
 

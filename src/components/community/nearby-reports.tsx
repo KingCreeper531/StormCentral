@@ -8,7 +8,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { OFFICIAL_HOURS, useOfficialNear } from "@/hooks/use-official-near";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";
-import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
+import { placeName, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";

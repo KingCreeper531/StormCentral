@@ -1,6 +1,6 @@
 "use client";
 
-import { reportMagnitude } from "@/lib/feeds/storm-parse";
+import { reportMagnitude } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useFormat } from "./use-format";
 
