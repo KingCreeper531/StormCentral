@@ -75,7 +75,7 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "These minutes run 6 times faster than real ones.": "Estos minutos pasan 6 veces más rápido que los reales.",
   "I'm in my safe place": "Estoy en mi lugar seguro",
   "Finish the practice": "Terminar el simulacro",
-  "What to do in a tornado warning": "Qué hacer en un aviso de tornado",
+  "What to do in a real tornado warning": "Qué hacer en un aviso de tornado real",
   "Look around you while you wait": "Mira a tu alrededor mientras esperas",
   "Is there a window or a glass door? Another room may be safer.": "¿Hay una ventana o una puerta de vidrio? Otro cuarto puede ser más seguro.",
   "Is something very heavy on the floor above you, like a piano or a refrigerator? Move away from under it.":
@@ -138,6 +138,16 @@ export const PRACTICE: Readonly<Record<string, string>> = {
   "This part is real:": "Esta parte es real:",
   "A flood warning is in effect here. Don't go into a basement that can flood, also not for practice.":
     "Hay un aviso de inundación vigente aquí. No entres en un sótano que se pueda inundar, tampoco para el simulacro.",
-  "The weather outside isn't safe. Don't go out for the practice: think of the way instead, then tap the button.":
-    "El tiempo afuera no es seguro. No salgas para el simulacro: piensa en el camino y luego toca el botón.",
+  "The weather outside isn't safe. Practice only inside your home.":
+    "El tiempo afuera no es seguro. Haz el simulacro solo dentro de tu casa.",
+  "You know where you would go. Practice the way another day.": "Ya sabes a dónde irías. Practica el camino otro día.",
+  "About 2 minutes left. Think of the way, and don't go out.": "Quedan unos 2 minutos. Piensa en el camino y no salgas.",
+  "About 5 minutes left. Think of the way, and don't go out.": "Quedan unos 5 minutos. Piensa en el camino y no salgas.",
+  "Think of the way, and don't go out.": "Piensa en el camino y no salgas.",
+  "Don't go out today. Think of the sturdy building you would go to, and how you get there. Practice the way another day.":
+    "No salgas hoy. Piensa a qué edificio sólido irías y cómo llegarías. Practica el camino otro día.",
+  "You know where you would go": "Ya sabes a dónde irías",
+  "Practice the way another day, when the weather is safe.": "Practica el camino otro día, cuando el tiempo sea seguro.",
+  "I know where I'd go": "Ya sé a dónde iría",
+  "You know where you would go. Practice the way another day, when the weather is safe.": "Ya sabes a dónde irías. Practica el camino otro día, cuando el tiempo sea seguro.",
 };

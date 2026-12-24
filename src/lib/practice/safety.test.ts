@@ -17,7 +17,7 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { PRACTICE } from "../i18n/es/practice";
 import { ADVICE, BOTH_ADVICE } from "../warning-advice";
-import { shortFor, stepsFor } from "./homes";
+import { shortFor, staysIn, stepsFor } from "./homes";
 import { sayAt, spoken } from "./timeline";
 
 const src = path.resolve(import.meta.dirname, "../..");
@@ -75,9 +75,11 @@ describe("2. nothing of the practice gets out", () => {
     expect(code(NOTICE)).toContain('t("This is real, and in effect now")');
     // And whether going to a basement or out of the house has to be left out of the exercise.
     expect(host).toContain("const { flood, outside } = cautions(more.beside);");
-    // The real warnings are read with the places alone: the person's own, and that of a real warning on the screen, which
-    // is asked for until it's over, also when the phone has moved on. Nothing of the practice goes in.
-    expect(host).toMatch(/useRealWarnings\(running \? GO_ON_MS : START_MS, real\?\.place\)/);
+    // What goes the other way, to where the real warnings are read: how old an answer may be, and the place of a real
+    // warning that's on the screen, which is asked for until it's over. Nothing that tells of the practice itself.
+    const given = [...host.matchAll(/useRealWarnings\(([^)]*)\)/g)].map((m) => m[1]!);
+    expect(given).toHaveLength(1);
+    expect((given[0]!.match(/[A-Za-z_]+/g) ?? []).filter((w) => !["running", "GO_ON_MS", "START_MS", "real", "place"].includes(w))).toEqual([]);
     expect(host).not.toMatch(/setQueryData|setState|\.notify|useAlertsStore/);
   });
 
@@ -190,7 +192,16 @@ describe("5 and 6. it says what it is, and lets people out", () => {
     }
     expect(shortFor("house", true)).toBe(BOTH_ADVICE.tornadoLeads);
     expect(stepsFor("mobile", true)[0]!.id).toBe("outside");
-    expect(practice.match(/<Careful /g)).toHaveLength(2);
+    // Before the start, while it runs and at the end.
+    expect(practice.match(/<Careful /g)).toHaveLength(3);
+  });
+  it("sends nobody out of a mobile home into weather that isn't safe, in no word it says", () => {
+    expect(staysIn("mobile", true)).toBe(true);
+    expect([staysIn("mobile", false), staysIn("house", true), staysIn("upstairs", true)]).toEqual([false, false, false]);
+    const t = translator("en");
+    for (let storm = 0; storm <= 15 * 60_000; storm += 5_000)
+      for (const safe of [false, true]) for (const quiet of [false, true]) expect(sayAt(storm, { safe, quiet, stay: true, t }).line).not.toMatch(/Go to|Take cover|in your safe place/);
+    expect(practice).toContain("sayAt(storm, { safe: took != null, quiet: run.quiet, stay, t })");
   });
   it("tells no numbers of dead or hurt", () => {
     for (const text of Object.entries(PRACTICE).flat()) expect(text).not.toMatch(/\d+ (people|persons|dead|deaths|killed|injur|personas|muert|herid)/i);

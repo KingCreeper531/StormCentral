@@ -98,7 +98,7 @@ describe("whether something may run beside the real warnings", () => {
     const at = (event: string, place = home) => cautions([{ alert: alert(event), place }]);
     expect(at("Flood Warning")).toEqual({ flood: true, outside: true });
     expect(at("Coastal Flood Warning")).toEqual({ flood: true, outside: true });
-    for (const event of ["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Extreme Cold Warning", "Extreme Heat Warning"]) expect(at(event), event).toEqual({ flood: false, outside: true });
+    for (const event of ["Blizzard Warning", "Winter Storm Warning", "Ice Storm Warning", "Extreme Cold Warning", "Wind Chill Warning", "Extreme Heat Warning", "Hurricane Force Wind Warning", "Gale Warning"]) expect(at(event), event).toEqual({ flood: false, outside: true });
     expect(at("Red Flag Warning")).toEqual({ flood: false, outside: false });
     expect(at("Flood Warning", mom)).toEqual({ flood: false, outside: false });
   });

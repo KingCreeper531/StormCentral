@@ -38,5 +38,8 @@ export function stepsFor(home: Home, flood = false) {
   const steps = flood ? BOTH_ADVICE.steps : ADVICE.tornado.steps;
   return home === "mobile" ? outsideFirst(steps) : steps;
 }
+/** In weather nobody should be out in, somebody in a mobile home only thinks of the way: their safe place is outside. */
+export const staysIn = (home: Home, outside: boolean) => home === "mobile" && outside;
+
 /** What stands under "Take cover now": nobody in a mobile home is told to go to an inside room of it. */
 export const shortFor = (home: Home, flood = false) => (home === "mobile" ? stepsFor(home, flood)[0]!.text : flood ? BOTH_ADVICE.tornadoLeads : ADVICE.tornado.short);

@@ -83,7 +83,7 @@ export const standing = (asked: readonly { place: CheckedPlace; answer: Answer |
 export function cautions(beside: readonly RealWarning[]): { flood: boolean; outside: boolean } {
   const here = beside.filter((w) => w.place.selected).map((w) => w.alert.event);
   const flood = here.some((e) => /Flood/.test(e));
-  return { flood, outside: flood || here.some((e) => /Winter Storm|Blizzard|Ice Storm|Lake Effect Snow|Cold|Wind Chill|Heat/.test(e)) };
+  return { flood, outside: flood || here.some((e) => /Winter Storm|Blizzard|Ice Storm|Snow|Cold|Chill|Freez|Heat|Wind|Gale|^Storm Warning/.test(e)) };
 }
 
 /** The longer of the two: a phone that slept has one clock that stood still, and one that was set back has the other. */

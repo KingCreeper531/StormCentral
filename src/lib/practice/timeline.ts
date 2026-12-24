@@ -61,14 +61,15 @@ export interface Said {
   line: string;
 }
 
-/** What there is to say at this moment; a new `id` is said once. The quiet version leaves the minutes out. */
-export function sayAt(storm: number, { safe, quiet, t }: { safe: boolean; quiet: boolean; t: Translator }): Said {
+/** What there is to say at this moment; a new `id` is said once. The quiet version leaves the minutes out. `stay`: the weather outside isn't safe and the safe place is out there, so nobody is told to go. */
+export function sayAt(storm: number, { safe, quiet, stay = false, t }: { safe: boolean; quiet: boolean; stay?: boolean; t: Translator }): Said {
   if (stageAt(storm) === "passed") return { id: "passed", line: t("The tornado has passed.") };
-  if (stageAt(storm) === "here") return { id: "here", line: safe ? t("The tornado would be here now. Stay where you are.") : t("The tornado would be here now. Go to your safe place.") };
+  if (stageAt(storm) === "here") return { id: "here", line: safe || stay ? t("The tornado would be here now. Stay where you are.") : t("The tornado would be here now. Go to your safe place.") };
+  if (stay && safe) return { id: "known", line: t("You know where you would go. Practice the way another day.") };
   if (safe) return { id: "safe", line: t("You are in your safe place. Stay there until it has passed.") };
   const left = minutesLeft(storm);
-  if (!quiet && left <= 2) return { id: "2", line: t("About 2 minutes left. Go to your safe place now.") };
-  if (!quiet && left <= 5) return { id: "5", line: t("About 5 minutes left. Go to your safe place now.") };
-  if (isConfirmed(storm)) return { id: "confirmed", line: t("Update: radar shows a tornado on the ground. Take cover now.") };
-  return { id: "start", line: `${t("Tornado warning for your town.")} ${t("Take cover now")}.` };
+  if (!quiet && left <= 2) return { id: "2", line: stay ? t("About 2 minutes left. Think of the way, and don't go out.") : t("About 2 minutes left. Go to your safe place now.") };
+  if (!quiet && left <= 5) return { id: "5", line: stay ? t("About 5 minutes left. Think of the way, and don't go out.") : t("About 5 minutes left. Go to your safe place now.") };
+  if (isConfirmed(storm)) return { id: "confirmed", line: stay ? t("Update: radar shows a tornado on the ground.") : t("Update: radar shows a tornado on the ground. Take cover now.") };
+  return { id: "start", line: `${t("Tornado warning for your town.")} ${stay ? t("Think of the way, and don't go out.") : `${t("Take cover now")}.`}` };
 }

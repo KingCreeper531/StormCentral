@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
-import { HOMES, shortFor, stepsFor, type Home } from "@/lib/practice/homes";
+import { HOMES, shortFor, staysIn, stepsFor, type Home } from "@/lib/practice/homes";
 import { FRAMES, frameUrl } from "@/lib/practice/storm";
 import { duration, frameAt, isConfirmed, isOver, minutesLeft, passed, sayAt, SPEED, stageAt, type Length, type Moment } from "@/lib/practice/timeline";
 import { ADVICE } from "@/lib/warning-advice";
@@ -123,6 +123,7 @@ export function Practice({
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState<Moment>(moment);
   const [took, setTook] = useState<number | null>(null);
+  const [thought, setThought] = useState(false);
   const [ended, setEnded] = useState<"done" | "unknown" | null>(null);
   const voice = useSyncExternalStore(onVoices, () => hasVoice(t.lang), () => false);
   const alive = useRef(true);
@@ -149,8 +150,9 @@ export function Practice({
     };
   }, []);
 
+  const stay = run != null && (thought || (took == null && staysIn(run.home, outside)));
   const waiting = running && clear === "asking";
-  const said = useMemo(() => (run && running ? sayAt(storm, { safe: took != null, quiet: run.quiet, t }) : null), [run, running, storm, took, t]);
+  const said = useMemo(() => (run && running ? sayAt(storm, { safe: took != null, quiet: run.quiet, stay, t }) : null), [run, running, storm, took, stay, t]);
   const say = ended === "done" ? t("The practice is over.") : ended ? t("The practice has ended.") : waiting ? t("Checking for real warnings.") : (said?.line ?? null);
   const aloud = run != null && !run.quiet;
   useEffect(() => {
@@ -173,14 +175,17 @@ export function Practice({
     const at = moment();
     setNow(at);
     setTook(null);
+    setThought(false);
     setEnded(null);
     setRun({ length, quiet, home, started: at, place: { lat: place.lat, lon: place.lon }, name: place.name, town });
   };
   const safeNow = useCallback(() => {
     const at = moment();
     setNow(at);
-    if (run) setTook((before) => before ?? passed(run.started, at));
-  }, [run]);
+    if (!run || took != null) return;
+    setTook(passed(run.started, at));
+    setThought(staysIn(run.home, outside));
+  }, [run, took, outside]);
   const reset = () => {
     hush();
     setRun(null);
@@ -199,7 +204,7 @@ export function Practice({
         </button>
       </div>
     );
-  } else if (ended === "done") body = <Results run={run!} took={took} beside={beside} onAgain={reset} onClose={onClose} />;
+  } else if (ended === "done") body = <Results run={run!} took={took} thought={thought} beside={beside} flood={flood} outside={outside} onAgain={reset} onClose={onClose} />;
   else if (waiting) {
     body = (
       <div className={PAGE}>
@@ -208,7 +213,7 @@ export function Practice({
       </div>
     );
   } else if (run && pictures.state === "ready") {
-    body = <Warning run={run} flood={flood} outside={outside} storm={storm} took={took} picture={pictures.by.get(frameAt(storm).id)!} onSafe={safeNow} onFinish={() => setEnded("done")} />;
+    body = <Warning run={run} flood={flood} outside={outside} stay={stay} storm={storm} took={took} picture={pictures.by.get(frameAt(storm).id)!} onSafe={safeNow} onFinish={() => setEnded("done")} />;
   } else {
     const why =
       clear === "asking"
@@ -300,7 +305,7 @@ export function Practice({
 }
 
 /** The practice warning on the screen. */
-function Warning({ run, flood, outside, storm, took, picture, onSafe, onFinish }: { run: Run; flood: boolean; outside: boolean; storm: number; took: number | null; picture: HTMLImageElement; onSafe: () => void; onFinish: () => void }) {
+function Warning({ run, flood, outside, stay, storm, took, picture, onSafe, onFinish }: { run: Run; flood: boolean; outside: boolean; stay: boolean; storm: number; took: number | null; picture: HTMLImageElement; onSafe: () => void; onFinish: () => void }) {
   const t = useT();
   const stage = stageAt(storm);
   const left = minutesLeft(storm);
@@ -315,12 +320,12 @@ function Warning({ run, flood, outside, storm, took, picture, onSafe, onFinish }
               <p className="mt-1 font-bold tracking-[-0.02em] break-words" style={{ fontSize: "min(2rem, 10vw)", lineHeight: 1.1 }}>
                 {t(ADVICE.tornado.action)}
               </p>
-              <p className="mt-1.5 text-[0.9375rem] leading-snug">{t(shortFor(run.home, flood))}</p>
+              <p className="mt-1.5 text-[0.9375rem] leading-snug">{stay ? t("Don't go out today. Think of the sturdy building you would go to, and how you get there. Practice the way another day.") : t(shortFor(run.home, flood))}</p>
             </>
           ) : (
             <>
-              <p className="mt-1 text-xl leading-tight font-bold">{t("You are in your safe place")}</p>
-              <p className="mt-1 text-[0.9375rem] leading-snug">{t("It took you {time}. Stay there until it has passed.", { time: duration(took, t) })}</p>
+              <p className="mt-1 text-xl leading-tight font-bold">{stay ? t("You know where you would go") : t("You are in your safe place")}</p>
+              <p className="mt-1 text-[0.9375rem] leading-snug">{stay ? t("Practice the way another day, when the weather is safe.") : t("It took you {time}. Stay there until it has passed.", { time: duration(took, t) })}</p>
             </>
           )}
           {took == null && <Careful flood={flood} outside={outside} />}
@@ -332,7 +337,7 @@ function Warning({ run, flood, outside, storm, took, picture, onSafe, onFinish }
           {run.length === "short" && !run.quiet && <p className="mt-1 text-sm text-ink-2">{t("These minutes run 6 times faster than real ones.")}</p>}
           {took == null ? (
             <button type="button" className={button("solid", "mt-3 min-h-14 w-full text-lg")} onClick={onSafe}>
-              {t("I'm in my safe place")}
+              {stay ? t("I know where I'd go") : t("I'm in my safe place")}
             </button>
           ) : (
             <button type="button" className={button("line", "mt-3 w-full")} onClick={onFinish}>
@@ -344,9 +349,9 @@ function Warning({ run, flood, outside, storm, took, picture, onSafe, onFinish }
           <MapWithNote run={run} picture={picture} />
         </div>
         <section className="px-4 pb-4">
-          <h2 className="text-base font-[650]">{took == null ? t("What to do in a tornado warning") : t("Look around you while you wait")}</h2>
+          <h2 className="text-base font-[650]">{took == null || stay ? t("What to do in a real tornado warning") : t("Look around you while you wait")}</h2>
           <ul className="mt-1">
-            {took == null
+            {took == null || stay
               ? stepsFor(run.home, flood).map((s) => (
                   <li key={s.id} className="border-t border-line py-2.5 text-[0.9375rem] leading-snug text-pretty">
                     <b className="block font-[650]">{t(s.title)}</b>
@@ -376,7 +381,7 @@ function Careful({ flood, outside }: { flood: boolean; outside: boolean }) {
     <div data-careful="" className="mt-3 space-y-1 border-l-4 border-ink pl-3 text-[0.9375rem] leading-snug">
       <p className="font-[650]">{t("This part is real:")}</p>
       {flood && <p>{t("A flood warning is in effect here. Don't go into a basement that can flood, also not for practice.")}</p>}
-      {outside && <p>{t("The weather outside isn't safe. Don't go out for the practice: think of the way instead, then tap the button.")}</p>}
+      {outside && <p>{t("The weather outside isn't safe. Practice only inside your home.")}</p>}
     </div>
   );
 }
@@ -434,14 +439,15 @@ export const HAVE_READY: readonly string[] = [
   "Water, and food for your pets",
 ];
 
-function Results({ run, took, beside, onAgain, onClose }: { run: Run; took: number | null; beside: React.ReactNode; onAgain: () => void; onClose: () => void }) {
+function Results({ run, took, thought, beside, flood, outside, onAgain, onClose }: { run: Run; took: number | null; /** They only thought of the way, in weather nobody should be out in. */ thought: boolean; beside: React.ReactNode; flood: boolean; outside: boolean; onAgain: () => void; onClose: () => void }) {
   const t = useT();
   return (
     <div className={PAGE}>
       <h2 className={TITLE}>{t("The practice is over")}</h2>
       {beside}
+      <Careful flood={flood} outside={outside} />
       {/* The time, and what matters. No praise and no blame: neither for three seconds nor for none. */}
-      <p className="mt-3 text-lg leading-snug font-[650]">{took == null ? t("There is no time: “I'm in my safe place” wasn't tapped.") : t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
+      <p className="mt-3 text-lg leading-snug font-[650]">{thought ? t("You know where you would go. Practice the way another day, when the weather is safe.") : took == null ? t("There is no time: “I'm in my safe place” wasn't tapped.") : t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
       <p className="mt-2">{t("A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.")}</p>
       <p className="mt-2">{t("In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning. The first forecast had it arriving 5 minutes later than it did.")}</p>
       <h3 className="mt-5 text-base font-[650]">{t("Have this ready in your safe place")}</h3>
