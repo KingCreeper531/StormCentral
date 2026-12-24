@@ -241,15 +241,6 @@ export function readAt(scans: readonly LoadedScan[], at: number, place: LatLon):
 /** KJKL for JKL. */
 export const radarName = (id: string) => getSite(`K${id}`)?.icao ?? id;
 
-/** How old a scan is at `now`, in whole minutes. Null when it comes out as from the future: then the clock is wrong. */
-export const ageOf = (time: number, now: number): number | null => (now - time < -30_000 ? null : Math.max(0, Math.round((now - time) / 60_000)));
-
-/** How old the scans are at `now`: the newest's age and the oldest's, or null when there's no telling. */
-export function agesOf(times: readonly number[], now: number): { from: number; to: number } | null {
-  const from = times.length ? ageOf(Math.max(...times), now) : null;
-  return from === null ? null : { from, to: ageOf(Math.min(...times), now)! };
-}
-
 const SHARE_COLUMNS = 12;
 const SHARE_ROWS = 9;
 /** Of what's on screen (0 to 1), how much is ours and not NOAA's map. */

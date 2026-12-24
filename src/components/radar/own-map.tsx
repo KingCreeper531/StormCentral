@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { ageOf, agesOf } from "@/lib/radar/joined-view";
+import { ageOf, agesOf } from "@/lib/radar/joined";
 import { useOwnMap, type OwnMap, type OwnMapState } from "@/store/own-map-store";
 import { Toggle } from "../ui/misc";
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarFrame } from "@/lib/radar/frames";
-import { JOINED_LAYER } from "@/lib/radar/joined-layer";
+import { JOINED_LAYER } from "@/lib/radar/joined";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 

@@ -96,7 +96,7 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh on a server that may
     expect(files()).toEqual(before);
     expect(asked).toEqual([]);
     expect(said).toBe("on to the parts\n");
-    expect(saved).toBe("DOMAIN=''\nAPP_DOMAIN=app.test\nWATCHER_IP=192.0.2.1\nWATCH_DOMAIN=''\nWATCH_IP=''\nCF_API_TOKEN=''\nBACKUP_HOST=backup.test\nNTFY_TOPIC=''\n");
+    expect(saved).toBe("DOMAIN=''\nAPP_DOMAIN=app.test\nOWN_RADAR=no\nWATCHER_IP=192.0.2.1\nWATCH_DOMAIN=''\nWATCH_IP=''\nCF_API_TOKEN=''\nBACKUP_HOST=backup.test\nNTFY_TOPIC=''\n");
   });
 
   it("stops the main stream and takes its files and keys away, and nothing else", () => {

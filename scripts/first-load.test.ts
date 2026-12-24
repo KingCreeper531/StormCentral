@@ -20,7 +20,8 @@ const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
+  // 4 KB of it are our own radar map's switch, words and ages in the legend and the time bar. Its drawing comes when it's on.
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 584 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
