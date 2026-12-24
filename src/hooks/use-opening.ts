@@ -12,7 +12,7 @@ import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned } from "@/lib/rotation-rule";
-import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
+import { incomingStorms, passingStorms, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
@@ -64,7 +64,7 @@ export interface OpeningModel {
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number, warnings: readonly WeatherAlert[]): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number, warnings: readonly WeatherAlert[]): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
@@ -78,7 +78,7 @@ function useTracks(place: Place, wanted: boolean, now: number, warnings: readonl
   const cellsAt = trueTime(cells.dataUpdatedAt);
   const warned = useMemo(() => stormWarned(warnings, cellsAt), [warnings, cellsAt]);
   const own = useMemo(
-    () => (from === "cells" && cells.data ? { storms: incomingStorms(cells.data.cells, { lat, lon }, cellsAt, warned), passing: passingStorms(cells.data.cells, { lat, lon }, cellsAt, warned) } : undefined),
+    () => (from === "cells" && cells.data ? { storms: incomingStorms(cells.data.cells, { lat, lon }, cellsAt, warned), passing: passingStorms(cells.data.cells, { lat, lon }, cellsAt, warned), turning: turningStorms(cells.data.cells, { lat, lon }, cellsAt, warned) } : undefined),
     [from, cells.data, cellsAt, lat, lon, warned],
   );
   const q = from === "cells" ? cells : eta;
@@ -89,7 +89,7 @@ function useTracks(place: Place, wanted: boolean, now: number, warnings: readonl
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing }), status, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning }), status, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -130,7 +130,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, national.data?.alerts ?? NO_ALERTS);
+  const { storms, passing, turning, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, national.data?.alerts ?? NO_ALERTS);
 
   // The app keeps trying for 15 seconds before a request counts as failed. That's long to leave someone with
   // "Checking warnings": after two tries it says what's known by then, and goes on trying.
@@ -163,13 +163,13 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, say],
   );
 
-  const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);
+  const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say, turning), place, say), [storms, passing, turning, place, say]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);

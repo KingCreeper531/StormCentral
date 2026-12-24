@@ -29,7 +29,7 @@ describe("incomingStorms", () => {
 
 /** A rotating cell on 19 April 2023, moving east-northeast south of Norman. */
 const rotation = {
-  id: "TLX-H1", radar: "TLX", stormId: "H1", lat: 35.075, lon: -97.648, time: SCAN, motion: { fromDeg: 256, speedKt: 26 }, tvs: "TVS", meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66,
+  id: "TLX-H1", radar: "TLX", stormId: "H1", lat: 35.075, lon: -97.648, time: SCAN, motion: { fromDeg: 256, speedKt: 26 }, tvs: "TVS", meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, topKft: 45,
 } as unknown as StormCell;
 const NOW = Date.parse(SCAN) + 8 * 60_000;
 /** A cell heading east that will pass `km` to the side of home (positive: south of it), `west` km out at the scan. */

@@ -21,9 +21,9 @@ const PAGES = {
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 130.9 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 182 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
-  // 0.3 KB decide which rotation is told and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
+  // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 575.8 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 576 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];

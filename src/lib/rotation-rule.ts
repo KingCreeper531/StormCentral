@@ -1,17 +1,23 @@
 /**
- * Which rotation the radars' computers find is told as a rotating storm. Told for every one, the page opened with one
- * some 580 times a day over the country, and at 88 of 100 places nothing came of it: a cell of 34 dBZ and 2,300 ft
- * stood above a Flood Warning in Providence. Counted on 120 days of 2020 to 2025 (tools/rotation-headline/RESULT.md on
- * the branch tornado-low-wind): under 45 dBZ and without a warning at the storm something came true at 1 to 3.5 of 100
- * places, and no tornado's early word was lost by leaving those out. The numbers of that rule stand here and nowhere else.
+ * Which rotation the radars' computers find leads the page as a rotating storm, and which is only a line in the storm
+ * tracking. Told for every one, the page opened with one some 500 times a day over the country, and at 89 of 100 places
+ * nothing came of it: a cell of 34 dBZ and 2,300 ft stood above a Flood Warning in Providence. The rule was made on 60
+ * days of 2020 to 2025 and confirmed on 60 others (tools/rotation-headline/RESULT.md on the branch tornado-low-wind):
+ * 81% fewer such headlines, and something comes true at 39 of 100 places instead of 11. Of 294 tornadoes with the lead
+ * beforehand 42 lose it, and all of those keep the line, so the line has to stay in sight. Below it, no tornado's early
+ * word was lost. Even one that leads had a tornado at 0.4 of 100 places: the words stay calm. Its numbers stand here
+ * and nowhere else.
  */
 import type { WeatherAlert } from "./api/types";
 import type { StormCell } from "./feeds/storm-cells";
 import { cellHeading, cellSeverity } from "./feeds/storm-parse";
 import { destination, geometryContains, type LatLon } from "./geo";
 
-/** A rotating cell with a weaker echo (dBZ) is told as rotating only inside an official warning for a storm. */
-export const TOLD_DBZ = 45;
+/** The strongest echo (dBZ) from which a rotating cell is told as one at all, and from which it leads: with a tornado signature (TVS), or without one when it's this high too (thousands of feet). */
+const TOLD_DBZ = 45;
+const LEADS_TVS_DBZ = 50;
+const LEADS_DBZ = 55;
+const LEADS_TOP_KFT = 30;
 
 /** Whether an official warning for a storm holds at a spot. */
 export type StormWarned = (at: LatLon) => boolean;
@@ -23,12 +29,22 @@ export function stormWarned(alerts: readonly Pick<WeatherAlert, "event" | "geome
   return (at) => areas.some((a) => geometryContains(a.geometry, at));
 }
 
-/** Rotation too weak to be told by itself. An echo that isn't known isn't called weak. */
-export const isWeakRotation = (c: Pick<StormCell, "tvs" | "meso" | "maxDbz">) => cellSeverity({ ...c, maxHailIn: null, severeHailProb: null }) >= 3 && c.maxDbz != null && c.maxDbz < TOLD_DBZ;
+type Rotating = Pick<StormCell, "tvs" | "meso">;
+/** Rank 5 of the radars' mesocyclones and more, or a TVS. */
+export const isRotating = ({ tvs, meso }: Rotating) => cellSeverity({ tvs, meso, maxHailIn: null, severeHailProb: null }) >= 3;
+/** Leads by itself. What isn't known doesn't count for it. */
+const isStrong = (c: Rotating & Pick<StormCell, "maxDbz" | "topKft">) => (!!c.tvs && (c.maxDbz ?? 0) >= LEADS_TVS_DBZ) || ((c.maxDbz ?? 0) >= LEADS_DBZ && (c.topKft ?? 0) >= LEADS_TOP_KFT);
 
-/** The cell as it's told on its way to a place: without its rotation when that is too weak and no warning holds where the storm is now. Its hail still counts. */
-export function asTold(c: StormCell, now: number, warned: StormWarned): StormCell {
-  if (!isWeakRotation(c)) return c;
+/** Its place in the page hangs on whether a warning holds at it. */
+export const hangsOnWarning = (c: StormCell) => isRotating(c) && !isStrong(c);
+
+/**
+ * How a cell's rotation is told: "leads", as a "line" further down, or not at all (null, also without any). A warning
+ * counts where the storm is now, not where the radar saw it. An echo that isn't known isn't called weak.
+ */
+export function rotationTold(c: StormCell, now: number, warned: StormWarned): "leads" | "line" | null {
+  if (!isRotating(c)) return null;
   const km = c.motion ? (c.motion.speedKt * 1.852 * Math.max(0, now - Date.parse(c.time) || 0)) / 3_600_000 : 0;
-  return warned(c.motion ? destination(c, cellHeading(c.motion), km) : c) ? c : { ...c, tvs: null, meso: null };
+  if (isStrong(c) || warned(c.motion ? destination(c, cellHeading(c.motion), km) : c)) return "leads";
+  return c.maxDbz == null || c.maxDbz >= TOLD_DBZ ? "line" : null;
 }

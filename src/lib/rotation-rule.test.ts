@@ -3,9 +3,10 @@ import type { WeatherAlert } from "./api/types";
 import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
-import { openingState, type Speaking } from "./opening";
-import { stormWarned, TOLD_DBZ } from "./rotation-rule";
-import { incomingStorms, passingStorms } from "./storm-eta";
+import { openingState, trackingRows, type Speaking } from "./opening";
+import { saidByLead, trackLines } from "./opening-tracks";
+import { stormWarned } from "./rotation-rule";
+import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
 const NOW = Date.parse("2026-12-24T20:06:00Z");
@@ -20,39 +21,89 @@ const say: Speaking = { t: translator("en"), units: { ...UNIT_PRESETS.imperial }
 const page = (cells: StormCell[], local: WeatherAlert[], warned: (at: { lat: number; lon: number }) => boolean = NONE) =>
   openingState({ place: PROVIDENCE, local, unknown: false, checkedAt: NOW, storms: incomingStorms(cells, PROVIDENCE, NOW, warned), passing: passingStorms(cells, PROVIDENCE, NOW, warned) }, say);
 
-describe("a rotation too weak to be told", () => {
-  it("doesn't lead Providence's page, and isn't a storm on its way at all", () => {
-    expect(incomingStorms([SPECK], PROVIDENCE, NOW, () => true)[0]!.level).toBe(3);
-    expect(incomingStorms([SPECK], PROVIDENCE, NOW, NONE)).toEqual([]);
+const three = (c: StormCell, warned = NONE as (at: { lat: number; lon: number }) => boolean) => ({ storms: incomingStorms([c], PROVIDENCE, NOW, warned), passing: passingStorms([c], PROVIDENCE, NOW, warned), turning: turningStorms([c], PROVIDENCE, NOW, warned) });
+/** How the cell is told: it leads as rotating, has its line, or neither. */
+const told = (more: Partial<StormCell>, warned?: Parameters<typeof three>[1]) => {
+  const { storms, passing, turning } = three({ ...SPECK, ...more }, warned);
+  expect([...storms, ...passing].filter((s) => s.level >= 3).length + turning.length).toBeLessThanOrEqual(1);
+  return [...storms, ...passing].some((s) => s.level >= 3) ? "leads" : turning.length ? "line" : "nothing";
+};
+
+describe("which rotation leads the page", () => {
+  it("isn't Providence's cell, which is no storm on its way at all", () => {
+    expect(told({})).toBe("nothing");
+    expect(told({ tvs: "TVS" })).toBe("nothing");
     const o = page([SPECK], []);
     expect(o.kind).toBe("quiet");
     expect(o.storm).toBeNull();
+    expect(o.calm).toBe(true);
   });
-  it("isn't told with a tornado signature either, passing or arriving", () => {
-    expect(incomingStorms([{ ...SPECK, tvs: "TVS" }], PROVIDENCE, NOW, NONE)).toEqual([]);
-    const abeam = { ...SPECK, tvs: "TVS" as const, ...destination(destination(PROVIDENCE, 135, 13), 225, 40) };
-    expect(passingStorms([abeam], PROVIDENCE, NOW, () => true)).toHaveLength(1);
-    expect(passingStorms([abeam], PROVIDENCE, NOW, NONE)).toEqual([]);
+  it("goes by the counted limits", () => {
+    expect(told({ maxDbz: 44 })).toBe("nothing");
+    expect(told({ maxDbz: 45 })).toBe("line");
+    expect(told({ maxDbz: 49, tvs: "TVS" })).toBe("line");
+    expect(told({ maxDbz: 50, tvs: "TVS" })).toBe("leads");
+    expect(told({ maxDbz: 54, topKft: 45 })).toBe("line");
+    expect(told({ maxDbz: 55, topKft: 29 })).toBe("line");
+    expect(told({ maxDbz: 55, topKft: 30 })).toBe("leads");
   });
-  it("is told from 45 dBZ on, or when its echo isn't known", () => {
-    for (const maxDbz of [TOLD_DBZ, 52, null]) expect(incomingStorms([{ ...SPECK, maxDbz }], PROVIDENCE, NOW, NONE)[0]).toMatchObject({ level: 3, meso: 6 });
-    expect(incomingStorms([{ ...SPECK, maxDbz: TOLD_DBZ - 1 }], PROVIDENCE, NOW, NONE)).toEqual([]);
+  it("doesn't let what isn't known count for it, nor silence it", () => {
+    expect(told({ maxDbz: null, tvs: "TVS" })).toBe("line");
+    expect(told({ maxDbz: 60, topKft: null })).toBe("line");
   });
-  it("is told inside an official warning for a storm, where the storm is now", () => {
+  it("is one inside an official warning for a storm, where the storm is now", () => {
     // Six minutes on it has moved some 17 km from where the radar saw it.
     const now = destination(SPECK, 45, (93 * 1.852 * 6) / 60);
-    const at = (event: string, where: { lat: number; lon: number }, more?: Partial<WeatherAlert>) => incomingStorms([SPECK], PROVIDENCE, NOW, stormWarned([alert(event, box(where, 0.05), more)], NOW)).length;
-    expect(at("Tornado Warning", now)).toBe(1);
-    expect(at("Severe Thunderstorm Warning", now)).toBe(1);
-    expect(at("Tornado Warning", SPECK)).toBe(0);
-    expect(at("Flood Warning", now)).toBe(0);
-    expect(at("Tornado Watch", now)).toBe(0);
-    expect(at("Spotter Tornado Warning", now, { source: "spotter" })).toBe(0);
-    expect(at("Tornado Warning", now, { ends: "2026-12-24T20:01:00Z" })).toBe(0);
+    const at = (event: string, where: { lat: number; lon: number }, more?: Partial<WeatherAlert>) => told({}, stormWarned([alert(event, box(where, 0.05), more)], NOW));
+    expect(at("Tornado Warning", now)).toBe("leads");
+    expect(at("Severe Thunderstorm Warning", now)).toBe("leads");
+    expect(at("Tornado Warning", SPECK)).toBe("nothing");
+    expect(at("Flood Warning", now)).toBe("nothing");
+    expect(at("Tornado Watch", now)).toBe("nothing");
+    expect(at("Spotter Tornado Warning", now, { source: "spotter" })).toBe("nothing");
+    expect(at("Tornado Warning", now, { ends: "2026-12-24T20:01:00Z" })).toBe("nothing");
   });
-  it("keeps the hail of a storm whose rotation isn't told", () => {
-    const [s] = incomingStorms([{ ...SPECK, tvs: "TVS", maxDbz: 44, maxHailIn: 1.25, severeHailProb: 60 }], PROVIDENCE, NOW, NONE);
-    expect(s).toMatchObject({ level: 2, tvs: null, meso: null, maxHailIn: 1.25 });
+  it("goes for one that passes nearby too", () => {
+    const abeam = destination(destination(PROVIDENCE, 135, 13), 225, 40);
+    expect(told({ ...abeam, maxDbz: 34, tvs: "TVS" })).toBe("nothing");
+    expect(told({ ...abeam, maxDbz: 47 })).toBe("line");
+    expect(told({ ...abeam, maxDbz: 52, tvs: "TVS" })).toBe("leads");
+  });
+  it("leaves a weak circulation what it was: no rotating storm", () => {
+    const [s] = incomingStorms([{ ...SPECK, meso: 3, maxDbz: 52 }], PROVIDENCE, NOW, NONE);
+    expect(s).toMatchObject({ level: 1, meso: 3 });
+  });
+});
+
+describe("a rotating storm that only gets its line", () => {
+  // Greenwood County, Kansas, 16 April 2024: 48 minutes before an EF2 without a warning. The count's strongest echo was 57 dBZ, its top 31,000 ft, in different scans.
+  const GREENWOOD = { ...SPECK, maxDbz: 57, topKft: 28, maxHailIn: 1, severeHailProb: 40, motion: { fromDeg: 225, speedKt: 40 } } as StormCell;
+  const rows = (c: StormCell) => {
+    const { storms, passing, turning } = three(c);
+    return trackLines(trackingRows(storms, passing, PROVIDENCE, say, turning), PROVIDENCE, say);
+  };
+  it("has it in the storm tracking, once, in sight, with what it can mean", () => {
+    const lines = rows(GREENWOOD);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "It could make a tornado." });
+    const { storms, turning } = three(GREENWOOD);
+    const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
+    // Its rain and hail lead, as any storm's would, without the word; and the list isn't left out as already said.
+    expect(o.storm!.title).toMatch(/^Rain and hail about/);
+    expect(saidByLead(o, lines)).toBe(false);
+  });
+  it("keeps the page from looking calm when it brings no hail worth a word", () => {
+    const { storms, turning } = three({ ...SPECK, maxDbz: 47 });
+    expect(storms).toEqual([]);
+    const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
+    expect([o.kind, o.calm]).toEqual(["quiet", false]);
+    expect(rows({ ...SPECK, maxDbz: 47 })).toHaveLength(1);
+  });
+  it("isn't told of by a notification as rotating, nor with shelter", () => {
+    // They read `storms`, on phones with older versions too.
+    expect(three({ ...GREENWOOD, tvs: "TVS", maxDbz: 48 }).storms[0]).toMatchObject({ tvs: null, meso: null, level: 2 });
+    expect(three({ ...SPECK, tvs: "TVS", maxDbz: 48 }).storms).toEqual([]);
+    expect(three({ ...SPECK, tvs: "TVS", maxDbz: 52 }).storms[0]).toMatchObject({ tvs: "TVS", level: 4 });
   });
 });
 

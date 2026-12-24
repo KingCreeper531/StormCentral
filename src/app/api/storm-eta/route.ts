@@ -1,14 +1,14 @@
 import { national } from "@/lib/feeds/alerts";
 import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
-import { isWeakRotation, stormWarned } from "@/lib/rotation-rule";
-import { incomingStorms, passingStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { hangsOnWarning, stormWarned } from "@/lib/rotation-rule";
+import { incomingStorms, passingStorms, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */
 const WARNINGS_MS = 3_000;
 
-/** The official warnings, asked for only when a rotation's word hangs on them. Without them it isn't told (lib/rotation-rule). */
+/** The official warnings, asked for only when a rotation's word hangs on them. Without them it doesn't lead (lib/rotation-rule). */
 async function warnings() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<[]>((done) => (timer = setTimeout(() => done([]), WARNINGS_MS)));
@@ -29,9 +29,10 @@ export async function GET(req: Request) {
     const { cells, updated } = await stormCellsFeed.load(new URLSearchParams());
     const now = trueNow();
     const at = { lat, lon };
-    const weak = [...incomingStorms(cells, at, now, () => true, 99), ...passingStorms(cells, at, now, () => true, 99)].some(isWeakRotation);
-    const warned = stormWarned(weak ? await warnings() : [], now);
-    const body: StormEtaResponse = { storms: incomingStorms(cells, at, now, warned), passing: passingStorms(cells, at, now, warned), updated };
+    const [unsure, all] = [cells.filter(hangsOnWarning), () => true];
+    const ask = incomingStorms(unsure, at, now, all, 1).length + passingStorms(unsure, at, now, all, 1).length > 0;
+    const warned = stormWarned(ask ? await warnings() : [], now);
+    const body: StormEtaResponse = { storms: incomingStorms(cells, at, now, warned), passing: passingStorms(cells, at, now, warned), turning: turningStorms(cells, at, now, warned), updated };
     return jsonResponse(body, 120);
   } catch (err) {
     return errorResponse(err);
