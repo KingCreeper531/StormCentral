@@ -203,6 +203,8 @@ export interface AirInput {
 export interface AirFrame {
   time: number;
   kind: "radar" | "forecast" | "extrapolated";
+  /** Some of it is striped: what gets there comes from beyond the radar. */
+  striped?: boolean;
   /** Its time is only about right. */
   approximate?: boolean;
 }
@@ -212,7 +214,7 @@ const zoneBeside = (i: AirInput, before: boolean) => (i.parts.clock || !before ?
 
 const frameLabel = (f: AirFrame, i: AirInput) => {
   const time = `${f.approximate ? "~" : ""}${airTime(f.time, i.timeZone, i.t)}${zoneBeside(i, true)}`;
-  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t("Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
+  return f.kind === "forecast" ? i.t("Forecast {time}", { time }) : f.kind === "extrapolated" ? i.t(f.striped ? "Extrapolated {time}. Striped: unknown" : "Extrapolated {time}", { time }) : i.t("Radar {time}", { time });
 };
 
 /** Said shorter in the line's own words: the basemap and the radar. */

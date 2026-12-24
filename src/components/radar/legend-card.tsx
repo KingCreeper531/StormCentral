@@ -15,6 +15,7 @@ import { legendOf } from "@/lib/radar/safe-colors";
 import { TVS_KEY } from "@/lib/tvs-marks";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
+import { isStriped } from "@/lib/radar/frames";
 import { useOwnMap } from "@/store/own-map-store";
 import { EstimateArrowIcon, ReportMarkIcon, TvsIcon } from "../map/layers/mark-icons";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
@@ -157,7 +158,7 @@ function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZ
   if (ours) return ours;
   const from = radarSource(product, loop, t);
   if (!f) return from;
-  if (f.nowcast) return t("Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
+  if (f.nowcast) return t(isStriped(f) ? "Our estimate, {when}. Striped: unknown" : "Our estimate, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   if (f.forecast) return t("HRRR forecast, {when}. Not observed", { when: agoLabel(f.time, now, t).toLowerCase() });
   return t("{source}. Scan from {time}", { source: from, time: `${f.approximate ? "~" : ""}${clockIn(timeZone, f.time, t.locale)}` });
 }

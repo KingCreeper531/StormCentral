@@ -21,7 +21,7 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { BBox, LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { ExportLoopOptions } from "@/lib/radar/export-loop";
-import type { RadarFrame } from "@/lib/radar/frames";
+import { isStriped, type RadarFrame } from "@/lib/radar/frames";
 import type { ProductFamily } from "@/lib/radar/products";
 import { nearestSites } from "@/lib/radar/site-utils";
 import { useAirStore } from "@/store/air-store";
@@ -31,11 +31,13 @@ import { useAirCamera, useBoxSide } from "./use-air-camera";
 import { useAirMeasure } from "./use-air-measure";
 import { useAirWarnings } from "./use-air-warnings";
 import { useCredits } from "./use-credits";
+import { mapAlive } from "../map/map-view";
 
-const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "approximate">): AirFrame => ({
+const airFrame = (f: Pick<RadarFrame, "time" | "forecast" | "nowcast" | "unknown" | "approximate">): AirFrame => ({
   time: f.time,
   kind: f.nowcast ? "extrapolated" : f.forecast ? "forecast" : "radar",
   approximate: f.approximate,
+  striped: isStriped(f),
 });
 
 /** A scene farther than this from every U.S. radar shows nothing of the U.S., the only country whose warnings are here. */
@@ -113,7 +115,8 @@ function useWhole(map: MlMap | null, there: boolean): boolean {
     const timer = setInterval(() => {
       if (!latest.current) return;
       since ??= performance.now();
-      rest = map.isMoving() || !map.areTilesLoaded() ? 0 : rest + 1;
+      // (One whose graphics were taken away has no tiles to ask for.)
+      rest = !mapAlive(map) || map.isMoving() || !map.areTilesLoaded() ? 0 : rest + 1;
       // Twice in a row: the way to the warning may only be starting.
       if (rest > 1 || performance.now() - since > WHOLE_MS) setWhole(true);
     }, 400);
