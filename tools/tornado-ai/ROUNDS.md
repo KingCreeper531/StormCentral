@@ -150,3 +150,40 @@ The keeper of the proof found that the baseline "ProbTor, listed storms" had a h
 - The storm list counts from 7.5 minutes after its listed minute (7 before).
 - A look by the network counts from its Level III uploads and from its last ray plus 15 seconds, as the ray says it itself, then 40 seconds to calculate. In storms the two lowest tilts take about 80 seconds. Looks made before this keep a floor of 2.5 minutes.
 - ProbSevere's growth rate goes out: the newer files no longer have it.
+
+### Rounds 2 and 3 counted again (2026-12-24)
+With the judge's second version, the corrected times and the model learned again on the corrected tables. These numbers replace the ones above.
+
+**The baseline without its head start, and round 2's trees (796 days of 2020 to 2022, in folds):**
+
+| about 20 of 100 found | right | range | found | marks a day |
+|---|---|---|---|---|
+| ProbTor, listed storms | 11.5 | 9.9 to 13.1 | 21.4 | 5.8 |
+| trees | 16.4 | 14.5 to 18.3 | 20.8 | 3.5 |
+
+At 3.5 marks a day 460 right marks to the baseline's 393 (difference a day 0.025 to 0.153). Round 2 had called this a tie: that was the head start. In early marks the trees are no better here up to 5 a day (62 to 71 at 2.7), only at 8 a day (186 to 133). On the 128 newer days: 76 to 43 at 2.5 a day (0.094 to 0.465), 111 to 79 at 4.8 (0.090 to 0.441).
+
+**Round 3 (the same 198 compare days, 702 tornadoes):**
+
+| about 20 of 100 found | right | range | found | marks a day | right marks before or without a warning |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 11.0 | 7.9 to 14.1 | 20.4 | 6.5 | 27 of 142 |
+| chance and network, regression | 26.9 | 20.6 to 34.0 | 20.9 (17.1 to 25.0) | 2.5 | 18 of 133 |
+| network alone on the picked storms | 24.6 | 18.8 to 31.2 | 26.2 | 3.1 | 21 of 152 |
+| tornado warnings | 25.4 | 21.3 to 29.0 | 42.3 | 5.4 | |
+
+| marks a day | right marks, model to baseline | difference a day | early right marks, model to baseline | difference a day | early of 100 right marks, model | baseline |
+|---|---|---|---|---|---|---|
+| 0.7 | 54 to 18 | 0.078 to 0.298 | 4 to 0 | 0.005 to 0.035 | 7 (2 to 14) | 0 |
+| 1.4 | 93 to 34 | 0.165 to 0.421 | 9 to 3 | 0.004 to 0.058 | 10 (5 to 16) | 9 (1 to 19) |
+| 2.7 | 143 to 73 | 0.209 to 0.523 | 20 to 8 | 0.018 to 0.104 | 14 (9 to 22) | 12 (6 to 18) |
+| 5 | 207 to 121 | 0.260 to 0.607 | 30 to 18 | 0.023 to 0.104 | 15 (11 to 20) | 15 (9 to 24) |
+| 8 | 247 to 168 | 0.251 to 0.575 | 41 to 33 | -0.011 to 0.096 | 17 (11 to 23) | 20 (14 to 29) |
+
+(The ranges for all right marks were taken at the nearest counted level: 0.7, 1.4, 2.5, 4.6 and 7.7 a day.)
+
+At 2.5 a day it holds without the biggest day (114 to 52), without the three biggest (82 to 39), in 2021 and 2022 (24 to 13), 2023 (21 to 10), 2024 (74 to 32) and early 2025 (14 to 8), each range above zero. The four limits of the proof still hold. The warnings stay better at their own number of marks (271 right to 208).
+
+**What doesn't change:** the best of five ways and its level were picked on these same days, so all this is a little too good. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. The marks come 1 minute ahead in the middle, and 14 of 100 right marks are early; the bar for the app is 25. The model finds more early marks than the baseline because it finds more of everything, not because its marks are earlier.
+
+**Days without a table:** 13 of the 1,552 free days. The archive's ProbSevere files hold nothing for 2020-11-03, 2020-11-04 and 2021-05-15 to 2021-05-24; on 2020-10-25 no storm was picked. 2021-05-17 and 2021-05-18 are compare days: that's why 198 of the 200 are counted. In the proof, a planned day without ProbSevere needs a rule beforehand.
