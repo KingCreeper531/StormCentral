@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { startClock } from "@/lib/clock-tick";
-import { askTheTime, clockWasSet, onClockChange, serverHasSpoken } from "@/lib/device-clock";
+import { watchClock } from "@/lib/device-clock";
 
 const LOOK_EVERY_MS = 15_000;
 /** By then an answer to something else has usually told the time. */
@@ -13,24 +13,13 @@ const FIRST_MS = 2_000;
 export function ClockWatcher() {
   const qc = useQueryClient();
   useEffect(() => {
-    let due = false;
-    const look = () => {
-      if (clockWasSet()) due = true;
-      if (!due && serverHasSpoken()) return;
-      due = false;
-      void askTheTime();
-    };
+    const { look, stop } = watchClock(() => void qc.invalidateQueries());
     const first = setTimeout(look, FIRST_MS);
-    const stops = [
-      startClock(look, LOOK_EVERY_MS),
-      // When everything was loaded is noted by the old clock, and so is when to load it again.
-      onClockChange(() => void qc.invalidateQueries()),
-    ];
-    window.addEventListener("online", look);
+    const stopTicks = startClock(look, LOOK_EVERY_MS);
     return () => {
       clearTimeout(first);
-      stops.forEach((stop) => stop());
-      window.removeEventListener("online", look);
+      stopTicks();
+      stop();
     };
   }, [qc]);
   return null;

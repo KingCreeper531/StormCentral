@@ -112,6 +112,104 @@ describe("a warning in effect, whichever clock is wrong", () => {
   });
 });
 
+describe("who is believed", () => {
+  const ending = { ends: new Date(NOW + 10 * 60_000).toISOString(), expires: "" };
+
+  it("isn't the Windows app's own server, which has the same wrong clock: only the weather service's list", () => {
+    for (const hostname of ["localhost", "127.0.0.1", "[::1]"]) {
+      vi.stubGlobal("location", { hostname });
+      // 15 minutes fast: the list can't tell that from a pause, and nothing is hidden.
+      set(15 * 60_000);
+      clock.hearServer(answer(device), clock.moment());
+      clock.hearList(new Date(NOW - 60_000).toISOString());
+      expect(hasEnded(ending, trueNow())).toBe(false);
+      set(2 * H - 15 * 60_000);
+      clock.hearServer(answer(device), clock.moment());
+      clock.hearList(new Date(NOW - 60_000).toISOString());
+      expect(hasEnded(ending, trueNow())).toBe(false);
+      expect(Math.abs(trueNow() - NOW)).toBeLessThan(120_000);
+      set(-2 * H);
+      clock.lookAtClock();
+    }
+  });
+
+  it("isn't our server where its time is later than the weather service's list allows", () => {
+    const list = new Date(NOW - 60_000).toISOString();
+    clock.hearList(list);
+    clock.hearServer(answer(NOW + H), clock.moment());
+    expect(trueNow()).toBe(NOW);
+    // The other way round: the list comes second.
+    clock.hearServer(answer(NOW + H), clock.moment());
+    clock.hearList(list);
+    expect(trueNow()).toBe(NOW);
+    // A device that is slow itself is still put right.
+    set(-H);
+    clock.hearServer(answer(NOW), clock.moment());
+    clock.hearList(list);
+    expect(Math.abs(trueNow() - NOW)).toBeLessThanOrEqual(1_000);
+  });
+
+  it("isn't a hotel network's login page, whatever time it has: it ends no warning", () => {
+    for (const wrong of [H, 24 * H, -H]) {
+      clock.hearServer(answer(NOW + wrong, { "content-type": "text/html" }), clock.moment());
+      expect(hasEnded(ending, trueNow())).toBe(false);
+    }
+  });
+});
+
+describe("a page that looks after its clock", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: device });
+    vi.spyOn(performance, "now").mockImplementation(() => even);
+  });
+  /** Seconds go by, and the page looks every 15. */
+  const go = async (sec: number, look: () => void, each = () => {}) => {
+    for (let i = 1; i <= sec; i++) {
+      even += 1_000;
+      await vi.advanceTimersByTimeAsync(1_000);
+      each();
+      if (i % 15 === 0) look();
+    }
+  };
+
+  it("loads everything anew once a minute at most, however little the answers agree on the time", async () => {
+    let asked = 0;
+    // Every answer loaded anew says something else than the one before.
+    const reload = vi.fn(() => {
+      for (let i = 0; i < 10; i++) clock.hearServer(answer(Date.now() - (asked++ % 2 ? 0 : H / 2)), clock.moment());
+    });
+    const { look, stop } = clock.watchClock(reload);
+    reload();
+    await go(30, look);
+    expect(reload).toHaveBeenCalledTimes(2);
+    await go(180, look);
+    expect(reload.mock.calls.length).toBeLessThanOrEqual(5);
+    stop();
+  });
+
+  it("asks at no fixed moment, less and less often without an answer, and no more once it has one", async () => {
+    const at: number[] = [];
+    let up = false;
+    vi.stubGlobal("fetch", async () => {
+      at.push(even);
+      if (!up) throw new TypeError("Failed to fetch");
+      return answer(Date.now());
+    });
+    vi.spyOn(Math, "random").mockReturnValue(0.6);
+    const { look, stop } = clock.watchClock(() => {});
+    look();
+    await go(600, look);
+    expect(at[0]).toBe(3_000);
+    expect(at.length).toBeLessThanOrEqual(6);
+    up = true;
+    await go(600, look);
+    const asked = at.length;
+    await go(600, look);
+    expect(at.length).toBe(asked);
+    stop();
+  });
+});
+
 describe("a clock that is set while the page is open", () => {
   it.each([["put back", 2 * H], ["put forward", -2 * H]])("tells everybody at once, without a connection too: %s", (_, wrong) => {
     set(wrong);
@@ -119,9 +217,10 @@ describe("a clock that is set while the page is open", () => {
     const told = vi.fn();
     clock.onClockChange(told);
     pass(60_000);
-    expect(clock.clockWasSet()).toBe(false);
+    clock.lookAtClock();
+    expect(told).not.toHaveBeenCalled();
     set(-wrong);
-    expect(clock.clockWasSet()).toBe(true);
+    clock.lookAtClock();
     expect(told).toHaveBeenCalledTimes(1);
     expect([clockOffset(), trueNow()]).toEqual([0, NOW + 60_000]);
   });
@@ -129,15 +228,31 @@ describe("a clock that is set while the page is open", () => {
   it("keeps the right time when a right clock is set back", () => {
     clock.hearServer(answer(NOW), clock.moment());
     set(-3 * H);
-    clock.clockWasSet();
+    clock.lookAtClock();
     expect(trueNow()).toBe(NOW);
   });
 
   it("doesn't take a night's sleep for it", () => {
     clock.hearServer(answer(NOW), clock.moment());
     set(8 * H);
-    expect(clock.clockWasSet()).toBe(true); // the server is asked
+    clock.lookAtClock();
     expect(trueNow()).toBe(NOW + 8 * H);
+  });
+
+  it("hides nothing after it was set forward, until somebody has told the time: there may be no connection", () => {
+    const warning = { ends: new Date(NOW + 20 * 60_000).toISOString(), expires: "" };
+    clock.hearServer(answer(NOW), clock.moment());
+    pass(60_000);
+    set(2 * H);
+    clock.lookAtClock();
+    expect(hasEnded(warning, trueNow())).toBe(false);
+    pass(60_000);
+    clock.lookAtClock();
+    expect(hasEnded(warning, trueNow())).toBe(false);
+    clock.hearServer(answer(device - 2 * H), clock.moment());
+    expect(hasEnded(warning, trueNow())).toBe(false);
+    pass(19 * 60_000);
+    expect(hasEnded(warning, trueNow())).toBe(true);
   });
 
   it("doesn't keep the last warnings until the old time comes round again", async () => {
