@@ -486,6 +486,22 @@ if [ -n "$APP_DOMAIN" ]; then
 	}
 }
 
+(app) {
+	# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
+	lb_try_duration 15s
+	lb_try_interval 250ms
+	# Connections to the app are kept for the next visitor, and the next one waits here when all are in use. By default
+	# only 32 are kept, and in a rush more new ones came than the app can have waiting (511): thousands were dropped,
+	# and those visitors waited seconds for nothing.
+	transport http {
+		keepalive_idle_conns_per_host {args[0]}
+		max_conns_per_host {args[0]}
+	}
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
+	header_up X-Forwarded-Host {host}
+}
+
 https://$APP_DOMAIN {
 	tls internal
 	# Only through Cloudflare (and the watcher, and checks on this server). The firewall does the same when nothing
@@ -493,13 +509,13 @@ https://$APP_DOMAIN {
 	@direct not remote_ip $(echo $CF_RANGES) ${WATCHER_IP:+$WATCHER_IP} 127.0.0.1/8 ::1
 	abort @direct
 	encode zstd gzip
+	# The page and the warnings have connections of their own, so nothing else can be in their way.
+	@first path / /api/alerts /api/hazards /api/storm-cells /api/storm-eta /api/health
+	reverse_proxy @first 127.0.0.1:3000 {
+		import app 128
+	}
 	reverse_proxy 127.0.0.1:3000 {
-		# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
-		lb_try_duration 15s
-		lb_try_interval 250ms
-		header_up X-Forwarded-For {client_ip}
-		header_up X-Real-IP {client_ip}
-		header_up X-Forwarded-Host {host}
+		import app 384
 	}
 }
 EOF
@@ -529,6 +545,8 @@ Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
+# An update mustn't wait long for the last visitors of the old version: nobody else is answered meanwhile.
+TimeoutStopSec=8
 # When memory runs out, anything else on this server goes first.
 OOMScoreAdjust=-600
 
@@ -590,22 +608,26 @@ if [ -n "$WATCH_DOMAIN" ]; then
   #  - while the zone's Always Online is on: Cloudflare then ignores how long the old page may be shown, and people would
   #    get it for as long as the app server is down instead of the page that says so (public/sw.js).
   feeds_rule="Storm Central: cache the app's feeds" page_rule="Storm Central: cache the app's page" page_ready=false
+  ahead_rule="Storm Central: cache the main screens asked for ahead" ahead_ready=false
   if ! curl -skI -m 20 --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/" | grep -qi '^cloudflare-cdn-cache-control: public'; then
     warn "The app on $WATCH_IP doesn't say yet how long Cloudflare may keep its page, so the page's cache rule is left out. Running this again after the app's next update adds it."
   elif [ "$(cfapi "$CF/zones/$ZONE_ID/settings/always_online" | jq -r '.result.value // ""')" = on ]; then
     warn "Always Online is on for $ZONE_NAME, which would hide that the app server is down, so the page's cache rule is left out. Running this again with it off adds it."
   else
     page_ready=true
+    # The main screens' data (next.config.ts): only once the app says how long, for the same reason.
+    if curl -skIL -m 20 -H "rsc: 1" -H "next-router-prefetch: 1" --resolve "$WATCH_DOMAIN:443:$WATCH_IP" "https://$WATCH_DOMAIN/news" | grep -qi '^cloudflare-cdn-cache-control: public'; then ahead_ready=true; fi
   fi
   rules=$(cfapi "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '[.result.rules[]? | {expression, action, action_parameters, description, enabled}]' 2>/dev/null)
   [ -n "$rules" ] || rules='[]'
-  body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" '
+  body=$(jq -nc --argjson r "$rules" --arg feeds "$feeds_rule" --arg page "$page_rule" --arg h "$WATCH_DOMAIN" --argjson ready "$page_ready" --arg ahead "$ahead_rule" --argjson aheadready "$ahead_ready" '
     def rule($name; $where): {description: $name, enabled: true, action: "set_cache_settings",
       expression: ("(http.host eq \"" + $h + "\" and " + $where + ")"),
       action_parameters: {cache: true, edge_ttl: {mode: "bypass_by_default"}, browser_ttl: {mode: "respect_origin"}}};
-    {rules: ([$r[] | select(.description != $feeds and .description != $page)]
+    {rules: ([$r[] | select(.description != $feeds and .description != $page and .description != $ahead)]
       + [rule($feeds; "starts_with(http.request.uri.path, \"/api/\")")]
-      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end)}')
+      + if $ready then [rule($page; "http.request.uri.path eq \"/\" and not has_key(http.request.headers, \"rsc\")")] else [] end
+      + if $aheadready then [rule($ahead; "http.request.uri.path in {\"/\" \"/news\" \"/settings\" \"/community\" \"/alerts\" \"/history\"} and starts_with(http.request.uri.query, \"_rsc=\") and has_key(http.request.headers, \"next-router-prefetch\") and not has_key(http.request.headers, \"next-router-state-tree\")")] else [] end)}')
   cfapi -X PUT "$CF/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" --data "$body" | jq -e .success >/dev/null ||
     warn "Couldn't add the cache rules (token without Cache Rules Edit?). The app works without them, just slower and with more load on the server."
 
