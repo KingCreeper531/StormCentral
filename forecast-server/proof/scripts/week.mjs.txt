@@ -1,0 +1,17 @@
+// A week in minutes: a faster clock, and a NOAA whose files come when the plan says.
+const SPEED = Number(process.env.SPEED), R0 = Number(process.env.R0), T0 = Number(process.env.T0), D = Date, st = globalThis.setTimeout;
+const now = () => T0 + (D.now() - R0) * SPEED;
+globalThis.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(now()); } static now() { return now(); } };
+globalThis.setTimeout = (f, ms, ...a) => st(f, (ms ?? 0) / SPEED, ...a);
+AbortSignal.timeout = () => new AbortController().signal;
+const H = 3.6e6, day = (t) => Math.floor((t - T0) / 86400e3); // day 0..6
+// day 1: the Blend 3 hours late. 2: the 6 UTC run never comes. 3: no HRRR. 4: 6 to 18 UTC every load finds a damaged file. 5: nothing at all from 0 to 20 UTC. 6: as usual
+globalThis.brokenAt = (began, t) => day(t) === 4 && ((t / H) % 24 >= 6) && ((t / H) % 24 < 18);
+const outAt = (u) => {
+  let m = /blend\.(\d{8})\/(\d\d)\/core\/.*f(\d{3})/.exec(u), hrrr = false; if (!m) { m = /hrrr\.(\d{8}).*t(\d\d)z\.wrfsfcf(\d\d)/.exec(u); hrrr = true; } if (!m) return Infinity;
+  const b = D.UTC(+m[1].slice(0, 4), +m[1].slice(4, 6) - 1, +m[1].slice(6, 8), +m[2]), h = +m[3], d = day(b);
+  let min = hrrr ? (h > 18 ? 110 : 85) : h > 36 ? 70 : 45;
+  if (!hrrr && d === 1) min += 180; if (!hrrr && d === 2 && +m[2] === 6) return Infinity; if (hrrr && d === 3) return Infinity;
+  let t = b + min * 60e3; if (day(t) === 5 && (t / H) % 24 < 20) t = T0 + (5 * 24 + 20) * H; return t; };
+import { appendFileSync } from "node:fs";
+globalThis.fetch = async (u) => { const ok = !(day(now()) === 5 && (now() / H) % 24 < 20) && now() >= outAt(String(u)); appendFileSync(process.env.EVENTS, `{"ask":${ok ? 1 : 0}}\n`); return new Response("", { status: ok ? 200 : 404 }); };
