@@ -102,11 +102,20 @@ const moment = (volume: RadarVolume, c: VolumeCache, m: Moment, angle: number, s
     return { sweep: r.sweep, cuts: r.cuts.map((x) => x.angle), complete: r.complete, over: r.over };
   });
 
+/** How long unfolding it here took (ms). */
+const took = new WeakMap<Sweep, number>();
+/** Longer than this it takes only on a slow computer (60 to 160 ms on a fast one). */
+const QUICK = 400;
+
 /** The velocity as it's unfolded here. */
 const ownVelocity = (volume: RadarVolume, c: VolumeCache, angle: number, site: Site) =>
   once(c.moments, `VEL|${angle}|own`, async () => {
     const raw = await moment(volume, c, "VEL", angle, site);
-    return { ...raw, sweep: raw.sweep && unfoldSweep(raw.sweep) };
+    if (!raw.sweep) return raw;
+    const from = performance.now();
+    const sweep = unfoldSweep(raw.sweep);
+    took.set(sweep, performance.now() - from);
+    return { ...raw, sweep };
   });
 
 /** The unfolded velocity, with the weather service's folds once they're there. */
@@ -146,10 +155,13 @@ export async function guideDecides(volume: RadarVolume, url: string, angle: numb
   return isSlowPattern(vcp) && guideIsUp(url, tilt) ? tilt : null;
 }
 
-/** The same once the tilt is there: its picture is torn, and the guide should be up. */
+/**
+ * The same once the tilt is there: its picture is torn, and the guide should be up. Not on a slow computer, where
+ * people have waited long enough: there the picture comes first, and then once more.
+ */
 export async function guideHelps(volume: RadarVolume, url: string, angle: number, site?: Site): Promise<boolean> {
   const { sweep, complete } = await volume.use(() => ownVelocity(volume, cacheOf(volume), angle, site));
-  return !!sweep && complete && guideIsUp(url, sweep) && isTorn(sweep);
+  return !!sweep && complete && guideIsUp(url, sweep) && !(took.get(sweep)! > QUICK) && isTorn(sweep);
 }
 
 /**

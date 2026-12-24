@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { destination, haversineKm } from "../../geo";
 import { unfoldSweep } from "./dealias";
 import { bringGuide, cutParts, debris, deriveLevel2, guideComes, guideCompared, guideDecides, guideHelps, markTilts, unfoldedVelocity } from "./derive";
@@ -344,6 +344,17 @@ describe("which first picture waits for the weather service's folds", () => {
   const scan = (vcp: number, time: number) => ({ tilt: async (_: string, angle: number | null) => (angle === null ? { vcp, time, cuts: [], sweep: null } : null) }) as unknown as RadarVolume;
   const url = "https://unidata-nexrad-level2.s3.amazonaws.com/2026/01/24/KARX/KARX20260124_003954_V06";
   const then = Date.UTC(2026, 0, 24, 0, 39, 54);
+
+  it("is one that's still torn, but not on a slow computer", async () => {
+    // Over a wide sector the wind differs by 1.2 Nyquist velocities: no fold mends that.
+    const sweep = { ...polarSweep((az, km) => (km < 150 ? (az > 40 && az < 90 && km > 40 ? 40 : 10) * KT : null), -100, 100, 1), nyquist: new Float32Array(720).fill(25 * KT), time: then };
+    const volume = () => ({ version: 1, use: <T>(work: () => Promise<T>) => work(), tilt: async () => ({ sweep, cuts: [{ angle: 0.5 }], complete: true, over: true }) }) as unknown as RadarVolume;
+    expect(await guideHelps(volume(), url, 0.5)).toBe(true);
+    let clock = 0;
+    const time = vi.spyOn(performance, "now").mockImplementation(() => (clock += 1000));
+    expect(await guideHelps(volume(), url, 0.5)).toBe(false);
+    time.mockRestore();
+  });
 
   it("is a slow scan's, when they're up already", async () => {
     expect(await guideDecides(scan(31, then), url, 0.5)).toEqual({ time: then, elevation: 0.5 });
