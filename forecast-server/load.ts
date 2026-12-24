@@ -1,0 +1,278 @@
+/**
+ * Loads one run of the National Blend: only the fields the forecast needs, by byte range, one field after the other so
+ * that never more than one is in memory. Two workers fetch and unpack; what they read goes straight to its place and
+ * time, then each square of the grid is packed on its own.
+ *
+ * A run is written to a folder of its own that gets its name only when everything is in it, so nothing half loaded is
+ * ever served.
+ */
+import { existsSync } from "node:fs";
+import { mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { deflateRawSync } from "node:zlib";
+import { FIELDS, LAST, lineFor, type Field } from "./fields";
+import { COLS, keptSquares, NX, NY, POINTS, SIDE } from "./grid";
+import { MISSING, readGrib2 } from "./grib2";
+import { readIndex, type Range } from "./index-file";
+
+export const BUCKET = "https://noaa-nbm-grib2-pds.s3.amazonaws.com";
+/** What a point without a value is kept as. */
+export const NONE = -32768;
+const WORKERS = 2;
+/** Requests at a time for each worker: enough to keep it busy while others are on their way. */
+const AHEAD = 3;
+/** Squares packed at a time by each worker. */
+const SLICE = 100;
+
+export interface FieldInfo {
+  id: string;
+  unit: number;
+  /** The hours of the run it has. */
+  hours: number[];
+}
+export interface RunInfo {
+  /** When the run began and when it was loaded (epoch ms). */
+  began: number;
+  loaded: number;
+  fields: FieldInfo[];
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** A part of a file, or all of it. Asks again after a failure, waiting longer each time; `null` when it isn't there. */
+export async function get(url: string, range?: Range): Promise<Uint8Array | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers: range ? { Range: `bytes=${range[0]}-${range[1]}` } : {}, signal: AbortSignal.timeout(60_000) });
+      if (res.status === 404 || res.status === 403) return null;
+      if (res.status !== (range ? 206 : 200)) throw new Error(`${res.status} for ${url}`);
+      const body = new Uint8Array(await res.arrayBuffer());
+      if (range && body.length !== range[1] - range[0] + 1) throw new Error(`Cut short: ${url}`);
+      return body;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      await pause(1000 * 2 ** attempt);
+    }
+  }
+}
+
+const two = (n: number) => String(n).padStart(2, "0");
+/** The address of a run's file for one hour. */
+export function fileOf(began: number, hour: number): string {
+  const d = new Date(began);
+  const day = `${d.getUTCFullYear()}${two(d.getUTCMonth() + 1)}${two(d.getUTCDate())}`;
+  const h = two(d.getUTCHours());
+  return `${BUCKET}/blend.${day}/${h}/core/blend.t${h}z.core.f${String(hour).padStart(3, "0")}.co.grib2`;
+}
+
+/** Whether a run's file for an hour is at a full 3rd or 6th hour of the day (UTC): only those have every field. */
+const onThe = (began: number, hour: number, every: number) => (began / 3_600_000 + hour) % every === 0;
+
+/** The hours this loads: each up to 36, every third up to 192, every sixth after. */
+export const hoursOf = (began: number) =>
+  Array.from({ length: LAST }, (_, i) => i + 1).filter((h) => h <= 36 || onThe(began, h, h <= 192 ? 3 : 6));
+
+/** Several at a time, in order. */
+async function inTurns<T>(items: readonly T[], atOnce: number, run: (item: T, i: number) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: atOnce }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      await run(items[i]!, i);
+    }
+  }));
+}
+
+interface Job {
+  url: string;
+  range: Range;
+  step: number;
+}
+type Ask = { do: "read"; field: Field; steps: number; jobs: Job[] } | { do: "pack"; steps: number; from: number; to: number };
+
+const scratch = new Int32Array(isMainThread ? 0 : NX * NY);
+
+/** Takes a field's numbers to their squares; `out` holds each point's steps one after the other. */
+function place(b: Uint8Array, field: Field, out: Int16Array, squares: Int32Array, step: number, steps: number) {
+  const { nx, ny, numbers, base, step: size, scale } = readGrib2(b, scratch);
+  if (nx !== NX || ny !== NY) throw new Error(`Another grid: ${nx} by ${ny}`);
+  const by = (scale * (field.times ?? 1)) / field.unit;
+  const plus = base * by + (field.plus ?? 0) / field.unit;
+  for (let k = 0; k < squares.length; k++) {
+    const row = Math.floor(squares[k]! / COLS) * SIDE;
+    const col = (squares[k]! % COLS) * SIDE;
+    let at = k * POINTS * steps + step;
+    for (let j = row; j < row + SIDE; j++) {
+      for (let i = col; i < col + SIDE; i++, at += steps) {
+        const v = j < NY && i < NX ? numbers[j * NX + i]! : MISSING;
+        out[at] = v === MISSING ? NONE : Math.max(-32767, Math.min(32767, Math.round(plus + v * size * by)));
+      }
+    }
+  }
+}
+
+/** A square's numbers as differences over time, low bytes first and then the high ones, which are nearly all the same. */
+export function packSquare(values: Int16Array, steps: number): Buffer {
+  const n = values.length;
+  const raw = new Uint8Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const d = i % steps === 0 ? values[i]! : values[i]! - values[i - 1]!;
+    // Zigzag, so that small differences of either sign have an empty high byte. Wraps at 16 bits, as unpacking does.
+    const z = ((d << 1) ^ ((d << 16) >> 31)) & 0xffff;
+    raw[i] = z & 255;
+    raw[n + i] = z >> 8;
+  }
+  return deflateRawSync(raw, { level: 4 });
+}
+
+async function work() {
+  const { memory } = workerData as { memory: SharedArrayBuffer };
+  const squares = keptSquares();
+  const all = new Int16Array(memory);
+  parentPort!.on("message", async (ask: Ask) => {
+    try {
+      if (ask.do === "read") {
+        let bytes = 0;
+        let ms = 0;
+        await inTurns(ask.jobs, AHEAD, async ({ url, range, step }) => {
+          const b = await get(url, range);
+          if (!b) throw new Error(`Gone: ${url}`);
+          bytes += b.length;
+          const began = performance.now();
+          place(b, ask.field, all, squares, step, ask.steps);
+          ms += performance.now() - began;
+        });
+        parentPort!.postMessage({ bytes, ms });
+      } else {
+        const size = POINTS * ask.steps;
+        const parts: Buffer[] = [];
+        for (let k = ask.from; k < ask.to; k++) parts.push(packSquare(all.subarray(k * size, (k + 1) * size), ask.steps));
+        const whole = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+        const sizes = parts.map((p) => p.length);
+        parts.reduce((at, p) => (whole.set(p, at), at + p.length), 0);
+        parentPort!.postMessage({ sizes, whole }, [whole.buffer]);
+      }
+    } catch (err) {
+      parentPort!.postMessage({ error: String(err) });
+    }
+  });
+  parentPort!.postMessage({ ready: true });
+}
+
+export const runName = (began: number) => new Date(began).toISOString().slice(0, 13).replace(/[-T]/g, "");
+
+/** Whether all of a run is there: its last file's index is among the last things to be written. */
+export async function isOut(began: number): Promise<boolean> {
+  return (await get(`${fileOf(began, Math.max(...hoursOf(began)))}.idx`)) != null;
+}
+
+/** Loads a run into `dir`. `script` is this very file, which the workers run too. */
+export async function loadRun(began: number, dir: string, script: string, log: (s: string) => void = () => {}): Promise<RunInfo> {
+  const start = performance.now();
+  const allHours = hoursOf(began);
+  const indexes = new Map<number, Map<string, Range>>();
+  await inTurns(allHours, 6, async (hour) => {
+    const text = await get(`${fileOf(began, hour)}.idx`);
+    if (!text) throw new Error(`Hour ${hour} isn't there`);
+    indexes.set(hour, readIndex(new TextDecoder().decode(text)));
+  });
+  log(`indexes ${((performance.now() - start) / 1000).toFixed(1)} s`);
+
+  const squares = keptSquares();
+  const most = allHours.length;
+  const memory = new SharedArrayBuffer(squares.length * POINTS * most * 2);
+  const workers = Array.from({ length: WORKERS }, () => new Worker(script, { workerData: { memory }, resourceLimits: { maxYoungGenerationSizeMb: 16, maxOldGenerationSizeMb: 128 } }));
+  const answer = <T>(w: Worker) =>
+    new Promise<T>((resolve, reject) => {
+      const clear = () => {
+        w.off("message", got);
+        w.off("error", bad);
+      };
+      const got = (m: T & { error?: string }) => {
+        clear();
+        if (m.error) reject(new Error(m.error));
+        else resolve(m);
+      };
+      const bad = (err: unknown) => {
+        clear();
+        reject(err);
+      };
+      w.on("message", got);
+      w.on("error", bad);
+    });
+  const name = runName(began);
+  const tmp = path.join(dir, `${name}.part`);
+  await rm(tmp, { recursive: true, force: true });
+  await mkdir(tmp, { recursive: true });
+  try {
+    await Promise.all(workers.map((w) => answer(w)));
+    const fields: FieldInfo[] = [];
+    let total = 0;
+    for (const field of FIELDS) {
+      const t0 = performance.now();
+      const jobs: Omit<Job, "step">[] = [];
+      const hours: number[] = [];
+      for (const hour of allHours) {
+        if (hour > field.until || !onThe(began, hour, field.every)) continue;
+        const range = indexes.get(hour)!.get(lineFor(field, hour));
+        if (!range) continue;
+        hours.push(hour);
+        jobs.push({ url: fileOf(began, hour), range });
+      }
+      if (!hours.length) throw new Error(`Nothing of ${field.id} in the run`);
+      const steps = hours.length;
+      const done = await Promise.all(
+        workers.map((w, k) => {
+          const said = answer<{ bytes: number; ms: number }>(w);
+          w.postMessage({ do: "read", field, steps, jobs: jobs.map((j, step) => ({ ...j, step })).filter((_, i) => i % WORKERS === k) } satisfies Ask);
+          return said;
+        }),
+      );
+      const t1 = performance.now();
+      // First where each square begins, then the squares, a few hundred at a time.
+      const starts = new Uint32Array(squares.length + 1);
+      starts[0] = starts.byteLength;
+      const file = await open(path.join(tmp, field.id), "w");
+      for (let from = 0; from < squares.length; from += SLICE * WORKERS) {
+        const packed = await Promise.all(
+          workers.map((w, k) => {
+            const said = answer<{ sizes: number[]; whole: Uint8Array }>(w);
+            const at = Math.min(squares.length, from + k * SLICE);
+            w.postMessage({ do: "pack", steps, from: at, to: Math.min(squares.length, at + SLICE) } satisfies Ask);
+            return said;
+          }),
+        );
+        let k = from;
+        for (const p of packed) {
+          await file.write(p.whole, 0, p.whole.length, starts[k]!);
+          for (const size of p.sizes) starts[k + 1] = starts[k++]! + size;
+        }
+      }
+      await file.write(new Uint8Array(starts.buffer), 0, starts.byteLength, 0);
+      await file.sync();
+      await file.close();
+      fields.push({ id: field.id, unit: field.unit, hours });
+      const bytes = done.reduce((n, d) => n + d.bytes, 0);
+      total += bytes;
+      log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(starts[squares.length]! / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
+    }
+    const info: RunInfo = { began, loaded: Date.now(), fields };
+    await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
+    const final = path.join(dir, name);
+    await rm(final, { recursive: true, force: true });
+    await rename(tmp, final);
+    log(`${name}: ${(total / 1e6).toFixed(0)} MB in ${((performance.now() - start) / 1000).toFixed(0)} s`);
+    return info;
+  } finally {
+    await Promise.all(workers.map((w) => w.terminate()));
+    if (existsSync(tmp)) await rm(tmp, { recursive: true, force: true });
+  }
+}
+
+/** The runs in `dir`, newest first. */
+export async function runsIn(dir: string): Promise<string[]> {
+  return (await readdir(dir).catch(() => [])).filter((n) => /^\d{10}$/.test(n)).sort().reverse();
+}
+
+if (parentPort && (workerData as { memory?: unknown } | null)?.memory) void work();
