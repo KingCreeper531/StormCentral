@@ -1,12 +1,20 @@
-"""One forecast for the whole country with little memory: country.py <newest scan's time as YYYYMMDDHHMM, or now> <folder> <net.onnx>
+"""One forecast for the whole country with little memory: country.py <newest scan's time as YYYYMMDDHHMM, or now> <folder>
 
 The same steps as methods.py, net.py and learned.py, but without torch and
 pySTEPS and in pieces. It needs numpy, scipy, opencv and onnxruntime.
-Scans are kept in the folder, so a run fetches only what's new (an empty
+Scans are kept in <folder>/scans, so a run fetches only what's new (an empty
 folder works too). It ends by itself after MOST_SECONDS or above MOST_MB, with
-exit code 3, and never leaves half a picture behind.
+exit code 3, and never leaves half a file behind.
+
+What it leaves in the folder (read by src/lib/next-hour in the app):
+- <time>.bin, gzipped, a byte for each cell of 0.02 degrees from 55 N, 130 W,
+  row by row: rain (20 dBZ) in the low half, storms (35 dBZ) in the high half.
+  0 to 10 is the chance within the hour in tenths, 11 "there already at the
+  scan", 15 "no radar looks there".
+- latest.json, with the time of the newest scan (ms) and the name of its file.
+A name never gets other content, so it can be kept for good wherever it passes.
 """
-import os, sys, time
+import gzip, json, os, sys, time
 import cv2, numpy as np
 
 H, W, SQUARE = 1750, 3500, 8
@@ -143,6 +151,21 @@ def shrink(img, a, b, rows=700):
         out[y // 2:(y + rows) // 2] = q
     return out
 
+def tenths(best, within, scan, level, known):
+    """What people get to see: the highest chance of any lead (its root) as the chance within the hour, in tenths."""
+    t = within[best]
+    t[scan >= 2 * level] = 11; t[~known] = 15
+    return t
+
+def publish(folder, last, cells, keep=3600):
+    """The file first, then the word that it's there. Older ones go after an hour."""
+    name = f"{int(last) * 1000}.bin"
+    for path, data in ((name, gzip.compress(cells.tobytes(), 6, mtime=0)), ("latest.json", json.dumps({"v": 1, "time": int(last) * 1000, "file": name}).encode())):
+        with open(f"{folder}/{path}.part", "wb") as f: f.write(data)
+        os.replace(f"{folder}/{path}.part", f"{folder}/{path}")
+    for f in os.listdir(folder):
+        if f.endswith(".bin") and f[:-4].isdigit() and int(f[:-4]) < (int(last) - keep) * 1000: os.remove(f"{folder}/{f}")
+
 def newest(at, folder):
     """The scans 30, 20, 10 and 0 minutes before `at` (seconds), or before the newest there is when `at` is None."""
     import mrms
@@ -166,13 +189,19 @@ def newest(at, folder):
 if __name__ == "__main__":
     import calendar, resource
     cv2.setNumThreads(1); guard(); clock = time.time()
-    when, folder, path = sys.argv[1:4]
-    os.makedirs(folder, exist_ok=True)
-    last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), folder)
+    when, folder = sys.argv[1:3]; here = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(f"{folder}/scans", exist_ok=True)
+    last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), f"{folder}/scans")
+    if os.path.exists(f"{folder}/{int(last) * 1000}.bin"): raise SystemExit("nothing new")
     known = scans[3] != 255
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)
-    best = {t: np.zeros((H, W), np.uint16) for t in KEPT}  # the highest chance of any lead; reach.py turns it into "within the hour"
-    for _, t, p in chances(load(path), scans, time.gmtime(last)): np.maximum(best[t], p, out=best[t])
-    for t, p in best.items(): p[~known] = 65535; write(f"{folder}/chance_{t}.png", p)
-    print(f"done {time.time() - clock:.1f} s, picture {time.time() - last:.0f} s after its scan, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
+    best = {t: np.zeros((H, W), np.uint16) for t in KEPT}  # the highest chance of any lead
+    chosen = json.load(open(f"{here}/chosen.json")); net = chosen["network"]
+    for _, t, p in chances(load(f"{here}/weights/{net}.onnx"), scans, time.gmtime(last)): np.maximum(best[t], p, out=best[t])
+    cells = np.zeros((H, W), np.uint8)
+    for (t, p), up in zip(best.items(), (0, 4)):
+        within = np.floor(np.array(chosen["within"][net][str(t)]) / 100 + 0.5).astype(np.uint8)
+        cells |= tenths(p, within, scans[3], t, known) << up
+    publish(folder, last, cells)
+    print(f"done {time.time() - clock:.1f} s, {time.time() - last:.0f} s after its scan, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
