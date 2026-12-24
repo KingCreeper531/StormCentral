@@ -206,24 +206,24 @@ describe("what a storm means, in plain words", () => {
   it("says what comes, and when", () => {
     expect(plain1(lines([hail()])[0]!)).toBe("Heavy rain and hail here | About 7:48 PM.");
     expect(plain1(lines([hail({ maxHailIn: null })])[0]!)).toBe("Heavy rain here | About 7:48 PM.");
-    expect(plain1(lines([hail({ level: 4, tvs: "TVS" })])[0]!)).toBe("Rotating storm heading here | About 7:48 PM. It could make a tornado.");
+    expect(plain1(lines([hail({ level: 4, tvs: "TVS" })])[0]!)).toBe("Rotating storm heading here | About 7:48 PM. The radar sees it turning. Most storms like it don't make a tornado.");
   });
   it("speaks of a tornado only where the radar shows rotation, and never says there is one", () => {
     for (const level of [0, 1, 2] as const) expect(JSON.stringify(lines([hail({ level })]).map((l) => l.plain))).not.toMatch(/tornado|rotat/i);
-    for (const l of [...lines([hail({ level: 3, meso: 8 })]), ...lines([], [pass()])]) expect(JSON.stringify(l.plain)).toMatch(/could make a tornado/);
+    for (const l of [...lines([hail({ level: 3, meso: 8 })]), ...lines([], [pass()])]) expect(JSON.stringify(l.plain)).toMatch(/turning\. Most storms like it don't make a tornado/);
   });
   it("says it passes by only when the miss is larger than the track can be off", () => {
     const at = (min: number, closestKm: number) => lines([], [pass({ passesInMin: min, passesAt: NOW + min * MIN, closestKm })])[0]!;
     // 9 miles off in 20 minutes, when a track may be off by 10 km; in 40 minutes it may be off by 20.
-    expect(plain1(at(20, 14.5))).toBe("Rotating storm passes by | 9 mi south. It could make a tornado.");
-    expect(plain1(at(40, 14.5))).toBe("Rotating storm may pass close by | About 9 mi south. It could make a tornado.");
+    expect(plain1(at(20, 14.5))).toBe("Rotating storm passes by | 9 mi south. The radar sees it turning. Most storms like it don't make a tornado.");
+    expect(plain1(at(40, 14.5))).toBe("Rotating storm may pass close by | About 9 mi south. The radar sees it turning. Most storms like it don't make a tornado.");
     expect(surelyMisses(10, 20)).toBe(false);
     expect(surelyMisses(10.1, 20)).toBe(true);
   });
   it("says it in Spanish, with one full stop", () => {
     expect(lines([hail({ level: 4 })], [pass({ passesInMin: 5, passesAt: NOW + 5 * MIN })], es).map(plain1)).toEqual([
-      "Tormenta con rotación pasa cerca | A 11 km al sur. Podría formar un tornado.",
-      "Tormenta con rotación viene hacia aquí | Hacia las 7:48 p. m. Podría formar un tornado.",
+      "Tormenta con rotación pasa cerca | A 11 km al sur. El radar ve que gira. La mayoría de las tormentas así no producen un tornado.",
+      "Tormenta con rotación viene hacia aquí | Hacia las 7:48 p. m. El radar ve que gira. La mayoría de las tormentas así no producen un tornado.",
     ]);
   });
 });

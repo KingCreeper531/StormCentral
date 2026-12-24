@@ -44,13 +44,13 @@ describe("storm tracking next to a map", () => {
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
   });
-  it("says a tornado is possible where the radar found rotation, never that there is one, and points to the official warnings", () => {
+  it("says what rotation means and what to do, never that there is a tornado, and points to the official warnings", () => {
     for (const tvs of ["TVS", "ETVS"] as const) {
       expect(page(tvs)).toContain("Radar-detected rotation.");
-      expect(page(tvs).match(/[^.>]*tornado[^.<]*/gi)).toEqual(["It could make a tornado"]);
+      expect(page(tvs).replaceAll("&#x27;", "'").match(/[^.>]*tornado[^.<]*/gi)!.map((x) => x.trim())).toEqual(["Most storms like it don't make a tornado", "If a tornado warning covers you, take cover at once"]);
       expect(page(tvs)).toContain("Follow official warnings.");
       expect(page(tvs, {}, "es")).toContain("Rotación detectada por el radar.");
-      expect(page(tvs, {}, "es").match(/[^.>]*tornado[^.<]*/gi)).toEqual(["Podría formar un tornado"]);
+      expect(page(tvs, {}, "es").match(/[^.>]*tornado[^.<]*/gi)!.map((x) => x.trim())).toEqual(["La mayoría de las tormentas así no producen un tornado", "Si un aviso de tornado cubre tu lugar, refúgiate de inmediato"]);
     }
   });
 });

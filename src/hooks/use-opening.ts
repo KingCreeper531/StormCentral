@@ -169,14 +169,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, say],
   );
 
-  const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say, turning), place, say), [storms, passing, turning, place, say]);
+  const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
+  const warned = aboutStorm || opening.storm?.from === "warning";
+  const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say, turning), place, say, warned), [storms, passing, turning, place, say, warned]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
   const [drawn, setDrawn] = useState(fresh);
   if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
 
-  const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
   const trackNote =
     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
       ? ((opening.warning && warningArrivalLine(opening.warning.alert, place, say)) ?? noArrivalLine(t, { tracksAt, failing, now }))

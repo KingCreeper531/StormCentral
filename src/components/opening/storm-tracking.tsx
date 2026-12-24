@@ -59,7 +59,7 @@ function Row({ line: l }: { line: TrackLine }) {
           <span className="min-w-0 break-words">{l.plain.head}</span>
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {l.plain.risk} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
+          {l.plain.risk} {l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>

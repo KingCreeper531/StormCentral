@@ -85,7 +85,10 @@ describe("a rotating storm that only gets its line", () => {
   it("has it in the storm tracking, once, in sight, with what it can mean", () => {
     const lines = rows(GREENWOOD);
     expect(lines).toHaveLength(1);
-    expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "It could make a tornado." });
+    expect(lines[0]!.plain).toMatchObject({ head: "Rotating storm heading here", risk: "The radar sees it turning. Most storms like it don't make a tornado.", act: "If a tornado warning covers you, take cover at once." });
+    // Beside a storm's warning nothing calms.
+    const { turning: t2 } = three(GREENWOOD);
+    expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, true)[0]!.plain).toMatchObject({ risk: "The radar sees it turning.", act: null });
     const { storms, turning } = three(GREENWOOD);
     const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
     // Its rain and hail lead, as any storm's would, without the word; and the list isn't left out as already said.
