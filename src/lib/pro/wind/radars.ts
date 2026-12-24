@@ -23,6 +23,14 @@ export const SILENT_MIN = 10;
 /** The two volumes may start this many minutes apart: a made-up storm with 8 between them, and a motion that's a bit off, came out as a clear picture of a storm that isn't there. */
 export const APART_MIN = 6;
 
+/**
+ * The scan patterns for snow and clear air, with slow pulses. Winds over some
+ * 12 m/s fold there, and with so many folds one after another a whole area can
+ * come out wrong: 114° at 10 m/s where it was 186° at 29.
+ */
+const SLOW_PATTERNS: readonly (number | null)[] = [31, 34];
+export const isSlowPattern = (vcp: number | null) => SLOW_PATTERNS.includes(vcp);
+
 export interface WindRadar extends LatLon {
   icao: string;
   /** From the storm. */
@@ -46,6 +54,8 @@ export type NoWind =
   | { why: "opposite" | "same-side"; radars: [WindRadar, WindRadar] }
   /** One of them has nothing from around that time: the nearest it has is from `last`, epoch ms (null: nothing at all lately). */
   | { why: "silent"; radars: [WindRadar, WindRadar]; icao: string; last: number | null }
+  /** This one scans slowly, for snow and clear air. */
+  | { why: "slow"; radars: [WindRadar, WindRadar]; icao: string }
   /** Not enough echo there that both radars see. */
   | { why: "little-echo"; radars: [WindRadar, WindRadar] }
   /** The storm's motion isn't known: the two radars look at different minutes, so it's needed to put them together. */
@@ -75,13 +85,15 @@ export function windPairs(p: LatLon, sites: readonly (LatLon & { icao: string })
  * The best pair whose radars both have a volume near enough in time, to the
  * echo and to each other; or why there's none. `at` is when the echo on screen was scanned, and `nearest`
  * when a radar's volume nearest to that was, or null when it has none lately
- * (epoch ms).
+ * (epoch ms). A radar that's `slow` then can't be one of the two.
  */
-export function choosePair(pairs: readonly WindPair[], at: number, nearest: (icao: string) => number | null): WindPair | NoWind {
+export function choosePair(pairs: readonly WindPair[], at: number, nearest: (icao: string) => number | null, slow: (icao: string) => boolean = () => false): WindPair | NoWind {
   const minutes = (r: WindRadar) => Math.abs((nearest(r.icao) ?? Infinity) - at) / 60_000;
   const together = ([a, b]: WindPair["radars"]) => Math.abs(nearest(a.icao)! - nearest(b.icao)!) <= APART_MIN * 60_000;
-  const ready = pairs.find((p) => p.radars.every((r) => minutes(r) <= SILENT_MIN) && together(p.radars));
-  if (ready) return ready;
+  const ready = pairs.filter((p) => p.radars.every((r) => minutes(r) <= SILENT_MIN) && together(p.radars));
+  const fast = ready.find((p) => !p.radars.some((r) => slow(r.icao)));
+  if (fast) return fast;
+  if (ready.length) return { why: "slow", radars: ready[0]!.radars, icao: ready[0]!.radars.find((r) => slow(r.icao))!.icao };
   const { radars } = pairs[0]!;
   const silent = minutes(radars[0]) > minutes(radars[1]) ? radars[0] : radars[1];
   return { why: "silent", radars, icao: silent.icao, last: nearest(silent.icao) };

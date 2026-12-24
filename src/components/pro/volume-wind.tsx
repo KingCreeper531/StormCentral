@@ -58,6 +58,10 @@ export function whyNot(no: NoWind, t: Translator, distance: (km: number) => stri
       return now == null || no.last == null
         ? t("Not possible: {site} has no volume from this time.", { site: no.icao })
         : t("Not possible right now: {site} has sent nothing for {n} minutes.", { site: no.icao, n: Math.round((now - no.last) / 60_000) });
+    case "slow":
+      return now == null
+        ? t("Not possible: {site} was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.", { site: no.icao })
+        : t("Not possible right now: {site} is scanning slowly, for snow and clear air. The wind needs its faster storm scans.", { site: no.icao });
     case "little-echo":
       return t("Not possible here: {a} and {b} both see too little echo in this storm.", both);
     case "no-motion":
