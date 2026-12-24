@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { tmpdir, userInfo } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,6 +12,18 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const dir = mkdtempSync(path.join(tmpdir(), "app-deploy-"));
 const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as [string, string, string];
 const env = { ...process.env, NODE_OPTIONS: "", PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
+
+/** As a settings file can have them, and what the app gets of them. The first is a key. */
+const SECRET = randomUUID();
+const SETTINGS = {
+  DATABASE_AUTH_TOKEN: [`"${SECRET}  two spaces "`, `${SECRET}  two spaces `],
+  NEXT_PUBLIC_X: ["1", "1"],
+  NEXT_PUBLIC_PLAIN: ["$HOME `id` $(id) \\n a=b * “ñ”", "$HOME `id` $(id) \\n a=b * “ñ”"],
+  NEXT_PUBLIC_SINGLE: [`'has "inner" ones'`, `has "inner" ones`],
+  NEXT_PUBLIC_HALF: [`"half`, `"half`],
+  NEXT_PUBLIC_EMPTY: ["", ""],
+};
+const TOKEN = SETTINGS.DATABASE_AUTH_TOKEN[1]!;
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 /**
@@ -50,7 +63,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
 
   beforeAll(() => {
     for (const d of [repo, bin]) mkdirSync(d);
-    writeFileSync(path.join(dir, "app.env"), 'DATABASE_AUTH_TOKEN="a secret"\nPUSH_PRIVATE_KEY=another\nNEXT_PUBLIC_X=1\n');
+    writeFileSync(path.join(dir, "app.env"), `# note\nPUSH_PRIVATE_KEY=another\n${Object.entries(SETTINGS).map(([name, [written]]) => `${name}=${written}`).join("\n")}\n`);
     let script = readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8");
     for (const [from, to] of [
       ["APP=/opt/stormcentral/app", `APP=${app}`],
@@ -63,9 +76,10 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     }
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
-      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
+      // As the real one, it stays while what it started runs.
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
         'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
@@ -88,10 +102,16 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(readFileSync(path.join(dir, "ran"), "utf8").trim().split("\n")).toEqual([
       "npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error []",
       "npm run --silent postinstall []",
-      `npx next typegen [a secret||1|production|${sha.v1}]`,
+      `npx next typegen [${TOKEN}||1|production|${sha.v1}]`,
       "npx tsc -p tsconfig.build.json --noEmit --incremental false [|||production|]",
-      `npx next build [a secret||1|production|${sha.v1}]`,
+      `npx next build [${TOKEN}||1|production|${sha.v1}]`,
     ]);
+    // Every setting as the file has it, and none for other users of the server to see: they can list the processes.
+    const got = readFileSync(path.join(dir, "got"), "utf8").split("\0");
+    expect(got).toEqual(expect.arrayContaining(Object.entries(SETTINGS).map(([name, [, value]]) => `${name}=${value}`)));
+    const processes = readFileSync(path.join(dir, "processes"), "utf8");
+    expect(processes.match(/runuser .* next (typegen|build)$/gm)).toHaveLength(2);
+    expect(processes).not.toContain(SECRET);
     rmSync(path.join(app, "static"), { recursive: true });
     rmSync(path.join(app, "releases", sha.v1, ".kept"));
 

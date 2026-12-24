@@ -22,9 +22,10 @@ STATE=/var/lib/stormcentral/failover
 mkdir -p "$STATE"
 CF=${CF_API:-https://api.cloudflare.com/client/v4}
 
-api() { curl -sS -m 20 -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+# The token and the topic go to curl through a pipe: every user here can read the command lines of all processes.
+api() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
 log() { echo "$*"; logger -t stormcentral-failover "$*" 2>/dev/null || true; }
-notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" -d "$*" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true; }
+notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" -d "$*" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null || true; }
 count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
 # The app server itself, bypassing Cloudflare (its certificate is Caddy's own, hence -k).
