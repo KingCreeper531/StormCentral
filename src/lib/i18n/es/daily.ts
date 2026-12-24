@@ -41,6 +41,8 @@ export const DAILY: Record<string, string> = {
   "{what} starting in about {n} min": "{what} en unos {n} min",
   "Inches every 15 min": "Pulgadas cada 15 min",
   "mm every 15 min": "mm cada 15 min",
+  "Inches of water every 15 min": "Pulgadas de agua cada 15 min",
+  "mm of water every 15 min": "mm de agua cada 15 min",
   "Nothing measurable in these 3 hours": "Nada medible en estas 3 horas",
   "Precipitation over the next three hours": "Precipitación en las próximas tres horas",
 

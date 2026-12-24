@@ -8,7 +8,6 @@ import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { snowRanges } from "@/lib/snow";
 import { oneStop } from "@/lib/weather/say-time";
 import { airLine, nextRain, quietHeading, rainAndTonight, rainHeading, sunLine, tonightLow, windLine, type FactLine, type Say } from "@/lib/weather/sentences";
 import { clockIn, dayFmtIn, fmtIn, middayOf, todayIndex } from "@/lib/weather/view";
@@ -17,7 +16,7 @@ import { PAD } from "../opening/parts";
 import { ForecastSource } from "./forecast-source";
 import { rich } from "./rich";
 import { SkyIcon } from "./sky-icon";
-import { useSnowText } from "./snow-text";
+import { useSnow, useSnowText } from "./snow-text";
 import { daylight } from "./sun-moon-panel";
 
 interface Props {
@@ -89,6 +88,7 @@ export function NowBlock({ f, now, className }: Props) {
           : rich(t("Wind {speed} {dir}"), { speed: <B>{fmt.wind(c.windSpeed)}</B>, dir })}
       </p>
       {sun && <p>{rich(t(sun.up ? "Sunrise {time}" : "Sunset {time}"), { time: <B>{clockIn(f.timezone, sun.ms, t.locale)}</B> })}</p>}
+      <SnowLine f={f} now={now} className="mt-1.5" />
       <SavedNote f={f} now={now} className="mt-1.5" />
       <ForecastSource f={f} now={now} className="mt-1" />
     </section>
@@ -116,6 +116,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
           </p>
         </div>
       </div>
+      <SnowLine f={f} now={now} className="mt-2" />
       <SavedNote f={f} now={now} className="mt-2" />
     </section>
   );
@@ -178,7 +179,7 @@ export function QuietHero({ f, now, className }: Props) {
 function SnowLine({ f, now, className }: Props) {
   const t = useT();
   const text = useSnowText();
-  const s = snowRanges(f, now)[0];
+  const s = useSnow(f, now)[0];
   if (!s) return null;
   const day = s.ahead === 1 ? t("tomorrow") : t("on {day}", { day: dayFmtIn(f.timezone, { weekday: "long" }, t.locale).format(middayOf(f.daily.time[s.day]!)) });
   return (

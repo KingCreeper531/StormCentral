@@ -1,8 +1,18 @@
 "use client";
 
+import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
+import type { Forecast } from "@/lib/api/open-meteo";
 import { useT } from "@/lib/i18n/use-t";
-import type { SnowRange } from "@/lib/snow";
+import { snowRanges, type SnowRange } from "@/lib/snow";
+import { besideWarnings } from "@/lib/snow-warning";
+
+/** The snow of the coming days that no warning for the place says otherwise about. None while its warnings are still being asked for. */
+export function useSnow(f: Forecast, now: number): SnowRange[] {
+  const local = useLocalAlerts();
+  const { here } = useKnownAlerts(local);
+  return local.isLoading ? [] : besideWarnings(snowRanges(f, now), here, f);
+}
 
 /** Try-out: "?snow=b" says the likeliest amount first. One of the two goes. */
 const likeliestFirst = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("snow") === "b";

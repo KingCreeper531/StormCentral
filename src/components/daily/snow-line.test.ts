@@ -1,0 +1,41 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { expect, it } from "vitest";
+import { qk } from "@/hooks/queries";
+import type { Forecast } from "@/lib/api/open-meteo";
+import { DEFAULT_LOCATION } from "@/store/app-store";
+import { RainChart } from "../charts/rain-chart";
+import { NowBlock, NowLine } from "./now";
+
+const T0 = Date.parse("2026-12-24T06:00:00Z") / 1000;
+const NOW = (T0 + 12 * 3600) * 1000;
+const time = Array.from({ length: 96 }, (_, i) => T0 + i * 3600);
+const days = [0, 1, 2, 3];
+/** 7 inches tomorrow, and `today` cm in each hour of today. */
+const forecast = (tomorrow: number, today = 0) =>
+  ({
+    mixed: true, timezone: "America/Chicago", fetchedAt: NOW,
+    current: { temp: -5, feelsLike: -9, code: 3, windDir: null, windSpeed: 2, windGust: null, isDay: 1 },
+    daily: { time: days.map((d) => T0 + d * 86_400), tMax: days.map(() => -2), tMin: days.map(() => -9), sunrise: [], sunset: [], precipSum: [], precipProbMax: [], precip: [] },
+    hourly: { time, snowfall: time.map((t) => (t <= T0 + 86_400 ? today : t <= T0 + 2 * 86_400 ? (tomorrow * 2.54) / 24 : 0)), temp: [], precip: [], precipProb: [], code: [] },
+    minutely15: { time: Array.from({ length: 13 }, (_, i) => NOW / 1000 + i * 900), precip: Array.from({ length: 13 }, () => 0.5) },
+  }) as unknown as Forecast;
+const warning = (inches: string) => ({ id: "w", event: "Winter Storm Warning", description: `* WHAT...Heavy snow. Total snow accumulations ${inches} inches.\n\n* WHERE...Here.`, sent: "2026-12-24T10:00:00Z", effective: "2026-12-24T10:00:00Z", expires: "2026-12-26T12:00:00Z", ends: "2026-12-26T12:00:00Z", tags: [], hazards: {}, geometry: null });
+const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Forecast, alerts: unknown[] = []) => {
+  const client = new QueryClient();
+  client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "" });
+  return renderToString(createElement(QueryClientProvider, { client }, createElement(part as typeof NowLine, { f, now: NOW })));
+};
+
+it.each([["phone", NowLine], ["wide", NowBlock]] as const)("the snow of tomorrow stands on a warning's first screen, unless the warning says otherwise (%s)", (_, part) => {
+  expect(show(part, forecast(7))).toContain("of snow tomorrow");
+  expect(show(part, forecast(7), [warning("6 to 10")])).toContain("of snow tomorrow");
+  expect(show(part, forecast(7), [warning("8 to 14")])).not.toContain("of snow");
+  expect(show(part, forecast(0))).not.toContain("of snow");
+});
+
+it("the bars say that they're water when it snows, and only then", () => {
+  expect(show(RainChart, forecast(0, 0.4))).toContain("of water every 15 min");
+  expect(show(RainChart, forecast(0))).toMatch(/(Inches|mm) every 15 min/);
+});

@@ -45,3 +45,6 @@ export function snowRanges(f: Forecast, now: number): SnowRange[] {
     return [{ day, ahead, amount: amount * CM, from: Math.max(0, low[0] * amount + low[1]) * CM, to: (high[0] * amount + high[1]) * CM }];
   });
 }
+
+/** Whether snow falls at any time from `from` to `to` (epoch ms): the forecast's precipitation is its water then, not its depth. */
+export const snowIn = (f: Forecast, from: number, to: number) => f.hourly.time.some((s, i) => (f.hourly.snowfall[i] ?? 0) > 0 && s * 1000 > from && s * 1000 - 3_600_000 < to);

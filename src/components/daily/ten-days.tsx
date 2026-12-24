@@ -6,11 +6,10 @@ import { useFormat } from "@/hooks/use-format";
 import { aboveItsHours, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
-import { snowRanges } from "@/lib/snow";
 import { dailyTempRange, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "./sky-icon";
-import { useSnowText } from "./snow-text";
+import { useSnow, useSnowText } from "./snow-text";
 
 const clampPct = (v: number) => Math.max(0, Math.min(100, v));
 
@@ -40,7 +39,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
   const dayFmt = dayFmtIn(f.timezone, { weekday: "short" }, t.locale);
   const longFmt = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale);
   const current = f.current.temp;
-  const snow = snowRanges(f, now);
+  const snow = useSnow(f, now);
   const snowText = useSnowText();
 
   return (
