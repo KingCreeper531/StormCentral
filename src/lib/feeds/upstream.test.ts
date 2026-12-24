@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import { FEWER_FOR_MS, FEWER_PLACE_SLOTS, MAX_WAIT_MS, MAX_WAITING, PICKED_SLOTS, PLACE_SLOTS, setUpstreamTransport, SLOTS, upstreamJson } from "./upstream";
@@ -17,6 +17,8 @@ const serve = async (ms: number, forMs: number, empty: unknown = { features: [] 
   await vi.advanceTimersByTimeAsync(forMs);
 };
 
+// The feed loads this when a place is first asked for. A real file takes real time: the tests' own clock would be over before.
+beforeAll(async () => void (await import("./everything")));
 beforeEach(() => {
   vi.useFakeTimers();
   open.length = 0;
