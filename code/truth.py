@@ -104,4 +104,4 @@ if __name__=="__main__":
         for f in json.load(open(p))["frames"]:
             o="truth/"+f["id"]+".json.gz"
             if os.path.exists(o): continue
-            T=dt.datetime.strptime(f["time"],"%Y-%m-%dT%H:%M:%SZ"); d=frame_truth(T); g=gzip.open(o,"wt"); g.write(json.dumps(d,separators=(",",":"))); g.close(); print(f["id"],d["counts"].get("used"),"stations, wet",sum(s["line"][BACK+10] not in ".?" for s in d["stations"]),flush=True)
+            T=dt.datetime.strptime(f["time"],"%Y-%m-%dT%H:%M:%SZ"); d=frame_truth(T); g=gzip.open(o+".part","wt"); g.write(json.dumps(d,separators=(",",":"))); g.close(); os.replace(o+".part",o); print(f["id"],d["counts"].get("used"),"stations, wet",sum(s["line"][BACK+10] not in ".?" for s in d["stations"]),flush=True)

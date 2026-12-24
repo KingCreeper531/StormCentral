@@ -22,9 +22,9 @@ F=[]; at=[]; M=sorted({(d.year,d.month) for d in days}); r.shuffle(M)
 def draw(kind,pool,ok):
     for d in r.sample(pool,len(pool)):
         t=d+dt.timedelta(hours=r.randrange(24),minutes=r.randrange(60),seconds=r.randrange(60))
-        if any(abs((d-x).days)<3 for x in at): continue
+        if any(abs((t-x).total_seconds())<3*86400 for x in at): continue
         w=reports(t.replace(minute=0,second=0)); g=ok(w)
-        if g: at.append(d); F.append(dict(id=f"{t:%y%m%d-%H%M}",time=f"{t:%Y-%m-%dT%H:%M:%SZ}",kind=kind,region=g,set="winter",case=f"{t:%y%m%d}",wet=w)); print(len(F),F[-1]["time"],kind,g,w,flush=True); return True
+        if g: at.append(t); F.append(dict(id=f"{t:%y%m%d-%H%M}",time=f"{t:%Y-%m-%dT%H:%M:%SZ}",kind=kind,region=g,set="winter",case=f"{t:%y%m%d}",wet=w)); print(len(F),F[-1]["time"],kind,g,w,flush=True); return True
     return False
 ICE=lambda w:"all" if w["ice"]>=10 else None; SNOW=lambda w:"all" if w["snow"]>=40 else None; wet=lambda w,g:w[g][0]>=12 and w[g][0]>=.06*w[g][1]; turn=0
 def any_():
@@ -39,7 +39,7 @@ while k<20 and draw("snow",free,SNOW): k+=1
 print(n,"with ice or mixed rain,",k,"with snow",flush=True)
 while len(F)<100 and any_(): pass
 # one more for each that was left out for missing files, in the order they were left out
-out=[l.split()[0] for l in open("data/win_out.txt")] if os.path.exists("data/win_out.txt") else []
+out=list(dict.fromkeys(l.split()[0] for l in open("data/win_out.txt") if l.strip())) if os.path.exists("data/win_out.txt") else []
 for i in out:
     f=next(f for f in F if f["id"]==i); print("left out:",i,"; one more of its kind:",more(f["kind"]),flush=True)
 F=[f for f in F if f["id"] not in out]; F.sort(key=lambda f:f["time"]); json.dump(dict(seed=102,frames=F),open("data/win.json","w"),indent=1); print(len(F),"moments,",{k:sum(f["kind"]==k for f in F) for k in("ice","snow","any")})

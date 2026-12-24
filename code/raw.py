@@ -13,7 +13,7 @@ def save(d,k):
     if not os.path.exists(f):
         b=get(L3+"/"+k)
         if b is None: return False
-        open(f,"wb").write(b)
+        keep(f,b)
     return True
 def radar(a):
     s,T,d,back=a; c=s[1:]; N=[x for x in lst(c,"N0B",T) if there(x)<=T and ktime(x[0])>T-m(minutes=25)]; H={x[0][-19:]:x for x in lst(c,"N0H",T) if there(x)+m(seconds=8)<=T}; N=sorted((x for x in N if x[0][-19:] in H),key=lambda x:ktime(x[0]))
@@ -39,7 +39,7 @@ def hrrr(T,d):
             I=[x.split(":") for x in I.decode().split("\n") if x]
             for f,k in W.items():
                 i=next(i for i,x in enumerate(I) if x[3]+":"+x[4]==f and not re.search(r"\d-\d",x[5])); p=f"{d}/hrrr_{k}{q}"
-                if not os.path.exists(p): open(p,"wb").write(get(u,{"Range":f"bytes={I[i][1]}-{int(I[i+1][1])-1}"}))
+                if not os.path.exists(p) or os.path.getsize(p)<10000: keep(p,get(u,{"Range":f"bytes={I[i][1]}-{int(I[i+1][1])-1}"}),10000)
         if ok: return dict(w=(V-a).total_seconds()/3600,run=str(run))
 def noaa(T,d,after=0):
     o={}
@@ -52,7 +52,7 @@ def noaa(T,d,after=0):
             if f+m(seconds=lag if 0<=lag<300 else norm)<=T: b.append((f,x[0]))
         if b:
             f,key=max(b); o[k]=(T-f).total_seconds()
-            if not os.path.exists(f"{d}/{k}.gz"): open(f"{d}/{k}.gz","wb").write(get(MR+"/"+key))
+            if not os.path.exists(f"{d}/{k}.gz") or os.path.getsize(f"{d}/{k}.gz")<10000: keep(f"{d}/{k}.gz",get(MR+"/"+key),10000)
     return o
 def moment(f):
     T=dt.datetime.strptime(f["time"],"%Y-%m-%dT%H:%M:%SZ"); d="raw/"+f["id"]; t0=time.time()

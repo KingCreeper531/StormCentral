@@ -24,7 +24,7 @@ def around(f):
                 a=dt.datetime.strptime(re.search(r"_(\d{8}-\d{6})\.",x[0])[1],"%Y%m%d-%H%M%S")
                 if abs((a-T).total_seconds())<=300:
                     n="maps/near/"+x[0].split("/")[-1]
-                    if not os.path.exists(n): open(n,"wb").write(get(MR+"/"+x[0]))
+                    if not os.path.exists(n): keep(n,get(MR+"/"+x[0]),10000)
                     g=noaa.read(n); m=g if m is None else np.maximum(m,g)
     return m
 for f in F:
@@ -42,13 +42,14 @@ for f in F:
             a,b_=Y[j,i],X[j,i]; return any((((a-v)*1.112)**2+((b_-u)*1.112*np.cos(np.radians(LA[v])))**2).min()<=100 for v,u in zip(y,x))
         if strongest(shown): continue
         asked+=1
-        if more is None: more=around(f)
+        if more is None: more=around(f); more=shown if more is None else more
         if not strongest(more):
-            g3=np.maximum(shown,more)[max(0,y.min()-3):y.max()+4,max(0,x.min()-4):x.max()+5]; false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max()),round(max(-99.,float(g3.max())),1)))
+            w3=int(np.ceil(3/(1.112*np.cos(np.radians(LA[y].max())))))
+            g3=np.maximum(shown,more)[max(0,y.min()-3):y.max()+4,max(0,x.min()-w3):x.max()+w3+1]; false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max()),round(max(-99.,float(g3.max())),1)))
 from proof import excuse
 time_={f["id"]:f["time"] for f in F}; good=[]; rest=[]
 for x in false: e,why=excuse(x[0],time_[x[0]],x[1],x[2],x[5]); (good if e else rest).append((x,why))
-n=len({x[0] for x,_ in good}); print("patches of 45+ that NOAA's maps don't have (id, lat, lon, km2, ours, NOAA within 3 km):",len(false),"in",len({x[0] for x in false}),"moments | excused, rain by the radars' own proof:",len(good),"in",n,"moments | not excused:",len(rest)); [print("       excused:",*x) for x in good]; [print("       COUNTS AS FALSE:",*x) for x in rest[:60]]
+n=len({x[0] for x,_ in good}); print("patches of 45+ that NOAA's maps don't have (id, lat, lon, km2, ours, NOAA within 3 km):",len(false),"in",len({x[0] for x in false}),"moments | excused, rain by the radars' own proof:",len(good),"in",n,"moments | not excused:",len(rest)); [print("       excused:",*x) for x in good]; [print("       COUNTS AS FALSE:",*x) for x in rest]
 say("(c) false storms: %d WITHOUT the exception, %d with it. Moments that needed it: %d, at most 8"%(len(false),len(rest),n),not rest and n<=8)
 run=lambda *a:subprocess.run([sys.executable,*a],capture_output=True,text=True,check=True).stdout
 j=run("code/farmjudge.py",D,"v2",S); m=re.search(r"cores kept: ([\d.]+)% of (\d+) km2; over always-echo places ([\d.]+)% of (\d+)",j); say("(d) cores kept %s%% of %s km2, over places that always echo %s%% of %s"%m.groups(),float(m[1])>=98 and (float(m[3])>=96 or int(m[4])==0))
@@ -56,5 +57,5 @@ from toostrong import one as strong_one
 from concurrent.futures import ProcessPoolExecutor
 with ProcessPoolExecutor(4) as ex: Q=[q for _,q in ex.map(strong_one,[(f["id"],D,["v2"]) for f in F])]
 sh=lambda k:100*sum(q[k][0] for q in Q)/max(1,sum(q[k][2] for q in Q)); say("(f) shown too strong: ours %.2f%% of its 45+ against both maps, NOAA lowest against base %.2f%%. (Beside it: ours against base alone %.2f%%, against lowest alone %.2f%%)"%(sh("v2"),sh("NOAA lowest against base"),sh("v2 against base only"),sh("v2 against lowest only")),sh("v2")<=sh("NOAA lowest against base"))
-h=run("code/holes.py",D); say("(e) "+h.split("\n")[0],int(re.search(r"with 6 km around in (\d+)",h)[1])==0)
+h=run("code/holes.py",D); say("(e) "+h.split("\n")[0],int(re.search(r"with 6 km around in (\d+)",h)[1])==0 and int(re.search(r"; (\d+) warnings",h)[1])>=10)
 print("\nRESULT:","from October to April the map may be switched on" if all(ok) else "the map isn't switched on anywhere"); print("\n"+j+"\n"+h)

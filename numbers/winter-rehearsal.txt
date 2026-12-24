@@ -51,10 +51,10 @@ HOLDS  (a) 15 dBZ, rain seen at equally many dry places, ours minus NOAA base: +
 HOLDS  (a) 15 dBZ, rain seen at equally many dry places, ours minus NOAA lowest: +1.6 (+0.1 to +3.3)
 HOLDS  (b) 15 dBZ, old score, ours minus NOAA base: +1.6 (+1.0 to +2.1), limit -2
 patches of 45+ that NOAA's maps don't have (id, lat, lon, km2, ours, NOAA within 3 km): 1 in 1 moments | excused, rain by the radars' own proof: 1 in 1 moments | not excused: 0
-       excused: ('260226-1452', 24.75, -81.19, 2.2, 48.5, -99.0) ('rain', 'beam over the 0 degree level, km', {'BYX': np.float64(-3.62), 'AMX': np.float64(-2.29)}, {'BYX': (55, [('14_43_13', 134, 0.985)]), 'AMX': (124, [('14_40_55', 91, 0.9716666666666667), ('14_44_26', 100, 0.9783333333333334), ('14_47_57', 113, 0.985), ('14_51_34', 96, 0.9866666666666666), ('14_55_12', 49, 0.995), ('14_58_37', 20, 0.9916666666666667), ('15_02_03', 14, 0.9883333333333333), ('15_05_42', 0, nan)])})
+       excused: ('260226-1452', 24.75, -81.19, 2.2, 48.5, -99.0) ('rain', 'beam over the 0 degree level, km', {'BYX': np.float64(-3.62), 'AMX': np.float64(-2.29)}, {'BYX': (55, [('14_43_13', 134, 0.985)]), 'AMX': (124, [('14_40_55', 91, 0.9716666666666667), ('14_44_26', 100, 0.9783333333333334), ('14_47_57', 113, 0.985), ('14_51_34', 87, 0.985), ('14_55_12', 34, 0.995), ('14_58_37', 13, 0.9883333333333333), ('15_02_03', 5, 0.9883333333333333), ('15_05_42', 0, nan)])})
 HOLDS  (c) false storms: 1 WITHOUT the exception, 0 with it. Moments that needed it: 1, at most 8
-HOLDS  (d) cores kept 99.58% of 28610 km2, over places that always echo 99.62% of 12864
-HOLDS  (f) shown too strong: ours 0.61% of its 45+ against both maps, NOAA lowest against base 3.51%. (Beside it: ours against base alone 5.42%, against lowest alone 1.07%)
+HOLDS  (d) cores kept 99.2365% of 35494 km2, over places that always echo 99.3972% of 13934
+HOLDS  (f) shown too strong: ours 0.62% of its 45+ against both maps, NOAA lowest against base 3.87%. (Beside it: ours against base alone 5.56%, against lowest alone 1.11%)
 HOLDS  (e) 53 moments; 94 warnings as people see them: more than 3 dB weaker in 2 ; with 6 km around in 0
 
 RESULT: from October to April the map may be switched on
@@ -88,12 +88,12 @@ NOAA lowest: patches of 45+        3
 NOAA lowest: patches of 45+ no other map has 0
 ours 45+ where neither NOAA map has anything like it: 1 | at always-echo places: 0 | 55+: 0
    ('260226-1452', 24.75, -81.19, 2.2, 48.5, 6)
-storm cores kept: 99.58% of 28610 km2; over always-echo places 99.62% of 12864
+storm cores kept: 99.2365% of 35494 km2; over always-echo places 99.3972% of 13934
 
 53 moments; 94 warnings as people see them: more than 3 dB weaker in 2 ; with 6 km around in 0
    ('250402-2012', 'SV', 'PAH', 106, -13.5, 15.0, 35.5)
    ('260426-2320', 'SV', 'SGF', 112, -4.5, 9.0, 58.0)
-   ('260426-2320', 'TO', 'OUN', 58, -3.0, 9.0, 59.0)
+   ('260426-2320', 'TO', 'OUN', 58, -3.0, 8.0, 59.0)
    ('260220-0513', 'SV', 'RLX', 11, -1.0, -1.0, 57.0)
    ('260310-2157', 'SV', 'LOT', 5, -1.0, 5.5, 56.0)
    ('260310-2157', 'SV', 'EWX', 10, 0.0, 0.0, 63.0)

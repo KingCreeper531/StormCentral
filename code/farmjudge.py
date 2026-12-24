@@ -42,7 +42,7 @@ def one(a):
             for c in(5,20,35,45): m=(x>=c)&dc; q,l=pat(m); tot[f"{n}: patches of {c}+"]=len(q); tot[f"{n}: patches of {c}+ no other map has"]=sum(other[l==k].max()<20 for k,*_ in q)
     mx=np.maximum(big(b),big(h)); p,l=pat((o>=45)&(mx<20)&(np.maximum(wide(b),wide(h))<40)&US)
     for k,km2,la,lo in p: m=l==k; strange.append((i,round(float(la),2),round(float(lo),2),round(km2,1),float(o[m].max()),int(A[m].max())))
-    c=(b>=45)&(h>=45)&own&US; ok=big(o,13)>=40; far=A>=25; return tot,strange,[int(x.sum()) for x in(c,c&ok,c&far,c&far&ok)]
+    c=(b>=45)&(h>=45)&own; full=np.zeros((3500,7000),bool); full[CUT]=o>=40; ok=noaa.within(full,6)[CUT]; far=A>=25; return tot,strange,[int(x.sum()) for x in(c,c&ok,c&far,c&far&ok)]
 if __name__=="__main__":
     from concurrent.futures import ProcessPoolExecutor
     d,v=sys.argv[1:3]; always(); land(); F=[f for q in sys.argv[3:] for f in json.load(open(q))["frames"]]; tot={}; strange=[]; core=[0]*4; n=0
@@ -51,4 +51,4 @@ if __name__=="__main__":
             if r is None: continue
             n+=1; [tot.__setitem__(k,tot.get(k,0)+x) for k,x in r[0].items()]; strange+=r[1]; core=[a+b for a,b in zip(core,r[2])]
     print(n,"moments"); [print("%-34s %.0f"%x) for x in tot.items()]; print("ours 45+ where neither NOAA map has anything like it:",len(strange),"| at always-echo places:",sum(s[5]>=25 for s in strange),"| 55+:",sum(s[4]>=55 for s in strange)); [print("  ",s) for s in sorted(strange,key=lambda s:-s[4])[:30]]
-    print("storm cores kept: %.2f%% of %d km2; over always-echo places %.2f%% of %d"%(100*core[1]/max(1,core[0]),core[0],100*core[3]/max(1,core[2]),core[2]))
+    print("storm cores kept: %.4f%% of %d km2; over always-echo places %.4f%% of %d"%(100*core[1]/max(1,core[0]),core[0],100*core[3]/max(1,core[2]),core[2]))

@@ -3,13 +3,13 @@ import sys,os; sys.path.insert(0,"code"); import numpy as np,noaa; from scipy im
 LA=54.995-np.arange(3500)/100; K2=(1.112**2*np.cos(np.radians(LA)))[:,None].astype(np.float32); S8=np.ones((3,3))
 def near(g):
     """is there 40 within 10 km"""
-    m=g>=40; d=nd.distance_transform_edt(~m,sampling=(1.112,1.112*.78)) if m.any() else np.full(g.shape,1e9); return d<=10
+    return noaa.within(g>=40,10)
 def alone(a,ok,where):
     big=(a>=45)&where; l,n=nd.label(big&~ok,S8); km=nd.sum(np.broadcast_to(K2,a.shape),l,range(1,n+1)) if n else np.zeros(0); km=np.asarray(km); return float(km[km>=1].sum()),int((km>=1).sum()),float((big*K2).sum())
 def one(a):
     i,d,V=a; b,h=(noaa.read(f"raw/{i}/{k}.gz") for k in("base","hsr")); nb,nh=near(b),near(h); r={}
     for v in V:
-        o=np.nan_to_num(noaa.lev(np.fromfile(f"{d}/{i}.{v}.grid",np.uint8).reshape(3500,7000)),nan=-99); own=o>-99; r[v]=alone(o,nb|nh,own); r[v+" against base only"]=alone(o,nb,own); r[v+" against lowest only"]=alone(o,nh,own)
+        o=noaa.lev(np.fromfile(f"{d}/{i}.{v}.grid",np.uint8).reshape(3500,7000)); own=~np.isnan(o); o=np.nan_to_num(o,nan=-99); r[v]=alone(o,nb|nh,own); r[v+" against base only"]=alone(o,nb,own); r[v+" against lowest only"]=alone(o,nh,own)
         c=(b>=45)&(h>=45)&(noaa.lev(np.fromfile(f"{d}/{i}.{v}.grid",np.uint8).reshape(3500,7000))>-1000); big=nd.maximum_filter(np.where(own,o,-99),13)>=40; r[v+" cores"]=(int((c&big).sum()),0,int(c.sum()))
     r["NOAA lowest against base"]=alone(h,nb,own); r["NOAA base against lowest"]=alone(b,nh,own); return i,r
 if __name__=="__main__":

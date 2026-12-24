@@ -19,3 +19,7 @@ def ls(b,prefix,after=None):
     x=get(b+"/?"+urllib.parse.urlencode(q)).decode()
     return [(k,dt.datetime.strptime(m[:19],"%Y-%m-%dT%H:%M:%S"),int(s)) for k,m,s in re.findall(r"<Key>([^<]+)</Key><LastModified>([^<]+)</LastModified>.*?<Size>(\d+)</Size>",x)]
 def ktime(k): return dt.datetime.strptime("_".join(k.split("_")[-6:]),"%Y_%m_%d_%H_%M_%S")
+def keep(p,b,least=1):
+    """writes a file only when all of it is there"""
+    if b is None or len(b)<least: raise RuntimeError("nothing for "+p)
+    open(p+".part","wb").write(b); os.replace(p+".part",p)

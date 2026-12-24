@@ -11,7 +11,9 @@ for i in sorted(x.split(".")[0] for x in os.listdir(d) if x.endswith(".v2.grid")
             for poly in w["geometry"]["coordinates"]:
                 c=np.array(poly[0])[:,:2]; j0,j1=int((54.995-c[:,1].max())*100)-8,int((54.995-c[:,1].min())*100)+9; i0,i1=int((c[:,0].min()+129.995)*100)-8,int((c[:,0].max()+129.995)*100)+9
                 if j0<0 or i0<0 or j1>3500 or i1>7000: continue
-                X,Y=np.meshgrid(LO[i0:i1],LA[j0:j1]); m=Path(c).contains_points(np.c_[X.ravel(),Y.ravel()]).reshape(X.shape); m6=nd.binary_dilation(m,np.ones((3,3)),6); s=(slice(j0,j1),slice(i0,i1)); k=lambda a,z:float(a[s][z].max()); res.append((i,q["phenomena"],q["wfo"],q["eventid"],round(k(see,m)-k(b,m),1),round(k(see,m6)-k(b,m),1),k(b,m)))
+                X,Y=np.meshgrid(LO[i0:i1],LA[j0:j1]); m=Path(c).contains_points(np.c_[X.ravel(),Y.ravel()]).reshape(X.shape); 
+                if not m.any(): m[tuple(np.array(m.shape)//2)]=True
+                m6=nd.binary_dilation(m,noaa.disk(6,c[:,1].mean())); s=(slice(j0,j1),slice(i0,i1)); k=lambda a,z:float(a[s][z].max()); res.append((i,q["phenomena"],q["wfo"],q["eventid"],round(k(see,m)-k(b,m),3),round(k(see,m6)-k(b,m),3),k(b,m)))
     # a storm of 50 dBZ and more in both of NOAA's maps, where ours decides and has under 30 within 8 km
     s=(b>=50)&(h>=50)&own; core+=int(s.sum()); big=nd.maximum_filter(np.where(own,o,b),17); l,k=nd.label(s&(big<30),np.ones((3,3)))
     for q in range(1,k+1): y,x=np.nonzero(l==q); holes.append((i,round(LA[int(y.mean())],2),round(LO[int(x.mean())],2),len(y),float(b[l==q].max()),float(big[l==q].max())))
