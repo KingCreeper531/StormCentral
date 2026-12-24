@@ -7,7 +7,7 @@ import { qk } from "@/hooks/queries";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { describeSnapshot } from "@/lib/alerting/engine";
 import { readShared, writeShared } from "@/lib/native/runner-bridge";
-import { buildWidget } from "../alerts/alert-watcher";
+import { buildWidget } from "../alerts/alert-checks";
 import { useT } from "@/lib/i18n/use-t";
 import { isNativeApp } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";

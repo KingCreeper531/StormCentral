@@ -1,4 +1,4 @@
-import { GITHUB_REPO } from "../platform";
+import { GITHUB_REPO, hasNativePlugin } from "../platform";
 
 /**
  * Update check for the Android app: compares the installed version with the
@@ -91,3 +91,6 @@ export function dismissUpdate(version: string) {
   const state = readState();
   if (state) writeState({ ...state, dismissed: version });
 }
+
+/** 0.4.3+: the app installs updates itself (./app-updater). */
+export const appUpdaterAvailable = () => hasNativePlugin("AppUpdater");

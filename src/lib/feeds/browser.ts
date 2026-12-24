@@ -1,8 +1,6 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
-import { forecasterNotesFeed } from "./forecaster-notes";
-import { hazardsFeed, type HazardsResponse } from "./hazards";
-import { stormHistoryFeed } from "./storm-history";
+import type { HazardsResponse } from "./hazards";
 import type { Feed } from "./types";
 
 /**
@@ -19,10 +17,17 @@ import type { Feed } from "./types";
  *
  * Their sources send CORS headers (api.weather.gov, NOAA's map services, the
  * Iowa Environmental Mesonet, SPC, Open-Meteo), so the browser can read them
- * directly. Anything that fails here falls back to the server route, so a
+ * directly. The warnings for the place come first, so their code is here and the others' comes when they're asked for.
+ * Anything that fails here falls back to the server route, so a
  * source that turns out not to allow it still works, at the old cost.
  */
-const BROWSER_FEEDS: ReadonlyMap<string, Feed> = new Map([alertsFeed, hazardsFeed, forecasterNotesFeed, stormHistoryFeed].map((f) => [f.path, f as Feed]));
+const HAZARDS = "/api/hazards";
+const BROWSER_FEEDS: ReadonlyMap<string, () => Feed | Promise<Feed>> = new Map<string, () => Feed | Promise<Feed>>([
+  ["/api/alerts", () => alertsFeed as Feed],
+  [HAZARDS, () => import("./hazards").then((m) => m.hazardsFeed as Feed)],
+  ["/api/forecaster-notes", () => import("./forecaster-notes").then((m) => m.forecasterNotesFeed as Feed)],
+  ["/api/storm-history", () => import("./storm-history").then((m) => m.stormHistoryFeed as Feed)],
+]);
 
 /** The paths of the feeds the browser runs itself (api/http.ts matches them with BROWSER_FEED before loading this module). */
 export const BROWSER_FEED_PATHS = [...BROWSER_FEEDS.keys()];
@@ -47,21 +52,23 @@ type Server<T> = (url: string, begun?: () => void) => Promise<T>;
  */
 export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal): Promise<T> {
   const { pathname, searchParams } = new URL(url, "https://localhost");
-  const feed = BROWSER_FEEDS.get(pathname.replace(/\/$/, ""));
+  const path = pathname.replace(/\/$/, "");
+  const feed = BROWSER_FEEDS.get(path);
   if (!feed) return server(url);
-  if (feed === hazardsFeed && searchParams.get("sources") === "nws") {
-    return (await usMap(url, server as unknown as Server<HazardsResponse>, () => untilAborted(hazardsFeed.load(searchParams), signal), signal)) as T;
+  const load = async () => untilAborted((await feed()).load(searchParams), signal) as Promise<T>;
+  if (path === HAZARDS && searchParams.get("sources") === "nws") {
+    return (await usMap(url, server as unknown as Server<HazardsResponse>, load as () => Promise<unknown> as () => Promise<HazardsResponse>, signal)) as T;
   }
   let data: T;
   try {
-    data = (await untilAborted(feed.load(searchParams), signal)) as T;
+    data = await load();
   } catch (err) {
     if (signal?.aborted) throw err;
     // A bad request is just as bad on the server; anything else (CORS, a network error) gets one more try there.
     if (err instanceof HttpError && err.status === 400) throw err;
     return server(url);
   }
-  if (feed === hazardsFeed) return (await withServerSources(data as HazardsResponse, server as unknown as Server<HazardsResponse>)) as T;
+  if (path === HAZARDS) return (await withServerSources(data as HazardsResponse, server as unknown as Server<HazardsResponse>)) as T;
   return data;
 }
 

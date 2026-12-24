@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
-import { compassWord } from "@/lib/alerting/extras";
+import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import {
   cellEta,

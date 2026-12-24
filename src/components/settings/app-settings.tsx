@@ -3,8 +3,8 @@
 import { ChevronDown, Download, LocateFixed, Monitor, Moon, Radio, RefreshCw, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
-import { appUpdater, appUpdaterAvailable, type UpdaterStatus } from "@/lib/native/app-updater";
+import { appUpdaterAvailable, checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
+import { appUpdater, type UpdaterStatus } from "@/lib/native/app-updater";
 import { desktopBridge, type DesktopUpdateStatus } from "@/lib/native/desktop";
 import { COMMUNITY_ENABLED, GITHUB_REPO, isNativeApp } from "@/lib/platform";
 import { deviceZone, type ClockPref, type ZonePref } from "@/lib/clock";
