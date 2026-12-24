@@ -97,7 +97,7 @@ export function RealBar({ real, onShown }: { real: RealWarning; onShown: () => v
   const { lead, where, about } = useWords(real);
   const { surface, button } = colors(real.alert);
   return (
-    <section data-real-bar="" aria-label={t("This is real, and in effect now")} className={cn("mt-4 space-y-2 rounded-[var(--radius-panel)] border-2 border-current p-4 text-pretty break-words", surface)}>
+    <section data-real-bar="" aria-label={t("This is real, and in effect now")} className={cn("mt-4 space-y-2 rounded-[var(--radius-panel)] border-2 border-current p-4 text-base leading-snug text-pretty break-words", surface)}>
       <p className="font-[650]">{about}</p>
       <p className="text-xl leading-tight font-bold">{lead}</p>
       {where && <p>{where}</p>}
