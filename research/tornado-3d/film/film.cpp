@@ -105,25 +105,33 @@ static inline F deck(V p, bool fine) {
   F far = tex(SOFT, X / 7000 + .2f, Y / 7000, .81f), mi = tex(CLOUD, X / 9500, Y / 9500 + .6f, .33f); F ye = mix(-7600.f, -17500.f, step(-6200, 900, p.x)) + 9000 * (far - .5f) + 4200 * (mi - .5f); F edge = step(ye - 2600, ye + 1500, p.y + 3400 * (n - .5f)) * step(-14500, -9000, p.x + 9000 * (far - .5f) + 4000 * (mi - .5f) + 2600 * (n - .5f)); // clear sky beyond, to the south and west
   return v * .026f * edge * (1 - .93f * slot(dx, dy, d) * step(.25f, .6f, n * .5f + mid * .5f));
 }
+static inline F streak(V p, F dx, F dy, F r) { // fine threads wound round the funnel, turning with it
+  F a = .72f * T + p.z * .012f + 1.6f * tex(SOFT, .3f, .6f, p.z / 700 - T * .008f), c = cosf(a), s = sinf(a), k = 1 / (r + 10), X = (dx * c + dy * s) * k, Y = (-dx * s + dy * c) * k;
+  return tex(CLOUD, X * .62f + .1f, Y * .62f + .8f, p.z / 900 - T * .012f) * .55f + tex(CLOUD, X * 1.35f + .4f, Y * 1.35f, p.z / 480 - T * .022f) * .45f; }
 static inline F funnel(V p, bool fine) {
   if (p.z < 60 || p.z > 1250) return 0;
   F r, cx, cy; shape(p.z, r, cx, cy); F dx = p.x - cx, dy = p.y - cy, d2 = dx * dx + dy * dy, out = r * 1.6f + 22; if (d2 > out * out) return 0;
   F d = sqrtf(d2), a = .72f * T + p.z * .010f, c = cosf(a), s = sinf(a), k = 1 / (r + 26), X = (dx * c + dy * s) * k, Y = (-dx * s + dy * c) * k, Z = p.z / 210 - T * .045f;
   F n = tex(CLOUD, X * .34f + .5f, Y * .34f + .5f, Z * .5f);
-  if (fine) n = n * .68f + tex(CLOUD, X * .75f, Y * .75f + .3f, Z * .95f) * .26f + tex(CLOUD, X * 1.7f + .2f, Y * 1.7f, Z * 2.2f) * .06f;
+  if (fine) n = n * .68f + tex(CLOUD, X * .75f, Y * .75f + .3f, Z * .95f) * .26f + tex(CLOUD, X * 1.7f + .2f, Y * 1.7f, Z * 2.2f) * .06f; F fray = fine ? (streak(p, dx, dy, r) - .5f) * 2 : 0;
   F rag = mix(.42f, .15f, step(LOWEST, LOWEST + 330, p.z)) + .42f * step(HIGHEST + 10, HIGHEST + 230, p.z); // more ragged where it's thin
-  F e = r * (1 + (n - .5f) * 2 * rag) + (n - .5f) * 8; F soft = 4.f + r * .16f; F v = sat((e - d) / soft + .5f); v = v * v * (3 - 2 * v) * (1 - .6f * step(HIGHEST + 120, HIGHEST + 330, p.z) * step(.62f, .40f, n));
+  F e = r * (1 + (n - .5f) * 2 * rag) + (n - .5f) * 8 + fray * (2.5f + r * .12f); F soft = 4.f + r * .16f; F v = sat((e - d) / soft + .5f); v = v * v * (3 - 2 * v) * (1 - .6f * step(HIGHEST + 120, HIGHEST + 330, p.z) * step(.62f, .40f, n));
   v *= step(LOWEST - 45, LOWEST + 30, p.z + (n - .5f) * 90); // fades out where no edge was seen
-  return v * mix(.050f, .016f, step(.80f, .35f, d / (r + 1)) * step(16, 40, r)) * mix(.55f, 1.f, step(LOWEST, LOWEST + 200, p.z)) * mix(.80f, 1.12f, n);
+  F shred = 0; if (p.z < LOWEST + 30 && p.z > 105) { F k2 = 1 / 80.f, U = (dx * c + dy * s) * k2, W = (-dx * s + dy * c) * k2; F m = tex(CLOUD, U + .7f, W + .2f, p.z / 170 - T * .06f); if (fine) m = m * .7f + tex(CLOUD, U * 2.6f, W * 2.6f, p.z / 60 - T * .12f) * .3f;
+    F g = step(105, LOWEST, p.z); shred = .030f * sat((m - mix(.66f, .48f, g)) * 4.5f) * sat((10 + 9 * g - d) / 8 + .5f) * step(LOWEST + 30, LOWEST - 15, p.z); }
+  return shred + v * mix(.050f, .016f, step(.80f, .35f, d / (r + 1)) * step(16, 40, r)) * mix(.55f, 1.f, step(LOWEST, LOWEST + 200, p.z)) * mix(.80f, 1.12f, n);
 }
 static inline F dust(V p, bool fine) { // drawn in: the whirl of dust at the foot, and the thin column up to the funnel
   if (p.z < -30 || p.z > 420) return 0;
   F d2 = p.x * p.x + p.y * p.y; if (d2 > 330 * 330) return 0;
-  F d = sqrtf(d2), z = max(p.z, 0.f), a = .62f * T - d * .011f + z * .010f, c = cosf(a), s = sinf(a), X = p.x * c + p.y * s, Y = -p.x * s + p.y * c, out = d * .0035f - T * .030f;
+  F d = sqrtf(d2), z = max(p.z, 0.f), a = .72f * T - d * .011f + z * .010f, c = cosf(a), s = sinf(a), X = p.x * c + p.y * s, Y = -p.x * s + p.y * c, out = d * .0035f - T * .030f;
   F n = tex(CLOUD, X / 300 + .5f, Y / 300 + .5f, z / 260 - T * .025f + out); if (fine) n = n * .56f + tex(CLOUD, X / 115, Y / 115, z / 110 - T * .05f + out * 2) * .30f + tex(CLOUD, X / 41, Y / 41, z / 40 - T * .10f) * .14f;
   F R = 62 + 46 * step(0, 90, z) - 78 * step(105, 270, z), v = sat((R * (1 + (n - .5f) * 2.0f) - d) / (R * .7f)); F bowl = v * v * .021f * (1 - step(80, 215, z + (n - .5f) * 120)) * sat(n * 1.5f - .1f) * mix(1.9f, 1.f, step(0, 70, z));
   F h = 26 + (n - .5f) * 34, S = 190, w = sat((S * (1 + (n - .5f) * 1.5f) - d) / 110) * sat((h - z) / 16 + .5f); F skirt = w * .010f * sat(n * 1.8f - .3f); // low and wide, blown outward
-  F q = 15 + 10 * step(230, 90, z) + 6 * step(200, 330, z), t = sat((q * (1 + (n - .5f) * 1.6f) - d) / (q * .8f)); F col = t * .0125f * sat(n * 2.1f - .45f) * step(20, 90, z) * (1 - step(270, 400, z));
+  F q = 17 + 22 * step(215, 90, z), hx = z * .020f, c2 = cosf(hx), s2 = sinf(hx), U = X * c2 + Y * s2, W = -X * s2 + Y * c2; // rotating streaks, drawn up into the funnel's foot
+  if (z > LOWEST) { F r, ax, ay; shape(z, r, ax, ay); q = min(q, r * .8f); d = hypotf(p.x - ax, p.y - ay); }
+  F m = fine ? tex(CLOUD, U / 95 + .3f, W / 95 + .1f, z / 300 - T * .055f) * .72f + tex(CLOUD, U / 42, W / 42 + .6f, z / 110 - T * .11f) * .28f : n;
+  F t = sat((q * (1 + (m - .5f) * 1.9f) - d) / (q * .95f)); F col = t * .034f * mix(.40f, 1.f, step(90, 190, z)) * sat(m * 2.2f - .55f) * step(20, 90, z) * (1 - step(LOWEST + 10, LOWEST + 85, z));
   return bowl + skirt + col; }
 static const F HAZE = 1 / 38000.f;
 
@@ -153,7 +161,7 @@ static bool hit(V o, V d, F far, F &t, F &bh, F &th) { // first thing the line m
     if (m < 4050) { int a = min(max((int)((p.x + 4096) / 32), 0), NB - 1), b = min(max((int)((4096 - p.y) / 32), 0), NB - 1); if (up > TOPS[b * NB + a] * 1.25f + .4f) { F ex = 32; if (d.x > 1e-4f) ex = min(ex, ((a + 1) * 32 - 4096 - p.x) / d.x); else if (d.x < -1e-4f) ex = min(ex, (a * 32 - 4096 - p.x) / d.x); if (d.y > 1e-4f) ex = min(ex, (4096 - b * 32 - p.y) / d.y); else if (d.y < -1e-4f) ex = min(ex, (4096 - (b + 1) * 32 - p.y) / d.y); if (d.z < 0) ex = min(ex, max(.05f, up * .7f) / -d.z); last = t; t += max(ex, 0.f) + .05f + t * .0004f; continue; } }
     h = things(p.x, p.y);
     if (h > .3f) { int kd = 1; if (m < 4050) { int a = min(max((int)((p.x + 4096) / 2), 0), 4095), b = min(max((int)((4096 - p.y) / 2), 0), 4095); kd = kind[b * 4096 + a]; }
-      F q = kd == 2 ? h : h * (.50f + .95f * leaf(p.x, p.y, p.z)) + (t < 500 ? 1.6f * (tex(CLOUD, p.x / 2.9f, p.y / 2.9f, p.z / 2.7f) - .5f) : 0); if (up < q && (kd == 2 || up > 1.3f || leaf(p.x * 3, p.y * 3, 3) > .45f)) { th = h; bh = g; return true; } }
+      F q = kd == 2 ? h : h * (.76f + .40f * leaf(p.x, p.y, 0)) + (t < 500 ? .7f * (tex(CLOUD, p.x / 2.9f, p.y / 2.9f, .4f) - .5f) : 0); if (up < q && (kd == 2 || up > 1.3f || leaf(p.x * 3, p.y * 3, 3) > .45f)) { th = h; bh = g; return true; } }
     if (GRASS > 0 && t < 70) { F q = GRASS * (.25f + .75f * tex(SOFT, p.x * .9f, p.y * .9f, .3f)) * (.4f + .8f * tex(SOFT, p.x * .06f, p.y * .06f, .6f)); if (up < q) { th = -q; bh = g; return true; } }
     last = t; t += min(max(.10f, t * .0011f) + (t > 400 ? t * .0006f : 0), 14.f);
   }
@@ -167,11 +175,11 @@ static V air(F far, V d) { V e = norm(V(d.x, d.y, max(d.z, .012f))); return sky(
 static V behind(V o, V d, bool g, F t, F bh, F th) { // ground, or sky
   V back;
   if (g) {
-    V p = o + d * t; F m = max(fabsf(p.x), fabsf(p.y)); V c = m < 4050 ? pNear.at(p.x, p.y) : pFar.at(p.x, p.y); c = c * c; F l = (c.x + c.y + c.z) / 3; c = mix(V(l), c, .8f) * (.72f / (1 + 2.6f * l)); { F w = 1 - step(150, 1300, t); F v = tex(SOFT, p.x / 210, p.y / 210, .4f); c = mix(c, mix(V(.060f, .075f, .028f), V(.115f, .108f, .052f), step(.35f, .65f, v)), w * .92f); }
+    V p = o + d * t; F m = max(fabsf(p.x), fabsf(p.y)); V c = m < 4050 ? pNear.at(p.x, p.y) : pFar.at(p.x, p.y); if (m < 4050) { V q = (pNear.at(p.x - 9, p.y) + pNear.at(p.x + 9, p.y) + pNear.at(p.x, p.y - 9) + pNear.at(p.x, p.y + 9)) * .25f; c = c + (c - q) * .75f; c = V(sat(c.x), sat(c.y), sat(c.z)); } c = c * c; F l = (c.x + c.y + c.z) / 3; c = mix(V(l), c, .8f) * (.72f / (1 + 2.6f * l)); { F w = 1 - step(150, 1300, t); F v = tex(SOFT, p.x / 210, p.y / 210, .4f); c = mix(c, mix(V(.060f, .075f, .028f), V(.115f, .108f, .052f), step(.35f, .65f, v)), w * .92f); }
     F e = 3 + t * .002f; V n = norm(V(bare(p.x - e, p.y) - bare(p.x + e, p.y), bare(p.x, p.y - e) - bare(p.x, p.y + e), 2 * e)); F ao = 1, lit = 1; int kd = 0;
     if (th > .3f) { if (m < 4050) { int a = min(max((int)((p.x + 4096) / 2), 0), 4095), b = min(max((int)((4096 - p.y) / 2), 0), 4095); kd = kind[b * 4096 + a]; } else kd = 1;
       F q = m < 4050 ? 2.f : 40.f; V w = norm(V(things(p.x - q, p.y) - things(p.x + q, p.y), things(p.x, p.y - q) - things(p.x, p.y + q), 2 * q)); n = w; F up = p.z - bh;
-      if (kd == 2) { c = up > 2.7f ? mix(V(.070f, .064f, .062f), V(.150f, .128f, .108f), rnd((int)floorf(p.x / 26) * 71 + (int)floorf(p.y / 26) * 7)) * (.85f + .3f * tex(SOFT, p.x / 9, p.y / 9, .5f)) : V(.115f, .105f, .095f) * (.6f + .5f * rnd((int)(p.x / 24) * 31 + (int)(p.y / 24))); }
+      if (kd == 2) { c = up > 2.7f ? mix(V(.085f, .078f, .076f), V(.245f, .212f, .182f), rnd((int)floorf(p.x / 26) * 71 + (int)floorf(p.y / 26) * 7)) * (.85f + .3f * tex(SOFT, p.x / 9, p.y / 9, .5f)) : V(.115f, .105f, .095f) * (.6f + .5f * rnd((int)(p.x / 24) * 31 + (int)(p.y / 24))); }
       else { F lf = leaf(p.x, p.y, p.z); c = mix(V(.012f, .016f, .009f), V(.036f, .044f, .022f), lf) * (.8f + .5f * tex(SOFT, p.x / 90, p.y / 90, .1f)); ao = .35f + .65f * sat(up / max(th, 1.f)); ao *= .55f + .9f * lf; } }
     else if (th < 0) { F up = sat((p.z - bh) / -th); c = mix(V(.030f, .040f, .014f), V(.105f, .120f, .050f), up * up) * (.7f + .7f * tex(SOFT, p.x * .5f, p.y * .5f, .2f)); ao = .3f + .7f * up; }
     else { if (m < 4050) { F q = 0; for (int k = 0; k < 4; k++) q += max(0.f, things(p.x + (k == 0) * 5 - (k == 1) * 5, p.y + (k == 2) * 5 - (k == 3) * 5) - 1); ao = 1 / (1 + q * .055f); } F near = expf(-t / 260); c = c * (1 + near * (tex(CLOUD, p.x / 5, p.y / 5, .3f) - .5f) * 1.6f) * (1 + (tex(CLOUD, p.x / 61, p.y / 61, .3f) - .5f) * .5f); }
@@ -208,7 +216,7 @@ static V render(V o, V d, F jit, const V *more, int nm) {
       V side = sky(norm(V(p.x * .001f - d.x * .4f + SUN.x * .5f, p.y * .001f - d.y * .4f + SUN.y * .5f, .08f)));
       F cs = dot(d, SUN), ph = .62f + .75f * powf(max(cs, 0.f), 4) + .12f * cs * cs; V L;
       if (k > f + u) { F lowlit = under * (.55f + .45f * step(2100, 700, p.z)); F sl; { F r, cx, cy; shape(DECK, r, cx, cy); F dx = p.x - cx, dy = p.y - cy; sl = slot(dx, dy, hypotf(dx, dy)); } L = V(.100f, .106f, .122f) * (.42f + .80f * lowlit * lowlit) + side * (.050f * lowlit * lowlit) + V(.62f, .64f, .69f) * sl * .56f + SUNLIGHT * (sun * ph * .035f * lowlit); }
-      else { F r, cx, cy; shape(p.z, r, cx, cy); F mid = hypotf(p.x - cx, p.y - cy) / (r + 1); if (f >= u) under *= mix(.42f, 1.f, step(.30f, .88f, mid)); V body = u > f ? V(.345f, .285f, .235f) : V(.93f, .94f, 1.0f); F z = sat(p.z / 1000); L = body * (V(.17f, .183f, .214f) * under * (1 - .45f * z) + side * (.13f * under) + SUNLIGHT * (sun * sun * ph * (u > f ? .20f : .40f) * (1 - .5f * z))); }
+      else { F r, cx, cy; shape(p.z, r, cx, cy); F mid = hypotf(p.x - cx, p.y - cy) / (r + 1); if (f >= u) { under *= mix(.42f, 1.f, step(.30f, .88f, mid)); F ox = p.x - cx, oy = p.y - cy, to = (ox * SUN.x + oy * SUN.y) / (hypotf(ox, oy) + 1), bk = step(-.2f, .5f, cs); /* looking toward the sun */ under *= mix(1.f, mix(mix(.52f, .36f, bk), 1.16f, step(-.75f, .85f, to)), step(.2f, .7f, mid)) * (1 + (streak(p, ox, oy, r) - .5f) * mix(1.5f, 3.0f, bk) * mix(mix(0.f, .4f, bk), 1.f, step(.30f, .68f, tex(SOFT, ox / 260 + .2f, oy / 260 + T * .01f, p.z / 420 - T * .015f)))); sun *= mix(1.f, mix(.30f, 1.f, step(-.7f, .6f, to)), bk * step(.3f, .8f, mid)); } V body = u > f ? V(.345f, .285f, .235f) : V(.93f, .94f, 1.0f); F z = sat(p.z / 1000); L = body * (V(.17f, .183f, .214f) * under * (1 - .45f * z) + side * (.13f * under) + SUNLIGHT * (sun * sun * ph * (u > f ? .20f : .40f) * (1 - .5f * z))); }
       F ab = 1 - expf(-x * st); F hz = expf(-(s + st * .5f) * HAZE); L = L * hz + air(s, d) * (1 - hz); col = col + L * (tr * ab); tr *= 1 - ab; seen += s * ab; seenw += ab;
     }
     s += st;
