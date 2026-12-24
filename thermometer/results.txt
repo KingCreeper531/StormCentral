@@ -1,0 +1,30 @@
+41 choosing days 31 new days; thrown out by neighbours: 0.26% | airports with a reading <1 h: 2303 | nearest at median 30 km
+chosen on old days (error now, R km, H m, shrink): [(np.float64(1.43), np.float64(90.0), np.float64(300.0), np.float64(0.6)), (np.float64(1.43), np.float64(60.0), np.float64(300.0), np.float64(0.3)), (np.float64(1.43), np.float64(60.0), np.float64(300.0), np.float64(0.6)), (np.float64(1.431), np.float64(90.0), np.float64(600.0), np.float64(0.6))]
+  only the best 1 stations: 1.549
+  only the best 3 stations: 1.462
+  only the best 6 stations: 1.434
+best share of the correction at [0, 1, 2, 3, 4, 6] h: [np.float64(1.1), np.float64(1.1), np.float64(0.9), np.float64(0.7), np.float64(0.6), np.float64(0.5)]
+OLD now held out n=93462: 1.67 -> 1.43, gain 0.24 (0.22..0.26) F
+OLD +1 h held out n=57678: 1.78 -> 1.57, gain 0.21 (0.19..0.24) F
+OLD +2 h held out n=56706: 1.88 -> 1.73, gain 0.14 (0.12..0.16) F
+OLD +3 h held out n=56697: 1.94 -> 1.85, gain 0.09 (0.07..0.10) F
+OLD +4 h held out n=56480: 2.02 -> 1.96, gain 0.06 (0.04..0.07) F
+OLD +6 h held out n=55926: 2.21 -> 2.17, gain 0.04 (0.03..0.06) F
+   at the airport itself, with its own reading: 1.67 -> 1.08
+   nearest airport 0-15 km (383): 1.60 -> 1.36 gain 0.24 (0.22..0.26)
+   nearest airport 15-25 km (562): 1.60 -> 1.33 gain 0.27 (0.24..0.29)
+   nearest airport 25-40 km (855): 1.67 -> 1.41 gain 0.26 (0.24..0.29)
+   nearest airport 40-60 km (507): 1.71 -> 1.50 gain 0.21 (0.19..0.23)
+   nearest airport 60-100 km (158): 1.93 -> 1.79 gain 0.14 (0.12..0.17)
+NEW now held out n=71682: 1.86 -> 1.54, gain 0.31 (0.28..0.35) F
+NEW +1 h held out n=43280: 1.96 -> 1.66, gain 0.30 (0.26..0.35) F
+NEW +2 h held out n=43236: 2.05 -> 1.80, gain 0.25 (0.21..0.29) F
+NEW +3 h held out n=43141: 2.11 -> 1.92, gain 0.19 (0.15..0.22) F
+NEW +4 h held out n=43357: 2.17 -> 2.02, gain 0.15 (0.12..0.18) F
+NEW +6 h held out n=43452: 2.28 -> 2.17, gain 0.11 (0.08..0.14) F
+   at the airport itself, with its own reading: 1.86 -> 1.08
+   nearest airport 0-15 km (383): 1.77 -> 1.46 gain 0.31 (0.28..0.34)
+   nearest airport 15-25 km (562): 1.80 -> 1.45 gain 0.35 (0.31..0.39)
+   nearest airport 25-40 km (855): 1.85 -> 1.51 gain 0.34 (0.30..0.38)
+   nearest airport 40-60 km (507): 1.93 -> 1.67 gain 0.26 (0.23..0.29)
+   nearest airport 60-100 km (158): 2.04 -> 1.86 gain 0.18 (0.15..0.21)

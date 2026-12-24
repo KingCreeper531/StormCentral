@@ -1,0 +1,13 @@
+readings only, best on old: [(np.float64(1.5295133196341104), 40, 75, 1, 6.5), (np.float64(1.5300928763423485), 40, 75, 1, 0), (np.float64(1.5310019911558104), 40, 150, 1, 6.5)]
+OLD readings only: 1.67 -> 1.53 gain 0.14 (0.12..0.15)
+OLD with forecast at 2 stations: 1.67 -> 1.49 gain 0.18 (0.16..0.20)
+OLD with forecast at 3 stations: 1.67 -> 1.46 gain 0.21 (0.19..0.23)
+OLD with forecast at 4 stations: 1.67 -> 1.45 gain 0.22 (0.20..0.24)
+OLD with forecast at 6 stations: 1.67 -> 1.43 gain 0.24 (0.22..0.26)
+OLD with forecast at 10 stations: 1.67 -> 1.43 gain 0.24 (0.22..0.26)
+NEW readings only: 1.86 -> 1.68 gain 0.18 (0.16..0.20)
+NEW with forecast at 2 stations: 1.86 -> 1.62 gain 0.24 (0.21..0.27)
+NEW with forecast at 3 stations: 1.86 -> 1.59 gain 0.27 (0.24..0.30)
+NEW with forecast at 4 stations: 1.86 -> 1.57 gain 0.29 (0.26..0.32)
+NEW with forecast at 6 stations: 1.86 -> 1.55 gain 0.30 (0.27..0.34)
+NEW with forecast at 10 stations: 1.86 -> 1.55 gain 0.31 (0.28..0.34)
