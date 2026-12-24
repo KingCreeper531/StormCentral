@@ -16,12 +16,16 @@ const address = (request: string | { url: string }) => new URL(typeof request ==
 /** What's after the # doesn't count for finding an answer, but a kept one still has it. */
 const key = (request: string | { url: string }) => address(request).replace(/#.*/, "");
 let keptUnder: Map<string, string>;
+/** When our server gave out what's kept. */
+let cameAt: number | null = null;
 /** What the server says its answers are. */
 let kind: string;
-const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
+const answer = (body: string, url = "", type = kind) => ({ ok: true, status: 200, type: "basic", body, url, headers: new Headers({ "Content-Type": type, ...(cameAt && { Date: new Date(cameAt).toUTCString() }) }), blob: async () => new Blob([body]), text: async () => body, clone: () => answer(body, url, type) });
 /** Cloudflare's answer while the server is gone, or none at all until `comes` is called. */
 let gone: { status: number } | "hangs" | null;
 let comes: () => void;
+/** How long the worker has waited for it, ms (here a second takes 5). */
+let waits: number[] = [];
 async function load(request: string | { url: string; cache?: string }, init?: { cache?: string }) {
   if (gone === "hangs") await new Promise<void>((r) => (comes = r));
   else if (gone) return { ...answer("Web server is down", address(request), "text/html"), ok: false, status: gone.status };
@@ -70,6 +74,7 @@ beforeEach(() => {
   kind = "application/javascript; charset=UTF-8";
   refuses = null;
   gone = null;
+  cameAt = Date.now();
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, f: (event: unknown) => void) => (listeners[type] = f),
@@ -94,7 +99,8 @@ beforeEach(() => {
       return this;
     }
   }
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math, setTimeout: (f: () => void) => setTimeout(f, 20) });
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, caches, fetch: load, URL, Request, Response, Number, Date, Math, setTimeout: (f: () => void, ms: number) => (waits.push(ms), setTimeout(f, ms / 200)) });
+  waits = [];
 });
 
 describe("warnings from our server", () => {
@@ -159,20 +165,56 @@ describe("the app without its server", () => {
     for (const path of ["/", "/?lat=35.22&lon=-97.44", "/?mode=severe"]) expect(await open(path)).toBe("tuesday's app");
   });
 
-  it("opens as it was kept when nothing comes for a while", async () => {
-    await open();
-    server = browser = "tuesday's app";
+  /** Opens a page while nothing comes from our server, until `comes` is called. */
+  function openSlowly(cache = "default", path = "/") {
     gone = "hangs";
-    let shown: Promise<{ body: string }> | undefined;
+    waits = [];
     const work: Promise<unknown>[] = [];
-    listeners.fetch!({ request: { method: "GET", mode: "navigate", url: `${ORIGIN}/` }, waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string }>) => (shown = p) });
-    expect((await shown)!.body).toBe("monday's app");
+    let shown: Promise<{ body: string }>;
+    listeners.fetch!({ request: { method: "GET", mode: "navigate", url: ORIGIN + path, cache }, waitUntil: (p: Promise<unknown>) => work.push(p), respondWith: (p: Promise<{ body: string }>) => (shown = p) });
+    return { shown: shown!.then((r) => r.body), done: () => Promise.all(work) };
+  }
+  const DAY = 86_400_000;
+  /** The server is slow: its page comes after the first wait, before the second is over. */
+  const late = async () => {
+    await vi.waitFor(() => expect(waits).toHaveLength(2), { interval: 1 });
     comes();
-    for (const p of work) await p;
-    gone = null;
-    server = null;
-    // The files of the one that came late were never loaded.
+  };
+
+  it("opens as it was kept on a slow line, and doesn't keep what comes too late: its files were never loaded", async () => {
+    await open();
+    cameAt = Date.now() - DAY;
+    server = browser = "tuesday's app";
+    const { shown, done } = openSlowly();
+    expect([await shown, waits]).toEqual(["monday's app", [4000]]);
+    comes();
+    await done();
+    [gone, server] = [null, null];
     expect(await open()).toBe("monday's app");
+  });
+
+  it.each([
+    ["one kept eight days ago, whose other files our server no longer has", 8, "default", "/"],
+    ["one that's loaded anew", 0, "no-cache", "/"],
+    ["one that was never opened here", 0, "default", "/settings"],
+  ])("waits for the server on a slow line in place of %s", async (_, days, cache, path) => {
+    await open();
+    cameAt = Date.now() - days * DAY;
+    server = browser = "tuesday's app";
+    const { shown } = openSlowly(cache, path);
+    await late();
+    expect([await shown, waits]).toEqual(["tuesday's app", [4000, 11_000]]);
+  });
+
+  it("opens as it was kept, however old, when the server says nothing at all or an error", async () => {
+    await open();
+    cameAt = Date.now() - 8 * DAY;
+    for (const cache of ["default", "no-cache"]) {
+      expect([await openSlowly(cache).shown, waits]).toEqual(["monday's app", [4000, 11_000]]);
+    }
+    gone = { status: 521 };
+    waits = [];
+    expect([await open(), waits]).toEqual(["monday's app", [4000]]);
   });
 
   const START = `${ORIGIN}/_next/static/chunks/start.js`;

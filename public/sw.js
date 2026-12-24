@@ -149,6 +149,11 @@ const FALLBACK_FILES = ["/offline.html", ICON];
 
 /** A page that hasn't begun to come after this long is opened as it was kept. */
 const PAGE_MS = 4000;
+/** A server that says nothing at all gets this long before a page opens that is old, or that somebody wanted anew. */
+const GONE_MS = 15_000;
+/** Our server keeps a version's files for three days after the next one (vps/app-deploy.sh): an older page can't get what this device never loaded. */
+const YOUNG_MS = 2 * 86_400_000;
+const isYoung = (page) => Math.abs(Date.now() - Date.parse(page.headers.get("Date") || "")) < YOUNG_MS;
 
 /** Kept once for each page, not for each place in its address: the newest is the one that opens. (Earlier versions kept them all.) */
 const pageOf = (request) => {
@@ -171,10 +176,20 @@ async function whole(cache, name, how) {
 async function shellPage(request, event) {
   const cache = await store(SHELL);
   const asked = fetch(request);
-  const late = new Promise((r) => setTimeout(r, PAGE_MS));
-  let response = await Promise.race([asked.catch(() => null), late]);
+  const answer = asked.catch(() => null);
+  const within = (ms) => Promise.race([answer, new Promise((r) => setTimeout(r, ms))]);
+  const mine = async () => (await whole(cache, pageOf(request))) || (await whole(cache, request, { ignoreSearch: true }));
+  let response = await within(PAGE_MS);
+  // Nothing yet, maybe only a slow line: the kept page, if our server still has the rest of its version. Not in place of
+  // a reload: that asks for the newest, and would get the same old one each time.
+  if (response === undefined) {
+    const hit = !/^(no-cache|reload|no-store)$/.test(request.cache) && (await mine());
+    if (hit && isYoung(hit)) return hit;
+    response = await within(GONE_MS - PAGE_MS);
+  }
+  // Our server is gone: then any does, for the warnings.
   if (!response || response.status >= 500) {
-    const hit = (await whole(cache, pageOf(request))) || (await whole(cache, request, { ignoreSearch: true }));
+    const hit = await mine();
     if (hit) return hit;
     // One that was never opened here: the front page, under its own address.
     if (await whole(cache, "/")) return Response.redirect(`${self.location.origin}/`);
