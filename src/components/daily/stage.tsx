@@ -13,9 +13,11 @@ import { cn } from "@/lib/utils";
 import { slabLevel } from "@/lib/warning-advice";
 import { hoursHeading } from "@/lib/weather/sentences";
 import { withReading } from "@/lib/weather/view";
+import { useAppStore } from "@/store/app-store";
 import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
+import { LiveHere } from "../shell/live-here";
 import { PlaceHeader, useExampleTitle } from "../shell/place-header";
 import { LoadFailed, type FailedQuery } from "../ui/load-failed";
 import { Skeleton } from "../ui/misc";
@@ -142,6 +144,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
 
   const warned = !!m.opening.example && m.opening.alerts.some(slabLevel);
   const example = useExampleTitle();
+  const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
       <QuietHero f={f} now={now} warned={warned} className={cn(alone && "max-w-[38rem]")} />
@@ -151,6 +154,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>
       {example && <h1 className="mb-2 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-ink">{example}</h1>}
+      {example && asked && <LiveHere className="-mt-3 mb-2 text-left" />}
       <LoadFailed query={query} what="the forecast" />
     </div>
   ) : hero ? (
