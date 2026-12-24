@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COLS, middleOf, ROWS } from "../src/lib/auto-outlook/grid";
-import { add, countDay, DAY, endOf, HOUR, noTally, readKept, readReports, recordOf, sharesOf, startOf, type DayCount, type Report, type Tally } from "./count";
+import type { Tally } from "../src/lib/auto-outlook/record-file";
+import { add, countDay, DAY, endOf, HOUR, noTally, readKept, readReports, recordOf, sharesOf, startOf, type DayCount, type Report } from "./count";
 import { due, judge, savedDays } from "./judge";
 import { fileFor, packChances, packSquares, type Kept } from "./record";
 

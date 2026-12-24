@@ -38,6 +38,7 @@ import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
+import type { OutlookRecord } from "@/lib/auto-outlook/record-file";
 import type { ForecastRecord } from "@/lib/forecast-record";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
@@ -636,6 +637,17 @@ export function useForecastRecord() {
     queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
     enabled: hydrated && in48States(loc.lat, loc.lon),
     // It changes once a day.
+    staleTime: 3 * 3_600_000,
+    gcTime: 24 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** How the automatic storm outlook did so far (outlook/RECORD.md). It changes once a day. */
+export function useOutlookRecord() {
+  return useQuery({
+    queryKey: ["outlook-record"] as const,
+    queryFn: ({ signal }) => getJson<OutlookRecord>("/api/outlook-record", { signal }),
     staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
     retry: 1,

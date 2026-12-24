@@ -4,15 +4,12 @@
  */
 import { placeChance, type Formula } from "../src/lib/auto-outlook/fields";
 import { BLOCK, CELL_KM, COLS, ROWS, squareOf, toPoint } from "../src/lib/auto-outlook/grid";
+import { ENOUGH, REPORT_KINDS, SIZES, STOP, type Gaps, type OutlookRecord, type ReportKind, type Share, type Shares, type Tally } from "../src/lib/auto-outlook/record-file";
 import { unpackChances, unpackSquares, type Kept } from "./record";
 
 export const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
-/** The first counted day, from 12 UTC. The rules were on main before it. */
-export const FIRST_DAY = "2026-12-24";
 
-export const REPORT_KINDS = ["tornado", "hail", "wind"] as const;
-export type ReportKind = (typeof REPORT_KINDS)[number];
 export interface Report {
   /** Unix ms. */
   time: number;
@@ -68,24 +65,6 @@ function hitBy(reports: readonly Report[], land: Uint8Array): Set<number> {
     }
   }
   return out;
-}
-
-/** Up to these sizes in km², and above the last. */
-export const SIZES = [20_000, 40_000, 80_000, 120_000];
-
-/** What is counted, summed over outlooks. Pairs are [all, those that had it]. */
-export interface Tally {
-  outlooks: number;
-  areas: [number, number];
-  /** By size, SIZES. */
-  sizes: [number, number][];
-  /** Reports in the outlooks' hours, and those inside an area; by REPORT_KINDS below. */
-  reports: [number, number];
-  kinds: [number, number][];
-  /** Squares drawn, and those with a report within 40 km. */
-  ground: [number, number];
-  /** Squares drawn by the text's chance for a place, in tenths from 0 to 10: how many, the sum of the chances, how many had a report. */
-  places: [number, number, number][];
 }
 
 export const noTally = (): Tally => ({
@@ -163,13 +142,6 @@ export interface FormulaCount {
   simple: { tested: Tally; between: Tally };
 }
 
-/** Hours without an outlook that counts: nothing to work with at NOAA, ours, or one that went out too late. */
-export interface Gaps {
-  data: number;
-  ours: number;
-  late: number;
-}
-
 /** One day from 12 to 12 UTC, as it's saved. */
 export interface DayCount {
   v: 1;
@@ -214,43 +186,6 @@ export function countDay(day: string, outlooks: readonly Kept[], missingData: nu
     reports: reports.filter((r) => r.time >= start + 2 * HOUR && r.time < endOf(day)).map((r) => [(r.time - start) / 60_000, REPORT_KINDS.indexOf(r.kind), r.lat, r.lon]),
   };
 }
-
-/** A share of 100 with its 90 % range, or null when there's nothing to take it of. */
-export type Share = { is: number; from: number; to: number } | null;
-export interface Shares {
-  right: Share;
-  found: Share;
-  /** Of the lower 48 states, on average over the outlooks. */
-  drawn: Share;
-  /** Of the drawn ground, what had a report within 40 km. */
-  hit: Share;
-}
-
-/** What the page reads. */
-export interface OutlookRecord {
-  v: 1;
-  made: string;
-  /** One for each version of the formula, the newest first. */
-  versions: {
-    formula: string;
-    since: string;
-    until: string;
-    days: { full: number; withAreas: number };
-    gaps: Gaps;
-    ours: { all: Tally; tested: Tally; between: Tally };
-    simple: { all: Tally; tested: Tally; between: Tally };
-    /** Null until there are enough days, areas and days with areas; each part of it also until it has enough days with areas of its own. */
-    shares: { ours: Record<"all" | "tested" | "between", Shares | null>; simple: Record<"all" | "tested" | "between", Shares | null> } | null;
-    /** The experiment has failed in real use. */
-    stop: boolean;
-    /** Every day: outlooks, areas, right ones, reports asked, found. */
-    list: [day: string, outlooks: number, areas: number, right: number, reports: number, found: number][];
-  }[];
-}
-
-/** One stormy day alone can have 30 areas, and says as much as one day does. */
-export const ENOUGH = { days: 14, outlooks: 12, areas: 30, withAreas: 10 };
-export const STOP = { days: 30, under: 0.5 };
 
 /** The same numbers every time for the same days. */
 function dice(seed: number) {

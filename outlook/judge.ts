@@ -8,7 +8,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { countDay, DAY, endOf, FIRST_DAY, HOUR, readKept, readReports, recordOf, startOf, type DayCount, type OutlookRecord, type Report } from "./count";
+import { FIRST_DAY, type OutlookRecord } from "../src/lib/auto-outlook/record-file";
+import { countDay, DAY, endOf, HOUR, readKept, readReports, recordOf, startOf, type DayCount, type Report } from "./count";
 import { get } from "./load";
 import { fileFor, type Kept } from "./record";
 

@@ -15,6 +15,7 @@ import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import Link from "../ui/link";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -322,6 +323,9 @@ export function RadarControls({
             <div className="pb-2.5">
               <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
               <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              <Link href="/outlook-record" className="inline-flex items-center text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+                {t("How good has it been?")}
+              </Link>
               {settings.showAutoOutlook && autoAreas}
             </div>
           )}
