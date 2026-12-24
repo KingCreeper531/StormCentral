@@ -35,7 +35,7 @@ export const MAP_DETAIL: Record<string, string> = {
   "Radar isn't exact to a street: a spot can be {distance} wide or more.": "El radar no distingue calles: un punto puede medir {distance} o más.",
 
   // ground: ground-note.tsx
-  "Exact to about {distance}, not to a street.": "Exacto a unos {distance}, no a una calle.",
+  "Exact to ~{distance}, not a street.": "Exacto a ~{distance}, no una calle.",
   "Ground pictures: {from} to {to}, not today": "Fotos del terreno: {from} a {to}, no de hoy",
   "Flash floods can happen anywhere. This is FEMA's map, not today's flood": "Puede haber inundaciones repentinas en cualquier lugar. Es el mapa de FEMA, no la inundación de hoy",
   "Ground pictures from {from} to {to}, not of today": "Fotos del terreno de {from} a {to}, no de hoy",

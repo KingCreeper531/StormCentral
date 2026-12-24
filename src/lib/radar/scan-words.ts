@@ -53,6 +53,6 @@ export function spotWords(f: NotedFrame, oneRadar: boolean, size: (km: number) =
     : t("Radar isn't exact to a street: a spot is about {distance} wide.", { distance });
 }
 
-/** The same in the few words a phone's map has room for: "Exact to about 0.6 mi, not to a street." */
+/** The same in the few words a phone's map has room for: "Exact to ~0.6 mi, not a street." */
 export const spotWordsBrief = (f: NotedFrame, size: (km: number) => string, t: Translator): string =>
-  t("Exact to about {distance}, not to a street.", { distance: size(f.forecast && !f.nowcast ? MODEL_SPOT_KM : SPOT_KM) });
+  t("Exact to ~{distance}, not a street.", { distance: size(f.forecast && !f.nowcast ? MODEL_SPOT_KM : SPOT_KM) });
