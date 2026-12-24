@@ -25,3 +25,25 @@
 **Not tested:** places away from airports, ice, snow of six inches or more, visibility, the weather codes, and the values taken or worked out from elsewhere. The Blend changed version in May 2025, May 2026 and November 2026; the corrections are fitted across all of them.
 
 **Scripts** (`scripts/`) are kept as they were run, for the method rather than for use: `obs.py`, `daily.py`, `ndfd.py`, `jobs.py` and `pts` fetch; `prep.py` puts everything on the same hours; `fit.py`, `choose.py`, `var.py` and `coef2.py` fit and choose; `score.py` prints the results.
+
+## The second proof: rules, written before it's opened
+
+The first proof had no rule for what counts as better, and only tested runs 2.5 hours old. The second asks what decides whether ours can be everybody's first choice: is it at least as near as the app's mix at the ages it has in use?
+
+**Days.** 31 issue times from December 2025 to December 2026, drawn with a fixed seed (`newdays.py`), each at least two days from any used before. A forecast a week ahead can still end on a day used before.
+
+**What is tested**, with the server's own code and nothing changed after this was written:
+
+- `A`: a whole run 2.5 hours old, the freshest in use;
+- `C`: a whole run 8.5 hours old with the first 36 hours of one 2.5 hours old laid over it (its HRRR for 18 hours), the oldest in use;
+- `B`: the same old run without the update, to see what updates are worth. It doesn't count.
+
+**Verdict for each row** (`verdict.py`), against `src/lib/us-mix.ts` on the same days, 90 % ranges by day:
+
+- **win**: the whole range is above zero, and the gain is at least 0.05 °F, 0.1 mph (0.1 °F for hot and cold days) or 0.002 of the Brier score;
+- **loss**: the same the other way round;
+- **tie**: everything else.
+
+Hot and cold days are picked by what was forecast (the mean of both), not by what came: picked by what came, the forecast that is always a little too warm looks best in heat.
+
+**First choice** only if there is no loss, for `A` or `C`, in these rows: highs and lows up to day 7, temperature and wind by the hour, gusts, chance of rain, hot and cold days. The day's strongest wind is shown both ways and doesn't count, as each forecast is fitted to another meaning of it. **Stand-in** only at ages where highs, lows and gusts have no loss against the Weather Service, on the choice days.

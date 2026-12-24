@@ -1,6 +1,6 @@
 """score.py <set>: the server's own code against the others. Written and settled on the choice days; run once on the proof days."""
-import sys,json,gzip,numpy as np,pandas as pd,ev,prep as P,rain,warnings; warnings.filterwarnings("ignore")
-SET=sys.argv[1]; F=ev.F; MPH=ev.MPH; N=P.N; I=ev.names([SET])
+import os,sys,json,gzip,numpy as np,pandas as pd,ev,prep as P,rain,warnings; warnings.filterwarnings("ignore")
+SET=sys.argv[1]; OWN=os.environ.get("OWN","own"); F=ev.F; MPH=ev.MPH; N=P.N; I=ev.names([SET])
 def js(d,n):
     r=json.loads(gzip.open(f"{d}/{n}.json.gz").read()); return r
 def grid(r,key,z,days):  # by local day from today on
@@ -19,7 +19,7 @@ D=[];HR=[]
 BL=[(0,6),(6,24),(24,48),(48,96),(96,168),(168,235)]
 base=ev.days([SET]); pop=rain.pops([SET])
 for n in I:
-    z=dict(np.load(f"p/{n}.npz")); a,b=js("own",n),js("mix",n); H=z["H"]; mid=z["mid"]; q=base[base.issue==n].copy(); w=pop[pop.issue==n].sort_values(["s","k"])
+    z=dict(np.load(f"p/{n}.npz")); a,b=js(OWN,n),js("mix",n); H=z["H"]; mid=z["mid"]; q=base[base.issue==n].copy(); w=pop[pop.issue==n].sort_values(["s","k"])
     for nm,r in(("own",a),("mix",b)):
         for c,k,u in(("hi","hi",F),("lo","lo",F),("wx","wx",lambda v:v*MPH),("gx","gx",lambda v:v*MPH),("p","p",lambda v:v/100)): q[f"{nm}_{c}"]=u(grid(r,k,z,0)).ravel()
     q["own_rain"]=grid(a,"r",z,0).ravel()
@@ -48,7 +48,7 @@ for n in I:
             if v!="sky": ok&=np.isfinite(mt[:,m])
             for c,p in cols.items(): d=abs(p[:,m]-o)*u; g=ok&np.isfinite(d); r[c]=d[g].sum(); r[c+"_n"]=g.sum()
             HR.append(r)
-d=pd.concat(D,ignore_index=True); h=pd.DataFrame(HR); d.to_pickle(f"scored-{SET}.pkl"); h.to_pickle(f"hours-{SET}.pkl")
+d=pd.concat(D,ignore_index=True); h=pd.DataFrame(HR); d.to_pickle(f"scored-{SET}-{OWN}.pkl"); h.to_pickle(f"hours-{SET}-{OWN}.pkl")
 rng=np.random.default_rng(7); nI=len(I); W=np.stack([np.bincount(rng.integers(0,nI,nI),minlength=nI) for _ in range(2000)]); ix={n:i for i,n in enumerate(I)}
 def ranged(iss,a,b):
     """Mean of b-a (gain of a over b) with its 90 % range, drawing whole issue days."""
