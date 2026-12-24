@@ -18,7 +18,7 @@ const GATE_KM: Record<number, number> = { 94: 1, 134: 1, 135: 1, 99: 0.25, 153: 
 
 const MS_TO_KT = 1.943844;
 
-/** Uncompressed products are a megabyte or two: a bigger size hint from the header is ignored. */
+/** Uncompressed products are a megabyte or two: a bigger size hint from the header is ignored, and a broken file that unpacks to more than this isn't read. */
 const MAX_SIZE_HINT = 16 << 20;
 
 /** NEXRAD's 16-bit float: sign, 5-bit exponent (bias 16), 10-bit fraction. */
@@ -139,7 +139,7 @@ export function parseLevel3(file: Uint8Array): Level3Product {
   if (compression === 1) {
     const head = msg.subarray(0, P + 102);
     // The header's uncompressed size, only as a hint: a corrupt one mustn't allocate gigabytes.
-    const body = bunzip2(msg.subarray(P + 102), Math.min(dv.getUint32(P + 84), MAX_SIZE_HINT));
+    const body = bunzip2(msg.subarray(P + 102), Math.min(dv.getUint32(P + 84), MAX_SIZE_HINT), MAX_SIZE_HINT);
     const joined = new Uint8Array(head.length + body.length);
     joined.set(head);
     joined.set(body, head.length);
