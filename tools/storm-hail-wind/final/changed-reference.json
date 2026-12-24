@@ -1,0 +1,222 @@
+{
+ "days": 17,
+ "files_looked_at": 68,
+ "storms": 6512,
+ "products": {
+  "ProbSevere 3.0": 68
+ },
+ "fields": [
+  "AVG_BEAM_HGT",
+  "AccumFCD",
+  "AvgGroupArea",
+  "CAPE_M10M30",
+  "COMPREF",
+  "DCAPE",
+  "EBSHEAR",
+  "EchoTop_50",
+  "FLASH_DENSITY",
+  "FLASH_RATE",
+  "H50_Above_0C",
+  "ICP",
+  "ID",
+  "LCL",
+  "LJA",
+  "LLLR",
+  "MAXLLAZ",
+  "MAXRC_EMISS",
+  "MEANWIND_1-3kmAGL",
+  "MESH",
+  "MLAT",
+  "MLCAPE",
+  "MLCIN",
+  "MLLR",
+  "MLON",
+  "MOTION_EAST",
+  "MOTION_SOUTH",
+  "MUCAPE",
+  "MaxFCD",
+  "MaxFED",
+  "MaxTE",
+  "MinFlashArea",
+  "P98LLAZ",
+  "P98MLAZ",
+  "PWAT",
+  "ProbHail",
+  "ProbSevere",
+  "ProbTor",
+  "ProbWind",
+  "REF10",
+  "REF20",
+  "SIZE",
+  "SRH01KM",
+  "SRW02KM",
+  "SRW46KM",
+  "TE@MaxFCD",
+  "VIL",
+  "WETBULB_0C_HGT"
+ ],
+ "days_with_gaps": [],
+ "wind_model_against_file": {
+  "correlation": 0.95,
+  "file_minus_model_where_5_and_more": 4.9
+ },
+ "empty_of_100": {
+  "mucape": 0.0,
+  "mlcape": 0.0,
+  "ebshear": 0.0,
+  "srh01": 0.0,
+  "wind13": 0.0,
+  "mesh": 0.0,
+  "flash": 0.0,
+  "flashd": 0.0,
+  "lja": 0.0,
+  "maxll": 0.0,
+  "p98ll": 0.0,
+  "p98ml": 0.0,
+  "pwat": 0.0,
+  "wb0": 0.0,
+  "cape1030": 0.0,
+  "size": 0.0,
+  "beam": 0.0,
+  "vil": 0.0,
+  "h50": 0.0,
+  "et50": 0.0,
+  "ref20": 0.0,
+  "ref10": 0.0,
+  "comp": 0.0,
+  "fed": 0.0,
+  "icp": 0.0,
+  "lllr": 0.0,
+  "mllr": 0.0,
+  "lcl": 0.0,
+  "srw02": 0.0,
+  "srw46": 0.0,
+  "dcape": 0.0
+ },
+ "middle_and_high": {
+  "mucape": [
+   1477.0,
+   3471.0
+  ],
+  "mlcape": [
+   953.0,
+   2585.45
+  ],
+  "ebshear": [
+   19.0,
+   43.0
+  ],
+  "srh01": [
+   33.0,
+   231.0
+  ],
+  "wind13": [
+   13.0,
+   38.0
+  ],
+  "mesh": [
+   0.07,
+   0.58
+  ],
+  "flash": [
+   0.0,
+   8.0
+  ],
+  "flashd": [
+   0.01,
+   0.31
+  ],
+  "lja": [
+   0.0,
+   0.0
+  ],
+  "maxll": [
+   0.002,
+   0.007
+  ],
+  "p98ll": [
+   0.002,
+   0.005
+  ],
+  "p98ml": [
+   0.002,
+   0.005
+  ],
+  "pwat": [
+   1.7,
+   2.4
+  ],
+  "wb0": [
+   11.4,
+   14.8
+  ],
+  "cape1030": [
+   372.0,
+   733.0
+  ],
+  "size": [
+   88.0,
+   392.0
+  ],
+  "beam": [
+   1.5606,
+   12.5474
+  ],
+  "vil": [
+   9.0,
+   29.0
+  ],
+  "h50": [
+   0.0,
+   3.0
+  ],
+  "et50": [
+   2.0,
+   7.5
+  ],
+  "ref20": [
+   35.0,
+   50.0
+  ],
+  "ref10": [
+   40.0,
+   54.0
+  ],
+  "comp": [
+   52.0,
+   59.5
+  ],
+  "fed": [
+   1.0,
+   35.0
+  ],
+  "icp": [
+   0.0,
+   38.0
+  ],
+  "lllr": [
+   7.0,
+   9.6
+  ],
+  "mllr": [
+   6.5,
+   8.3
+  ],
+  "lcl": [
+   642.0,
+   2104.0
+  ],
+  "srw02": [
+   16.2,
+   21.1
+  ],
+  "srw46": [
+   19.3,
+   34.9
+  ],
+  "dcape": [
+   532.0,
+   1090.0
+  ]
+ }
+}

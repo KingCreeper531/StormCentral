@@ -111,3 +111,7 @@ Chance that a real gain is shown (90% range above zero), drawn from the 147 days
 | 120 days of March to September | 99 | 79 | 54 |
 
 So the 56 days would miss a real gain about every second time. Better, and proposed: keep them for a stronger version, and count the frozen one once on all days of March 1 to June 30, 2027. It can't know those days, and the scripts read the public archive afterwards, by real upload times. The gain in spring is an average of 46 days only (+1.2 a day), so it may well be smaller.
+
+**Decided 2026-12-24, 23:36 UTC: spring 2027.** The frozen version is counted once on March 1 to June 30, 2027 (`final/README.md`); the 56 days stay closed.
+
+**A correction:** the published wind model follows the live ProbWind at 0.95 on 17 days (0.97 on five others), not 0.98 as measured on one day of August 2025. Three of its inputs aren't in our tables of the live files (cloud growth, size of lightning groups, and the highest mid-level rotation, for which a lower number stands in), which probably explains most of it. On the days of 2023 all of them were there.
