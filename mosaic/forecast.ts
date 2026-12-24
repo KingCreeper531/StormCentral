@@ -1,6 +1,6 @@
 import { R_EARTH_KM } from "@/lib/pro/nexrad/sweep";
 import { readGrib } from "./grib";
-import { CELLS, DIRS, KMS, type Evidence } from "./likely";
+import { cells, DIRS, KMS, type Evidence } from "./likely";
 
 /**
  * NOAA's hourly short forecast (HRRR, 3 km) as a second opinion on weak echo: whether it rains around a place at the
@@ -90,13 +90,18 @@ const byDbz = (v: Float32Array) => Uint8Array.from(v, (x) => Math.min(254, Math.
 const byShare = (v: Float32Array) => Uint8Array.from(v, (x) => Math.round(200 * x));
 
 /** `w`: how far between the first hour and the second. */
-export function planesOf(first: Record<FieldName, Float32Array>, second: Record<FieldName, Float32Array>, w: number): Planes {
+export function planesOf(first: (name: FieldName) => Float32Array, second: (name: FieldName) => Float32Array, w: number): Planes {
   const out: Planes = {};
   for (const name of Object.keys(FIELDS) as FieldName[]) {
-    const [a, b] = [first[name], second[name]];
+    // One field after the other: each is 8 MB, several times over.
+    const now = first(name);
+    const either = second(name);
     const times = name === "rain" ? 3600 : 1;
-    const now = Float32Array.from(a, (v, i) => ((1 - w) * v + w * b[i]!) * times);
-    const either = Float32Array.from(a, (v, i) => Math.max(v, b[i]!) * times);
+    for (let i = 0; i < now.length; i++) {
+      const [a, b] = [now[i]!, either[i]!];
+      now[i] = ((1 - w) * a + w * b) * times;
+      either[i] = Math.max(a, b) * times;
+    }
     const pack = name === "rain" ? byRate : byDbz;
     out[`${name}Here`] = pack(now);
     out[`${name}Mean`] = pack(square(now, 3, false));
@@ -109,7 +114,7 @@ export function planesOf(first: Record<FieldName, Float32Array>, second: Record<
 /** The forecast at each cell around a radar where `ask` isn't 0, into the evidence. */
 export function askForecast(planes: Planes, lat: number, lon: number, ask: Uint8Array, into: Evidence) {
   const names = Object.keys(planes);
-  for (const n of names) into[n] = new Float32Array(CELLS).fill(NaN);
+  for (const n of names) into[n] = cells().fill(NaN);
   const [sin1, cos1] = [Math.sin(lat * RAD), Math.cos(lat * RAD)];
   for (let a = 0; a < DIRS; a++) {
     const [sin, cos] = [Math.sin((a + 0.5) * RAD), Math.cos((a + 0.5) * RAD)];
@@ -200,8 +205,10 @@ export class Forecast {
         }
         if (parts.length < 2) continue;
         for (const k of this.hours.keys()) if (!k.startsWith(`${run} `)) this.hours.delete(k);
-        const [first, second] = parts.map((p) => Object.fromEntries(Object.entries(p).map(([n, b]) => [n, this.read(b)])) as Record<FieldName, Float32Array>);
-        this.slot = { at, planes: planesOf(first!, second!, (at - hour) / HOUR_MS) };
+        const [first, second] = parts as [(typeof parts)[0], (typeof parts)[0]];
+        // The old ones go first: they are 19 MB.
+        this.slot = null;
+        this.slot = { at, planes: planesOf((n) => this.read(first[n]), (n) => this.read(second[n]), (at - hour) / HOUR_MS) };
         this.triedAt = -Infinity;
         return this.slot.planes;
       }

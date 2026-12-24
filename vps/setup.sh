@@ -577,6 +577,8 @@ ConditionPathExists=$BASE/app/current/.mosaic.mjs
 User=$SVC_USER
 # /var/lib/stormcentral/mosaic, where the app looks for it (src/lib/server/joined.ts).
 StateDirectory=stormcentral/mosaic
+# Large pieces of memory go back to the system instead of staying scattered over many small stores.
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=$(command -v node) --max-old-space-size=200 $BASE/app/current/.mosaic.mjs /var/lib/stormcentral/mosaic
 Restart=always
 RestartSec=10

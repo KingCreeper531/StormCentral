@@ -29,6 +29,12 @@ const STORM = levelOf(45);
 const STORM_TOO = levelOf(40);
 const NO_STORM = levelOf(20);
 const LOOK = 3;
+/**
+ * Ours shows storms where they are now, NOAA's maps where they were 3 to 5 minutes ago: a fast one is 10 km further on.
+ * So it only counts as false when they have nothing strong this far around either, and a missing one is looked for further.
+ */
+const FAR = 12;
+const LOOK_FOR = 6;
 
 const tally = (): Tally => ({ wet: 0, dry: 0, seen: [[0, 0], [0, 0], [0, 0]], false: [[0, 0], [0, 0], [0, 0]] });
 const FROM = SCORED_FROM.map(levelOf);
@@ -40,13 +46,13 @@ function add(t: Tally, wet: boolean, levels: readonly number[]) {
   levels.forEach((level, m) => FROM.forEach((from, i) => level >= from && counts[m]![i]!++));
 }
 
-/** The strongest within LOOK cells. */
-function strongest(g: Grid, cell: number): number {
+/** The strongest within so many cells. */
+function strongest(g: Grid, cell: number, look: number): number {
   const y0 = Math.floor(cell / WIDTH);
   const x0 = cell % WIDTH;
   let most = 0;
-  for (let y = Math.max(0, y0 - LOOK); y <= Math.min(HEIGHT - 1, y0 + LOOK); y++) {
-    for (let x = Math.max(0, x0 - LOOK); x <= Math.min(WIDTH - 1, x0 + LOOK); x++) most = Math.max(most, g[y * WIDTH + x]!);
+  for (let y = Math.max(0, y0 - look); y <= Math.min(HEIGHT - 1, y0 + look); y++) {
+    for (let x = Math.max(0, x0 - look); x <= Math.min(WIDTH - 1, x0 + look); x++) most = Math.max(most, g[y * WIDTH + x]!);
   }
   return most;
 }
@@ -91,7 +97,9 @@ export async function compare(time: number, scans: AsyncIterable<LoadedScan>, ba
         const here = polarOf(s.site, place.lat, place.lon);
         if (cell < 0 || here.km > border.km[Math.floor((((here.az - piece.azimuths[0]! / 10 + 360) % 360) * piece.nRadials) / 360) % piece.nRadials]!) continue;
         storm[cell >> 3]! |= 1 << (cell & 7);
-        if (level >= STORM && Math.max(base[cell]!, lowest[cell]!) < NO_STORM && !strange.has(cell) && Math.max(strongest(base, cell), strongest(lowest, cell)) < NO_STORM) strange.set(cell, level);
+        if (level < STORM || strange.has(cell) || Math.max(base[cell]!, lowest[cell]!) >= NO_STORM) continue;
+        const most = (look: number) => Math.max(strongest(base, cell, look), strongest(lowest, cell, look));
+        if (most(LOOK) < NO_STORM && most(FAR) < STORM_TOO) strange.set(cell, level);
       }
     }
   }
@@ -118,8 +126,8 @@ export async function compare(time: number, scans: AsyncIterable<LoadedScan>, ba
     both += km2;
     let found = false;
     const [y0, x0] = [Math.floor(c / WIDTH), c % WIDTH];
-    for (let y = Math.max(0, y0 - LOOK); y <= Math.min(HEIGHT - 1, y0 + LOOK) && !found; y++) {
-      for (let x = Math.max(0, x0 - LOOK); x <= Math.min(WIDTH - 1, x0 + LOOK) && !found; x++) found = (storm[(y * WIDTH + x) >> 3]! & (1 << ((y * WIDTH + x) & 7))) > 0;
+    for (let y = Math.max(0, y0 - LOOK_FOR); y <= Math.min(HEIGHT - 1, y0 + LOOK_FOR) && !found; y++) {
+      for (let x = Math.max(0, x0 - LOOK_FOR); x <= Math.min(WIDTH - 1, x0 + LOOK_FOR) && !found; x++) found = (storm[(y * WIDTH + x) >> 3]! & (1 << ((y * WIDTH + x) & 7))) > 0;
     }
     if (!found) missing += km2;
   }

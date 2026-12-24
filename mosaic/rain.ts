@@ -2,7 +2,7 @@ import type { Level3Product } from "@/lib/pro/nexrad/level3";
 import { azimuthIndex } from "@/lib/pro/nexrad/sweep";
 import { DIRECTIONS } from "./area";
 import { askForecast, type Planes } from "./forecast";
-import { CELLS, DIRS, KMS, echoOf, evidenceOf, gatesOver, likely, meanNear, type Echo, type Evidence, type Forest, type Look } from "./likely";
+import { CELLS, DIRS, KMS, echoOf, evidenceOf, gatesOver, cells, likely, meanNear, startOver, type Echo, type Evidence, type Forest, type Look } from "./likely";
 import { ANGLES, BEAMS, type Table } from "./tables";
 
 /**
@@ -31,6 +31,10 @@ export const ALWAYS_ECHO = 50;
  * blades, birds and the ground have neither.
  */
 const STORM = { above: 25, top: 18 };
+/** With this share of 15 dBZ and more within 12 km it's close to stronger rain. */
+const NEAR_RAIN = 0.1;
+/** What a map shows at all, dBZ. */
+const SHOWN_DBZ = 5;
 /** Right over the radar no beam looks; the ring around it and the next beam say what's there. */
 const HOLE_KM = 2;
 /** As far out as the higher beams are any use, km. */
@@ -67,6 +71,7 @@ export function freeBeams(table: Table, beams: readonly (Level3Product | null)[]
 
 /** `higher`: the scans of BEAMS but the lowest, where there are any. */
 export function judge(look: Look, higher: readonly (Level3Product | null)[], table: Table, planes: Planes | null, model: Model): Judged {
+  startOver();
   const { scan } = look;
   const beams = [scan, ...higher];
   const beam = freeBeams(table, beams);
@@ -74,7 +79,6 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   const x = evidenceOf(look, lowest);
 
   // What the ground does here, and what the beam that's free sees.
-  const cells = () => new Float32Array(CELLS);
   for (const n of ["seen", "seen1", "beam", "above", "cut", "often", "oftenMean", "strong", "usual", "oftenAbove"]) x[n] = cells();
   const echoes = new Map<number, Echo & { mean1: Float32Array }>([[0, { ...lowest, mean1: x.m1! }]]);
   const echoIn = (b: number) => {
@@ -147,16 +151,18 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
         continue;
       }
       const i = (d >> 1) * KMS + k;
-      const by = ask[i] && rain[i]! >= first.from ? first : again[i] && second[i]! >= model.without.from ? model.without : null;
-      if (!by && !(ask[i] && storm(i))) continue;
-      const least = by ? by.lift[Math.round((by === first ? rain[i]! : second[i]!) * 2000)]! : -99;
+      if (!ask[i]) continue;
+      const sure = rain[i]!;
+      const weak = sure >= (x.f15_12![i]! < NEAR_RAIN ? first.weak : first.weakNearRain) ? first.lift[Math.round(sure * 2000)]! : -99;
+      const shown = sure >= first.from || (again[i]! && second[i]! >= model.without.from) || storm(i);
+      if (!shown && weak < 0) continue;
       const { p, at, over, value } = read[b]!;
       const radial = at[d * 5 + 2]!;
       for (let q = 0; q < PER_KM; q++) {
         const g = over[k * PER_KM + q]!;
         let v = radial >= 0 && g >= 0 ? value[p.data[radial * p.nGates + g]!]! : -99;
         if (k < HOLE_KM) v = Math.max(v, x.m4![i]!, x.m4Up ? x.m4Up[i]! : -99);
-        dbz[to + q] = Math.max(v, least);
+        dbz[to + q] = v >= SHOWN_DBZ && shown ? v : weak;
       }
     }
   }

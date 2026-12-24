@@ -23,9 +23,15 @@ export interface Forest {
   l: number[];
   r: number[];
   m: number[];
-  /** From this likelihood on it's rain. */
+  /** From this likelihood on echo of 5 dBZ and more is rain. */
   from: number;
-  /** What rain that likely looks like close to a radar, dBZ, in 2001 steps from 0 to 1: weak echo is drawn at least this strong. */
+  /**
+   * Weaker echo is only drawn where it's this likely: often it's snow or drizzle that a station reports. Around stronger
+   * rain it takes the second one, or every storm would have a pale halo where the radar measured next to nothing.
+   */
+  weak: number;
+  weakNearRain: number;
+  /** What rain that likely looks like close to a radar, dBZ, in 2001 steps from 0 to 1: weak echo is drawn like this. */
   lift: number[];
 }
 
@@ -50,7 +56,20 @@ const HALF: Record<string, number> = { "1": 1.2 * 0.886, "4": 4 * 0.886, "12": 1
 /** The radar's classes as they are in the file, and what they count as. */
 const CLASS: Record<string, readonly number[]> = { bio: [10], clu: [20], ice: [30, 40, 50], rain: [60, 70], big: [80] };
 
-const cells = () => new Float32Array(CELLS);
+/**
+ * One look needs about 80 grids, 30 MB of them. The same ones serve every look (startOver, once at its beginning), or the
+ * process would grow by that much several times a second until its memory is cleaned up.
+ */
+const grids: Float32Array[] = [];
+let taken = 0;
+export function startOver() {
+  taken = 0;
+  added = null;
+}
+export function cells(): Float32Array {
+  const g = (grids[taken++] ??= new Float32Array(CELLS));
+  return g.fill(0);
+}
 
 /** For every quarter of a kilometre on the ground the gate that's over it, -1 past the last. */
 export function gatesOver(p: Level3Product, km = KMS): Int16Array {
@@ -62,6 +81,7 @@ export function gatesOver(p: Level3Product, km = KMS): Int16Array {
 
 /** Running totals along the beam and twice around, so that the size of a square costs nothing. */
 const total = new Float64Array((2 * DIRS + 1) * (KMS + 1));
+let added: Float32Array | null = null;
 function addUp(v: Float32Array) {
   const w = KMS + 1;
   for (let a = 0; a < 2 * DIRS; a++) {
@@ -74,16 +94,28 @@ function addUp(v: Float32Array) {
   }
 }
 
+/** Where each square begins and ends along the beam, how many directions it's wide, and how many cells it has. */
+const SQUARES = Object.fromEntries(
+  Object.entries(HALF).map(([size, half]) => [
+    size,
+    Array.from({ length: KMS }, (_, k) => {
+      const k0 = Math.max(0, Math.round(k + 0.5 - half));
+      const k1 = Math.min(KMS, Math.max(k0 + 1, Math.round(k + 0.5 + half)));
+      const wide = Math.min(DIRS - 1, Math.max(1, Math.round((2 * half) / (((k + 0.5) * Math.PI) / 180))));
+      return { k0, k1, wide, area: wide * (k1 - k0) };
+    }),
+  ]),
+);
+
 /** The mean of a value over the square around each cell. `per`: divided by the mean of this instead of by the area. */
 function around(v: Float32Array, size: string, out: Float32Array, per?: Float32Array) {
-  addUp(v);
-  const half = HALF[size]!;
+  // Several squares of one value are asked for one after the other.
+  if (added !== v) addUp(v);
+  added = v;
   const w = KMS + 1;
   for (let k = 0; k < KMS; k++) {
-    const k0 = Math.max(0, Math.round(k + 0.5 - half));
-    const k1 = Math.min(KMS, Math.max(k0 + 1, Math.round(k + 0.5 + half)));
-    const wide = Math.min(DIRS - 1, Math.max(1, Math.round((2 * half) / (((k + 0.5) * Math.PI) / 180))));
-    const area = per ? 1 : wide * (k1 - k0);
+    const { k0, k1, wide, area: all } = SQUARES[size]![k]!;
+    const area = per ? 1 : all;
     for (let a = 0; a < DIRS; a++) {
       const from = ((a - (wide >> 1) + DIRS) % DIRS) * w;
       const to = from + wide * w;
@@ -153,6 +185,7 @@ export interface Echo {
 
 /** One beam's echo on the grid. */
 export function echoOf(p: Level3Product): Echo {
+  added = null;
   const e: Echo = { middle: cells().fill(-99), mean: cells(), any: cells(), over5: cells(), over15: cells() };
   const share = 1 / (2 * PER_KM);
   // Under level 2 are "nothing" and "folded".
@@ -185,6 +218,7 @@ export type Evidence = Record<string, Float32Array>;
 
 /** What one look says about each cell, by the names the trees know it by. `echo` is the lowest beam's. */
 export function evidenceOf(look: Look, echo: Echo): Evidence {
+  added = null;
   const x: Evidence = {};
   const say = (name: string, v: Float32Array, size: string, per?: Float32Array) => around(v, size, (x[name] = cells()), per);
   x.v = echo.middle;
@@ -243,22 +277,45 @@ export function evidenceOf(look: Look, echo: Echo): Evidence {
   return x;
 }
 
-const UNKNOWN = cells().fill(NaN);
+const UNKNOWN = new Float32Array(CELLS).fill(NaN);
+
+interface Compiled {
+  roots: Int32Array;
+  /** Feature, where to go on left and right, and 1 when "not known" goes left. */
+  nodes: Int32Array;
+  limits: Float64Array;
+}
+const compiled = new WeakMap<Forest, Compiled>();
+function compile(forest: Forest): Compiled {
+  let c = compiled.get(forest);
+  if (!c) {
+    const { f, t, l, r, m } = forest;
+    c = { roots: Int32Array.from(forest.roots, (n) => n * 4), nodes: Int32Array.from({ length: f.length * 4 }, (_, i) => [f[i >> 2]!, l[i >> 2]! * 4, r[i >> 2]! * 4, m[i >> 2]!][i & 3]!), limits: Float64Array.from(t) };
+    compiled.set(forest, c);
+  }
+  return c;
+}
 
 /** The trees' answer, 0 to 1, for every cell where `ask` isn't 0. */
-export function likely({ features, base, roots, f, t, l, r, m }: Forest, evidence: Evidence, ask: Uint8Array): Float32Array {
-  const x = features.map((name) => evidence[name] ?? UNKNOWN);
+export function likely(forest: Forest, evidence: Evidence, ask: Uint8Array): Float32Array {
+  const { roots, nodes, limits } = compile(forest);
+  const x = forest.features.map((name) => evidence[name] ?? UNKNOWN);
+  const here = new Float32Array(x.length);
   const out = cells();
   for (let i = 0; i < CELLS; i++) {
     if (!ask[i]) continue;
-    let sum = base;
-    for (const root of roots) {
-      let n = root;
-      while (f[n]! >= 0) {
-        const v = x[f[n]!]![i]!;
-        n = v <= t[n]! || (v !== v && m[n]) ? l[n]! : r[n]!;
+    // One cell's evidence side by side: the trees go back to it hundreds of times.
+    for (let k = 0; k < here.length; k++) here[k] = x[k]![i]!;
+    let sum = forest.base;
+    for (let k = 0; k < roots.length; k++) {
+      let n = roots[k]!;
+      let f = nodes[n]!;
+      while (f >= 0) {
+        const v = here[f]!;
+        n = v <= limits[n >> 2]! || (v !== v && nodes[n + 3]) ? nodes[n + 1]! : nodes[n + 2]!;
+        f = nodes[n]!;
       }
-      sum += t[n]!;
+      sum += limits[n >> 2]!;
     }
     out[i] = 1 / (1 + Math.exp(-sum));
   }

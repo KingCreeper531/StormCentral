@@ -153,6 +153,9 @@ describe("a moment's score", () => {
     expect(nobody.strange.km2).toBeGreaterThan(80);
     expect(nobody.strange.worst[0]![2]).toBe(60);
     expect(nobody.strange.worst[0]![1]).toBeCloseTo(-95.5, 0);
+    // The same storm 8 km behind, as NOAA's maps have it when it moves fast.
+    const behind = box(EAST.lat, EAST.lon - 8 / 86.4, 50);
+    expect((await compare(NOON, only(scan(storm(60))), behind, behind, [])).strange.km2).toBe(0);
     const real = await compare(NOON, only(scan(storm(60))), box(EAST.lat, EAST.lon, 50), box(EAST.lat, EAST.lon, 48), []);
     expect(real.storms.km2).toBeGreaterThan(50);
     expect(real.storms.missing).toBe(0);

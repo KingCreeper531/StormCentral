@@ -31,7 +31,7 @@ const patch = (az: number, km: number, value: number, wide = 6) => {
 /** One question: rain from a value on. */
 const tree = (feature: string, from: number): Forest => ({
   ...{ features: [feature], base: 0, roots: [0], f: [0, -1, -1], t: [from, -5, 5], l: [1, 0, 0], r: [2, 0, 0], m: [1, 0, 0] },
-  from: 0.5,
+  ...{ from: 0.5, weak: 0.5, weakNearRain: 0.999 },
   lift: new Array<number>(2001).fill(5),
 });
 const always: Forest = { ...tree("km", -1) };
@@ -95,6 +95,13 @@ describe("the forecast's say", () => {
     // A wind farm by itself has nothing above it; birds have, but no such top.
     expect(at(judged(look(storm(52), () => 0, all), farm, hidden, NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
     expect(at(judged(look(storm(30), storm(30)), farm, hidden, NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
+  });
+  it("draws weak echo only away from stronger rain, so storms have no halo", () => {
+    const snow = judged(look((az, km) => (near(az, km, 90, 60, 12) ? levelOf(2) : 0)));
+    expect(at(snow.dbz, 90, 60)).toBe(5);
+    const halo = judged(look((az, km) => (near(az, km, 90, 60, 8) ? levelOf(45) : near(az, km, 90, 60, 12) ? levelOf(2) : 0)));
+    expect(at(halo.dbz, 90, 60)).toBe(45);
+    expect(at(halo.dbz, 90, 70.5)).toBe(-99);
   });
   it("counts alone where something echoes in any weather", () => {
     expect(at(judged(look(storm(30)), table({ often: patch(90, 60, 60) }), model(never, always), NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);

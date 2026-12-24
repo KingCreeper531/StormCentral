@@ -27,7 +27,7 @@ export interface ScoreRow {
   /** Stations with snow, and dry ones with rain within 40 km (`false` is what counts there). */
   snow: Tally;
   near: Tally;
-  /** Storms: km2 of 45 dBZ and more in ours that neither NOAA map has anything like within 3 km, the strongest of them, and km2 of storms both have, and of those ours lacks. */
+  /** Storms: km2 of 45 dBZ and more in ours that neither NOAA map has anything like nearby, the strongest of them, and km2 of storms both have, and of those ours lacks. */
   strange: { km2: number; worst: [lat: number, lon: number, dbz: number][] };
   storms: { km2: number; missing: number };
   /** How old our scans were, minutes: the middle one. */
