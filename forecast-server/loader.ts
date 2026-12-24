@@ -5,7 +5,7 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { keptSquares, setSquares } from "./grid";
@@ -40,7 +40,7 @@ const FORMAT = "2";
 const CHECK_EVERY = 5 * 60_000;
 /** After a failed load, how long until the next try. */
 const AGAIN_AFTER = 15 * 60_000;
-/** The app's update script holds its lock for a second every five minutes to look for a new version; longer is a build. */
+/** The app's update script runs for a second every five minutes to look for a new version; longer is a build. */
 const BUILD_FROM = 10_000;
 
 export const terrainIn = (dir: string) => path.join(dir, "terrain");
@@ -122,19 +122,21 @@ export async function runJob(what: Job, dir: string, began: number, script: stri
   }
 }
 
-/** Whether somebody holds a lock on this file (flock), from the kernel's list: trying it would get in the holder's way. */
-export function isLocked(file: string, locks = "/proc/locks"): boolean {
-  try {
-    const { dev, ino } = statSync(file);
-    const hex = (n: number) => n.toString(16).padStart(2, "0");
-    const id = `${hex((dev >> 8) & 0xfff)}:${hex((dev & 0xff) | ((dev >> 12) & 0xfff00))}:${ino}`;
-    return readFileSync(locks, "utf8").split("\n").some((l) => / FLOCK /.test(l) && !/->/.test(l) && l.split(/\s+/)[5] === id);
-  } catch {
-    return false;
+/** Whether a shell runs this script. (Not by the script's lock: in a container the kernel doesn't list one whose taker, `flock`, has ended.) */
+export function isRunning(script: string): boolean {
+  for (const pid of readdirSync("/proc")) {
+    if (!/^\d+$/.test(pid)) continue;
+    try {
+      const [shell, ...args] = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+      if (/(^|\/)(ba|da)?sh$/.test(shell!) && args.includes(script)) return true;
+    } catch {
+      // It has just ended.
+    }
   }
+  return false;
 }
 
-/** Runs until it's stopped. `yieldTo`: the lock of the app's builds. */
+/** Runs until it's stopped. `yieldTo`: the script that builds the app. */
 export async function keepLoaded(dir: string, script: string, yieldTo: string | null): Promise<never> {
   await makeReady(dir, script);
   const state: State = { loading: null, trouble: null };
@@ -149,14 +151,14 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
 
   /** Whether it went through: false when a build cut it off. */
   const job = async (what: Job, began: number): Promise<boolean> => {
-    while (yieldTo && isLocked(yieldTo)) await pause(5_000);
+    while (yieldTo && isRunning(yieldTo)) await pause(5_000);
     await clear();
     await tell({ loading: `${what} ${runName(began)}` });
     const child = spawn(process.execPath, ["--max-old-space-size=256", script, what, new Date(began).toISOString()], { stdio: "inherit" });
     let since = 0;
     let cut = false;
     const watch = setInterval(() => {
-      if (!yieldTo || !isLocked(yieldTo)) return void (since = 0);
+      if (!yieldTo || !isRunning(yieldTo)) return void (since = 0);
       since ||= Date.now();
       if (Date.now() - since >= BUILD_FROM && !cut) {
         cut = true;

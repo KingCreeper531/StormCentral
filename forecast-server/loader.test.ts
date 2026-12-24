@@ -4,23 +4,23 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, expect, it } from "vitest";
 import { keptSquares, setSquares } from "./grid";
-import { isLocked, knowSquares, makeReady } from "./loader";
+import { isRunning, knowSquares, makeReady } from "./loader";
 
 const dir = mkdtempSync(path.join(tmpdir(), "forecast-loader-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-it("sees a build by its lock, without taking the lock itself", async () => {
-  const file = path.join(dir, "lock");
-  expect(isLocked(file)).toBe(false);
-  writeFileSync(file, "");
-  expect(isLocked(file)).toBe(false);
-  const holder = spawn("flock", [file, "sh", "-c", "echo held; sleep 30"], { detached: true });
-  await new Promise((r) => holder.stdout.once("data", r));
-  expect(isLocked(file)).toBe(true);
-  const gone = new Promise((r) => holder.once("exit", r));
-  process.kill(-holder.pid!, "SIGKILL");
+it("sees that the app is being built by its script running", async () => {
+  const script = path.join(dir, "deploy");
+  writeFileSync(script, "echo started; sleep 30; true\n");
+  expect(isRunning(script)).toBe(false);
+  const build = spawn("bash", [script, "--force"], { detached: true });
+  await new Promise((r) => build.stdout.once("data", r));
+  expect(isRunning(script)).toBe(true);
+  expect(isRunning(path.join(dir, "another"))).toBe(false);
+  const gone = new Promise((r) => build.once("exit", r));
+  process.kill(-build.pid!, "SIGKILL");
   await gone;
-  await expect.poll(() => isLocked(file)).toBe(false);
+  expect(isRunning(script)).toBe(false);
 });
 
 it("writes down which squares are kept, and starts over only when they or the layout change", async () => {

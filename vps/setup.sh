@@ -575,7 +575,7 @@ EOF
   # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
   # goes first when memory runs out, and stops while a new version of the app is built.
   forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
-Environment=FORECAST_YIELD_TO=/run/stormcentral-app-deploy.lock
+Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy
 Nice=19
 CPUWeight=idle
 CPUQuota=100%

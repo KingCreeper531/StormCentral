@@ -28,7 +28,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | `FORECAST_DIR` | `./forecast-data` | where the runs are kept: allow 4 GB |
 | `FORECAST_HOST`, `FORECAST_PORT` | `127.0.0.1`, `8090` | |
 | `FORECAST_WORKERS` | `1` | 2 loads faster and takes two cores |
-| `FORECAST_YIELD_TO` | none | a lock file: while somebody holds it for more than ten seconds, nothing is loaded. setup.sh names that of the app's builds |
+| `FORECAST_YIELD_TO` | none | a shell script: while it runs, and has for more than ten seconds, nothing is loaded. setup.sh names the one that builds the app |
 
 `GET /forecast?lat=39.74&lon=-104.99` answers with the forecast, and `run` in it says when the Blend's run began. 404: outside the 48 states. 503: no run newer than 14 hours. `GET /status` says which run is in use, how old it is, what is being loaded, and what went wrong last. Places people ask for aren't written down anywhere.
 
