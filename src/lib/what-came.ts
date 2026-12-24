@@ -248,9 +248,14 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
     else out.push(t(soFar ? "There's no report from inside it so far." : "There's no report from inside it."));
   }
   const closeBy = Math.max(c.passing?.deaths ?? 0, c.before?.deaths ?? 0);
-  // A smaller number from inside would read as all there were.
-  if (c.deaths && c.deaths >= closeBy) out.push(t.plural(c.deaths, "Reports from inside it say that at least {n} person died.", "Reports from inside it say that at least {n} people died."));
-  else if (c.spokenDeaths && !closeBy) out.push(t("Reports from inside it speak of people who died."));
+  // The dead inside are always told, also beside more by a tornado close by: it may have been another one. Then they come right after it.
+  const dead = c.deaths
+    ? closeBy > c.deaths
+      ? t.plural(c.deaths, "Reports from inside this area name at least {n} person who died.", "Reports from inside this area name at least {n} people who died.")
+      : t.plural(c.deaths, "Reports from inside it say that at least {n} person died.", "Reports from inside it say that at least {n} people died.")
+    : c.spokenDeaths && t("Reports from inside it speak of people who died.");
+  const deadFirst = closeBy <= c.deaths;
+  if (dead && deadFirst) out.push(dead);
   // With the number of the dead it stands up here, not at the end.
   if (c.passing?.deaths)
     out.push(
@@ -260,6 +265,8 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
         "A tornado reported near this area, before or during the warning, killed at least {n} people by its report. A report often names only where a tornado began, so it may have come through here too.",
       ),
     );
+  const afterPassing = !deadFirst && (c.passing?.deaths ?? 0) > c.deaths;
+  if (dead && afterPassing) out.push(dead);
   const tornado = tornadoText(c, t, show);
   if (tornado) out.push(tornado);
   // "The first came after" would be wrong beside one that came before.
@@ -285,6 +292,7 @@ export function cameWords(c: WhatCame, t: Translator, show: Shown, now: number):
           )
         : t("That one was strong. A report often names only where a tornado began, so it may have come through here too."),
     );
+  if (dead && !deadFirst && !afterPassing) out.push(dead);
   if (c.after) {
     const { minutes, warned } = c.after;
     out.push(

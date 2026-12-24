@@ -20,6 +20,8 @@ export const WHAT_CAME: Record<string, string> = {
   "The longest path in these reports is {distance}.": "El recorrido más largo en estos reportes es de {distance}.",
   "Reports from inside it say that at least {n} person died.": "Los reportes de dentro de él dicen que murió al menos {n} persona.",
   "Reports from inside it say that at least {n} people died.": "Los reportes de dentro de él dicen que murieron al menos {n} personas.",
+  "Reports from inside this area name at least {n} person who died.": "Los reportes de dentro de esta zona nombran al menos a {n} persona que murió.",
+  "Reports from inside this area name at least {n} people who died.": "Los reportes de dentro de esta zona nombran al menos a {n} personas que murieron.",
   "Reports from inside it speak of people who died.": "Los reportes de dentro de él hablan de personas que murieron.",
   "A tornado reported near this area, before or during the warning, killed at least {n} person by its report. A report often names only where a tornado began, so it may have come through here too.":
     "Un tornado reportado cerca de esta zona, antes del aviso o durante él, mató al menos a {n} persona según su reporte. Un reporte suele nombrar solo dónde empezó un tornado, así que también pudo pasar por aquí.",
