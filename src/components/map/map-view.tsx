@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
+import { useDrawn } from "@/hooks/use-drawn";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
@@ -136,6 +137,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const [satellite, setSatellite] = useState(false);
   const ctx = useMemo<MapCtx>(() => ({ ...loaded, satellite, setSatellite }), [loaded, satellite]);
   const supported = useSyncExternalStore(noSubscribe, hasWebGL2, () => true);
+  // Building a map takes a phone half a second or more: the page around it, with any warning, is seen before, and can be tapped.
+  const drawn = useDrawn();
   // A theme or basemap switch rebuilds the map on the new style, keeping the view; layers re-add themselves.
   const theme = useResolvedTheme();
   // The app's own map (lib/own-map), or the basemap company's. A key of one's own for MapTiler comes first.
@@ -170,7 +173,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const followed = useRef(center);
 
   useEffect(() => {
-    if (!container.current || !supported) return;
+    if (!container.current || !supported || !drawn) return;
     if (!workerConfigured) {
       setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
@@ -371,7 +374,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     // The map is created once per style; centre changes are applied imperatively below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interactive, supported, basemapId, attempt, ownLang]);
+  }, [interactive, supported, drawn, basemapId, attempt, ownLang]);
 
   useEffect(() => {
     const map = ctx.map;
