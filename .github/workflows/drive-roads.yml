@@ -1,0 +1,63 @@
+# The roads for the weather along a drive (scripts/drive-roads, drive-server): once a month from the newest Overture Maps
+# release, checked, and put on the GitHub release "drive-roads" for the server to fetch (vps/setup.sh). When a check
+# fails, the run does too and the files from before stay.
+#
+# That release must never be the newest one here: installed apps look at "latest" for their own updates. So it's a
+# prerelease, and the last step makes sure.
+#
+# By itself it only runs with the variable DRIVE_ROADS set to "on"; by hand (Run workflow) also without.
+name: Drive roads
+
+on:
+  schedule:
+    - cron: "17 9 24 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drive-roads
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || vars.DRIVE_ROADS == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: drive-roads
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Get ready
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install --quiet pyarrow numpy shapely pyshp
+      - name: Build
+        run: |
+          mkdir "$RUNNER_TEMP/roads"
+          "$RUNNER_TEMP/py/bin/python" scripts/drive-roads/build.py "$RUNNER_TEMP/roads"
+          cp scripts/drive-roads/pack.mjs "$RUNNER_TEMP/roads"
+          cd "$RUNNER_TEMP/roads" && node --max-old-space-size=11000 pack.mjs roads.bin
+      - name: Check
+        run: |
+          npx esbuild scripts/drive-roads/check.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/check.mjs"
+          node "$RUNNER_TEMP/check.mjs" "$RUNNER_TEMP/roads/roads.bin"
+      - name: Publish
+        run: |
+          cd "$RUNNER_TEMP/roads"
+          sha256sum roads.bin >roads.bin.sha256
+          gzip -9 -k roads.bin
+          latest() { gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null || true; }
+          before=$(latest)
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --latest=false --title "Roads for the weather along a drive" \
+            --notes "Made from Overture Maps, which is made from OpenStreetMap: © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/. This database is under the same license. Not a version of the app."
+          # The sum last: until it's there, a server keeps what it has.
+          gh release upload "$TAG" roads.bin.gz --clobber
+          gh release upload "$TAG" roads.bin.sha256 --clobber
+          [ "$(latest)" = "$before" ] || { echo "::error::The newest release isn't the app any more"; exit 1; }

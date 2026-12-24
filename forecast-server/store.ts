@@ -106,7 +106,8 @@ export class Run {
     return out;
   }
 
-  private async square(id: string, k: number, steps: number): Promise<Int16Array> {
+  /** One square of a field: `POINTS` points, `steps` values each. */
+  async square(id: string, k: number, steps: number): Promise<Int16Array> {
     const { file, starts } = this.files.get(id)!;
     const size = starts[k + 1]! - starts[k]!;
     const b = new Uint8Array(size);

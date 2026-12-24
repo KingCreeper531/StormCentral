@@ -633,6 +633,9 @@ if [ -n "$FC_FOR" ]; then
   # OWN_FORECAST_UPDATES=1 in app.env: one update between two whole runs instead of two, for 120 GB a month less.
   FC_UPDATES=$(setting OWN_FORECAST_UPDATES "$APP_ENV")
   [ "$FC_UPDATES" = 1 ] || FC_UPDATES=2
+  # NEXT_PUBLIC_DRIVES=on in app.env: the weather along a drive (drive-server/), which needs a few more of NOAA's fields.
+  DRIVES=0
+  [ "$(setting NEXT_PUBLIC_DRIVES "$APP_ENV")" = on ] && DRIVES=1
   # A user of its own, which can read none of the app's settings.
   id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
   mkdir -p "$FC"
@@ -675,7 +678,7 @@ EOF
   # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
   # goes first when memory runs out, and stops while a new version of the app is built.
   forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
-Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES
+Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES FORECAST_DRIVE=$DRIVES
 Nice=19
 CPUWeight=idle
 CPUQuota=100%
@@ -690,7 +693,77 @@ EOF
   systemctl daemon-reload
   systemctl enable stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1
   systemctl restart stormcentral-forecast stormcentral-forecast-loader
-elif [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; then
+else
+  DRIVES=0
+fi
+
+# ── The weather along a drive ───────────────────────────────────────────────
+# A process of its own, so that neither the roads' memory nor a long drive can take the forecast along.
+if [ "$DRIVES" = 1 ]; then
+  say "The weather along a drive"
+  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 drive-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/drive.mjs" --log-level=warning)
+  # The roads (some 40 MB) come from a release here, made by .github/workflows/drive-roads.yml. A file that isn't what its
+  # sum says is never used, and the one before stays.
+  cat >/usr/local/bin/stormcentral-drive-roads <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+FROM=\${DRIVE_ROADS_FROM:-https://github.com/KingCreeper531/StormCentral/releases/download/drive-roads}
+TO=$FC/roads.bin
+want=\$(curl -fsSL -m 60 --retry 3 "\$FROM/roads.bin.sha256" | cut -c1-64)
+[[ "\$want" =~ ^[0-9a-f]{64}\$ ]] || { echo "No sum for the roads"; exit 1; }
+[ -f "\$TO" ] && [ "\$(sha256sum "\$TO" | cut -c1-64)" = "\$want" ] && exit 0
+trap 'rm -f "\$TO.new"' EXIT
+curl -fsSL -m 900 --retry 3 "\$FROM/roads.bin.gz" | gunzip >"\$TO.new"
+[ "\$(sha256sum "\$TO.new" | cut -c1-64)" = "\$want" ] || { echo "The roads aren't what their sum says; keeping the ones from before"; exit 1; }
+chmod 644 "\$TO.new"
+mv "\$TO.new" "\$TO"
+systemctl try-restart stormcentral-drive
+EOF
+  chmod 755 /usr/local/bin/stormcentral-drive-roads
+  forecast_unit stormcentral-drive "Storm Central's weather along a drive" "" <<EOF
+Environment=DRIVE_HOST=127.0.0.1 DRIVE_PORT=8091 DRIVE_ROADS=$FC/roads.bin
+# Not without the roads.
+ExecCondition=/usr/bin/test -s $FC/roads.bin
+Nice=5
+CPUWeight=50
+MemoryMax=400M
+# Before the forecast, after a build of the app.
+OOMScoreAdjust=650
+EOF
+  sed -i "s#^ExecStart=.*#ExecStart=$(command -v node) --max-old-space-size=96 $FC/drive.mjs#" /etc/systemd/system/stormcentral-drive.service
+  cat >/etc/systemd/system/stormcentral-drive-roads.service <<EOF
+[Unit]
+Description=Fetch newer roads for Storm Central's weather along a drive
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/stormcentral-drive-roads
+EOF
+  cat >/etc/systemd/system/stormcentral-drive-roads.timer <<EOF
+[Unit]
+Description=Look for newer roads once a day
+
+[Timer]
+OnCalendar=*-*-* 10:40
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  /usr/local/bin/stormcentral-drive-roads || warn "The roads couldn't be fetched, so there's no weather along a drive yet; it tries again every day."
+  systemctl enable stormcentral-drive >/dev/null 2>&1
+  systemctl enable --now stormcentral-drive-roads.timer >/dev/null 2>&1
+  [ ! -s "$FC/roads.bin" ] || systemctl restart stormcentral-drive
+elif [ -f /etc/systemd/system/stormcentral-drive.service ]; then
+  say "Taking the weather along a drive away"
+  systemctl disable --now stormcentral-drive-roads.timer stormcentral-drive >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/stormcentral-drive.service /etc/systemd/system/stormcentral-drive-roads.{service,timer} /usr/local/bin/stormcentral-drive-roads "$FC/roads.bin" "$FC/drive.mjs"
+  systemctl daemon-reload
+fi
+
+if [ -z "$FC_FOR" ] && { [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; }; then
   say "Taking the forecast server away"
   systemctl disable --now stormcentral-forecast-loader stormcentral-forecast >/dev/null 2>&1 || true
   rm -rf /etc/systemd/system/stormcentral-forecast.service /etc/systemd/system/stormcentral-forecast-loader.service "$FC" "$FC_DATA"
