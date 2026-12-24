@@ -68,6 +68,16 @@ describe("quietHeading", () => {
   it("matches the picture on a dry, sunny morning", () => {
     expect(q(9.6)).toBe("Dry and sunny all day. 72° by 3 PM.");
   });
+  it("names the day's own high and low, which the hours at hand are a little short of", () => {
+    const daily = { tMax: [23, 23, 23, 23, 23, 23, 23], tMin: [9, 9, 9, 9, 9, 9, 9] }; // 73° and 48°
+    expect(q(13, { daily })).toBe("Dry and sunny for the rest of the day. 73° by 3 PM.");
+    expect(q(2, { daily })).toBe("Dry and clear tonight. Down to 48° by 5 AM.");
+    expect(tonightLow(forecast({ daily }), say(3))).toBe("Tonight 48°");
+    // Midnight isn't the day's coldest hour, and 11 AM not its warmest: those are over.
+    expect(q(16, { daily })).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
+    const early: Hourly = { temp: (h) => (h === 1 ? 25 : fToC(DAY_F[h % 24]!)) };
+    expect(q(12, { daily: { ...daily, tMax: [26, 23, 23, 23, 23, 23, 23] }, hourly: early })).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
+  });
   it("speaks for the rest of the day later on, and for the night", () => {
     expect(q(12)).toBe("Dry and sunny for the rest of the day. 72° by 3 PM.");
     expect(q(16)).toBe("Dry and sunny for the rest of the day. Down to 54° by midnight.");
