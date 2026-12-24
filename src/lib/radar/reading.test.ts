@@ -23,6 +23,9 @@ function picture(...boxes: [number, number, number, number, number][]) {
 /** Everything moves this many km a minute east and south. */
 const moves = (u: number, v = 0) => uniformMotion({ cols: 4, rows: 4, block: 48, ox: 4, oy: 4 }, u, v);
 
+/** From noon on. */
+const clock = (minutes: number) => `12:${String(Math.round(minutes)).padStart(2, "0")} PM`;
+
 describe("readPicture", () => {
   it("gives a time to rain that's near and wide enough", () => {
     const r = readPicture(picture([-20, 0, 20, 60, 45]), N, moves(1));
@@ -57,7 +60,27 @@ describe("readPicture", () => {
   it("doesn't pass a storm's light front edge off as the storm", () => {
     const storm = picture([-14, 0, 6, 60, 25], [-27, 0, 20, 60, 55]);
     expect(readPicture(storm, N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: true });
-    expect(readPicture(picture([-14, 0, 6, 60, 25]), N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: false });
+    expect(readPicture(picture([-14, 0, 6, 60, 25]), N, moves(1))).toMatchObject({ coming: { strength: 1 }, heavier: false, heavierIn: null, strongIn: null, strongMay: false });
+  });
+
+  it("knows when it gets heavier: minutes up to a quarter of an hour, and up to half an hour that heavy rain may come", () => {
+    const light: [number, number, number, number, number] = [0, 0, 60, 60, 25];
+    const read = (...more: Parameters<typeof picture>) => readPicture(picture(light, ...more), N, moves(1));
+    expect(read()).toMatchObject({ here: 1, heavier: false, heavierIn: null, strongIn: null, strongMay: false });
+    // Its edge is 10 km off, and has to cover a third of the 3 km around.
+    expect(read([-20, 0, 20, 40, 40])).toMatchObject({ here: 1, heavier: true, strongIn: null, strongMay: false });
+    expect(read([-20, 0, 20, 40, 40]).heavierIn).toBeGreaterThanOrEqual(7);
+    expect(read([-20, 0, 20, 40, 40]).heavierIn).toBeLessThanOrEqual(11);
+    expect(read([-34, 0, 20, 40, 40])).toMatchObject({ heavierIn: null });
+    const strong = read([-20, 0, 20, 40, 55]);
+    expect(strong).toMatchObject({ here: 1, strongMay: true });
+    expect(strong.strongIn).toBeGreaterThanOrEqual(7);
+    expect(strong.strongIn).toBeLessThanOrEqual(12);
+    expect(read([-34, 0, 20, 40, 55])).toMatchObject({ strongIn: null, strongMay: true });
+    expect(read([-50, 0, 20, 40, 55])).toMatchObject({ strongIn: null, strongMay: false });
+    // Beside the track: near enough for "may" only.
+    expect(read([-12, 7, 6, 6, 55])).toMatchObject({ strongIn: null, strongMay: true });
+    expect(readPicture(picture(light, [-20, 0, 20, 40, 55]), N, null)).toMatchObject({ strongIn: null, strongMay: false });
   });
 
   it("is told of a hailstorm all the way, though its front edge is weaker than its middle", () => {
@@ -68,7 +91,7 @@ describe("readPicture", () => {
       const x = minute - 80;
       const boxes: Parameters<typeof picture> = [[x, 0, 24, 24, 40], [x, 0, 14, 14, 55], [x, 0, 8, 8, 68]];
       const reading = readPicture(picture(...boxes.filter(([at, , w]) => at + w / 2 < N / 2)), N, moves(1));
-      const said = readingWords(reading, { ageMin: 0, temp: 25, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
+      const said = readingWords(reading, { clock, ageMin: 0, temp: 25, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en") });
       if (by.wait(said, minute * 60_000) !== 0) continue;
       by.tell(said, minute * 60_000);
       told.push(`${minute}: ${said.text}`);
@@ -77,11 +100,11 @@ describe("readPicture", () => {
       [
         "0: Heavy rain 43 mi west, moving your way. It may pass close by.",
         "8: Moderate rain 37 mi west, moving toward you. Heavier rain follows.",
-        "38: Moderate rain 18 mi west, moving toward you. Heavier rain follows.",
-        "54: Moderate rain 8 mi west, moving toward you, here in about 15 minutes (our estimate). Heavier rain follows.",
-        "62: Moderate rain 3 mi west, moving toward you, here in about 5 minutes (our estimate). Heavier rain follows.",
-        "72: Heavy rain here now. Heavier rain follows.",
-        "76: Heavy rain, hail likely here now.",
+        "38: Moderate rain 18 mi west, moving toward you. A strong storm may be here within half an hour (our estimate).",
+        "54: Moderate rain 8 mi west, moving toward you, here in about 15 minutes (our estimate). A strong storm may be here within half an hour (our estimate).",
+        "66: Moderate rain 1 mi west, about to get here (our estimate). A strong storm may be here about 12:06 PM (our estimate).",
+        "70: Moderate rain here now. A strong storm may be here about 12:02 PM (our estimate).",
+        "74: Heavy rain, hail likely here now.",
         "96: Heavy rain 3 mi east, moving away.",
       ]
     `);
@@ -135,8 +158,8 @@ describe("real pictures of NOAA", () => {
 
 describe("readingWords", () => {
   const TEMP = { rain: 10, snow: -5, mix: 1 };
-  const base: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false };
-  const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { ageMin, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
+  const base: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false, heavierIn: null, strongIn: null, strongMay: false };
+  const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { clock, ageMin, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
 
   it("counts from now, not from the scan", () => {
     const coming = { km: 19.3, deg: 270, strength: 3 as const, minutes: 14 };
@@ -164,7 +187,7 @@ describe("readingWords", () => {
   });
 
   it("says so when even the nearest radar is far away, whatever it shows", () => {
-    const far = (r: Partial<Reading>, lang: "en" | "es" = "en", more: object = {}) => readingWords({ ...base, ...r }, { ageMin: 0, temp: 10, km: () => "60 mi", far: true, t: translator(lang), ...more }).text;
+    const far = (r: Partial<Reading>, lang: "en" | "es" = "en", more: object = {}) => readingWords({ ...base, ...r }, { clock, ageMin: 0, temp: 10, km: () => "60 mi", far: true, t: translator(lang), ...more }).text;
     expect(far({})).toBe("Radar shows nothing within 60 mi, but the nearest radar is far away: rain and snow can be missing.");
     expect(far({}, "es")).toBe("El radar no muestra nada a menos de 60 mi, pero el radar más cercano está lejos: puede faltar lluvia o nieve.");
     expect(far({ faint: true })).toContain("faint echoes within 60 mi, but the nearest radar is far away");
@@ -195,7 +218,7 @@ describe("readingWords", () => {
       falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
     const [near, other] = [airport(reports, "Duluth", 19), airport(behind, "Cloquet", 34)];
     const airports = { nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
-    return readingWords({ ...base, faint: !r.nearest, over, ...r }, { ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
+    return readingWords({ ...base, faint: !r.nearest, over, ...r }, { clock, ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
   };
   const at = (...a: Parameters<typeof all>) => all(...a).text;
   const nearest = { km: 64, deg: 45, strength: 1 as const, going: "nowhere" as const };
@@ -312,6 +335,45 @@ describe("readingWords", () => {
     expect(at(null, "rain", { reports: "-RA" }, { nearest: { ...nearest, strength: 3, going: "away" } })).toMatch(/^Radar shows nothing here, but/);
   });
 
+  it("says how soon the heavier part comes, and has one time with the arrival line", () => {
+    const track = { title: "Rain and hail about 12:35\u00a0PM", minutes: 35, hail: true };
+    const say = (r: Partial<Reading>, more: object = {}, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { clock, ageMin: 2, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator("en"), ...more });
+    expect(say({ here: 1, heavier: true, heavierIn: 12 }).text).toBe("Light rain here now. Heavier rain in about 10 minutes (our estimate).");
+    expect(say({ here: 1, heavier: true, heavierIn: 3 }).text).toBe("Light rain here now. Heavier rain follows.");
+    expect(say({ here: 1, heavier: true, heavierIn: 12 }, {}, "snow").text).toBe("Snow here now. Heavier snow in about 10 minutes (our estimate).");
+    expect(say({ here: 1, heavierIn: 5, strongIn: 12, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here about 12:10 PM (our estimate).", weather: "storm", danger: { minutes: 10, hail: false } });
+    expect(say({ here: 1, strongMay: true })).toMatchObject({ text: "Light rain here now. A strong storm may be here within half an hour (our estimate).", weather: "storm", danger: { minutes: Infinity } });
+    // Two storms: the near one keeps its own time, and the line's comes after it.
+    expect(say({ here: 1, heavier: true, strongIn: 12, strongMay: true }, { track })).toMatchObject({ text: "Light rain here now. A strong storm may be here about 12:10 PM (our estimate). Rain and hail about 12:35\u00a0PM (our estimate).", danger: { minutes: 10, hail: true } });
+    // The same storm by both: the line's words and time, not another of our own.
+    expect(say({ here: 1, heavier: true, strongIn: 12, strongMay: true }, { track: { ...track, minutes: 19 } })).toMatchObject({ text: "Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", danger: { minutes: 10, hail: true } });
+    expect(say({ coming: { ...nearest, strength: 3, minutes: 12 } }, { track: { ...track, minutes: 14 } }).text).toBe("Heavy rain 40 mi northeast, moving toward you. Rain and hail about 12:35\u00a0PM (our estimate).");
+    expect(say({}, { track }).text).toBe("Rain and hail about 12:35\u00a0PM (our estimate).");
+    expect(say({ coming: { ...nearest, strength: 3, minutes: 12 } }, { track }).text).toBe("Heavy rain 40 mi northeast, moving toward you, here in about 10 minutes (our estimate). Rain and hail about 12:35\u00a0PM (our estimate).");
+    // Heavy rain here doesn't end while another storm is on its way; the line's own may be this one.
+    expect(say({ here: 3, ends: 7 }).text).toBe("Heavy rain here now, ending in about 5 minutes (our estimate).");
+    expect(say({ here: 3, ends: 7 }, { track })).toMatchObject({ text: "Heavy rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", danger: { minutes: 0, hail: false } });
+    expect(say({ here: 3, ends: 7 }, { track: { ...track, minutes: 6 } }).text).toBe("Heavy rain here now.");
+    // "May" is about this storm where the line has it soon, and another where it's much later.
+    expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 25 } }).text).toBe("Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).");
+    expect(say({ here: 1, strongMay: true }, { track: { ...track, minutes: 50 } }).text).toBe("Light rain here now. A strong storm may be here within half an hour (our estimate). Rain and hail about 12:35\u00a0PM (our estimate).");
+    // Its time has run out and the storm is late: then it's told once it's here.
+    const by = new Told();
+    const heard = ([[12, 1], [4, 1], [0, 1], [0, 3]] as const).map(([minutes, here], i) => {
+      const said = say({ here }, { track: { ...track, minutes } });
+      const wait = by.wait(said, i * 360_000);
+      if (wait === 0) by.tell(said, i * 360_000);
+      return wait === 0 && said.text;
+    });
+    expect(heard).toEqual(["Light rain here now. Rain and hail about 12:35\u00a0PM (our estimate).", expect.any(String), false, "Heavy rain here now."]);
+    // No "ending" beside it.
+    expect(say({ here: 1, ends: 5, strongMay: true }).text).toBe("Light rain here now. A strong storm may be here within half an hour (our estimate).");
+    // Snow is no storm.
+    expect(say({ here: 1, strongIn: 12, strongMay: true }, {}, "snow")).toMatchObject({ text: "Snow here now.", weather: "snow" });
+    // Before freezing rain nearby, and once.
+    expect(at(null, "rain", { reports: "-FZRA" }, { here: 1, strongIn: 12, strongMay: true })).toBe("Light rain here now. A strong storm may be here about 12:12 PM (our estimate). The airport at Duluth, 12 mi north, reports light freezing rain.");
+  });
+
   it("says how old a report is from half an hour on", () => {
     expect(at(null, "snow", { reports: "-SN", minutes: 29 }, { faint: false })).toContain("reports light snow.");
     expect(at(null, "snow", { reports: "-SN", minutes: 44 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reported light snow 45 minutes ago.");
@@ -343,14 +405,14 @@ describe("readingWords", () => {
     for (const code of [undefined, 67]) for (const minutes of [5, 50]) for (const behind of [undefined, "-FZDZ"]) for (const reports of [undefined, "", "-SN", "SN", "+SN", "-RA", "+TSRA", "-FZRA", "PL", "UP", "FZUP", "-RASN"])
       for (const town of [undefined, null] as const)
         for (const over of [null, 5, 10, 15] as const)
-          for (const r of [{}, { nearest }, { here: 1 as const }, { coming: { ...nearest, minutes: 10 } }])
+          for (const r of [{}, { nearest }, { here: 1 as const }, { coming: { ...nearest, minutes: 10 } }, { here: 1 as const, strongIn: 9 }, { here: 1 as const, strongMay: true }, { here: 1 as const, heavierIn: 9 }])
             for (const far of [false, true])
               for (const silent of r && Object.keys(r).length === 0 && !over ? [undefined, { icao: "KDLH", minutes: 34 }] : [undefined])
                 expect(at(over, "snow", { reports, behind, code, minutes, town, far, silent, lang: "es" }, r)).not.toMatch(/\b(rain|snow|falling|here|heav\w*|more|airport|reports|light|freezing|north|the|shows)\b|\{/i);
   });
 
   it("says when the nearest radar is silent, instead of nothing", () => {
-    const quiet = (r: Partial<Reading>, minutes: number | null) => readingWords({ ...base, ...r }, { ageMin: 0, temp: 10, km: String, silent: { icao: "KTLX", minutes }, t: translator("en") }).text;
+    const quiet = (r: Partial<Reading>, minutes: number | null) => readingWords({ ...base, ...r }, { clock, ageMin: 0, temp: 10, km: String, silent: { icao: "KTLX", minutes }, t: translator("en") }).text;
     expect(quiet({}, 41.6)).toBe("The nearest radar, KTLX, hasn't sent a picture for 42 minutes. Rain near you could be missing here.");
     expect(quiet({ faint: true }, null)).toBe("The nearest radar, KTLX, hasn't sent a picture for over an hour. Rain near you could be missing here.");
     // What the others see is still told.
