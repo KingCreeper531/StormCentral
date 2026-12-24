@@ -2,7 +2,7 @@
 The rotation near the ground at every storm ProbTor or TVS says something about (RULES.md).
 
   python check.py scans <judge work folder> <days.txt> <out folder> [processes]     reads the radar, one table a day
-  python check.py said <judge work folder> <days.txt> <out folder> <level> <said.csv> [probtor_listed|tvs]
+  python check.py said <judge work folder> <days.txt> <out folder> <level> <said.csv> [probtor_listed|tvs] [low|all]
                                                                                     the rows that pass, for the judge
 
 Needs ../storm-twins (level2.py, look.py, follow.py) and, from branch tornado-look-test, ../tornado-look on the path.
@@ -59,15 +59,15 @@ def volume(a):
             x, y = x - u * 300 / 1000, y - v * 300 / 1000  # about where it was in the middle of the last 10 minutes
             far = np.hypot(x, y)
             half = np.degrees(np.arcsin(min(0.99, K.HALF_KM / max(far, K.HALF_KM * 1.02))))
-            for c in L.volume(buf, np.degrees(np.arctan2(x, y)) % 360, half, want=("REF", "VEL"), top=0.75):
-                if "VEL" not in c:
+            for c in L.volume(buf, np.degrees(np.arctan2(x, y)) % 360, half, want=("REF", "VEL"), top=20):
+                if "VEL" not in c or L.height(far, c["el"]) > 8:
                     continue
                 x, y = F.xy(site, lat, lon)
                 w = c["t"] - t
                 r = K.rotation(c, x + u * w / 1000, y + v * w / 1000, REACH_KM)
-                out.append((name, site, c["t"], c["end"], r[0]["vrot"] if r else np.nan, float(np.hypot(x, y))))
+                out.append((name, site, c["t"], c["end"], r[0]["vrot"] if r else np.nan, float(np.hypot(x, y)), c["el"]))
     except Exception as e:  # one broken file mustn't stop the rest; its storms count as unread
-        out.append(("", site, 0.0, 0.0, np.nan, np.nan))
+        out.append(("", site, 0.0, 0.0, np.nan, np.nan, np.nan))
         print(key, type(e).__name__, e, flush=True)
     return out
 
@@ -86,16 +86,16 @@ def scans(work, day, out, pool):
                     asked.add(k)
                     need.setdefault((site, key), []).append((name, r.t, r.lat, r.lon, r.east, r.north))
     got = [x for p in pool.imap_unordered(volume, [(s, k, a) for (s, k), a in need.items()], chunksize=2) for x in p]
-    s = pd.DataFrame(got, columns=["id", "site", "t", "end", "vrot", "far"])
+    s = pd.DataFrame(got, columns=["id", "site", "t", "end", "vrot", "far", "el"])
     s.to_parquet(o + ".part")
     os.rename(o + ".part", o)
     print(day, "rows", len(d), "storms", d.id.nunique(), "volumes", len(need), "cuts", len(s), flush=True)
 
 
-def values(work, day, out):
+def values(work, day, out, heights="low"):
     """Each row with the highest rotation of the scans that counted then (NaN: none could be read)."""
     d, s = rows_of(work, day).copy(), pd.read_parquet(f"{out}/{day}.parquet")
-    s = s[s.vrot.notna()]
+    s = s[s.vrot.notna() & ((s.el < 0.75) | (heights == "all"))]
     by = {k: g for k, g in s.groupby("id")}
     val, far = [], []
     for r in d.itertuples():
@@ -118,7 +118,7 @@ if __name__ == "__main__":
                     scans(work, day, out, p)
     else:
         level, to, source = float(a[0]), a[1], a[2] if len(a) > 2 else "probtor_listed"
-        d = pd.concat([values(work, x, out) for x in days])
+        d = pd.concat([values(work, x, out, a[3] if len(a) > 3 else "low") for x in days])
         d = d[d.source == source]
         d = d[d.rotation.isna() | (d.rotation >= level)]
         d[["day", "t", "lat", "lon", "east", "north", "score", "id"]].to_csv(to, index=False)

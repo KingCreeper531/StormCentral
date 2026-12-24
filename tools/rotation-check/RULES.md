@@ -12,6 +12,8 @@ Written 2026-12-24, before anything for it was measured. It comes from the stopp
 - **Passed:** the value is at the level or above. **No scan could be read: the mark stands.** How often that happens is reported.
 - A mark that is held back can still begin later, when the rotation gets there. Minutes lost are counted.
 
+**Second check, with its own verdict beside the main one:** the same with the strongest rotation at any height up to 8 km above the radar, all cuts of the same volumes. Reason: in the storm twins, 9 of 50 tornado storms had hardly any rotation near the ground half an hour before, and all 9 had it higher up. Its level is chosen in the same way and it is counted in the same single run. It can't replace the main check afterwards: if only this one succeeds, that is a lead that needs days of its own.
+
 ## The level
 - Chosen only on open days of storm twins from October 2020 on (`../storm-twins/open-spells.txt`): 150 days with a tornado, drawn with seed 20261224. All of them had tornadoes, so false alarms on ordinary days will look different. Therefore it is chosen by the losses.
 - **The highest whole number of m/s at which at most 1 in 40 of the tornadoes found by ProbTor at 30% is lost.** Stricter than the test allows, because a level at the edge usually loses more on new days.
