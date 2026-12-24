@@ -1,0 +1,231 @@
+"""
+Where the loop gets its files. Two feeds with the same four questions, answered only with what is there at `now`:
+
+  probsevere(now)       new files: [(valid time, upload, bytes)]
+  lists(now)            the radars' storm lists known now, as lists.py's table (all of the last hours)
+  scans(site, now)      the radar's scans: start → (the four Level III files or None, when the last of them came)
+  volume(site, start)   the scan's raw data from its beginning, enough for the two lowest tilts
+
+Replay: an open day from the archives, by the upload times. Live: the same from the live stores. Live refuses to run on a day
+that nobody has released (config.json, "from"): everything from 2026 on is closed until the keeper of the proof says otherwise.
+"""
+import datetime as dt
+import io
+import os
+import re
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+import requests
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "tornado-proof"), os.path.join(HERE, "..", "tornado-look", "v2"), os.path.join(HERE, "..", "tornado-look")]
+import radar  # noqa: E402
+from compare import nearest  # noqa: E402
+from jobs import KDP, VELOCITY  # noqa: E402
+from prepare import probsevere_files  # noqa: E402
+from probsevere import BUCKET  # noqa: E402
+
+import window as W  # noqa: E402
+
+UTC = dt.timezone.utc
+LIST_S = W.chains.LIST_S
+IOWA = "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/nexrad_storm_attrs.py?sts={a:%Y-%m-%dT%H:%MZ}&ets={b:%Y-%m-%dT%H:%MZ}&radar=ALL&fmt=csv"
+CHUNKS = "https://unidata-nexrad-level2-chunks.s3.amazonaws.com"
+at = lambda t: dt.datetime.fromtimestamp(t, UTC)
+
+
+class Traffic:
+    """What came over the line, by kind."""
+
+    def __init__(self):
+        self.bytes = {}
+
+    def add(self, kind, n):
+        self.bytes[kind] = self.bytes.get(kind, 0) + n
+
+
+def four(files, start, now):
+    """The scan's two KDP and two velocity files known now, and when the last came. files: which → {time → (key, upload)}."""
+    kdp, vel = ([nearest({t: f for t, f in files[c].items() if f[1] <= now}, start) for c in which] for which in (KDP, VELOCITY))
+    kdp = [f if f and f[1] - start <= 300 else None for f in kdp]
+    if not all(vel):
+        return None
+    return [f and f[0] for f in kdp], [f[0] for f in vel], max([float(start)] + [f[1] for f in (*kdp, *vel) if f]), all(kdp)
+
+
+class Replay:
+    def __init__(self, day, lists):
+        b = W.O.begins(day)
+        self.traffic, self.l2, self.l3 = Traffic(), {}, {}
+        self.files = sorted((up, t, k) for d in (0, 1) for t, up, k in probsevere_files(dt.date.fromisoformat(day) + dt.timedelta(d)) if b - W.PS_S <= t < b + 86400 + 900)
+        self.all, self.k = pd.read_parquet(lists), 0
+
+    def ticks(self, begin, end):
+        """The moments at which a ProbSevere file came."""
+        return [up for up, _, _ in self.files if begin <= up < end]
+
+    def probsevere(self, now):
+        out = []
+        while self.k < len(self.files) and self.files[self.k][0] <= now:
+            up, t, key = self.files[self.k]
+            self.k += 1
+            if up <= now - W.PS_S:
+                continue
+            r = radar.get(f"{BUCKET}/{key}")
+            if r is not None:
+                self.traffic.add("ProbSevere", len(r.content))
+                out.append((t, up, r.content))
+        return out
+
+    def lists(self, now):
+        t = self.all.t
+        return self.all[(t + LIST_S <= now) & (t > now - W.LISTS_S)]
+
+    def _days(self, start):
+        return sorted({at(start - 60).date(), at(start + 60).date()})
+
+    def scans(self, site, now):
+        out = {}
+        for d in sorted({at(now - 1500).date(), at(now).date()}):
+            if (site, d) not in self.l2:
+                self.l2[(site, d)] = radar.volumes("K" + site, d)
+            out |= self.l2[(site, d)]
+        return sorted(t for t in out if now - 1500 <= t <= now)
+
+    def level3(self, site, start, now):
+        files = {}
+        for codes in (*KDP, *VELOCITY):
+            got = {}
+            for d in self._days(start):
+                k = (site, codes, d)
+                if k not in self.l3:
+                    x = {}
+                    for c in codes:
+                        x = {**radar.level3_files(site, c, d), **x}
+                        if len(x) > 100:
+                            break
+                    self.l3[k] = x
+                got |= self.l3[k]
+            files[codes] = got
+        return four(files, start, now)
+
+    def volume(self, site, start):
+        key = self.l2[(site, at(start).date())][start]
+        r = radar.get(f"{radar.L2}/{key}", {"Range": f"bytes=0-{radar.FIRST - 1}"})
+        return key, r.content
+
+
+class Live:
+    """The live stores. Not tried against today's weather yet: that is closed (see above). test_live.py tries it on made-up stores."""
+
+    def __init__(self, released, clock=time.time, get=radar.get):
+        self.clock, self.get, self.released = clock, get, released
+        self._allowed()
+        self.traffic, self.seen, self.table, self.asked = Traffic(), set(), None, 0
+        self.newest, self.l3, self.looked, self.found = {}, {}, {}, {}
+
+    def _allowed(self):
+        if not self.released or self.clock() < dt.datetime.fromisoformat(self.released + "T12:00+00:00").timestamp():
+            raise SystemExit("this day isn't released for a live run (config.json: from)")
+
+    def _keys(self, bucket, prefix, after=""):
+        q = f"{bucket}/?list-type=2&prefix={prefix}" + (f"&start-after={after}" if after else "")
+        text = self.get(q).text
+        self.traffic.add("file lists", len(text))
+        return [(k, dt.datetime.fromisoformat(m.replace("Z", "+00:00")).timestamp()) for k, m in re.findall(r"<Key>([^<]+)</Key><LastModified>([^<]+)</LastModified>", text)]
+
+    def probsevere(self, now):
+        self._allowed()
+        out = []
+        for d in sorted({at(now - 900).date(), at(now).date()}):
+            p = f"ProbSevere/{d:%Y%m%d}/"
+            for k, up in self._keys(BUCKET, p, f"{p}MRMS_PROBSEVERE_{at(now - 900):%Y%m%d_%H%M%S}.json"):
+                m = re.search(r"PROBSEVERE_(\d{8}_\d{6})\.json$", k)
+                if m and k not in self.seen:
+                    r = self.get(f"{BUCKET}/{k}")
+                    if r is None:
+                        continue
+                    self.seen.add(k)
+                    self.traffic.add("ProbSevere", len(r.content))
+                    out.append((dt.datetime.strptime(m[1], "%Y%m%d_%H%M%S").replace(tzinfo=UTC).timestamp(), up, r.content))
+        return out
+
+    def lists(self, now):
+        """One request every two minutes; the first asks for the last hours, the others for 40 minutes. A list counts from when it was read here."""
+        if now - self.asked >= 110:
+            back = W.LISTS_S if self.table is None else 2400
+            r = self.get(IOWA.format(a=at(now - back), b=at(now + 60)))
+            self.asked = now
+            if r is not None and r.text.startswith("VALID"):
+                self.traffic.add("storm lists", len(r.content))
+                new = W.cells(io.StringIO(r.text))
+                old = [] if self.table is None else [self.table[self.table.t < now - back + 60]]
+                self.table = pd.concat([*old, new[new.t >= now - back + (60 if old else -60)]], ignore_index=True)
+        return self.table[self.table.t > now - W.LISTS_S] if self.table is not None else None
+
+    def _volume(self, site, n):
+        """The pieces of one volume that are there, in order without a hole: (start, keys)."""
+        got = []
+        for k, up in self._keys(CHUNKS, f"K{site}/{n}/"):
+            m = re.search(r"/(\d{8}-\d{6})-(\d{3})-([SIE])$", k)
+            if m:
+                got.append((int(dt.datetime.strptime(m[1], "%Y%m%d-%H%M%S").replace(tzinfo=UTC).timestamp()), int(m[2]), k))
+        if not got:
+            return None
+        start = max(g[0] for g in got)
+        own = sorted(g for g in got if g[0] == start)
+        run = [g[2] for i, g in enumerate(own) if g[1] == i + 1]
+        return (start, run) if run else None
+
+    def scans(self, site, now):
+        """Follows the radar's volumes by their number (1 to 999, then again from 1), as the app does (src/lib/pro/nexrad/aws.ts)."""
+        s = self.newest.get(site)
+        if s is None or (now - s[1] > 720 and now - self.looked.get(site, 0) > 60):
+            self.looked[site] = now
+            text = self.get(f"{CHUNKS}/?list-type=2&delimiter=/&prefix=K{site}/").text
+            v = sorted({int(x) for x in re.findall(r"<Prefix>K\w{3}/(\d+)/</Prefix>", text)})
+            gap = lambda i: (v[i + 1] if i + 1 < len(v) else v[0] + 999) - v[i]
+            for i in sorted(range(len(v)), key=gap, reverse=True)[:4]:
+                x = self._volume(site, v[i])
+                if x and (s is None or x[0] > s[1]):
+                    s = (v[i], x[0])
+                    self.found[(site, x[0])] = v[i]
+            if s is None:
+                return []
+            self.newest[site] = s
+        for _ in range(6):
+            n = s[0] % 999 + 1
+            x = self._volume(site, n)
+            if not x or x[0] <= s[1]:
+                break
+            s = self.newest[site] = (n, x[0])
+            self.found[(site, x[0])] = n
+        self.found = {k: v for k, v in self.found.items() if k[1] > now - 3600}
+        return sorted(t for r, t in self.found if r == site and now - 1500 <= t <= now)
+
+    def level3(self, site, start, now):
+        files = {}
+        for codes in (*KDP, *VELOCITY):
+            c = codes[0]
+            p = f"{site}_{c}_{at(start):%Y_%m_%d}"
+            files[codes] = {int(dt.datetime.strptime(k[-19:], "%Y_%m_%d_%H_%M_%S").replace(tzinfo=UTC).timestamp()): (k, up) for k, up in self._keys(radar.L3, p, f"{site}_{c}_{at(start - 40):%Y_%m_%d_%H_%M_%S}")}
+        return four(files, start, now)
+
+    def volume(self, site, start):
+        """The first pieces, up to the size replay reads; the decoder says when it has both tilts."""
+        x = self._volume(site, self.found[(site, start)])
+        if not x or x[0] != start:
+            return None, None
+        buf = b""
+        for k in x[1]:
+            r = self.get(f"{CHUNKS}/{k}")
+            if r is None:
+                break
+            self.traffic.add("raw radar", len(r.content))
+            buf += r.content
+            if len(buf) > radar.FIRST:
+                break
+        return f"live/K{site}/{start}", buf

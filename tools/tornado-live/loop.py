@@ -1,0 +1,302 @@
+"""
+Path 1 as it would run by itself, one process: every two minutes a new ProbSevere file, the storms as they stand, the network's look at
+the scans of the storms worth one, the second step, and a line in the book for every storm above the floor.
+
+  python loop.py replay <config.json> <day> <lists/day.parquet> <book.jsonl> [<from hour after 12 UTC> <to>]
+  python loop.py live   <config.json> <book.jsonl>          refuses days that aren't released
+
+The model's files are named in config.json and checked against their SHA-256 there before anything runs.
+"""
+import hashlib
+import json
+import os
+import pickle
+import resource
+import sys
+import time
+
+import numpy as np
+
+import feeds
+import marks
+import window as W
+
+import netjoin  # noqa: E402  (window.py sets the path)
+import radar
+import scan
+import stack
+import train as T
+from network import coordinates, scale
+from truth import km
+
+# A scan is looked at when its Level III files are there, at most so long after its start.
+WAIT_S, KDP_S = 900, 300
+PIECE_S, CALC_S = netjoin.PIECE_S, netjoin.CALC_S
+
+
+class Line:
+    """The second step from its numbers (train.py's Line)."""
+
+    def __init__(self, d):
+        self.names = d["names"]
+        self.mid, self.m, self.s, self.w = (np.asarray(d[k], float) for k in ("mid", "mean", "scale", "weights"))
+        self.b = float(d["intercept"])
+
+    def __call__(self, x):
+        x = T.Line.squeeze(x)
+        x = np.where(np.isnan(x), self.mid, x)
+        return 1 / (1 + np.exp(-(np.clip((x - self.m) / self.s, -5, 5) @ self.w + self.b)))
+
+
+class Model:
+    def __init__(self, folder, conf):
+        import lightgbm as lgb
+        import onnxruntime as ort
+
+        for f, want in conf["files"].items():
+            if hashlib.sha256(open(os.path.join(folder, f), "rb").read()).hexdigest() != want:
+                raise SystemExit(f"{f} isn't the frozen file")
+        p = lambda k: os.path.join(folder, conf[k])
+        self.trees = lgb.Booster(model_file=p("first"))
+        self.line = Line(json.load(open(p("second"))))
+        o = ort.SessionOptions()
+        o.intra_op_num_threads = o.inter_op_num_threads = 1
+        o.enable_cpu_mem_arena = False  # hands memory back between scans; the results are the same
+        self.net = ort.InferenceSession(p("network"), o, providers=["CPUExecutionProvider"])
+        self.dec = radar.Decoder(p("decoder"))
+        self.look_from, self.say_from, self.floor = conf["look_from"], conf["say_from"], conf["floor"]
+
+    def first(self, q):
+        names = self.trees.feature_name()
+        return self.trees.predict(q[names].to_numpy(np.float32), num_threads=1)
+
+
+class Storms:
+    """Gives a storm the same number from file to file, though the window links them anew each time."""
+
+    def __init__(self):
+        self.cell, self.n = {}, 0
+        real = W.chains.storms.link
+
+        def link(e):
+            self.linked = real(e)
+            return self.linked
+
+        W.chains.storms.link = link
+
+    def names(self, tracks, now):
+        out, taken = {}, set()
+        for s, g in self.linked[self.linked.storm.isin(set(tracks))].groupby("storm"):
+            keys = list(zip(g.t, g.radar, g.AZIMUTH, g.RANGE, g.lat))
+            known = next((self.cell[k] for k in reversed(keys) if k in self.cell and self.cell[k] not in taken), None)
+            if known is None:
+                self.n += 1
+                known = self.n
+            taken.add(known)
+            for k in keys:
+                self.cell[k] = known
+            out[s] = known
+        self.cell = {k: v for k, v in self.cell.items() if k[0] > now - W.LISTS_S}
+        return np.array([out[t] for t in tracks])
+
+
+class Loop:
+    def __init__(self, feed, model, book, folder):
+        self.feed, self.model, self.book, self.folder = feed, model, book, folder
+        self.now_, self.storms = W.Now(folder), Storms()
+        self.on, self.was, self.looks, self.done, self.waits = {}, {}, [], set(), []
+        self.count = {"files": 0, "scans": 0, "looks": 0, "lines": 0, "broken": 0}
+        self.spent = {}
+
+    def took(self, what, since):
+        self.spent.setdefault(what, []).append(time.time() - since)
+
+    def scans(self, now, until=None):
+        """Looks at every scan whose files are there by now, for storms that were worth a look by then. until: live, the next file waits then."""
+        jobs = {}
+        for s, w in self.on.items():
+            if w[-1] < now - WAIT_S - 240:
+                continue
+            y, x, _ = scan.known(self.was[s], now)
+            d = km(scan.SLAT, scan.SLON, y, x)
+            for i in np.argsort(d)[:3]:
+                if d[i] > scan.MOST_KM:
+                    break
+                site = scan.SITES[i]
+                if site not in jobs:
+                    jobs[site] = (self.feed.scans(site, now), i, [])
+                if jobs[site][0] and now - jobs[site][0][-1] <= 1200:  # working: this one; if not, the next nearest
+                    jobs[site][2].append(s)
+                    break
+        for site, (starts, i, who) in jobs.items():
+            for q in starts:
+                if (site, q) in self.done or not who or now < q + scan.SCAN_S:
+                    continue
+                if now > q + WAIT_S:
+                    self.done.add((site, q))
+                    continue
+                w = {s: np.array(self.on[s]) for s in who}
+                want = [s for s in who if ((w[s] >= q - scan.AFTER_S) & (w[s] <= now)).any()]
+                if not want:
+                    continue
+                f = self.feed.level3(site, q, now)
+                if f is None or not (f[3] or now >= q + KDP_S):
+                    continue
+                kdp, vel, up, _ = f
+                want = [s for s in want if ((w[s] >= q - scan.AFTER_S) & (w[s] <= up)).any()]
+                if until and time.time() > until:
+                    return
+                self.done.add((site, q))
+                if want:
+                    self.look(site, i, q, want, kdp, vel, up)
+        self.done = {k for k in self.done if k[1] > now - 7200}
+
+    def look(self, site, i, q, want, kdp, vel, up):
+        cells = []
+        for s in want:
+            y, x, r = scan.known(self.was[s], q)
+            az, far = scan.bearing(scan.SLAT[i], scan.SLON[i], y, x)
+            if not any(np.hypot(c[2] / 1000 - far, np.radians((c[1] - az + 180) % 360 - 180) * far) < 8 for c in cells):
+                cells.append([s, round(float(az), 1), int(round(float(far) * 1000)), round(r / 2 + 5, 1)])
+        a = time.time()
+        try:
+            key, buf = self.feed.volume(site, q)
+            if not buf:
+                raise ValueError("no raw data")
+            l3 = [[None if k is None else radar.get(f"{radar.L3}/{k}").content for k in ks] for ks in (kdp, vel)]
+            self.feed.traffic.add("raw radar", len(buf))
+            self.feed.traffic.add("Level III", sum(len(b) for ks in l3 for b in ks if b))
+            self.took("fetch a scan", a)
+            a = time.time()
+            info, data, end = scan.decode(self.model.dec, key, buf, l3[0], [(c[1], c[2]) for c in cells], l3[1])
+            if data is None or not all(info.get("guided") or [0]):
+                raise ValueError(info.get("why") or "no velocity guide")
+            self.count["scans"] += 1
+            for k in range(0, len(cells), 8):
+                c = cells[k : k + 8]
+                logit, maps = self.model.net.run(["logit", "heatmap"], {"x": scale(data[k : k + 8]), "coordinates": np.stack([coordinates(b[2] - 30000) for b in c])})
+                for b, z, m in zip(c, logit[:, 0], maps[:, 0]):
+                    # As the batch keeps it: in half precision, and with the time it would have been ready.
+                    ready = max(up, end + PIECE_S) + CALC_S if isinstance(self.feed, feeds.Replay) else time.time()
+                    self.looks.append((ready, q, site, b[1], b[2] / 1000, round(float(z), 3), np.asarray(m, "<f2"), None, None))
+                    self.count["looks"] += 1
+            self.took("network a scan", a)
+        except Exception as e:  # one broken scan mustn't stop the rest
+            self.count["broken"] += 1
+            print("scan", site, q, f"{type(e).__name__}: {e}"[:150], file=sys.stderr, flush=True)
+            if self.model.dec.p.poll() is not None:
+                self.model.dec = radar.Decoder(self.model.dec.p.args[1])
+
+    def file(self, now):
+        """A ProbSevere file has come: every storm's chance, by what is known now."""
+        a = time.time()
+        self.now_.lists = self.feed.lists(now)
+        self.now_.forget(now)
+        q = self.now_.rows(now)
+        self.took("storms a file", a)
+        self.count["files"] += 1
+        self.looks = [x for x in self.looks if x[1] > now - 3000]
+        if q is None:
+            return None
+        a = time.time()
+        ids = self.storms.names(q._track.to_numpy(), now)
+        p = self.model.first(q)
+        up = q._up.to_numpy()
+        for s, r, c in zip(ids, q.itertuples(), p):
+            h = self.was.setdefault(s, {k: np.zeros(0) for k in ("up", "lat", "lon", "east", "north", "long")})
+            new = {"up": now, "lat": q._lat[r.Index], "lon": q._lon[r.Index], "east": q._east[r.Index], "north": q._north[r.Index], "long": np.nan_to_num(q.long[r.Index], nan=10.0)}
+            self.was[s] = {k: np.append(h[k][-60:], v) for k, v in new.items()}
+            if c >= self.model.look_from:
+                self.on.setdefault(s, []).append(now)
+        self.on = {s: w[-60:] for s, w in self.on.items() if w[-1] > now - 3600}
+        self.was = {s: h for s, h in self.was.items() if h["up"][-1] > now - 3600}
+        # The second step by the batch's own functions, which read a day's files.
+        f = self.folder
+        for d in ("table", "first", "nets"):
+            os.makedirs(f"{f}/{d}", exist_ok=True)
+        t = W.pa.Table.from_pandas(q, preserve_index=False).replace_schema_metadata({b"hits": pickle.dumps({}), b"there": b"1"})
+        W.pq.write_table(t, f"{f}/table/now.parquet", compression="none")
+        np.save(f"{f}/first/all-now.npy", p.astype(np.float32))
+        if os.environ.get("READ") == "tornado":
+            raise SystemExit("this version reads at the list's place")
+        day, begins = "now", T.O.begins
+        T.O.begins = lambda d: 0 if d == day else begins(d)
+        try:
+            netjoin.one((day, self.looks, f"{f}/table", f"{f}/nets"))
+            x, _, _ = stack.rows(f"{f}/table", f"{f}/first", f"{f}/nets", day)
+        finally:
+            T.O.begins = begins
+        z = self.model.line(np.stack([x[n] for n in self.model.line.names], 1).astype(np.float32))
+        z = np.where(p >= self.model.say_from, z, 0)
+        self.took("models a file", a)
+        said = q[["_lat", "_lon", "_east", "_north", "_ptor10"]].assign(storm=ids, first=p, second=z, net=x["n_here"], up=up)
+        return said
+
+    def say(self, said, now, wrote):
+        """Lines for every storm above the floor, at the list's place; the judge moves them. wrote: when the line is written."""
+        for r in said[said.second >= self.model.floor].itertuples():
+            v = lambda i: float(getattr(r, i))
+            self.book.write({"t": round(wrote, 1), "file": round(now, 1), "id": int(r.storm), "lat": round(v("_1"), 4), "lon": round(v("_2"), 4), "east": round(v("_3"), 2), "north": round(v("_4"), 2), "score": round(v("second"), 5)})
+            self.count["lines"] += 1
+        self.book.write({"t": round(wrote, 1), "file": round(now, 1), "storms": len(said)})  # shows that it ran, also without a storm
+        self.book.done()
+
+
+def summary(L, seconds):
+    ms = lambda v: f"{np.mean(v):.2f} s, at most {max(v):.2f}"
+    me, kid = (resource.getrusage(w).ru_maxrss // 1024 for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN))
+    node = [int(l.split()[1]) // 1024 for l in open(f"/proc/{L.model.dec.p.pid}/status") if l.startswith("VmHWM")] or [kid]
+    return {"counts": L.count, "MB over the line": {k: round(v / 1e6, 1) for k, v in L.feed.traffic.bytes.items()}, "time": {k: ms(v) for k, v in L.spent.items()}, "peak memory MB": {"loop": me, "decoder": node[0]}, "seconds": round(seconds)}
+
+
+def main():
+    what, conf, *a = sys.argv[1:]
+    c = json.load(open(conf))
+    model = Model(os.path.dirname(os.path.abspath(conf)), c)
+    if what == "replay":
+        import pandas as pd
+
+        day, lists, path, *h = a
+        lo, hi = (float(x) for x in h) if h else (0, 24)
+        b = W.O.begins(day)
+        feed = feeds.Replay(day, lists)
+        L = Loop(feed, model, marks.Book(path), f"/dev/shm/live-{os.getpid()}")
+        t0, out = time.time(), []
+        warm = max(lo * 3600 - 5400, -W.PS_S)
+        for now in feed.ticks(b + warm, b + hi * 3600):
+            a = time.time()
+            for t, up, raw in feed.probsevere(now):
+                L.now_.ps[t] = (up, W.probsevere(raw, t, up))
+            L.scans(now)
+            said = L.file(now)
+            if said is not None and now >= b + lo * 3600:
+                L.say(said, now, now + W.O.CALC_S)
+                out.append(said)
+            L.took("everything a file", a)
+        if out:
+            pd.concat(out, ignore_index=True).to_parquet(path + ".rows.parquet")
+        print(json.dumps(summary(L, time.time() - t0), indent=1))
+        return
+    path, = a
+    feed = feeds.Live(c.get("from"))
+    L = Loop(feed, model, marks.Book(path), f"/dev/shm/live-{os.getpid()}")
+    while True:
+        now = time.time()
+        try:
+            new = feed.probsevere(now)
+            if new:
+                now = time.time()  # a file counts from when it was read here, so do the looks that were ready by then
+                for t, _, raw in new:
+                    L.now_.ps[t] = (now, W.probsevere(raw, t, now))
+                said = L.file(now)
+                if said is not None:
+                    L.say(said, now, time.time())
+            L.scans(time.time(), time.time() + 45)
+        except Exception as e:  # noted in the book: a gap counts as time without marks
+            L.book.write({"t": round(time.time(), 1), "trouble": f"{type(e).__name__}: {e}"[:200]})
+            L.book.done()
+        time.sleep(max(5, 20 - (time.time() - now)))
+
+
+if __name__ == "__main__":
+    main()
