@@ -344,7 +344,7 @@ public final class AlertsWorker extends Worker {
     // ---- Warnings -----------------------------------------------------------
 
     /** Returns {active matching warnings, notifications sent}. */
-    private static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
+    static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
         long[] answered = {0};

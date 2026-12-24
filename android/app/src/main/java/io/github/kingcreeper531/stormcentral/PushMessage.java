@@ -39,6 +39,12 @@ final class PushMessage {
     private static final long EARLIEST = 1_577_836_800L;
     private static final long LATEST = 4_102_444_800L;
 
+    /**
+     * One older than this may be about a warning that has been cancelled since, or has moved on: Google keeps messages for
+     * a phone that's off for up to an hour, and nothing calls them back.
+     */
+    private static final long LATE_MS = 5 * 60_000L;
+
     final Kind kind;
     /** When our server sent it (epoch ms). */
     final long at;
@@ -69,6 +75,11 @@ final class PushMessage {
             // From a newer server, or none of ours.
         }
         return new PushMessage(Kind.LOOK, 0, null, null, null);
+    }
+
+    /** {@code now}: by our server's clock. */
+    boolean late(long now) {
+        return now - at > LATE_MS;
     }
 
     /** Whether it takes the zones of a place to tell if it's in the area. */

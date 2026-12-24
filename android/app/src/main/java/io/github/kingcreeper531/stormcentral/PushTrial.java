@@ -125,8 +125,10 @@ final class PushTrial {
             if (m.kind == PushMessage.Kind.TEST) {
                 what |= TEST;
             } else if (state.getBoolean(FOLLOW, false)) {
-                came(state, m.warning, now);
-                if (!shown) shown = showElsewhere(ctx, state, m, took, now);
+                // By our server's clock, as for a warning of one's own.
+                long theirs = now + state.getLong(PushState.CLOCK, 0);
+                came(state, m.warning, theirs);
+                if (!shown) shown = showElsewhere(ctx, state, m, took, theirs);
             }
             JSONArray log = list(state, LOG).put(new JSONArray().put(now).put(took).put(what | (shown ? SHOWN : 0)));
             while (log.length() > LOG_MAX) log.remove(0);
@@ -180,13 +182,14 @@ final class PushTrial {
     static void refresh(SharedPreferences state, JSONObject cfg, List<AlertsWorker.Place> own, long now) {
         state.edit().putLong(CHOSEN_AT, now).commit();
         try {
-            compareAndMove(state, cfg, own, now);
+            compareAndMove(state, cfg, own, now, state.getLong(PushState.CLOCK, 0));
         } catch (IOException | JSONException e) {
             // The same places for another hour.
         }
     }
 
-    private static void compareAndMove(SharedPreferences state, JSONObject cfg, List<AlertsWorker.Place> own, long now) throws IOException, JSONException {
+    private static void compareAndMove(SharedPreferences state, JSONObject cfg, List<AlertsWorker.Place> own, long phone, long ahead) throws IOException, JSONException {
+        long now = phone + ahead;
         JSONArray found = new JSONObject(AlertsWorker.get(WARNINGS_NOW, "application/geo+json")).getJSONArray("features");
         JSONObject settings = cfg.getJSONObject("settings");
         List<JSONObject> warnings = new ArrayList<>();
@@ -198,7 +201,7 @@ final class PushTrial {
         List<AlertsWorker.Place> followed = new ArrayList<>(own);
         followed.addAll(points(state));
         // Those issued before our server knew of these places, or a moment ago, prove nothing.
-        long since = state.getLong(PushState.SENT_AT, now) + 60_000;
+        long since = state.getLong(PushState.SENT_AT, phone) + ahead + 60_000;
         int missed = 0;
         for (JSONObject f : at(followed, warnings)) {
             JSONObject props = f.getJSONObject("properties");

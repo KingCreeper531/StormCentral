@@ -159,6 +159,14 @@ public class PushMessageTest {
     }
 
     @Test
+    public void isLateAfterFiveMinutes() throws Exception {
+        PushMessage m = PushMessage.read(tornado(new ForPhones()).toString());
+        assertEquals(PushMessage.Kind.WARNING, m.kind);
+        assertFalse(m.late(m.at - 3_600_000L) || m.late(m.at) || m.late(m.at + 300_000L));
+        assertTrue(m.late(m.at + 300_001L) && m.late(m.at + 3_600_000L));
+    }
+
+    @Test
     public void asksForTheSquaresAndGroupsOurServerKnows() throws Exception {
         JSONArray squares = new ForPhones().list.getJSONArray("squares");
         for (int i = 0; i < squares.length(); i++) assertEquals(squares.getJSONArray(i).getString(2), PushMessage.square(squares.getJSONArray(i).getDouble(0), squares.getJSONArray(i).getDouble(1)));
