@@ -171,7 +171,7 @@ export const RADAR: Record<string, string> = {
   "Chance within {distance} of a point": "Probabilidad a menos de {distance} de un punto",
 
   // ─── alert-list.tsx, warning-squares.tsx ───────────────────────────────────
-  "No active warnings within {distance}": "No hay avisos activos a menos de {distance}",
+  "No storm warnings within {distance}": "Sin avisos de tormenta a menos de {distance}",
   "Over your location": "Sobre tu ubicación",
   Ending: "Terminando",
   "{n} min left": "Quedan {n} min",
@@ -575,6 +575,9 @@ export const RADAR: Record<string, string> = {
   Later: "Después",
   "forecast, HRRR model": "pronóstico, modelo HRRR",
   "Show all": "Ver todo",
+  "NOAA {source} mosaic, with Environment and Climate Change Canada's radars": "Mosaico {source} de la NOAA, con los radares de Environment and Climate Change Canada",
+  "NOAA and Environment Canada": "NOAA y Environment Canada",
+  "Past the edge of NOAA's radar the map has no forecast.": "Más allá del borde del radar de la NOAA, el mapa no tiene pronóstico.",
   "No rain to follow": "Sin lluvia que seguir",
   "Too little rain to follow": "Muy poca lluvia para seguirla",
   "It couldn't be worked out": "No se pudo calcular",
@@ -595,7 +598,7 @@ export const RADAR: Record<string, string> = {
   "Tilt the map": "Inclinar el mapa",
   "Flat again, north up": "Plano otra vez, con el norte arriba",
   Zoom: "Zoom",
-  "No US warnings within {distance}": "No hay avisos de EE. UU. a menos de {distance}",
+  "No US storm warnings within {distance}": "Sin avisos de tormenta de EE. UU. a menos de {distance}",
   "This couldn't be loaded. Check your connection.": "No se pudo cargar. Revisa tu conexión.",
   "Atlantic waters": "Aguas del Atlántico",
   "Gulf waters": "Aguas del Golfo",

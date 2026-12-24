@@ -476,6 +476,13 @@ export interface OpeningInput {
   checkedAt: number;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
+  /**
+   * The place is in Canada: what Environment Canada's own list says of it. `none`: the whole list is here, recent, and
+   * nothing in it is at the place or beside it; `loading`; `unknown`: it can't be had, so nobody may say "none".
+   */
+  canada?: "none" | "loading" | "unknown";
+  /** When that list was loaded, epoch ms. */
+  canadaAt?: number;
   /** /api/storm-eta. */
   storms?: readonly IncomingStorm[];
   passing?: readonly PassingStorm[];
@@ -489,7 +496,7 @@ export interface OpeningInput {
  * - `unknown`: warnings can't be checked; `notice` says so.
  * - `storm`: no warning here, but one is coming; `storm` says when.
  * - `checking`: the first answer (or a fresh one) isn't in yet. Not calm.
- * - `uncovered`: nobody we ask warns for this place; `notice` says so. Not calm.
+ * - `uncovered`: the NWS doesn't warn for this place; `notice` says so, or what Environment Canada says. Not calm.
  * - `quiet`: a recent answer without anything to act on. `noWarnings` only when it was empty.
  */
 export type OpeningKind = "red" | "orange" | "unknown" | "storm" | "checking" | "uncovered" | "quiet";
@@ -539,10 +546,29 @@ function lastChecked(checkedAt: number, { t, now, timeZone }: Speaking): string 
 }
 
 /** "National Weather Service, checked just now" */
-function checkedLine(checkedAt: number, { t, now }: Speaking): string {
-  const agency = t("National Weather Service");
+function checkedLine(checkedAt: number, { t, now }: Speaking, by = "National Weather Service"): string {
+  const agency = t(by);
   const n = Math.floor(Math.max(0, now - checkedAt) / MIN);
   return n < 2 ? t("{agency}, checked just now", { agency }) : t("{agency}, checked {n} min ago", { agency, n });
+}
+
+/** For a place in Canada without a warning on its list: what Environment Canada says, or where to ask it. Never calm, never "no warnings" on a guess. */
+function canadaNotice(state: "none" | "loading" | "unknown", at: number, name: string | null, say: Speaking): NonNullable<Opening["notice"]> {
+  const { t } = say;
+  if (state === "loading") return { about: "uncovered", title: t("Checking warnings"), detail: t("This takes a few seconds.") };
+  if (state === "none")
+    return {
+      about: "uncovered",
+      title: name ? t("Environment Canada lists no warnings for {place}", { place: name }) : t("Environment Canada lists no warnings here"),
+      detail: `${checkedLine(at, say, "Environment Canada")}. ${t("Its own page is weather.gc.ca.")}`,
+    };
+  return {
+    about: "uncovered",
+    title: t("Check Environment Canada"),
+    detail: name
+      ? t("We can't tell you there are no warnings for {place}. They're at weather.gc.ca.", { place: name })
+      : t("We can't tell you there are no warnings here. They're at weather.gc.ca."),
+  };
 }
 
 /** Two warnings whose storms are this close together now are about one storm: forecasters mark its spot by eye, minutes apart. */
@@ -616,6 +642,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
       ? { about: "unknown", title: t("We can't check warnings right now"), detail: checked ? `${checked} ${maybe}` : maybe }
       : check === "checking"
         ? { about: "checking", title: t("Checking warnings"), detail: checked ?? t("This takes a few seconds.") }
+        : check === "uncovered" && input.canada
+          ? canadaNotice(input.canada, input.canadaAt ?? 0, name, say)
         : check === "uncovered"
           ? {
               about: "uncovered",

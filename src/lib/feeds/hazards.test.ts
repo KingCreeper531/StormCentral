@@ -154,6 +154,10 @@ describe("other countries", () => {
       NOW,
     );
     expect(out).toHaveLength(2);
+    // Over, though its own times say it goes on for hours.
+    const ended = { geometry: { type: "Polygon" as const, coordinates: square(-135, 60) }, properties: { ...base, status_en: "ended" } };
+    expect(parseEccc({ features: [ended] }, NOW)).toEqual([]);
+    expect(parseEccc({ features: [{ ...ended, properties: { ...base, status_en: "continued" } }] }, NOW)).toHaveLength(1);
     const sps = out.find((a) => a.event === "Special Weather Statement")!;
     expect(sps.areaDesc).toBe("Whitehorse; Teslin");
     expect(sps.source).toBe("eccc");
