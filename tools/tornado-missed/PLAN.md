@@ -43,3 +43,10 @@ The largest group *with* a trace, and why both paths miss it: no place or storm 
 - The keeper has checked the 71 days: all free, none of them a compare or closed day.
 - The share without a trace is given apart for weak tornadoes (EF0, EF1, unknown) and for EF2 and stronger.
 - **If an idea for a detector comes out of this, its gate and its count need other days than these 71.** Nothing tuned to them goes to the joining session.
+
+## The last count: marks 10 to 25 km off (written 2026-12-24, 20:13 UTC, before it)
+Asked for by the parent session. Of the 115 missed lines with a trace, 18 had a mark in time (5 minutes after to 30 minutes before) but 10 to 25 km off. Is that more than chance?
+- **Swap:** each tornado keeps its place and gets the hour of another tornado of the same day within 500 km, at least 30 minutes apart, drawn at random; 5,000 draws. The same rule for "10 to 25 km off" is applied; swaps with a mark within 10 km in time are left out, because the real ones are missed. Tornadoes without such a partner are left out on both sides.
+- A storm may simply not be there at the other hour, so this alone makes chance look too small. So a **second count** at the real hour: marks a km² in the ring 10 to 25 km against the ring 25 to 40 km.
+- **Clearly more than chance:** above 99 of 100 draws of the swap, **and** the ring's ratio above 1 with its whole 90% range (blocks of 5 days). Only one of the two: not shown.
+- Beside it: where these marks lie, along the storm's motion and to its right. It decides nothing.
