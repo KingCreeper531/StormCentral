@@ -1,0 +1,49 @@
+# Tornado volume: the whole storm
+
+An experiment. It runs nowhere and never touches official warnings. Rules: `../tornado-proof/RULES.md` and `GAIN.md` on branch `tornado-look-test`. The kept version ("net-line") reads the two lowest tilts; here the full Level 2 volume is read at the storm's place.
+
+## Time and download (2026-12-24, before any outcome was read)
+40 random storms of the 140 choosing days with a chance of 0.01 or more, the outcome not loaded: the volumes of about 20 minutes before the moment are 49 MB (22 to 79) in 3 files (2 to 5). Loading takes 0.9 s, measuring 4.3 s of one core. On 4 cores that is 1.4 s a storm. 2 of 40 had no volume at the nearest radar.
+
+## What is published, and how far to trust it
+The hosts of the papers (NOAA's repository, NSF, SPC) are closed for this machine, so **only abstracts and search summaries were read, none of the papers.** Numbers of storms are given where the abstract had them.
+
+| What | Found | Storms | Source |
+|---|---|---|---|
+| Rotation upright | aligned over height before tornadoes, not aligned without, steady up to 30 minutes ahead | 294 with, 478 without | Homeyer and others 2020, MWR, 10.1175/MWR-D-20-0136.1 |
+| Rotation low down | 26 of 100 detected mesocyclones had a tornado; over 40 with a base at 1 km or lower, 15 at middle heights | 5,322 detections | Trapp and others 2005, Weather and Forecasting 20, 680 |
+| Area of the ZDR column | quiet storms steadily under 20 km², tornado storms very different from each other; weak tie to strength | 154 with, 44 without | French and Kingfield, NSF 10320172 |
+| the same | larger and steadier 25 to 30 minutes ahead | not in the abstract | Van Den Broeke 2020, MWR 148, 1567 |
+| Height of the ZDR column | no useful difference in one study (KOUN), falling before tornadoes only weakly supported in another | not in the summary | NOAA 25681 (not certain which of the results it belongs to); Picca, Snyder, Ryzhkov (SPC) |
+| From KDP to ZDR near the ground | same distance, other direction: more across the storm's motion before tornadoes | "a large number" | Loeffler and others 2020, GRL, 10.1029/2020GL088242 |
+
+For growing depth, the weak echo region and divergence at the storm's top as signs of a *tornado* no number was found. They are signs of a strong updraft and are tried as such.
+
+## The ten numbers, fixed before any outcome
+At the place where the tornado usually is (5 km behind the list's place, 3.7 km right). The picture at a moment holds the newest cut of each elevation whose last ray was 45 seconds old or more; "change" is against the picture 10 minutes earlier. `whole.py`.
+
+| | Number | Expected before a tornado |
+|---|---|---|
+| depth | longest connected column with 10 m/s or more, km | deeper |
+| depth_change | its change | growing |
+| mid | mean rotation speed at 3 to 6 km height | stronger |
+| vrot_change | change of the mean rotation speed at 1 to 6 km | growing |
+| tilt | distance of the rotation at 3 to 5.5 km from the lowest one, km | smaller |
+| column | area with ZDR 1 dB above the storm's own middle, about 1 km above the melting level (HRRR forecast), km² | larger |
+| column_change | its change | growing |
+| overhang | area with 40 dBZ at 4 to 9 km over less than 30 dBZ at the lowest beam, km² | larger |
+| cross | from the largest KDP to the largest ZDR: the part to the right of the motion, km | larger |
+| top_div | largest rise of speed along the beam above 8 km, m/s | larger |
+
+Left out, so not tested: echo tops (the first step already has them from the storm lists), the ZDR arc by itself, hook, hail core, correlation coefficient, the height of the ZDR column.
+
+How the reader was checked: a made-up vortex of 20 m/s reads 18.9 at every height, ends where it ends, and one turning the other way reads 7 and no depth.
+
+## The gate (rule, pushed before any outcome is compared)
+- **Days:** the 140 choosing days. Only 47 of them have a storm that fits, so all are used, not 60.
+- **Tornado storms:** 350, one moment each: the row nearest to 15 minutes ahead, 3 to 30 minutes, with a "net-line" chance of 0.01 or more. **Quiet ones:** up to three each from any of the 140 days, never right in their whole life, chance within 0.1 in the logit, distance to the nearest radar within 10 km. 1,346 storms in 339 sets, picked by `sets.py` before any volume was read.
+- **It passes if** one of the ten wins 55 of 100 pairs or more in the expected direction, with the 99% range above 50 and more than 50 without the three biggest days; **or** if a line of all ten, on top of chance, network and lowest rotation, wins more pairs on folds it hasn't learned from, with the 99% range of the difference above zero, also without the three biggest days.
+- With ten numbers at 99% about 1 useless one in 20 such gates gets through by luck.
+- Ranges: 10,000 draws of blocks of 5 days of the tornado storm's day. The quiet storms come from other days, which these ranges don't know; so they may be a little too narrow.
+- On made-up numbers a difference of 0.3 standard deviations came out at 60 (99% range 57 to 66), nothing at 48 to 52. So the gate sees middling effects, not small ones.
+- **If it doesn't pass, this stops here.** Then no days for counting are asked for.
