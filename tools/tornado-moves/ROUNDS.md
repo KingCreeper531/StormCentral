@@ -27,3 +27,19 @@ Plan, numbers and limits: `PLAN.md`. Times from the clock, UTC. Tries used: 0 of
 So only middling effects can be seen, and for mergers only a large one. Numbers 1 to 3 are missing for 60 and more of 100 rows, because the cell had just got a new number, jumped or has too few neighbours.
 
 **A mistake found by this:** at first the regression didn't settle and gave ranges far too narrow (a visible effect of 1.03). Fixed before any tornado was read; it now gives the same numbers as scikit-learn, stops with an error if it doesn't settle, and finds a planted effect of 1.30 again (1.34).
+
+## The gate (23:01 UTC, plan and visible effects pushed before in e1ee8e9f)
+385 tornadoes behind 851 rows with one still to come; 814 rows left out because one near had already begun. Odds ratios at the same "net-line" chance, for a standard deviation or yes against no; 95% ranges; `gate.json`.
+
+| number | expected | odds ratio | p after Holm | halves | without the 3 biggest days | |
+|---|---|---|---|---|---|---|
+| **end** | less | **0.66 (0.57 to 0.79)** | below 0.001 | 0.66, 0.64 | 0.75 | **stands out** |
+| inflow | less | 0.74 (0.59 to 0.93) | 0.067 | 0.86, 0.66 | 0.83 | not by the rule |
+| crowd | less | 0.82 (0.71 to 0.95) | 0.067 | 0.83, 0.82 | 0.79 | not by the rule |
+| right_more | more | 0.83 (0.71 to 0.95) | 0.081 | 0.80, 0.86 | 0.79 | the other way round, not clear |
+| along | less | 0.95 (0.82 to 1.09) | 1 | 0.92, 0.98 | 0.91 | nothing |
+| right | more | 0.99 (0.85 to 1.12) | 1 | 0.88, 1.07 | 0.98 | nothing |
+| meets | yes | 1.04 (0.81 to 1.31) | 1 | 1.23, 0.92 | 1.17 | nothing |
+| met | yes | 0.86 (0.38 to 1.26) | 1 | 0.95, 0.80 | 0.62 | nothing; 20 rows of 1,085 with a tornado |
+
+So a storm with strong echo to its left and little to its right (seen along the ordinary storms' motion) has more tornadoes than its chance says. Mergers and the storm's own odd motion show nothing here; large effects of mergers aren't ruled out by 20 rows.
