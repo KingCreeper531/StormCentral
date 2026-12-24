@@ -16,6 +16,7 @@ import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
+import { usePageMode } from "./poll-as";
 import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
@@ -63,7 +64,7 @@ export interface OpeningModel {
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
 function useTracks(place: Place, wanted: boolean, now: number): { storms?: IncomingStorm[]; passing?: PassingStorm[]; status: TrackStatus; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
-  const mode = useAppStore((s) => s.mode);
+  const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
   // Radar loads every storm cell for its map already: the same sums as the server's, on the same data. Where it

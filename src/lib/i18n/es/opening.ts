@@ -100,10 +100,8 @@ export const OPENING: Record<string, string> = {
   "Open weather.gov": "Abrir weather.gov",
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
   // On the map and in narrow lists. {side} is "al oeste".
-  "Rotation, {distance} {side}": "Rotación, a {distance} {side}",
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
-  "Heaviest rain, hail": "Lluvia fuerte, granizo",
   "Rain, hail": "Lluvia, granizo",
 
   // ─── components/opening: the sheets ────────────────────────────────────────
