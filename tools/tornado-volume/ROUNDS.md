@@ -89,3 +89,4 @@ The reading of the 140 days was stopped after two minutes and begun again; none 
 - `same_day.py` shows in step 1 how the three do against quiet storms of the same day. It decides nothing.
 - Net-line in step 1 has all five of the network's values, from `storms/whole`. Learned again here it gives the same 177 right marks at 2.7 a day as the kept one. For step 2 they are in `newer-days-extra.parquet`.
 - If step 1 passes, its number goes to the keeper before the 280 days are read.
+- **Added 22:53 UTC, before any value was looked at** (asked for by the parent session, decides nothing): the same-day comparison also matches the distance to the radar where it can, and shows tornadoes still to come apart from those already down.
