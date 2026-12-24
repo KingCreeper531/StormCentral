@@ -8,13 +8,14 @@
 import type { Forecast } from "../api/open-meteo";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
-import { fallsIn, hourWord } from "./hour-word";
+import { fallsIn, skyName } from "./hour-row";
+import { hourWord } from "./hour-word";
 import { precipKind } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
 import { hourSpan, oneStop } from "./say-time";
 import { convertPrecip, formatters, type PrecipUnit, type UnitPrefs } from "./units";
 import { dayFmtIn, fmtIn, middayOf, todayIndex } from "./view";
-import { describeCode, skyName } from "./wmo";
+import { describeCode } from "./wmo";
 
 export interface Detail {
   title: string;

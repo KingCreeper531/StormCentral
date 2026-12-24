@@ -8,7 +8,6 @@ export const DAILY: Record<string, string> = {
   "chance of precipitation": "de probabilidad de precipitación",
 
   // ─── An hour or a day, tapped (weather/forecast-detail.ts) ─────────────────
-  ice: "hielo",
   "{pop}% chance of {what} {when}.": "{pop}% de probabilidad de {what} {when}.",
   "{pop}% chance of {what}.": "{pop}% de probabilidad de {what}.",
   "in the rest of the day": "en lo que queda del día",

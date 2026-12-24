@@ -5,7 +5,7 @@ import { translator } from "../i18n/core";
 import { dayDetail, dayLimit, hourDetail, hourLimit } from "./forecast-detail";
 import { hourWord } from "./hour-word";
 import { UNIT_PRESETS } from "./units";
-import { skyName } from "./wmo";
+import { skyName } from "./hour-row";
 
 vi.stubEnv("TZ", "America/Chicago");
 const H = 3600;
@@ -26,7 +26,7 @@ const say = (lang: "en" | "es" = "en", units: keyof typeof UNIT_PRESETS = "imper
 const text = (d: { title: string; lines: string[] }) => [d.title, ...d.lines].join(" | ").replace(/[\u202f\u00a0]/g, " ");
 const at3 = (s?: Shape, ...o: Parameters<typeof say>) => text(hourDetail(forecast(s), 15, say(...o)));
 
-describe("the word under an hour", () => {
+describe("the word for how hard it rains", () => {
   const word = (s?: Shape) => hourWord(forecast(s), 15);
   it("is light only where that was measured to be right often enough", () => {
     expect(word()).toBe("light");
@@ -47,9 +47,9 @@ describe("the word under an hour", () => {
   it("is never said of six-hour amounts, or of a source nobody measured", () => {
     for (const source of ["nws", "google", "ecmwf"]) expect(word({ source })).toBeNull();
   });
-  it("names ice wherever the icon does", () => {
-    expect(word({ code: 66, c: -1 })).toBe("ice");
-    expect(word({ code: 66, c: -1, source: "nws" })).toBe("ice");
+  it("isn't for ice, nor for a snow code without its snow", () => {
+    expect(word({ code: 66, c: 1 })).toBeNull();
+    expect(word({ code: 73, c: -3, mm: 6 })).toBeNull();
   });
 });
 

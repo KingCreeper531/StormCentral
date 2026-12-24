@@ -62,9 +62,6 @@ export function describeCode(code: number | null | undefined): CodeInfo {
   return (code != null && CODES[code]) || UNKNOWN;
 }
 
-/** A forecast's sky by name, without "light" or "heavy": it knows that too rarely (hour-word.ts). */
-export const skyName = (code: number | null | undefined) => describeCode(code).label.replace(/^(?:Light|Heavy|Violent) (.)/, (_, first: string) => first.toUpperCase());
-
 export function iconName(code: number | null | undefined, isDay: boolean, opts?: { gustMs?: number }): string {
   const info = describeCode(code);
   // Strong gusts under a benign sky deserve the wind glyph.

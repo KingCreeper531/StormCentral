@@ -9,11 +9,11 @@ import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
-import { fallsIn, hourWord } from "@/lib/weather/hour-word";
+import { fallsIn, skyName } from "@/lib/weather/hour-row";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
-import { iconName, skyName } from "@/lib/weather/wmo";
+import { iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
-import { DetailSlot, TAP, useWarned, warm } from "./detail-slot";
+import { DetailSlot, TAP, warm } from "./detail-slot";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
@@ -119,7 +119,6 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   };
   const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
 
-  const words = useWarned(now) || stern ? [] : idx.map((i) => hourWord(f, fallsIn(f, i, now)));
   const [open, setOpen] = useState<number | null>(null);
   const [live, setLive] = useState<HTMLElement | null>(null);
   const shown = idx.find((i) => f.hourly.time[i] === open);
@@ -141,7 +140,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   };
 
   return (
-    <div className={cn("relative flex min-w-0 flex-col", className)} style={{ "--lw": words.some(Boolean) ? "1em" : "0em" } as React.CSSProperties}>
+    <div className={cn("relative flex min-w-0 flex-col", className)}>
       <div className={cn("mb-3 flex min-h-6 flex-wrap items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
         <div className="min-w-min flex-1">{heading}</div>
         {!(edges.start && edges.end) && (
@@ -163,7 +162,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           // Measured in the text's own size (em of this 1 rem), so larger text gets wider hours and room above the curve.
           "no-scrollbar relative min-h-0 grow snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain text-[1rem]",
           bleed && "scroll-pl-[0.3125rem]",
-          look === "flat" ? "h-[calc(5.8125em+var(--lw))] grow-0" : look === "band" ? cn("h-[calc(12.25em+var(--lw))] [--bot:1em] [--top:calc(6.25em+var(--lw))] max-md:h-[calc(10.75em+var(--lw))] max-md:[--bot:1.125em]", wet ? "max-md:[--top:calc(6.125em+var(--lw))]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:calc(7.25em+var(--lw))] [--words:1.75em] [@media(max-height:499px)]:[--bot:3.5em] [@media(max-height:499px)]:[--top:calc(6em+var(--lw))]",
+          look === "flat" ? "h-[5.8125em] grow-0" : look === "band" ? cn("h-[12.25em] [--bot:1em] [--top:6.25em] max-md:h-[10.75em] max-md:[--bot:1.125em]", wet ? "max-md:[--top:6.125em]" : "max-md:[--top:5.5em]") : "[--bot:7.625em] [--top:7.25em] [--words:1.75em] [@media(max-height:499px)]:[--bot:3.5em] [@media(max-height:499px)]:[--top:6em]",
         )}
       >
         <div className={cn("relative flex h-full w-max min-w-full", bleed ? "ml-[0.3125rem] [--hw:3.375em]" : "[--hw:var(--fit,3.375em)]")} style={{ minWidth: `max(100%, calc(var(--hw) * ${idx.length}))` }}>
@@ -198,7 +197,6 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
               const temp = f.hourly.temp[i];
               const sky = t(skyName(f.hourly.code[i]));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
-              const word = words[k];
               const plotted = look !== "flat" && temp != null;
               return (
                 <li key={i} className="flex h-full w-(--hw) shrink-0 grow snap-start">
@@ -234,12 +232,6 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
                           {pop}%<span className="sr-only"> {t("chance of precipitation")}</span>
                         </>
                       ) : null}
-                      {word && (
-                        <>
-                          <span className="sr-only">, </span>
-                          <span className="block font-normal">{t(word)}</span>
-                        </>
-                      )}
                     </span>
                   </button>
                 </li>
