@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, inEffect, tagLabel } from "./alerts";
+import { alertCategory, calledEvent, inEffect, tagLabel } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import { compassWord } from "./alerting/extras";
 import type { PlaceZone } from "./clock";
@@ -203,9 +203,7 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
 
 /** The name on the slab or row: an emergency goes by that name. */
 export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
-  if (a.tags.includes("TORNADO EMERGENCY")) return eventName(t.lang, "Tornado Emergency");
-  if (a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event)) return eventName(t.lang, "Flash Flood Emergency");
-  return eventName(t.lang, a.event);
+  return eventName(t.lang, calledEvent(a));
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */
