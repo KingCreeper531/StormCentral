@@ -6,27 +6,24 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 10
-      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+      max-parallel: 16
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }
     steps:
       - uses: actions/checkout@v5
       - run: |
           who443() { echo "$(date +%T.%N) $1"; sudo ss -Hanp 'sport = :443' || true; }
           who443 start; cat /proc/sys/net/ipv4/ip_local_port_range; systemctl list-units --state=running --no-legend --plain | cut -d' ' -f1 | tr '\n' ' '
           sudo mkdir -p /etc/stormcentral
-          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=no\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
+          printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
           sudo rm -f /usr/local/bin/{node,npm,npx,corepack}
-          # Only as far as Caddy: no build.
-          sed -i '/^  systemctl reload caddy 2>\/dev\/null || systemctl restart caddy$/a sleep 6; exit 0' vps/setup.sh
-          grep -n -A1 'systemctl reload caddy' vps/setup.sh
-          (while :; do sudo ss -Hanp 'sport = :443' | sed "s/^/$(date +%T) /"; sleep 0.3; done | awk '{k=$0; sub(/^[^ ]+ /,"",k); if(k!=last)print; last=k}' > /tmp/ports) &
-          sudo STORMCENTRAL_BRANCH=main bash vps/setup.sh < /dev/null > /tmp/out 2>&1 || true
+          (while :; do sudo ss -Hanp 'sport = :443' 2>/dev/null | sort -u | sed "s/^/$(date +%T) /"; sleep 0.3; done | awk '{k=$0; sub(/^[^ ]+ /,"",k); if(k!=last)print; last=k}' > /tmp/ports) &
+          sudo STORMCENTRAL_BRANCH=stop-means-stop bash vps/setup.sh < /dev/null > /tmp/out 2>&1 || true
           tail -5 /tmp/out
-          who443 end; echo "== ports"; cat /tmp/ports
-          echo "== caddy"; sudo journalctl -u caddy --no-pager -o short-precise | grep -vE 'header_up|MEMORY_|maxprocs|GOMEM|=/' | cut -c1-330 | head -60
+          who443 end; echo "== ports"; cut -c1-200 /tmp/ports | head -60
+          echo "== caddy"; sudo journalctl -u caddy --no-pager -o short-precise | grep -vE 'header_up|MEMORY_|maxprocs|GOMEM|=/' | cut -c1-330 | grep -vE 'admin|cleaning|HTTP/' | awk 'NR<=70'
           echo "== processes"; ps axo pid,user,lstart,args | grep -iE 'caddy|443' | grep -v grep
           if sudo journalctl -u caddy --no-pager | grep -q 'address already in use'; then echo "::error::SAME FAULT"; exit 1; fi
