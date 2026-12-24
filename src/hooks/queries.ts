@@ -198,6 +198,8 @@ export function useAirGrid(view: BBox | null, variable: GridVariable, { pad = 0 
 const lastAnswers = new WeakMap<QueryClient, SpotAnswer>();
 
 const PARTIAL_AGAIN_MS = 30_000;
+/** After neither the weather service nor our server answered: about as soon. Each device has its own time for it, so that they don't all ask a server that's just back in the same second. */
+const FAILED_AGAIN_MS = 30_000 * (0.75 + Math.random() * 0.5);
 
 const localAlertsQuery = (client: QueryClient, loc: LatLon) => ({
   queryKey: qk.localAlerts(loc),
@@ -247,8 +249,8 @@ export function useLocalAlerts() {
   return useQuery({
     ...localAlertsQuery(client, loc),
     enabled,
-    // One with something missing (`partial`) asks again sooner.
-    refetchInterval: ({ state }) => (state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
+    // After a failure, or with something missing (`partial`), it's asked for again sooner.
+    refetchInterval: ({ state }) => (refetchInterval && state.error ? FAILED_AGAIN_MS : state.data?.partial && refetchInterval ? PARTIAL_AGAIN_MS : refetchInterval),
   });
 }
 

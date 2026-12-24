@@ -13,12 +13,12 @@ import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib
 import { noRadarSees } from "@/lib/radar/unseen";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
+import { untilThere } from "@/lib/until-there";
 import { untilIn } from "@/lib/weather/view";
 import { LayerPart } from "../map/layers/layer-part";
 import { floodKey } from "./flood-code";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
-import { ArchiveStrip } from "./archive-strip";
 import { useLoop } from "./loop-context";
 import { GroundNote } from "./ground-note";
 import { OutlookLegend } from "./outlook-legend";
@@ -29,6 +29,8 @@ import { OwnMapLine } from "./own-map-parts";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const waveLegend = () => import("./wave-legend").then((m) => m.WaveLegend);
+/** Asked for again until it's there: it says which day the map shows, and leads back to now. */
+const archiveStrip = untilThere(() => import("./archive-strip").then((m) => m.ArchiveStrip));
 const modelFieldBar = () => import("./model-field-parts").then((m) => m.ModelFieldBar);
 
 /** A translated template with React nodes in its `{placeholders}` (styled text inside a sentence). */
@@ -196,7 +198,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, calm = false,
       <LoopNotes data={d} legends={legends} led={led} />
       {!calm && layers.showWaves && <LayerPart load={waveLegend} props={{ grid: waves.data, hour: d.waveHour, onHour: d.setWaveHour, pending: waves.isLoading, error: waves.error, timeZone }} says={{ loading: t("Loading"), failed: t("The wave forecast couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
       {!calm && layers.modelField !== "off" && <LayerPart load={modelFieldBar} props={{ field: layers.modelField, model, timeZone }} says={{ loading: t("Loading"), failed: t("The model map couldn't load. Trying again."), card: "overlay px-2.5 py-2" }} />}
-      <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />
+      <LayerPart load={archiveStrip} on={d.archived} props={{ timeZone, onPick: onPickDate, className: "w-full max-w-sm" }} says={{ loading: t("Radar archive"), failed: t("Radar archive"), card: "overlay px-2.5 py-2" }} />
     </div>
   );
 });

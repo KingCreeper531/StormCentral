@@ -14,6 +14,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { preparePhoto } from "@/lib/image-client";
 import { MPING_OPTIONS } from "@/lib/mping";
 import { currentHourIndex } from "@/lib/weather/view";
+import { holdPage } from "@/lib/keep-view";
 import { cn } from "@/lib/utils";
 import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -105,6 +106,10 @@ export function ReportForm() {
     setPrecise(false);
     setMpingKey("");
   };
+
+  // Closed, it keeps what they wrote, but only for as long as the page is open.
+  const begun = !!body.trim() || !!photo;
+  useEffect(() => (begun ? holdPage() : undefined), [begun]);
 
   const submit = useMutation({
     mutationFn: async () => {

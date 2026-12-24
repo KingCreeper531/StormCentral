@@ -8,6 +8,7 @@ import { useNow } from "@/hooks/use-now";
 import { useOpening } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
 import { dailyPage, type DailyItem } from "@/lib/daily-layout";
+import { keepView } from "@/lib/keep-view";
 import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
@@ -49,6 +50,7 @@ export function DailyMode() {
   const columns = useMediaQuery("(min-width: 1024px)");
   const [step, setEditing] = useState<boolean | "done">(false);
   const customizing = step === true;
+  useEffect(() => keepView(() => (customizing ? null : {})), [customizing]);
   useEffect(() => {
     if (step === "done") document.getElementById("customize-daily")?.focus({ preventScroll: true });
   }, [step]);

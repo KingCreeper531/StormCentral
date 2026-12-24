@@ -27,12 +27,27 @@ jobs:
           printf 'DOMAIN=\nAPP_DOMAIN=app.test\nOWN_RADAR=yes\nWATCHER_IP=203.0.113.9\nWATCH_DOMAIN=\nWATCH_IP=\nCF_API_TOKEN=\nBACKUP_HOST=storm-central-pi.vercel.app\nNTFY_TOPIC=\n' | sudo tee /etc/stormcentral/setup.env > /dev/null
           echo 'DATABASE_URL=file:/opt/stormcentral/test.db' | sudo tee /etc/stormcentral/app.env > /dev/null
       - name: Install the web app with vps/setup.sh
+        # The runner's own Node goes first: a new server has none.
         run: |
           set -o pipefail
+          sudo rm -f /usr/local/bin/{node,npm,npx,corepack}
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/first.txt
           grep -q '==> Done' /tmp/first.txt
           # Nobody can get to app.test from outside, and it says so.
           grep -q "https://app.test doesn't answer from outside" /tmp/first.txt
+      - name: Ubuntu installs its security updates and nothing else, and everything of ours starts with the server
+        run: |
+          grep -E "needs a restart|doesn't need a restart" /tmp/first.txt
+          sudo unattended-upgrade --dry-run -v 2>&1 | tee /tmp/updates.txt | grep 'Allowed origins'
+          grep 'Allowed origins' /tmp/updates.txt | grep -q 'a=noble-security'
+          if grep 'Allowed origins' /tmp/updates.txt | grep -E 'noble-updates|nodesource|cloudsmith'; then echo "::error::More than security updates"; exit 1; fi
+          for u in caddy stormcentral-app stormcentral-mosaic stormcentral-app-deploy.timer stormcentral-trouble.timer apt-daily.timer apt-daily-upgrade.timer; do
+            echo "$u: $(systemctl is-enabled $u)"
+            test "$(systemctl is-enabled $u)" = enabled
+          done
+          # The updates wait for a build that is under way, and however often these fail, they're tried again.
+          systemctl show -p After --value apt-daily-upgrade.service | grep -qw stormcentral-app-deploy.service
+          for u in caddy stormcentral-app; do test "$(systemctl show -p StartLimitIntervalUSec --value $u)" = 0; done
       - name: Running it again updates the server, and takes away the live stream older versions installed
         # Before Caddy keeps to 127.0.0.1 (below): setup.sh writes its settings again. The stream's parts are stand-ins.
         run: |
@@ -51,6 +66,8 @@ jobs:
           sudo systemctl enable --now stormcentral-stream stormcentral-stream-vertical stormcentral-stream-restart.timer ollama
           # The timer's first run is building main by now, and only one update runs at a time: setup.sh's own would do nothing.
           sudo systemctl stop stormcentral-app-deploy.timer stormcentral-app-deploy.service
+          # A Node and a Caddy from a while ago.
+          sudo apt-get install -y -qq --allow-downgrades nodejs=22.12.0-1nodesource1 caddy=2.9.1 > /dev/null
           caddy=$(cat /etc/caddy/Caddyfile*| md5sum)
           sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/again.txt
           # The same answers: Caddy's settings are the same, and none are put aside.
@@ -65,6 +82,24 @@ jobs:
           sudo grep -x APP_DOMAIN=app.test /etc/stormcentral/setup.env
           if sudo grep -E '^(YT_|AI=)' /etc/stormcentral/setup.env; then echo "::error::The stream's answers are still saved"; exit 1; fi
           systemctl is-active stormcentral-app stormcentral-app-deploy.timer
+          curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
+      - name: Node and Caddy were brought up to date, and without their sources everything else still goes through
+        run: |
+          set -o pipefail
+          ls -l --time-style=long-iso "$(command -v node)" "$(command -v caddy)"
+          grep -E '(Node|Caddy) .*[0-9]' /tmp/first.txt
+          grep -x 'Node 22\.[0-9.]*, Caddy 2\.[0-9.]*: up to date\.' /tmp/again.txt
+          node -v; caddy version
+          test "$(node -p 'process.versions.node.split(".")[1] > 12')" = true
+          if caddy version | grep '^v2\.9\.1'; then echo "::error::The old Caddy is still there"; exit 1; fi
+          # What runs is the new one, not the old one's deleted file.
+          for u in caddy stormcentral-app; do sudo readlink /proc/$(systemctl show -p MainPID --value $u)/exe | tee /dev/stderr | grep -qE '^/usr/bin/(node|caddy)$'; done
+          printf '127.0.0.1 deb.nodesource.com\n127.0.0.1 dl.cloudsmith.io\n' | sudo tee -a /etc/hosts > /dev/null
+          sudo STORMCENTRAL_BRANCH="$BRANCH" bash vps/setup.sh < /dev/null | tee /tmp/down.txt
+          sudo sed -i '/nodesource\|cloudsmith/d' /etc/hosts
+          grep -q '==> Done' /tmp/down.txt
+          grep -q "Node stays at 22.*deb.nodesource.com couldn't be asked" /tmp/down.txt
+          grep -q "Caddy stays at 2.*dl.cloudsmith.io couldn't be asked" /tmp/down.txt
           curl -sf http://127.0.0.1:3000/api/health | grep '"ok":true'
       - name: Settings that Caddy doesn't take leave the app and Caddy as they are
         run: |
