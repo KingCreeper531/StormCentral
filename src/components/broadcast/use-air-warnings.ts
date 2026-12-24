@@ -18,6 +18,8 @@ export interface AirWarnings {
   /** The storm warnings in effect in the U.S., most serious first. */
   warnings: WeatherAlert[];
   state: WarningsState;
+  /** An archive stands in for the NWS's list: it can't say that there are none. */
+  standsIn: boolean;
   /** What the place's own list says besides. */
   local: { other: string | null; /** It was read and holds nothing but statements, so "no warnings" covers every kind. */ all: boolean; covered: boolean };
 }
@@ -39,9 +41,10 @@ export function useAirWarnings(): AirWarnings {
   const national = archived ? old.data : live.data;
   const own = archived ? undefined : local.data;
   const warnings = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
-  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock);
+  const standsIn = !archived && !!live.data?.from;
+  const failed = archived ? old.isError && !old.data : alertsUnknown(live, clock) || (standsIn && !warnings.length);
   const state: WarningsState = failed ? "failed" : national ? "ready" : "loading";
   const known = !archived && !!own && !alertsUnknown(local, clock);
   const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
-  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known && none && !own?.partial, covered: own?.covered !== false } };
+  return { now, clock, archived, warnings, state, standsIn, local: { other: known ? other : null, all: known && none && !own?.partial, covered: own?.covered !== false } };
 }

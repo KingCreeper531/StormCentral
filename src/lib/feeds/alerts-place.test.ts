@@ -24,7 +24,7 @@ const load = (query = `lat=${lat}&lon=-97`) => alertsFeed.load(new URLSearchPara
 const events = (r: AlertsResponse) => r.alerts.map((a) => a.event);
 
 // The clock here runs faster than a file is read.
-beforeAll(async () => void (await import("./everything")));
+beforeAll(async () => void (await Promise.all([import("./everything"), import("./archive-list")])));
 beforeEach(() => {
   lat += 1;
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 24) + lat * 60 * MIN });
