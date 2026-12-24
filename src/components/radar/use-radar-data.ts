@@ -298,6 +298,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     allCells,
     tropical,
     typhoons,
+    /** Advisories from Guam that couldn't be read, while its storms are in the list. */
+    unreadTyphoons: west ? (typhoons.data?.unread ?? 0) : 0,
     storms,
     chasers,
     chaserList,
