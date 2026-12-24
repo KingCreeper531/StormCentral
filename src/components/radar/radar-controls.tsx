@@ -6,6 +6,7 @@ import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
 import { nearestSites, type RadarSite } from "@/lib/radar/site-utils";
 import { useFormat } from "@/hooks/use-format";
+import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields/scales";
@@ -70,6 +71,7 @@ export function RadarControls({
   onAir?: boolean;
 }) {
   const fmt = useFormat();
+  const canRecolor = useCanRecolor();
   const t = useT();
   const isSite = settings.source === "site";
   // Only products the radar actually has: the rest would load an empty loop.
@@ -209,6 +211,10 @@ export function RadarControls({
         <div>
           <Toggle label={t("Smoothed radar")} checked={settings.smooth} onChange={(smooth) => onChange({ smooth })} />
           <p className="label">{t("Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.")}</p>
+        </div>
+        <div>
+          <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
+          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.")}</p>
         </div>
         <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
