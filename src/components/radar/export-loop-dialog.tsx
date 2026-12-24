@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { Clapperboard, Download, Loader2, Share2, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
@@ -69,6 +69,7 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
   const client = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (!client) return null;
   return createPortal(
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {open && (
         <motion.div
@@ -83,7 +84,8 @@ export function ExportLoopDialog({ open, onClose, ...props }: ExportLoopProps & 
           <ExportPanel onClose={onClose} {...props} />
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </MotionConfig>,
     document.body,
   );
 }

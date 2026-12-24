@@ -3,7 +3,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { MotionConfig } from "motion/react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { AlertWatcher } from "@/components/alerts/alert-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
@@ -161,14 +160,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       }}
     >
-      <MotionConfig reducedMotion="user">
-        {children}
-        {/* Headless: warning/custom-alert checks and the Windows tray temperature. */}
-        <AlertWatcher />
-        <DesktopTraySync />
-        <LocationFollower />
-        {COMMUNITY_ENABLED && <ChaserBeacon />}
-      </MotionConfig>
+      {children}
+      {/* Headless: warning/custom-alert checks and the Windows tray temperature. */}
+      <AlertWatcher />
+      <DesktopTraySync />
+      <LocationFollower />
+      {COMMUNITY_ENABLED && <ChaserBeacon />}
     </PersistQueryClientProvider>
   );
 }
