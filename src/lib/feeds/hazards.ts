@@ -606,7 +606,10 @@ const latest = new Map<AlertSource, { list: SourceAlerts; at: number }>();
 function loadSource(s: (typeof SOURCES)[number]): Promise<SourceAlerts> {
   const load = async () => {
     try {
-      const list: SourceAlerts = { alerts: await s.load(), missing: [] };
+      const alerts = await s.load();
+      const before = latest.get(s.id)?.list;
+      // Asked anew, and nothing has changed: the same list, or every browser gets it again (a new answer has another time in it).
+      const list: SourceAlerts = before && JSON.stringify(before.alerts) === JSON.stringify(alerts) ? before : { alerts, missing: [] };
       late.delete(s.id);
       latest.set(s.id, { list, at: Date.now() });
       return list;
