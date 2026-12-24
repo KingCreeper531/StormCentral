@@ -11,6 +11,7 @@ import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClien
 import { useState } from "react";
 import { getJson, HttpError } from "@/lib/api/http";
 import { PollAs, usePageMode } from "./poll-as";
+import { useIn48 } from "./use-in48";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
 import { keyTag, loadForecast } from "@/lib/forecast-load";
@@ -44,7 +45,6 @@ import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauge
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
-import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
@@ -641,10 +641,11 @@ export function useClimate() {
 export function useForecastRecord() {
   const loc = useAppStore((s) => s.location);
   const hydrated = useAppStore((s) => s.hydrated);
+  const inside = useIn48(loc);
   return useQuery({
     queryKey: qk.forecastRecord(loc),
     queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
-    enabled: hydrated && in48States(loc.lat, loc.lon),
+    enabled: hydrated && inside === true,
     // It changes once a day.
     staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,

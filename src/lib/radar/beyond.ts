@@ -1,9 +1,5 @@
 /** What the radar page's layers don't reach: an empty layer mustn't pass for "nothing there". */
 import type { LatLon } from "../geo";
-import { in48States } from "../us-outline";
-
-/** SPC's outlooks, the snow maps and the radar archive's mosaic end at the edge of the lower 48 states. */
-export const outside48 = ({ lat, lon }: LatLon): boolean => !in48States(lat, lon);
 
 /** Where the two lightning satellites hang, and how far their view goes from there, as their own files give it (`lat/lon_field_of_view_bounds`). */
 const LIGHTNING_EYES = [-75, -137];

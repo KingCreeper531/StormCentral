@@ -12,7 +12,7 @@ import { latFromMercatorY, mercatorY } from "../geo";
 import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
-import { in48States } from "../us-outline";
+import { in48, in48States } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
 export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
@@ -26,6 +26,7 @@ export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
+  in48(lat, lon); // gets the outline on its way beside the forecast, where it takes that
   try {
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
   } catch (err) {
@@ -34,7 +35,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
     raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
-  return withDayChances({ ...parseForecast(raw), us: in48States(lat, lon) }, model);
+  return withDayChances({ ...parseForecast(raw), us: await in48States(lat, lon) }, model);
 }
 
 export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
