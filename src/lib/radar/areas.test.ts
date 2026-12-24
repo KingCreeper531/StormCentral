@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaAt, areaForLoop, areasInView, type View } from "./areas";
+import { areaAt, areaForLoop, areasInView, lower48InView, type View } from "./areas";
 
 /** A map of so many degrees around a point. */
 const around = (lat: number, lon: number, dLat: number, dLon: number): View => [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
@@ -24,6 +24,22 @@ describe("the mosaic for a map", () => {
     expect(areaForLoop("alaska", areasInView(view))).toBe("alaska");
     expect(areaForLoop("conus", ["alaska"])).toBe("alaska");
     expect(areaForLoop("alaska", [])).toBeNull();
+  });
+
+  it("knows that the lower 48's mosaic sees Canada up to 55° north", () => {
+    const cities = { Vancouver: [49.2, -123.1], Edmonton: [53.5, -113.5], Saskatoon: [52.1, -106.7], Timmins: [48.5, -81.3], Quebec: [46.8, -71.2], Halifax: [44.6, -63.6] } as const;
+    for (const [lat, lon] of Object.values(cities)) {
+      expect(areaAt({ lat, lon })).toBe("conus");
+      expect(areasInView(around(lat, lon, 1, 1))).toContain("conus");
+    }
+    // Yellowknife, Churchill, St. John's: beyond it.
+    for (const [lat, lon] of [[62.5, -114.4], [58.8, -94.2], [47.6, -52.7]] as const) expect(areaAt({ lat, lon })).toBeNull();
+  });
+
+  it("knows where the model and the archive end, which have no Canadian radar", () => {
+    expect(lower48InView(around(53.5, -113.5, 1, 1))).toBe(false);
+    expect(lower48InView(around(43.7, -79.4, 1, 1))).toBe(true);
+    expect(lower48InView(around(61.2, -149.9, 1, 1))).toBe(false);
   });
 
   it("counts past the date line either way", () => {
