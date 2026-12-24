@@ -1,0 +1,15 @@
+{
+ "seed": 20261225,
+ "open": {
+  "spells": 373,
+  "days": 1116,
+  "days_another_test_here_used": 551,
+  "sha256": "56ecf5c38f010fc1128466f6d3b78ebe98afe953b8f59330f9eb44c5dc05c90f"
+ },
+ "closed": {
+  "spells": 370,
+  "days": 1075,
+  "days_another_test_here_used": 546,
+  "sha256": "3691e44e31c1eab3f0ab3bf2f53c2a7f1763ad512c9e598033d95d6da89abc12"
+ }
+}
