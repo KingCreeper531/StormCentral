@@ -16,6 +16,7 @@ Not found in a public archive: LightningCast, the newer chance from satellite pi
 - **Not the satellite.** It sees flashes from above and doesn't say whether they reached the ground; its picture points are kilometres wide. It is an input, and a second count ("any lightning within 10 km") to see how much the two differ.
 - **No witness is needed,** by day or night. The ground network misses some strokes; that hits everybody alike.
 - **"Now"** is 5 minutes after the stamp of the grid, because it takes 3 minutes to arrive and must be read. The next 30 minutes are minute 5 to 35, the next 60 minute 5 to 65.
+- **Late grids** (changed before anything was counted, after the first files were read): some days NOAA's grids come 5 to 45 minutes late (2024-07-01: 20 minutes in the middle). So at "now" the newest grid counts that had really come, up to 15 minutes old; if there is none, NOAA says nothing.
 - **Places:** every 0.1° in the 48 states and up to the coast.
 - **First stroke:** struck here in the next 30 minutes, and no stroke within 10 km in the 30 minutes before. That is what a person needs; when it already thunders, everybody knows.
 
