@@ -124,7 +124,7 @@ def _cut(rows, want):
     rows = [r for r, k in zip(rows, keep) if k]
     if len(rows) < 6:
         return None
-    c = dict(az=np.array([r[0]["az"] for r in rows]), t=float(np.median([r[0]["t"] for r in rows])), el=float(np.median([r[0]["el"] for r in rows])), nyq=float(np.nanmedian([r[2] for r in rows])))
+    c = dict(az=np.array([r[0]["az"] for r in rows]), t=float(np.median([r[0]["t"] for r in rows])), end=float(max(r[0]["t"] for r in rows)), el=float(np.median([r[0]["el"] for r in rows])), nyq=float(np.nanmedian([r[2] for r in rows])))
     for m in want:
         have = [r[1].get(m) for r in rows]
         first = next((h for h in have if h), None)

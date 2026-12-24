@@ -6,8 +6,8 @@ Written 2026-12-24, before anything for it was measured. It comes from the stopp
 
 ## The check
 - **When:** at every moment ProbTor (or TVS) says something about a listed storm.
-- **Scans:** all cuts below 0.75 degrees with velocity, of the nearest radar within 150 km that works, begun at most 10 minutes before. A scan counts from the end of its last ray used, plus 15 seconds, plus 30 seconds of calculation. If a cut's end isn't kept, 20 seconds after its middle is used for it, which is later for every usual scan pattern.
-- **Place:** the storm list's place at that moment, moved back with the storm's motion to the time of the scan; the strongest rotation within 7 km.
+- **Scans:** all cuts below 0.75 degrees with velocity, of the nearest radar within 150 km that works, begun at most 10 minutes before. A scan counts from the end of its last ray used, plus 15 seconds, plus 30 seconds of calculation.
+- **Place:** the storm list's place as known when the scan first counts, moved back with the storm's motion to the time of the scan; the strongest rotation within 7 km. A scan is read once for each storm and used for the next 10 minutes.
 - **Value:** the highest rotation speed of these scans, half the difference between the fastest wind towards and away from the radar (`../storm-twins/look.py`).
 - **Passed:** the value is at the level or above. **No scan could be read: the mark stands.** How often that happens is reported.
 - A mark that is held back can still begin later, when the rotation gets there. Minutes lost are counted.
