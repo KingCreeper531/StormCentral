@@ -515,6 +515,20 @@ describe("openingState", () => {
     expect(open({ local: [alert("Flood Warning", { ends: "2023-04-23T17:00:00Z" })] }).kind).toBe("quiet");
   });
 
+  it("says what Environment Canada says in Canada, and 'no warnings' only when its list is here", () => {
+    const place = { name: "Edmonton", lat: 53.55, lon: -113.49 };
+    const none = open({ place, covered: false, canada: "none", canadaAt: NOW - 4 * MIN });
+    expect(none).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
+    expect(none.notice).toEqual({ about: "uncovered", title: "Environment Canada lists no warnings for Edmonton", detail: "Environment Canada, checked 4 min ago. Its own page is weather.gc.ca." });
+    const unknown = open({ place, covered: false, canada: "unknown" });
+    expect(unknown.notice).toEqual({ about: "uncovered", title: "Check Environment Canada", detail: "We can't tell you there are no warnings for Edmonton. They're at weather.gc.ca." });
+    const loading = open({ place, covered: false, canada: "loading" });
+    expect(loading.notice).toMatchObject({ about: "uncovered", title: "Checking warnings" });
+    for (const o of [none, unknown, loading]) expect(o.calm).toBe(false);
+    // Our own check of the NWS isn't in, or failed: that comes first.
+    expect(open({ place, covered: false, canada: "none", canadaAt: NOW, unknown: true }).kind).toBe("unknown");
+  });
+
   it("never reads as an all-clear where the NWS doesn't answer", () => {
     const toronto = { name: "Toronto", lat: 43.65, lon: -79.38 };
     const o = open({ place: toronto, covered: false });

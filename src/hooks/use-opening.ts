@@ -5,7 +5,8 @@ import type { FrameTone } from "@/components/shell/frame-tone";
 import { alertsUnknown } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
-import { geometryContains } from "@/lib/geo";
+import { warnedByCanada } from "@/lib/canada";
+import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, noArrivalLine, openingState, trackingRows, type Opening, type Place, type Speaking } from "@/lib/opening";
@@ -15,7 +16,7 @@ import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
-import { useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
+import { useCanadaWarnings, useForecast, useHazards, useIncomingStorms, useKnownAlerts, useLocalAlerts, useNationalAlerts, useStormCells } from "./queries";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import { trueTime } from "@/lib/feeds/true-time";
@@ -24,6 +25,8 @@ import { usePlaceZone } from "./use-place-zone";
 const NO_ALERTS: readonly WeatherAlert[] = [];
 /** Storm tracks older than this say nothing any more: the storm turned, grew or died since. */
 const TRACK_MS = 20 * 60_000;
+/** This near a warned area counts as in it when it's about saying there's no warning. */
+const EDGE_KM = 2;
 /** A page that shows the national list asks for it every minute: one this much older than the place's own answer was left behind by another. */
 const LEFT_BEHIND_MS = 2 * 60_000;
 /** The server answers for the place rounded like this; so must anything worked out here, or the times would differ. */
@@ -116,6 +119,11 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const hazards = useHazards(false);
 
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
+  // In Canada its weather service's list answers, on every page.
+  const uncovered = local.data?.covered === false;
+  const inCanada = uncovered && warnedByCanada(loc, timeZone);
+  const canadaList = useCanadaWarnings(inCanada);
+  const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
   const { storms, passing, status, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now);
 
@@ -131,18 +139,29 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     return [
       ...around,
       ...(usable(national.dataUpdatedAt) ? (national.data?.alerts ?? NO_ALERTS).filter((a) => !over(a)) : NO_ALERTS),
-      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "eccc" || a.source === "dwd") : NO_ALERTS),
+      ...own,
+      ...(usable(hazards.dataUpdatedAt) ? (hazards.data?.alerts ?? NO_ALERTS).filter((a) => a.source === "dwd" || (a.source === "eccc" && !own.some((b) => b.id === a.id))) : NO_ALERTS),
     ];
-  }, [around, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, now, unknown]);
+  }, [around, here, latest, place, national.data, national.dataUpdatedAt, hazards.data, hazards.dataUpdatedAt, own, now, unknown]);
+
+  const canada = useMemo(() => {
+    if (!inCanada) return undefined;
+    const { data, dataUpdatedAt } = canadaList;
+    // Kept from before, late or left out: it can't say there's none.
+    if (!data || data.failed.length || now - trueTime(dataUpdatedAt) > FRESH_MS) return canadaList.isLoading ? "loading" : "unknown";
+    // At the edge of a warned area, whose outline is rounded off: not for us to say.
+    return data.alerts.some((a) => a.geometry && distanceToGeometryKm(a.geometry, place) < EDGE_KM) ? "unknown" : "none";
+  }, [inCanada, canadaList, now, place]);
 
   const checkedAt = trueTime(knownAt(local));
+  const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: local.data?.covered !== false, storms, passing, lookingBack },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, canada, canadaAt, storms, passing, lookingBack },
         say,
       ),
-    [place, here, answered, local.data?.covered, checkedAt, elsewhere, unknown, storms, passing, lookingBack, say],
+    [place, here, answered, uncovered, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, lookingBack, say],
   );
 
   const tracks = useMemo(() => trackLines(trackingRows(storms ?? [], passing, place, say), place, say), [storms, passing, place, say]);

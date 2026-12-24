@@ -136,6 +136,12 @@ export const OPENING: Record<string, string> = {
     "El Servicio Nacional de Meteorología no cubre {place}, así que no podemos decirte que no hay avisos.",
   "The National Weather Service doesn't cover this place, so we can't tell you there are no warnings.":
     "El Servicio Nacional de Meteorología no cubre este lugar, así que no podemos decirte que no hay avisos.",
+  "Environment Canada lists no warnings for {place}": "Environment Canada no tiene avisos para {place}",
+  "Environment Canada lists no warnings here": "Environment Canada no tiene avisos aquí",
+  "Its own page is weather.gc.ca.": "Su propia página es weather.gc.ca.",
+  "Check Environment Canada": "Consulta Environment Canada",
+  "We can't tell you there are no warnings for {place}. They're at weather.gc.ca.": "No podemos decirte que no hay avisos para {place}. Están en weather.gc.ca.",
+  "We can't tell you there are no warnings here. They're at weather.gc.ca.": "No podemos decirte que no hay avisos aquí. Están en weather.gc.ca.",
   "No warnings for {place}": "Sin avisos para {place}",
   "No warnings for your area": "Sin avisos para tu zona",
   "No warnings for {place} right now": "Sin avisos para {place} en este momento",

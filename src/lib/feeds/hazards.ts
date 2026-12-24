@@ -23,7 +23,8 @@ import { featuresOf, upstreamJson } from "./upstream";
 
 const WWA = "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1/query";
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
-const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1000&lang=en";
+// All of it: there are 500 areas on a winter evening, and "no warnings" is said of a place that isn't in the list.
+const ECCC = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=10000&lang=en";
 const DWD = "https://maps.dwd.de/geoserver/dwd/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=dwd:Warnungen_Gemeinden_vereinigt&outputFormat=application/json&srsName=EPSG:4326";
 
 type Position = [number, number];
@@ -379,6 +380,8 @@ interface EcccProps {
   expiration_datetime?: string;
   event_end_datetime?: string | null;
   risk_colour_en?: string | null;
+  /** "issued", "continued", "changed_from", or "ended": over, though its times may say it goes on. */
+  status_en?: string | null;
   impact_en?: string | null;
   confidence_en?: string | null;
 }
@@ -396,7 +399,7 @@ const titleCase = (s: string) => s.replace(/\b([a-z])/g, (c) => c.toUpperCase())
 export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): WeatherAlert[] {
   const live = (fc.features ?? []).filter((f) => {
     const end = Date.parse(f.properties.event_end_datetime || f.properties.expiration_datetime || "");
-    return f.properties.alert_name_en && !isPast(end, now);
+    return f.properties.alert_name_en && f.properties.status_en?.toLowerCase() !== "ended" && !isPast(end, now);
   });
   const key = (p: EcccProps) => [p.alert_code, p.alert_name_en, p.province, p.publication_datetime, (p.alert_text_en ?? "").slice(0, 120)].join("|");
   // Which areas each alert names, collected once: there can be hundreds of features per alert.

@@ -7,13 +7,15 @@ import { DEFAULT_RADAR, normalizeRadar, type RadarSettings } from "@/store/app-s
 import {
   advectFrames,
   cleanMotion,
+  echoCover,
   echoIntensity,
   estimateMotion,
   fieldIsReliable,
+  layOver,
   leadFade,
   meanMotion,
-  layOver,
   motionField,
+  rainArea,
   uniformMotion,
   type Motion,
 } from "./nowcast";
@@ -124,18 +126,37 @@ describe("cleanMotion", () => {
 });
 
 describe("a few showers", () => {
+  const [w, h] = [768, 538];
+  const shower = (x: number, y: number, r: number) => {
+    const f = new Float32Array(w * h);
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) f[(y + j) * w + x + i] = 2 - Math.hypot(i, j) / r;
+    return f;
+  };
   it("are followed, one shower on a wide map too, and a stray echo isn't", () => {
-    const [w, h] = [768, 538];
-    const shower = (x: number, y: number, r: number) => {
-      const f = new Float32Array(w * h);
-      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) f[(y + j) * w + x + i] = 2 - Math.hypot(i, j) / r;
-      return f;
-    };
-    // 0.03% of the map: less than a tenth of what it once took.
-    const m = motionField(shower(300, 200, 6), shower(308, 196, 6), w, h, 2)!;
+    // 0.03% of the map: less than a fifth of what it once took.
+    const m = motionField(shower(100, 200, 6), shower(108, 196, 6), w, h, 2, { pixelKm: 2 })!;
     expect(m.u[0]).toBeCloseTo(8, 0);
     expect(m.v[0]).toBeCloseTo(-4, 0);
-    expect(motionField(shower(300, 200, 2), shower(308, 196, 2), w, h, 2)).toBeNull();
+    expect(motionField(shower(100, 200, 2), shower(108, 196, 2), w, h, 2, { pixelKm: 2 })).toBeNull();
+  });
+
+  it("count by the ground they cover, not by pixels, and twice near the middle", () => {
+    const px = echoCover(shower(100, 200, 4)) * w * h;
+    expect(rainArea(shower(100, 200, 4), w, h, 1)).toBeCloseTo(px);
+    expect(rainArea(shower(100, 200, 4), w, h, 2)).toBeCloseTo(px * 4);
+    expect(rainArea(shower(390, 270, 4), w, h, 1)).toBeCloseTo(px * 2);
+  });
+});
+
+describe("where there's no estimate", () => {
+  it("doesn't call a map dry whose middle no radar sees", () => {
+    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
+    // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
+    expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
+    expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
+    expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
+    expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
   });
 });
 
@@ -157,16 +178,6 @@ describe("several radars", () => {
     const { layers, without } = nowcastLayers(loop, beside, true);
     expect(layers.map((l) => l.id)).toEqual(["loop"]);
     expect(without).toEqual(["alaska", "eccc"]);
-  });
-
-  it("doesn't call a map dry whose middle no radar sees", () => {
-    const around = (lat: number, lon: number): [number, number, number, number] => [lon - 8, lat - 5, lon + 8, lat + 5];
-    // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
-    expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
-    expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
-    expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
-    expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
-    expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");
   });
 
   it("has nothing of the loop's where that only lends its times", () => {
