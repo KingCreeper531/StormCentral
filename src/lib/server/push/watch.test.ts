@@ -771,6 +771,21 @@ describe("the list of phones", () => {
   });
 });
 
+it("never sleeps longer than usual when the clock is put back during a look", async () => {
+  for (const back of [1, 10, 60, 6000]) {
+    const at = clock;
+    const { since } = weather(sky.base);
+    const made = new Watcher({ sender: null, registrations: new Registrations(folder), folder, now: () => clock, weather: { ...weather(sky.base), since: (from) => ((clock = at - back * MINUTE), since(from)) } });
+    await made.load();
+    await made.look();
+    clock = at;
+    const wait = await made.look();
+    expect(wait).toBeLessThanOrEqual(5000);
+    expect(wait).toBeGreaterThanOrEqual(0);
+    clock = START;
+  }
+});
+
 describe("browsers", () => {
   const KIND = "KFFC.TO.W.0900";
   type Sent = { t: string; k: string; c?: number; x?: number; at: number };
@@ -788,7 +803,7 @@ describe("browsers", () => {
     issue("Tornado Warning", 20 * MINUTE, box(34, -84), { vtec: `EXT.${KIND}`, ends: iso(START + 90 * MINUTE) });
     issue("Tornado Warning", 40 * MINUTE, box(34, -84), { vtec: `CAN.${KIND}`, messageType: "Cancel" });
     await until(START + 50 * MINUTE);
-    expect(sentTo(inside).map((m) => [m.t, m.c, m.x && m.x * 1000 - START])).toEqual([["warn", undefined, 60 * MINUTE], ["warn", 1, 90 * MINUTE], ["over", undefined, undefined]]);
+    expect(sentTo(inside).map((m) => [m.t, m.c, m.x && m.x * 1000 - START])).toEqual([["warn", undefined, 60 * MINUTE], ["warn", 1, 90 * MINUTE]]);
     // The same big square, but not touched.
     expect(squareAt(34.22, -84)).toBe(squareAt(34.05, -84));
     expect(sentTo(edge)).toEqual([]);
@@ -812,7 +827,7 @@ describe("browsers", () => {
     const b = await browser("b", 34, -84);
     issue("Tornado Warning", MINUTE, box(34, -84), { vtec: `NEW.${KIND}` });
     await until(START + 5 * MINUTE);
-    issue("Tornado Warning", 6 * MINUTE, box(34, -84), { vtec: `CAN.${KIND}`, messageType: "Cancel" });
+    issue("Tornado Warning", 6 * MINUTE, box(34, -84), { vtec: `EXT.${KIND}`, ends: iso(START + 120 * MINUTE) });
     clock = START + 6 * MINUTE + 1000;
     service.answer = () => null;
     await watcher.look();
@@ -821,7 +836,7 @@ describe("browsers", () => {
     await watcher.registrations.refresh(clock);
     service.answer = () => 201;
     await until(START + 8 * MINUTE);
-    expect(sentTo(b).map((m) => m.t)).toEqual(["warn", "over"]);
+    expect(sentTo(b).map((m) => m.t)).toEqual(["warn", "warn"]);
   });
 
   it("go by the small squares of a zone, also with a zone known from before there were any", async () => {
@@ -844,6 +859,27 @@ describe("browsers", () => {
     await watcher.look();
     await settled();
     expect([sentTo(quiet).length, sentTo(heard).length, messagesFor(app).length]).toEqual([1, 0, 0]);
+  });
+
+  it("that never take a message get one more, and leave their place after two days", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: START });
+    const [works, dead] = [await browser("works", 34, -84), await browser("dead", 34, -84)];
+    vi.useRealTimers();
+    service.answer = ({ path }) => (path.endsWith("/dead") ? 503 : 201);
+    await watcher.look();
+    expect(service.all).toEqual([]);
+    clock = START + 6 * MINUTE;
+    await watcher.look();
+    await vi.waitFor(() => expect(sentTo(works).map((m) => m.t)).toEqual(["check"]));
+    // Known from the file too, and once is enough for one that works.
+    await watcher.registrations.tidy();
+    watcher = await start({ browsers: true });
+    clock = START + 47 * 60 * MINUTE;
+    await watcher.look();
+    expect(watcher.registrations.size).toBe(2);
+    clock = START + 49 * 60 * MINUTE;
+    await watcher.look();
+    expect([watcher.registrations.size, !!watcher.registrations.get("works"), sentTo(works).length, sentTo(dead).length]).toEqual([1, true, 1, 0]);
   });
 
   it("of one push service don't wait for another that doesn't answer", async () => {

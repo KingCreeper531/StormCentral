@@ -3,7 +3,12 @@ import { noStore, notNow, phoneOf, readRegistration, switchedOff } from "@/lib/s
 import { ownServer, pushFolder, pushWeb } from "@/lib/server/push/keys";
 import { dayOf, inBrowser, removeFile, removeFromDatabase } from "@/lib/server/push/registrations";
 import { sendingWatcher } from "@/lib/server/push/watch";
+import { tooMany } from "@/lib/server/guard";
+import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 import { badRequest } from "@/lib/server/respond";
+
+/** Devices of one address that weren't here before, in a day. */
+const FIRST_A_DAY = 20;
 
 /**
  * PUT /api/push/registration, `Authorization: Bearer <the phone's token>`: wake this phone for warnings near these
@@ -22,6 +27,11 @@ export async function PUT(req: Request) {
   const registration = readRegistration(body);
   if (!registration) return badRequest("Send { endpoint, p256dh, auth, squares, kinds, level }");
   if (inBrowser(registration) && !pushWeb()) return switchedOff();
+  // Anybody can make up browsers, and there's only room for so many (PUSH_MAX_PHONES).
+  if (!watcher.registrations.get(id)) {
+    const limit = memoryRateLimit(`push-first:${clientIp(req)}`, FIRST_A_DAY, 86_400_000);
+    if (!limit.ok) return tooMany(limit.retryAfterSec);
+  }
   try {
     await watcher.registrations.put({ id, ...registration, seenDay: dayOf(Date.now()) });
   } catch {

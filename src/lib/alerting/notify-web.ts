@@ -70,8 +70,8 @@ export async function showWebNotification(n: AppNotification, silent = false): P
   };
   const show = async () => {
     const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
-    const note = { title: n.title, body: n.body, silent, data: { tag: tagOf(n.id), at: Date.now() } };
-    return !!reg && showNote(reg, note, n.kind === "warning").then(() => true, () => false);
+    const note = { title: n.title, body: n.body, silent, stay: n.kind === "warning", data: { tag: tagOf(n.id), at: Date.now() } };
+    return !!reg && showNote(reg, note).then(() => true, () => false);
   };
   if (await throughWorker()) return show();
   try {

@@ -28,6 +28,8 @@ export interface Registration extends Phone {
   seenDay: number;
   /** Its address has taken a message before. Only the file has this. */
   works?: true;
+  /** A browser that hasn't taken a message yet, and since when it's here (ms). Only the file has this. */
+  since?: number;
   /** How often in a row its address has refused one while others took theirs. Only the file has this. */
   refused?: number;
 }
@@ -124,6 +126,9 @@ export class Registrations {
     return this.byId.get(id);
   }
 
+  /** Browsers that never took a message. One the file knew nothing of counts as one that has. */
+  unproven = () => [...this.byId.values()].filter((r) => r.since && !r.works);
+
   all = () => [...this.byId.values()];
 
   /** Those with a place in one of these squares. */
@@ -147,8 +152,8 @@ export class Registrations {
       for (let last = "", more = true; more; ) {
         const rows = await answered(db.select().from(pushRegistrations).where(gt(pushRegistrations.id, last)).orderBy(asc(pushRegistrations.id)).limit(PAGE));
         for (const row of rows) {
-          const { works, refused } = this.same(row) ?? {};
-          all.push({ ...row, squares: JSON.parse(row.squares) as string[], ...(works && { works }), ...(refused && { refused }) });
+          const { works, refused, since } = this.same(row) ?? {};
+          all.push({ ...row, squares: JSON.parse(row.squares) as string[], ...(works && { works }), ...(refused && { refused }), ...(since && { since }) });
         }
         last = rows.at(-1)?.id ?? "";
         more = rows.length === PAGE;
@@ -182,9 +187,9 @@ export class Registrations {
       );
       // It signed off meanwhile: that is next.
       if (this.leaving.has(r.id)) throw new Error("Signed off");
-      const { works } = (was?.endpoint === r.endpoint && was) || {};
+      const { works, since = was ? undefined : inBrowser(r) ? Date.now() : undefined } = (was?.endpoint === r.endpoint && was) || {};
       for (const other of [this.byId.get(r.id), this.byEndpoint.get(r.endpoint)]) if (other) this.drop(other.id);
-      this.add({ ...r, ...(works && { works }) });
+      this.add({ ...r, ...(works ? { works } : since && { since }) });
       this.soon();
     }, r.id);
   }
@@ -214,6 +219,7 @@ export class Registrations {
     if (!r || (r.works && !r.refused)) return;
     if (!r.works) this.working++;
     r.works = true;
+    delete r.since;
     delete r.refused;
     this.soon();
   }

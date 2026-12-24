@@ -136,13 +136,13 @@ public final class PushReceiver extends BroadcastReceiver {
             if (zones == null) unsure = true;
             else if (!m.covers(p.lat, p.lon, zones)) continue;
             else if (m.late(now)) late.put(p, ask(ctx, cfg, settings, p));
-            else shown += AlertsWorker.announce(ctx, cfg, p, Collections.singletonList(m.warning), now);
+            else shown += AlertsWorker.announce(ctx, cfg, p, Collections.singletonList(m.warning), Collections.singletonList(m.warning), now);
         }
         for (Map.Entry<AlertsWorker.Place, Future<Integer>> e : late.entrySet()) {
             Integer told = answer(e.getValue(), until);
             // The regular check takes it back if it's over.
             if (told == null) unsure = true;
-            shown += told != null ? told : AlertsWorker.announce(ctx, cfg, e.getKey(), Collections.singletonList(m.warning), now);
+            shown += told != null ? told : AlertsWorker.announce(ctx, cfg, e.getKey(), Collections.singletonList(m.warning), Collections.singletonList(m.warning), now);
         }
         if (unsure) AlertsScheduler.look(ctx);
         return shown > 0;

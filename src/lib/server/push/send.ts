@@ -29,6 +29,8 @@ const PER_CONNECTION = 75;
 const TIMEOUT_MS = 10_000;
 /** A push service keeps a warning this long for a phone that is off. After that the phone's own check is as quick. */
 const KEEP_SEC = 3600;
+/** A browser has no check of its own: as long as the warning lasts, up to a day. */
+const KEEP_FOR_BROWSER_SEC = 86_400;
 /** Before each further try, unless the push service says when. By then the phone's own check is about to come. */
 const RETRY_MS = [2_000, 8_000, 30_000, 120_000, 300_000];
 const IDLE_MS = 5 * 60_000;
@@ -81,7 +83,8 @@ export class PushSender {
 
   /**
    * `until`: when the warning ends. `still`: asked before every try, whether it has to go out at all. `about`: a later
-   * message about the same takes the place of this one while it hasn't been delivered.
+   * message about the same takes the place of this one while it hasn't been delivered. Only browsers have that, and they
+   * can't look for themselves: theirs are kept until the warning ends.
    */
   send(phone: Phone, text: string, rank: number, until: number, still = () => true, about?: string): Promise<Outcome> {
     return new Promise((done) => this.add({ origin: new URL(phone.endpoint).origin, topic: about && topicOf(phone, about), phone, text, rank, until, still, tries: 0, done }));
@@ -129,7 +132,7 @@ export class PushSender {
     let status = 0;
     let headers: IncomingHttpHeaders = {};
     try {
-      ({ status, headers } = await this.post(job, Math.min(left, KEEP_SEC)));
+      ({ status, headers } = await this.post(job, Math.min(left, job.topic ? KEEP_FOR_BROWSER_SEC : KEEP_SEC)));
     } catch {
       /* Not reached, or no answer: tried again below. */
     }

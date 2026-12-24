@@ -19,8 +19,7 @@ interface Known {
   alert: WeatherAlert;
 }
 export type PushMessage =
-  | (Known & { kind: "warn"; /** Goes on, but ends at another time or in a smaller area. */ change: boolean; rings: Rings | null; zones: string[] })
-  | (Known & { kind: "over" })
+  | (Known & { kind: "warn"; /** Goes on, but ends at another time than was said. */ change: boolean; rings: Rings | null; zones: string[] })
   | { kind: "test"; at: number }
   | { kind: "check"; at: number }
   /** There's something, but not what: from a newer server, or cut short. */
@@ -105,7 +104,6 @@ export function readPush(json: string | undefined): PushMessage {
     if (o.v !== 1 || o.p) return { kind: "look" };
     const at = number(o, "at");
     if (kind === "test" || kind === "check") return { kind, at };
-    if (kind === "over") return { kind, at, event: text(o, "k"), alert: alertOf(o) };
     if (kind !== "warn") return { kind: "look" };
     const codes = (list: unknown, before = "") => (Array.isArray(list) ? list.map((c) => before + String(c)) : []);
     const [rings, zones] = [ringsIn(o), [...codes(o.z), ...codes(o.y, "fire/")]];

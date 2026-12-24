@@ -2,7 +2,7 @@ import { readJson } from "@/lib/server/body";
 import { tooMany } from "@/lib/server/guard";
 import { noStore, notNow, phoneOf, switchedOff } from "@/lib/server/push/request";
 import { sendingWatcher } from "@/lib/server/push/watch";
-import { memoryRateLimit } from "@/lib/server/rate-limit";
+import { clientIp, memoryRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/push/test `{ delay: 0 | 20 | 60 }`, with the phone's token: a message that says it is a test, to that phone
@@ -15,6 +15,8 @@ export async function POST(req: Request) {
   if (id instanceof Response) return id;
   if (!watcher.registrations.get(id)) return Response.json({ error: "This phone isn't registered" }, { status: 404, headers: noStore });
   const limit = memoryRateLimit(`push-test:${id}`, 5, 3_600_000);
+  const all = memoryRateLimit(`push-tests:${clientIp(req)}`, 30, 3_600_000);
+  if (!all.ok) return tooMany(all.retryAfterSec);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const body = await readJson(req);
   if (body instanceof Response) return body;

@@ -44,8 +44,10 @@ async function tell(json: string | undefined) {
   let shown = false;
   /** Set once it's too late for what is still being worked out. */
   let late = false;
+  let sure: number | undefined;
   const work = inTurn(async () => {
-    const { notes, later } = await notesFor(json, io);
+    const { notes, later, ...time } = await notesFor(json, io);
+    sure = time.sure;
     if (late) return;
     for (const note of notes) {
       await showNote(self.registration, note);
@@ -58,7 +60,7 @@ async function tell(json: string | undefined) {
     late = true;
     await showNote(self.registration, LAST_RESORT);
   }
-  await closeOld(self.registration, Date.now());
+  if (sure != null) await closeOld(self.registration, (end) => end <= sure!);
 }
 
 /** Notes that a message came, and registers again when the last time was days ago, or when `subscription` is a new one. */

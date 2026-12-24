@@ -27,8 +27,8 @@ export interface PushState {
   leaving?: boolean;
 }
 
-/** A warning a message was about, by event: to say it again, and beside others. */
-export type Heard = Record<string, { alert: WeatherAlert; places: string[]; ends: number }>;
+/** The last message about a warning at a place, by event and place ("2026.KTAE.FF.W.0062@home"): to say it again, and beside others. */
+export type Heard = Record<string, { alert: WeatherAlert; ends: number }>;
 
 export interface Kept {
   config: PushConfig;

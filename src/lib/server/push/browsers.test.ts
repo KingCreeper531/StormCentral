@@ -110,29 +110,23 @@ describe("noteChanges", () => {
     expect(look(storm("CON", 5, 60, HERE))).toEqual({ news: [], changes: [] });
   });
 
-  it("corrects another end everywhere, and a smaller area where it's gone", () => {
+  it("corrects another end everywhere, and says nothing of a smaller area", () => {
     const { look } = watch();
     look(storm("NEW", 0, 60, HERE));
-    const smaller = look(storm("CON", 10, 60, [-97.45, 35.1, -97.2, 35.4])).changes;
-    expect(smaller).toHaveLength(1);
-    expect(smaller[0]).toMatchObject({ why: "changed" });
-    expect(smaller[0]!.small).toContain(west);
-    expect(smaller[0]!.small).not.toContain(east);
+    expect(look(storm("CON", 10, 60, [-97.45, 35.1, -97.2, 35.4]))).toEqual({ news: [], changes: [] });
     const longer = look(storm("EXT", 15, 90, [-97.45, 35.1, -97.2, 35.4])).changes;
     expect(longer[0]!.small).toContain(east);
+    // An end that comes earlier too, but not in the last ten minutes.
+    expect(look(storm("CON", 20, 50, [-97.45, 35.1, -97.2, 35.4])).changes).toHaveLength(1);
+    expect(look(storm("CON", 42, 46, [-97.45, 35.1, -97.2, 35.4])).changes).toEqual([]);
     expect(JSON.parse(packNews(longer[0]!, NOW, true))).toMatchObject({ t: "warn", c: 1, k: `2026.${EVENT}`, x: (NOW + 90 * 60_000) / 1000 });
   });
 
-  it("says that it ended early, but not in its last ten minutes", () => {
-    const { look, on } = watch();
+  it("never says that it's over, and goes on with what comes after a cancellation", () => {
+    const { look } = watch();
     look(storm("NEW", 0, 60, HERE));
-    const over = look(storm("CAN", 30, 60, HERE)).changes;
-    expect(over).toMatchObject([{ why: "over", event: `2026.${EVENT}` }]);
-    expect(over[0]!.small).toEqual(expect.arrayContaining([west, east]));
-    expect(on).toEqual({});
-    const late = watch();
-    late.look(storm("NEW", 0, 60, HERE));
-    expect(late.look(storm("CAN", 52, 60, HERE)).changes).toEqual([]);
+    expect(look(storm("CAN", 30, 60, HERE)).changes).toEqual([]);
+    expect(look(storm("EXT", 30, 90, [-97.45, 35.1, -97.2, 35.4])).changes[0]!.small).toContain(east);
   });
 
   it("leaves the squares to the news where there is some", () => {
@@ -141,17 +135,21 @@ describe("noteChanges", () => {
     const worse = look(storm("CON", 10, 60, [-97.45, 35.1, -97.2, 35.4], { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." }));
     expect(worse.news).toMatchObject([{ why: "worse" }]);
     expect(worse.news[0]!.small).toContain(east);
-    expect(worse.changes[0]!.small).toContain(west);
-    expect(worse.changes[0]!.small.filter((s) => worse.news[0]!.small!.includes(s))).toEqual([]);
+    expect(worse.changes).toEqual([]);
+    const both = look(storm("EXT", 20, 90, HERE, { description: "THIS IS A TORNADO EMERGENCY FOR NORMAN." }));
+    expect(both.news[0]!.small).toContain(west);
+    expect(both.changes[0]!.small).toContain(east);
+    expect(both.changes[0]!.small.filter((x) => both.news[0]!.small!.includes(x))).toEqual([]);
   });
 
-  it("goes by zones where there's no shape: over in some, on in the others", () => {
+  it("goes by each zone where there's no shape", () => {
     const { look } = watch();
     const zones = (...codes: string[]) => ({ event: "Winter Storm Warning", affectedZones: codes.map((c) => `https://api.weather.gov/zones/forecast/${c}`), parameters: { VTEC: ["/O.CON.KOUN.WS.W.0003.260520T2100Z-260521T2100Z/"] } }) as Partial<NwsMessage["properties"]>;
-    look(storm("NEW", 0, 600, null, zones("OKZ001", "OKZ002")));
-    const { changes, news } = look(storm("CAN", 30, 600, null, { ...zones("OKZ001"), messageType: "Cancel" }), storm("CON", 30, 600, null, zones("OKZ002")));
-    expect(news).toEqual([]);
-    expect(changes).toMatchObject([{ why: "over", codes: ["forecast/OKZ001"] }]);
+    // Two messages of one warning, with two ends.
+    look(storm("NEW", 0, 600, null, zones("OKZ001")), storm("NEW", 0, 900, null, zones("OKZ002")));
+    expect(look(storm("CON", 20, 600, null, zones("OKZ001")), storm("CON", 20, 900, null, zones("OKZ002")))).toEqual({ news: [], changes: [] });
+    expect(look(storm("CAN", 30, 600, null, { ...zones("OKZ001"), messageType: "Cancel" })).changes).toEqual([]);
+    expect(look(storm("EXT", 30, 990, null, zones("OKZ002"))).changes).toMatchObject([{ why: "changed", codes: ["forecast/OKZ002"] }]);
   });
 });
 

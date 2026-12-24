@@ -5,6 +5,7 @@
  * registered. The service worker's side is worker.ts; what both keep is in store.ts.
  */
 import { create } from "zustand";
+import { isPast, trueNow } from "../feeds/true-time";
 import { announcePermission, webPermission } from "../alerting/notify-web";
 import { watchedPlaces } from "../alerting/watch";
 import { askServer, register, registrationOf, RENEW_MS } from "./registration";
@@ -112,7 +113,7 @@ async function update(cfg: PushConfig, atOnce: boolean) {
   const { settings, places, units, clock, lang } = cfg;
   await pushStore.set("config", { settings, places, units, clock, lang });
   const reg = await navigator.serviceWorker.ready;
-  await closeOld(reg, Date.now());
+  await closeOld(reg, (end) => isPast(end, trueNow()));
 
   const watched = watchedPlaces(cfg);
   if (webPermission() !== "granted" || !settings.enabled || !watched.length) {

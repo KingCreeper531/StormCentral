@@ -3,7 +3,7 @@ import "../i18n/all";
 import { normalizeAlert } from "../alerts";
 import { dangerLevel, eventOf } from "../alerting/told";
 import type { WeatherAlert } from "../api/types";
-import { inForce, noteChanges, noteNews, packNews, packOver, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
+import { inForce, noteChanges, noteNews, packNews, readMessage, type NwsMessage, type StillOn, type ToldAreas } from "../server/push/news";
 import list from "../server/push/testing/for-phones.json";
 import { covers, kmToEdge, readPush } from "./message";
 import { registrationOf } from "./registration";
@@ -70,7 +70,7 @@ function device(cfg: PushConfig | undefined = CONFIG) {
     const read = messages.map((f) => readMessage(f, now));
     const news = inForce(read).flatMap((m) => noteNews(told, m, now, true) ?? []);
     const changes = noteChanges(on, read, news, told, now);
-    return [...news.map((n) => packNews(n, now)), ...changes.map((c) => (c.why === "over" ? packOver(c, now) : packNews(c, now, true)))];
+    return [...news.map((n) => packNews(n, now)), ...changes.map((c) => packNews(c, now, true))];
   };
   const push = async (text: string | undefined) => {
     const { notes, later } = await notesFor(text, io);
@@ -131,22 +131,41 @@ describe("what a browser shows", () => {
     expect(d.screen()).toHaveLength(1);
   });
 
-  it("another end, and that it's over, silently in its place", async () => {
+  it("another end silently in its place, and never that it's over", async () => {
     const d = device();
     await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
     d.at(20);
     expect(await d.push(d.from([warning("EXT", 20, 75, AROUND)])[0])).toEqual(["Tornado Warning: Home | Until 5:15 PM. For Cleveland County"]);
-    d.at(40);
-    expect(await d.push(d.from([warning("CAN", 40, 75, AROUND)])[0])).toEqual(["Tornado Warning: Home | This one is no longer in effect. Others may be."]);
     expect(d.screen()).toHaveLength(1);
+    d.at(40);
+    expect(d.from([warning("CAN", 40, 75, AROUND)])).toEqual([]);
   });
 
-  it("that it has left the place", async () => {
+  it("the same as before when the outline has moved on: it can come back, and nobody would hear of that", async () => {
     const d = device();
     await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]);
     d.at(10);
-    expect(await d.push(d.from([warning("CON", 10, 45, [-97.6, 35.25, -97.3, 35.4])])[0])).toEqual(["Tornado Warning: Home | It no longer covers Home. Others may."]);
+    const smaller: Box = [-97.6, 35.25, -97.3, 35.4];
+    expect(d.from([warning("CON", 10, 45, smaller)])).toEqual([]);
+    const [longer] = d.from([warning("EXT", 11, 75, smaller)]);
+    expect(await d.push(longer)).toEqual(["Tornado Warning: Home | Until 4:45 PM. For Cleveland County"]);
     expect(d.screen()).toHaveLength(1);
+  });
+
+  it("nothing twice of one without a number, whichever id its updates name", async () => {
+    const d = device();
+    const plain = (sent: number, ends: number, id: string, refs: string[]) => {
+      const f = warning("NEW", sent, ends, AROUND, "Severe Thunderstorm Warning");
+      f.properties = { ...f.properties, id, parameters: {}, references: refs.map((identifier) => ({ identifier })) } as typeof f.properties;
+      return f;
+    };
+    expect((await d.push(d.from([plain(0, 45, "a", [])])[0]))[0]).toMatch(/^!Severe Thunderstorm Warning: Home/);
+    for (const [n, id, refs] of [[1, "b", ["a"]], [2, "c", ["b"]], [3, "d", ["c", "b"]]] as const) {
+      d.at(n * 5);
+      const [text] = d.from([plain(n * 5, 45 + n * 10, id, [...refs])]);
+      expect((await d.push(text))[0], id).toMatch(/^Severe Thunderstorm Warning: Home/);
+      expect(d.screen(), id).toHaveLength(1);
+    }
   });
 
   it("only that it's close, when it is only close, and then what becomes of it", async () => {
@@ -159,11 +178,6 @@ describe("what a browser shows", () => {
     d.at(5);
     expect((await d.push(d.from([storm("CON", 5, AROUND)])[0]))[0]).toMatch(/^!Severe Thunderstorm Warning: Home/);
     expect(d.screen()).toHaveLength(1);
-    const e = device();
-    await e.push(e.from([warning("NEW", 0, 45, NORTH)])[0]);
-    e.at(10);
-    expect(await e.push(e.from([warning("CAN", 10, 45, NORTH)])[0])).toEqual(["Tornado Warning near Home | This one is no longer in effect. Others may be."]);
-    expect(e.screen()).toHaveLength(1);
   });
 
   it("a tornado warning within two miles with a sound, once", async () => {
@@ -211,14 +225,14 @@ describe("what a browser shows", () => {
     const [text] = d.from([f]);
     d.at(20);
     d.io.alertsAt = async () => [];
-    expect(await d.push(text)).toEqual(["Over: Tornado Warning for Home | It has ended. This device couldn't be reached in time. Other warnings may be in effect."]);
+    expect(await d.push(text)).toEqual(["Came late: Tornado Warning for Home | It isn't on the National Weather Service's list right now. Open Storm Central to see what is on."]);
     d.io.alertsAt = async () => [normalizeAlert(f as Parameters<typeof normalizeAlert>[0])] as WeatherAlert[];
     expect((await d.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
     // Without an answer it's shown as it came, and after its end not as a warning.
     const e = device();
     e.at(20);
     expect((await e.push(text))[0]).toMatch(/^!Tornado Warning: Home/);
-    const over = "Over: Tornado Warning for Home | It ended at 4:45 PM. This device couldn't be reached in time. Other warnings may be in effect.";
+    const over = "Came late: Tornado Warning for Home | It was in effect until 4:45 PM. Open Storm Central to see what is on now.";
     for (const listed of [null, []]) {
       const late = device();
       late.io.alertsAt = async () => listed;
@@ -228,7 +242,7 @@ describe("what a browser shows", () => {
     }
     const es = device({ ...CONFIG, lang: "es" });
     es.at(50);
-    expect(await es.push(text)).toEqual(["Terminó: Aviso de tornado para Home | Terminó a las 4:45 p. m. No pudimos contactar con este dispositivo a tiempo. Puede haber otros avisos vigentes."]);
+    expect(await es.push(text)).toEqual(["Llegó tarde: Aviso de tornado para Home | Estuvo vigente hasta las 4:45 p. m. Abre Storm Central para ver qué está vigente ahora."]);
   });
 
   it("a warning that goes on, whatever the device's clock says", async () => {
@@ -237,8 +251,8 @@ describe("what a browser shows", () => {
       d.clock(minutes);
       expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
     }
-    // Without a connection only a clock that is far off is known to be wrong.
-    for (const minutes of [-600, 120, 6000]) {
+    // Also when nobody can tell it the time.
+    for (const minutes of [-600, -30, 30, 120, 6000]) {
       const d = device();
       d.clock(minutes, false);
       expect((await d.push(d.from([warning("NEW", 0, 45, AROUND)])[0]))[0], `${minutes} minutes`).toMatch(/^!Tornado Warning: Home/);
@@ -252,7 +266,7 @@ describe("what a browser shows", () => {
     d.kept.zones = { [zoneKey(HOME)]: ["OKZ025", "OKC027"] };
     expect((await d.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
     d.kept.zones = { [zoneKey(HOME)]: ["OKZ026", "OKC027"] };
-    expect(await d.push(JSON.stringify({ ...winter, k: "2026.KOUN.WS.W.0004", i: "x" }))).toEqual(["Winter Storm Warning near Home | It's for a county or zone next door. Home isn't in it. Storms can change course, so keep an eye on the radar."]);
+    expect(await d.push(JSON.stringify({ ...winter, k: "2026.KOUN.WS.W.0004", i: "x" }))).toEqual(["Winter Storm Warning near Home | This part of it is for a county or zone next door to Home. Storms can change course, so keep an eye on the radar."]);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
     const e = device();
     expect((await e.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);

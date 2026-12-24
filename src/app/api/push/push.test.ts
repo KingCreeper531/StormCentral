@@ -162,6 +162,18 @@ describe("PUT /api/push/registration", () => {
     expect(last).toBe(429);
   });
 
+  it("takes twenty new ones a day from one address, and those it knows as often as they come", async () => {
+    const another = (i: number) => ({ ...good(), endpoint: `${service.origin}/fcm/send/another-phone-${i}` });
+    const known = newToken();
+    expect((await put(known, another(0))).status).toBe(204);
+    const answers: number[] = [];
+    for (let i = 1; i < 24; i++) answers.push((await put(newToken(), another(i))).status);
+    expect(answers.filter((a) => a === 204)).toHaveLength(19);
+    expect(answers.slice(19)).toEqual([429, 429, 429, 429]);
+    expect((await put(known, { ...another(0), kinds: 1 })).status).toBe(204);
+    expect((await put(newToken(), another(99), { "x-forwarded-for": "198.51.100.77" })).status).toBe(204);
+  });
+
   it("counts a home with an IPv6 address once, whichever of its addresses it uses", async () => {
     const from = (address: string) => put(null, good(), { "x-forwarded-for": address });
     const answers = new Set<number>();
@@ -171,7 +183,9 @@ describe("PUT /api/push/registration", () => {
     expect((await from(`2001:db8:${ip}:8::1`)).status).toBe(401);
   });
 
-  it("has room for as many phones as the settings say, five without one, and always for those it knows", async () => {
+  it("has room for as many phones as the settings say, and always for those it knows", async () => {
+    vi.stubEnv("PUSH_MAX_PHONES", "5");
+    watchWith([1]);
     const another = (i: number) => ({ ...good(), endpoint: `${service.origin}/fcm/send/another-phone-${i}` });
     const tokens = Array.from({ length: 5 }, newToken);
     for (const [i, token] of tokens.entries()) expect((await put(token, another(i))).status).toBe(204);
@@ -356,7 +370,7 @@ describe("a server that starts and sends nothing", () => {
     expect(pushWatcher()).toBeNull();
   });
 
-  it("leaves the database alone without keys, and everything where it's the backup copy", async () => {
+  it("forgets them after sixty days also when the keys are gone, and leaves everything alone where it's the backup copy", async () => {
     const old = { id: "old", ...good(), seenDay: dayOf(Date.now()) - 61 };
     await pushWatcher()!.registrations.put(old);
     await pushWatcher()!.registrations.tidy();
@@ -368,7 +382,7 @@ describe("a server that starts and sends nothing", () => {
     vi.stubEnv("PUSH_PRIVATE_KEY", "");
     start();
     await vi.waitFor(() => expect(existsSync(path.join(folder, "registrations.json"))).toBe(false));
-    expect(await (await getDb()).select().from(pushRegistrations)).toHaveLength(1);
+    await vi.waitFor(async () => expect(await (await getDb()).select().from(pushRegistrations)).toHaveLength(0));
   });
 });
 

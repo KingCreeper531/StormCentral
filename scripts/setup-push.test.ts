@@ -25,12 +25,12 @@ describe.skipIf(process.platform !== "linux")("vps/setup.sh's keys for warnings 
     const first = run();
     const env = Object.fromEntries(first.trim().split("\n").map((line) => line.split("=") as [string, string]));
     expect(Object.keys(env)).toEqual(["DATABASE_URL", "PUSH_PUBLIC_KEY", "PUSH_PRIVATE_KEY", "PUSH_WATCH", "PUSH_WEB", "PUSH_MAX_PHONES"]);
-    expect([pushMode(env), pushMost(env), pushWeb(env)]).toEqual(["record", 5, false]);
+    expect([pushMode(env), pushMost(env), pushWeb(env)]).toEqual(["record", 50, false]);
     // Sending to the Android app alone doesn't open it to browsers.
     expect([pushWeb({ ...env, PUSH_WATCH: "send" }), pushWeb({ ...env, PUSH_WATCH: "send", PUSH_WEB: "on" })]).toEqual([false, true]);
     expect(statSync(file).mode & 0o077).toBe(0);
     // The next update keeps them, and what the owner chose since.
-    const chosen = first.replace("=record", "=send").replace("PHONES=5", "PHONES=200");
+    const chosen = first.replace("=record", "=send").replace("PHONES=50", "PHONES=200");
     writeFileSync(file, chosen);
     expect(run()).toBe(chosen);
   });

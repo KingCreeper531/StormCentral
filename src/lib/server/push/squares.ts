@@ -117,13 +117,6 @@ function everyPoint(square: string, is: (lat: number, lon: number) => boolean): 
   return true;
 }
 
-/** The small squares that were wholly in `before`, and that `now` doesn't touch any more. */
-export function smallLeftBy(now: Rings, before: Rings): Set<string> {
-  const still = smallSquaresOf(now);
-  const gone = [...smallSquaresOf(before)].filter((s) => !still.has(s));
-  return new Set(gone.filter((square) => everyPoint(square, (lat, lon) => within(before, lat, lon))));
-}
-
 /** The small squares of `now` with a part in them that none of `before` covers. */
 export const smallGrownIn = (now: Rings, before: readonly Rings[]) => grownIn(now, before, smallSquaresOf);
 

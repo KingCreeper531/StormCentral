@@ -8,8 +8,8 @@
  * hasn't been handed over yet: after a restart in between, that is decided anew. A phone that gets the same warning
  * twice shows it once.
  *
- * Browsers can't check by themselves while they're closed. So they are also told when a warning ends early or changes
- * (`noteChanges`), and one that nobody has opened for weeks is asked for a sign before its registration runs out.
+ * Browsers can't check by themselves while they're closed. So they are also told when a warning ends at another time
+ * (`noteChanges`), one that nobody has opened for weeks is asked for a sign before its registration runs out.
  */
 import { appendFile, mkdir, rename, stat } from "node:fs/promises";
 import path from "node:path";
@@ -18,7 +18,7 @@ import { trueNow } from "../../feeds/true-time";
 import { JsonFile } from "./files";
 import { eventOf } from "../../alerting/told";
 import { ownServer, pushFolder, pushKeys, pushMode, pushTest, pushWeb } from "./keys";
-import { cutNews, forgetEnded, inForce, isWarning, kindBit, noteChanges, noteNews, packNews, packOver, readMessage, type Change, type Message, type News, type NwsMessage, type StillOn, type ToldAreas } from "./news";
+import { cutNews, forgetEnded, inForce, isWarning, kindBit, noteChanges, noteNews, packNews, readMessage, type Change, type Message, type News, type NwsMessage, type StillOn, type ToldAreas } from "./news";
 import { dayOf, inBrowser, Registrations, removeFile, removeOld, type Registration } from "./registrations";
 import { PushSender, type Outcome, type Phone } from "./send";
 import { bigOf, grownIn, isSmall, smallSquaresOf } from "./squares";
@@ -92,6 +92,8 @@ interface Waiting {
   codes: string[];
   /** All its squares, once it is being handed over. */
   area?: Set<string>;
+  /** Zones that were asked for and only have big squares, from before there were small ones: then those have to do. */
+  whole?: Set<string>;
   /** Not tried before this: some of its zones couldn't be drawn. */
   again: number;
 }
@@ -120,12 +122,20 @@ export interface WatcherParts {
   browsers?: boolean;
 }
 
-/** How long a push service keeps the news that a warning is over. */
-const OVER_KEPT_MS = 60 * 60_000;
+/** Time for the test that comes when it's switched on. */
+const ASK_NEW_MS = 5 * 60_000;
+const ASK_NEW_AGAIN_MS = 6 * 3_600_000;
+const UNPROVEN_KEPT_MS = 2 * DAY_MS;
 /** Behind every warning. */
 const LEAST = -1;
 /** Corrections go out after all that is news, whatever they correct. */
 const rankOf = (w: Waiting) => (w.before ? 0 : w.news.m.a.rank);
+
+/**
+ * What a push service may put a later message in place of: the same warning, and without an outline the same zones of it.
+ * One message for a zone next door would take away the one that is for the place.
+ */
+const topicOf = ({ event, m }: News | Change) => [event, ...(m.rings ? [] : [...m.codes].sort())].join(" ");
 
 const say = (what: string, err?: unknown) => console.error(`[push] ${what}${err === undefined ? "" : `: ${err instanceof Error ? err.message : String(err)}`}`);
 
@@ -160,6 +170,8 @@ export class Watcher {
   private readonly inHand = new Set<Waiting>();
   /** Zones being asked for. */
   private readonly drawing = new Map<string, Promise<string[]>>();
+  /** When browsers that never took a message were last sent one. */
+  private readonly askedNew = new Map<string, number>();
   private stopped = false;
 
   constructor({ sender, registrations, weather, folder, now = Date.now, browsers = false }: WatcherParts) {
@@ -198,6 +210,7 @@ export class Watcher {
     let onFullList = false;
     this.renewRegistrations(at);
     this.askQuiet(at);
+    this.askNew(at);
     try {
       // What is out when this starts for the first time is no news: the phones' own checks have told about it.
       if (!this.saved.cursor) {
@@ -240,7 +253,8 @@ export class Watcher {
         if (late.length) say(`only the full list had ${late.map((n) => `${n.event} (${n.m.a.event}, sent ${n.m.a.sent})`).join(", ")}`);
         await this.tell(missed, gap || late.length < missed.length, late.length > 0);
       }
-      return Math.max(0, POLL_MS - (this.now() - at));
+      // No longer than that either, when the clock was put back meanwhile.
+      return Math.min(POLL_MS, Math.max(0, POLL_MS - (this.now() - at)));
     } catch (err) {
       if (!this.failures++) say("the National Weather Service can't be read", err);
       if (onFullList) return POLL_MS * 2;
@@ -298,14 +312,14 @@ export class Watcher {
     return found;
   }
 
-  /** What browsers are told besides the news: that a warning they were told about ends at another time, or has ended. */
+  /** What browsers are told besides the news: that a warning they were told about ends at another time. */
   private change(messages: Message[], news: News[]) {
     const on = (this.saved.on ??= {});
     const was = { ...on };
     for (const c of noteChanges(on, messages, news, this.saved.told, this.now())) {
       // An earlier correction that is still on its way there needn't come anymore.
       for (const w of this.waiting) if (w.before && w.news.event === c.event) this.leave(w, c.small, c.codes);
-      const text = c.why === "over" ? packOver(c, this.now()) : packNews(c, this.now(), true);
+      const text = packNews(c, this.now(), true);
       this.waiting.push({ news: c, before: was[c.event]!, text, kind: kindBit(c.m.a.event), warning: isWarning(c.m.a), squares: c.small, codes: c.codes, again: 0 });
     }
   }
@@ -320,16 +334,30 @@ export class Watcher {
       if (!later.length || (m.rings && on.some((l) => !l.rings))) continue;
       if (m.rings) {
         const area = new Set(on.flatMap((l) => [...grownIn(l.rings!, []), ...(this.browsers ? smallSquaresOf(l.rings!) : [])]));
-        this.leave(w, w.squares.filter((s) => !area.has(s)), []);
+        const gone = w.squares.filter((s) => !area.has(s));
+        this.leave(w, gone, []);
+        if (gone.length) this.untold(event, m, on.map((l) => ({ level: w.news.level, rings: l.rings! })));
       } else {
         const going = new Set(on.flatMap((l) => l.codes));
         const over = new Set(later.flatMap((l) => l.codes).filter((code) => !going.has(code)));
         if (!m.codes.some((code) => over.has(code))) continue;
         this.leave(w, [], [...over]);
+        this.untold(event, m, [], over);
         w.news = { ...w.news, m: { ...m, codes: m.codes.filter((code) => !over.has(code)) } };
         w.text = packNews(w.news, this.now());
       }
     }
+  }
+
+  /**
+   * It wasn't told there after all, only `instead`. The message that goes on with the rest can come after the one that
+   * cancels a part: then it's news again, for those who never heard. The others show nothing twice.
+   */
+  private untold(event: string, m: Message, instead: ToldAreas[string]["parts"], codes?: ReadonlySet<string>) {
+    const told = this.saved.told[event];
+    if (!told) return;
+    const parts = m.rings ? [...told.parts.filter((p) => p.rings !== m.rings), ...instead] : told.parts.map((p) => (p.codes ? { ...p, codes: p.codes.filter((c) => !codes?.has(c)) } : p));
+    told.parts = parts.filter((p) => p.rings || p.codes?.length);
   }
 
   /** It needn't go to these squares and zones. */
@@ -344,7 +372,7 @@ export class Watcher {
   /** The squares it goes to, as far as its zones have been drawn. */
   private areaOf = (w: Waiting) => {
     const zones = w.codes.flatMap((code) => this.zones[code] ?? []);
-    return new Set([...w.squares, ...(w.before ? [] : zones.flatMap((z) => z.squares)), ...(this.browsers ? zones.flatMap(smallIn) : [])]);
+    return new Set([...w.squares, ...(w.before ? [] : zones.flatMap((z) => z.squares)), ...(this.browsers ? w.codes.flatMap((code) => (this.zones[code] && (this.zones[code].parts || w.whole?.has(code)) ? smallIn(this.zones[code]) : [])) : [])]);
   };
 
   /** `gap`: nobody was looking when they came, so they say nothing about how fast that is. */
@@ -406,27 +434,37 @@ export class Watcher {
 
   private async handOverOne(w: Waiting, sender: NonNullable<WatcherParts["sender"]>) {
     const { ends } = w.news;
-    const unknown: string[] = [];
-    if (this.registrations.size) {
-      await Promise.all(
-        w.codes.map(async (code) => {
-          try {
-            await this.squaresIn(code);
-          } catch {
-            unknown.push(code);
-          }
-        }),
-      );
-    }
-    const area = (w.area = this.areaOf(w));
-    const phones = [...this.registrations.in(area)].filter((r) => r.kinds & w.kind && (w.warning || r.level > 1) && (this.browsers || !inBrowser(r)));
+    const sent = new Set<string>();
     // Before every try: whether the phone is still registered, and the warning still goes on around it.
     const still = (id: string) => () => !!this.registrations.get(id)?.squares.some((s) => w.area!.has(s));
-    // That it's over still says something for a while after that.
-    const until = w.news.why === "over" ? Math.max(ends, this.now()) + OVER_KEPT_MS : ends;
-    const topic = (phone: Registration) => (inBrowser(phone) ? w.news.event : undefined);
-    const text = (phone: Registration) => (inBrowser(phone) ? this.textFor(w, phone) : w.text);
-    await Promise.all(phones.map(async (phone) => this.count(phone, await sender.send(phone, text(phone), rankOf(w), until, still(phone.id), topic(phone)))));
+    /** To everybody in its squares, as far as they're known by now. */
+    const toAll = async () => {
+      const area = (w.area = this.areaOf(w));
+      const phones = [...this.registrations.in(area)].filter((r) => !sent.has(r.id) && r.kinds & w.kind && (w.warning || r.level > 1) && (this.browsers || !inBrowser(r)));
+      for (const phone of phones) sent.add(phone.id);
+      await Promise.all(
+        phones.map(async (phone) => {
+          const browser = inBrowser(phone);
+          this.count(phone, await sender.send(phone, browser ? this.textFor(w, phone) : w.text, rankOf(w), ends, still(phone.id), browser ? topicOf(w.news) : undefined));
+        }),
+      );
+    };
+    const unknown: string[] = [];
+    // Who is in a zone that is known isn't kept waiting by one that has to be asked for and doesn't come.
+    const missing = this.registrations.size ? w.codes.filter((code) => !this.drawn(code)) : [];
+    if (this.registrations.size) for (const code of w.codes) if (!missing.includes(code)) void this.squaresIn(code).catch(() => {});
+    await Promise.all([
+      toAll(),
+      ...missing.map(async (code) => {
+        try {
+          await this.squaresIn(code);
+          (w.whole ??= new Set()).add(code);
+        } catch {
+          return void unknown.push(code);
+        }
+        await toAll();
+      }),
+    ]);
     // Zones that couldn't be drawn are tried again, for as long as the warning lasts and goes on there.
     const codes = unknown.filter((code) => w.codes.includes(code));
     if (codes.length && ends > this.now()) return void Object.assign(w, { squares: [], codes, again: this.now() + ZONE_AGAIN_MS });
@@ -436,7 +474,7 @@ export class Watcher {
 
   /** A browser has to show something for it, so it isn't sent to look for itself: an area that is too long is cut to where it is. */
   private textFor(w: Waiting, phone: Registration): string {
-    if (w.news.why === "over" || !w.text.endsWith(',"p":1}')) return w.text;
+    if (!w.text.endsWith(',"p":1}')) return w.text;
     const here = new Set(phone.squares.map(bigOf));
     return cutNews(w.news, this.now(), [...here], (code) => !!this.zones[code]?.squares.some((s) => here.has(s)), w.news.why === "changed");
   }
@@ -462,6 +500,9 @@ export class Watcher {
     if (outcome === "refused") this.registrations.refused(phone);
     if (outcome === "gone") this.registrations.forget(phone);
   }
+
+  /** Whether a zone's squares are known, however old they are: an outline from before is good enough to go by. */
+  private drawn = (code: string) => !!this.zones[code] && (!!this.zones[code].parts || !this.browsers);
 
   /** The squares of a zone: asked for once a month, and the ones known are good enough when there's no answer. */
   private squaresIn(code: string): Promise<string[]> {
@@ -513,6 +554,26 @@ export class Watcher {
       // One that registers meanwhile needn't be asked.
       const still = () => this.registrations.get(phone.id)?.seenDay === phone.seenDay;
       void sender.send(phone, text, LEAST, at + DAY_MS / 2, still, "check").then((outcome) => this.learn(phone, outcome));
+    }
+  }
+
+  /**
+   * Browsers that have never taken a message: most have by now, since a test comes when it's switched on. The others are
+   * sent a word, and one that takes none in two days leaves its place to somebody else.
+   */
+  private askNew(at: number) {
+    const { sender } = this;
+    if (!sender || !this.browsers || !this.registrations.known) return;
+    for (const phone of this.registrations.unproven()) {
+      const age = at - phone.since!;
+      if (age > UNPROVEN_KEPT_MS) this.registrations.forget(phone);
+      const last = this.askedNew.get(phone.id) ?? -Infinity;
+      if (age < ASK_NEW_MS || at - last < ASK_NEW_AGAIN_MS) continue;
+      this.askedNew.set(phone.id, at);
+      void sender.send(phone, JSON.stringify({ v: 1, t: "check", at }), LEAST, at + ASK_NEW_AGAIN_MS, () => !!this.registrations.get(phone.id)?.since, "check").then((outcome) => {
+        this.learn(phone, outcome);
+        if (outcome === "taken" || outcome === "gone") this.askedNew.delete(phone.id);
+      });
     }
   }
 
@@ -615,8 +676,7 @@ export function startPush() {
  */
 async function keepNobody() {
   await removeFile(pushFolder()).catch((err) => say("can't delete the list of phones", err));
-  // Without keys there never were any.
-  if (!pushKeys()) return;
+  // Also without keys: they may have been taken away.
   const daily = () => removeOld(Date.now()).catch(() => say("old registrations can't be deleted"));
   void daily();
   setInterval(() => void daily(), DAY_MS).unref();

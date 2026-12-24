@@ -376,7 +376,7 @@ https://$APP_DOMAIN {
 		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/account
 	}
 	# 6. What asks our database.
-	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
+	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
 	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
 	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
 	@place {
@@ -441,8 +441,9 @@ EOF
   grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=record" >>"$APP_ENV"
   # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then.
   grep -q '^PUSH_WEB=' "$APP_ENV" || echo "PUSH_WEB=off" >>"$APP_ENV"
-  # How many phones there is room for. Anybody can make phones up, so not many more than there are.
-  grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=5" >>"$APP_ENV"
+  # How many phones and browsers there is room for. One address can add twenty a day, and made-up ones are gone after two
+  # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.
+  grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=50" >>"$APP_ENV"
 
   mkdir -p "$BASE/app"
   chown "$SVC_USER:" "$BASE/app"
