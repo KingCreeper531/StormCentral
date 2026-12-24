@@ -1,0 +1,83 @@
+sets 405 days 179 spells 121 swirls 1553
+the yardstick: strength
+  strength, distance accounted for               2.27 (1.98 to 2.61)  sets 405  p 4.3e-31  p against 1.15 6.41e-22
+
+narrow, odds for one SD, Holm against 1.15: p 1
+  MAIN: strength and distance accounted for      1.07 (0.93 to 1.25)  sets 405  p 0.368  p against 1.15 1
+  nothing accounted for                          0.99 (0.86 to 1.13)  sets 405  p 0.833  p against 1.15 1
+  strength as shear                              0.87 (0.75 to 1.01)  sets 405  p 0.0668  p against 1.15 1
+  without the biggest spell                      1.07 (0.91 to 1.25)  sets 389  p 0.424  p against 1.15 1
+  others within 3 m/s of its strength            1.11 (0.92 to 1.33)  sets 278  p 0.287  p against 1.15 1
+  tornado EF1 and more                           0.97 (0.81 to 1.16)  sets 243  p 0.748  p against 1.15 1
+  2016 to 2020                                   1.13 (0.96 to 1.33)  sets 217  p 0.131  p against 1.15 1
+  2021 to 2025                                   1.01 (0.79 to 1.31)  sets 188  p 0.92  p against 1.15 1
+  10% of the others taken for unfound tornadoes    1.10
+  20% of the others taken for unfound tornadoes    1.12
+  30% of the others taken for unfound tornadoes    1.12
+  FAKE wrong swirl, middle of 200 draws          0.99  below 5% in 4% | main minus fake (log odds) +0.08, range -0.14 to +0.30
+  inside a warning at zero accounted for         1.08 (0.93 to 1.27)  sets 405  p 0.314  p against 1.15 1
+  many people around, both sides                 0.84 (0.65 to 1.07)  sets 142  p 0.157  p against 1.15 1
+  few people around, both sides                  1.30 (0.98 to 1.72)  sets 170  p 0.0655  p against 1.15 0.386
+  no warning out at zero, both sides             1.04 (0.87 to 1.26)  sets 295  p 0.649  p against 1.15 1
+  first of its set, in 100: {'strength': 64, 'with the sign': 64, 'by chance': 32}
+
+deep, odds for one SD, Holm against 1.15: p 0.000255
+  MAIN: strength and distance accounted for      1.71 (1.43 to 2.12)  sets 377  p 6.67e-08  p against 1.15 6.37e-05
+  nothing accounted for                          1.89 (1.61 to 2.22)  sets 377  p 5.06e-15  p against 1.15 9.8e-10
+  strength as shear                              1.83 (1.54 to 2.18)  sets 377  p 1.67e-11  p against 1.15 2.26e-07
+  without the biggest spell                      1.73 (1.42 to 2.12)  sets 363  p 9.23e-08  p against 1.15 6.77e-05
+  others within 3 m/s of its strength            1.64 (1.34 to 2.01)  sets 258  p 1.18e-06  p against 1.15 0.000481
+  tornado EF1 and more                           1.70 (1.32 to 2.20)  sets 225  p 5.08e-05  p against 1.15 0.00284
+  2016 to 2020                                   1.71 (1.26 to 2.31)  sets 201  p 0.000496  p against 1.15 0.0101
+  2021 to 2025                                   1.76 (1.37 to 2.26)  sets 176  p 8.38e-06  p against 1.15 0.000795
+  10% of the others taken for unfound tornadoes    1.81
+  20% of the others taken for unfound tornadoes    1.91
+  30% of the others taken for unfound tornadoes    1.99
+  FAKE wrong swirl, middle of 200 draws          1.00  below 5% in 4% | main minus fake (log odds) +0.54, range +0.27 to +0.81
+  inside a warning at zero accounted for         1.63 (1.34 to 2.00)  sets 377  p 1.8e-06  p against 1.15 0.000635
+  many people around, both sides                 1.72 (1.26 to 2.34)  sets 129  p 0.000578  p against 1.15 0.0107
+  few people around, both sides                  1.64 (1.15 to 2.35)  sets 160  p 0.00624  p against 1.15 0.0494
+  no warning out at zero, both sides             1.64 (1.33 to 2.02)  sets 275  p 4.92e-06  p against 1.15 0.00106
+  first of its set, in 100: {'strength': 66, 'with the sign': 66, 'by chance': 33}
+
+shear across the front, odds for one SD, Holm against 1.15: p 0.124
+  MAIN: strength and distance accounted for      1.47 (1.15 to 1.93)  sets 370  p 0.00337  p against 1.15 0.0622
+  nothing accounted for                          1.48 (1.20 to 1.81)  sets 370  p 0.000177  p against 1.15 0.0162
+  strength as shear                              1.46 (1.14 to 1.87)  sets 370  p 0.00276  p against 1.15 0.0589
+  without the biggest spell                      1.55 (1.20 to 2.01)  sets 356  p 0.000803  p against 1.15 0.022
+  others within 3 m/s of its strength            1.39 (1.05 to 1.85)  sets 259  p 0.0204  p against 1.15 0.179
+  tornado EF1 and more                           1.50 (1.05 to 2.14)  sets 220  p 0.0253  p against 1.15 0.142
+  2016 to 2020                                   1.52 (1.03 to 2.22)  sets 202  p 0.0331  p against 1.15 0.157
+  2021 to 2025                                   1.42 (0.98 to 2.07)  sets 168  p 0.0658  p against 1.15 0.267
+  10% of the others taken for unfound tornadoes    1.52
+  20% of the others taken for unfound tornadoes    1.61
+  30% of the others taken for unfound tornadoes    1.67
+  FAKE wrong swirl, middle of 200 draws          1.00  below 5% in 6% | main minus fake (log odds) +0.39, range +0.07 to +0.70
+  inside a warning at zero accounted for         1.46 (1.12 to 1.88)  sets 370  p 0.00442  p against 1.15 0.074
+  many people around, both sides                 1.49 (1.04 to 2.13)  sets 133  p 0.0315  p against 1.15 0.164
+  few people around, both sides                  1.26 (0.80 to 1.97)  sets 154  p 0.318  p against 1.15 0.7
+  no warning out at zero, both sides             1.67 (1.21 to 2.30)  sets 274  p 0.00187  p against 1.15 0.0238
+  first of its set, in 100: {'strength': 65, 'with the sign': 64, 'by chance': 33}
+
+heavy rain core, odds for one SD, Holm against 1.15: p 0.00657
+  MAIN: strength and distance accounted for      1.58 (1.29 to 1.94)  sets 389  p 1.09e-05  p against 1.15 0.00219
+  nothing accounted for                          1.84 (1.55 to 2.18)  sets 389  p 1.35e-12  p against 1.15 4.65e-08
+  strength as shear                              1.70 (1.41 to 2.07)  sets 389  p 5.48e-08  p against 1.15 6.06e-05
+  without the biggest spell                      1.55 (1.25 to 1.91)  sets 374  p 6.09e-05  p against 1.15 0.00648
+  others within 3 m/s of its strength            1.59 (1.25 to 2.02)  sets 268  p 0.00015  p against 1.15 0.0081
+  tornado EF1 and more                           1.70 (1.34 to 2.16)  sets 236  p 1.24e-05  p against 1.15 0.00126
+  2016 to 2020                                   1.69 (1.24 to 2.30)  sets 206  p 0.000907  p against 1.15 0.0149
+  2021 to 2025                                   1.49 (1.13 to 1.96)  sets 183  p 0.00442  p against 1.15 0.0643
+  10% of the others taken for unfound tornadoes    1.69
+  20% of the others taken for unfound tornadoes    1.79
+  30% of the others taken for unfound tornadoes    1.92
+  FAKE wrong swirl, middle of 200 draws          0.98  below 5% in 7% | main minus fake (log odds) +0.48, range +0.20 to +0.75
+  inside a warning at zero accounted for         1.53 (1.24 to 1.90)  sets 389  p 7.6e-05  p against 1.15 0.0077
+  many people around, both sides                 1.94 (1.31 to 2.89)  sets 136  p 0.00103  p against 1.15 0.00953
+  few people around, both sides                  1.38 (0.96 to 1.97)  sets 164  p 0.08  p against 1.15 0.323
+  no warning out at zero, both sides             1.50 (1.18 to 1.91)  sets 282  p 0.000974  p against 1.15 0.0306
+  first of its set, in 100: {'strength': 64, 'with the sign': 64, 'by chance': 33}
+
+inside a tornado warning at zero: tornado swirls 26 % others 7 %
+  the warning by itself                          1.81 (1.54 to 2.12)  sets 405  p 2.87e-13  p against 1.15 2.45e-08
+  the warning, strength and distance             1.65 (1.38 to 1.98)  sets 405  p 3.65e-08  p against 1.15 6.96e-05
