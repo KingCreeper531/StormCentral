@@ -121,7 +121,7 @@ jobs:
           page() { curl -skf --resolve app.test:443:127.0.0.1 "$@"; }
           systemctl is-enabled stormcentral-mosaic
           # Every radar scans at least every 10 minutes; at the start it takes their newest one.
-          for i in $(seq 1 24); do
+          for i in $(seq 1 60); do
             [ "$(page https://app.test/api/health | jq '.joined.radars // 0')" -ge 100 ] && break
             sleep 5
           done

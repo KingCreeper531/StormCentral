@@ -25,6 +25,12 @@ export const NO_BEAM = 255;
 export const SECOND_LOOK_DBZ = 15;
 /** Not where something echoes in half of all random scans: there the second look finds wind farms. */
 export const ALWAYS_ECHO = 50;
+/**
+ * No verdict hides a storm that goes on above: 25 dBZ and more in the next beam under a top of 18,000 ft. The trees learn
+ * that a wind farm is never rain, and a tornado goes over wind farms too (Greenfield, Iowa, May 21, 2024). Turning
+ * blades, birds and the ground have neither.
+ */
+const STORM = { above: 25, top: 18 };
 /** Right over the radar no beam looks; the ring around it and the next beam say what's there. */
 const HOLE_KM = 2;
 /** As far out as the higher beams are any use, km. */
@@ -128,6 +134,7 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
   const again = new Uint8Array(CELLS);
   if (planes) for (let i = 0; i < CELLS; i++) again[i] = ask[i] && rain[i]! < first.from && x.seen![i]! >= SECOND_LOOK_DBZ && x.often![i]! < ALWAYS_ECHO ? 1 : 0;
   const second = likely(model.without, x, again);
+  const storm = (i: number) => x.m1Up != null && x.topx4 != null && x.m1Up[i]! >= STORM.above && x.topx4[i]! >= STORM.top;
 
   const dbz = new Float32Array(DIRECTIONS * QUARTERS).fill(-99);
   const read = beams.map((p) => p && { p, at: azimuthIndex(p), over: gatesOver(p), value: Float32Array.from(p.table, (v, i) => (i < 2 || Number.isNaN(v) ? -99 : v)) });
@@ -141,8 +148,8 @@ export function judge(look: Look, higher: readonly (Level3Product | null)[], tab
       }
       const i = (d >> 1) * KMS + k;
       const by = ask[i] && rain[i]! >= first.from ? first : again[i] && second[i]! >= model.without.from ? model.without : null;
-      if (!by) continue;
-      const least = by.lift[Math.round((by === first ? rain[i]! : second[i]!) * 2000)]!;
+      if (!by && !(ask[i] && storm(i))) continue;
+      const least = by ? by.lift[Math.round((by === first ? rain[i]! : second[i]!) * 2000)]! : -99;
       const { p, at, over, value } = read[b]!;
       const radial = at[d * 5 + 2]!;
       for (let q = 0; q < PER_KM; q++) {

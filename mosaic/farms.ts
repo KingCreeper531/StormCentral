@@ -13,10 +13,15 @@ import { BEAMS } from "./tables";
  * nothing above it, no more is shown than the next beam and the rain around allow. Light rain over a wind farm stays
  * light rain, and a storm that goes over one stays a storm.
  */
-/** Echo in this share of the random scans, percent: it's the place. */
-const OFTEN = 25;
+/**
+ * With 30 dBZ and more in this share of the random scans, percent, it's the place: rain that strong falls a few percent
+ * of the time. How often there is any echo says nothing, close to a radar that's most of the time.
+ */
+const OFTEN = 10;
 /** Its surroundings are only asked where that is rarer. */
-const SELDOM = 15;
+const SELDOM = 6;
+/** Close to a radar its next beam sees the same farm. */
+const SAME_FARM = { often: 40, km: 25 };
 /** What may be a farm the tables don't know yet, dBZ, how much weaker the next beam is, dB, and how little its drops are alike. */
 const STRONG = 30;
 const WEAKER = 20;
@@ -32,8 +37,7 @@ export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
   const lowest = BEAMS.indexOf("N0B");
   const above = x.m1Up;
   const aboveNear = (i: number) => {
-    // Its own farms close to the radar would hold their hand over ours.
-    if (!above || x.oftenAbove![i]! >= OFTEN) return -99;
+    if (!above) return -99;
     const a = Math.floor(i / KMS);
     const k = i % KMS;
     let most = -99;
@@ -47,7 +51,7 @@ export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
     for (let k = 0; k < KMS; k++) {
       const i = a * KMS + k;
       if (beam[2 * a * KMS + k] !== lowest) continue;
-      const known = x.often![i]! >= OFTEN;
+      const known = x.strong![i]! >= OFTEN;
       let strongest = -99;
       for (let d = 2 * a; d < 2 * a + 2; d++) for (let q = 0; q < PER_KM; q++) strongest = Math.max(strongest, dbz[d * QUARTERS + k * PER_KM + q]!);
       if (strongest <= HARMLESS || !(known || (strongest >= STRONG && strange(i)))) continue;
@@ -58,12 +62,16 @@ export function withoutFarms({ dbz, beam, evidence: x }: Judged): Float32Array {
         for (let dk = -AROUND; dk <= AROUND; dk++) {
           if (k + dk < 0 || k + dk >= KMS) continue;
           const j = ((a + da + DIRS) % DIRS) * KMS + k + dk;
-          if (x.often![j]! < SELDOM && !strange(j)) around.push(x.m1![j]!);
+          if (x.strong![j]! < SELDOM && !strange(j)) around.push(x.m1![j]!);
         }
       }
       around.sort((p, q) => p - q);
-      const near = around.length >= 8 ? around[Math.floor(around.length * 0.75)]! : -99;
-      const most = Math.max(HARMLESS, aboveNear(i) + MARGIN, near + MARGIN);
+      const near = around.length >= 8 ? around[Math.floor(around.length * 0.75)]! : null;
+      const trusted = near == null || k >= SAME_FARM.km || x.oftenAbove![i]! < SAME_FARM.often;
+      const next = trusted ? aboveNear(i) : -99;
+      // Nobody to ask: it stays as it is.
+      if (near == null && next <= -99) continue;
+      const most = Math.max(HARMLESS, next + MARGIN, (near ?? -99) + MARGIN);
       if (strongest <= most) continue;
       out ??= dbz.slice();
       for (let d = 2 * a; d < 2 * a + 2; d++) {

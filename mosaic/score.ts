@@ -188,8 +188,8 @@ export class Scores {
   }
 
   /** Scores one moment and writes it down. */
-  async one() {
-    const time = this.now() - BACK_MS;
+  async one(back = BACK_MS) {
+    const time = this.now() - back;
     const stations = await stationsAt(time + FALL_MS);
     if (stations.length < 500) throw new Error(`only ${stations.length} stations`);
     // One after the other: each is 25 MB.

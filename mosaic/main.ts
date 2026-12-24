@@ -6,10 +6,16 @@
  *   npx esbuild mosaic/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=mosaic.mjs
  *   node mosaic.mjs <folder>
  */
+import path from "node:path";
 import { L3_BUCKET } from "@/lib/pro/nexrad/aws";
 import { NEXRAD_SITES } from "@/lib/radar/sites";
 import { Bucket } from "./bucket";
+import { Forecast } from "./forecast";
+import { Scores } from "./score";
+import model from "./model.json" with { type: "json" };
 import { Store } from "./store";
+import { getTables } from "./tables";
+import wanted from "./tables.json" with { type: "json" };
 import { Watch } from "./watch";
 
 const dir = process.argv[2];
@@ -22,4 +28,11 @@ const sites = NEXRAD_SITES.filter(([id]) => id.startsWith("K")).map(([id, , , la
 const ticks = () => performance.now();
 const store = new Store(dir, sites, ticks);
 await store.start();
-await new Watch({ sites, bucket: new Bucket(L3_BUCKET, ticks), store, ticks }).run();
+const tables = await getTables(path.join(dir, "tables"), wanted).catch((e) => {
+  console.log(`No tables of what's around the radars (${e instanceof Error ? e.message : String(e)}). The simpler rules clean the map until the next start.`);
+  return null;
+});
+const bucket = new Bucket(L3_BUCKET, ticks);
+const watch = new Watch({ sites, bucket, store, ticks, ...(tables && { rain: { model, tables, version: wanted.version, forecast: new Forecast() } }) });
+void new Scores(dir, sites, store, ticks, () => bucket.now(), () => ({ scans: watch.scans })).run();
+await watch.run();

@@ -87,6 +87,15 @@ describe("the forecast's say", () => {
     // Birds and clutter: neither of the two takes them for rain.
     expect(at(judged(look(storm(30)), table(), model(never, never), NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
   });
+  it("nor the trees' own: nothing hides a tall storm, also over a wind farm", () => {
+    const all: Partial<Look> = { tops: product(TOPS, (az, km) => (near(az, km, 90, 60, 5) ? 42 : 0)) };
+    const farm = table({ often: patch(90, 60, 90), strong: patch(90, 60, 80) });
+    const hidden = model(never, never);
+    expect(at(judged(look(storm(52), storm(48), all), farm, hidden, NOTHING_EXPECTED).dbz, 90, 60)).toBe(52);
+    // A wind farm by itself has nothing above it; birds have, but no such top.
+    expect(at(judged(look(storm(52), () => 0, all), farm, hidden, NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
+    expect(at(judged(look(storm(30), storm(30)), farm, hidden, NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
+  });
   it("counts alone where something echoes in any weather", () => {
     expect(at(judged(look(storm(30)), table({ often: patch(90, 60, 60) }), model(never, always), NOTHING_EXPECTED).dbz, 90, 60)).toBe(-99);
   });
@@ -113,21 +122,30 @@ describe("mountains", () => {
 
 describe("wind farms", () => {
   const farm: Echo = (az, km) => (near(az, km, 90, 60, 3) ? levelOf(64) : 0);
-  const often = patch(90, 60, 80, 4);
+  const strong = patch(90, 60, 80, 4);
   it("aren't storms: nothing is above them", () => {
-    const j = judged(look(farm, () => 0), table({ often }));
+    const j = judged(look(farm, () => 0), table({ strong }));
     expect(at(j.dbz, 90, 60)).toBe(64);
     expect(at(withoutFarms(j), 90, 60)).toBeLessThanOrEqual(10);
   });
   it("look like the rain around them when it rains", () => {
     const rain = levelOf(24);
-    const j = judged(look((az, km) => Math.max(rain, farm(az, km)), () => rain), table({ often }));
+    const j = judged(look((az, km) => Math.max(rain, farm(az, km)), () => rain), table({ strong }));
     expect(at(withoutFarms(j), 90, 60)).toBe(32);
     expect(at(withoutFarms(j), 90, 75)).toBe(24);
   });
+  it("aren't everywhere close to a radar, where there's weak echo most of the time", () => {
+    const rain: Echo = (_, km) => (km < 100 ? levelOf(33) : 0);
+    const j = judged(look(rain, rain), table({ often: new Uint8Array(PLANE).fill(70), oftenAbove: new Uint8Array(PLANE).fill(70) }));
+    expect(withoutFarms(j)).toBe(j.dbz);
+  });
+  it("are left alone where there's nobody to ask", () => {
+    const j = judged(look(farm), table({ strong: new Uint8Array(PLANE).fill(70) }));
+    expect(at(withoutFarms(j), 90, 60)).toBe(64);
+  });
   it("don't hide a storm that goes over them", () => {
     const storm: Echo = (az, km) => (near(az, km, 90, 60, 8) ? levelOf(58) : 0);
-    const j = judged(look((az, km) => Math.max(storm(az, km), farm(az, km)), storm), table({ often }));
+    const j = judged(look((az, km) => Math.max(storm(az, km), farm(az, km)), storm), table({ strong }));
     expect(at(withoutFarms(j), 90, 60)).toBe(64);
   });
   it("are found without the table as well, where nothing in them is like rain", () => {
