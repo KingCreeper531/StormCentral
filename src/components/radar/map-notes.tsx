@@ -2,9 +2,13 @@
 
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
+import { useIntlTimes } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
+import { areaAt, MOSAIC_AREAS } from "@/lib/radar/areas";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { satelliteLabel } from "@/lib/radar/satellite";
 import { cn } from "@/lib/utils";
+import { intlMinutes } from "../map/layers/intl-radar-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { Button } from "../ui/button";
 import { ArchiveStrip } from "./archive-picker";
@@ -34,6 +38,45 @@ export function LayerLegends({ data: d }: { data: RadarData }) {
   );
 }
 
+/** Where the map has no radar, or not all of it: an empty map mustn't pass for dry weather. */
+function CoverageNote({ data: d }: { data: RadarData }) {
+  const t = useT();
+  const { loop } = useLoop();
+  const { loc, bbox, placeName } = d;
+  const at = [loc.lon, loc.lat, loc.lon, loc.lat] as const;
+  const inView = !!bbox && loc.lon >= bbox.west && loc.lon <= bbox.east && loc.lat >= bbox.south && loc.lat <= bbox.north;
+  const blind = loop.area && inView && areaAt(loc) === null && !(d.layers.intlRadar && intlRadarsInView(at).length > 0);
+  const list = (names: string[]) => new Intl.ListFormat(t.locale).format(names.map((n) => t(n)));
+  const names = (ids: readonly (keyof typeof MOSAIC_AREAS)[]) => list(ids.map((id) => MOSAIC_AREAS[id].name));
+  // Only other countries' radar here, and none of it is in.
+  const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
+  const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
+  const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
+  const others = loop.frames[loop.index]?.forecast ? loop.beside.map((b) => b.id) : [];
+  const text =
+    loop.unavailable === "nowhere"
+      ? t("No radar sees this part of the map.")
+      : loop.unavailable === "no-archive"
+        ? t("The radar archive has the lower 48 states only.")
+        : blind
+          ? t("No radar sees {place}.", { place: placeName })
+          : abroadFailed
+            ? t("The radar for {places} couldn't be loaded.", { places: list(abroad.map((r) => r.country)) })
+          : loop.missing.length
+            ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
+            : others.length
+              ? t("The forecast on the map leaves out {places}.", { places: names(others) })
+              : null;
+  return (
+    text && (
+      <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
+        <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
+        <span>{text}</span>
+      </p>
+    )
+  );
+}
+
 /** What the loop can't show, and which satellite picture is on. These follow the loop. */
 function LoopNotes({ data: d }: { data: RadarData }) {
   const t = useT();
@@ -44,7 +87,8 @@ function LoopNotes({ data: d }: { data: RadarData }) {
   return (
     <>
       {sat && <p className="overlay px-2.5 py-1 text-xs text-ink-2 tabular">{sat}</p>}
-      {loop.unavailable ? (
+      <CoverageNote data={d} />
+      {loop.unavailable === "offline" || loop.unavailable === "failed" ? (
         <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">
           <CircleAlert className="mt-px size-3.5 shrink-0 text-caution" aria-hidden />
           <span>{loop.unavailable === "offline" ? t("No connection: the radar pictures can't be loaded.") : t("The radar pictures couldn't be loaded. Trying again automatically.")}</span>
