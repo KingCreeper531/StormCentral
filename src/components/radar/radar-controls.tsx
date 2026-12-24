@@ -365,7 +365,7 @@ export function RadarControls({
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
-          <SignPicker value={settings.signs} blocked={quiet} onChange={(signs) => onChange({ signs })} />
+          <SignPicker value={settings.placeSigns} blocked={quiet} onChange={(placeSigns) => onChange({ placeSigns })} />
           <div className="pb-2.5">
             <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
             <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>
