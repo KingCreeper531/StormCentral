@@ -178,6 +178,18 @@ describe("under a warning that leads the page", () => {
     expect(text(dayDetail(f, 0, stern))).toMatch(/^Today \| High/);
     expect(text(dayDetail(f, 1, stern))).toMatch(/^Friday, December 25: Mostly clear \| High/);
     expect(text(hourDetail(forecast(), 15, stern))).toContain("87% chance of rain");
+    // Not a word of a clear sky for any hour that begins before the warning ends, or up to an hour after the storm.
+    for (const [lang, name, clear] of [["en", "Now", "Mostly clear"], ["es", "Ahora", "Mayormente despejado"]] as const) {
+      const until = (START + 18.4 * H) * 1000;
+      const near = { ...say(lang), warned: true, until };
+      for (let i = 12; i < 24; i++) expect(hourDetail(f, i, near).title.includes(clear), `${lang} ${i}`).toBe(i > 18);
+      expect(hourDetail(f, 12, near).title).toBe(name);
+      expect(hourDetail(f, 15, near).lines.join()).not.toMatch(/chance|probabilidad/);
+      expect(dayDetail(f, 0, near).title).not.toContain(clear);
+      expect(dayDetail(f, 1, near).title).toContain(clear);
+      // Rain in the forecast is said.
+      expect(hourDetail(forecast(), 15, near).title).toMatch(/: (Rain|Lluvia)$/);
+    }
     // One that doesn't lead: the sky's name stays, a small chance doesn't.
     expect(text(hourDetail(f, 12, { ...stern, stern: false }))).toMatch(/^Now: Mostly clear \| 54°/);
   });

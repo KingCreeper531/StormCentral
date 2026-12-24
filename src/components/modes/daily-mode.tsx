@@ -14,10 +14,10 @@ import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/forecast-source";
-import { NoDry } from "../daily/now";
+import { Doubt } from "../daily/doubt";
 import type { PanelContext } from "../daily/panels";
 import { rainAhead } from "../daily/rain-section";
-import { leads, noDry, Stage, useStageWidth, wary } from "../daily/stage";
+import { leads, Stage, useDoubt, useStageWidth, wary } from "../daily/stage";
 import { TenDays } from "../daily/ten-days";
 import { useFrameTone } from "../shell/frame-tone";
 import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
@@ -66,13 +66,13 @@ export function DailyMode() {
   // Our own storm tracking leads only where it's part of the opening; moved down the page, it's shown there.
   const model = useOpening({ estimate: !editing && page.top.has("storms") });
   const storm = leads(model);
-  const unsure = noDry(model);
+  const unsure = useDoubt(model);
   useFrameTone(editing ? "frame" : model.tone);
 
   // Offline, the request waits for the connection instead of failing.
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
-  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: wary(model) };
+  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: unsure != null || wary(model) };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
   const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
@@ -80,22 +80,22 @@ export function DailyMode() {
   // The page as it is stays until the tools are there.
   if (editing)
     return (
-      <NoDry value={unsure}>
+      <Doubt value={unsure}>
         <div className={COLORS}>
           <Editor model={model} items={visible} hidden={layout.filter((x) => x.hidden)} c={c} onDone={() => setEditing("done")} />
           {f && !has("hero") && <ForecastSource f={f} now={now} className="px-4 pb-6 md:px-6 vivid:bg-surface-1 vivid:py-2" />}
         </div>
-      </NoDry>
+      </Doubt>
     );
 
   const outlook = page.top.has("outlook");
   /** Where the forecast's source is said and chosen: with the current conditions, on a phone under the rain or the ten days, and at the foot of the page when none of them is there. */
-  const underRain = phone && storm && !!f && page.top.has("nowcast") && rainAhead(f, now, unsure).known;
+  const underRain = phone && storm && !!f && page.top.has("nowcast") && rainAhead(f, now, unsure != null).known;
   const underDays = phone && !underRain && outlook;
   const withHero = has("hero") && !(phone && page.top.has("hero"));
 
   return (
-    <NoDry value={unsure}>
+    <Doubt value={unsure}>
       <div className={COLORS} aria-busy={!f && !failed}>
         <Stage
           model={model}
@@ -137,7 +137,7 @@ export function DailyMode() {
         )}
         {customizing && <DialogWaits name={t("Customize this page")} text={t("This couldn't be loaded. Check your connection.")} failed={editorFailed} gone={editorGone} onRetry={retryEditor} onClose={() => setEditing(false)} />}
       </div>
-    </NoDry>
+    </Doubt>
   );
 }
 
