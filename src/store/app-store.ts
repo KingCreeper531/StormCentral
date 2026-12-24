@@ -478,7 +478,11 @@ export const useAppStore = create<AppState>()(
           } catch {
             /* no Intl time zone support */
           }
-          state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
+          try {
+            state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
+          } catch {
+            /* No room to save them, or saving isn't allowed: they hold for this visit, and the app opens all the same. */
+          }
         }
         // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
         // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.
