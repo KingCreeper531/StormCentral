@@ -9,6 +9,8 @@ export async function register() {
       answerFirst(await import("./lib/server/visitors"), await import("./lib/server/direct"));
       const { sendPacked } = await import("./lib/server/packed");
       sendPacked();
+      const { askTheTime } = await import("./lib/feeds/upstream");
+      askTheTime().catch(() => {}); // the first warnings bring it too
     } catch (err) {
       console.error("[start] going on without the quick answers:", err instanceof Error ? err.message : err);
     }
