@@ -137,6 +137,6 @@ Path 1 has added 30 days with its network (`storms/shared-days.parquet`). With t
 | Measured wind near the ground | `tornado-low-wind`, c6a26856 | stopped at its first gate, beside path 2's chance: the four numbers tell 48 to 53 of 100 pairs apart (50 says nothing); the best one on 34 other days 52.5 [46.9 to 57.9] | not used, not tried |
 | Lightning and cloud tops | `tornado-sky`, 459b274c | stopped at its first gate, beside path 2's chance, on 60 days | not used, not tried |
 
-**So no new input is left to add for now (21:10 UTC).** Both gates could see middling effects, not small ones, and both asked only what an input adds to path 2, not to the two paths joined. The place for a new column stays in `join.py`.
+**So no new input is left to add for now (21:03 UTC).** Both gates could see middling effects, not small ones, and both asked only what an input adds to path 2, not to the two paths joined. The place for a new column stays in `join.py`.
 
-**Fixed before any count (21:10 UTC): which version of path 1.** That session is testing a new second step that also reads the network where the tornado usually is (its idea 6). If it passes its own test, the join uses it; if not, the one before. The choice is made by that test alone, never by what the join does with it. If its table then holds the moved places already, they aren't moved a second time.
+**Fixed before any count (21:03 UTC): which version of path 1.** That session is testing a new second step that also reads the network where the tornado usually is (its idea 6). If it passes its own test, the join uses it; if not, the one before. The choice is made by that test alone, never by what the join does with it. If its table then holds the moved places already, they aren't moved a second time.
