@@ -24,7 +24,7 @@
 
 **Not tested:** ice, snow of six inches or more, visibility, the weather codes, and the values taken or worked out from elsewhere. The Blend changed version in May 2025, May 2026 and November 2026; the corrections are fitted across all of them.
 
-**Scripts** (`scripts/`) are kept as they were run, for the method rather than for use: `obs.py`, `daily.py`, `ndfd.py`, `jobs.py` and `pts` fetch; `prep.py` puts everything on the same hours; `fit.py`, `choose.py`, `var.py` and `coef2.py` fit and choose; `score.py` prints the results.
+**Scripts** (`scripts/`) are kept as they were run, for the method rather than for use: `obs.py`, `daily.py`, `ndfd.py`, `jobs.py` and `pts` fetch; `prep.py` puts everything on the same hours; `fit.py`, `choose.py`, `var.py` and `coef2.py` fit and choose; `score.py` prints the results. `sparser.py` compares two ways of updating.
 
 ## The second proof: rules, written before it's opened
 
@@ -59,7 +59,7 @@ Opened once, on 24 December 2026, after the rules above (`second-proof.txt` has 
 | `D`, the oldest in use now | 12 | 26 | 0 |
 | `C`, the oldest with whole runs only every six hours | 9 | 24 | 5 |
 
-So by the rules it may be the first choice, with whole runs every three hours and updates every hour. With whole runs every six hours it may not.
+So by the rules it may be the first choice, with whole runs every three hours and updates every hour. With whole runs every six hours it may not. (The server now makes one update in three hours; what that costs is below.)
 
 Average miss of `D`, ours / the app's mix / the Weather Service: tomorrow's high 2.02 / 2.06 / 2.21 °F, tomorrow's low 2.45 / 2.43 / 2.68, high in 6 or 7 days 4.36 / 4.43 / 4.41, temperature 6 to 24 hours ahead 2.37 / 2.43 / 2.50, tomorrow's strongest gust 4.1 / 5.3 / 8.0 mph. Highs where 92 °F or more is forecast are 0.16 to 0.20 °F nearer than the mix's. The one loss is in the row that doesn't count: the day's wind against hourly reports. Most rows are ties: it is as good as the mix, and better in gusts, in heat and in the mountains.
 
@@ -68,3 +68,18 @@ Average miss of `D`, ours / the app's mix / the Weather Service: tomorrow's high
 **Lows of 0 °F and less, highs of 95 °F and more**: picked by what came, the mix looks nearer. Its highs are about 0.5 °F too warm and its lows 0.3 too cold everywhere, which helps on such days and costs on all others. Picked by what was forecast, ours is as near in cold and nearer in heat. Bends in the corrections for either (`bend.py`, fit days only) didn't help, so there are none.
 
 **As a stand-in** (`against-the-weather-service-by-age.txt`, choice days): without a loss against the Weather Service at 2.5, 8.5 and 14.5 hours of age, with several at 26.5. It stands in up to 14 hours.
+
+## One update instead of two
+
+Every update costs half a gigabyte, so on the 41 choice days, with the server's own code, `D` was made again with an update 3.5 hours old instead of 2.5 (`sparser.py`). That is a little worse than the oldest there is with one update between two whole runs, the one after two hours. The average miss gets larger by this much (90 % range):
+
+| | |
+|---|---|
+| Today's high, °F | 0.009 (0.002 to 0.015) |
+| Tomorrow's high, °F | 0.006 (0.003 to 0.010) |
+| Tomorrow's low, °F | 0.004 (0.001 to 0.008) |
+| Strongest gust, today and tomorrow, mph | 0.002, 0.000 (−0.04 to 0.04) |
+| Temperature 0 to 6, 6 to 24, 24 to 48 hours ahead, °F | 0.025, 0.006, 0.001 |
+| Wind 0 to 6, 6 to 24, 24 to 48 hours ahead, mph | 0.016, 0.005, 0.000 |
+
+No row's win, tie or loss against the app's mix changes on those days. The second proof wasn't run again with it: its days are used up. Not loaded any more, because no page shows it or nothing is changed by it: CAPE, the 12-hour chance of rain, and direction, visibility and the wind at 80 m after two days.
