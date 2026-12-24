@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
@@ -61,6 +61,14 @@ describe("our own radar map, handed out", () => {
     const next = getList({ "if-none-match": etag });
     expect(next.status).toBe(200);
     expect(await next.json()).toEqual(listOf([0, 1]));
+  });
+
+  it("knows a new list by more than its time: two can be written within the clock's one tick", async () => {
+    for (const ages of [[0], [1], [0, 1]]) {
+      await put(listOf(ages));
+      await utimes(path.join(dir, "latest.json"), T / 1000, T / 1000);
+      expect(await getList().json()).toEqual(listOf(ages));
+    }
   });
 
   it("gives a piece as it is on the disk, zipped, to be kept", async () => {
