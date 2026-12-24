@@ -367,7 +367,7 @@ describe("notifications that are still showing", () => {
     expect(await go([at("3", { tags: ["OBSERVED"] })], "Edmond, OK", 35.65, -97.48)).toEqual(["Tornado Warning: Edmond, OK | Tornado observed. Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
     // Out of it and back in: it would never be told about again, so it's still there.
-    expect(await go([], "Dallas, TX", 32.78, -96.8)).toHaveLength(1);
+    for (let i = 0; i < 2; i++) expect(await go([], "Dallas, TX", 32.78, -96.8)).toHaveLength(1);
     expect(await go([at("3", { tags: ["OBSERVED"] })], "Moore, OK", 35.34, -97.49)).toEqual(["Tornado Warning: Moore, OK | Tornado observed. Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
     io.now = () => Date.parse("2026-05-20T17:16:00-05:00");
