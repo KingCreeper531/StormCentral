@@ -83,6 +83,11 @@ describe("without the outline", () => {
     const windsor = ask(42.314, -83.036);
     await vi.advanceTimersByTimeAsync(2000);
     expect(await windsor).toBe(true);
+    // Waited for once, not by everybody who asks after that.
+    const began = Date.now();
+    const detroit = ask(42.332, -83.046);
+    await vi.advanceTimersByTimeAsync(0);
+    expect([await detroit, Date.now() - began]).toEqual([true, 0]);
     vi.doUnmock("./us-outline-exact");
     vi.useRealTimers();
   });

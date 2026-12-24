@@ -34,6 +34,8 @@ function cell(lat: number, lon: number): number {
 type Exact = (lat: number, lon: number) => boolean;
 let exact: Exact | null = null;
 let coming: Promise<void> | null = null;
+/** When it was first asked for. */
+let since = 0;
 const told = new Set<() => void>();
 
 /** For code that has the outline with it (the phone's background runner, the forecast record): everything is known from the start. */
@@ -44,7 +46,13 @@ export function haveOutline(inside: Exact): void {
 
 const load = untilThere(() => import("./us-outline-exact"));
 /** Gets the outline. A file that doesn't come is asked for again until it's there. */
-export const loadOutline = (): Promise<void> => (coming ??= load().then((m) => haveOutline(m.insideOutline)));
+export function loadOutline(): Promise<void> {
+  if (!coming) {
+    since = Date.now();
+    coming = load().then((m) => haveOutline(m.insideOutline));
+  }
+  return coming;
+}
 
 /** Calls `tell` when the outline is there. */
 export function onOutline(tell: () => void): () => void {
@@ -63,7 +71,7 @@ export function in48(lat: number, lon: number): boolean | null {
   return null;
 }
 
-/** Nothing waits longer than this for the outline. */
+/** Nothing waits for the outline once it has been on its way for this long. */
 const PATIENCE_MS = 1500;
 
 /** The same, once it's known. A place whose outline doesn't come in time counts as in the states: it's asked for there. */
@@ -71,7 +79,8 @@ export async function knownIn48(lat: number, lon: number): Promise<boolean> {
   const known = in48(lat, lon);
   if (known !== null) return known;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([loadOutline(), new Promise((r) => (timer = setTimeout(r, PATIENCE_MS)))]);
+  const left = Math.min(PATIENCE_MS, Math.max(0, since + PATIENCE_MS - Date.now()));
+  await Promise.race([loadOutline(), new Promise((r) => (timer = setTimeout(r, left)))]);
   clearTimeout(timer);
   return in48(lat, lon) ?? true;
 }

@@ -6,7 +6,7 @@
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
-import { in48, loadOutline } from "./us-outline";
+import { in48, knownIn48 } from "./us-outline";
 import { isTornadoNow } from "./warning-advice";
 
 /** Not known to be in the US: also while only the outline can tell and it isn't here yet. A neighbour is asked too then, and no list is called empty too soon. */
@@ -32,9 +32,12 @@ const PANHANDLE = {
 };
 const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
 
-/** Whether a place is where a neighbour warns, not the NWS. Never on a guess. */
+/**
+ * Whether a place is where a neighbour warns, not the NWS. One at a border whose outline doesn't come isn't: a tornado
+ * warning we have for it must get there, on the storm day when the file won't load too.
+ */
 export async function knownAbroad(p: LatLon): Promise<boolean> {
-  if (in48(p.lat, p.lon) === null) await loadOutline();
+  if (in48(p.lat, p.lon) === null && (await knownIn48(p.lat, p.lon))) return inIslands(p);
   return inCanada(p) || silent(p);
 }
 

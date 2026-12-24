@@ -645,7 +645,7 @@ export function useForecastRecord() {
   return useQuery({
     queryKey: qk.forecastRecord(loc),
     queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
-    enabled: hydrated && inside === true,
+    enabled: hydrated && inside !== false,
     // It changes once a day.
     staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
