@@ -26,6 +26,6 @@ Choice days at 5 marks a day: 10.7 right (6.3 to 14.7) against ProbTor's 10.5 (5
 
 **Result: no.** No clear gain anywhere, every range includes zero. ProbTor already gets nearly everything out of ProbSevere's own numbers, so more of the same is closed.
 
-**What the misses showed:** the place. Of 2,036 tornadoes 1,016 began within 10 km of an outline's middle, and 51 of 100 of those got a high chance. 754 began 10 to 25 km from the nearest middle, mostly in long lines; only 9 of 100 of those did.
+**What the misses showed:** the place. Of 2,036 tornadoes 1,016 began within 10 km of an outline's middle, and 51 of 100 of those got a high chance. 754 began 10 to 25 km from the nearest middle, and only 9 of 100 of those did. Their nearest outlines are longer (middle value 39 km against 24 km), but only half are over 40 km, so it isn't only a matter of long lines.
 
  Kept only as the first step that picks out storms for the network.
