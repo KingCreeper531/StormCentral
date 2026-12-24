@@ -19,8 +19,9 @@ import { HeatLayer } from "../map/layers/heat-layer";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { UserMarker } from "../map/layers/user-marker";
 import { MapView } from "../map/map-view";
+import { LoadFailed, neverLoaded } from "../ui/load-failed";
 import { Meter } from "../ui/meter";
-import { ErrorNote, Row, Skeleton } from "../ui/misc";
+import { Row, Skeleton } from "../ui/misc";
 import { Figure, LEAD_FIGURE, Section, Sections } from "../ui/section";
 import { IconButton } from "../ui/button";
 import { Segmented } from "../ui/segmented";
@@ -181,7 +182,7 @@ export function AirMode() {
     };
   }, [a, now]);
 
-  if (air.error && !a) return <ErrorNote error={air.error} what="the air quality" />;
+  if (neverLoaded(air)) return <LoadFailed query={air} what="the air quality" />;
 
   const aqi = view && a ? a.hourly.usAqi[view.i] : null;
   const cat = usAqiCategory(aqi);

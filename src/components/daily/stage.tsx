@@ -16,7 +16,8 @@ import { HoursChart } from "../charts/hours-chart";
 import { CheckLine, Opening, OpeningLead, StormTracking } from "../opening";
 import { PAD } from "../opening/parts";
 import { PlaceHeader } from "../shell/place-header";
-import { ErrorNote, Skeleton } from "../ui/misc";
+import { LoadFailed, type FailedQuery } from "../ui/load-failed";
+import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section";
@@ -117,7 +118,7 @@ export interface StageProps {
   /** The panels that belong to it (lib/daily-layout). */
   top: ReadonlySet<DailyPanelId>;
   /** The forecast can't be loaded and nothing is saved. */
-  error: unknown | null;
+  failed: FailedQuery | null;
   /** Reports from the spotter network are on the page. */
   spotters: boolean;
   /** Conditions stand further down, with "Feels like". */
@@ -127,11 +128,11 @@ export interface StageProps {
 }
 
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
-export function Stage({ model: m, f, air, airFailed, now, width, top, error, spotters, details, resetKey }: StageProps) {
+export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
   const { settled, before } = useSettled(m.opening.kind === "checking", m.place);
   const phone = width === "phone";
-  const failed = error != null;
+  const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
   const hero = top.has("hero");
   const map = top.has("radar");
@@ -144,9 +145,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, error, spo
     ) : (
       <QuietWords f={f} now={now} />
     )
-  ) : failed ? (
+  ) : query ? (
     <div className={cn("grow py-4", PAD)}>
-      <ErrorNote error={error} what="the forecast" />
+      <LoadFailed query={query} what="the forecast" />
     </div>
   ) : hero ? (
     <HeroLoading />
