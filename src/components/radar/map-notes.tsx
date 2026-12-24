@@ -52,9 +52,10 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   const abroad = loop.foreign && bbox ? intlRadarsInView([bbox.west, bbox.south, bbox.east, bbox.north]) : [];
   const lists = useIntlTimes(abroad.map((r) => r.id), intlMinutes(loop.drawn.frames.map((f) => (f.forecast ? Number.NaN : f.time))));
   const abroadFailed = abroad.length > 0 && lists.every((q) => q.isError || (q.isSuccess && !q.data.times.length));
-  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
   const ahead = loop.frames[loop.index];
-  const inCanada = loop.area === "conus" && inView && !lower48InView(at);
+  // The model ends near the border; our estimate goes as far as NOAA's radar.
+  const inCanada = !ahead?.nowcast && loop.area === "conus" && inView && !lower48InView(at);
+  // Our estimate has all but those it couldn't work out; the model has the lower 48 only.
   const left = ahead?.nowcast ? loop.without : ahead?.forecast ? [...loop.beside.map((b) => b.id), ...(inCanada ? ["eccc"] : [])] : [];
   const others = left.flatMap((id) => (id in MOSAIC_AREAS ? [MOSAIC_AREAS[id as keyof typeof MOSAIC_AREAS].name] : isIntlRadarId(id) ? [INTL_RADARS[id].country] : []));
   const text =
@@ -70,7 +71,9 @@ function CoverageNote({ data: d }: { data: RadarData }) {
             ? t("The radar for {places} couldn't be loaded.", { places: names(loop.missing) })
             : others.length
               ? t("The forecast on the map leaves out {places}.", { places: list(others) })
-              : null;
+              : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
+                ? t("Past the edge of NOAA's radar the map has no forecast.")
+                : null;
   return (
     text && (
       <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">

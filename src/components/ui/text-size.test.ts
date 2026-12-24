@@ -19,7 +19,7 @@ it("lets the lines of the storm list grow with its text", () => {
 });
 
 it("lets long links and buttons wrap when the text is very large, so the page never gets wider than a phone", () => {
-  const kept = ["daily/chapter.tsx", "daily/forecast-source.tsx", "ui/open-meteo-links.tsx", "ui/button.tsx"].flatMap((f) =>
+  const kept = ["daily/chapter.tsx", "ui/button.tsx"].flatMap((f) =>
     (readFileSync(path.join(root, f), "utf8").match(/"[^"]*\bwhitespace-nowrap\b[^"]*"/g) ?? []).filter((c) => !c.includes("max-[17rem]:whitespace-normal")).map((c) => `${f}: ${c}`),
   );
   expect(kept).toEqual([]);

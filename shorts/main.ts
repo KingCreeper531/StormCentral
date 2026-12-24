@@ -120,15 +120,41 @@ async function main() {
   // The one the run started on, like the workflow's markers: a recap that's up a minute after 12Z is still last night's.
   const itsDay = env.SHORTS_DAY || shortDay(kind, Date.now());
 
-  const made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
-  // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
-  // looks and reads a little differently from the last (variety.ts).
-  const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
-  const memory = readMemory(stateDir, kind);
   const manual = env.SHORTS_LATEST === "1";
   const creds = credentialsFromEnv();
   const voiced = env.SHORTS_VOICE !== "false";
   const upload = env.SHORTS_UPLOAD === "1" && !!creds && voiced;
+  let failed: unknown = null;
+  const breaking = kind === "breaking";
+  const another = isAnother(kind, env);
+  const ran = { uploaded: 0, missed: 0, another, scheduled: upload && !manual };
+  // Told as soon as it changes, since the run can still be stopped (the last value counts).
+  const tell = () => {
+    for (const [name, value] of Object.entries(outcome(ran))) setOutput(name, String(value));
+  };
+  // A video that isn't up doesn't stop the others (two storms, say). A scheduled one isn't a failed run either when it's
+  // made again: by youtube-retry.yml every hour, which fails when it never gets there. Breaking news is made again by the
+  // next check, within 10 minutes; nothing would say later that it can't be drawn or uploaded, so those do fail.
+  const miss = (what: string, err: unknown, again = ran.scheduled && !breaking) => {
+    console.error(`::${again ? "warning" : "error"}::${what}, so it isn't posted${again ? `; it's made again ${breaking ? "with the next check" : "within the hour"}` : ""}: ${err instanceof Error ? err.message : err}`);
+    ran.missed++;
+    tell();
+    if (!again) failed = err;
+  };
+
+  let made: Video[];
+  try {
+    made = await make({ env, fixtures: env.SHORTS_FIXTURES || undefined, save: env.SHORTS_SAVE || undefined });
+  } catch (err) {
+    // A source that doesn't answer. Nobody knows yet whether there is any news today; the next try finds out.
+    miss(`Loading what ${kind} is made from failed`, err);
+    if (failed) throw failed;
+    return;
+  }
+  // What this kind posted lately: the same news isn't posted again (manual runs make it anyway), and each post
+  // looks and reads a little differently from the last (variety.ts).
+  const stateDir = env.SHORTS_STATE_DIR || "shorts/.state";
+  const memory = readMemory(stateDir, kind);
   const videos = made.filter((v) => {
     const seen = upToday(v, kind, memory, itsDay) ?? repeatOf(v, memory);
     if (!seen) return true;
@@ -153,23 +179,6 @@ async function main() {
 
   // Asked for now, so a login that no longer works stops the run before the rendering.
   if (upload) await accessToken(creds!);
-  let failed: unknown = null;
-  const breaking = kind === "breaking";
-  const another = isAnother(kind, env);
-  const ran = { uploaded: 0, missed: 0, another, scheduled: upload && !manual };
-  // Told as soon as it changes, since the run can still be stopped (the last value counts).
-  const tell = () => {
-    for (const [name, value] of Object.entries(outcome(ran))) setOutput(name, String(value));
-  };
-  // A video that isn't up doesn't stop the others (two storms, say). A scheduled one isn't a failed run either when it's
-  // made again: by youtube-retry.yml every hour, which fails when it never gets there. Breaking news is made again by the
-  // next check, within 10 minutes; nothing would say later that it can't be drawn or uploaded, so those do fail.
-  const miss = (what: string, err: unknown, again = ran.scheduled && !breaking) => {
-    console.error(`::${again ? "warning" : "error"}::${what}, so it isn't posted${again ? `; it's made again ${breaking ? "with the next check" : "within the hour"}` : ""}: ${err instanceof Error ? err.message : err}`);
-    ran.missed++;
-    tell();
-    if (!again) failed = err;
-  };
 
   for (const v of videos) {
     const out = join(outDir, `${v.key}.mp4`);

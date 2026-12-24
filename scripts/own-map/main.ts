@@ -70,6 +70,19 @@ export function monthFor(now: number): string {
 /** After PATIENCE_DAYS, and from then on every so many days: one mail, not one a day. */
 export const isTimeToTell = (days: number) => days >= PATIENCE_DAYS && Math.floor(days) % PATIENCE_DAYS === 0;
 
+/**
+ * The month of this run. By hand it's the calendar's, except when the one the daily runs are at was begun and isn't in
+ * use (`waiting`): that one comes first, also after the 1st. Two unfinished months would stand in each other's way.
+ */
+export const monthOfRun = (now: number, byHand: boolean, waiting: boolean): string => (byHand && !waiting ? new Date(now).toISOString().slice(0, 7) : monthFor(now));
+
+/** Whether a month was begun, and is neither in use nor turned down nor older than the one in use. */
+export async function isWaiting(store: Pick<Store, "get">, month: string): Promise<boolean> {
+  const current = readCurrent(await readJson(store, "current.json"));
+  if (current && (current.month >= month || (current.skip ?? "") >= month)) return false;
+  return !!(await readJson<Progress>(store, `${month}/build.json`));
+}
+
 const at = (z: number, lat: number, lon: number) => {
   const n = 2 ** z;
   return { z, x: Math.floor(((lon + 180) / 360) * n), y: Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n) };
@@ -106,7 +119,7 @@ async function main(): Promise<number> {
     return 0;
   }
   const now = Date.now();
-  const month = values.month ?? (process.env.OWN_MAP_BY_HAND ? new Date(now).toISOString().slice(0, 7) : monthFor(now));
+  const month = values.month ?? monthOfRun(now, !!process.env.OWN_MAP_BY_HAND, await isWaiting(store, monthFor(now)));
   if (!/^\d{4}-\d{2}$/.test(month)) throw new Error(`Not a month: ${month}`);
   if (values.use) {
     await goBack(values.use, { store, log, now: Date.now });
