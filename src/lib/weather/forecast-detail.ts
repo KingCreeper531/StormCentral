@@ -14,7 +14,7 @@ import { rainToCome } from "./rain-to-come";
 import { hourSpan, oneStop } from "./say-time";
 import { convertPrecip, formatters, type PrecipUnit, type UnitPrefs } from "./units";
 import { dayFmtIn, fmtIn, middayOf, todayIndex } from "./view";
-import { describeCode } from "./wmo";
+import { describeCode, skyName } from "./wmo";
 
 export interface Detail {
   title: string;
@@ -25,7 +25,7 @@ export interface DetailSay {
   t: Translator;
   units: UnitPrefs;
   now: number;
-  /** A warning is in effect: no sentence that makes little of the rain or snow. */
+  /** A warning is in effect: chance, temperature and wind only, nothing about how hard it will be. */
   warned?: boolean;
 }
 
@@ -77,13 +77,7 @@ function limitLine(limit: number, sure: boolean, light: boolean, { t, units }: D
 /** How hard it rains in an hour. From 5 mm on it may be heavy; from 10 mm on nothing else: one such hour in ten brought 0.9 in or more. */
 function rainLines(mm: number, tempC: number | null | undefined, pop: number, light: boolean, say: DetailSay): string[] {
   const heavy = mm >= 5 ? [say.t("It may be heavy.")] : [];
-  return mm >= 10 || say.warned ? heavy : [...heavy, limitLine(hourLimit(mm, tempC), pop >= SURE, light, say)];
-}
-
-/** The sky's name; without "light" or "heavy" where it's wet, which are said from the amount or not at all. */
-function skyName(code: number | null | undefined): string {
-  const { label, scene } = describeCode(code);
-  return scene === "rain" || scene === "drizzle" ? "Rain" : scene === "snow" ? "Snow" : scene === "freezing" ? "Freezing rain" : label;
+  return mm >= 10 ? heavy : [...heavy, limitLine(hourLimit(mm, tempC), pop >= SURE, light, say)];
 }
 
 function chanceLine(kind: Kind, pop: number, when: string | null, { t }: DetailSay): string {
@@ -113,13 +107,13 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const kind = kindAt(h.code[r], h.temp[r], h.snowfall[r]);
   if (finite(pop)) lines.push(chanceLine(kind, pop, hourSpan(f.timezone, from, from + HOUR, t, { from: true }), say));
   // The Weather Service's amounts are for six hours, only spread over them here.
-  if (finite(mm) && f.source !== "nws" && (pop ?? 100) >= 20) {
-    const light = !warned && hourWord(f, r) === "light";
+  if (finite(mm) && !warned && f.source !== "nws" && (pop ?? 100) >= 20) {
+    const light = hourWord(f, r) === "light";
     if (kind === "snow") {
       if (light) lines.push(t("If it snows, most likely light."));
     } else if (f.mixed) {
       lines.push(...rainLines(mm, h.temp[r], pop ?? 100, light, say));
-    } else if (!warned) {
+    } else {
       const amount = rough(mm, units.precip);
       if (amount) lines.push(t("The forecast has about {amount} for the hour.", { amount }));
     }

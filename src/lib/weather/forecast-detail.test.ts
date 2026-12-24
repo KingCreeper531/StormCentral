@@ -5,6 +5,7 @@ import { translator } from "../i18n/core";
 import { dayDetail, dayLimit, hourDetail, hourLimit } from "./forecast-detail";
 import { hourWord } from "./hour-word";
 import { UNIT_PRESETS } from "./units";
+import { skyName } from "./wmo";
 
 vi.stubEnv("TZ", "America/Chicago");
 const H = 3600;
@@ -59,9 +60,9 @@ describe("a tapped hour", () => {
     expect(at3({ mm: 6 })).toContain("It may be heavy. | Usually no more than 0.3 in.");
     expect(at3({ mm: 3 })).toContain("| Usually no more than 0.2 in.");
   });
-  it("doesn't make little of a warning", () => {
+  it("says nothing of how hard it will be under a warning", () => {
     expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
-    expect(at3({ mm: 6 }, "en", "imperial", true)).toContain("It may be heavy. | 54°");
+    expect(at3({ mm: 6 }, "en", "imperial", true)).not.toContain("heavy");
     expect(at3({ cm: 0.5, c: -3, code: 71 }, "en", "imperial", true)).not.toContain("light");
     expect(text(dayDetail(forecast(), 1, say("en", "imperial", true)))).not.toMatch(/no more than/);
   });
@@ -92,6 +93,10 @@ describe("a tapped hour", () => {
   it("calls snow by its name, without a depth nobody could check", () => {
     expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 2 to 3 PM\. \| If it snows, most likely light\. \| 27°/);
   });
+});
+
+it("the sky's name claims no strength", () => {
+  expect([61, 65, 53, 82, 75, 67, 86, 3, 95].map(skyName)).toEqual(["Rain", "Rain", "Drizzle", "Showers", "Snow", "Freezing rain", "Snow showers", "Overcast", "Thunderstorm"]);
 });
 
 describe("a tapped day", () => {

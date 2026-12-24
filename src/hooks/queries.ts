@@ -49,7 +49,7 @@ import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { inEffect, joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, lastKnown, newestHazards, sameHazards, withOthers, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
@@ -230,10 +230,6 @@ type OwnAnswer = { data?: AlertsResponse; dataUpdatedAt: number };
 
 /** The place's alerts to show (`useKnownAlerts`). */
 export const useAlertsHere = (): WeatherAlert[] => useKnownAlerts(useLocalAlerts()).here;
-
-const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado/i;
-/** Whether an alert for rain, flooding, snow or ice is in effect here: nothing may then make little of what comes. */
-export const useWarned = (now: number) => inEffect(useAlertsHere(), now).some((a) => WET.test(a.event));
 
 /**
  * What's known of the place's alerts: its own answer, and until that is here, can't be had or is older than another

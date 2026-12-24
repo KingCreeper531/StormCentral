@@ -3,7 +3,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
-import { useWarned } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
 import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
@@ -12,9 +11,9 @@ import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
 import { fallsIn, hourWord } from "@/lib/weather/hour-word";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
-import { describeCode, iconName } from "@/lib/weather/wmo";
+import { iconName, skyName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
-import { DetailSlot, TAP, warm } from "./detail-slot";
+import { DetailSlot, TAP, useWarned, warm } from "./detail-slot";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
@@ -197,7 +196,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
             {idx.map((i, k) => {
               const pop = f.hourly.precipProb[fallsIn(f, i, now)] ?? 0;
               const temp = f.hourly.temp[i];
-              const sky = t(describeCode(f.hourly.code[i]).label);
+              const sky = t(skyName(f.hourly.code[i]));
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
               const word = words[k];
               const plotted = look !== "flat" && temp != null;
