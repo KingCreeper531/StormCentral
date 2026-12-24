@@ -82,7 +82,7 @@ const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get",
  * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Where
  * it's likely nearly everywhere, only what is less likely is marked, by what neither of these has: a thin gray line and a
  * dimmed inside. Under every
- * warning, and faint beside one. "Maybe" has no line: the sentence for the place says it.
+ * warning, and faint beside one. "Maybe" has no line (only a small storm's circle): the sentence for the place says it.
  */
 export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outlines, now }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[]; /** The warnings' outlines, and other products'. */ warnings: readonly Position[][]; outlines: readonly Position[][]; now: number }) {
   const { map, dark, satellite } = useMapContext();

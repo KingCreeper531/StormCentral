@@ -52,7 +52,7 @@ export const HOW_OFTEN: Record<NextHourKind, readonly string[]> = {
     "Tested on 35 days of 2026 with every radar picture, 2 minutes apart, at places without a heavy shower or storm yet.",
     "Where it said maybe, one came 3 or 4 times in 10. Likely: 6 in 10. Very likely: nearly 9 in 10.",
     "Of 100 places where one came, only about 40 lay inside a line or circle as the map draws it. Of 100 with a strong storm, about 62.",
-    "Inside dots and circles one came about half the time, inside dashes nearly 9 times in 10.",
+    "Inside the dots one came about 6 times in 10, inside the circles 3 to 4 times, inside the dashes nearly 9 times.",
     "Of new storms far from any other it saw about 1 in 8 an hour ahead.",
     "With as many false alarms it found 55 of 100 places where one came. Future radar, which only moves the storms along, found 36.",
     "Around rotating storms it gives more false alarms than Future radar: 41 of 100 against 35.",

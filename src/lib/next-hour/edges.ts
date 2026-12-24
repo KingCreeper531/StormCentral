@@ -101,6 +101,29 @@ function within(r: Ring, x: number, y: number): boolean {
   return inside;
 }
 
+/** What lies in any of these rings, value by value: row by row, as asking `within` for each would take a second on a full map. */
+function filled(list: readonly Ring[], w: number, h: number): Uint8Array {
+  const out = new Uint8Array(w * h);
+  for (const r of list) {
+    const rows = new Map<number, number[]>();
+    for (let k = 1; k < r.length; k++) {
+      const [[ax, ay], [bx, by]] = [r[k - 1]!, r[k]!];
+      // The same edges as `within`: from the lower end on, without the upper.
+      for (let y = Math.max(0, Math.ceil(Math.min(ay, by))); y < Math.min(h, Math.max(ay, by)); y++) {
+        const x = ((bx - ax) * (y - ay)) / (by - ay) + ax;
+        const row = rows.get(y);
+        if (row) row.push(x);
+        else rows.set(y, [x]);
+      }
+    }
+    for (const [y, xs] of rows) {
+      xs.sort((a, b) => a - b);
+      for (let k = 1; k < xs.length; k += 2) for (let x = Math.max(0, Math.ceil(xs[k - 1]!)); x < Math.min(w, xs[k]!); x++) out[y * w + x] = 1;
+    }
+  }
+  return out;
+}
+
 /**
  * `likely` and `very` are lines with what they mean on their right. Where it's likely nearly everywhere there are none of
  * these but `dry`: a line around what is less likely, and its inside. `unknown` is where not enough radar looks.
@@ -148,25 +171,10 @@ function frame(box: BBox) {
   return { x0, y0, every, w: Math.floor((x1 - x0) / every), h: Math.floor((y1 - y0) / every) };
 }
 
-/** From this share on, lines around "likely" say little: then only the edge of where it's less likely is drawn. */
-export const NEARLY_ALL = 0.6;
-
-/** The share of a view where it's likely, of what radars see; rain that was there already counts. */
-export function likelyShare(cells: Uint8Array, kind: NextHourKind, view: BBox): number {
-  if (kind === "storms") return 0;
-  const { x0, y0, every, w, h } = frame(view);
-  let [known, likely] = [0, 0];
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const v = half(cells[(y0 + y * every) * GRID.cols + x0 + x * every]!, kind);
-      if (v >= UNKNOWN_FROM) continue;
-      known++;
-      if (v >= 5) likely++;
-    }
-  return known ? likely / known : 0;
-}
-
-/** A likely storm that is smaller than this on the screen, in pixels, has no line but a circle: one alone is still seen. */
+/**
+ * A likely storm that is smaller than this on the screen, in pixels, has no line but a circle: one alone is still seen. The
+ * circle is wider than what it stands for, so inside it a storm comes only 3 to 4 times in 10: its key says "maybe".
+ */
 const LINE_PX = 20;
 /** How wide that circle is. As wide as the largest it stands for, it would promise too much for the small ones. */
 export const CIRCLE_PX = 14;
@@ -271,6 +279,27 @@ export function areasFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
 }
 
+/** From this share on, lines around "likely" say little: then only where it's less likely is marked. */
+const NEARLY_ALL = 0.6;
+/** Whether the map marks what is less likely instead: by the areas as they're drawn, in the view inside the box. */
+function turned({ x0, y0, every, w, h, unknown, inside }: ReturnType<typeof areasFor>, kind: NextHourKind, box: BBox): boolean {
+  if (kind === "storms") return false;
+  const [mx, my] = [((box.east - box.west) * ROOM) / (1 + 2 * ROOM), ((box.north - box.south) * ROOM) / (1 + 2 * ROOM)];
+  let [known, likely] = [0, 0];
+  for (let y = 0, i = 0; y < h; y++) {
+    const lat = GRID.north - (y0 + (y + 0.5) * every) * GRID.cell;
+    for (let x = 0; x < w; x++, i++) {
+      const lon = GRID.west + (x0 + (x + 0.5) * every) * GRID.cell;
+      if (unknown[i] || lat <= box.south + my || lat >= box.north - my || lon <= box.west + mx || lon >= box.east - mx) continue;
+      known++;
+      if (inside.likely(i)) likely++;
+    }
+  }
+  return known > 0 && likely / known > NEARLY_ALL;
+}
+/** The same for a view, for the key: it has to say what the map does. */
+export const marksLessLikely = (cells: Uint8Array, kind: NextHourKind, view: BBox): boolean => kind === "rain" && turned(areasFor(cells, kind, around(view)), kind, around(view));
+
 /** Lines this near to an official warning are drawn faintly, in pixels. */
 const BY_WARNING_PX = 14;
 
@@ -304,13 +333,7 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   const [right, bottom] = at(box.east - mx, box.south + my);
   const inView = (i: number) => i % w > left && i % w < right && Math.floor(i / w) > top && Math.floor(i / w) < bottom;
 
-  let [known, likelyHere] = [0, 0];
-  for (let i = 0; i < w * h; i++)
-    if (!unknown[i] && inView(i)) {
-      known++;
-      if (inside.likely(i)) likelyHere++;
-    }
-  const nearlyAll = kind === "rain" && known > 0 && likelyHere / known > NEARLY_ALL;
+  const nearlyAll = turned(areas, kind, box);
 
   // Two lines close together read as one: there only the thick one stays.
   const very = nearlyAll ? [] : areas.very;
@@ -352,18 +375,23 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
       }
   const px = across / width;
   // Inside a warning and beside its outline.
-  const official = words.warnings.map((ring) => ring.map(([lon, lat]) => at(lon!, lat!)));
   const close = BY_WARNING_PX * px;
+  const official = words.warnings.flatMap((ring) => {
+    const r = ring.map(([lon, lat]) => at(lon!, lat!));
+    const [x0, y0, x1, y1] = r.reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)] as const, [Infinity, Infinity, -Infinity, -Infinity] as readonly [number, number, number, number]);
+    return x1 + close < 0 || x0 - close > w || y1 + close < 0 || y0 - close > h ? [] : [{ r, x0: x0 - close, y0: y0 - close, x1: x1 + close, y1: y1 + close }];
+  });
   const byWarning = ([x, y]: [number, number]) =>
     official.some(
-      (r) =>
-        within(r, x, y) ||
+      ({ r, ...b }) =>
+        x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 &&
+        (within(r, x, y) ||
         r.some(([bx, by], k) => {
           if (!k) return false;
           const [ax, ay] = r[k - 1]!;
           const along = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
           return Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay)) < close;
-        }),
+        })),
     );
   /** Lines, cut where they come to a warning. */
   const line = (kind: EdgeKind, lines: Ring[]): Edges["features"] => {
@@ -412,11 +440,9 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
   const edges = areas.likely;
   // "Less likely" only where a line shows how far: a patch too small for one has no word either.
-  const outside = (i: number) => {
-    const [x, y] = [i % w, Math.floor(i / w)];
-    // A ring's own side is on its right: around an area its surface comes out above 0, around a hole below.
-    return edges.some((r) => area(r) < 0 && within(r, x, y)) || !edges.some((r) => area(r) > 0 && within(r, x, y));
-  };
+  // A ring's own side is on its right: around an area its surface comes out above 0, around a hole below.
+  const [ground, holes] = nearlyAll ? [filled(edges.filter((r) => area(r) > 0), w, h), filled(edges.filter((r) => area(r) < 0), w, h)] : [];
+  const outside = (i: number) => !!holes?.[i] || !ground?.[i];
   // A storm's area may be small, and has its word too.
   const storms = kind === "storms";
   const small = storms ? 0.02 : WORD_ROOM;

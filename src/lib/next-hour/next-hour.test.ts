@@ -7,7 +7,7 @@ import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
 import { isFresh, MAX_AGE_MS } from "./fresh";
-import { around, edgesFor, likelyShare, NEARLY_ALL, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
+import { around, edgesFor, marksLessLikely, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
 import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "./words";
 
@@ -156,7 +156,7 @@ describe("on the map", () => {
   });
   it("likely nearly everywhere: only the edge of where it's less likely, and the words say which side that is", () => {
     const cells = square(1, 2, new Uint8Array(GRID.cols * GRID.rows).fill(9));
-    expect(likelyShare(cells, "rain", view)).toBeGreaterThan(NEARLY_ALL);
+    expect([marksLessLikely(cells, "rain", view), marksLessLikely(square(1, 9), "rain", view), marksLessLikely(cells, "storms", view)]).toEqual([true, false, false]);
     const e = edgesFor(cells, "rain", box);
     // Neither dots nor dashes: they mean the other thing.
     expect(e.features.filter((f) => f.geometry.type !== "Point").every((f) => f.properties.kind === "dry")).toBe(true);
@@ -164,9 +164,23 @@ describe("on the map", () => {
     expect([[...NORMAN], [NORMAN[0] + 1.7, NORMAN[1]]].map(([lat, lon]) => filled.some((g) => geometryContains(g, { lat: lat!, lon: lon! })))).toEqual([true, false]);
     expect(words(e).map((w) => w.kind)).toEqual(expect.arrayContaining(["dry", "likely"]));
     expect(words(e).find((w) => w.kind === "dry")!.lat).toBeCloseTo(NORMAN[0], 0);
-    expect(likelyShare(square(1, 9), "rain", view)).toBeLessThan(0.2);
     // A patch too small for a line has no word either.
     expect(words(edgesFor(square(0.3, 0, new Uint8Array(GRID.cols * GRID.rows).fill(9)), "rain", box)).map((w) => w.kind)).not.toContain("dry");
+  });
+  it("the key turns round exactly when the map does", () => {
+    // Patches of every size, so that many views are near the limit.
+    const cells = new Uint8Array(GRID.cols * GRID.rows);
+    for (let y = 0; y < GRID.rows; y++) for (let x = 0; x < GRID.cols; x++) cells[y * GRID.cols + x] = Math.max(0, Math.min(10, Math.round(5 + 3 * Math.sin(x / 61) + 3 * Math.cos(y / 47) + 2 * Math.sin((x + y) / 23))));
+    const seen = { turned: 0, not: 0 };
+    for (const [dw, dh] of [[2, 3], [5, 7], [9, 12]] as const)
+      for (let west = -120; west < -72; west += dw * 3)
+        for (let south = 26; south + dh < 49; south += dh * 0.8) {
+          const at = { west, south, east: west + dw, north: south + dh };
+          const drawn = edgesFor(cells, "rain", around(at)).features.some((f) => f.properties.kind === "dry");
+          expect(marksLessLikely(cells, "rain", at)).toBe(drawn);
+          seen[drawn ? "turned" : "not"]++;
+        }
+    expect([seen.turned > 8, seen.not > 8]).toEqual([true, true]);
   });
   it("where no radar looks is marked, and never lies in a line", () => {
     const e = edgesFor(square(1, 255), "rain", box);

@@ -5,8 +5,10 @@ The map's lines are simpler than the forecast (`src/lib/next-hour/edges.ts`), so
 - rain, view 2 x 3 degrees: inside a line 66 % of 64556; came inside the dots 59 %, inside the dashes 92 %
 - rain, view 5 x 7 degrees: inside a line 61 % of 72970; came inside the dots 61 %, inside the dashes 92 %
 - rain, view 14 x 17.5 degrees: inside a line 44 % of 76550; came inside the dots 63 %, inside the dashes 91 %
-- storms, view 2 x 3 degrees: inside a line 39 % of 12048, strong ones (45 dBZ) 63 % of 1760; came inside the dots 58 %, inside the dashes 87 %
-- storms, view 5 x 7 degrees: inside a line 40 % of 13251, strong ones (45 dBZ) 62 % of 1871; came inside the dots 48 %, inside the dashes 87 %
+- storms, view 2 x 3 degrees: inside a line 39 % of 12048, strong ones (45 dBZ) 63 % of 1760; came inside the dots 59 %, inside the circles 40 % (only 198 places), inside the dashes 87 %
+- storms, view 5 x 7 degrees: inside a line 40 % of 13251, strong ones (45 dBZ) 62 % of 1871; came inside the dots 60 %, inside the circles 27 % (2386 places), inside the dashes 87 %
 - storms, view 14 x 17.5 degrees: not drawn, the app says to zoom in
 
 What was tried and dropped, because fewer storms came inside than the key promises: 9 pixels of room around every storm (40 % inside the dashes at 5 x 7 degrees, on 3 days), and circles of 20 pixels (39 % inside dots and circles at 5 x 7 degrees).
+
+A circle is wider than the storm it stands for: that's why fewer come inside it, and why its key says "maybe" and not "likely".

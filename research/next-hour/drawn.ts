@@ -47,7 +47,7 @@ for (const f of readdirSync(maps).filter((n) => n.endsWith(".bin"))) {
           for (const [x, y, most, start] of mine) {
             const [gx, gy] = [at(x, a.x0), at(y, a.y0)];
             const very = within(a.very as Ring[], gx, gy);
-            const where = very ? "very" : within(a.likely as Ring[], gx, gy) || a.lone.some(([lx, ly]) => Math.hypot(lx - gx, ly - gy) <= a.circle / 2) ? "likely" : "out";
+            const where = very ? "very" : within(a.likely as Ring[], gx, gy) ? "likely" : a.lone.some(([lx, ly]) => Math.hypot(lx - gx, ly - gy) <= a.circle / 2) ? "circle" : "out";
             const key = `${kind} ${dw}x${dh}`;
             add(`${key} ${where} all`);
             if (most >= level) add(`${key} ${where} came`);
@@ -61,6 +61,6 @@ console.log(`${days.size} days`);
 for (const kind of ["rain", "storms"])
   for (const [dw, dh] of SIZES) {
     const key = `${kind} ${dw}x${dh}`;
-    const share = (what: string) => { const [v, l, o] = ["very", "likely", "out"].map((w) => n(`${key} ${w} ${what}`)) as [number, number, number]; return `${((100 * (v + l)) / (v + l + o)).toFixed(0)} % of ${v + l + o}`; };
-    console.log(`${kind}, view ${dw} x ${dh} degrees: inside a line ${share("came")}${kind === "storms" ? `, strong ones (45 dBZ) ${share("strong")}` : ""}; came inside the dots ${((100 * n(`${key} likely came`)) / n(`${key} likely all`)).toFixed(0)} %, inside the dashes ${((100 * n(`${key} very came`)) / n(`${key} very all`)).toFixed(0)} %`);
+    const share = (what: string) => { const [v, l, c, o] = ["very", "likely", "circle", "out"].map((w) => n(`${key} ${w} ${what}`)) as [number, number, number, number]; return `${((100 * (v + l + c)) / (v + l + c + o)).toFixed(0)} % of ${v + l + c + o}`; };
+    console.log(`${kind}, view ${dw} x ${dh} degrees: inside a line ${share("came")}${kind === "storms" ? `, strong ones (45 dBZ) ${share("strong")}` : ""}; came inside the dots ${((100 * n(`${key} likely came`)) / n(`${key} likely all`)).toFixed(0)} %, ${kind === "storms" ? `inside the circles ${((100 * n(`${key} circle came`)) / n(`${key} circle all`)).toFixed(0)} % of ${n(`${key} circle all`)}, ` : ""}inside the dashes ${((100 * n(`${key} very came`)) / n(`${key} very all`)).toFixed(0)} %`);
   }

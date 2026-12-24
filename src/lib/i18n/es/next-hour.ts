@@ -29,9 +29,9 @@ export const NEXT_HOUR: Record<string, string> = {
   "Heavy rain or snow likely": "Lluvia fuerte o nevada probable",
   "Heavy rain or snow very likely": "Lluvia fuerte o nevada muy probable",
   "Chance of rain or snow on the radar by {time}": "Probabilidad de lluvia o nieve en el radar antes de {time}",
-  "Likely nearly everywhere on this map.": "Probable en casi todo este mapa.",
+  "Likely on most of this map.": "Probable en la mayor parte de este mapa.",
   "Less likely": "Menos probable",
-  "Likely on most of the rest of this map.": "Probable en casi todo el resto de este mapa.",
+  "Likely on most of the rest of this map.": "Probable en la mayor parte del resto de este mapa.",
   "Gray: less likely": "Gris: menos probable",
   "Gray: less likely, under 5 in 10": "Gris: menos probable, menos de 5 de cada 10",
   "Chance of": "Probabilidad de",
@@ -43,8 +43,8 @@ export const NEXT_HOUR: Record<string, string> = {
   "Inside the dashes: very likely, 8 to 10 in 10": "Dentro de las rayas: muy probable, 8 a 10 de cada 10",
   "Inside: likely": "Adentro: probable",
   "Outside the lines it can still come.": "Fuera de las líneas también puede llegar.",
-  "A small one, likely": "Una pequeña, probable",
-  "Circle: likely, too small for a line": "Círculo: probable, demasiado pequeña para una línea",
+  "A small one, maybe": "Una pequeña, quizás",
+  "Circle: maybe a small one, 3 to 4 in 10 inside": "Círculo: quizás una pequeña, 3 a 4 de cada 10 adentro",
   "It can still come there.": "Allí también puede llegar.",
   "Hatched: not enough radar, so it can't tell.": "Rayado: no hay suficiente radar, así que no puede decirlo.",
   "Its lines show from the newest radar picture on.": "Sus líneas se ven a partir de la imagen de radar más reciente.",
@@ -73,8 +73,8 @@ export const NEXT_HOUR: Record<string, string> = {
     "Donde dijo quizás, llegó 3 o 4 de cada 10 veces. Probable: 6 de cada 10. Muy probable: casi 9 de cada 10.",
   "Of 100 places where one came, only about 40 lay inside a line or circle as the map draws it. Of 100 with a strong storm, about 62.":
     "De 100 lugares donde llegó, solo unos 40 estaban dentro de una línea o un círculo tal como los dibuja el mapa. De 100 con una tormenta fuerte, unos 62.",
-  "Inside dots and circles one came about half the time, inside dashes nearly 9 times in 10.":
-    "Dentro de puntos y círculos llegó más o menos la mitad de las veces, dentro de rayas casi 9 de cada 10.",
+  "Inside the dots one came about 6 times in 10, inside the circles 3 to 4 times, inside the dashes nearly 9 times.":
+    "Dentro de los puntos llegó una unas 6 de cada 10 veces, dentro de los círculos de 3 a 4, dentro de las rayas casi 9.",
   "Of new storms far from any other it saw about 1 in 8 an hour ahead.":
     "De las tormentas nuevas lejos de cualquier otra vio 1 de cada 8 una hora antes.",
   "With as many false alarms it found 55 of 100 places where one came. Future radar, which only moves the storms along, found 36.":
