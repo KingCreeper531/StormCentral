@@ -8,6 +8,7 @@ import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { fitName } from "./fit";
+import { useLinkAhead } from "./mode-parts";
 import { useFrameEdges, usePhoneBarTone } from "./frame-tone";
 import { PlaceHeader, usePlaceName } from "./place-header";
 import { UserMenu } from "./user-menu";
@@ -66,6 +67,7 @@ export function TopBar({ ownPlace = false, line = true }: { ownPlace?: boolean; 
         )}
         <Link
           href="/settings"
+          prefetch={useLinkAhead()}
           aria-label={t("Settings")}
           title={t("Settings")}
           aria-current={onSettings ? "page" : undefined}

@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { create } from "zustand";
 import { readEarlyStorms } from "@/hooks/queries";
 import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
@@ -53,6 +54,10 @@ const FIRST_SCREEN_MS = 4000;
 /** While its feeds are still on their way, look again after this. */
 const BUSY_MS = 1000;
 
+const useQuiet = create(() => ({ quiet: false }));
+/** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
+export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
+
 /** Once the open mode has settled, the others' code comes in while nothing else goes on: the first switch to each is as quick as the next. */
 export function useModesAhead(mode: ModeId, ready: boolean) {
   const qc = useQueryClient();
@@ -64,6 +69,7 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let idle: number | undefined;
     const next = async () => {
+      useQuiet.setState({ quiet: true });
       const id = left.shift();
       if (!id) return;
       loadFiguresFont();
