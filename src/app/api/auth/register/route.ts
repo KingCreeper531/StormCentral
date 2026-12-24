@@ -7,17 +7,17 @@ import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { replaceProfileHolds, reviewProfile } from "@/lib/server/automod";
 import { readJson } from "@/lib/server/body";
-import { forbidden, sameOrigin, tooMany } from "@/lib/server/guard";
+import { forbidden, sameOrigin, tooMany, unlessBusy } from "@/lib/server/guard";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 
 const HOUR = 60 * 60_000;
-/** From one address. */
-const ACCOUNTS_PER_HOUR = 5;
-const TRIES_PER_HOUR = 40;
+/** From one address, which can be a whole school or a phone network's. */
+const ACCOUNTS_PER_HOUR = 20;
+const TRIES_PER_HOUR = 100;
 
 const tryLater = (sec: number) => tooMany(sec, `Too many tries from this connection. Try again in ${Math.max(1, Math.ceil(sec / 60))} min.`);
 
-export async function POST(req: Request) {
+export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const ip = clientIp(req);
   // Room for typing mistakes, but not for trying out which names and emails are taken.
@@ -68,4 +68,4 @@ export async function POST(req: Request) {
   if (checked.holds.length) await replaceProfileHolds(id, checked.holds);
   await createSession(id);
   return Response.json({ user: { id, username, displayName: displayName || username } }, { status: 201 });
-}
+});

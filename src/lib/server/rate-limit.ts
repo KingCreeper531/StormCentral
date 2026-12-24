@@ -98,11 +98,17 @@ export function upstashRateLimit(url: string, token: string, fetchImpl: typeof f
 type Shared = ReturnType<typeof upstashRateLimit>;
 let shared: { config: string; limiter: Shared } | null = null;
 
-/** The shared limiter when Upstash is configured, else null. */
-function sharedLimiter(): Shared | null {
+function redisConfig(): { url: string; token: string } | null {
   const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
   const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
-  if (!url || !token) return null;
+  return url && token ? { url, token } : null;
+}
+
+/** The shared limiter when Upstash is configured, else null. */
+function sharedLimiter(): Shared | null {
+  const redis = redisConfig();
+  if (!redis) return null;
+  const { url, token } = redis;
   const config = `${url}\n${token}`;
   if (shared?.config !== config) shared = { config, limiter: upstashRateLimit(url, token) };
   return shared.limiter;
@@ -127,6 +133,21 @@ export async function rateLimit(key: string, limit: number, windowMs: number, no
     }
   }
   return memoryRateLimit(key, limit, windowMs, now);
+}
+
+/** Takes back the newest request counted for `key`: it turned out to be one the limit isn't meant for. */
+export async function uncount(key: string): Promise<void> {
+  storeFor(key).get(key)?.pop();
+  const redis = redisConfig();
+  if (!redis) return;
+  // Best effort: at worst it stays counted.
+  await fetch(redis.url.replace(/\/+$/, ""), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["ZPOPMAX", redisKey(key)]),
+    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    cache: "no-store",
+  }).catch(() => {});
 }
 
 export function clientIp(req: Request): string {

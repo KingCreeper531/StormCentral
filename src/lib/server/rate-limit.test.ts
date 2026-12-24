@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { memoryRateLimit, rateLimit, redisKey, upstashRateLimit } from "./rate-limit";
+import { memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -22,6 +22,16 @@ describe("rate limit (in memory, no shared store configured)", () => {
     for (let i = 1; i <= 50; i++) expect((await rateLimit("t-refused:a", 1, 60_000, t + i * 1000)).ok).toBe(false);
     // Free again a window after the one request that counted, not after the last refused one.
     expect((await rateLimit("t-refused:a", 1, 60_000, t + 60_000)).ok).toBe(true);
+  });
+
+  it("forgets the newest request when it turns out not to count", async () => {
+    const t = Date.now();
+    for (let i = 0; i < 10; i++) {
+      expect((await rateLimit("t-uncount:a", 2, 60_000, t + i)).ok).toBe(true);
+      await uncount("t-uncount:a");
+    }
+    expect(await rateLimit("t-uncount:a", 2, 60_000, t + 20)).toEqual({ ok: true, remaining: 1 });
+    await uncount("t-uncount:nobody");
   });
 
   it("keeps each kind of limit apart, so flooding one can't reset another", () => {
@@ -100,6 +110,15 @@ describe("rateLimit picks the store from the environment", () => {
     expect((await rateLimit("e-up:a", 1, 60_000, 11)).ok).toBe(false);
     expect(up.calls).toHaveLength(2);
     expect(up.calls[0]?.auth).toBe("Bearer env-token");
+  });
+
+  it("forgets one there too", async () => {
+    const up = fakeUpstash();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://env.upstash.test/");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "env-token");
+    vi.stubGlobal("fetch", up.fetchImpl);
+    await uncount("e-uncount:a");
+    expect(up.calls).toMatchObject([{ url: "https://env.upstash.test", command: ["ZPOPMAX", redisKey("e-uncount:a")] }]);
   });
 
   it("accepts Vercel's KV_REST_API_* names too", async () => {
