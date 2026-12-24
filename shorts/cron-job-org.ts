@@ -69,6 +69,8 @@ const PLANS: Plan[] = [
   // Five minutes after GitHub's own every-10-minutes schedule, so together they look every 5.
   { name: "breaking", workflow: "youtube-breaking.yml", inputs: {}, hours: EVERY, minutes: [5, 15, 25, 35, 45, 55] },
   { name: "stories", workflow: "weather-stories.yml", inputs: {}, hours: [6, 17], minutes: [25] },
+  // Every hour: videos that had no voice to read them, or that YouTube didn't take (retry.ts).
+  { name: "retry", workflow: "youtube-retry.yml", inputs: {}, hours: EVERY, minutes: [25] },
 ];
 
 /** The cron-job.org jobs that start each through GitHub's workflow-dispatch API. */

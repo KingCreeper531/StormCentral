@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DISCLAIMER_ES, fitTitle, LINK_LINE, LINK_LINE_ES } from "../meta";
-import { STATE_NAMES } from "../narration";
+import { fireTiming, STATE_NAMES } from "../narration";
 import { getJson, readVendor } from "../source";
 import type { Kind, KindContext } from "../video";
 
@@ -187,33 +187,37 @@ export const fireKind: Kind = async (ctx) => {
   if (!ctx.fixtures) writeSnapshot(dir, fires, now);
   const big = fires.filter((f) => f.acres >= 1_000);
   return Promise.all(
-    picked.map(async ({ fire: f, growth }) => ({
-      key: `fire-${f.id.replace(/[^\w-]/g, "").slice(0, 12)}`,
-      // The Three Queens Fire went up ten times in ten days at 9,575 acres: the same size and containment is no news.
-      repeat: fireRepeat(f),
-      template: "fire.html",
-      ...fireText(f, growth, now),
-      tags: ["wildfire", "fire", f.name, stateName(f.state), "NIFC", "Storm Central"],
-      playlist: "Wildfire Updates",
-      data: {
-        states: readVendor("states-10m.json"),
-        fire: {
-          name: f.name,
-          place: placeOf(f),
-          state: stateName(f.state),
-          acres: f.acres,
-          contained: f.contained,
-          growth,
-          personnel: f.personnel,
-          started: f.discovered != null ? dayEn(f.discovered) : null,
-          days: f.discovered != null ? days(f.discovered, now) : null,
-          lat: f.lat,
-          lon: f.lon,
-          perimeter: await perimeter(ctx, f),
+    picked.map(async ({ fire: f, growth }) => {
+      const fire = {
+        name: f.name,
+        place: placeOf(f),
+        state: stateName(f.state),
+        acres: f.acres,
+        contained: f.contained,
+        growth,
+        personnel: f.personnel,
+        started: f.discovered != null ? dayEn(f.discovered) : null,
+        days: f.discovered != null ? days(f.discovered, now) : null,
+        lat: f.lat,
+        lon: f.lon,
+        perimeter: await perimeter(ctx, f),
+      };
+      return {
+        key: `fire-${f.id.replace(/[^\w-]/g, "").slice(0, 12)}`,
+        // The Three Queens Fire went up ten times in ten days at 9,575 acres: the same size and containment is no news.
+        repeat: fireRepeat(f),
+        template: "fire.html",
+        ...fireText(f, growth, now),
+        tags: ["wildfire", "fire", f.name, stateName(f.state), "NIFC", "Storm Central"],
+        playlist: "Wildfire Updates",
+        data: {
+          states: readVendor("states-10m.json"),
+          fire,
+          others: big.map((o) => ({ lat: o.lat, lon: o.lon, acres: o.acres, me: o.id === f.id })),
+          count: big.length,
+          timing: fireTiming({ count: big.length, fire }),
         },
-        others: big.map((o) => ({ lat: o.lat, lon: o.lon, acres: o.acres, me: o.id === f.id })),
-        count: big.length,
-      },
-    })),
+      };
+    }),
   );
 };
