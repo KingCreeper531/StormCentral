@@ -108,6 +108,13 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   const top = Math.max(...idx.map((i) => f.hourly.precipProb[i] ?? 0));
   const least = top < SOME_CHANCE && (chanceIn(f, idx) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
   const wet = top >= least;
+  // What the percentages are, once for the row: a screen reader hears it with each.
+  const snow = idx.some((i) => (f.hourly.precipProb[i] ?? 0) >= least && /snow/i.test(describeCode(f.hourly.code[i]).label));
+  const percent = wet && (
+    <p aria-hidden className={cn("text-[0.8125rem] leading-4 text-ink-2", bleed && "px-4 pt-1.5")}>
+      <span className="font-semibold text-(--rain-text)">%</span> {snow ? t("is the chance of rain or snow") : t("is the chance of rain")}
+    </p>
+  );
   /** How far a figure moves aside, in rem, so a steep curve doesn't run through it: away from the higher neighbour. */
   const aside = (k: number) => {
     const higher = (n: number) => Math.max(0, ((temps[n] ?? -Infinity) - temps[k]!) / span);
@@ -126,6 +133,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
     <div className={cn("flex min-w-0 flex-col", className)}>
       <div className={cn("mb-3 flex min-h-6 flex-wrap items-center gap-2 md:mb-5", look === "stage" && "md:mb-[1.375rem]", bleed && "px-4 pointer-coarse:sr-only")}>
         <div className="min-w-min flex-1">{heading}</div>
+        {!bleed && percent}
         {!(edges.start && edges.end) && (
           <div className="-my-1.5 hidden shrink-0 gap-2 pointer-fine:flex print:hidden">
             <button type="button" className={ARROW} aria-label={t("Earlier hours")} title={t("Earlier hours")} disabled={edges.start} onClick={() => page(-1)}>
@@ -218,6 +226,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           </ol>
         </div>
       </div>
+      {bleed && percent}
     </div>
   );
 }

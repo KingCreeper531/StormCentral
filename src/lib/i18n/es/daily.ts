@@ -6,6 +6,8 @@ export const DAILY: Record<string, string> = {
   Humidity: "Humedad",
   "Next 24 hours": "Próximas 24 horas",
   "chance of precipitation": "de probabilidad de precipitación",
+  "is the chance of rain": "es la probabilidad de lluvia",
+  "is the chance of rain or snow": "es la probabilidad de lluvia o nieve",
 
   // ─── stage.tsx, radar-bar.tsx ─────────────────────────────────────────────
   "The map couldn't be loaded. Check your connection.": "No se pudo cargar el mapa. Revisa tu conexión.",
