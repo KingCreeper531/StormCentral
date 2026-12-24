@@ -661,7 +661,7 @@ export function AppSettings() {
           </Link>
           <span>
             {t("Storm Central isn't a government app or an official warning system. Its US warnings come from the National Weather Service:")}{" "}
-            <a href="https://www.weather.gov" target="_blank" rel="noreferrer" className={TEXT_LINK}>
+            <a href="https://www.weather.gov" target="_blank" rel="noreferrer" className="font-semibold text-accent hover:underline">
               weather.gov
             </a>
           </span>

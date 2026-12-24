@@ -89,7 +89,7 @@ export function PrivacyPolicy() {
         </ul>
         <p className={P}>
           {t(
-            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly; no Storm Central server is involved.",
+            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",
           )}
         </p>
         <p className={P}>
