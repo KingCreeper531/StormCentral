@@ -3,7 +3,7 @@ Is a swirl real, or noise, folding or the edge of the data? Measures from the sc
 No sign and no tornado is used (tilts, rain, warnings and which swirl it was play no part).
 
   python real.py measure <out folder of sets.py> <eye.csv> <folder>     one json and one picture file (npz) per set
-  python real.py keep <signs.parquet> <folder> <out.parquet>            the sign table with only the real ones, in sets that still have both sides
+  python real.py keep <signs.parquet> <folder> <out.parquet> [only.csv]  the sign table with only the real ones, in sets that still have both sides
 """
 import json
 import os
@@ -98,6 +98,9 @@ if __name__ == "__main__":
         d["tor"] = d.tor.astype(bool)
         q = keep(d.reset_index(drop=True), sys.argv[3])
         q.to_parquet(sys.argv[4])
+        if len(sys.argv) > 5:
+            i = d.reset_index(drop=True).groupby("set").cumcount()
+            pd.DataFrame(dict(n=q.set, i=i[q.index])).to_csv(sys.argv[5], index=False)
         print("sets", d.set.nunique(), "->", q.set.nunique(), "| days", q.day.nunique(), "spells", q.spell.nunique(), "| others in a set, mean", round((~q.tor).sum() / q.set.nunique(), 1))
         sys.exit()
     src, eye, out = sys.argv[2:5]

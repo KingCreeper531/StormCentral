@@ -1,0 +1,22 @@
+
+zero 5 minutes later (3 to 8 minutes before): 240 sets, 129 days
+  strength, distance accounted for               3.18 (2.49 to 4.06)  sets 240  p 2.29e-20  p against 1.15 4.28e-16
+  narrow                                         1.49 (1.19 to 1.86)  sets 240  p 0.000491  p against 1.15 0.0241
+      the same sets at the planned zero          1.14 (0.90 to 1.45)  sets 207  p 0.272  p against 1.15 1
+  deep                                           2.13 (1.58 to 2.86)  sets 235  p 5.4e-07  p against 1.15 4.41e-05
+      the same sets at the planned zero          1.45 (1.14 to 1.83)  sets 196  p 0.00203  p against 1.15 0.0555
+  shear across the front                         1.04 (0.74 to 1.47)  sets 224  p 0.807  p against 1.15 1
+      the same sets at the planned zero          1.11 (0.80 to 1.53)  sets 192  p 0.539  p against 1.15 1
+  heavy rain core                                1.51 (1.16 to 1.97)  sets 240  p 0.00221  p against 1.15 0.0425
+      the same sets at the planned zero          1.44 (1.06 to 1.95)  sets 204  p 0.019  p against 1.15 0.148
+
+zero 5 minutes earlier (13 to 18 minutes before): 139 sets, 94 days
+  strength, distance accounted for               2.07 (1.59 to 2.69)  sets 139  p 4.86e-08  p against 1.15 1.04e-05
+  narrow                                         1.00 (0.78 to 1.27)  sets 139  p 0.969  p against 1.15 1
+      the same sets at the planned zero          1.09 (0.78 to 1.54)  sets 114  p 0.605  p against 1.15 1
+  deep                                           1.58 (1.19 to 2.09)  sets 130  p 0.00137  p against 1.15 0.0264
+      the same sets at the planned zero          1.44 (1.02 to 2.03)  sets 112  p 0.0363  p against 1.15 0.196
+  shear across the front                         1.19 (0.78 to 1.82)  sets 132  p 0.424  p against 1.15 0.877
+      the same sets at the planned zero          1.20 (0.88 to 1.63)  sets 109  p 0.251  p against 1.15 0.797
+  heavy rain core                                1.17 (0.83 to 1.67)  sets 139  p 0.37  p against 1.15 0.91
+      the same sets at the planned zero          0.97 (0.63 to 1.48)  sets 112  p 0.871  p against 1.15 1

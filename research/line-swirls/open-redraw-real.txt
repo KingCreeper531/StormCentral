@@ -1,0 +1,10 @@
+higher and heavier rain together: YES in 65%, passes the bar 76%
+    100%  nothing accounted for
+    100%  strength measured as shear
+    100%  without the biggest spell
+    100%  others within 3 m/s of its strength, at least 1.15
+     98%  among many people, two thirds of the log odds
+    100%  no warning out
+     69%  the warning accounted for, range above 1.15
+     95%  strength just before the tornado accounted for, at least 1.15 and range above 1
+     80%  more than the wrong swirl, range of the difference above zero

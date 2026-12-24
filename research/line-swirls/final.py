@@ -14,7 +14,9 @@ import pandas as pd
 import clogit
 from main import BAR, BASE, NAME, SIGNS, fake, first, go, holm
 
-TESTED = ("deep", "kdp", "cross")  # "wide" did nothing on the open days: only its range is given
+TESTED = ("both",)  # one test: reaches higher and heavier rain core together. The single signs are only shown
+SCALE = {"deep": (4.008, 2.322), "kdp": (2.570, 1.080)}  # mean and SD of the real other swirls on the open days; not changed on the closed days
+SIGNS["both"], NAME["both"] = 1, "higher and heavier rain together"
 PEOPLE = 6334  # people within 10 km: the middle value of tornado swirls on the open days, as PLAN.md says; not changed on the closed days
 
 
@@ -47,7 +49,8 @@ def verdict(d, fakes=100):
     say = {}
     for s, (m, c) in got.items():
         yes = h[s] < 0.05 and all(k[1] for k in c) and m["sets"] >= 90
-        say[s] = "YES" if yes else "NO" if m["hi"] < 1.35 and m["sets"] >= 90 else "UNDECIDED"
+        again = m["lo"] > 1 and c[-1][1] and m["sets"] >= 90  # above 1 and more than the fake, but not all conditions
+        say[s] = "YES" if yes else "NO" if m["hi"] < 1.35 and m["sets"] >= 90 else "UNDECIDED, but seen again" if again else "UNDECIDED"
     return got, h, say
 
 
@@ -56,6 +59,7 @@ def load(a, b):
     d["tor"] = d.tor.astype(bool)
     d = d.merge(pd.read_parquet(b).drop_duplicates(["set", "name"]), on=["set", "name"], how="left", validate="m:1")
     d["warned"] = d.warned.astype(float)
+    d["both"] = sum((d[s] - m) / sd for s, (m, sd) in SCALE.items()) / 2
     return d
 
 
@@ -73,7 +77,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 3:
         with Pool(4) as p:
             r = p.map(again, [(d, k) for k in range(int(sys.argv[4]))], chunksize=2)
-        names = [c[0] for c in conditions(d, "deep", 2)[1]]
+        names = [c[0] for c in conditions(d, TESTED[0], 2)[1]]
         for i, s in enumerate(TESTED):
             print(f"{NAME[s]}: YES in {100 * np.mean([q[i][1] == 'YES' for q in r]):.0f}%, passes the bar {100 * np.mean([q[i][2] for q in r]):.0f}%")
             for j, n in enumerate(names):
@@ -94,8 +98,6 @@ if __name__ == "__main__":
                 r = go(q, s)
                 print(f"  {NAME[s]}, {name}: {r['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f}), {r['sets']} sets")
         print(f"  {NAME[s]}, tornado's swirl first in 100 sets:", {k: round(v) for k, v in first(d, s).items()})
-    k = [s for s in TESTED if say[s] == "YES"]
-    if len(k) > 1:
-        print("  all signs with a yes together, first in 100 sets:", {k: round(v) for k, v in first(d, k[0], more=k[1:]).items()})
-    r = go(d, "wide", draws=2000)
-    print(f"\nNARROW, not tested for a yes: {r['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f})")
+    for s in ("deep", "kdp", "cross", "wide"):
+        r = go(d, s, draws=2000)
+        print(f"  {NAME[s]} by itself: {r['odds']:.2f} ({r['lo']:.2f} to {r['hi']:.2f}), {r['sets']} sets")
