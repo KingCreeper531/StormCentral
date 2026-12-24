@@ -43,3 +43,10 @@ So only middling effects can be seen, and for mergers only a large one. Numbers 
 | met | yes | 0.86 (0.38 to 1.26) | 1 | 0.95, 0.80 | 0.62 | nothing; 20 rows of 1,085 with a tornado |
 
 So a storm with strong echo to its left and little to its right (seen along the ordinary storms' motion) has more tornadoes than its chance says. Mergers and the storm's own odd motion show nothing here; large effects of mergers aren't ruled out by 20 rows.
+
+## Try 1 of 10: "net-line-end" (rule, 23:01 UTC, before anything of the 280 days is fetched)
+- **The version:** the seven inputs of "net-line" and `end` as the eighth, in the same regression (`train.Line`, c = 1), learned towards the same "right" on the 420 days of `newer-days.txt` in the usual five folds, 3 days clear, rows with a first chance of 0.004 or more. `end` for every row, from the newest picture and lists that were there 30 seconds before `known`; missing: the middle value, as for the others. Nothing is tuned, no other version is looked at.
+- **Against:** "net-line" as published (`second`). First it is learned again here the same way; it has to come out the same as `second`, or I look for the mistake before counting.
+- **The one number:** right marks at 2.7 a day on the 280 days that chose nothing, new minus old, both moved by `at_tornado`, with `gain.py` of the keeper. **It counts** if the 99.5% range (10,000 draws of 5-day blocks) lies above zero and the middle value stays above zero without the three biggest days. Above zero only at 90%, and without the three biggest days: a lead for the joining session.
+- **Shown beside it, deciding nothing:** the kinds of right marks, early ones, tornadoes found, 5 marks a day.
+- `inflow` and `crowd` didn't pass and aren't used.
