@@ -17,8 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
-import { parseForecast } from "../src/lib/api/open-meteo";
-import { withDayChances } from "../src/lib/day-chance";
+import { chancesByDay, nearConus } from "../src/lib/day-chance";
 import { describeCode } from "../src/lib/weather/wmo";
 import { clockText, zoneFor } from "../shorts/kinds/breaking";
 import type { Place } from "./analysis";
@@ -134,8 +133,11 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastD
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`forecast ${res.status}`);
-  const raw = (await res.json()) as ForecastData;
-  return { ...raw, daily: { ...raw.daily, precipitation_probability_max: withDayChances(parseForecast(raw)).daily.precipProbMax } };
+  const f = (await res.json()) as ForecastData & { hourly?: { time?: number[]; precipitation_probability?: (number | null)[] } };
+  const shown = f.daily?.precipitation_probability_max;
+  if (!shown || !f.daily?.time || !f.hourly?.time || !f.hourly.precipitation_probability || !nearConus(lat, lon)) return f;
+  const chances = chancesByDay({ time: f.daily.time, precipProbMax: shown }, f.hourly.time, f.hourly.precipitation_probability, Date.now() / 1000);
+  return { ...f, daily: { ...f.daily, precipitation_probability_max: chances } };
 }
 
 const deg = (v: number | undefined | null) => (v == null ? "?" : `${Math.round(v)}°F`);

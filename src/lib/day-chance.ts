@@ -84,15 +84,17 @@ export function chanceIn(f: Forecast, hours: readonly number[], now: number): nu
  */
 export function withDayChances(f: Forecast, model: string | null = null): Forecast {
   if (!WITH_BLEND.has(model) || !nearConus(f.lat, f.lon)) return f;
-  const now = f.fetchedAt / 1000;
-  const days = f.daily.time;
-  const today = days.reduce((k, t, i) => (t <= now ? i : k), 0);
-  const precipProbMax = f.daily.precipProbMax.map((shown, k) => {
+  return { ...f, daily: { ...f.daily, precipProbMax: chancesByDay(f.daily, f.hourly.time, f.hourly.precipProb, f.fetchedAt / 1000) } };
+}
+
+/** The days' chances from the hours' (times in epoch seconds); where a day has no hours, what was shown stays. */
+export function chancesByDay(days: { time: number[]; precipProbMax: (number | null)[] }, times: readonly number[], chances: readonly (number | null)[], now: number): (number | null)[] {
+  const today = days.time.reduce((k, t, i) => (t <= now ? i : k), 0);
+  return days.precipProbMax.map((shown, k) => {
     if (k < today) return shown;
-    const from = Math.max(days[k]!, k === today ? now : 0);
-    const to = days[k + 1] ?? days[k]! + 24 * HOUR;
-    const hours = f.hourly.time.flatMap((time, i) => (time > from && time <= to ? [{ time, chance: f.hourly.precipProb[i] ?? null }] : []));
+    const from = Math.max(days.time[k]!, k === today ? now : 0);
+    const to = days.time[k + 1] ?? days.time[k]! + 24 * HOUR;
+    const hours = times.flatMap((time, i) => (time > from && time <= to ? [{ time, chance: chances[i] ?? null }] : []));
     return chanceOf(hours, now, k - today) ?? shown;
   });
-  return { ...f, daily: { ...f.daily, precipProbMax } };
 }
