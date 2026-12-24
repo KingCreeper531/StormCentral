@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { translator } from "../i18n";
 import "../i18n/all";
 import { tvsClipNote } from "./clip-note";
-import { drawCaption } from "./export-loop";
+import { drawCaption, EXPORT_CREDIT, MAP_CREDIT } from "./export-loop";
 
 const ZONE = "America/Chicago";
 const en = translator("en");
@@ -40,5 +40,20 @@ describe("a clip's words about its rotation triangles", () => {
     expect(bar).toBeGreaterThan(plain.bar);
     expect(line.y).toBeLessThan(400);
     expect(line.y - Math.max(...said.filter((s) => s !== line).map((s) => s.y))).toBeGreaterThan(12);
+  });
+});
+
+describe("a clip's credits", () => {
+  it("name the radar's source in the bar and OpenStreetMap on the map just above it, with or without notes", () => {
+    for (const note of [undefined, "One line", "Two\nlines"]) {
+      const { said, bar } = caption(note);
+      const at = (text: string) => said.find((s) => s.text === text)!.y;
+      expect(at(EXPORT_CREDIT)).toBeGreaterThan(400 - bar);
+      expect(MAP_CREDIT).toContain("© OpenStreetMap");
+      expect(at(MAP_CREDIT)).toBeLessThan(400 - bar);
+      expect(at(MAP_CREDIT)).toBeGreaterThan(400 - bar - 16);
+      // The place keeps its room.
+      expect(said.some((s) => s.text === "Culbertson, NE")).toBe(true);
+    }
   });
 });

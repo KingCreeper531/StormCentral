@@ -85,6 +85,8 @@ export type ExportWidth = (typeof EXPORT_WIDTHS)[number];
 export const MAX_GIF_WIDTH = 720;
 
 export const EXPORT_CREDIT = "Storm Central · NEXRAD via Iowa Environmental Mesonet";
+/** OpenStreetMap asks for its name on every picture of its map. */
+export const MAP_CREDIT = "Map © OpenStreetMap";
 
 /** MediaRecorder types in order of preference (MP4 plays and shares most widely). */
 export const VIDEO_MIME_TYPES = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"] as const;
@@ -394,7 +396,7 @@ function dateLabel(time: number, timeZone: string | undefined, locale: string | 
   }
 }
 
-/** Bottom caption bar: time and date, product title, place, the data credit, and the notes if there are any, a line each. */
+/** Bottom caption bar: time and date, product title, place, the data credit, and the notes if there are any, a line each. The map's own credit stands just above it. */
 export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Caption) {
   const s = Math.min(2, Math.max(0.75, w / 480));
   const px = (n: number) => Math.round(n * s);
@@ -416,6 +418,15 @@ export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number,
   ctx.fillStyle = "rgba(236, 236, 237, 0.85)";
   ctx.fillRect(0, y0, Math.round(w * Math.min(1, Math.max(0, c.position))), line);
   ctx.textBaseline = "alphabetic";
+
+  // Who made the map, in the map's own corner: the bar has no room for it beside the place.
+  ctx.font = font(400, 10);
+  const mapW = measure(MAP_CREDIT) + px(10);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+  ctx.fillRect(w - mapW, y0 - px(16), mapW, px(16));
+  ctx.textAlign = "right";
+  ctx.fillStyle = INK_2;
+  ctx.fillText(MAP_CREDIT, w - px(5), y0 - px(5));
 
   // Row 1: time (bold) and date on the left, product title on the right.
   const row1 = y0 + px(21);
