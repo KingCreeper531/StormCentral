@@ -62,14 +62,6 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
   }
 }
 
-/** What a first visit has loaded by then came past the service worker: it's told, so that the app opens without our server the next time (public/sw.js). */
-const FIRST_VISIT_MS = 5000;
-async function tellFiles() {
-  const { active } = await navigator.serviceWorker.ready;
-  await new Promise((r) => setTimeout(r, FIRST_VISIT_MS));
-  active?.postMessage({ keep: performance.getEntriesByType("resource").map((e) => e.name) });
-}
-
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -121,13 +113,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // Not in the Android bundle: its assets come from the app's local file server.
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production" && !IS_STATIC_BUNDLE) {
       // Only with "?push" does it load what our server can wake (public/sw.js).
-      const first = !navigator.serviceWorker.controller;
-      navigator.serviceWorker
-        .register(pushConcerns() ? "/sw.js?push" : "/sw.js")
-        .then(() => (first ? tellFiles() : undefined))
-        .catch(() => {
-          /* radar still works, just without the persistent tile cache */
-        });
+      navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
+        /* radar still works, just without the persistent tile cache */
+      });
+      // A first visit: by then it has loaded what it needs.
+      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
     }
   }, []);
 
