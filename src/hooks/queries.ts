@@ -142,7 +142,8 @@ export function useAirQuality(force = false) {
     queryKey: qk.air(loc),
     queryFn: ({ signal }) => fetchAirQuality(loc.lat, loc.lon, signal),
     enabled: hydrated && (enabled || force),
-    refetchInterval,
+    // As the forecast: after a failed load, again every minute.
+    refetchInterval: (q) => (q.state.status === "error" ? 60_000 : (refetchInterval ?? false)),
     staleTime: 15 * 60_000,
     placeholderData: keepSameArea(loc),
   });

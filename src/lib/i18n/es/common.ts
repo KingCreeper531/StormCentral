@@ -15,6 +15,7 @@ export const COMMON: Record<string, string> = {
   Add: "Agregar",
   Retry: "Reintentar",
   "Try again": "Reintentar",
+  "{what} isn't answering. We keep trying.": "{what} no responde. Seguimos intentándolo.",
   Loading: "Cargando",
   "Loading…": "Cargando…",
   Search: "Buscar",
