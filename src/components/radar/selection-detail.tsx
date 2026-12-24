@@ -62,7 +62,7 @@ export function SelectionBody({
     case "cell":
       return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
-      return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
+      return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
       return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onClose={onClose} className={className} />;
     case "cam":

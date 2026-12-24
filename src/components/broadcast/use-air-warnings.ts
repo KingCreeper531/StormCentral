@@ -43,5 +43,5 @@ export function useAirWarnings(): AirWarnings {
   const state: WarningsState = failed ? "failed" : national ? "ready" : "loading";
   const known = !archived && !!own && !alertsUnknown(local, clock);
   const { other, none } = useMemo(() => placeAlerts(own?.alerts ?? [], now), [own, now]);
-  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known && none, covered: own?.covered !== false } };
+  return { now, clock, archived, warnings, state, local: { other: known ? other : null, all: known && none && !own?.partial, covered: own?.covered !== false } };
 }

@@ -393,6 +393,7 @@ export const LIB: Record<string, string> = {
   "Hurricane {name}": "Huracán {name}",
   "Typhoon {name}": "Tifón {name}",
   "Super Typhoon {name}": "Supertifón {name}",
+  "Tropical Disturbance {name}": "Perturbación tropical {name}",
   "Tropical Storm {name}": "Tormenta tropical {name}",
   "Tropical Depression {name}": "Depresión tropical {name}",
   "Subtropical Storm {name}": "Tormenta subtropical {name}",
