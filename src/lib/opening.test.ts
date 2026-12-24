@@ -586,15 +586,15 @@ describe("a tornado warning and a flash flood warning at once", () => {
 
   it("leads with a tornado that's there, before a flash flood emergency", () => {
     for (const t of [tor("OBSERVED"), tor("PDS"), tor("TORNADO EMERGENCY")]) {
-      expect(lead([flood(EMERGENCY), t])).toMatchObject({ alert: t, action: "Take cover now", both: `Also in effect: Flash Flood Emergency. ${DRY}` });
+      expect(lead([flood(EMERGENCY), t])).toMatchObject({ alert: t, action: "Take cover now", both: `${DRY} Also in effect: Flash Flood Emergency.` });
     }
   });
   it("leads with the emergency before a tornado only the radar indicates", () => {
     const f = flood(EMERGENCY);
-    expect(lead([tor(), f])).toMatchObject({ alert: f, action: "Move to higher ground now", both: "Also in effect: Tornado Warning. Get above any water, then shelter in an inside room on the lowest floor that stays dry." });
+    expect(lead([tor(), f])).toMatchObject({ alert: f, action: "Move to higher ground now", both: "Go to the lowest floor that stays dry, and shelter in an inside room away from windows. Also in effect: Tornado Warning." });
   });
   it("leads with any tornado warning before a plain flash flood warning", () => {
-    expect(lead([flood(), tor()])).toMatchObject({ action: "Take cover now", both: `Also in effect: Flash Flood Warning. ${DRY}` });
+    expect(lead([flood(), tor()])).toMatchObject({ action: "Take cover now", both: `${DRY} Also in effect: Flash Flood Warning.` });
   });
   it("adds nothing with one of them alone, or with other warnings", () => {
     expect(lead([tor("OBSERVED"), alert("Severe Thunderstorm Warning"), alert("Flood Warning"), alert("Flash Flood Watch")]).both).toBeNull();
@@ -613,7 +613,7 @@ describe("a tornado warning and a flash flood warning at once", () => {
   });
   it("says it all in Spanish", () => {
     const s = { ...say, t: es };
-    expect(lead([tor("OBSERVED"), flood()], s).both).toBe("También vigente: Aviso de inundación repentina. Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.");
+    expect(lead([tor("OBSERVED"), flood()], s).both).toBe("Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse. También vigente: Aviso de inundación repentina.");
     expect(plain(whatToDo(tor(), [flood()], s).both!.line)).toMatch(/^También vigente: Aviso de inundación repentina hasta las 8:00 p\. m\.$/);
     expect(whatToDo(tor(), [flood()], s).steps.map((x) => x.title + x.text).join(" ")).not.toMatch(/\b(the|floor|water|shelter)\b/);
   });

@@ -19,7 +19,7 @@ import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { PATH_EVENTS, PATH_MINUTES } from "./storm-path";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { clockIn, issuedIn, untilIn } from "./weather/view";
@@ -227,7 +227,7 @@ export interface WarningWords {
   coverage: Coverage;
   /** "Norman is inside the warning area."; null when there's no telling. */
   inside: string | null;
-  /** With a tornado warning and a flash flood warning at once: names the other one and says what to do about both. Our words. */
+  /** With a tornado warning and a flash flood warning at once: what to do about both, and the other one's name. Our words, which stand in place of `instruction`. */
   both: string | null;
   /** "Radar indicated tornado.", "Hail to 1.75 in and 60 mph wind." */
   threat: string | null;
@@ -267,7 +267,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     action: actionFor(a, t),
     coverage: coverageOf(a, place, applies),
     inside: insideLine(a, place, t, applies),
-    both: both && `${t("Also in effect: {name}.", { name: warningName(both.other, t) })} ${both.text}`,
+    both: both && `${both.text} ${t("Also in effect: {name}.", { name: warningName(both.other, t) })}`,
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),
@@ -303,7 +303,7 @@ export function whatToDo(a: WeatherAlert, others: readonly WeatherAlert[], say: 
   const { t } = say;
   const alerts = [a, ...others.filter((o) => o.id !== a.id)].sort(byUrgency);
   const both = bothAdvice(a, alerts, t);
-  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t);
+  const steps = both ? BOTH_ADVICE.steps.map((s) => ({ title: t(s.title), text: t(s.text), credit: null })) : stepsFor(a, t, isFlashFlooding(alerts));
   const words = (x: WeatherAlert) => officialText(x.instruction).map((p) => p.join(" "));
   return {
     alert: a,

@@ -155,7 +155,7 @@ export function WarningSlab({
           {w.action}
         </PlainHeading>
         {w.inside && <p className="text-[0.96875rem] leading-[1.3125rem] font-semibold">{w.inside}</p>}
-        <p className="mt-0.5 text-[0.90625rem] leading-[1.1875rem] text-pretty md:mt-[3px] md:leading-5">{w.instructionLine}</p>
+        <p className="mt-0.5 text-[0.90625rem] leading-[1.1875rem] text-pretty md:mt-[3px] md:leading-5">{w.both ? <b className="font-semibold">{w.both}</b> : w.instructionLine}</p>
         <div className="mt-2.5 flex max-w-[30rem] flex-wrap gap-2.5 md:mt-[13px]">
           {what(false)}
           {read}

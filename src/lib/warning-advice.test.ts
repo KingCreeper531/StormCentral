@@ -264,7 +264,7 @@ describe("stepsFor", () => {
 
 describe("the reviewed advice", () => {
   const strings = [
-    ...Object.values(ADVICE).flatMap((a) => [a.action, a.short, ...a.steps.flatMap((s) => [s.title, s.text])]),
+    ...Object.values(ADVICE).flatMap((a) => [a.action, a.short, ...a.steps.flatMap((s) => [s.title, s.text, ...(s.flooding ? [s.flooding] : [])])]),
     BOTH_ADVICE.tornadoLeads, BOTH_ADVICE.floodLeads, ...BOTH_ADVICE.steps.flatMap((s) => [s.title, s.text]),
   ];
   it("is all in Spanish too", () => {

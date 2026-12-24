@@ -26,6 +26,8 @@ export interface AdviceStep {
   /** English text, also the translation key. */
   title: string;
   text: string;
+  /** Instead of `text` while a flash flood warning covers the place too: nobody is sent to a basement then. */
+  flooding?: string;
 }
 
 export interface Advice {
@@ -71,7 +73,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     action: "Move indoors now",
     short: "Go inside a sturdy building and stay away from windows.",
     steps: [
-      { id: "building", title: "In a building", text: "Go to an inside room or a basement, away from windows. Large open rooms such as gyms are not safe." },
+      { id: "building", title: "In a building", text: "Go to an inside room or a basement, away from windows. Large open rooms such as gyms are not safe.", flooding: "Go to an inside room, away from windows. Large open rooms such as gyms are not safe." },
       { id: "outside", title: "In a mobile home or outdoors", text: "Go to a sturdy building right away. High winds can blow a mobile home over, sheds are not safe, and sheltering under a tree can be deadly." },
       { id: "driving", title: "In a vehicle", text: "Drive to a sturdy building if there is time. A vehicle is safer than being outdoors." },
     ],
@@ -176,7 +178,7 @@ export const BOTH_ADVICE = {
   /** Under "Take cover now". */
   tornadoLeads: "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.",
   /** Under "Move to higher ground now". */
-  floodLeads: "Get above any water, then shelter in an inside room on the lowest floor that stays dry.",
+  floodLeads: "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.",
   steps: [
     { id: "building", title: "In a building", text: "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood." },
     { id: "ground", title: "If water comes in", text: "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there." },
@@ -254,6 +256,9 @@ export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, 
 
 /** A tornado seen, a "particularly dangerous situation" or a tornado emergency: minutes count, more than for any flood. */
 export const isTornadoNow = (a: Named) => warningKind(a) === "tornado" && a.tags.some((x) => x === "OBSERVED" || x === "PDS" || x === "TORNADO EMERGENCY");
+
+/** A flash flood warning or emergency is among these alerts. */
+export const isFlashFlooding = (alerts: readonly WeatherAlert[]) => alerts.some((a) => slabLevel(a) && warningKind(a) === "flashFlood");
 
 /** The tornado warning and the flash flood warning among a place's alerts (most urgent first), when it has both. */
 export function bothDangers(alerts: readonly WeatherAlert[]): { tornado: WeatherAlert; flood: WeatherAlert } | null {
@@ -423,7 +428,7 @@ export interface WhatToDoStep extends Instruction {
  * has some for that situation (credited), else the reviewed ones; each official
  * sentence appears once, in the most particular step it fits.
  */
-export function stepsFor(a: WeatherAlert, t: Translator): WhatToDoStep[] {
+export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): WhatToDoStep[] {
   const { steps } = ADVICE[warningKind(a)];
   const said = readable(a, t)
     ? officialText(a.instruction)
@@ -445,6 +450,6 @@ export function stepsFor(a: WeatherAlert, t: Translator): WhatToDoStep[] {
     const own = (mine.get(step.id) ?? []).filter((s) => bare(s) !== action && bare(s).length >= 12);
     // "Avoid windows." alone is no answer to "In a building".
     const enough = own.some((s) => !isBrief(s));
-    return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t(step.text), credit: null };
+    return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t((flooding && step.flooding) || step.text), credit: null };
   });
 }
