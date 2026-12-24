@@ -70,6 +70,8 @@ if __name__ == '__main__':
         a = trio('3 west of 97W', CALM & west, False, 0), trio('3 east of 97W', CALM & ~west, False, 0); d = {}
         for t in (['yes_'], ['tom_'], MV):
             p, q = both(t, False, 0, CALM & west), both(t, False, 0, CALM & ~west); d[t[0]] = say(f'west / east {t[0]}', p[0]-q[0], p[1]-q[1])
+        D = {t: (both([t], False, 0, CALM & west), both([t], False, 0, CALM & ~west)) for t in ('yes_', 'tom_')}; y, m = ((D[t][0][0]-D[t][1][0], D[t][0][1]-D[t][1][1]) for t in ('yes_', 'tom_'))
+        d['main'] = say('west / east, yesterday / tomorrow', y[0]-m[0], y[1]-m[1])
         res['3 west east'] = dict(west=a[0], east=a[1], ratio=d)
     if '4' in todo:
         print('4 HRRR FROM 12 UTC, with and without the rain map (rank of the true place, 50 = luck)'); res['4 hrrr'] = {t: cv(CALM, t, west) for t in ('yes_', 'tom_', 'mv0_', 'mv1_')}

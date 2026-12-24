@@ -11,7 +11,7 @@ Written on 24 December 2026, before any real storm was looked at. The rain maps 
 - One rain day (9 June 2022) is missing at the source.
 
 ## Days
-918 days in 102 blocks of 9 neighboring days, 6 of each year's 17 blocks closed (seed 20261224): 594 open, 324 closed (`days.csv`). Rain maps of all days are read, because tomorrow's map can fall in the next block; radar and HRRR of closed days aren't touched. Ranges draw whole blocks again. Which exact days earlier Storm Central tests used isn't in this repository, so they can't be marked; those tests were about tornadoes, hail and rain amounts, not first storms.
+918 days in 102 blocks of 9 neighboring days, 6 of each year's 17 blocks closed (seed 20261224): 594 open, 324 closed (`days.csv`). Rain maps of all days are read, because tomorrow's map can fall in the next block; radar and HRRR of closed days aren't touched. Ranges draw whole blocks again. Earlier tests here used some of the same days (58 for the storm outlook, the tornado AI its own list). Those are other questions with other data, so they don't spoil these; the days aren't marked one by one.
 
 ## The comparison
 Each first storm is compared with 60 random places 25 to 150 km away at the same moment, which also had no storm within 80 km up to then. The result is an odds ratio: 1.20 means a wet place gets the first storm 1.2 times as often as a dry one with the same surroundings. Held equal: how often first storms form at that place on other days (other blocks only), height, hills, forest, crops, city, coast, position in the region, and the morning air above ground (CAPE, CIN, moisture, 850 to 500 mb temperature and wind, cloud).
@@ -29,9 +29,11 @@ The same calculation on (a) **tomorrow's rain** (12 to 06 UTC starting the next 
 4. **Beyond HRRR?** HRRR's own forecast from 12 UTC (its storms, instability, moisture, heat, cloud and converging wind) plus the place, with and without the rain map; every block is predicted from the others. Number: how many points the true place climbs in the ranking against its 60 rivals (50 = luck).
 
 ## In advance: yes, no, undecided
-- **1 and 2, yes:** the range (after Holm's correction over the four) leaves out 1, **and** yesterday divided by tomorrow leaves out 1 on the same side, **and** the moved map shows less than half the effect. **No:** the whole 95% range lies within 0.87 to 1.15. Anything else: undecided. If yesterday and tomorrow show the same, it's the weather pattern, not the ground.
-- **3, yes:** its range leaves out 1 and so does the same ratio divided by tomorrow's.
+- **1 and 2, main number:** the odds ratio with yesterday's rain **divided by** the one with tomorrow's. The plain ratio is only shown beside it.
+- **1 and 2, yes:** the main number's range leaves out 1, the plain ratio's range leaves out 1 on the same side, **and** the moved map shows less than half the effect. **No:** the main number's whole 95% range lies within 0.80 to 1.25. The text then says "no effect bigger than" the end of the range that's farther from 1, never "no effect": 1.10 can't be ruled out with this data. Anything else: undecided. If yesterday and tomorrow show the same, it's the weather pattern, not the ground.
+- **3, main number:** the same division, west against east. **Yes:** its range leaves out 1 and so does the plain one's on the same side. **No** and undecided as in 1 and 2.
 - **4, yes:** gain above 0 with its range, at least 0.5 points, and more than the moved maps give. **No:** the upper end is under 1 point.
+- All four main numbers share one bar (Holm); West against East counts as one of them.
 - Everything is given again without its biggest day.
 - What the open days change in these rules is written down below before the closed days are opened.
 
@@ -54,3 +56,4 @@ What this says:
 ## Changes and trials on the open days
 - 24 December, on the first 42 open days, only counting storms: about 7 first storms a day, not 8, and more than half have a front within 300 km. The main group will have fewer storms than the made-up run, so its ranges will be about 1.5 times as wide. The rule about fronts stays. All days together are given as a check.
 - The machinery was tried with a random comparison place playing the storm (`FS_SHUFFLE=1`), not with the real ones.
+- 24 December, still before any real result: the main number of ideas 1 to 3 is now yesterday divided by tomorrow, because of the false 1.57 in the made-up run, and the "no" is worded as an upper limit.
