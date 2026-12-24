@@ -14,7 +14,7 @@ export const warm = { onPointerEnter: get, onFocus: get };
 export const TAP = "rounded-[var(--radius-control)] [--focus-offset:-2px] aria-expanded:bg-ink/7 forced-colors:aria-expanded:border pointer-fine:hover:bg-ink/4";
 
 /** The tapped hour or day in words. Where that moves the page, the place around it keeps its height while the code loads. */
-export function DetailSlot(props: { f: Forecast; now: number; of: "hour" | "day"; i: number; live: HTMLElement | null }) {
+export function DetailSlot(props: { f: Forecast; now: number; of: "hour" | "day"; i: number; live: HTMLElement | null; stern?: boolean }) {
   const t = useT();
   const { Part, failed, gone, retry } = usePart(load);
   return <div className="flex scroll-mb-[calc(var(--tabbar-h)+0.25rem)] flex-col gap-0.5 py-2.5">{Part ? <Part {...props} /> : failed && <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} />}</div>;

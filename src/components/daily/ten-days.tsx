@@ -116,7 +116,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
         {shown != null && (
           // Last in the list, and by its row right under the day: the other days find their places around it.
           <li className="col-span-full min-h-[7rem] [grid-row:var(--r1)] border-t border-line @[38rem]:[grid-row:var(--r5)] @[79rem]:[grid-row:2]" style={{ "--r1": at + 2, "--r5": Math.floor(at / 5) + 2 } as React.CSSProperties}>
-            <DetailSlot f={f} now={now} of="day" i={shown} live={live} />
+            <DetailSlot f={f} now={now} of="day" i={shown} live={live} stern={stern} />
           </li>
         )}
       </ul>

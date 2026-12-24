@@ -3,13 +3,14 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
+import { useWarned } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
 import { chanceIn, SOME_CHANCE } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { hourMarks } from "@/lib/weather/hour-marks";
-import { hourWord } from "@/lib/weather/hour-word";
+import { fallsIn, hourWord } from "@/lib/weather/hour-word";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
 import { describeCode, iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
@@ -119,8 +120,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   };
   const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
 
-  // Under a warning no word may make little of what comes.
-  const words = stern ? [] : idx.map((i) => hourWord(f, i));
+  const words = useWarned(now) || stern ? [] : idx.map((i) => hourWord(f, fallsIn(f, i, now)));
   const [open, setOpen] = useState<number | null>(null);
   const [live, setLive] = useState<HTMLElement | null>(null);
   const shown = idx.find((i) => f.hourly.time[i] === open);
@@ -195,7 +195,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           ))}
           <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm}>
             {idx.map((i, k) => {
-              const pop = f.hourly.precipProb[i] ?? 0;
+              const pop = f.hourly.precipProb[fallsIn(f, i, now)] ?? 0;
               const temp = f.hourly.temp[i];
               const sky = t(describeCode(f.hourly.code[i]).label);
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
@@ -252,7 +252,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
       <p ref={setLive} aria-live="polite" className="sr-only" />
       {shown != null && (
         <div className={cn(stern ? cn("absolute inset-x-0 z-30 border-y border-line bg-surface-1 px-4", look === "flat" ? "bottom-full" : "top-full") : cn("min-h-[7.75rem] border-t border-line", bleed && "mx-4"))}>
-          <DetailSlot f={f} now={now} of="hour" i={shown} live={live} />
+          <DetailSlot f={f} now={now} of="hour" i={shown} live={live} stern={stern} />
         </div>
       )}
     </div>

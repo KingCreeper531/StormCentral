@@ -21,7 +21,7 @@ function forecast({ pop = 87, mm = 1, cm = 0, c = 12, code = 63, source, mixed =
     daily: { time: [0, 1, 2, 3].map((d) => START + d * 24 * H), code: days(code), tMax: days(15), tMin: days(5), precipProbMax: days(pop), precipSum: days((mm ?? 0) * 24), windMax: days(6), gustMax: days(12) },
   } as unknown as Forecast;
 }
-const say = (lang: "en" | "es" = "en", units: keyof typeof UNIT_PRESETS = "imperial") => ({ t: translator(lang), units: { ...UNIT_PRESETS[units] }, now: NOW });
+const say = (lang: "en" | "es" = "en", units: keyof typeof UNIT_PRESETS = "imperial", warned = false) => ({ warned, t: translator(lang), units: { ...UNIT_PRESETS[units] }, now: NOW });
 const text = (d: { title: string; lines: string[] }) => [d.title, ...d.lines].join(" | ").replace(/[\u202f\u00a0]/g, " ");
 const at3 = (s?: Shape, ...o: Parameters<typeof say>) => text(hourDetail(forecast(s), 15, say(...o)));
 
@@ -38,6 +38,11 @@ describe("the word under an hour", () => {
     expect(word({ cm: 0.9, c: -3, code: 71 })).toBe("light");
     expect(word({ cm: 1, c: -3, code: 73 })).toBeNull();
   });
+  it("isn't said of real rain with a little snow in it, nor of rain that may freeze", () => {
+    expect(word({ mm: 6, cm: 0.3, c: 2 })).toBeNull();
+    expect(word({ c: -2 })).toBeNull();
+    expect(word({ c: -2, cm: 0.3, code: 3 })).toBe("light"); // snow, behind clouds in the icon
+  });
   it("is never said of six-hour amounts, or of a source nobody measured", () => {
     for (const source of ["nws", "google", "ecmwf"]) expect(word({ source })).toBeNull();
   });
@@ -49,13 +54,32 @@ describe("the word under an hour", () => {
 
 describe("a tapped hour", () => {
   it("says everything about it", () => {
-    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | Most likely light: that hour mostly brings up to 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
-    expect(at3({ pop: 40 })).toContain("If it rains, it's most likely light: that hour mostly brings up to 0.1 in.");
-    expect(at3({ mm: 6 })).toContain("It may be heavy: that hour mostly brings up to 0.3 in.");
-    expect(at3({ mm: 3 })).toContain("| That hour mostly brings up to 0.2 in.");
+    expect(at3()).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | Most likely light, usually no more than 0.1 in. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3({ pop: 40 })).toContain("If it rains, most likely light, usually no more than 0.1 in.");
+    expect(at3({ mm: 6 })).toContain("It may be heavy. | Usually no more than 0.3 in.");
+    expect(at3({ mm: 3 })).toContain("| Usually no more than 0.2 in.");
+  });
+  it("doesn't make little of a warning", () => {
+    expect(at3({}, "en", "imperial", true)).toBe("3 PM: Rain | 87% chance of rain from 2 to 3 PM. | 54°, feels like 48°. | Wind 12 mph from the south, gusts to 25 mph.");
+    expect(at3({ mm: 6 }, "en", "imperial", true)).toContain("It may be heavy. | 54°");
+    expect(at3({ cm: 0.5, c: -3, code: 71 }, "en", "imperial", true)).not.toContain("light");
+    expect(text(dayDetail(forecast(), 1, say("en", "imperial", true)))).not.toMatch(/no more than/);
+  });
+  it("sets no limit to a cloudburst", () => {
+    expect(at3({ mm: 40 })).toContain("It may be heavy. | 54°");
+  });
+  it("calls rain with a little snow in it rain", () => {
+    expect(at3({ mm: 6, cm: 0.3, c: 2 })).toMatch(/chance of rain .* \| It may be heavy\./);
+  });
+  it("now is about the hour we're in, not the one that's over", () => {
+    const f = forecast();
+    f.hourly.precipProb[13] = 30;
+    const at = { ...say(), now: NOW + 25 * 60_000 };
+    expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
+    expect(text(hourDetail({ ...f, source: "google" }, 12, at))).toContain("87% chance of rain from noon to 1 PM");
   });
   it("in Spanish and in millimetres", () => {
-    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 2 a 3 p\.\s?m\. \| Si llueve, esa hora casi siempre deja hasta 8 mm\. .*desde el sur/);
+    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 2 a 3 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
   });
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
@@ -66,7 +90,7 @@ describe("a tapped hour", () => {
     expect(at3({ source: "google" })).toContain("from 3 to 4 PM");
   });
   it("calls snow by its name, without a depth nobody could check", () => {
-    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 2 to 3 PM\. \| If it snows, it's most likely light\. \| 27°/);
+    expect(at3({ cm: 0.5, c: -3, code: 71 })).toMatch(/^3 PM: Snow \| 87% chance of snow from 2 to 3 PM\. \| If it snows, most likely light\. \| 27°/);
   });
 });
 
@@ -74,8 +98,8 @@ describe("a tapped day", () => {
   const day = (i: number, s?: Shape) => text(dayDetail(forecast(s), i, say()));
   it("has the whole day's rain, today only what is to come", () => {
     // 12 hours of 1 mm are left of today.
-    expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | The rest of the day mostly brings up to 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
-    expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | If it rains, the day mostly brings up to 1.5 in.");
+    expect(day(0)).toBe("Today: Rain | 87% chance of rain in the rest of the day. | Usually no more than 0.75 in. | High 59°, low 41°. | Wind up to 13 mph, gusts to 27 mph.");
+    expect(day(1, { pop: 30 })).toContain("Friday, December 25: Rain | 30% chance of rain. | If it rains, usually no more than 1.5 in.");
   });
   it("leaves out an amount that hours are missing from", () => {
     expect(day(1, { mm: null })).not.toMatch(/ in\b/);
@@ -87,4 +111,5 @@ it("the limits grow with the amount, and with warm air", () => {
   expect([0, 2, 5].map((mm) => hourLimit(mm, 25) / 25.4)).toEqual([0.2, 0.3, 0.5]);
   expect(dayLimit(25.4, 1) / 25.4).toBeCloseTo(1.46);
   expect(dayLimit(25.4, 5) / 25.4).toBeCloseTo(1);
+  expect(dayLimit(55, 5)).toBe(55);
 });
