@@ -90,7 +90,7 @@ export function TabBody({ tab, data: d, uncovered = false, selection, actions }:
     case "storms":
       return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "radar":
-      return <LayersTab data={d} onEvent={actions.showEvent} />;
+      return <LayersTab data={d} onEvent={actions.showEvent} onFocus={actions.focusPoint} />;
     case "chasers":
       return (
         <div className="md:px-2">

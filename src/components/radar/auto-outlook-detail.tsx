@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, ExternalLink, X } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useHazards, useOutlook } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
@@ -77,8 +77,11 @@ export function AutoOutlookDetail({
   const risk = useMemo(() => (spc && Date.parse(spc.expires ?? "") > now ? spcRisk(area, spc.features) : null), [spc, area, now]);
   const words = useMemo(() => outlookWords(area, outlook, { t, fmt, zone: timeZone, now }), [area, outlook, t, fmt, timeZone, now]);
   const opens = (a: WeatherAlert) => !!onAlert && alerts.some((x) => x.id === a.id);
+  // Opened from a list further down, a phone's sheet stays scrolled: who wrote this has to be read first.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 }), [area.id]);
   return (
-    <div className={cn("min-w-0 space-y-4", className)}>
+    <div ref={box} className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
         <div className="flex items-start gap-3">
           <HazardSwatch color={AUTO_OUTLOOK_COLOR} className="mt-2" />
