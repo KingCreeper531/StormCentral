@@ -298,7 +298,8 @@ describe("the process", { timeout: 60_000 }, () => {
     const after = await list();
     expect(world.now - after.time).toBeLessThan(2 * MIN);
     for (const { id } of sites) expect(world.now - after.radars[id]!.scans.at(-1)![0]).toBeLessThan(7 * MIN);
-  });
+    // Over an hour of scans: half a minute by itself, and several times that beside other work.
+  }, 180_000);
 
   it("nobody takes over when many go silent at once: that's the bucket", async () => {
     await start();
