@@ -1,7 +1,8 @@
 """Does it say nothing where data is missing? Real scans with made-up gaps: gaps.py <folder of country.py with its scans>"""
-import glob, os, shutil, subprocess, sys, tempfile, time
+import calendar, glob, os, shutil, subprocess, sys, tempfile, time
 import cv2, numpy as np
-import country as C
+import country as C, mrms
+C.mrms = mrms
 
 def forecast(net, table, scans, when):
     gaps = np.zeros((C.H, C.W), np.uint8)
@@ -36,3 +37,12 @@ if __name__ == "__main__":
     print("standing still:", run(lambda d: shutil.copy(f"{d}/scans/{os.path.basename(names[2])}", f"{d}/scans/{os.path.basename(names[3])}")))
     print("half a file:", run(lambda d: open(f"{d}/scans/{os.path.basename(names[3])}", "r+b").truncate(9000)))
     print("nothing wrong:", run(lambda d: None))
+    # Scans that NOAA doesn't have: the list without them.
+    real, newest = C.mrms.listing, None
+    midnight = lambda day: calendar.timegm(time.strptime(day, "%Y%m%d"))
+    today = time.strftime("%Y%m%d", time.gmtime()); newest = midnight(today) + max(real(today, "MergedBaseReflectivityQC_00.50"))
+    for lo, hi in ((9, 11), (29, 31), (6, 14), (4, 40)):
+        C.mrms.listing = lambda day, product: {s: k for s, k in real(day, product).items() if not lo * 60 <= newest - midnight(day) - s <= hi * 60}
+        with tempfile.TemporaryDirectory() as d:
+            try: print(f"nothing from {lo} to {hi} min back: starts from the scan {(newest - C.newest(None, d)[0]) / 60:.0f} min back")
+            except SystemExit as e: print(f"nothing from {lo} to {hi} min back: {e}")

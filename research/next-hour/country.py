@@ -179,10 +179,14 @@ def newest(at, folder):
         day = time.strftime("%Y%m%d", time.gmtime(t * 86400))
         have |= {t * 86400 + s: k for s, k in mrms.listing(day, "MergedBaseReflectivityQC_00.50").items()}
     last = max(have) if at is None else min(have, key=lambda s: abs(s - at - 30))
+    near = lambda t: min(have, key=lambda s: abs(s - t))
+    # One missing scan would stop this run and the two after it, so it may start from one up to 8 minutes older.
+    for last in sorted((s for s in have if 0 <= last - s <= 510), reverse=True):
+        four = [near(last - back) for back in (1800, 1200, 600, 0)]
+        if all(abs(s - last + back) <= 90 for s, back in zip(four, (1800, 1200, 600, 0))): break
+    else: raise SystemExit("too many scans are missing")
     out = []
-    for back in (1800, 1200, 600, 0):
-        s = min(have, key=lambda s: abs(s - last + back))
-        if abs(s - last + back) > 90: raise SystemExit(f"no scan {back // 60} minutes before the newest")
+    for s in four:
         p = f"{folder}/{int(s)}.png"
         if not os.path.exists(p):
             write(p, shrink(*mrms.packed(mrms.get(mrms.S3 + have[s]))))
