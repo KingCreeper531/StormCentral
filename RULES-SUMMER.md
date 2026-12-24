@@ -36,3 +36,23 @@ From 5 dBZ the two are about level. From 15 dBZ NOAA's map stays surely ahead in
 - **I chose the main measure after seeing that ours does well in it** on the learning moments. It was in the exam's tables from the start, but not as the main one. That's why both have to stand side by side.
 - Equal dry places are reached by raising the limit of the map that paints more. People don't do that when they look at a map: they see NOAA's wide echo as it is.
 - Stations tell what falls on one spot. A map that has the shower 2 km beside it is counted as wrong, though most people would call it right.
+
+---
+
+# Decided on December 24, 2026, before anything was drawn
+The test is as proposed above, with one change: **both measures decide.**
+
+In summer (May to September) our map is used only if both hold:
+
+- **(a)** The rain seen when both maps paint equally many dry places is ahead of NOAA's, with the whole 95% range above zero. At 5 **and** at 15 dBZ, against the base map **and** against the lowest beam: four comparisons, all of them.
+- **(b)** The old score is behind NOAA's base map by no more than 1.0 point at 5 dBZ and 2.0 points at 15 dBZ. The value itself counts; its range is written beside it.
+
+And the limits, as in the first exam: no patch of 45 dBZ and more that NOAA's maps have nothing like; storm cores of 45 dBZ kept to 98%; inside tornado and severe thunderstorm warnings in force at those seconds, what people see is at most 3 dB weaker than the base map. A miss inside a warning is looked at and its reason given; it fails the limit unless the storm stands within 6 km of the warning at that strength.
+
+**If anything fails, May to September falls back to NOAA's map,** and the app says so in plain words.
+
+**What people read names both results either way.** Never "better than NOAA in summer" if the old score is behind.
+
+How the moments are drawn: 30, from May 1 to September 30, 2024, start number 101, 10 each for the West, the middle and the East, by the first exam's program and its rule for enough rain (12% lowered to 6%, at least 12 stations). Left out: every day of any earlier set and the days beside it, and days less than 3 days from another one in the same part of the country. If NOAA's files for a moment are missing, the program draws the next one before anything is scored, and that is written down.
+
+The range: 1,000 redraws of whole days, as before. Opened once, no second draw.
