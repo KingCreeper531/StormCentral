@@ -17,6 +17,7 @@ Not a gain: fewer minutes late, a better score of the learning itself (AUC, log 
 
 7. **Days that chose an idea don't decide about it.** If ideas or settings were picked on some days (a gate), the one number is counted on others.
 8. **Times in a log are taken from the clock** (`date -u`). What shows that a rule was there before its result is the commit, so a rule is pushed before the count starts.
+9. **A bigger mark isn't a better forecast.** It catches more tornadoes even if it knows nothing more. So a mark of another size or form is compared at the same ground covered, and its opponent gets the same form. Marks along a line of storms were tried that way and didn't pay (WIDER.md): marks stay points with 10 km around them.
 
 ## In the joined version
 - A part goes in only if it has passed the bar by itself **and** adds something on top of what is already in, by the same bar, on open days that aren't compare days.
