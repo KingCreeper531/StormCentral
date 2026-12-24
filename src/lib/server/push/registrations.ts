@@ -28,7 +28,7 @@ export interface Registration extends Phone {
   seenDay: number;
   /** Its address has taken a message before. Only the file has this. */
   works?: true;
-  /** A browser that hasn't taken a message yet, and since when it's here (ms). Only the file has this. */
+  /** One that hasn't taken a message yet, and since when it's here (ms). Only the file has this. */
   since?: number;
   /** How often in a row its address has refused one while others took theirs. Only the file has this. */
   refused?: number;
@@ -103,6 +103,8 @@ export class Registrations {
   private taken = 0;
   private readonly takenAt = new Map<string, number>();
   private working = 0;
+  /** When a push service last took a message of ours, for anybody; 0 since the start of the server if none was. */
+  tookAt = 0;
 
   constructor(
     folder: string,
@@ -126,7 +128,7 @@ export class Registrations {
     return this.byId.get(id);
   }
 
-  /** Browsers that never took a message. One the file knew nothing of counts as one that has. */
+  /** Those that never took a message. One the file knew nothing of counts as one that has. */
   unproven = () => [...this.byId.values()].filter((r) => r.since && !r.works);
 
   all = () => [...this.byId.values()];
@@ -187,7 +189,7 @@ export class Registrations {
       );
       // It signed off meanwhile: that is next.
       if (this.leaving.has(r.id)) throw new Error("Signed off");
-      const { works, since = was ? undefined : inBrowser(r) ? Date.now() : undefined } = (was?.endpoint === r.endpoint && was) || {};
+      const { works, since = was ? undefined : Date.now() } = (was?.endpoint === r.endpoint && was) || {};
       for (const other of [this.byId.get(r.id), this.byEndpoint.get(r.endpoint)]) if (other) this.drop(other.id);
       this.add({ ...r, ...(works ? { works } : since && { since }) });
       this.soon();
@@ -213,8 +215,9 @@ export class Registrations {
   }
 
   /** The push service has taken a message for this phone. */
-  took(phone: Phone) {
+  took(phone: Phone, now = Date.now()) {
     this.taken++;
+    this.tookAt = now;
     const r = this.same(phone);
     if (!r || (r.works && !r.refused)) return;
     if (!r.works) this.working++;

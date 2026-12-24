@@ -170,7 +170,7 @@ export class Watcher {
   private readonly inHand = new Set<Waiting>();
   /** Zones being asked for. */
   private readonly drawing = new Map<string, Promise<string[]>>();
-  /** When browsers that never took a message were last sent one. */
+  /** When those that never took a message were last sent one. */
   private readonly askedNew = new Map<string, number>();
   private stopped = false;
 
@@ -497,7 +497,7 @@ export class Watcher {
 
   /** What came of a message says something about the phone's address. */
   private learn(phone: Registration, outcome: Outcome) {
-    if (outcome === "taken") this.registrations.took(phone);
+    if (outcome === "taken") this.registrations.took(phone, this.now());
     if (outcome === "refused") this.registrations.refused(phone);
     if (outcome === "gone") this.registrations.forget(phone);
   }
@@ -559,19 +559,27 @@ export class Watcher {
   }
 
   /**
-   * Browsers that have never taken a message: most have by now, since a test comes when it's switched on. The others are
-   * sent a word, and one that takes none in two days leaves its place to somebody else.
+   * Who has never taken a message is sent one word: made-up entries would fill the room for everybody else
+   * (PUSH_MAX_PHONES). It's gone when the push service doesn't know the address, refuses it three times, or takes nothing
+   * for it in two days; a real one that was away so long registers again. To the Android app the word means that it
+   * should look for warnings by itself, which it does quietly. Once taken it's never sent again, so it costs no battery.
    */
   private askNew(at: number) {
     const { sender } = this;
-    if (!sender || !this.browsers || !this.registrations.known) return;
+    if (!sender || !this.registrations.known) return;
     for (const phone of this.registrations.unproven()) {
+      const browser = inBrowser(phone);
+      if (browser && !this.browsers) continue;
       const age = at - phone.since!;
-      if (age > UNPROVEN_KEPT_MS) this.registrations.forget(phone);
+      // Not when nobody's are taken: then it's our keys, or our connection.
+      if (age > UNPROVEN_KEPT_MS && this.registrations.tookAt > phone.since!) {
+        this.registrations.forget(phone);
+        continue;
+      }
       const last = this.askedNew.get(phone.id) ?? -Infinity;
       if (age < ASK_NEW_MS || at - last < ASK_NEW_AGAIN_MS) continue;
       this.askedNew.set(phone.id, at);
-      void sender.send(phone, JSON.stringify({ v: 1, t: "check", at }), LEAST, at + ASK_NEW_AGAIN_MS, () => !!this.registrations.get(phone.id)?.since, "check").then((outcome) => {
+      void sender.send(phone, JSON.stringify({ v: 1, t: "check", at }), LEAST, at + ASK_NEW_AGAIN_MS, () => !!this.registrations.get(phone.id)?.since, browser ? "check" : undefined).then((outcome) => {
         this.learn(phone, outcome);
         if (outcome === "taken" || outcome === "gone") this.askedNew.delete(phone.id);
       });

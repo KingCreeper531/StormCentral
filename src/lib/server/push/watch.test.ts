@@ -771,6 +771,55 @@ describe("the list of phones", () => {
   });
 });
 
+it("asks phones that never took a message once, unurgently, and drops those that never do", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: START });
+  const [real, silent] = [await phone("real", 34, -84), await phone("silent", 34, -84)];
+  await phone("made-up", 34, -84);
+  await phone("refused", 34, -84);
+  vi.useRealTimers();
+  service.answer = ({ path }) => (path.endsWith("/made-up") ? 404 : path.endsWith("/refused") ? 403 : path.endsWith("/silent") ? 503 : 201);
+  await watcher.look();
+  expect(service.all).toEqual([]);
+  const looks = async (hours: number) => {
+    clock = START + hours * 60 * MINUTE;
+    await watcher.look();
+    await new Promise((r) => setTimeout(r, 60));
+  };
+  await looks(0.1);
+  expect(messagesFor(real)).toEqual([expect.objectContaining({ t: "check" })]);
+  expect(service.all.map((h) => [h.headers.urgency, h.headers.topic])).toEqual([["low", undefined]]);
+  expect(watcher.registrations.get("made-up")).toBeUndefined();
+  // Its refusals count while others take theirs.
+  for (const hours of [7, 14, 21]) {
+    issue("Tornado Warning", hours * 60 * MINUTE - 1000, box(34, -84), { expires: iso(START + hours * 60 * MINUTE + 5 * MINUTE) });
+    await looks(hours);
+  }
+  expect(watcher.registrations.get("refused")).toBeUndefined();
+  expect(watcher.registrations.get(silent.id)).toBeDefined();
+  // It works for others, so two days are enough.
+  issue("Tornado Warning", 49 * 60 * MINUTE - 1000, box(34, -84), { expires: iso(START + 50 * 60 * MINUTE) });
+  await looks(49);
+  await looks(49.1);
+  expect(watcher.registrations.get(silent.id)).toBeUndefined();
+  // And nothing more for one that has taken any, for as long as it's here.
+  await looks(24 * 50);
+  expect(messagesFor(real).filter((m) => (m as unknown as { t: string }).t === "check")).toHaveLength(1);
+  expect([!!watcher.registrations.get(real.id), watcher.registrations.size]).toEqual([true, 1]);
+});
+
+it("drops nobody while the push services take nothing at all", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: START });
+  for (const id of ["one", "two"]) await phone(id, 34, -84);
+  vi.useRealTimers();
+  service.answer = () => 503;
+  for (const hours of [0, 1, 24, 49, 24 * 5]) {
+    clock = START + hours * 60 * MINUTE;
+    await watcher.look();
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  expect(watcher.registrations.size).toBe(2);
+});
+
 it("never sleeps longer than usual when the clock is put back during a look", async () => {
   for (const back of [1, 10, 60, 6000]) {
     const at = clock;
@@ -878,8 +927,10 @@ describe("browsers", () => {
     await watcher.look();
     expect(watcher.registrations.size).toBe(2);
     clock = START + 49 * 60 * MINUTE;
+    // Something of ours is taken since the server has started: it isn't us.
+    await watcher.test("works", 0);
     await watcher.look();
-    expect([watcher.registrations.size, !!watcher.registrations.get("works"), sentTo(works).length, sentTo(dead).length]).toEqual([1, true, 1, 0]);
+    expect([watcher.registrations.size, !!watcher.registrations.get("works"), sentTo(works).map((m) => m.t), sentTo(dead).length]).toEqual([1, true, ["check", "test"], 0]);
   });
 
   it("of one push service don't wait for another that doesn't answer", async () => {
