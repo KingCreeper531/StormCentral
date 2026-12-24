@@ -1,7 +1,7 @@
 """
 What the network last said about each storm's place: joins scan.py's looks to the rows of chains.py.
 
-  python netjoin.py <folder of looks> <table folder> <out> [processes]     → one table a day, same rows, columns n_*
+  python netjoin.py <folder of looks> <table folder> <out> <list of days> <tables the looks were picked from> <scores> <lowest chance>
 
 A look counts from the upload of its files plus 40 seconds, and for 12 minutes. The place in the network's map is where the
 storm was at the scan, moved back with its motion.
@@ -24,14 +24,32 @@ AZ = (np.arange(8) + 0.5) * 7.5 - 30
 RG = (np.arange(15) + 0.5) * 4 - 30
 
 
-def looks(folder):
-    """day → list of (ready, start, radar, azimuth, km, whole chip's logit, map, inner layer)."""
-    out = {}
+def picked(tables, scores, low, d):
+    """Storm → the times at which its chance was at `low` or above."""
+    t, on = T.Table(tables, d, ["_track", "_up"]), {}
+    for k in np.flatnonzero(np.load(f"{scores}/all-{d}.npy") >= low):
+        on.setdefault(int(t.track[k]), []).append(t.c["_up"][k])
+    return {k: np.array(v) for k, v in on.items()}
+
+
+def looks(folder, tables, scores, low):
+    """
+    day → list of (ready, start, radar, azimuth, km, whole chip's logit, map, inner layer).
+
+    Only looks that would have been made then: the storm was picked at a file that was there from 4 minutes before the scan
+    until its files came. scan.py also looks into the gaps between two such times, which nobody could have known.
+    """
+    out, on = {}, {}
     for f in glob.glob(f"{folder}/*.jsonl"):
         for l in open(f):
             r = json.loads(l)
             s = re.search(r"/K(\w{3})/", r["key"])[1]
+            if r["day"] not in on:
+                on[r["day"]] = picked(tables, scores, low, r["day"])
             for q in r.get("looks", []):
+                w = on[r["day"]].get(q[0])
+                if w is None or not ((w >= r["start"] - 240) & (w <= r["up"])).any():
+                    continue
                 out.setdefault(r["day"], []).append((r["up"] + CALC_S, r["start"], s, q[1], q[2] / 1000, q[3], np.frombuffer(base64.b64decode(q[7]), "<f2").reshape(8, 15), np.frombuffer(base64.b64decode(q[8]), "<f2")))
     return out
 
@@ -87,9 +105,9 @@ def one(a):
 
 
 if __name__ == "__main__":
-    src, folder, out, *p = sys.argv[1:]
+    src, folder, out, listed, tables, scores, low = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
-    ls = looks(src)
-    with Pool(int(p[0]) if p else 3) as pool:
-        r = pool.map(one, [(d, ls.get(d, []), folder, out) for d in T.days(folder)])
+    ls = looks(src, tables, scores, float(low))
+    with Pool(4) as pool:
+        r = pool.map(one, [(d, ls.get(d, []), folder, out) for d in T.days(folder, listed)])
     print(len(r), "days; rows with a look", round(float(np.average([a[2] for a in r], weights=[a[1] for a in r])), 3))

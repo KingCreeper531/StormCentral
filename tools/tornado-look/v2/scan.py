@@ -5,8 +5,8 @@ The TorNet network (network.py, MIT license) on the storms that a first model pi
   python scan.py run  <out.json> <folder> <decode.cjs> <tornet-more.onnx> [processes]
   python scan.py build <tornet.onnx> <tornet-more.onnx>       the same network, its map and last inner layer as outputs too
 
-A storm is looked at in every volume of the nearest radar within 150 km, from the first file at the lowest chance or above to
-4 minutes after the last. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
+A storm is looked at in every volume of the nearest radar within 150 km that begins at most 4 minutes after a file with the
+lowest chance or above. Kept per look: the network's whole map (8 × 15, each about 7.5 degrees × 4 km), and its last inner
 layer at the map's highest place near the storm's middle. No warning, no report, nothing from later volumes.
 """
 import datetime as dt
@@ -43,8 +43,8 @@ def bearing(lat, lon, la, lo):
 
 
 def looks(folder, day, scores, way, low):
-    """Storms worth a look: (storm, times, lat, lon, reach in km, on until)."""
-    t = T.Table(folder, day, ["_track", "_t", "_lat", "_lon", "long"])
+    """Storms worth a look: (storm, times, lat, lon, reach in km, from, until, when it was at the lowest chance or above)."""
+    t = T.Table(folder, day, ["_track", "_t", "_up", "_lat", "_lon", "long"])
     p = np.load(f"{scores}/{way}-{day}.npy")
     out = []
     edge = np.flatnonzero(np.diff(t.track)) + 1
@@ -54,7 +54,7 @@ def looks(folder, day, scores, way, low):
             continue
         a, b = t.c["_t"][on[0]], t.c["_t"][on[-1]] + AFTER_S
         k = g[(t.c["_t"][g] >= a - 120) & (t.c["_t"][g] <= b + 120)]
-        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), np.nan_to_num(t.c["long"][k].astype(float), nan=10.0), float(a), float(b)))
+        out.append((int(t.track[g[0]]), t.c["_t"][k].astype(float), t.c["_lat"][k].astype(float), t.c["_lon"][k].astype(float), np.nan_to_num(t.c["long"][k].astype(float), nan=10.0), float(a), float(b), t.c["_up"][on]))
     return out
 
 
@@ -84,7 +84,7 @@ class Files:
 def day_jobs(a):
     folder, day, scores, way, low = a
     fs, js = Files(), {}
-    for track, t, la, lo, long, begin, end in looks(folder, day, scores, way, low):
+    for track, t, la, lo, long, begin, end, on in looks(folder, day, scores, way, low):
         # The nearest radar every 5 minutes, in case the storm moves from one to the next.
         for start in np.arange(begin, end, 300):
             now = min(start + 150, end)
@@ -102,6 +102,9 @@ def day_jobs(a):
                     continue  # not working then: the next nearest
                 for q in k[(k >= start) & (k < min(start + 300, end))]:
                     q = int(q)
+                    # Decided with what was known by then, not because the storm comes back later.
+                    if not ((on >= q - 240) & (on <= q + 150)).any():
+                        continue
                     y, x, r = (float(np.interp(q, t, z)) for z in (la, lo, long))
                     az, far = bearing(SLAT[s], SLON[s], y, x)
                     if v[q] not in js:

@@ -4,7 +4,7 @@ Rules: `../tornado-look/v2/RULES.md`. "Folds" are the learning days of October 2
 
 **The baseline for every round from the third on is ProbTor at the listed storms:** the highest ProbTor within 10 km of a storm with rotation rank 5 or more or a TVS, as the common judge counts it. On the folds of 2020 to 2022 it has 15.4 of 100 right (13.0 to 17.7) at 21.7 of 100 found and 4.3 marks a day.
 
-**Ideas tried so far: 13** (round 1: 7 ways to learn and 2 ways to smooth; round 2: 3 ways to learn and 1 way to smooth). One smoke test came before the rules.
+**Ideas tried so far: 19** (round 1: 7 ways to learn and 2 ways to smooth; round 2: 3 ways to learn and 1 way to smooth; round 3: 5 ways to put things together and 1 way to smooth). One smoke test came before the rules.
 
 ## Round 1: ProbSevere's own values, all storms
 Seven ways: values now only, with the last 30 minutes, with neighbours and shape, everything together (each as small trees), and logistic regression on the values now and on everything. The chance was also tried as the mean of the last 2 or 3 files. Old surroundings are mapped to ProbSevere 3.0's scale.
@@ -102,3 +102,28 @@ The same levels unchanged on the compare days of 2023 to 2025, not used for choo
 No level reaches 30 of 100 with any certainty while finding a useful share. ProbTor's levels do worse on the newer days, the trees hold theirs; the ranges are wide.
 
 At equal marks on those 128 newer days the trees do beat the baseline, unlike on the folds of 2020 to 2022: 83 right marks to 55 at 2.75 marks a day (difference a day 0.216, range 0.068 to 0.383), 112 to 87 at 5 a day (0.195, 0.033 to 0.371). Without the biggest day 66 to 44 and 89 to 66 (0.174, 0.048 to 0.310 and 0.185, 0.023 to 0.363). Most of it comes from 2024. Only 20 of the days, with 12 tornadoes, are after the change to ProbSevere 3.0. To be repeated on all free days since 2023.
+
+## Round 3: the TorNet network looks at the picked storms
+Round 2's trees (learned on 2020 to 2022 only; there each day by a model that hasn't seen it) pick the storms with a chance of 1% or more. The network looks at them in every volume of the nearest radar, and its map is read at the storm's place. A second small step puts chance and network together, in five folds. The 198 compare days with ProbSevere tables: 70 of 2021 and 2022 (TorNet test days) and 128 of 2023 to 2025, with 702 tornadoes. This is the first round on them, but the best of five ways and its level are picked on the same days, so the numbers are a little too good.
+
+**A leak was found and closed.** At first a storm was also looked at in the gaps between two high chances, which nobody could have known at the time: 10% of the looks on the newer days, 27% on the choice days. The numbers here are without them; it changed little (right at 20 found 27.9 before, 27.8 after).
+
+| 20 or more of 100 found | right | range | found | marks a day | right marks before or without a warning |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 11.9 | 8.8 to 15.2 | 21.5 | 6.5 | 32 of 153 |
+| first step alone | 15.4 | 11.6 to 19.2 | 23.2 | 5.1 | 30 of 155 |
+| chance and network, regression | 27.8 | 21.4 to 35.2 | 22.6 | 2.6 | 19 of 143 |
+| network alone on the picked storms | 23.5 | 17.8 to 29.8 | 25.5 | 3.2 | 19 of 150 |
+| tornado warnings | 25.4 | 21.3 to 29.0 | 42.3 | 5.4 | |
+
+The regression against the baseline at the same number of marks:
+
+| marks a day | right of 100 | found of 100 | right marks to the baseline's | difference a day | early right marks of 100 |
+|---|---|---|---|---|---|
+| 0.6 | 39.8 (27.9 to 56.9) | 8.5 | 47 to 18 | 0.055 to 0.247 | 2 of 47 (0 to 9) |
+| 1.4 | 32.4 (24.8 to 41.9) | 15.4 | 92 to 43 | 0.121 to 0.392 | 9 of 92 (5 to 17) |
+| 2.6 | 27.8 (21.4 to 35.2) | 22.6 | 143 to 79 | 0.195 to 0.474 | 19 of 143 (9 to 20) |
+
+At 2.6 a day it holds without the biggest day (124 to 66), without the three biggest (91 to 50), in 2021 and 2022 (26 to 18), 2023 (23 to 13), 2024 (78 to 39) and early 2025 (16 to 8), each range above zero. Since ProbSevere 3.0 there are 20 days with 12 tornadoes: 5 marks, none right. That says nothing yet, and all of 2026 is like that.
+
+**Result: kept.** First way that gets the four limits of the proof on days it hasn't learned from. But it marks at the time of the tornado (2 minutes ahead in the middle), and 13 of 100 right marks come before or without a warning; the bar for the app is 25.
