@@ -91,6 +91,7 @@ export function Practice({
   place,
   town,
   clear,
+  beside,
   ask,
   safeColors,
   onRunning,
@@ -100,6 +101,8 @@ export function Practice({
   /** The place's name for the middle of a sentence; null for "My location". */
   town: string | null;
   clear: Clear;
+  /** What stands above the start button: real warnings that run for days, drawn by whoever knows them. */
+  beside: React.ReactNode;
   /** Asks once more, right before the start; false when it must not start. */
   ask: () => Promise<boolean>;
   safeColors: boolean;
@@ -255,6 +258,7 @@ export function Practice({
             { value: "quiet", label: t("Quiet version"), note: t("No voice and no countdown.") },
           ]}
         />
+        {beside}
         <div role="status" className="mt-5 min-h-6 text-sm text-ink-2">
           {pictures.state === "failed" ? t("The radar couldn't be loaded.") : why}
         </div>
@@ -268,7 +272,7 @@ export function Practice({
           </button>
         )}
         <p className="mt-4 text-sm text-ink-2">
-          {t("If there is a real warning for one of your places, the practice stops and you see the real one. Nothing about your practice is saved or sent.")}
+          {t("If a real warning to act on comes for one of your places, the practice stops and you see the real one. Nothing about your practice is saved or sent.")}
         </p>
       </div>
     );
@@ -412,7 +416,7 @@ function Results({ run, took, onAgain, onClose }: { run: Run; took: number | nul
       {/* The time, and what matters. No praise and no blame: neither for three seconds nor for none. */}
       <p className="mt-3 text-lg leading-snug font-[650]">{took == null ? t("There is no time: “I'm in my safe place” wasn't tapped.") : t("It took you {time} to get to your safe place.", { time: duration(took, t) })}</p>
       <p className="mt-2">{t("Under 2 minutes is a good aim. A real warning can leave you a few minutes, or no time at all: some tornadoes come without one. When it comes, go right away.")}</p>
-      <p className="mt-2">{t("In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning, and 5 minutes earlier than first forecast.")}</p>
+      <p className="mt-2">{t("In Andover on April 29, 2022, the tornado was at this spot about 9 minutes after the warning. The first forecast had it arriving 5 minutes later than it did.")}</p>
       <h3 className="mt-5 text-base font-[650]">{t("Have this ready in your safe place")}</h3>
       <ul className="mt-1 list-disc pl-5">
         {HAVE_READY.map((line) => (

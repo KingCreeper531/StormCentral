@@ -5,11 +5,49 @@ import { useEffect, useRef } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence, warningName } from "@/lib/opening";
-import type { CheckedPlace } from "@/lib/real-warnings";
+import type { CheckedPlace, RealWarning } from "@/lib/real-warnings";
 import { actionFor, slabLevel } from "@/lib/warning-advice";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
 import { openWarningText } from "../opening/sheet-store";
+
+/** Goes to the place a real warning is for and opens its text there. */
+function useShowReal(onShown: () => void) {
+  const router = useRouter();
+  const setMode = useAppStore((s) => s.setMode);
+  const setLocation = useAppStore((s) => s.setLocation);
+  return ({ alert, place }: RealWarning) => {
+    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
+    setMode("daily");
+    openWarningText(alert);
+    router.push("/");
+    onShown();
+  };
+}
+
+/** Real warnings that run for days, by name, on the screen before a practice starts: said to be real, since all around them isn't. */
+export function RealBeside({ warnings, onShown }: { warnings: readonly RealWarning[]; onShown: () => void }) {
+  const t = useT();
+  const show = useShowReal(onShown);
+  if (!warnings.length) return null;
+  return (
+    <section data-real-beside="" className="mt-5 rounded-[var(--radius-control)] border-2 border-ink bg-surface-1 px-3 py-2">
+      <h3 className="font-[650]">{t("This is real, and in effect now")}</h3>
+      <ul>
+        {warnings.map((w) => {
+          const name = placeInSentence(w.place.name);
+          return (
+            <li key={`${w.place.lat} ${w.place.lon} ${w.alert.id}`}>
+              <button type="button" onClick={() => show(w)} className="min-h-11 py-1 text-left underline underline-offset-2">
+                {name ? t("{warning} for {place}", { warning: warningName(w.alert, t), place: name }) : warningName(w.alert, t)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /**
  * A real warning came while somebody practiced, or was there already. In the middle of an exercise it could be taken
@@ -17,9 +55,7 @@ import { openWarningText } from "../opening/sheet-store";
  */
 export function RealNotice({ alert, place, stopped, onClose }: { alert: WeatherAlert; place: CheckedPlace; /** A practice was going on. */ stopped: boolean; onClose: () => void }) {
   const t = useT();
-  const router = useRouter();
-  const setMode = useAppStore((s) => s.setMode);
-  const setLocation = useAppStore((s) => s.setLocation);
+  const show = useShowReal(onClose);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -34,13 +70,6 @@ export function RealNotice({ alert, place, stopped, onClose }: { alert: WeatherA
   const level = slabLevel(alert);
   const name = placeInSentence(place.name);
   const warning = warningName(alert, t);
-  const show = () => {
-    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
-    setMode("daily");
-    openWarningText(alert);
-    router.push("/");
-    onClose();
-  };
   return (
     <dialog
       ref={dialog}
@@ -62,9 +91,9 @@ export function RealNotice({ alert, place, stopped, onClose }: { alert: WeatherA
           {stopped && <p className="font-[650]">{t("The practice has stopped.")}</p>}
           <p className="text-xl leading-snug font-[650]">{name ? t("In effect for {place}: {warning}", { place: name, warning }) : t("In effect where you are: {warning}", { warning })}</p>
           <p className="text-2xl leading-tight font-bold">{actionFor(alert, t)}</p>
-          {!stopped && <p>{t("You can practice when no warning is in effect for your places.")}</p>}
+          {!stopped && <p>{t("You can practice when this is over.")}</p>}
         </div>
-        <button type="button" onClick={show} className={cn("min-h-14 rounded-[var(--radius-control)] px-4 py-2 text-lg font-[650] [--focus-offset:2px] forced-colors:border-2", level ? "bg-warn-ink" : "bg-ink text-surface-1", level === "red" && "text-warn-2", level === "orange" && "text-urgent-2")}>
+        <button type="button" onClick={() => show({ alert, place })} className={cn("min-h-14 rounded-[var(--radius-control)] px-4 py-2 text-lg font-[650] [--focus-offset:2px] forced-colors:border-2", level ? "bg-warn-ink" : "bg-ink text-surface-1", level === "red" && "text-warn-2", level === "orange" && "text-urgent-2")}>
           {t("Read the warning")}
         </button>
         <button type="button" onClick={onClose} className="min-h-11 rounded-[var(--radius-control)] border-[1.5px] border-current px-4 py-2 text-base font-[650]">

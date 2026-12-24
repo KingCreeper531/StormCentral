@@ -44,11 +44,32 @@ export const GO_ON_MS = 5 * 60_000;
 /** How long an answer is waited for before what is known counts as nothing. */
 export const WAIT_MS = 10_000;
 
-/** Any warning in effect, of whatever kind, and the two watches in which a warning can come any minute. */
+const isWarning = (a: WeatherAlert) => /(Warning|Emergency)$|^Evacuation Immediate$/.test(calledEvent(a)) || a.category === "warning";
+
+/** Warnings that run for days and ask nobody to act this minute. A kind that isn't in this list, or is new, isn't one of them. */
+const STANDING =
+  /^((Areal |River )?Flood|Coastal Flood|Lakeshore Flood|High Surf|Winter Storm|Blizzard|Ice Storm|Lake Effect Snow|Extreme Cold|Wind Chill|Freeze|Hard Freeze|Extreme Heat|Excessive Heat|Red Flag|Gale|Storm|Hurricane Force Wind|Hazardous Seas|Heavy Freezing Spray) Warning$/;
+
+/** A real warning that stands beside a practice, by name, but doesn't end it. Never one the app shows as one to act on now. */
+export const standsBeside = (a: WeatherAlert): boolean => !isTest(a) && slabLevel(a) == null && STANDING.test(calledEvent(a));
+
+/**
+ * What a practice must not run beside: every warning to act on now (what the app shows in red or orange), any other
+ * warning that isn't surely one of the long ones, and the two watches in which a warning can come any minute.
+ */
 export function countsAsReal(a: WeatherAlert): boolean {
-  if (isTest(a)) return false;
-  return /(Warning|Emergency)$|^Evacuation Immediate$|^(Tornado|Severe Thunderstorm) Watch$/.test(calledEvent(a)) || a.category === "warning" || slabLevel(a) != null;
+  if (isTest(a) || standsBeside(a)) return false;
+  return isWarning(a) || slabLevel(a) != null || /^(Tornado|Severe Thunderstorm) Watch$/.test(a.event);
 }
+
+export interface RealWarning {
+  alert: WeatherAlert;
+  place: CheckedPlace;
+}
+
+/** The long warnings in effect, the selected place's first. */
+export const standing = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): RealWarning[] =>
+  asked.flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(standsBeside).map((alert) => ({ alert, place }))).sort((a, b) => Number(b.place.selected) - Number(a.place.selected));
 
 /** The longer of the two: a phone that slept has one clock that stood still, and one that was set back has the other. */
 const since = (from: Moment, now: Moment) => Math.max(now.own - from.own, now.even - from.even);

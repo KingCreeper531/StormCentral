@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { alertCategory } from "./alerts";
+import { alertCategory, HAZARD_COLORS } from "./alerts";
 import type { WeatherAlert } from "./api/types";
-import { checkReal, countsAsReal, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { checkReal, countsAsReal, standing, standsBeside, GO_ON_MS, START_MS, WAIT_MS, type Answer, type CheckedPlace } from "./real-warnings";
+import { slabLevel } from "./warning-advice";
 
 const alert = (event: string, over: Partial<WeatherAlert> = {}): WeatherAlert => ({
   id: event, event, headline: null, severity: "Severe", urgency: "Immediate", certainty: "Observed", sent: "2026-05-01T20:00:00Z", effective: "2026-05-01T20:00:00Z",
@@ -17,9 +18,24 @@ const check = (list: [CheckedPlace, Answer | undefined][], now = at(T), maxAge =
   checkReal(list.map(([place, a]) => ({ place, answer: a })), { now, maxAge, askingSince });
 
 describe("what counts as a real warning", () => {
-  it.each(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Flood Warning", "Extreme Wind Warning", "Tsunami Warning", "Winter Storm Warning", "Red Flag Warning", "Gale Warning", "Civil Danger Warning", "Evacuation Immediate", "Local Area Emergency", "Tornado Watch", "Severe Thunderstorm Watch"])("%s", (event) =>
+  it.each(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning", "Extreme Wind Warning", "Tsunami Warning", "Hurricane Warning", "Storm Surge Warning", "Snow Squall Warning", "Dust Storm Warning", "Special Marine Warning", "Civil Danger Warning", "Evacuation Immediate", "Local Area Emergency", "Tornado Watch", "Severe Thunderstorm Watch"])("%s", (event) =>
     expect(countsAsReal(alert(event))).toBe(true),
   );
+  it.each(["Tropical Storm Warning", "High Wind Warning", "Volcano Warning", "Avalanche Warning", "Some New Kind Of Warning"])("in doubt, too: %s", (event) => expect(countsAsReal(alert(event))).toBe(true));
+  it.each(["Flood Warning", "Coastal Flood Warning", "Winter Storm Warning", "Blizzard Warning", "Red Flag Warning", "Extreme Heat Warning", "Excessive Heat Warning", "Gale Warning", "Freeze Warning"])("not one that runs for days, which stands beside it: %s", (event) => {
+    expect(countsAsReal(alert(event))).toBe(false);
+    expect(standsBeside(alert(event))).toBe(true);
+  });
+  it("whatever the app shows as one to act on now, by any name: a flood that is an emergency", () => {
+    const worse = alert("Flood Warning", { tags: ["FLASH FLOOD EMERGENCY"] });
+    expect([countsAsReal(worse), standsBeside(worse)]).toEqual([true, false]);
+  });
+  it("never leaves a warning out: each either counts or stands beside", () => {
+    for (const event of Object.keys(HAZARD_COLORS).filter((e) => /Warning$|Emergency$/.test(e))) {
+      expect(Number(countsAsReal(alert(event))) + Number(standsBeside(alert(event))), event).toBe(1);
+      if (slabLevel(alert(event))) expect(countsAsReal(alert(event)), event).toBe(true);
+    }
+  });
   it("an emergency that is sent as a statement", () => expect(countsAsReal(alert("Severe Weather Statement", { tags: ["TORNADO EMERGENCY"] }))).toBe(true));
   it.each(["Heat Advisory", "Flood Watch", "Special Weather Statement", "Rip Current Statement", "Practice/Demo Warning", "Required Weekly Test"])("not: %s", (event) => expect(countsAsReal(alert(event))).toBe(false));
   it("not: the weather service's own test of one", () => expect(countsAsReal(alert("Tornado Warning", { headline: "THIS IS A TEST. Tornado Warning issued..." }))).toBe(false));
@@ -34,8 +50,14 @@ describe("whether something may run beside the real warnings", () => {
   });
 
   it("shows the selected place's before a saved one's, and the most serious first", () => {
-    const flood = alert("Flood Warning", { rank: 38 });
+    const flood = alert("Severe Thunderstorm Warning", { rank: 65 });
     expect(check([[mom, answer([alert("Tornado Warning")])], [home, answer([flood, alert("Tornado Warning", { id: "x" })])]])).toMatchObject({ place: { selected: true }, alert: { id: "x" } });
+  });
+
+  it("may beside a river flood, and names it with its place", () => {
+    const list = [{ place: mom, answer: answer([alert("Red Flag Warning")]) }, { place: home, answer: answer([alert("Flood Warning")]) }];
+    expect(check(list.map((x) => [x.place, x.answer])).kind).toBe("clear");
+    expect(standing(list).map((w) => `${w.alert.event}, ${w.place.name}`)).toEqual(["Flood Warning, Norman, Oklahoma", "Red Flag Warning, Moore, Oklahoma"]);
   });
 
   it("knows a warning at once, while other places are still being asked for", () => {

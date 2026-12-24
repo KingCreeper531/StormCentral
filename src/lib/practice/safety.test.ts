@@ -68,6 +68,10 @@ describe("2. nothing of the practice gets out", () => {
   it("gets one word about the real warnings, and gives them nothing", () => {
     const host = code(HOST);
     expect(host).toContain("clear={check.kind}");
+    // Long warnings by name on the screen before the start: drawn by the real side, and said to be real.
+    expect(host).toContain("beside={<RealBeside");
+    expect(code("components/practice/practice.tsx").match(/\bbeside\b/g)).toHaveLength(3);
+    expect(code(NOTICE)).toContain('t("This is real, and in effect now")');
     // The real warnings are read with the places alone.
     expect(host).toMatch(/useRealWarnings\(running \? GO_ON_MS : START_MS\)/);
     expect(host).not.toMatch(/setQueryData|setState|\.notify|useAlertsStore/);

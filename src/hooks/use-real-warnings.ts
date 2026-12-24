@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { moment } from "@/lib/device-clock";
-import { checkReal, type Answer, type CheckedPlace, type RealCheck } from "@/lib/real-warnings";
+import { checkReal, standing, type Answer, type CheckedPlace, type RealCheck, type RealWarning } from "@/lib/real-warnings";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { askLocalAlerts, onNewAlert, qk } from "./queries";
@@ -16,6 +16,7 @@ const LOOK_MS = 1_000;
 const GIVE_UP_MS = 15_000;
 
 const keyOf = (p: { lat: number; lon: number }) => qk.localAlerts(p).join();
+const idsOf = (list: readonly RealWarning[]) => list.map((w) => `${keyOf(w.place)} ${w.alert.id}`).join();
 const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "real" || b.kind !== "real" || a.alert.id === b.alert.id);
 
 /**
@@ -23,9 +24,9 @@ const same = (a: RealCheck, b: RealCheck) => a.kind === b.kind && (a.kind !== "r
  * and at once when the page's own list has something new. Also with notifications off: what matters is that somebody cares
  * about the place. What it learns goes into the page's own lists, so a new warning is on the page without waiting for its turn.
  *
- * `ask` asks now and says what came out.
+ * `ask` asks now and says what came out. `beside`: warnings that run for days, which don't count as one for `check`.
  */
-export function useRealWarnings(maxAge: number): { check: RealCheck; ask: () => Promise<RealCheck> } {
+export function useRealWarnings(maxAge: number): { check: RealCheck; beside: readonly RealWarning[]; ask: () => Promise<RealCheck> } {
   const client = useQueryClient();
   const loc = useAppStore((s) => s.location);
   const saved = useAlertsStore((s) => s.places);
@@ -46,11 +47,12 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; ask: () => 
   });
 
   const [check, setCheck] = useState<RealCheck>({ kind: "asking" });
+  const [beside, setBeside] = useState<readonly RealWarning[]>([]);
   const look = useCallback(() => {
-    const now = checkReal(
-      latest.current.places.map((place) => ({ place, answer: answers.current.get(keyOf(place)) })),
-      { now: moment(), maxAge: latest.current.maxAge, askingSince: asking.current },
-    );
+    const asked = latest.current.places.map((place) => ({ place, answer: answers.current.get(keyOf(place)) }));
+    const long = standing(asked);
+    setBeside((before) => (idsOf(before) === idsOf(long) ? before : long));
+    const now = checkReal(asked, { now: moment(), maxAge: latest.current.maxAge, askingSince: asking.current });
     setCheck((before) => (same(before, now) ? before : now));
     return now;
   }, []);
@@ -112,5 +114,5 @@ export function useRealWarnings(maxAge: number): { check: RealCheck; ask: () => 
     };
   }, [ask, look, client]);
 
-  return { check, ask };
+  return { check, beside, ask };
 }
