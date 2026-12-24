@@ -44,3 +44,11 @@ A false storm is the worst thing the map can show, so these are limits, not a sc
 
 ## Not tested by any of this
 The sea, Canada, Alaska and the islands (NOAA's map stays there), hail, storm tops, rain totals, and wind farms built after the table was made. The exam year is older than the table: farms that are new since then help ours a little on dry days, and none of the moments can show how it does with a farm built next year.
+
+---
+
+## Changed on December 24, 2026, before the exam was opened
+Seen on the learning moments, not on the exam:
+1. **"All echo there is false" was wrong.** In places that count as dry and clear, all three maps sometimes show the same small storm between the stations. So a patch in the dry and clear places counts as false only when neither of the other two maps has 20 dBZ or more within 12 km. This holds for all three maps alike. The limits stay.
+2. **A storm in the right place looked like a false one.** Ours shows storms where they are now, and NOAA's maps have them where they were 3 to 5 minutes ago. At 27 m/s that is 5 to 10 km. So "with rain about", a patch counts as false when both NOAA maps stay under 20 dBZ within 3 km **and** under 40 dBZ within 12 km. For the same reason real storm cores are looked for within 6 km instead of 3.
+3. The limits themselves (no patch of 45 dBZ, none at always-echo places, 98% and 96% of the cores) are the same as before.
