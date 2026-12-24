@@ -4,9 +4,9 @@
  * sorting and z-ordering polygons.
  */
 import { eventLine } from "./alerting/told";
-import type { WeatherAlert } from "./api/types";
+import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
-import type { PolygonalGeometry } from "./geo";
+import { geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "./geo";
 import { parseEventMotion } from "./science/storm-motion";
 import { US_STATES } from "./us-states";
 
@@ -268,6 +268,9 @@ interface RawAlertFeature {
     description?: string | null;
     instruction?: string | null;
     messageType?: string;
+    /** Only when asked for by id: the message that updated or cancelled this one, and when. */
+    replacedBy?: string;
+    replacedAt?: string;
     references?: { identifier?: string; sent?: string }[] | null;
     parameters?: Record<string, string[] | undefined>;
   };
@@ -508,6 +511,66 @@ export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazar
 export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
   const over = (a: T) => Date.parse(a.ends ?? a.expires) <= now;
   return alerts.some(over) ? alerts.filter((a) => !over(a)) : alerts;
+}
+
+/** Two fixes of one spot, each good to about 100 m, are hardly farther apart. */
+const SAME_SPOT_KM = 0.3;
+const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
+
+/**
+ * Whether an alert given for `asked` is one for `place` as well. A drawn area holds it or doesn't. One for a whole
+ * county or zone comes without, and the county line may run between the two: only on the same spot.
+ */
+const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
+
+/** What the NWS answered for a spot, and when. */
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated"> {
+  asked: LatLon;
+  at: number;
+}
+
+export interface KnownAlerts {
+  /** The place's alerts. An empty list says nothing unless it's `answered`. */
+  here: WeatherAlert[];
+  /** The other alerts of the last answers, while the place's own isn't the newest: the storm of one may be on its way to it. */
+  around: WeatherAlert[];
+  /** The place has an answer of its own, and no newer one takes back a warning that is in it. */
+  answered: boolean;
+  /** The newest answer for this spot: the place's own, or one a few steps away. */
+  latest: SpotAnswer | undefined;
+}
+
+/** An answer this much older than the newest one says nothing of now any more. */
+const OUTDATED_MS = 30 * 60_000;
+
+/**
+ * What the last answers say of a place: its own (`own`) alone when it's the newest. Otherwise all of them, because
+ * after a look at another town the newest one says nothing of home, and after a few steps and back it knows more than
+ * the place's own. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
+ */
+export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: SpotAnswer): KnownAlerts {
+  if (own && !answers.some((x) => x.at > own.at)) return { here: own.alerts, around: [], answered: true, latest: own };
+  const all = own ? [...answers, own] : answers;
+  const newest = Math.max(...all.map((x) => x.at));
+  const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
+  const here = new Map<string, WeatherAlert>();
+  const around = new Map<string, WeatherAlert>();
+  recent.forEach((x, i) => {
+    const newer = recent.slice(0, i);
+    // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
+    // and the county line can run between the place and one a step away.
+    const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
+    for (const a of x.alerts) {
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || (wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
+    }
+  });
+  return {
+    here: [...here.values()],
+    around: [...around.values()].filter((a) => !here.has(a.id)),
+    answered: !!own && own.alerts.every((a) => here.has(a.id)),
+    latest: recent.find((x) => sameSpot(x.asked, place)),
+  };
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */
