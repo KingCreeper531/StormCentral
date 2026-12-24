@@ -2,6 +2,8 @@
 
 Measured on 24 December 2026. **Yes, for highs, lows, hourly temperature, wind, sky and the chance of rain.** The gain is largest from day 3 on. For tomorrow's high in spring and summer it is small.
 
+The version that runs in the browser without a server, and does about as well, is in `APP-VERSION.md`.
+
 ## What the app shows today
 
 Open-Meteo's "best match" is a switch, not a mix. A place gets one model at a time: Germany, the Alps and most of France ICON-D2, ICON-EU, ICON global, then ECMWF; the south and east ICON-EU, ICON global, ECMWF; the UK and Ireland the Met Office, then ECMWF; the Nordic countries MET Norway for 2.5 days, then ECMWF; the Netherlands KNMI, then ECMWF; Poland to Serbia and Iceland DMI, then ECMWF; the French coasts and northern Spain AROME, ARPEGE, then ECMWF.

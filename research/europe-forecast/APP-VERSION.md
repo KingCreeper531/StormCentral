@@ -1,0 +1,65 @@
+# The version that runs in the browser
+
+One more request to Open-Meteo per forecast, no server. `src/lib/eu-mix.ts`, off for everybody.
+
+## What it does
+
+- Mixes the temperatures of ICON, ECMWF's AI model and ECMWF's IFS with best match, hour by hour, and corrects each day's high and low by a fixed amount for the days ahead (highs 0.4 to 0.8 °C up, lows 0.7 to 1.0 °C down). No airport's own errors are used.
+- Everything else stays best match's. Rain was measured and left alone: of 101 gauge days with 20 mm or more, on day 3 the mean of the models caught 12 and best match's stand-in 15.
+- The same mixing code as in the US, with other numbers.
+
+## What it is worth
+
+Weights fitted and checked on 10 February to 25 November 2026, each week predicted from the other weeks. Error smaller than best match by (95 % range by days). February to 6 October with ICON-EU or ECMWF standing in for best match, only at places where that holds; autumn against the rebuilt best match itself.
+
+| | High, day 1 | day 3 | day 5 | Low, day 1 | day 3 | day 5 |
+|---|---|---|---|---|---|---|
+| late winter, March | 6 % (3–10) | 18 % (15–22) | 16 % (7–24) | 12 % (9–16) | 14 % (12–16) | 10 % (3–14) |
+| April, May | 6 % (4–8) | 19 % (16–21) | 22 % (17–28) | 12 % (9–15) | 10 % (7–12) | 13 % (10–16) |
+| June to August | 4 % (2–5) | 13 % (11–14) | 16 % (13–19) | 8 % (6–10) | 12 % (10–14) | 21 % (17–24) |
+| September | 11 % (8–13) | 18 % (13–21) | 15 % (10–19) | 8 % (7–12) | 16 % (13–19) | 21 % (14–27) |
+| 7 October to 25 November | 13 % (12–16) | 17 % (16–19) | 20 % (18–24) | 11 % (8–13) | 13 % (11–15) | 18 % (14–20) |
+
+About as good as the version with a server and airport corrections. The app's own code was run on 3,641 of the autumn forecasts and gave the same: highs 13 / 18 / 18 % and lows 11 / 14 / 17 % on days 1 / 3 / 5.
+
+A look back at 26 November to 23 December with the version that still had the UK in it: highs 12 / 17 / 21 %, lows 11 / 14 / 15 %. Those days had been opened before, so this is no second proof. The next real one is the days from 24 December 2026 on.
+
+## Weak spots
+
+- **High up.** From 1,000 m, highs for today to day 2 were 2 to 7 % better, for today and tomorrow within chance. They fade back to best match's between 750 and 1,250 m. Between 500 and 1,000 m there is no fade, because on these days the mix was better there (above 500 m 10 %, 8 to 13, for tomorrow). In the closed December days it was not shown to be (1 %, -8 to 6).
+- **Warm days.** On the choosing days they were caught as often as by best match or more often: 30 °C or more, tomorrow 0.83 against 0.82, day 3 0.80 against 0.76. So there is no fade. From 38 °C the error for tomorrow is a little larger (1.42 against 1.34 °C).
+- **The live answer has not been tried.** Open-Meteo's daily limit was used up on the day this was written. The app already asks for the three models by these names as sources of their own; all three in one request was not tried.
+- Only runs from 00 UTC were tested. Today's high or low is left to best match once it is at hand.
+- All places are airports.
+
+## Where
+
+Portugal, Spain, France, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Italy, Malta, Denmark, Norway, Sweden, Finland, Iceland, Estonia, Latvia, Lithuania, Poland, Czechia, Slovakia, Hungary, Slovenia, Croatia, Bosnia, Serbia, Montenegro, Kosovo, Albania, North Macedonia, Greece, Bulgaria, Romania, Moldova, Cyprus and western Turkey. Luxembourg, Malta, Montenegro, Kosovo and North Macedonia had no airport in the test. A rough outline: some tens of kilometres past a border are possible.
+
+Not: the UK and Ireland (best match is Met Office data there, CC BY-SA; it takes a strip of France near Calais with it), Ukraine, Belarus, Russia, eastern Turkey, the Canaries, Madeira and the Azores.
+
+## Server or browser
+
+| | Browser | Own server |
+|---|---|---|
+| Needs | one more request per forecast (3 models, 1 variable) from each person's own free allowance; may count as up to 3 calls | about 520 MB per run with 3 models, 50 s on 2 cores, 0.75 GB of memory, 0.4 GB of disk |
+| Runs a day | – | 2 to 4 |
+| Depends on Open-Meteo | yes, as the app does today | no, if ICON comes from Germany's own server |
+| Gain | table above | about the same |
+| Also gives | – | a forecast when Open-Meteo is down |
+
+Loading the four models without Open-Meteo:
+
+| Model | From | License | Size per run (7 fields to day 8) | Tried |
+|---|---|---|---|---|
+| ECMWF IFS 0.25° | ECMWF's open data (Google, AWS) | CC BY 4.0 | 196 MB | yes, 13 s |
+| ECMWF AIFS | the same | CC BY 4.0 | 78 MB | yes, 7 s |
+| ICON-EU | `opendata.dwd.de` | CC BY 4.0 | about 650 MB (650 files of 1 MB) | single files only; far too slow from the test machine |
+| ICON global | `opendata.dwd.de` | CC BY 4.0 | about 2.2 GB (791 files of 2.3 to 3.3 MB); about 0.4 GB if only the hours after ICON-EU's end are loaded | two single files, 1.5 s each |
+
+## Before it is turned on
+
+1. Try the live request, and look at the page with it.
+2. Check it on days from 24 December on, against the live best match.
+3. Read the licence pages at the source (`SOURCES.md`).
+4. Set `europe.on`, and add the row to the README's list of data.

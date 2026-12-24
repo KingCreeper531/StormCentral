@@ -1,0 +1,19 @@
+== hi
+D0 blend 0.63 best 0.37 add +0.42 | best err 0.89 | late winter 6(4,9) spring 4(2,6) summer 4(2,5) Sep 11(9,13) autumn 12(11,14) | >500 m 10(8,13) | >1000 2(-3,6)
+D1 blend 0.75 best 0.25 add +0.45 | best err 0.99 | late winter 6(3,10) spring 6(4,8) summer 4(2,5) Sep 11(8,13) autumn 13(12,16) | >500 m 10(8,13) | >1000 4(-0,8)
+D2 blend 0.75 best 0.25 add +0.55 | best err 1.13 | late winter 10(7,13) spring 9(6,13) summer 7(4,9) Sep 15(11,17) autumn 13(12,15) | >500 m 13(10,15) | >1000 7(2,11)
+D3 blend 0.85 best 0.15 add +0.69 | best err 1.39 | late winter 18(15,22) spring 19(16,21) summer 13(11,14) Sep 18(13,21) autumn 17(16,19) | >500 m 14(11,17) | >1000 7(1,11)
+D4 blend 0.93 best 0.07 add +0.71 | best err 1.63 | late winter 18(14,22) spring 22(19,26) summer 15(13,17) Sep 21(17,24) autumn 18(16,19) | >500 m 18(15,21) | >1000 11(6,16)
+D5 blend 0.94 best 0.06 add +0.71 | best err 1.80 | late winter 16(7,24) spring 22(17,28) summer 16(13,19) Sep 15(10,19) autumn 20(18,24) | >500 m 24(19,29) | >1000 26(20,31)
+D6 blend 0.90 best 0.10 add +0.77 | best err 2.08 | late winter 16(7,25) spring 24(17,29) summer 16(11,20) Sep 19(15,22) autumn 19(17,22) | >500 m 22(16,27) | >1000 24(16,31)
+D7 blend 0.78 best 0.22 add +0.67 | best err 2.29 | late winter 16(8,21) spring 19(14,24) summer 18(14,21) Sep 20(14,23) autumn 12(6,18) | >500 m 13(8,19) | >1000 13(4,23)
+== lo
+D0 blend 0.57 best 0.43 add -0.72 | best err 1.23 | late winter 12(9,14) spring 13(11,15) summer 9(7,10) Sep 13(12,16) autumn 7(5,9) | >500 m 16(14,18) | >1000 8(5,11)
+D1 blend 0.72 best 0.28 add -0.86 | best err 1.39 | late winter 12(9,16) spring 12(9,15) summer 8(6,10) Sep 8(7,12) autumn 11(8,13) | >500 m 15(14,17) | >1000 10(7,14)
+D2 blend 0.67 best 0.33 add -0.93 | best err 1.48 | late winter 12(9,15) spring 11(9,13) summer 8(7,10) Sep 10(9,13) autumn 10(8,12) | >500 m 15(14,17) | >1000 8(4,12)
+D3 blend 0.78 best 0.22 add -0.99 | best err 1.61 | late winter 14(12,16) spring 10(7,12) summer 12(10,14) Sep 16(13,19) autumn 13(11,15) | >500 m 16(15,18) | >1000 12(7,16)
+D4 blend 0.86 best 0.14 add -1.04 | best err 1.79 | late winter 14(10,17) spring 11(9,14) summer 14(11,16) Sep 16(12,18) autumn 15(13,17) | >500 m 18(17,20) | >1000 15(10,18)
+D5 blend 0.94 best 0.06 add -0.93 | best err 2.05 | late winter 10(3,14) spring 13(10,16) summer 21(17,24) Sep 21(14,27) autumn 18(14,20) | >500 m 19(14,23) | >1000 24(19,28)
+D6 blend 0.94 best 0.06 add -1.01 | best err 2.35 | late winter 14(8,19) spring 16(12,20) summer 26(22,30) Sep 16(7,22) autumn 18(14,23) | >500 m 19(14,23) | >1000 23(17,28)
+D7 blend 0.74 best 0.26 add -0.73 | best err 2.48 | late winter 12(5,16) spring 13(9,17) summer 23(19,27) Sep 15(5,21) autumn 11(7,15) | >500 m 11(6,17) | >1000 12(4,19)
+{"hi0": [0.632, 0.368, 0.417], "hi1": [0.747, 0.253, 0.447], "hi2": [0.749, 0.251, 0.552], "hi3": [0.85, 0.15, 0.691], "hi4": [0.932, 0.068, 0.714], "hi5": [0.942, 0.058, 0.707], "hi6": [0.902, 0.098, 0.774], "hi7": [0.777, 0.223, 0.669], "lo0": [0.575, 0.425, -0.724], "lo1": [0.721, 0.279, -0.863], "lo2": [0.672, 0.328, -0.929], "lo3": [0.78, 0.22, -0.992], "lo4": [0.858, 0.142, -1.042], "lo5": [0.939, 0.061, -0.933], "lo6": [0.943, 0.057, -1.007], "lo7": [0.742, 0.258, -0.734]}
