@@ -1,6 +1,8 @@
 # Text for the Discoveries page
 
-Two entries, in the form of `website/discoveries.html`. Numbers from `RESULT.md` and `power.txt`.
+Two entries, in the form of `website/discoveries.html`. Numbers from `RESULT.md`, `result_open_fronts_repaired.json` and `power.txt`.
+
+**Before publishing:** the studies were only read as search excerpts, because the journals are blocked here. Somebody should open the linked one first.
 
 ---
 
@@ -18,7 +20,7 @@ So the simple comparison can't tell a cause from a habit. Maybe some regions jus
 
 **Note:** Dry places get first storms too. Nothing here says where no storm will form.
 
-**Already known:** Studies disagree on whether storms like wet or dry ground better, and it seems to depend on the region. In Europe, Africa and elsewhere, [one well-known study](https://www.nature.com/articles/nature11377) found more afternoon rain over ground drier than its surroundings. We found no US study that ran the same check with tomorrow's rain.
+**Already known:** Studies disagree on whether storms like wet or dry ground better, and it seems to depend on the region. [One well-known study of six continents](https://www.nature.com/articles/nature11377) found more afternoon rain over ground drier than its surroundings. We found no US study that ran the same check with tomorrow's rain.
 
 **Chart:** How much more often the first storm came up there than over dry ground (1 = no difference)
 
@@ -31,7 +33,7 @@ So the simple comparison can't tell a cause from a habit. Maybe some regions jus
 **How we tested it**
 
 - **The test:** We looked for the first storm in NOAA's radar data on 594 days: a strong echo with nothing like it within 50 miles since the morning. We compared its place with 60 random places 15 to 95 miles away at the same moment, with similar hills, land and morning air. "Rain" means 0.2 inch or more, "dry" less than 0.04. Then we ran the same calculation with tomorrow's rain, and with yesterday's map moved to the wrong place.
-- **More numbers:** 2,291 first storms without a front within 190 miles. Yesterday's rain 1.38 (95% range 1.15 to 1.67), tomorrow's 1.52 (1.28 to 1.81), the moved map 1.08 (0.98 to 1.17). Tomorrow's number isn't clearly higher: yesterday's divided by tomorrow's is 0.90 (0.71 to 1.16). Without the day with the most storms it's the same. The edge between wet and dry ground didn't stand out clearly either: 1.13 (0.91 to 1.41). And yesterday's rain map added next to nothing to the morning forecast of NOAA's HRRR model: 0.16 points on a scale of 100 (-0.04 to 0.38).
+- **More numbers:** 2,291 first storms without a front within 190 miles. Yesterday's rain 1.38 (95% range 1.15 to 1.67), tomorrow's 1.52 (1.28 to 1.81), the moved map 1.08 (0.98 to 1.17). Tomorrow's number isn't clearly higher: yesterday's divided by tomorrow's is 0.90 (0.71 to 1.16). Without the day with the most storms it's the same. For 236 of these storms we had no front map. With most of those maps added and the rest left out, it's 1.33 (1.10 to 1.64) and 1.51 (1.28 to 1.79). The edge between wet and dry ground didn't stand out clearly either: 1.13 (0.91 to 1.41). And yesterday's rain map added next to nothing to the morning forecast of NOAA's HRRR model: 0.16 points on a scale of 100 (-0.04 to 0.38).
 - **How sure we are:** That tomorrow's rain shows as much as yesterday's is clear on these days. Whether wet ground helps is undecided, and we can't say how big its effect could be. We didn't repeat it on new days. We had kept 324 back, but they would have been too few to decide it.
 - **What it doesn't tell you:** We measured rain, not the moisture in the soil. The land west of 105°W (about Denver), places close to water, the months October to April, storms that form near older ones and how strong a storm gets weren't tested. That the rain map adds little to HRRR doesn't mean the ground doesn't matter: HRRR starts with its own soil.
 
