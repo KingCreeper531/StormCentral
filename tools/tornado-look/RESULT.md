@@ -110,6 +110,14 @@ Of the 986 weakened marks of the random days one was right.
 
 **Not tested:** ETVS, TVS from a radar that isn't the nearest or is more than 150 km away, and places outside the 48 states.
 
+### The next test, fixed before it
+Written 2026-12-24. The rule isn't built until it has passed this, and it stays frozen as it is (`frozen-tvs-probtor.json`).
+- **Days:** the 104 days of 2026 in the first proof block of `../tornado-proof` that is opened for a candidate. All of them have the new ProbSevere.
+- **Limits:** the same three. There is no separate draw of 800 tornadoes, so limits 1 and 2 both look at all right marks of these days: at most 5 of 100 weakened, with the upper end of the range at 7 or less.
+- **Reported separately:** the right marks without a warning in effect.
+- **Few marks:** if there are too few right marks for the range to get below 7, the answer is "not shown", not "passed".
+- **No change to the rule after that look.**
+
 ### What the files are like
 - **Size:** 181 kB in the middle and 488 kB at the 90% mark from September to December 2026; 358 and 770 kB from April to August, at most 1.6 MB. About 0.3 GB a day in the storm season.
 - **Reading:** 1 to 3 ms on one core in Node, and 6 to 16 ms to compare 60 triangles. Only outlines and ProbTor are 8 to 21 kB compressed.
