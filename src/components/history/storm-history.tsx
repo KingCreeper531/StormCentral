@@ -12,6 +12,7 @@ import { getJson } from "@/lib/api/http";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
+import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/storm-parse";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
@@ -442,7 +443,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                   className="pointer-events-none absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgb(0_0_0/0.6)]"
                 />
               </div>
-              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about 110 km across. The circle marks the place.")}</figcaption>
+              <figcaption className="mt-2 note">{t("NEXRAD base reflectivity and the warnings in effect, about {distance} across. The circle marks the place.", { distance: formatters(units).distanceKm(110) })}</figcaption>
             </figure>
             {radarLink && (
               <Link href={radarLink} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline print:hidden">
@@ -491,8 +492,7 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
                     </span>
                   </div>
                   <p className="note">
-                    {[r.place, r.county && `${r.county} ${t("County")}`, r.state].filter(Boolean).join(", ")}
-                    {r.source ? `, ${r.source}` : ""}
+                    {[placeName(r.place), reportCounty(r.county) && t("{county} County", { county: reportCounty(r.county)! }), reportRegion(r.state, t), r.source && t(sourceLabel(r.source))].filter(Boolean).join(", ")}
                   </p>
                   {r.remark && <p className="mt-0.5 note">{r.remark}</p>}
                 </li>
