@@ -85,7 +85,7 @@ export function PrivacyPolicy() {
           </li>
           <li>
             {t(
-              "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position but not who sent it.",
+              "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position to about half a mile, but not who sent it.",
             )}
           </li>
           <li>
