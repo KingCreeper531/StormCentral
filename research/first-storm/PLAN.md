@@ -1,0 +1,52 @@
+# Where does the first storm pop up? The rules
+
+Written on 24 December 2026, before any real storm was looked at. The rain maps were looked at only for how much of the land is wet.
+
+## Data
+- **Storm:** NOAA's MRMS radar at the -10°C level (`Reflectivity_-10C`), every 10 minutes from 16 to 02 UTC, every 30 minutes from 12 to 16 UTC. That level avoids insects and ground echoes, and lies high enough that distance from the radar matters less.
+- **First storm:** 35 dBZ or more over at least 4 km², nothing of 35 dBZ within 80 km (50 miles) in any scan since 12 UTC, still there 10 minutes later, 40 dBZ or more within 30 minutes. 11 to 19 hours by the sun, May to September, 2021 to 2026, land east of 105°W, at least 10 km from water.
+- **Yesterday's rain:** MRMS with gauges (`MultiSensor_QPE` Pass 2), 12 UTC to 06 UTC, average over about 15 km. **Wet** is 5 mm or more, **dry** under 1 mm. Places with 1 mm or more between 06 and 12 UTC are a class of their own: leftover cloud and cold air are likeliest there.
+- **Edge:** the outline of the 5 mm area, patches and gaps under about 400 km² left out.
+- **Surroundings:** HRRR of 12 UTC (version 4 in all six years), height and land cover from the same model, fronts from the Weather Prediction Center's coded maps.
+- One rain day (9 June 2022) is missing at the source.
+
+## Days
+918 days in 102 blocks of 9 neighboring days, 6 of each year's 17 blocks closed (seed 20261224): 594 open, 324 closed (`days.csv`). Rain maps of all days are read, because tomorrow's map can fall in the next block; radar and HRRR of closed days aren't touched. Ranges draw whole blocks again. Which exact days earlier Storm Central tests used isn't in this repository, so they can't be marked; those tests were about tornadoes, hail and rain amounts, not first storms.
+
+## The comparison
+Each first storm is compared with 60 random places 25 to 150 km away at the same moment, which also had no storm within 80 km up to then. The result is an odds ratio: 1.20 means a wet place gets the first storm 1.2 times as often as a dry one with the same surroundings. Held equal: how often first storms form at that place on other days (other blocks only), height, hills, forest, crops, city, coast, position in the region, and the morning air above ground (CAPE, CIN, moisture, 850 to 500 mb temperature and wind, cloud).
+The temperature and moisture near the ground are left out on purpose, since wet ground acts through them; they come in as a check.
+
+**Main group:** no front within 300 km.
+
+## Fakes
+The same calculation on (a) **tomorrow's rain** (12 to 06 UTC starting the next morning) and (b) yesterday's map **moved about 210 km** (130 miles) east, west, north and south, averaged. Tomorrow's rain isn't perfect: today's storm can change tomorrow's a little.
+
+## Four ideas, one main number each
+1. **Wet or dry?** Odds ratio wet against dry.
+2. **The edge?** Odds ratio within 15 km of the edge against more than 30 km away, wetness held equal.
+3. **West and East different?** Ratio of the odds ratio of idea 1 west of 97°W to that east of it.
+4. **Beyond HRRR?** HRRR's own forecast from 12 UTC (its storms, instability, moisture, heat, cloud and converging wind) plus the place, with and without the rain map; every block is predicted from the others. Number: how many points the true place climbs in the ranking against its 60 rivals (50 = luck).
+
+## In advance: yes, no, undecided
+- **1 and 2, yes:** the range (after Holm's correction over the four) leaves out 1, **and** yesterday divided by tomorrow leaves out 1 on the same side, **and** the moved map shows less than half the effect. **No:** the whole 95% range lies within 0.87 to 1.15. Anything else: undecided. If yesterday and tomorrow show the same, it's the weather pattern, not the ground.
+- **3, yes:** its range leaves out 1 and so does the same ratio divided by tomorrow's.
+- **4, yes:** gain above 0 with its range, at least 0.5 points, and more than the moved maps give. **No:** the upper end is under 1 point.
+- Everything is given again without its biggest day.
+- What the open days change in these rules is written down below before the closed days are opened.
+
+## Made-up storms first
+Real rain maps of the open days, made-up storms (about 4,700), placed about 10 km wrong and with a rain error of about 40%. `scripts/simulate.py`.
+
+| Put in | Wet, yesterday | Wet, tomorrow | Yesterday / tomorrow | Edge, yesterday |
+|---|---|---|---|---|
+| nothing | 0.96 (0.86 to 1.08); 1.00 (0.86 to 1.14) | 1.04; 1.14 | 0.93; 0.88 | 0.96; 1.10 |
+| wet 1.10 | 1.03 (0.92 to 1.15); 1.06 (0.92 to 1.21) | 1.04; 1.16 | 0.99; 0.91 | 0.95; 1.10 |
+| wet 1.25 | 1.17 (1.04 to 1.30); 1.15 (0.99 to 1.33) | 1.03; 1.15 | 1.14 (0.99 to 1.30); 1.00 (0.81 to 1.20) | 0.95; 1.12 |
+| edge 1.25 | 1.04; 1.07 | 1.05; 1.16 | 0.99; 0.93 | 1.13 (1.01 to 1.27); 1.28 (1.15 to 1.45) |
+| only the weather pattern | **1.57 (1.42 to 1.76)** | **1.71 (1.49 to 1.95)** | 0.92 (0.80 to 1.06) | 0.97 |
+
+What this says:
+- Errors shrink an effect: 1.25 comes out as about 1.16. With this many storms, about 1.3 is found reliably, 1.25 sometimes, 1.10 not at all.
+- A weather pattern alone makes a big false "wet" effect of 1.57. Only the division by tomorrow catches it. **So idea 1 stands or falls with yesterday / tomorrow,** whose range is wider (about 15 to 20% each way).
+- The closed days alone, about half as many, will give ranges about 1.35 times as wide.
