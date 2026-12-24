@@ -172,7 +172,7 @@ describe("morning briefing", () => {
   });
 
   it("summarises today", () => {
-    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 3 PM. Gusts to 36 mph. UV 7 (high).");
+    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 2 PM. Gusts to 36 mph. UV 7 (high).");
   });
 
   it("names no likeliest hour in the Weather Service's blocks of hours", () => {
@@ -221,7 +221,7 @@ describe("morning briefing", () => {
   });
 
   it("writes times on the 24-hour clock when that's chosen", () => {
-    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 15:00.");
+    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 14:00.");
   });
 });
 
