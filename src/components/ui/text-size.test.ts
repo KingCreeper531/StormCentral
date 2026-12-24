@@ -12,3 +12,8 @@ it("sizes text and its lines in rem, so they follow the browser's text size", ()
     .flatMap((f) => (readFileSync(path.join(root, f), "utf8").match(/(?:text|leading)-\[[\d.]+px\]/g) ?? []).map((c) => `${f}: ${c}`));
   expect(fixed).toEqual([]);
 });
+
+it("lets the lines of the storm list grow with its text", () => {
+  // leading-5 is a fixed 20 pixels here (--spacing is in pixels): at twice the text size the lines ran into each other.
+  expect(readFileSync(path.join(root, "opening/storm-tracking.tsx"), "utf8").match(/leading-\d+\b/g) ?? []).toEqual([]);
+});
