@@ -1,9 +1,24 @@
 /*
  * Storm Central website: black canvas, flat neutral surfaces, hairlines, one
  * blue accent; color lives in the data and in the app's pictures, not in the
- * chrome. Motion is driven from main.js through
+ * chrome. Motion is driven from main.js?v=e365441e through
  * classes and custom properties, and switched off for reduced motion.
  */
+
+/* Geist and Geist Mono (Vercel, SIL Open Font License, assets/fonts/LICENSE.txt), cut to the letters and weights the
+   site uses. They come from the site itself: a font server would see every visitor's address. */
+@font-face {
+  font-family: "Geist";
+  src: url("assets/fonts/geist.woff2?v=d92afc1a") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("assets/fonts/geist-mono.woff2?v=0a773723") format("woff2");
+  font-weight: 400 500;
+  font-display: swap;
+}
 
 :root {
   --canvas: #000;

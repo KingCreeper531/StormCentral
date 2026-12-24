@@ -5,8 +5,8 @@ import { persist } from "zustand/middleware";
 import type { OutlookKind } from "@/lib/api/types";
 import type { LatLon } from "@/lib/geo";
 import { ALERT_CATEGORIES, type AlertCategory } from "@/lib/alerts";
-import type { ProductFamily, TiltPrefix } from "@/lib/radar/products";
-import type { Speed } from "@/lib/radar/playback";
+import { FAMILIES, TILTS, type ProductFamily, type TiltPrefix } from "@/lib/radar/products";
+import { SPEEDS, type Speed } from "@/lib/radar/playback";
 import { isSnowMap, isSnowThreshold, type SnowMap, type SnowThreshold } from "@/lib/radar/snow";
 import { DEFAULT_FORECAST_SOURCE, isForecastSourceId, type ForecastSourceId } from "@/lib/forecast-sources";
 import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "@/lib/daily-layout";
@@ -16,9 +16,11 @@ import { loadWords } from "@/lib/i18n/words";
 import { changeWithNeeds } from "@/lib/needs";
 import { AIR_NEEDS, RADAR_NEEDS } from "@/lib/radar/needs";
 import { DEFAULT_RING_STEP, isRingStep, type RingStep } from "@/lib/range-rings";
+import type { PlaceKind } from "@/lib/places/places";
 import { cleanGaugePicks, pickGauge, type GaugePick } from "@/lib/river-gauges";
+import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
-import { defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
+import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId } from "@/modes/registry";
 import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
@@ -54,6 +56,8 @@ export interface RadarSettings {
   satellite: SatelliteBand;
   /** Cloud-free satellite pictures of the ground in place of the plain basemap (lib/radar/satellite-map). */
   satelliteMap: boolean;
+  /** Those pictures in color or in black and white, where no radar color gets lost on grass, red soil or white roofs. */
+  photos: PhotoLook;
   /** Active tropical cyclones: NHC cone, track and forecast points. */
   showTropical: boolean;
   showSites: boolean;
@@ -106,6 +110,10 @@ export interface RadarSettings {
   showWaves: boolean;
   /** Aviation weather: airports by flight category, SIGMETs and AIRMETs (lib/aviation). Off unless turned on. */
   showAviation: boolean;
+  /** Which places get a sign on the radar map close in (lib/places). Airports and schools unless changed. */
+  signs: PlaceKind[];
+  /** FEMA's flood zones over the radar, close in (lib/flood-zones). Off unless turned on. */
+  showFlood: boolean;
   /** Model map under the radar (Open-Meteo forecast field with a time slider, lib/model-fields). Off unless turned on. */
   modelField: ModelFieldSetting;
   /** Wind particles flowing over the model map. */
@@ -225,6 +233,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showTvs: true,
   satellite: "off",
   satelliteMap: false,
+  photos: "gray",
   showTropical: true,
   showSites: true,
   showTracks: true,
@@ -250,15 +259,44 @@ export const DEFAULT_RADAR: RadarSettings = {
   showBuoys: false,
   showWaves: false,
   showAviation: false,
+  signs: ["airport", "school"],
+  showFlood: false,
   modelField: "off",
   modelParticles: true,
 };
 
+/** A saved choice, or `fallback` when it isn't one of `choices`: another version of the app wrote it, here or on a synced device. */
+const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices.includes(v as T) ? (v as T) : fallback);
+const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
+
+/** A saved place, or null when it can't be one: every page needs its name and its position. */
+function cleanLocation(v: unknown): AppLocation | null {
+  const l = v as Partial<AppLocation> | null | undefined;
+  if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
+  return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
+}
+
+/** The signs one can choose. Not only those there are lists for now: a choice is kept until there are. */
+const SIGN_KINDS: readonly PlaceKind[] = ["airport", "school", "care", "mobileHomes"];
+
 /** Saved radar settings made whole: defaults for anything a previous version didn't store. */
 export function normalizeRadar(r: RadarSettings): RadarSettings {
   const kinds = Array.isArray(r.alertKinds) ? r.alertKinds.filter((k): k is AlertCategory => (ALERT_CATEGORIES as readonly string[]).includes(k)) : DEFAULT_RADAR.alertKinds;
+  const d = DEFAULT_RADAR;
   return {
     ...r,
+    source: oneOf(r.source, ["mosaic", "site"], d.source),
+    site: typeof r.site === "string" ? r.site : null,
+    family: oneOf(r.family, Object.keys(FAMILIES) as ProductFamily[], d.family),
+    tilt: oneOf(r.tilt, TILTS.map((t) => t.prefix), d.tilt),
+    frames: inRange(r.frames, 1, 100) ? r.frames : d.frames,
+    speed: oneOf(r.speed, SPEEDS, d.speed),
+    opacity: inRange(r.opacity, 0, 1) ? r.opacity : d.opacity,
+    history: oneOf(r.history, ["latest", "2h", "4h"], d.history),
+    satellite: oneOf(r.satellite, ["off", "infrared", "visible"], d.satellite),
+    outlookKind: oneOf(r.outlookKind, ["categorical", "tornado", "hail", "wind"], d.outlookKind),
+    warningsView: oneOf(r.warningsView, ["squares", "list"], d.warningsView),
+    warningsScope: oneOf(r.warningsScope, ["nearby", "all"], d.warningsScope),
     alertKinds: [...new Set(kinds)],
     intlAlerts: r.intlAlerts !== false,
     intlRadar: r.intlRadar !== false,
@@ -274,12 +312,28 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     showBuoys: r.showBuoys === true,
     showWaves: r.showWaves === true,
     showAviation: r.showAviation === true,
+    signs: Array.isArray(r.signs) ? SIGN_KINDS.filter((k) => r.signs.includes(k)) : [...DEFAULT_RADAR.signs],
+    showFlood: r.showFlood === true,
     modelField: isModelFieldSetting(r.modelField) ? r.modelField : "off",
     modelParticles: r.modelParticles !== false,
     satelliteMap: r.satelliteMap === true,
     ownMap: r.ownMap === true,
+    photos: r.photos === "color" ? "color" : "gray",
     nowcast: r.nowcast !== false,
   };
+}
+
+/** Before there was black and white the satellite map was in color: for who had it on then, here or in a Pro panel, it stays so. */
+function withPhotos(saved: Partial<RadarSettings> | undefined): Partial<RadarSettings> {
+  if (saved?.photos) return saved;
+  let inPro = false;
+  try {
+    const pro = JSON.parse(localStorage.getItem("stormcentral:pro") ?? "null") as { state?: { panes?: { satelliteMap?: unknown }[] } } | null;
+    inPro = !!pro?.state?.panes?.some((p) => p?.satelliteMap === true);
+  } catch {
+    /* unreadable, or no storage */
+  }
+  return { ...saved, photos: saved?.satelliteMap || inPro ? "color" : "gray" };
 }
 
 /** Where the settings are kept in the browser's storage. */
@@ -357,15 +411,22 @@ export const useAppStore = create<AppState>()(
       // Rehydrated from a client effect so SSR markup and first client render match.
       skipHydration: true,
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
+      // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
           ...current,
           ...p,
           mode: isModeId(p.mode) ? p.mode : current.mode,
-          radar: normalizeRadar({ ...current.radar, ...p.radar }),
-          drone: { ...current.drone, ...p.drone },
-          units: { ...current.units, ...p.units },
+          radar: normalizeRadar({ ...current.radar, ...withPhotos(p.radar) }),
+          location: cleanLocation(p.location) ?? current.location,
+          drone: {
+            profileId: typeof p.drone?.profileId === "string" ? p.drone.profileId : current.drone.profileId,
+            altitudeM: inRange(p.drone?.altitudeM, 0, 10_000) ? p.drone.altitudeM : current.drone.altitudeM,
+          },
+          airLayer: oneOf(p.airLayer, ["us_aqi", "pm2_5"], current.airLayer),
+          units: cleanUnits(p.units, current.units),
           radiusKm: typeof p.radiusKm === "number" && p.radiusKm > 0 ? Math.min(MAX_RADIUS_KM, p.radiusKm) : current.radiusKm,
           theme: p.theme === "light" || p.theme === "dark" || p.theme === "system" ? p.theme : current.theme,
           clock: isValidClock(p.clock) ? p.clock : current.clock,

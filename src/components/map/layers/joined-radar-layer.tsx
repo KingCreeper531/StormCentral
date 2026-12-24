@@ -7,6 +7,7 @@ import { useNow } from "@/hooks/use-now";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { BBox, LatLon } from "@/lib/geo";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
+import { areaAt } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "@/lib/radar/joined-client";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
@@ -194,15 +195,17 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
 
   // ── The words around the map ──────────────────────────────────────────────
   const forecast = !!frames[index]?.forecast;
-  const west = !!list && !inView.length && !!bbox && (bbox.west + bbox.east) / 2 < JOINED_WEST + 3;
+  const middle = bbox && { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 };
+  // Not Alaska or Hawaii, which are west of it as well.
+  const west = !!middle && middle.lon < JOINED_WEST + 3 && areaAt(middle) === "conus";
   const has = !!current?.scans.length;
   let state: OwnMapState = "loading";
   if (query.data === null || IS_STATIC_BUNDLE) state = "missing";
   else if (!layer.works) state = "unable";
   else if (forecast || !view) state = "off";
   else if (old || (!list && query.isError)) state = "old";
-  else if (!near) state = "far";
   else if (list && !inView.length) state = west ? "west" : "outside";
+  else if (!near) state = "far";
   else if (saves && index !== newest) state = "saving";
   else if (list && !has) state = index === newest ? "old" : "past";
   else if (on) state = "shown";

@@ -3,8 +3,10 @@
 import { Info, Maximize2, Pause, Play } from "lucide-react";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useT } from "@/lib/i18n/use-t";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { agoInText } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/store/app-store";
 import { fmtIn } from "@/lib/weather/view";
 import { frameTimeLabel } from "../radar/radar-timeline";
 
@@ -13,11 +15,14 @@ export function useScanWords(loop: RadarLoop, now: number, timeZone: string | un
   const t = useT();
   const frame = loop.frames[loop.index];
   const none = !frame && !loop.isLoading;
+  // The Radar page has some other countries' radar; this map doesn't.
+  const { lat, lon } = useAppStore((s) => s.location);
+  const foreign = intlRadarsInView([lon, lat, lon, lat]).length > 0;
   return {
     none,
-    time: frameTimeLabel(loop, timeZone, t) ?? (none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
+    time: frameTimeLabel(loop, timeZone, t) ?? (loop.unavailable === "nowhere" ? (foreign ? t("No U.S. radar here") : t("No radar here")) : none ? t("The radar picture couldn't be loaded") : t("Loading scans")),
     age: frame ? agoInText(frame.time, now, t) : null,
-    source: none ? null : t("NEXRAD national mosaic"),
+    source: none ? null : loop.area === "conus" ? t("NEXRAD national mosaic") : t("NOAA {source} mosaic", { source: "MRMS" }),
   };
 }
 

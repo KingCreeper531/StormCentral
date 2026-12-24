@@ -60,7 +60,7 @@ export function CategoryChip({ category, className }: { category: FlightCategory
   const color = category ? CATEGORY_COLORS[category] : UNKNOWN_CATEGORY_COLOR;
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center rounded-[4px] px-1.5 py-px font-mono text-[11px] leading-4 font-semibold text-black", className)}
+      className={cn("inline-flex shrink-0 items-center rounded-[4px] px-1.5 py-px font-mono text-[0.6875rem] leading-4 font-semibold text-black", className)}
       style={{ background: color }}
     >
       {category ?? t("No category")}
@@ -70,7 +70,7 @@ export function CategoryChip({ category, className }: { category: FlightCategory
 
 /** A report as sent, in a monospaced block. */
 function Raw({ text }: { text: string }) {
-  return <p className="rounded-[var(--radius-control)] bg-surface-2 px-2.5 py-2 font-mono text-[12px] leading-snug break-words whitespace-pre-line text-ink-2">{text}</p>;
+  return <p className="rounded-[var(--radius-control)] bg-surface-2 px-2.5 py-2 font-mono text-[0.75rem] leading-snug break-words whitespace-pre-line text-ink-2">{text}</p>;
 }
 
 // ── Words for the decoded groups (aviation units: kt, SM, ft) ────────────────
@@ -192,7 +192,7 @@ export function AirportDetail({
       {a?.metar && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <h4 className="text-[13px] font-semibold text-ink">METAR</h4>
+            <h4 className="text-[0.8125rem] font-semibold text-ink">METAR</h4>
             <CategoryChip category={category} />
           </div>
           {metar && (
@@ -219,7 +219,7 @@ export function AirportDetail({
       {a?.taf && (
         <section className="space-y-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h4 className="text-[13px] font-semibold text-ink">TAF{taf?.amended ? ` ${t("(amended)")}` : ""}</h4>
+            <h4 className="text-[0.8125rem] font-semibold text-ink">TAF{taf?.amended ? ` ${t("(amended)")}` : ""}</h4>
             {taf && (
               <span className="text-xs text-ink-3 tabular">
                 {t("Valid {from} to {to}", { from: dayClock(timeZone, taf.from, t.locale), to: dayClock(timeZone, taf.to, t.locale) })}
@@ -236,7 +236,7 @@ export function AirportDetail({
                     </span>
                     <CategoryChip category={p.category} />
                   </div>
-                  <p className="mt-1 text-[13px] leading-snug text-ink-2">{periodWords(p, t) || "—"}</p>
+                  <p className="mt-1 text-[0.8125rem] leading-snug text-ink-2">{periodWords(p, t) || "—"}</p>
                 </li>
               ))}
             </ol>

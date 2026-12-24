@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { compile } from "./compiler/compile";
+import { wrap } from "./compiler/wrap";
 import { agree } from "./testing";
 
 /** What the compiler says about a program that isn't right. */
@@ -583,6 +585,16 @@ export fn f(a: [f32?], out to: [f32]) {
     const f = 'export fn f(a: [f32]) -> i32 {\n var n = 0\n each i in 0..a.length {\n if a[i] > 100.0 { fail "too strong" }\n n += 1\n }\n return n\n}';
     expect(agree(f, (p) => p.f!(new Float32Array(13)))).toBe(13);
     expect(() => agree(f, (p) => p.f!(Float32Array.from({ length: 13 }, (_, i) => (i === 12 ? 101 : 0))))).toThrow("too strong");
+  });
+});
+
+describe("names", () => {
+  // `public` and the like are only kept in strict JavaScript, which the output is.
+  it.each("with class default static await arguments eval public interface package".split(" "))("can be JavaScript's own word `%s`", (word) => {
+    const source = `export fn f(${word}: i32) -> i32 {\n  let next = ${word} + 1\n  return next\n}\n`;
+    expect(agree(source, (p) => p.f!(4))).toBe(5);
+    // The file for the app names it too, in its types.
+    expect(ts.transpileModule(wrap("t", source), { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).diagnostics).toEqual([]);
   });
 });
 

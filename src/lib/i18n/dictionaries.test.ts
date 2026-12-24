@@ -11,6 +11,7 @@ import { HISTORY } from "./es/history";
 import { LAYERS } from "./es/layers";
 import { LIB } from "./es/lib";
 import { MAP } from "./es/map";
+import { MAP_DETAIL } from "./es/map-detail";
 import { MARINE } from "./es/marine";
 import { MODES } from "./es/modes";
 import { NEWS } from "./es/news";
@@ -23,7 +24,7 @@ import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 
-const AREAS = { ADDONS, ALERTS, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {
