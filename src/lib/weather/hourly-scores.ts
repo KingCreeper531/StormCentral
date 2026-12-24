@@ -58,7 +58,7 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   const ground = prof.find((p) => p.heightM === WIND_LEVELS[0]);
   const gustAtAlt = gust != null && atAlt && ground ? Math.max(gust, atAlt.speedMs + Math.max(0, gust - ground.speedMs)) : gust;
   const [low, mid, high, all] = [f.hourly.cloudLow[i], f.hourly.cloudMid[i], f.hourly.cloudHigh[i], f.hourly.cloud[i]];
-  // Without the layers (the National Weather Service) all there's to know is that few clouds make no ceiling: null then,
+  // Without the layers (the National Weather Service, Environment Canada) all there's to know is that few clouds make no ceiling: null then,
   // for unknown. So is a layer that's missing under the lowest one with a ceiling: it could be the ceiling.
   const ceiling =
     [low, mid, high].some((x, k, l) => x == null && !l.slice(0, k).some((y) => y != null && y >= 50)) && !(all != null && all < 50)

@@ -92,6 +92,32 @@ describe("when Open-Meteo doesn't answer", () => {
   });
 });
 
+describe("at Canada's border, when Open-Meteo refuses", () => {
+  /** Whose forecast a place gets: `us`, how the National Weather Service answers. Canada's list is asked for, but its answer here is of no use. */
+  const who = async (lat: number, lon: number, us: "answers" | "doesn't cover it" | "is down") => {
+    const asked: string[] = [];
+    mockFetch((url) => {
+      asked.push(new URL(url).hostname);
+      if (url.includes("weather.gov") && us === "answers") return nws(url);
+      return { status: url.includes("open-meteo") ? 429 : us === "is down" ? 503 : 404, json: { reason: "Too many requests" } };
+    });
+    const source = await loadForecast(lat, lon, "auto", "").then((f) => f.source, () => null);
+    return source ?? (asked.includes("api.weather.gc.ca") ? "Canada asked" : "nobody");
+  };
+  it("a town in Canada gets Canada's, and one in the US never does", async () => {
+    expect(await who(42.3, -83.02, "doesn't cover it")).toBe("Canada asked"); // Windsor
+    expect(await who(42.33, -83.05, "answers")).toBe("nws"); // Detroit
+    expect(await who(42.33, -83.05, "is down")).toBe("nobody");
+    expect(await who(48.985, -123.07, "answers")).toBe("nws"); // Point Roberts
+    expect(await who(48.985, -123.07, "is down")).toBe("nobody");
+    expect(await who(49.02, -123.07, "doesn't cover it")).toBe("Canada asked"); // Tsawwassen
+    expect(await who(55.91, -130.02, "answers")).toBe("nws"); // Hyder
+  });
+  it("Hyder has its neighbour's two miles off, by name, when the National Weather Service is down", async () => {
+    expect(await who(55.91, -130.02, "is down")).toBe("Canada asked");
+  });
+});
+
 describe("the National Blend beside the best match", () => {
   const isBlend = (url: string) => url.includes("models=ncep_nbm_conus");
   /** Two days of hours with all the mix needs, `temp` °C throughout. */

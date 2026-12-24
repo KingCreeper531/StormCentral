@@ -104,7 +104,7 @@ export function ForecastSource({ f, now, className }: { f: Forecast; now: number
   const checking = loading && source === "google" && hasKey && f.source !== "google";
   const showKey = source === "google" && (!hasKey || keyOpen);
   const minutes = Math.max(0, Math.round((now - f.fetchedAt) / 60_000));
-  const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
+  const from = f.source && isForecastSourceId(f.source) ? t(forecastSource(f.source).short) : f.source === "nws" ? "NWS" : f.source === "eccc" ? "Environment Canada" : f.mixed ? t("NOAA via Open-Meteo") : "Open-Meteo";
   const chosen = forecastSource(source);
   const age = minutes === 0 ? t("updated just now, {source}") : t("updated {n} min ago, {source}", { n: minutes });
 

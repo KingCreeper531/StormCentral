@@ -64,6 +64,9 @@ export function firstAnswer<T>(tries: readonly Try<T>[], signal?: AbortSignal): 
   });
 }
 
+/** Whether another service's forecast stands in for Open-Meteo's. */
+export const standsIn = (f: Pick<Forecast, "source">): boolean => f.source === "nws" || f.source === "eccc";
+
 /** Open-Meteo, asked a second time when the first request is slow. */
 const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forecast>[] => [
   { after: 0, run: (s) => fetchForecast(lat, lon, s, model) },
@@ -73,8 +76,9 @@ const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forec
 
 /**
  * Open-Meteo's best match, or, where that refuses, fails or takes too long, the National Weather Service's own
- * forecast with a notice, so a US place always has one. When neither can, the error is Open-Meteo's: it says why (used
- * up, no connection), and outside the US it's the only source.
+ * forecast with a notice, so a US place always has one. Where that has none, in Canada Environment Canada's for a city
+ * nearby. When nobody can, the error is Open-Meteo's: it says why (used up, no connection), and elsewhere it's the only
+ * source.
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
   const nws: Try<Forecast> = {
@@ -84,7 +88,18 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
       notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
     }),
   };
-  return firstAnswer([...askOpenMeteo(lat, lon, null), nws], signal);
+  // Only once the National Weather Service has said no: Alaska's southeast lies among Canada's cities.
+  const canada: Try<Forecast> = {
+    after: OTHER_MS + 10_000,
+    run: async (s) => {
+      const { fetchCanadaForecast } = await import("./canada-forecast");
+      if (in48(lat, lon)) throw new HttpError("Not in Canada", 404);
+      return fetchCanadaForecast(lat, lon, s);
+    },
+  };
+  // Roughly Canada: its own lines come with the rest, only when it's asked, and so may the outline that knows a border town.
+  const near = lat > 41 && lon > -142 && lon < -52 && in48(lat, lon) !== true;
+  return firstAnswer([...askOpenMeteo(lat, lon, null), nws, ...(near ? [canada] : [])], signal);
 }
 
 /** How long the page waits for the National Blend once the best match is there. */
@@ -141,7 +156,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     })
     .catch(() => null);
   const base = await fetchSteady(lat, lon, signal, t);
-  if (base.source === "nws" || !(await knownIn48(lat, lon))) return base;
+  if (standsIn(base) || !(await knownIn48(lat, lon))) return base;
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
@@ -168,7 +183,7 @@ export async function loadForecast(
   // The NWS standing in for Open-Meteo says so itself; that matters more than why the chosen source isn't here.
   const fallback = async (notice: string) => {
     const f = await steady();
-    return f.source === "nws" ? f : { ...f, notice };
+    return standsIn(f) ? f : { ...f, notice };
   };
 
   if (src.model) {

@@ -73,14 +73,17 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
   const toCome = rainToCome(f, now);
   const total = f.daily.precipSum[d];
   const chance = f.daily.precipProbMax[d];
+  // Environment Canada says how likely, not how much.
+  const onlyChance = toCome == null && total == null && chance != null;
   const nextDay = f.daily.time[d + 1];
   // "0.40 in" of melted snow reads like less than half an inch of snow. Said once: with today's figure, or with tomorrow's when only that one is snow.
   const snowy = nextDay != null && snowIn(f, now, nextDay * 1000);
   const snowNext = nextDay != null && !snowy && snowIn(f, nextDay * 1000, (f.daily.time[d + 2] ?? nextDay + 86_400) * 1000);
-  const tomorrow = nextDay != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)}${snowNext ? ` ${t("as water")}` : ""} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
+  const tomorrow = nextDay != null && f.daily.precipSum[d + 1] != null ? `${fmt.precip(f.daily.precipSum[d + 1], false)}${snowNext ? ` ${t("as water")}` : ""} ${dayFmtIn(f.timezone, { weekday: "short" }, t.locale).format(middayOf(nextDay))}` : null;
   const frozen = f.hourly.time.some((s, k) => s * 1000 > now && nextDay != null && s <= nextDay && (f.hourly.temp[k] ?? 99) <= 2);
   const cell = "@min-[66rem]:border-l @min-[66rem]:border-line @min-[66rem]:px-3.5";
-  const dew = t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
+  const dew = f.hourly.dewPoint[i] == null ? null : t("Dew point {temp}", { temp: fmt.temp(f.hourly.dewPoint[i]) });
+  const visibility = f.hourly.visibility[i];
 
   return (
     <section aria-label={t("Conditions")} className={cn("page-section md:pt-6! md:pb-[1.625rem]!", className)}>
@@ -96,21 +99,21 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             />
           </div>
           <Fact className={cell} label={t("Humidity")} value={fmt.percent(c.rh)} sub={
-              feels ? (
+              feels && c.feelsLike != null ? (
                 <>
-                  <span className="inline-block">{dew},</span> <span className="inline-block">{t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}</span>
+                  {dew && <span className="inline-block">{dew},</span>} <span className="inline-block">{t("feels like {temp}", { temp: fmt.temp(c.feelsLike) })}</span>
                 </>
               ) : (
-                dew
+                (dew ?? undefined)
               )
             } />
           <Fact
             className={cell}
             label={t("Pressure")}
             value={<Unit>{fmt.pressure(c.pressureMsl)}</Unit>}
-            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h) })}` : "—"}
+            sub={tendency ? `${sentence(t(tendency.term))}, ${t("{delta} in 3 h", { delta: fmt.pressureDelta(tendency.delta3h) })}` : undefined}
           />
-          <Fact
+          {(uv != null || uvMax != null) && <Fact
             className={cell}
             label={t("UV index")}
             value={uv != null ? `${Math.round(uv)} ${uvLabel(uvCategory(uv).label, t)}` : "—"}
@@ -120,12 +123,10 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
                   <Swatch color={uvCategory(uvMax).color} />
                   {t("Max {n} today", { n: Math.round(uvMax) })}
                 </>
-              ) : uv == null ? (
-                t("No data")
               ) : undefined
             }
-          />
-          <Fact className={cell} label={t("Visibility")} value={fmt.visibility(f.hourly.visibility[i])} sub={t("Cloud cover {pct}", { pct: fmt.percent(c.cloud) })} />
+          />}
+          {(visibility != null || c.cloud != null) && <Fact className={cell} label={t("Visibility")} value={fmt.visibility(visibility)} sub={c.cloud == null ? undefined : t("Cloud cover {pct}", { pct: fmt.percent(c.cloud) })} />}
           <Fact
             className={cell}
             label={t("Air quality")}
@@ -143,10 +144,10 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
           />
           <Fact
             className={cn(cell, "@min-[66rem]:pr-0")}
-            label={toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
-            value={snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
+            label={onlyChance ? t("Chance of precipitation today") : toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
+            value={onlyChance ? fmt.percent(chance) : snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
-              chance != null ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
+              chance != null && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
               tomorrow,
             ]

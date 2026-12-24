@@ -65,7 +65,7 @@ export function offsetIn(zone: string, t: number): number {
 }
 
 /** Local midnights from the day of `now` on, `count` of them. */
-function midnights(zone: string, now: number, count: number): number[] {
+export function midnights(zone: string, now: number, count: number): number[] {
   const today = Math.floor((now + offsetIn(zone, now)) / DAY);
   return Array.from({ length: count }, (_, k) => {
     const wall = (today + k) * DAY;

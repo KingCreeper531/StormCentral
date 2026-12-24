@@ -13,6 +13,7 @@ import { rich } from "./rich";
  */
 export function creditText(f: Forecast): string | null {
   if (f.source === "nws") return null;
+  if (f.source === "eccc") return "Data source: {canada}";
   // Google's lies over Open-Meteo's, which stays wherever Google has nothing (lib/google-weather).
   if (f.source === "google") return "Google's forecast, with gaps filled from {name}, {licence}";
   if (f.mixed) return "{openMeteo}, {licence}, with NOAA's National Blend; combined and adjusted by Storm Central.";
@@ -25,5 +26,10 @@ export function ForecastCredit({ f, className }: { f: Forecast; className?: stri
   const t = useT();
   const links = useOpenMeteoLinks();
   const text = creditText(f);
-  return text && <p className={cn("text-xs leading-[1.125rem] text-pretty text-ink-2", className)}>{rich(t(text), links)}</p>;
+  const canada = f.city && (
+    <a href={f.city.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+      Environment and Climate Change Canada
+    </a>
+  );
+  return text && <p className={cn("text-xs leading-[1.125rem] text-pretty text-ink-2", className)}>{rich(t(text), { ...links, canada })}</p>;
 }

@@ -14,7 +14,7 @@ import { PollAs, usePageMode } from "./poll-as";
 import { useIn48 } from "./use-in48";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { fetchAirGrid, fetchAirQuality, fetchRecentPrecip, type GridVariable } from "@/lib/api/open-meteo";
-import { keyTag, loadForecast } from "@/lib/forecast-load";
+import { keyTag, loadForecast, standsIn } from "@/lib/forecast-load";
 import { translator } from "@/lib/i18n/core";
 import { currentLang } from "@/lib/i18n/use-t";
 import type { AlertSource,
@@ -141,7 +141,7 @@ export function useForecast() {
     // After a failed load (the service busy, the connection gone), keep trying every minute
     // instead of waiting for the next scheduled refresh; while the NWS stands in, look for Open-Meteo every three.
     refetchInterval: (q) =>
-      !enabled ? false : q.state.status === "error" ? 60_000 : q.state.data?.source === "nws" ? 3 * 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
+      !enabled ? false : q.state.status === "error" ? 60_000 : q.state.data && standsIn(q.state.data) ? 3 * 60_000 : google && refetchInterval ? Math.max(refetchInterval, 30 * 60_000) : (refetchInterval ?? false),
     staleTime: google ? 30 * 60_000 : 5 * 60_000,
     placeholderData: keepSameArea(loc),
   });
