@@ -53,6 +53,7 @@ import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
+import type { RecentWarnings } from "@/lib/feeds/recent-warnings";
 import type { WhatCame } from "@/lib/what-came";
 import type { WarningKey } from "@/lib/what-came-key";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -456,6 +457,16 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
     queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
     enabled: q != null,
     staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+/** The storm warnings of the last 7 days at a place that are over. Only asked for once somebody opens the list. */
+export function useRecentWarnings({ lat, lon }: { lat: number; lon: number }) {
+  return useQuery({
+    queryKey: ["recent-warnings", lat.toFixed(3), lon.toFixed(3)] as const,
+    queryFn: ({ signal }) => getJson<RecentWarnings>(`/api/recent-warnings?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { signal, timeoutMs: 45_000 }),
+    staleTime: 5 * 60_000,
     retry: 1,
   });
 }
