@@ -89,8 +89,8 @@ describe("made-up scans", () => {
   it("rain that the radar's own filter took out isn't known, where there's rain on both sides", () => {
     // Rain of 30 dBZ all around, and a little that passes for birds and clutter left from 2 to 12 km out, so many degrees to each side of north.
     const inside = (az: number, km: number, half: number) => km > 2 && km < 12 && Math.min(az, 360 - az) < half;
-    const at = (half: number, left: number, rain = 30) => {
-      const scan = product(SCAN, (az, km) => (km > 60 || km < 2 ? 0 : inside(az, km, half) ? left : levelOf(rain)));
+    const at = (half: number, left: number, rain = 30, dry: (km: number) => boolean = () => false) => {
+      const scan = product(SCAN, (az, km) => (km > 60 || km < 2 ? 0 : inside(az, km, half) ? (dry(km) ? 0 : left) : levelOf(rain)));
       const keep = clean(scan, product(CLASSES, (az, km) => (inside(az, km, half) ? (km > 8 ? CLUTTER : BIRDS) : RAIN)), product(TOPS, () => top(6)));
       return (az: number, km: number) => keep[Math.floor((az / 360) * scan.nRadials) * scan.nGates + Math.round((km - scan.firstGateKm) / scan.gateKm)];
     };
@@ -101,6 +101,8 @@ describe("made-up scans", () => {
     // Close to the antenna it may be a whole sector.
     expect(at(40, levelOf(3))(0.2, 3)).toBe(CANT_TELL);
     expect(at(40, levelOf(3))(0.2, 8)).toBe(CANT_TELL);
+    // A few rings of it without any echo are no black arc.
+    expect(at(9, levelOf(3), 30, (km) => km > 6 && km < 7.5)(0.2, 6.8)).toBe(CANT_TELL);
     // A dry gap, a wide one, and one in echo too weak to be sure of.
     expect(at(9, 0)(0.2, 8)).toBe(NOT_WEATHER);
     expect(at(60, levelOf(3))(0.2, 11)).toBe(NOT_WEATHER);

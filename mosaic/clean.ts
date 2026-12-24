@@ -51,9 +51,9 @@ const TAKEN_OUT = 12;
  * Where the wind blows across the beam, rain stands still for the radar and its own filter takes it out as if it were
  * the ground: two slits opposite each other, out to where that filter is on, with next to nothing in them and rain on
  * both sides. In light wind close to the radar they are whole sectors. How far out (km), how wide at most (degrees, or
- * km close in), and what rain is (dBZ, and how many gates of the 45 around).
+ * km close in), what rain is (dBZ, and how many gates of the 45 around), and how deep an arc may be (km, withoutArcs).
  */
-const SLIT = { km: 40, degrees: 30, across: 14, dbz: 10, close: 30 };
+const SLIT = { km: 40, degrees: 30, across: 14, dbz: 10, close: 30, arc: 4 };
 
 /** For every gate the sum over what's around it. Radials go around the circle, gates end at both ends. */
 function around(v: Int8Array | Uint8Array, radials: number, gates: number, { side, along }: typeof CLOSE): Int16Array {
@@ -153,6 +153,24 @@ function findDoubts(keep: Uint8Array, { nRadials, nGates, data, table }: Level3P
   const near = around(out, nRadials, G, CLOSE);
   for (let r = 0; r < nRadials; r++) {
     for (let g = 0; g < G; g++) if (near[r * G + g]! >= TAKEN_OUT && !(keep[r * G + g] && strong[data[r * nGates + g]!])) keep[r * G + g] = CANT_TELL;
+  }
+}
+
+/**
+ * Whether a place can be told is settled ring by ring, and now and then a ring goes the other way: a black arc in the
+ * middle of rain. Close to the radar, a short way along the beam between two places that can't be told belongs to them.
+ */
+function withoutArcs(keep: Uint8Array, scan: Level3Product, G: number) {
+  const gates = Math.min(G, Math.ceil((SLIT.km - scan.firstGateKm) / scan.gateKm));
+  const most = Math.round(SLIT.arc / scan.gateKm);
+  for (let r = 0; r < scan.nRadials; r++) {
+    for (let g = 0, from = -1; g < gates; g++) {
+      const v = keep[r * G + g]!;
+      if (v === IS_WEATHER) from = -1;
+      if (v !== CANT_TELL) continue;
+      if (from >= 0 && g - from <= most) keep.fill(CANT_TELL, r * G + from, r * G + g);
+      from = g;
+    }
   }
 }
 
@@ -269,6 +287,7 @@ export function clean(scan: Level3Product, classes: Level3Product | null, tops: 
   withoutSmall(keep, high, scan, G);
   findSlits(keep, scan, G);
   findDoubts(keep, scan, G);
+  withoutArcs(keep, scan, G);
   const out = new Uint8Array(nRadials * nGates);
   for (let r = 0; r < nRadials; r++) out.set(keep.subarray(r * G, r * G + Math.min(G, gates)), r * nGates);
   return out;
