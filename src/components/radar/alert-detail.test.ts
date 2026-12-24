@@ -1,18 +1,67 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
+import type { AlertTextResponse } from "@/lib/feeds/alerts";
+import "@/lib/i18n/all";
+import { DEFAULT_LOCATION } from "@/store/app-store";
 import { AlertDetail } from "./alert-detail";
 
-const NOW = Date.parse("2026-12-24T02:00:00Z");
+const NOW = Date.parse("2026-12-23T16:38:00-08:00");
+/** NWS Hanford's Freeze Warning of 23 December 2026: replaced at 4:36 PM, and still on NOAA's hazard map two minutes later. */
+const FREEZE: WeatherAlert = {
+  id: "urn:oid:2.49.0.1.840.0.2be8b37e5d565ddba2ec1b40590283fcd962cd2b.001.2", event: "Freeze Warning", headline: null, severity: "Moderate", urgency: "Expected", certainty: "Likely",
+  sent: "2026-12-23T08:55:00-08:00", effective: "2026-12-23T08:55:00-08:00", onset: "2026-12-24T02:00:00-08:00", expires: "2026-12-24T09:00:00-08:00", ends: "2026-12-24T09:00:00-08:00",
+  areaDesc: "", sender: "NWS Hanford CA", description: "", instruction: null, hazards: {}, tags: [], color: "#483d8b", rank: 40, motion: null, geometry: null, source: "nws", lean: true,
+};
+const SINCE = "The National Weather Service has since updated or ended this one.";
+
+function detail(full: Partial<AlertTextResponse>, alert = FREEZE) {
+  const client = new QueryClient();
+  client.setQueryData(["alertText", FREEZE.id], { alert: { ...alert, lean: false, description: "Sub-freezing temperatures as low as 29 expected." }, text: null, ...full });
+  return renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Los_Angeles" })));
+}
+
+describe("a warning's full text", () => {
+  it("says first of all when the NWS has replaced it: the map's list is minutes late", () => {
+    const html = detail({ replaced: true });
+    expect(html).toContain(SINCE);
+    expect(html.indexOf(SINCE)).toBeLessThan(html.indexOf("Sub-freezing"));
+  });
+
+  it("gives no arrival of a storm whose warning may be over", () => {
+    // Twenty kilometers west of the place, coming at it.
+    const storm: WeatherAlert = { ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.22, DEFAULT_LOCATION.lat]], time: new Date(NOW).toISOString() } };
+    expect(detail({ replaced: false }, storm)).toContain("Projected arrival");
+    expect(detail({ replaced: true }, storm)).not.toContain("Projected arrival");
+  });
+
+  it("stays, without a word about loading, when asking again fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ["alertText", FREEZE.id];
+    client.setQueryData(queryKey, { alert: { ...FREEZE, lean: false, description: "Sub-freezing temperatures as low as 29 expected." }, text: null, replaced: false });
+    await client.fetchQuery({ queryKey, queryFn: () => Promise.reject(new Error("no signal")) }).catch(() => {});
+    const html = renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert: FREEZE, now: NOW, timeZone: "America/Los_Angeles" })));
+    expect(html).toContain("Sub-freezing");
+    expect(html).not.toContain("load the full text");
+  });
+
+  it("says nothing of the kind of one that stands, or when an older server doesn't know", () => {
+    expect(detail({ replaced: false })).not.toContain(SINCE);
+    expect(detail({})).toContain("Sub-freezing");
+    expect(detail({})).not.toContain(SINCE);
+  });
+});
+
+const EVENING = Date.parse("2026-12-24T02:00:00Z");
 function facts(headingDeg: number, speedKt: number) {
   const alert = {
     id: "a", event: "Severe Thunderstorm Warning", source: "nws", color: "#f90", hazards: {}, tags: [], geometry: null, areaDesc: "Cleveland, OK", description: "", instruction: null,
     onset: null, expires: "2026-12-24T02:45:00Z", ends: null, sent: "2026-12-24T01:45:00Z", effective: "2026-12-24T01:45:00Z",
     motion: { headingDeg, speedKt, time: "2026-12-24T01:45:00Z", positions: [[-97, 35]] },
   } as unknown as WeatherAlert;
-  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Chicago" })));
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertDetail, { alert, now: EVENING, timeZone: "America/Chicago" })));
   return /Storm motion<\/dt><dd[^>]*>([^<]*)/.exec(html)?.[1]?.replace(/\s/g, " ");
 }
 
