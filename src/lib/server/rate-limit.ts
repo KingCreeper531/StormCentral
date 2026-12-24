@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { LruCache } from "../lru";
 
 /**
@@ -150,7 +151,18 @@ export async function uncount(key: string): Promise<void> {
   }).catch(() => {});
 }
 
+/**
+ * Who a request counts for: the visitor's address, and of an IPv6 one the first half. A home or a phone has all the
+ * addresses of the second half to itself and may take a new one for every request.
+ */
 export function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  if (isIP(ip) !== 6 || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const groups = head.split(":").filter(Boolean);
+  if (tail !== undefined) {
+    const rest = tail.split(":").filter(Boolean);
+    groups.push(...Array<string>(8 - groups.length - rest.length).fill("0"), ...rest);
+  }
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }

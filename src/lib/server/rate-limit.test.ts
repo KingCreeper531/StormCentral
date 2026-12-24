@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
+import { clientIp, memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -146,5 +146,22 @@ describe("rateLimit picks the store from the environment", () => {
     vi.stubGlobal("fetch", fetchSpy);
     expect((await rateLimit("e-half:a", 1, 60_000, 10)).ok).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("who a request counts for", () => {
+  const from = (ip: string) => clientIp(new Request("https://x", { headers: { "x-forwarded-for": ip } }));
+
+  it("is one visitor, whichever of their IPv6 addresses they use", () => {
+    expect(from("2600:1700:12:8::1")).toBe("2600:1700:12:8::/64");
+    expect(from("2600:1700:0012:0008:abcd:1:2:3")).toBe("2600:1700:12:8::/64");
+    expect(from("2600::5")).toBe("2600:0:0:0::/64");
+    expect(from("2600:1700:12:9::1")).not.toBe(from("2600:1700:12:8::1"));
+  });
+
+  it("is the address itself for IPv4", () => {
+    expect(from("203.0.113.9, 10.0.0.1")).toBe("203.0.113.9");
+    expect(from("::ffff:203.0.113.9")).toBe("::ffff:203.0.113.9");
+    expect(clientIp(new Request("https://x"))).toBe("local");
   });
 });
