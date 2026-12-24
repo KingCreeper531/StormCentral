@@ -23,8 +23,8 @@ export const typhoonsFeed: Feed<TropicalResponse> = {
       const now = trueNow();
       const minute = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
       const url = `${IEM_TEXTS}?pil=${PRODUCTS}&fmt=text&limit=60&sdate=${minute(now - 24 * 60 * MINUTE)}&edate=${minute(now + 60 * MINUTE)}`;
-      const storms = parseAdvisories(await upstreamText(url, { noCors: true }), now);
-      if (!storms) throw new HttpError("Unrecognised typhoon advisories", 502, url);
-      return { storms, updated: new Date(now).toISOString() };
+      const read = parseAdvisories(await upstreamText(url, { noCors: true }), now);
+      if (!read) throw new HttpError("Unrecognised typhoon advisories", 502, url);
+      return { ...read, updated: new Date(now).toISOString() };
     }),
 };
