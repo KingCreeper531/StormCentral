@@ -8,9 +8,10 @@ import type { OutlookResponse, WeatherAlert } from "@/lib/api/types";
 import { inForce, officialFor, spcRisk } from "@/lib/auto-outlook/official";
 import type { AutoArea, AutoOutlook } from "@/lib/auto-outlook/types";
 import { outlookWords } from "@/lib/auto-outlook/words";
-import { hazardsIncomplete } from "@/lib/alerts";
+import { hazardsIncomplete, inEffect } from "@/lib/alerts";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import { isPast } from "@/lib/feeds/true-time";
 import type { PlaceZone } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import { issuedIn, untilIn } from "@/lib/weather/view";
@@ -56,18 +57,18 @@ function Author() {
 }
 
 /** What the National Weather Service and its Storm Prediction Center have for the same place. */
-function Official({ area, alerts, alertsFailed, onAlert, now, timeZone }: Pick<DetailProps, "alerts" | "alertsFailed" | "onAlert" | "now" | "timeZone"> & { area: AutoArea }) {
+function Official({ areas, alerts, alertsFailed, onAlert, now, timeZone }: Pick<DetailProps, "alerts" | "alertsFailed" | "onAlert" | "now" | "timeZone"> & { areas: readonly AutoArea[] }) {
   const t = useT();
   // The discussions and watches, also when the map doesn't draw them.
   const hazards = usOnly(useHazards(true));
-  const official = useMemo(() => officialFor(area, [...alerts, ...(hazards.data?.alerts ?? [])]), [area, alerts, hazards.data]);
+  const official = useMemo(() => inEffect(officialFor(areas, [...alerts, ...(hazards.data?.alerts ?? [])]), now), [areas, alerts, hazards.data, now]);
   // The first load takes a few seconds: until then it says so, and after that that something is missing.
   const slow = useLasting(hazards.waiting, 10_000);
   const failed = alertsFailed || slow || (!hazards.waiting && hazardsIncomplete(hazards, now));
   const spc = useOutlook(true);
   const outlook = spc.data as (OutlookResponse & { expires?: string | null }) | undefined;
   // An outlook that's over says nothing about now.
-  const risk = useMemo(() => (outlook && Date.parse(outlook.expires ?? "") > now ? spcRisk(area, outlook.features) : null), [outlook, area, now]);
+  const risk = useMemo(() => (outlook?.expires && !isPast(Date.parse(outlook.expires), now) ? spcRisk(areas[0]!, outlook.features) : null), [outlook, areas, now]);
   const opens = (a: WeatherAlert) => !!onAlert && alerts.some((x) => x.id === a.id);
   return (
     <section>
@@ -151,8 +152,8 @@ interface DetailProps {
   openId: string;
   /** Null once nothing drawn covers it any more. */
   area: AutoArea | null;
-  /** As it was last drawn. */
-  last: AutoArea | null;
+  /** Every outline it has had since it was opened, the newest first. */
+  had: readonly AutoArea[];
   state: AutoOutlookState;
   /** Every official product that can be opened here. */
   alerts: WeatherAlert[];
@@ -170,7 +171,7 @@ interface DetailProps {
  * One area of the automatic storm outlook in words. What's official about the same place stands above ours. An open text
  * follows its area from file to file; once it's gone or can't be had, it says so and keeps what's official. Unstyled container, like `AlertDetail`.
  */
-export function AutoOutlookDetail({ openId, area, last, state, alerts, alertsFailed, onAlert, now, timeZone, onClose, hideTitle = false, className }: DetailProps) {
+export function AutoOutlookDetail({ openId, area, had, state, alerts, alertsFailed, onAlert, now, timeZone, onClose, hideTitle = false, className }: DetailProps) {
   const t = useT();
   // Opened from a list further down, a phone's sheet stays scrolled: who wrote this has to be read first.
   const box = useRef<HTMLDivElement>(null);
@@ -193,7 +194,7 @@ export function AutoOutlookDetail({ openId, area, last, state, alerts, alertsFai
       )}
       <Author />
       {/* What's official stays, whatever becomes of ours. */}
-      {last && <Official area={last} alerts={alerts} alertsFailed={alertsFailed} onAlert={onAlert} now={now} timeZone={timeZone} />}
+      {had[0] && <Official areas={had} alerts={alerts} alertsFailed={alertsFailed} onAlert={onAlert} now={now} timeZone={timeZone} />}
       {area && state.status === "ready" ? (
         <PanelBoundary name="auto-outlook-text" resetKey={area.id} fallback={() => <p className="text-sm leading-6 text-ink">{t("Not available right now.")}</p>}>
           <Text area={area} outlook={state.outlook} now={now} timeZone={timeZone} />
@@ -203,7 +204,7 @@ export function AutoOutlookDetail({ openId, area, last, state, alerts, alertsFai
           {t(state.status === "ready" ? "The newest outlook draws no area here. That doesn't mean the danger is over: severe storms can still happen." : "Not available right now.")}
         </p>
       )}
-      {!last && <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>}
+      {!had[0] && <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>}
     </div>
   );
 }

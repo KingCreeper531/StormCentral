@@ -2,6 +2,7 @@ import { MAX_BYTES, readAutoOutlook } from "../auto-outlook/check";
 import type { AutoOutlook } from "../auto-outlook/types";
 import { HttpError } from "../api/http";
 import { cached } from "./cache";
+import { trueNow } from "./true-time";
 import type { Feed } from "./types";
 import { upstreamText } from "./upstream";
 
@@ -15,7 +16,7 @@ export const MAX_AGE_MS = 210 * MIN;
 const AHEAD_MS = 10 * MIN;
 
 /**
- * `leftMs`: how much longer it may be shown, by this server's clock. A device counts it down from when the answer came:
+ * `leftMs`: how much longer it may be shown, by the right time (true-time.ts). A device counts it down from when the answer came:
  * its own clock can be hours off.
  */
 export type AutoOutlookResponse = AutoOutlook & { leftMs: number };
@@ -61,6 +62,6 @@ export const autoOutlookFeed: Feed<AutoOutlookResponse> = {
       }
       return parseAutoOutlook(text);
     });
-    return timeLeft(o, Date.now());
+    return timeLeft(o, trueNow());
   },
 };

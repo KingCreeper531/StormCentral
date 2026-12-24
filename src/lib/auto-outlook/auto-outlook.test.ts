@@ -328,21 +328,25 @@ describe("showing it", () => {
     const shift = (by: number, id: string, size = 9) => area({ id, ring: outline(square(size).map((x) => x + by)) });
     const ready = (...areas: AutoArea[]): AutoOutlookState => ({ status: "ready", outlook: outlook(areas), areas });
     const old = shift(0, "a-1");
-    const first = follow("a-1", null, ready(old));
-    expect(first).toEqual({ area: old, last: old });
+    const first = follow("a-1", [], ready(old));
+    expect(first).toEqual({ area: old, had: [old] });
+    // The next answer with the same file changes nothing.
+    expect(follow("a-1", first.had, ready(old)).had).toBe(first.had);
     // The same outline under a new name, beside a larger one farther off; then it moves on, a bit each hour.
     const same = shift(0, "b-2");
-    expect(follow("a-1", first.last, ready(shift(30, "b-1", 14), same)).area).toBe(same);
+    const second = follow("a-1", first.had, ready(shift(30, "b-1", 14), same));
+    expect(second).toEqual({ area: same, had: [same, old] });
     const moved = shift(4, "c-1");
-    expect(follow("a-1", same, ready(moved))).toEqual({ area: moved, last: moved });
+    const third = follow("a-1", second.had, ready(moved));
+    expect(third).toEqual({ area: moved, had: [moved, same, old] });
     // A corner in common isn't the same area.
     expect(successor(old, [shift(7 + 7 * COLS, "d-1")])).toBeNull();
-    // Gone, or not to be had: the last outline stays, and an area that comes back is found again.
-    const gone = follow("a-1", moved, ready(shift(60, "e-1")));
-    expect(gone).toEqual({ area: null, last: moved });
-    expect(follow("a-1", moved, { status: "unavailable", outlook: null, areas: [] })).toEqual({ area: null, last: moved });
-    expect(follow("a-1", gone.last, ready(shift(5, "f-1"))).area?.id).toBe("f-1");
-    expect(follow("a-1", null, ready())).toEqual({ area: null, last: null });
+    // Gone, or not to be had: the outlines stay, and an area that comes back is found again.
+    const gone = follow("a-1", third.had, ready(shift(60, "e-1")));
+    expect(gone).toEqual({ area: null, had: third.had });
+    expect(follow("a-1", third.had, { status: "unavailable", outlook: null, areas: [] })).toEqual({ area: null, had: third.had });
+    expect(follow("a-1", gone.had, ready(shift(5, "f-1"))).area?.id).toBe("f-1");
+    expect(follow("a-1", [], ready())).toEqual({ area: null, had: [] });
   });
 
   it("settles faraway shapes by their boxes", () => {
@@ -360,9 +364,9 @@ describe("showing it", () => {
     const box = (d: number, at = lon) => ({ type: "Polygon" as const, coordinates: [[[at - d, lat - d], [at + d, lat - d], [at + d, lat + d], [at - d, lat + d], [at - d, lat - d]]] });
     const a = (id: string, event: string, rank: number, geometry = box(0.2), source = "nws") => ({ id, event, rank, geometry, source }) as unknown as WeatherAlert;
     const list = [a("md", "Mesoscale Discussion", 28), a("w", "Tornado Warning", 90), a("far", "Tornado Warning", 90, box(0.2, lon + 15)), a("flood", "Flood Watch", 24), a("big", "Tornado Watch", 40, box(9)), a("w", "Tornado Warning", 90), a("own", "Tornado Warning", 90, box(0.2), "spotter")];
-    expect(officialFor(area(), list).map((x) => x.id)).toEqual(["w", "big", "md"]);
-    expect(inForce(officialFor(area(), list))).toBe(true);
-    expect(inForce(officialFor(area(), [a("md", "Mesoscale Discussion", 28)]))).toBe(false);
+    expect(officialFor([area()], list).map((x) => x.id)).toEqual(["w", "big", "md"]);
+    expect(inForce(officialFor([area()], list))).toBe(true);
+    expect(inForce(officialFor([area()], [a("md", "Mesoscale Discussion", 28)]))).toBe(false);
   });
 
   it("says what the Storm Prediction Center's outlook has there, and for how much of it", () => {

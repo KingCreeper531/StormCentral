@@ -73,11 +73,11 @@ export function overlap(area: AutoArea, g: PolygonalGeometry): boolean {
   return area.ring.some(([lon, lat]) => holds(near, lon, lat)) || near.some((p) => p.edge.some(([lon, lat]) => holds(own, lon!, lat!)));
 }
 
-/** Warnings first, then watches, then discussions; each product once. */
-export function officialFor(area: AutoArea, alerts: readonly WeatherAlert[]): WeatherAlert[] {
+/** What's official for any of these outlines: warnings first, then watches, then discussions; each product once. */
+export function officialFor(areas: readonly AutoArea[], alerts: readonly WeatherAlert[]): WeatherAlert[] {
   const seen = new Set<string>();
   return alerts
-    .filter((a) => a.source !== "spotter" && a.geometry && ABOUT.test(a.event) && overlap(area, a.geometry) && !seen.has(a.id) && seen.add(a.id))
+    .filter((a) => a.source !== "spotter" && a.geometry && ABOUT.test(a.event) && areas.some((area) => overlap(area, a.geometry!)) && !seen.has(a.id) && seen.add(a.id))
     .sort((a, b) => b.rank - a.rank);
 }
 

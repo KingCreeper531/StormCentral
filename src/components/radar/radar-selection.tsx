@@ -60,7 +60,7 @@ export type ActiveSelection =
   | { kind: "airport"; id: string }
   | { kind: "place"; id: string; place: StormPlace }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
-  | { kind: "auto-outlook"; id: string; /** As it's drawn now, null once it isn't. */ area: AutoArea | null; /** As it was last drawn. */ last: AutoArea | null; state: AutoOutlookState };
+  | { kind: "auto-outlook"; id: string; /** As it's drawn now, null once it isn't. */ area: AutoArea | null; /** Every outline it has had, the newest first. */ had: readonly AutoArea[]; state: AutoOutlookState };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -124,10 +124,10 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
       case "auto-outlook": {
         // An open text whose area is gone says so; only the switch takes it away.
         const state = d.autoOutlook;
-        return state.status !== "off" ? { kind, id, area: followed.area, last: followed.last, state } : null;
+        return state.status !== "off" ? { kind, id, area: followed.area, had: followed.had, state } : null;
       }
     }
-  }, [sel, d, followed.area, followed.last]);
+  }, [sel, d, followed.area, followed.had]);
 }
 
 /** Its name, for the header it's shown under. */
@@ -256,7 +256,7 @@ export function SelectionDetail({
           <AutoOutlookDetail
             openId={a.id}
             area={a.area}
-            last={a.last}
+            had={a.had}
             state={a.state}
             alerts={d.alerts.all}
             alertsFailed={d.alerts.warningsFailed}

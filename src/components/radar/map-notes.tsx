@@ -84,15 +84,14 @@ function CoverageNote({ data: d }: { data: RadarData }) {
   );
 }
 
-/** With the automatic outlook on and no area on the map: whether it has none or can't be had are two different things. */
+/** The automatic outlook can't be had. That it has no area is said in Layers only: nobody needs a box that says there's nothing. */
 function AutoOutlookNote({ data: d, led }: { data: RadarData; led: boolean }) {
   const t = useT();
-  const { status, areas } = d.autoOutlook;
   // Never over a warning: then only Layers says it, under the switch.
-  if (led || d.alerts.ranked.length > 0 || areas.length || (status !== "ready" && status !== "unavailable")) return null;
+  if (d.autoOutlook.status !== "unavailable" || led || d.alerts.ranked.length > 0) return null;
   return (
     <p role="status" className="overlay px-3 py-2 text-sm text-ink">
-      {t(status === "ready" ? "Automatic storm outlook: no area drawn right now. Severe storms can still happen." : "Automatic storm outlook: not available right now.")}
+      {t("Automatic storm outlook: not available right now.")}
     </p>
   );
 }
