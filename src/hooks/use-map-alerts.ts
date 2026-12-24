@@ -1,12 +1,12 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { eventOf } from "@/lib/alerting/told";
-import { spotterAlert } from "@/lib/warngen/alerts";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
@@ -70,10 +70,10 @@ export function useMapAlerts(shown?: boolean) {
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
-  const spotter = useMemo(
-    () => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => spotterAlert(w)) : []),
-    [spotterQ.data, showSpotter, archiveAt],
-  );
+  const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active") : []), [spotterQ.data, showSpotter, archiveAt]);
+  // Only members get any, and few are ever out: the code that words them comes with the first.
+  const words = useQuery({ queryKey: ["code", "spotter-alerts"], queryFn: async () => ({ of: (await import("@/lib/warngen/alerts")).spotterAlert }), enabled: spotters.length > 0, staleTime: Infinity, gcTime: Infinity }).data;
+  const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
   return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };
 }
