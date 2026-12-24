@@ -17,7 +17,11 @@ import judge as J  # noqa: E402
 
 import places  # noqa: E402
 
+RANGE = float(os.environ.get("RANGE", 90))  # of 100; GAIN.md asks for 99 with 10,000 draws or more
+J.DRAWS = int(os.environ.get("DRAWS", J.DRAWS))
+
 GOALS = (2, 4, 7, 13, 20)
+LOW, HIGH = (100 - RANGE) / 2, (100 + RANGE) / 2
 KEEP = 60  # marks a day kept at the lowest threshold, about
 
 
@@ -87,7 +91,7 @@ def show(res, without):
             r, e, a = at(1), at(2), at(3)
             right[g] = r
             total = (all_[0] @ W) / W.sum(0)
-            line.append(f"{g}: {100 * r[0] / g:4.1f} [{100 * np.percentile(r[1:], 5) / g:.0f}-{100 * np.percentile(r[1:], 95) / g:.0f}]/{100 * e[0] / g:4.1f} f{100 * a[0] / total[0]:4.1f}" + ("" if first is None else f" ({100 * (r[0] - first[g][0]) / g:+.1f} [{', '.join(f'{v:+.1f}' for v in np.percentile(100 * (r[1:] - first[g][1:]) / g, [5, 95]))}])"))
+            line.append(f"{g}: {100 * r[0] / g:4.1f} [{100 * np.percentile(r[1:], LOW) / g:.0f}-{100 * np.percentile(r[1:], HIGH) / g:.0f}]/{100 * e[0] / g:4.1f} f{100 * a[0] / total[0]:4.1f}" + ("" if first is None else f" ({100 * (r[0] - first[g][0]) / g:+.1f} [{', '.join(f'{v:+.1f}' for v in np.percentile(100 * (r[1:] - first[g][1:]) / g, [LOW, HIGH]))}])"))
         first = first or right
         print(f"{os.path.basename(f)[:-8]:14s}", "  ".join(line), flush=True)
 

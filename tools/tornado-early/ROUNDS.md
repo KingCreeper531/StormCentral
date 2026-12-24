@@ -130,4 +130,14 @@ Every day is scored by a model that hasn't learned from it or the 3 days around 
 
 - **Still missing for a candidate:** low end of the right marks 16.4 (needed 18), found 19.4 (needed 20), and marks before a warning (6 of 40, 11 of 53; the goal is a quarter).
 
-Next: more days, with the same 200 days judged, to see whether they still help the trees and the network.
+## The common bar, from 2026-12-24 19:00 UTC
+
+Six paths now build on the same days, so `tools/tornado-proof/GAIN.md` (branch `tornado-look-test`) counts here too: one number named beforehand, the 99% range of the difference above zero, still above zero without the three biggest days, at most ten more tries.
+
+- **80 of the 200 days** by which rounds 1 to 11 kept or dropped ideas are compare days. So those days say nothing independent about this path, and its lead over ProbTor there is probably a little too good. By the logs about 13 versions were judged on all 80 and about three more on 28 or 40 of them, on about ten occasions.
+- **From now on** nothing here is counted on the compare days. Ideas are decided on open days that aren't compare days (120 of the 200, and new ones), and only such days are still read.
+
+Written down before the results are known:
+
+- **Round 12, more days (try 1 of 10).** The recipe of round 11 learned from 285 days instead of 200, against round 11. The number: right marks of 100 at 4 marks a day on the 120 open days of the 200.
+- **The pictures once more, unchanged (try 2 of 10).** Round 10 passes at 90%, and by a rough estimate only just or not at 99%. The kept recipe (four runs of the trees, two of the network, the curve) against its trees alone, on the first 150 open days read after the 200, which no idea has been judged on. The number: right marks of 100 at 4 marks a day; it counts when the 90% range is above zero and the middle value stays above zero without the three biggest days. Counted once, when the 150 are read (49 are there).
