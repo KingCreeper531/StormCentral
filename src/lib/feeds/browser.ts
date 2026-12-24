@@ -64,7 +64,7 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
     const source = searchParams.get("sources") ?? "";
     const packed: Server<HazardsResponse> = (_, begun) => hazardsFromPacks(source, (u) => whole(u, begun), helpings);
     if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), () => untilAborted(hazardsFeed.load(searchParams), signal), signal)) as T;
-    if (!source.includes(",")) return (await otherMap(searchParams, packed, whole, signal)) as T;
+    if (!source.includes(",")) return (await otherMap(searchParams, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
   }
   let data: T;
   try {
@@ -148,8 +148,8 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
 }
 
 /** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
-async function otherMap(params: URLSearchParams, packed: Server<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
-  const held = await packed("").catch(() => null);
+async function otherMap(params: URLSearchParams, packed: () => Promise<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
+  const held = await packed().catch(() => null);
   if (held && !held.failed.length) return held;
   signal?.throwIfAborted();
   const here = await untilAborted(hazardsFeed.load(params), signal);

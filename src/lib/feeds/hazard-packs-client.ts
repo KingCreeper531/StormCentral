@@ -1,19 +1,30 @@
 /** Puts the hazard map together in the browser from the server's packs (lib/hazard-packs.ts), and keeps them. */
 import type { WeatherAlert } from "../api/types";
-import { HttpError, retryOnce } from "../api/http";
+import { HttpError, retryOnce, withTimeout } from "../api/http";
 import type { LatLon } from "../geo";
-import { decodePack, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
+import { decodePack, PACK_ID_LENGTH, packsUrl, packUrl, touching, type Box, type HazardPacks, type PackRef } from "../hazard-packs";
 import type { HazardsResponse } from "./hazards";
 
 /** The packs of each source that its last list named. Their alerts stay the same objects, so the map sees what's new. */
 const kept = new Map<string, Map<string, Promise<WeatherAlert[]>>>();
 
+/** Longer than this for one pack of some 20 kB, and the whole map is asked for instead: a warning doesn't wait behind it. */
+const PACK_MS = 10_000;
+
+/** Whether these bytes are the ones the address stands for. Browsers only say so on a secure page, as ours is. */
+async function isPack(id: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
+  if (!globalThis.crypto?.subtle) return true;
+  const sum = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes));
+  return btoa(String.fromCharCode(...sum)).replaceAll("+", "-").replaceAll("/", "_").slice(0, PACK_ID_LENGTH) === id;
+}
+
 async function getPack(id: string, near: boolean, signal?: AbortSignal): Promise<WeatherAlert[]> {
   const bytes = await retryOnce(async () => {
-    const res = await fetch(packUrl(id), { signal, priority: near ? "high" : "low" });
+    const res = await fetch(packUrl(id), { signal: withTimeout(signal, PACK_MS), priority: near ? "high" : "low" });
     if (!res.ok) throw new HttpError(`${res.status} ${res.statusText}`, res.status, packUrl(id));
     return new Uint8Array(await res.arrayBuffer());
   });
+  if (!(await isPack(id, bytes))) throw new Error("That isn't the pack that was asked for");
   // Taking one apart is a few milliseconds of work: a tap between two doesn't wait for them all.
   await new Promise((r) => setTimeout(r, 0));
   return decodePack(bytes);
@@ -33,7 +44,7 @@ export async function hazardsFromPacks(
 ): Promise<HazardsResponse> {
   const answer = (await server(packsUrl(source))) as HazardPacks | HazardsResponse;
   if (!("packs" in answer)) return answer;
-  const { packs, ...rest } = answer;
+  const { packs, count, ...rest } = answer;
   const before = kept.get(source) ?? new Map<string, Promise<WeatherAlert[]>>();
   const now = new Map<string, Promise<WeatherAlert[]>>();
   kept.set(source, now);
@@ -54,5 +65,7 @@ export async function hazardsFromPacks(
   const near = o.near && viewAt(o.near);
   const first = near && o.part ? packs.filter((p) => touching(p.box, near)) : [];
   if (first.length && first.length < packs.length && packs.some((p) => !before.has(p.id))) o.part!({ ...(await together(first, true)), part: true });
-  return together(packs, false);
+  const all = await together(packs, false);
+  if (all.alerts.length !== count) throw new Error("The packs don't add up to the list");
+  return all;
 }
