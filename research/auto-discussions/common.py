@@ -128,7 +128,7 @@ def runs(folder):
 
 @lru_cache
 def discussions(year):
-    """SPC's discussions about severe storms: issued, until, polygon (col, row)."""
+    """SPC's discussions about severe storms, those on watches in effect too: issued, until, polygon (col, row), before any watch or not."""
     z = zipfile.ZipFile(f"{S}/obs/mcd{year}.zip"); name = [n[:-4] for n in z.namelist() if n.endswith(".shp")][0]
     d, s = z.read(name + ".dbf"), z.read(name + ".shp")
     n, h, w = struct.unpack("<IHH", d[4:12]); out, at = [], 100
@@ -136,11 +136,12 @@ def discussions(year):
     for i in range(n):
         size = struct.unpack(">i", s[at + 4:at + 8])[0] * 2; b = s[at + 8:at + 8 + size]; at += 8 + size
         rec = d[h + i * w:h + i * w + w].decode("latin1")
-        if "SEVERE POTENTIAL" not in rec.upper() or struct.unpack("<i", b[:4])[0] == 0: continue
+        about = rec.upper()
+        if not ("SEVERE POTENTIAL" in about or "TORNADO WATCH" in about or "THUNDERSTORM WATCH" in about) or struct.unpack("<i", b[:4])[0] == 0: continue
         parts, pts = struct.unpack("<ii", b[36:44]); xy = np.frombuffer(b[44 + 4 * parts:44 + 4 * parts + 16 * pts], "<f8").reshape(-1, 2)
         first = struct.unpack("<ii", b[44:52])[1] if parts > 1 else pts
         c, r = to_grid(xy[:first, 1], xy[:first, 0])
-        out.append((when(rec[1:13]), when(rec[13:25]), Polygon(np.c_[c, r]).buffer(0)))
+        out.append((when(rec[1:13]), when(rec[13:25]), Polygon(np.c_[c, r]).buffer(0), "SEVERE POTENTIAL" in about))
     return out
 
 @lru_cache

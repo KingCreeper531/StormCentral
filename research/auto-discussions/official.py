@@ -7,7 +7,7 @@ for d in days:
     a = datetime.strptime(d + "12", "%Y%m%d%H").replace(tzinfo=timezone.utc); b = a + timedelta(days=1)
     ms = [m for y in {a.year, b.year} for m in discussions(y) if a <= m[0] < b] if os.path.exists(f"{S}/obs/mcd{b.year}.zip") else [m for m in discussions(a.year) if a <= m[0] < b]
     day = reports_between(a, b); inside = set(); total += len(day)
-    for t, e, g in ms:
+    for t, e, g, _ in ms:
         sq = squares_in(g); rs = reports_between(t, e); n += 1; sizes.append(sq.sum() * KM * KM)
         hit = [r for r in rs if 0 <= round(r[3]) < ROWS and sq[round(r[3]), round(r[2])]]; right += bool(hit); inside |= {r for r in hit if r[0] < b}
         drawn += sq.sum(); good += (sq & hits(rs)).sum()
