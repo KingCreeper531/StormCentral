@@ -86,9 +86,9 @@ export function Figures({ counted: { people, places, missing } }: { counted: Cou
         {COUNTED_KINDS.filter((k) => k !== "emergencyHospital" || places[k]).map((k) => {
           const { label, value } = countLine(k, places[k], missing);
           return (
-            <li key={k} className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-ink-2">{t(label)}</span>
-              <span className="shrink-0 font-medium text-ink tabular">{t(value, { n: places[k].toLocaleString(t.locale) })}</span>
+            <li key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-ink-2">{t(label)}</span>
+              <span className="ml-auto font-medium text-ink tabular">{t(value, { n: places[k].toLocaleString(t.locale) })}</span>
             </li>
           );
         })}
