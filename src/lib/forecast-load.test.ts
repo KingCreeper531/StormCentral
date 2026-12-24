@@ -154,6 +154,24 @@ describe("the National Blend beside the best match", () => {
     expect(next.mixed).toBe(true);
     expect(next.current.temp).toBeCloseTo(first.current.temp!, 1);
   });
+
+  // Last: how old the run is stays known for half an hour.
+  it("a Blend from a run half a day old isn't used, and a new one is", async () => {
+    vi.useFakeTimers({ now: Date.now() + 3_600_000 });
+    const load = async (hoursAgo: number, lon: number) => {
+      vi.setSystemTime(Date.now() + 3_600_000);
+      serve([full(10)]);
+      const plain = vi.mocked(fetch).getMockImplementation()!;
+      const note = JSON.stringify({ last_run_initialisation_time: Date.now() / 1000 - hoursAgo * 3600 });
+      vi.mocked(fetch).mockImplementation((u, i) => (String(u).includes("meta.json") ? Promise.resolve(new Response(note)) : plain(u, i)));
+      const f = loadForecast(39.5, lon, "auto", "");
+      await vi.advanceTimersByTimeAsync(3000);
+      return (await f).mixed;
+    };
+    expect(await load(14, -101.5)).toBeUndefined();
+    expect(await load(2, -102.5)).toBe(true);
+    vi.useRealTimers();
+  });
 });
 
 describe("a request that hangs", () => {

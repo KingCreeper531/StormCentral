@@ -1,12 +1,12 @@
 import { HttpError, withTimeout } from "./api/http";
-import { fetchBlend, fetchForecast, type Forecast } from "./api/open-meteo";
-import { nearConus } from "./day-chance";
+import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
-import { mixUs, type Blend } from "./us-mix";
+import { mixUs, runTooOld, type Blend } from "./us-mix";
+import { in48States } from "./us-outline";
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -92,46 +92,59 @@ export const BLEND_WAIT_MS = 1_500;
 /** A Blend this old still goes in when the next one doesn't come, so the page doesn't change forecasts for that. */
 const BLEND_KEEP_MS = 3 * 3_600_000;
 const blends = new Map<string, { at: number; blend: Blend }>();
+/** When its newest run began: the same for every place, asked at most every half hour. */
+const RUN_KEEP_MS = 30 * 60_000;
+let run: { at: number; began: Promise<number | null> } | null = null;
+
+/** The note about it is a safeguard: after this long the Blend counts as a new one. */
+const RUN_WAIT_MS = 500;
+/** `p`, or null when it takes longer. */
+async function soon<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(r, ms, null)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+function blendRun(): Promise<number | null> {
+  if (!run || Date.now() - run.at > RUN_KEEP_MS) {
+    const asked = { at: Date.now(), began: fetchBlendRun().catch(() => null) };
+    run = asked;
+    // Not known this time: ask again with the next forecast.
+    void asked.began.then((t) => t == null && run === asked && (run = null));
+  }
+  return run.began;
+}
 
 /**
- * The best match, with the National Blend mixed in (lib/us-mix) in the contiguous US. The two are asked for at once,
- * and the page shows what is there once: a Blend that's late waits for the next refresh, it never changes a forecast
- * somebody is reading.
+ * The best match, with the National Blend mixed in (lib/us-mix) in the 48 states. Everything is asked for at once, and
+ * the page shows what is there once: a Blend that's late never changes a forecast somebody is reading. It is still
+ * waited for behind the page, for the next refresh; on a slow phone it would otherwise never arrive.
  */
 async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefined, t: Translator): Promise<Forecast> {
-  if (!nearConus(lat, lon)) return fetchSteady(lat, lon, signal, t);
-  const stop = new AbortController();
-  const cancel = () => stop.abort(signal?.reason);
-  signal?.addEventListener("abort", cancel, { once: true });
+  if (!in48States(lat, lon)) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const began = soon(blendRun(), RUN_WAIT_MS);
   const asked = firstAnswer<Blend>(
     [
       { after: 0, run: (s) => fetchBlend(lat, lon, s) },
       { after: AGAIN_MS / 2, run: (s) => fetchBlend(lat, lon, s, "no-store"), onlyIfSlow: true },
     ],
-    stop.signal,
-  ).then(
-    (blend) => {
+    signal,
+  )
+    .then(async (blend) => {
+      if (runTooOld(await began, Date.now())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
       if (blends.size > 20) blends.delete(blends.keys().next().value!);
       return blend;
-    },
-    () => null,
-  );
-  try {
-    const base = await fetchSteady(lat, lon, signal, t);
-    if (base.source === "nws") return base;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const fresh = await Promise.race([asked, new Promise<null>((r) => (timer = setTimeout(r, BLEND_WAIT_MS, null)))]);
-    clearTimeout(timer);
-    const kept = blends.get(place);
-    const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-    return blend ? mixUs(base, blend) : base;
-  } finally {
-    signal?.removeEventListener("abort", cancel);
-    stop.abort();
-  }
+    })
+    .catch(() => null);
+  const base = await fetchSteady(lat, lon, signal, t);
+  if (base.source === "nws") return base;
+  const fresh = await soon(asked, BLEND_WAIT_MS);
+  const kept = blends.get(place);
+  const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
+  return blend ? mixUs(base, blend) : base;
 }
 
 /**

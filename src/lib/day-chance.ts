@@ -9,7 +9,8 @@
  *
  * Runs in the Android background runner too.
  */
-import type { Forecast } from "./api/open-meteo";
+import type { Forecast } from "./api/forecast-shape";
+import { in48States } from "./us-outline";
 
 /** How much the largest chance counts, how much the chance that any hour is wet, and a constant (log-odds). */
 type Weights = readonly [most: number, any: number, add: number];
@@ -61,11 +62,9 @@ export function chanceOf(hours: readonly { time: number; chance: number | null }
 const WITH_BLEND = new Set<string | null>([null, "gfs_seamless", "ncep_nbm_conus"]);
 /** The same, as a forecast names them (lib/forecast-sources). */
 const FROM_BLEND = new Set<string | undefined>([undefined, "auto", "gfs", "nbm"]);
-/** Roughly the contiguous US, where the weights were fitted. */
-export const nearConus = (lat: number, lon: number) => lat > 24 && lat < 50 && lon > -126 && lon < -66;
 
 /** Whether this forecast's day chances were worked out here (`withDayChances`). */
-export const worksOutDays = (f: Forecast) => FROM_BLEND.has(f.source) && nearConus(f.lat, f.lon);
+export const worksOutDays = (f: Forecast) => f.dayChances === true && FROM_BLEND.has(f.source);
 
 /**
  * The chance that it's wet at some time in these hours (indexes into `f.hourly`), by the same rule as today's, so
@@ -81,10 +80,11 @@ export function chanceIn(f: Forecast, hours: readonly number[], now: number): nu
 /**
  * The forecast with each day's chance of rain worked out from its hours, today's from those still to come. Elsewhere
  * in the world, and with models that have chances of their own, Open-Meteo's figure stays: nobody has measured those.
+ * The place is the one asked for: the answer names the middle of its grid square, which may lie across the border.
  */
-export function withDayChances(f: Forecast, model: string | null = null): Forecast {
-  if (!WITH_BLEND.has(model) || !nearConus(f.lat, f.lon)) return f;
-  return { ...f, daily: { ...f.daily, precipProbMax: chancesByDay(f.daily, f.hourly.time, f.hourly.precipProb, f.fetchedAt / 1000) } };
+export function withDayChances(f: Forecast, model: string | null = null, { lat, lon }: { lat: number; lon: number } = f): Forecast {
+  if (!WITH_BLEND.has(model) || !in48States(lat, lon)) return f;
+  return { ...f, dayChances: true, daily: { ...f.daily, precipProbMax: chancesByDay(f.daily, f.hourly.time, f.hourly.precipProb, f.fetchedAt / 1000) } };
 }
 
 /** The days' chances from the hours' (times in epoch seconds); where a day has no hours, what was shown stays. */

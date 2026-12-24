@@ -49,13 +49,23 @@ describe("answers", () => {
     expect(text).toMatch(/^Moore, OK: now 72°F, partly cloudy\. Today: 78°F\/60°F, thunderstorm.*70% rain, gusts 38 mph\. Tomorrow: 81°F\/62°F, clear\.$/i);
     expect(text.length).toBeLessThanOrEqual(200);
   });
-  it("gives the whole day's chance of rain, not its wettest hour's", async () => {
-    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400 - 6 * 3600;
-    const time = Array.from({ length: 48 }, (_, i) => midnight + i * 3600);
-    const answer = { daily: { time: [midnight, midnight + 86_400], precipitation_probability_max: [20, 20] }, hourly: { time, precipitation_probability: time.map(() => 20) } };
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(answer))));
-    expect((await fetchForecast(35.2, -97.4)).daily!.precipitation_probability_max![1]!).toBeGreaterThan(40);
-    expect((await fetchForecast(61.2, -149.9)).daily!.precipitation_probability_max![1]).toBe(20);
+  it("says what the app says: the mix in the 48 states, the whole day's chance of rain", async () => {
+    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400;
+    const time = Array.from({ length: 72 }, (_, i) => midnight + i * 3600);
+    const all = (v: number) => time.map(() => v);
+    const at = (temp: number) => ({
+      latitude: 1, longitude: 1, elevation: 0, timezone: "UTC", utc_offset_seconds: 0,
+      current: { time: Math.floor(Date.now() / 1000), temperature_2m: temp, weather_code: 1 },
+      hourly: { time, temperature_2m: all(temp), wind_speed_10m: all(3), wind_gusts_10m: all(5), precipitation_probability: all(20), weather_code: all(1) },
+      daily: { time: [0, 1, 2].map((d) => midnight + d * 86_400), temperature_2m_max: [temp, temp, temp], temperature_2m_min: [temp, temp, temp], precipitation_probability_max: [20, 20, 20], weather_code: [1, 1, 1] },
+    });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("meta.json") ? { last_run_initialisation_time: Date.now() / 1000 - 7200 } : at(url.includes("ncep_nbm") ? 10 : 20)))));
+    const here = (await fetchForecast(35.2, -97.4)).daily!;
+    expect(here.precipitation_probability_max![1]!).toBeGreaterThan(40);
+    expect(here.temperature_2m_max![1]!).toBeCloseTo(0.776 * 50 + 0.223 * 68 + 1.706, 3);
+    const alaska = (await fetchForecast(61.2, -149.9)).daily!;
+    expect(alaska.precipitation_probability_max![1]).toBe(20);
+    expect(alaska.temperature_2m_max![1]).toBeCloseTo(68);
     vi.unstubAllGlobals();
   });
 

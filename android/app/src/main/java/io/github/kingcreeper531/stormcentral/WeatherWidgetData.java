@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
 
 /**
  * Data for the home-screen widget: the snapshot the web app and the background
- * runner store, and the widget's own Open-Meteo refresh.
+ * runner store, and the widget's own refresh of the conditions right now (the
+ * days and hours come from {@link StoredForecast}).
  *
  * <p>The snapshot is a JSON string under {@link #KEY} in the SharedPreferences
  * file the background runner's key-value store uses (its label, RUNNER_LABEL
@@ -255,23 +256,40 @@ final class WeatherWidgetData {
         return (int) Math.round(fahrenheit ? celsius * 9.0 / 5.0 + 32.0 : celsius);
     }
 
+    /** What the app or its background script last worked out for a place, while it's recent; or null. */
+    static JSONObject storedForecast(Context context, double lat, double lon, long nowMs) {
+        return StoredForecast.pick(lat, lon, nowMs, pref(context, StoredForecast.KEY), pref(context, StoredForecast.HOME_KEY));
+    }
+
     // ---- Open-Meteo --------------------------------------------------------
 
     /**
-     * Fetches current conditions and the short forecast as {now, days, hours}
-     * (snapshot shapes). Throws on any failure.
+     * A refresh for the widgets as {now, days, hours} (snapshot shapes): the
+     * conditions right now, with the days and hours the app stored for this
+     * place. Only when it has stored none lately does the forecast come from
+     * here too. Throws on any failure.
      */
+    static JSONObject fetchForecast(Context context, double lat, double lon)
+            throws IOException, JSONException {
+        long now = System.currentTimeMillis();
+        JSONObject stored = storedForecast(context, lat, lon, now);
+        JSONObject fresh = fetchChosen(context, lat, lon, stored != null);
+        if (stored != null) StoredForecast.fill(fresh, stored, now);
+        return fresh;
+    }
+
     /**
      * Conditions and forecast from the source chosen in the app: Google (with
      * the person's key), one Open-Meteo model, or the best match, falling back
      * to the best match when the chosen one fails or has nothing here.
+     * {@code nowOnly}: just the conditions, without days and hours.
      */
-    static JSONObject fetchForecast(Context context, double lat, double lon)
+    private static JSONObject fetchChosen(Context context, double lat, double lon, boolean nowOnly)
             throws IOException, JSONException {
         String key = googleKey(context);
         if (key != null) {
             try {
-                return fetchGoogle(context, key, lat, lon);
+                return fetchGoogle(context, key, lat, lon, nowOnly);
             } catch (IOException | JSONException | RuntimeException e) {
                 // Rejected key, quota or no network: an Open-Meteo forecast below.
             }
@@ -279,23 +297,25 @@ final class WeatherWidgetData {
         String model = forecastModel(context);
         if (model != null) {
             try {
-                return fetchOpenMeteo(context, lat, lon, model);
+                return fetchOpenMeteo(context, lat, lon, model, nowOnly);
             } catch (IOException | JSONException e) {
                 // A regional model outside its area answers with nulls: the best match below.
             }
         }
-        return fetchOpenMeteo(context, lat, lon, null);
+        return fetchOpenMeteo(context, lat, lon, null, nowOnly);
     }
 
-    private static JSONObject fetchOpenMeteo(Context context, double lat, double lon, String model)
+    private static JSONObject fetchOpenMeteo(Context context, double lat, double lon, String model, boolean nowOnly)
             throws IOException, JSONException {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                        + "&current=temperature_2m,weather_code,is_day"
-                        + "&hourly=temperature_2m,weather_code"
-                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
-                        + "&timezone=auto&forecast_days=%d&forecast_hours=%d",
-                lat, lon, STORED_DAYS, STORED_HOURS)
+                        + "&current=temperature_2m,weather_code,is_day&timezone=auto",
+                lat, lon)
+                + (nowOnly ? "" : String.format(Locale.US,
+                        "&hourly=temperature_2m,weather_code"
+                                + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                                + "&forecast_days=%d&forecast_hours=%d",
+                        STORED_DAYS, STORED_HOURS))
                 + (model == null ? "" : "&models=" + model);
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
@@ -312,8 +332,10 @@ final class WeatherWidgetData {
                 JSONObject body = new JSONObject(readBody(in));
                 JSONObject out = new JSONObject();
                 out.put("now", parseNow(context, body, System.currentTimeMillis()));
-                out.put("days", parseDays(body));
-                out.put("hours", parseHours(body));
+                if (!nowOnly) {
+                    out.put("days", parseDays(body));
+                    out.put("hours", parseHours(body));
+                }
                 return out;
             }
         } finally {
@@ -339,14 +361,14 @@ final class WeatherWidgetData {
         }
     }
 
-    /** Google's current conditions, next hours and days in the snapshot's shape (three calls with the person's key). */
-    static JSONObject fetchGoogle(Context context, String key, double lat, double lon) throws IOException, JSONException {
+    /** Google's current conditions, next hours and days in the snapshot's shape (three calls with the person's key, or one for the conditions alone). */
+    private static JSONObject fetchGoogle(Context context, String key, double lat, double lon, boolean nowOnly) throws IOException, JSONException {
         String base = "https://weather.googleapis.com/v1/";
         String loc = String.format(Locale.US, "location.latitude=%.3f&location.longitude=%.3f&key=%s",
                 lat, lon, java.net.URLEncoder.encode(key, "UTF-8"));
         JSONObject current = getJson(base + "currentConditions:lookup?" + loc);
-        JSONObject daysBody = getJson(base + "forecast/days:lookup?" + loc + "&days=" + STORED_DAYS + "&pageSize=" + STORED_DAYS);
-        JSONObject hoursBody = getJson(base + "forecast/hours:lookup?" + loc + "&hours=" + STORED_HOURS + "&pageSize=" + STORED_HOURS);
+        JSONObject daysBody = nowOnly ? new JSONObject() : getJson(base + "forecast/days:lookup?" + loc + "&days=" + STORED_DAYS + "&pageSize=" + STORED_DAYS);
+        JSONObject hoursBody = nowOnly ? new JSONObject() : getJson(base + "forecast/hours:lookup?" + loc + "&hours=" + STORED_HOURS + "&pageSize=" + STORED_HOURS);
 
         double tempC = current.optJSONObject("temperature") == null ? Double.NaN : current.getJSONObject("temperature").optDouble("degrees", Double.NaN);
         if (Double.isNaN(tempC)) throw new JSONException("Google returned no temperature");

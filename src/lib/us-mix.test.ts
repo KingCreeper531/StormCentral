@@ -45,8 +45,13 @@ function agrees(m: Forecast, where = "") {
     const temps = [...at.map((i) => m.hourly.temp[i]), ...(k === today ? [m.current.temp] : [])].filter((v): v is number => v != null);
     const near = (a: number, b: number) => expect(Math.abs(a - b), `${where} day ${k}`).toBeLessThan(1e-9);
     if (temps.length < 24) return;
-    near(Math.min(...temps), m.daily.tMin[k]!);
-    near(Math.max(...temps), m.daily.tMax[k]!);
+    // Every hour and now lie within the day's low and high. They're reached exactly, unless that is within three hours.
+    expect(Math.min(...temps), `${where} day ${k}`).toBeGreaterThanOrEqual(m.daily.tMin[k]! - 1e-9);
+    expect(Math.max(...temps), `${where} day ${k}`).toBeLessThanOrEqual(m.daily.tMax[k]! + 1e-9);
+    if (from >= now + 3 * HOUR) {
+      near(Math.min(...temps), m.daily.tMin[k]!);
+      near(Math.max(...temps), m.daily.tMax[k]!);
+    }
     expect(Math.max(...at.map((i) => m.hourly.gust10[i]!))).toBeLessThanOrEqual(m.daily.gustMax[k]! + 1e-9);
     expect(Math.max(...at.map((i) => m.hourly.wind10[i]!))).toBeLessThanOrEqual(m.daily.windMax[k]! + 1e-9);
     const p = m.daily.precipProbMax[k]!;
@@ -89,7 +94,7 @@ describe("the National Blend mixed into the best match", () => {
     const now = start + 5.5 * HOUR; // the coldest hour
     const m = mixUs(forecast({ now }), forecast({ now }));
     expect(Math.abs(m.current.temp! - 14)).toBeLessThan(0.3);
-    expect(m.daily.tMin[0]!).toBeGreaterThan(m.daily.tMin[1]! + 0.3);
+    expect(f(m.daily.tMin[0]!)).toBeCloseTo((0.576 + 0.45) * f(14) - 2.25, 1); // the day's own figure is a low's all the same
     expect(f(m.daily.tMin[1]!)).toBeCloseTo(1.02 * f(14) - 2.567, 6);
     agrees(m);
   });
@@ -120,6 +125,30 @@ describe("the National Blend mixed into the best match", () => {
     const old = forecast();
     old.hourly.time = old.hourly.time.map((t) => t - 6 * DAY);
     expect(mixUs(base, old)).toBe(base);
+  });
+
+  it("humidity goes with the temperature and the dew point", () => {
+    const m = mixUs(forecast({ temp: wave(10, 26) }), forecast({ temp: wave(16, 34) }));
+    const i = 15; // 3 PM
+    const vapour = (x: number) => Math.exp((17.625 * x) / (243.04 + x));
+    expect(m.hourly.rh[i]).toBeCloseTo((100 * vapour(m.hourly.dewPoint[i]!)) / vapour(m.hourly.temp[i]!), -0.5);
+    expect(m.hourly.rh.every((v) => v == null || (v > 0 && v <= 100))).toBe(true);
+  });
+
+  it("the wind higher up is never less than at the ground", () => {
+    const base = forecast({ wind: () => 2 });
+    base.hourly.wind80 = base.hourly.time.map(() => 3);
+    const m = mixUs(base, forecast({ wind: () => 9 }));
+    m.hourly.wind80.forEach((v, i) => expect(v!).toBeGreaterThanOrEqual(m.hourly.wind10[i]!));
+  });
+
+  it("a severe gust today isn't taken back, but it's the mix's from tomorrow on", () => {
+    const mph = 0.44704;
+    // `forecast` makes gusts half as strong again as the wind: 63 and 45 mph.
+    const m = mixUs(forecast({ wind: () => 42 * mph }), forecast({ wind: () => 30 * mph }));
+    expect(m.daily.gustMax[0]! / mph).toBeCloseTo(63, 5);
+    expect(m.daily.gustMax[1]! / mph).toBeCloseTo(0.802 * 45 + 0.462 * 63 - 2.506, 1);
+    agrees(m);
   });
 
   it("days past its reach stay the best match's", () => {
