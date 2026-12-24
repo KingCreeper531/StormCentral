@@ -1,0 +1,390 @@
+"""
+Hospitals with beds for everybody: general, critical access, children's, women's, veterans' and military ones that
+Medicare lists now and has not ended. A site is there once, whatever its names. by_hand.py has what a person decided.
+"""
+import collections
+import math
+import re
+
+from . import by_hand
+from .addresses import alike, capitals, close_street, same_street, street
+from .medicare import AGREE, Point, at, by, digits, groups, score, town
+from .names import care_name
+from .near import DEGREE, Near, metres
+
+KINDS = {
+    "Acute Care Hospitals": "general",
+    "Critical Access Hospitals": "critical access",
+    "Childrens": "children",
+    "Acute Care - Veterans Administration": "veterans",
+    "Acute Care - Department of Defense": "military",
+    "Rural Emergency Hospital": "rural emergency",
+}
+NO_BEDS = "rural emergency hospital (emergency room, no beds)"
+# By their name, unless they are the Sacred Heart kind or have births.
+ONE_SPECIALTY = re.compile(
+    r"SURGICAL|SURGERY|ORTHOP|SPINE|SPINAL|\bJOINT\b|\bHEART\b|CARDIO|VASCULAR|\bEYE\b|CANCER|ONCOLOG|REHAB|\bSPECIALTY|SPECIAL SURGERY|RECOVERY|HOSPICE|DEVELOPMENTAL|INFECTIOUS|TREATMENT|GERIATRIC|EXTENDED CARE|PSYCHIATRIC|BEHAVIORAL"
+)
+SAINTLY = re.compile(r"SACRED HEART|HEART OF|IMMACULATE HEART")
+# Tribal and Indian Health Service hospitals aren't in the enrollment file.
+TRIBAL = re.compile(r"INDIAN|\bPHS\b|P H S|CHOCTAW|CHEROKEE|HOPI|NAVAJO|ZUNI|KAYENTA|CHINLE|SELLS|CREEK NATION|COUNCIL OAK|YUKON KUSKOKWIM")
+# Overture's kinds of places that may be a hospital.
+IS_HOSPITAL = re.compile(r"(childrens_|general_|specialty_|veterans_)?hospital|emergency_department|medical_center")
+
+Address = collections.namedtuple("Address", "street zip city what")
+
+
+def one_specialty(name):
+    return ONE_SPECIALTY.search(name) and not SAINTLY.search(name)
+
+
+def number_of(row):
+    """Medicare's number of a hospital. 200039A and 330027001 are parts of 200039 and 330027."""
+    return row["CCN"].strip()[:6].zfill(6)
+
+
+def address_of(row, what="main"):
+    return Address(row["ADDRESS LINE 1"], row["ZIP CODE"][:5], row["CITY"], what)
+
+
+class Medicare:
+    """Every hospital Medicare lists. `out` says why one isn't in ours."""
+
+    def __init__(self, lists):
+        self.enrolled, self.by_enrollment = collections.defaultdict(list), {}
+        for row in lists.enrolled:
+            self.enrolled[number_of(row)].append(row)
+            self.by_enrollment[row["ENROLLMENT ID"]] = row
+        self.services = {row["PRVDR_NUM"].strip().zfill(6): row for row in lists.services}
+        self.at_address = collections.defaultdict(list)
+        for row in lists.enrolled + lists.enrolled_too:
+            if found := street(row["ADDRESS LINE 1"]):
+                self.at_address[row["STATE"], found.number].append(found)
+        self.hospitals = [self.listed(row) for row in lists.hospitals]
+        self.hospitals += self.newer()
+        for hospital in self.hospitals:
+            if hospital["id"] in by_hand.MOVED:
+                hospital["name"], there = by_hand.MOVED[hospital["id"]]
+                hospital["names"] = [hospital["name"]]
+                hospital["addresses"] = [address for address in hospital["addresses"] if same_street(street(address.street), street(there))]
+                _, hospital["zip"], hospital["city"], _ = hospital["addresses"][0]
+
+    def listed(self, row):
+        number, code = row["Facility ID"], row["ZIP Code"][:5].zfill(5)
+        enrolled, service = self.enrolled.get(number, []), self.services.get(number, {})
+        hospital = dict(
+            id=number, name=row["Facility Name"].strip(), kind=KINDS.get(row["Hospital Type"]), city=row["City/Town"], state=row["State"], zip=code,
+            phone=digits(row["Telephone Number"]), beds=int(service.get("BED_CNT") or 0),
+            addresses=[Address(row["Address"], code, row["City/Town"], "list")], names=[row["Facility Name"]],
+        )  # fmt: skip
+        for one in enrolled:
+            hospital["addresses"].append(address_of(one, "main" if one["PRACTICE LOCATION TYPE"].startswith("MAIN") else "enrolled"))
+            hospital["names"] += [name for name in (one["DOING BUSINESS AS NAME"], one["ORGANIZATION NAME"]) if name]
+        hospital["out"] = self.why_not(hospital, row, enrolled, service)
+        if hospital["kind"] == "rural emergency" and not hospital["out"]:
+            hospital["out"] = NO_BEDS
+        return hospital
+
+    def why_not(self, hospital, row, enrolled, service):
+        number, kind, name = hospital["id"], hospital["kind"], row["Facility Name"].upper()
+        ended, successor = service.get("PGM_TRMNTN_CD", "00"), (service.get("CROSS_REF_PROVIDER_NUMBER") or "").strip()
+        births = service.get("OB_SRVC_CD") in ("1", "2", "3")
+        if not kind:
+            return "other kind: " + row["Hospital Type"]
+        if number in by_hand.NOT_GENERAL:
+            return "one specialty: " + by_hand.NOT_GENERAL[number]
+        if kind == "general" and not births:
+            if number not in by_hand.GENERAL_ANYWAY and one_specialty(name):
+                return "one specialty, by its name"
+            says_so = any(one["SUBGROUP - SPECIALTY HOSPITAL"] == "Y" for one in enrolled)
+            small = hospital["beds"] <= 30 and re.match("Prop|Phys", row["Hospital Ownership"])
+            if says_so and (small or row["Emergency Services"] != "Yes"):
+                return "one specialty, by its enrollment"
+        if number in by_hand.CLOSED:
+            return "closed, by the news"
+        if kind in ("veterans", "military"):
+            return None  # these don't enroll
+        if ended == "07" and not successor and kind == "general":
+            return "changed to another kind"
+        if enrolled and (ended == "00" or ended == "07" and not successor):
+            return None
+        if ended == "07" and successor and self.runs(successor):
+            # The same hospital with a new number, which also says its kind.
+            if re.match(r"\d\d07[7-9]", successor):
+                hospital["kind"] = "rural emergency"
+            elif re.match(r"\d\d13", successor):
+                hospital["kind"] = "critical access"
+            for one in self.enrolled.get(successor, []):
+                hospital["addresses"].append(address_of(one))
+                hospital["names"].append(one["DOING BUSINESS AS NAME"])
+            return None
+        if ended != "00":
+            return "ended"
+        if re.search("Tribal|Federal", row["Hospital Ownership"]) or TRIBAL.search(name):
+            return None
+        # It may work under another hospital's number.
+        here = street(row["Address"])
+        if here and any(same_street(here, there) for there in self.at_address[hospital["state"], here.number]):
+            return None
+        return "not in the enrollment file any more"
+
+    def runs(self, number):
+        return number in self.enrolled or self.services.get(number, {}).get("PGM_TRMNTN_CD") == "00"
+
+    def newer(self):
+        """Hospitals that began after the list was made: enrolled, running, and with an emergency room."""
+        known = {hospital["id"] for hospital in self.hospitals}
+        known |= {(self.services.get(number, {}).get("CROSS_REF_PROVIDER_NUMBER") or "").strip() for number in known}
+        for number, enrolled in sorted(self.enrolled.items()):
+            service = self.services.get(number, {})
+            if number not in by_hand.NEW_NUMBER:
+                if number in known or service.get("PGM_TRMNTN_CD") != "00" or service["DCTD_ER_SRVC_CD"] == "0":
+                    continue
+                if not re.fullmatch(r"\d\d(0[0-8]\d\d|13\d\d)", number) or number in by_hand.NOT_GENERAL:
+                    continue
+            else:
+                service = {}
+            first = enrolled[0]
+            name = first["DOING BUSINESS AS NAME"] if first["DOING BUSINESS AS NAME"] not in ("", "N/A") else first["ORGANIZATION NAME"]
+            yield dict(
+                id=number, name=name, kind="critical access" if number[2:4] == "13" else "general", city=first["CITY"], state=first["STATE"],
+                zip=first["ZIP CODE"][:5], phone=digits(service.get("PHNE_NUM")), beds=int(service.get("BED_CNT") or 0),
+                addresses=[address_of(one) for one in enrolled], names=[name] + [one["ORGANIZATION NAME"] for one in enrolled],
+                out=NO_BEDS if re.match(r"\d\d07[7-9]", number) else None,
+            )  # fmt: skip
+
+
+class Signs:
+    """What others show at a point today: hospital grounds on OpenStreetMap, places in Overture."""
+
+    def __init__(self, lists):
+        hospitals = [place for place in lists.places if IS_HOSPITAL.fullmatch(place["kind"])]
+        self.open = Near([place for place in hospitals if place["status"] != "permanently_closed"], at)
+        self.shut = Near([place for place in hospitals if place["status"] == "permanently_closed"], at)
+        self.urgent = Near([place for place in lists.places if place["kind"] in ("hospital", "emergency_department", "emergency_or_urgent_care_facility")], at)
+        self.grounds = Near(lists.grounds, lambda ground: ((ground["box"][0] + ground["box"][2]) / 2, (ground["box"][1] + ground["box"][3]) / 2))
+
+    def at(self, point, names):
+        # On the grounds, or at most 150 m beside them.
+        north = 150 / DEGREE
+        grounds = []
+        for _, ground in self.grounds.within(point, 1200):
+            west, south, east, top = ground["box"]
+            wide = north / max(0.2, math.cos(math.radians(point[1])))
+            if west - wide <= point[0] <= east + wide and south - north <= point[1] <= top + north:
+                grounds.append(ground)
+        near = [(max(alike(name, place["name"]) for name in names), place) for _, place in self.open.within(point, 500)]
+        shut = sum(max(alike(name, place["name"]) for name in names) >= 0.7 for _, place in self.shut.within(point, 300))
+        return dict(
+            # More closed than open ones of this name.
+            shut=shut > 0 and shut >= sum(like >= 0.7 for like, _ in near),
+            grounds=bool(grounds),
+            emergency=any(ground["emergency"] for ground in grounds),
+            on_map=max((alike(name, ground["name"]) for ground in grounds for name in names), default=0),
+            listed=max((like for like, _ in near), default=0),
+            sure=max((place["sure"] for like, place in near if like >= 0.5), default=0),
+        )
+
+
+class Finder:
+    """Finds the point of a hospital."""
+
+    def __init__(self, lists, signs):
+        self.lists, self.signs = lists, signs
+        self.old_by_number, self.old_by_town = by(lists.old_hospitals, "state", "number"), by(lists.old_hospitals, "state", "town")
+        hospitals = [place for place in lists.places if IS_HOSPITAL.fullmatch(place["kind"]) and place["status"] in (None, "open")]
+        self.by_number, self.by_town = by(hospitals, "state", "number"), by(hospitals, "state", "town")
+
+    def by_address(self, hospital):
+        points, state = [], hospital["state"]
+        like = lambda name: max(alike(own, name) for own in hospital["names"])  # noqa: E731
+        for address in hospital["addresses"]:
+            here = street(address.street)
+            if not here:
+                continue
+            code, place = address.zip, town(address.city)
+            for old in self.old_by_number[state, here.number]:
+                close = old["zip"] == code or old["town"] == place or old["zip"][:3] == code[:3] and like(old["NAME"]) >= 0.6
+                if close and (same_street(here, old["at"]) or close_street(here, old["at"]) and like(old["NAME"]) >= 0.5):
+                    points.append(Point("archive", *at(old), address.what))
+            for one in self.by_number[state, here.number]:
+                if one["zip"] == code or one["town"] == place:
+                    if same_street(here, one["at"]) and like(one["name"]) >= 0.3 or close_street(here, one["at"]) and like(one["name"]) >= 0.6:
+                        points.append(Point("overture", *at(one), address.what))
+            points += [point._replace(how=address.what) for point in self.lists.exact_points(address.street, code)]
+        return points
+
+    def by_name(self, hospital):
+        """When no list has the address: the same name and town, and the same phone or the same written address."""
+        points, first = [], hospital["addresses"][0]
+        key = hospital["state"], town(first.city)
+        like = lambda name: max(alike(own, name) for own in hospital["names"])  # noqa: E731
+        letters = lambda text: re.sub(r"[^A-Z0-9]", "", capitals(text))  # noqa: E731
+        # With a street, the old phone number may lead to the old building: then others must show the hospital there.
+        no_street = not any(street(address.street) for address in hospital["addresses"])
+        for old in self.old_by_town[key]:
+            same = letters(old["ADDRESS"]) == letters(first.street)
+            if like(old["NAME"]) >= 0.6 and (same or digits(old["TELEPHONE"]) == hospital["phone"]):
+                signs = self.signs.at(at(old), hospital["names"])
+                if same or no_street or signs["on_map"] >= 0.6 or signs["listed"] >= 0.6 and signs["sure"] >= 0.9:
+                    points.append(Point("archive", *at(old)))
+        for one in self.by_town[key]:
+            if like(one["name"]) >= 0.8 and digits(one["phone"]) == hospital["phone"]:
+                points.append(Point("overture", *at(one)))
+        if points:
+            return points
+        # The same name and town, and OpenStreetMap has hospital grounds of that name right there.
+        there = [Point("archive", *at(old), old["NAME"]) for old in self.old_by_town[key] if old["STATUS"] == "OPEN"]
+        there += [Point("overture", *at(one), one["name"]) for one in self.by_town[key] if one["sure"] >= 0.9]
+        return [point for point in there if like(point.how) >= 0.7 and self.signs.at(point[1:3], hospital["names"])["on_map"] >= 0.6]
+
+    def far_off(self, point, points, hospital):
+        """A point far outside all of the hospital's ZIP codes that no other list confirms is a mistake of its list."""
+        codes = [self.lists.zips[address.zip] for address in hospital["addresses"] if address.zip in self.lists.zips]
+        most = 40_000 if point.source == "archive" else 12_000
+        if not codes or min(metres(point[1:3], middle) - 2 * reach for middle, reach in codes) <= most:
+            return False
+        return not any(other.source != point.source and metres(other[1:3], point[1:3]) <= AGREE for other in points)
+
+    def find(self, hospital):
+        """(longitude, latitude), or None."""
+        if hospital["id"] in by_hand.POINTS:
+            _, lat, lon = by_hand.POINTS[hospital["id"]]
+            return lon, lat
+        if hospital["id"] in by_hand.NEW_BUILDING:
+            return None
+        points = self.by_address(hospital) or self.by_name(hospital)
+        points = [point for point in points if not self.far_off(point, points, hospital)]
+        found = groups(points)
+        if not found:
+            return None
+        if len(found) > 1:
+            # Two places: the one where others show this hospital wins, then Medicare's main address.
+            def rank(group):
+                any_name, own_name = (self.signs.at(group[0][1:3], names) for names in (hospital["names"], [hospital["name"]]))
+                shown = (any_name["on_map"] >= 0.5) + (any_name["listed"] >= 0.5 and any_name["sure"] >= 0.8)
+                shown += (own_name["on_map"] >= 0.7) + (own_name["listed"] >= 0.7) - any_name["shut"]
+                return shown, score(group) + any(point.how == "main" for point in group)
+
+            found.sort(key=rank, reverse=True)
+        best = min(found[0], key=lambda point: ("archive", "overture", "address").index(point.source))
+        if best.source != "address":
+            return best[1:3]
+        # Several doors: the middle of them.
+        doors = [point for point in found[0] if point.source == "address"]
+        return sum(point.lon for point in doors) / len(doors), sum(point.lat for point in doors) / len(doors)
+
+
+def second_sites(lists, medicare, signs, sites, left):
+    """
+    Hospitals that share a Medicare number with another one (NewYork-Presbyterian has eight). The archived list has them,
+    but doesn't know which are still open. So one is in only if Medicare's enrollment files have its address today,
+    OpenStreetMap has grounds of that name with an emergency room, and so has Overture; or if a person checked it.
+    """
+    listed = Near(sites, at)
+    running = {hospital["id"] for hospital in medicare.hospitals if not hospital["out"]}
+    enrolled = collections.defaultdict(list)
+    for row in lists.enrolled_too + [row for rows in medicare.enrolled.values() for row in rows]:
+        here, owner = street(row["ADDRESS LINE 1"]), medicare.by_enrollment.get(row["ENROLLMENT ID"])
+        if here and owner and number_of(owner) in running:
+            enrolled[row["STATE"], here.number].append((here, row["ZIP CODE"][:5], town(row["CITY"]), number_of(owner), owner["DOING BUSINESS AS NAME"] or owner["ORGANIZATION NAME"]))
+    # The address in the hospital list, when the number's point is at another site.
+    for hospital in medicare.hospitals:
+        here = street(hospital["addresses"][0].street)
+        if here and not hospital["out"]:
+            enrolled[hospital["state"], here.number].append((here, hospital["zip"], town(hospital["city"]), hospital["id"], hospital["name"]))
+
+    found = []
+    for old in lists.old_hospitals:
+        number, name, here = old["ID"], old["NAME"], old["at"]
+        if old["STATUS"] != "OPEN" or old["TYPE"] not in ("GENERAL ACUTE CARE", "CRITICAL ACCESS", "CHILDREN", "WOMEN"):
+            continue
+        if not here or one_specialty(name) or "PSYCHIATRIC" in old["NAICS_DESC"]:
+            continue
+        about = dict(id=number, name=name, address=f"{old['ADDRESS']}; {old['zip']}; {old['CITY']}, {old['state']}")
+        site = dict(kind="site", beds=max(old["BEDS"] or 0, 0), state=old["state"], zip=old["zip"], lon=old["lon"], lat=old["lat"])
+        site["addresses"] = [Address(old["ADDRESS"], old["zip"], old["CITY"], "site")]
+        if number in by_hand.NOT_A_HOSPITAL_NOW:
+            left.put("second site, no hospital any more", **about)
+        elif listed.within(at(old), 300):
+            pass
+        elif number in by_hand.SITES:
+            own = by_hand.SITES[number]
+            shown = signs.at(at(old), [own, name])
+            open_there = any(
+                place["sure"] >= 0.9 and place["status"] == "open" and same_street(place["at"], here) == 2 for _, place in signs.urgent.within(at(old), 500)
+            )
+            if shown["grounds"] and shown["emergency"] or shown["on_map"] >= 0.6 or shown["listed"] >= 0.6 and shown["sure"] >= 0.8 or open_there:
+                found.append({**site, "id": "c-" + number, "name": own, "names": [own]})
+            else:
+                left.put("second site, checked by hand, but no list shows it now", **about)
+        else:
+            owners = [
+                (owner, called)
+                for there, code, place, owner, called in enrolled[old["state"], here.number]
+                if same_street(there, here) and (code == old["zip"] or place == old["town"])
+            ]
+            if not owners:
+                left.put("only in the archived list: closed, or not with Medicare", **about)
+                continue
+            owner, called = owners[0]
+            shown = signs.at(at(old), [name, called])
+            if shown["emergency"] and shown["on_map"] >= 0.5 and shown["listed"] >= 0.5 and shown["sure"] >= 0.9:
+                found.append({**site, "id": f"{owner}-{number}", "name": name, "names": [name]})
+            else:
+                left.put("second site, too few signs that it is a hospital today", **about)
+    for owner, name, state, city, code, _, lat, lon in by_hand.NEW_SITES:
+        if not listed.within((lon, lat), 300):
+            number = (owner + "-" if owner else "") + re.sub("[^a-z]+", "-", name.lower()).strip("-")
+            found.append(dict(id=number, name=name, names=[name], kind="site", beds=50, state=state, zip=code, lon=lon, lat=lat, addresses=[Address("", code, city, "site")]))
+    return found
+
+
+def one_each(sites):
+    """The biggest first: it takes in everything within 300 m, or at the same address within 2 km."""
+    order = {"site": 1, "children": 1}
+    sites = sorted(sites, key=lambda site: (order.get(site["kind"], 0), -site["beds"], site["id"]))
+    near, taken, kept = Near(sites, at), set(), []
+    for site in sites:
+        if site["id"] in taken:
+            continue
+        kept.append(site)
+        here = street(site["addresses"][0].street)
+        for away, other in near.within(at(site), 2000):
+            if away <= 300 or same_street(here, street(other["addresses"][0].street)) == 2 and other["zip"] == site["zip"]:
+                taken.add(other["id"])
+    return kept
+
+
+def label(hospital):
+    name = hospital["name"]
+    # Medicare's list cuts names off after 50 letters.
+    if hospital["kind"] != "site" and len(name) >= 50:
+        name = max((other for other in hospital["names"] if alike(other, name) >= 0.8), key=len, default=name)
+    return care_name(name)
+
+
+def read(lists, left):
+    medicare = Medicare(lists)
+    wanted = [(address.street, address.zip, None) for hospital in medicare.hospitals if hospital["kind"] for address in hospital["addresses"]]
+    lists.look_up(wanted)
+    signs = Signs(lists)
+    finder, sites = Finder(lists, signs), []
+    for hospital in medicare.hospitals:
+        why = hospital["out"]
+        if not why:
+            if point := finder.find(hospital):
+                hospital["lon"], hospital["lat"] = point
+                sites.append(hospital)
+                continue
+            why = "no point for its address"
+        first = hospital["addresses"][0]
+        left.put(why, id=hospital["id"], name=hospital["name"], address=f"{first.street}; {first.zip}; {first.city}, {hospital['state']}")
+    every = sites + second_sites(lists, medicare, signs, sites, left)
+    kept = one_each(every)
+    left["the same as another, or beside it"] += len(every) - len(kept)
+    year = int(lists.work.sources["Medicare hospitals"]["edition"][:4])
+    return [
+        dict(id="cms-" + site["id"], name=label(site), lat=site["lat"], lon=site["lon"], source="medicare-site" if site["kind"] == "site" else "medicare", year=year)
+        for site in kept
+    ]

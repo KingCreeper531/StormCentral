@@ -1,0 +1,221 @@
+"""
+What Overture Maps knows about hospitals and care homes, read out of its big files on Amazon over the net.
+
+  places     hospitals and homes for the elderly, each with its name, address and point
+  grounds    hospital grounds from OpenStreetMap, only to check with: nothing of them goes into our files
+  addresses  exact points of the street addresses we ask for
+
+About 40 minutes for all three, and then they stay in the work folder. A search that was stopped goes on where it was.
+"""
+import collections
+import json
+import re
+import struct
+
+import numpy as np
+
+from .addresses import joined, street
+from .net import Remote, bucket
+
+BUCKET = "https://overturemaps-us-west-2.s3.amazonaws.com/"
+# [west, south, east, north] of the states, Puerto Rico with the Virgin Islands, Guam with the Marianas, and Samoa.
+US = [(-125, 24, -66.5, 49.5), (-180, 51, -129, 72), (-161, 18.5, -154, 22.6), (-68, 17.5, -64.4, 18.7), (144, 13, 146.5, 16), (-171.5, -15, -168, -13)]
+COUNTRIES = {"US", "PR", "VI", "GU", "MP", "AS"}
+OF_USE = re.compile(r"hospital|emergency_|medical_center|nursing|assisted|retirement|senior|memory_care|rehabilitation|(^|_)elder")
+
+
+def newest():
+    return bucket(BUCKET, "release/", "/")[-1].split("/")[1]
+
+
+def point(shape):
+    """Longitude and latitude of a point written as WKB."""
+    order = "<" if shape[0] else ">"
+    if struct.unpack(order + "I", shape[1:5])[0] != 1:
+        raise ValueError("not a point")
+    return struct.unpack(order + "dd", shape[5:21])
+
+
+class Block:
+    """A block of rows in one of the files. Its columns lie side by side, so `fetch` gets a few in one request."""
+
+    def __init__(self, file, remote, number, columns):
+        self.file, self.remote, self.number, self.columns = file, remote, number, columns
+        self.about = file.metadata.row_group(number)
+
+    def range(self, column):
+        found = self.about.column(self.columns[column]).statistics
+        return (found.min, found.max) if found and found.has_min_max else None
+
+    def box(self):
+        return tuple(self.range(f"bbox.{side}")[side.endswith("max")] for side in ("xmin", "ymin", "xmax", "ymax"))
+
+    def fetch(self, first, last):
+        a, b = (self.about.column(self.columns[name]) for name in (first, last))
+        begin = lambda column: column.dictionary_page_offset or column.data_page_offset  # noqa: E731
+        self.remote.hold(begin(a), begin(b) + b.total_compressed_size)
+
+    def read(self, *columns):
+        return self.file.read_row_group(self.number, columns=[*columns])
+
+
+def search(file, release, theme, touches, look):
+    """Every row that `look` finds in the blocks whose box `touches` says yes to."""
+    import pyarrow
+    import pyarrow.parquet as parquet
+
+    if file.exists():
+        return json.loads(file.read_text(encoding="utf-8"))
+    part, done = file.with_suffix(".part"), {}
+    if part.exists():
+        for line in part.read_text(encoding="utf-8").splitlines():
+            # The last line may be cut off.
+            if line.endswith("]"):
+                name, rows = line.split("\t", 1)
+                done[name] = json.loads(rows)
+    print(f"  searching {theme} of Overture {release}", f"({len(done)} blocks are done)" if done else "", flush=True)
+    with part.open("w", encoding="utf-8") as out:
+
+        def keep(name, rows):
+            out.write(f"{name}\t{json.dumps(rows, ensure_ascii=False)}\n")
+            out.flush()
+
+        for name, rows in done.items():
+            keep(name, rows)
+        for key in bucket(BUCKET, f"release/{release}/{theme}/"):
+            remote = Remote(BUCKET + key, ahead=1 << 16)
+            # The index at the end of the file.
+            remote.hold(remote.size - 8, remote.size)
+            index = int.from_bytes(remote.held[:4], "little") + 8
+            remote.hold(remote.size - index, remote.size)
+            table = parquet.ParquetFile(pyarrow.PythonFile(remote, mode="r"), pre_buffer=False)
+            columns = {table.metadata.schema.column(i).path: i for i in range(table.metadata.num_columns)}
+            for number in range(table.metadata.num_row_groups):
+                name, block = f"{key.rsplit('/', 1)[-1]}#{number}", Block(table, remote, number, columns)
+                if name not in done and touches(*block.box()):
+                    done[name] = look(block)
+                    keep(name, done[name])
+    rows = [row for found in done.values() for row in found]
+    file.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    part.unlink()
+    return rows
+
+
+def in_us(west, south, east, north):
+    return any(west <= e and east >= w and south <= n and north >= s for w, s, e, n in US)
+
+
+def find_places(block):
+    names = list(block.columns)
+    block.fetch(names[0], names[-1])
+    kinds = [row["taxonomy"]["primary"] if row["taxonomy"] else None for row in block.read("taxonomy.primary").to_pylist()]
+    wanted = [i for i, kind in enumerate(kinds) if kind and OF_USE.search(kind)]
+    if not wanted:
+        return []
+    columns = ("geometry", "confidence", "names.primary", "addresses", "operating_status", "sources.list.element.dataset", "phones")
+    found = []
+    for i, row in zip(wanted, block.read(*columns).take(wanted).to_pylist()):
+        address = (row["addresses"] or [{}])[0]
+        if address.get("country") in COUNTRIES:
+            lon, lat = point(row["geometry"])
+            found.append(
+                dict(
+                    name=(row["names"] or {}).get("primary") or "", kind=kinds[i], lon=round(lon, 6), lat=round(lat, 6),
+                    sure=row["confidence"] or 0, status=row["operating_status"], street=address.get("freeform"),
+                    town=address.get("locality") or "", zip=(address.get("postcode") or "")[:5], state=(address.get("region") or "")[-2:].upper(),
+                    phone=(row["phones"] or [""])[0], sources=sorted({source["dataset"] for source in row["sources"] or []}),
+                )
+            )  # fmt: skip
+    return found
+
+
+def find_grounds(block):
+    kinds = block.range("class")
+    if kinds and not kinds[0] <= "hospital" <= kinds[1]:
+        return []
+    block.fetch("names.primary", list(block.columns)[-1])
+    wanted = [i for i, kind in enumerate(block.read("class")["class"].to_pylist()) if kind == "hospital"]
+    if not wanted:
+        return []
+    found = []
+    for row in block.read("names.primary", "source_tags", "bbox").take(wanted).to_pylist():
+        box = [round(row["bbox"][side], 6) for side in ("xmin", "ymin", "xmax", "ymax")]
+        found.append(dict(name=(row["names"] or {}).get("primary") or "", box=box, emergency=dict(row["source_tags"] or []).get("emergency") == "yes"))
+    return found
+
+
+class Asked:
+    """The addresses we want points for: (Street, ZIP code, about where) each."""
+
+    def __init__(self, wanted):
+        self.at = collections.defaultdict(set)
+        self.cells = set()
+        for asked, code, (lon, lat) in wanted:
+            self.at[asked.number, joined(asked.name)].add((code, lon, lat))
+            self.cells.add((int(lon // 0.25), int(lat // 0.25)))
+        self.numbers, self.names = ({key[i] for key in self.at} for i in (0, 1))
+        self.known = {}
+
+    def touch(self, west, south, east, north):
+        columns = range(int((west - 0.3) // 0.25), int((east + 0.3) // 0.25) + 1)
+        rows = range(int((south - 0.3) // 0.25), int((north + 0.3) // 0.25) + 1)
+        return any((x, y) in self.cells for x in columns for y in rows)
+
+    def spelled(self, name):
+        """A street without a house number, spelled our way: (name, directions, kind)."""
+        if name not in self.known:
+            if len(self.known) > 400_000:
+                self.known.clear()
+            found = street("1 " + re.sub(r"^\d+\s+(?=\S+ )", "", name)) if name else None
+            self.known[name] = (joined(found.name), found.directions, found.kind) if found else ("", "", "")
+        return self.known[name]
+
+    def find(self, block):
+        block.fetch("street", "postcode")
+        rows = block.read("street", "number", "postcode")
+        streets, which_street = different(rows["street"])
+        numbers, which_number = different(rows["number"])
+        streets = [self.spelled(name) for name in streets]
+        numbers = [re.sub(r"^0+(?=\d)", "", number.upper().strip()) for number in numbers]
+        # Most rows are nobody we asked for: numpy leaves those out quickly.
+        maybe = np.array([name in self.names for name, _, _ in streets])[which_street] & np.array([number in self.numbers for number in numbers])[which_number]
+        wanted = [int(i) for i in np.nonzero(maybe)[0] if (numbers[which_number[i]], streets[which_street[i]][0]) in self.at]
+        if not wanted:
+            return []
+        found, shapes = [], block.read("geometry")["geometry"]
+        for i in wanted:
+            (lon, lat), number, (name, directions, kind) = point(shapes[i].as_py()), numbers[which_number[i]], streets[which_street[i]]
+            for code, near_lon, near_lat in self.at[number, name]:
+                if abs(near_lon - lon) < 0.4 and abs(near_lat - lat) < 0.3:
+                    found.append([number, name, code, directions, kind, rows["postcode"][i].as_py(), round(lon, 6), round(lat, 6)])
+        return found
+
+
+def different(column):
+    """The different values of a column, and for each row which of them it has."""
+    column = column.combine_chunks().dictionary_encode()
+    values = [value or "" for value in column.dictionary.to_pylist()] + [""]
+    return values, column.indices.fill_null(len(values) - 1).to_numpy(zero_copy_only=False).astype(int)
+
+
+def places(folder, release):
+    return search(folder / "places.json", release, "theme=places/type=place", in_us, find_places)
+
+
+def grounds(folder, release):
+    return search(folder / "grounds.json", release, "theme=base/type=land_use", in_us, find_grounds)
+
+
+def addresses(folder, release, wanted):
+    """Only addresses that weren't asked for before are searched for."""
+    kept = folder / "addresses.json"
+    known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {"asked": [], "found": []}
+    before = {tuple(key) for key in known["asked"]}
+    new = {key: one for one in wanted if (key := (one[0].number, joined(one[0].name), one[1])) not in before}
+    if new:
+        asked = Asked(new.values())
+        known["found"] += search(folder / "more-addresses.json", release, "theme=addresses/type=address", asked.touch, asked.find)
+        known["asked"] += new
+        kept.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
+        (folder / "more-addresses.json").unlink()
+    return known["found"]

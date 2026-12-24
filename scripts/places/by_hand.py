@@ -1,0 +1,277 @@
+"""
+What a person decided about single hospitals, where Medicare's files are wrong, late or silent. Looked up on December 23
+and 24, 2026. Hospitals close and open faster than the lists say so: go through this again with every new edition.
+
+A number of six is Medicare's (CCN), one of ten the archived list's of Homeland Security.
+"""
+
+# Medicare calls these acute care or children's hospitals, but they treat one thing only.
+NOT_GENERAL = {
+    number: what
+    for what, numbers in {
+        "psychiatric": "050543 250151 440231 670010 670093 493300",
+        "rehabilitation": "050717 050782 330405 053308 213300 213301 223300 263303 313300 313302 333301 363304 373300 373303 393304 433300 453309",
+        "lung clinic": "060107",
+        "geriatric": "100277",
+        "state psychiatric": "100298 250134",
+        "addiction": "110209 150179 220062 360245 390025 390272 390278",
+        "cancer": "110233",
+        "surgical (bones and joints)": "150160",
+        "surgical, no emergency room": "050697",
+        "surgical": "150166 150172 150177 170194 190241 230144 340148 530034",
+        "long term": "290042 453318",
+        "surgical (4 beds)": "670349",
+        "state institution": "490104",
+    }.items()
+    for number in numbers.split()
+}
+# These sound as if they did, and don't.
+GENERAL_ANYWAY = {
+    "330182": "364 beds, all departments",
+    "050714": "women's (births)",
+}
+# Closed, by the news, though the files still have them.
+CLOSED = {
+    "310016": "Heights University Hospital, Jersey City NJ, November 2025",
+    "390211": "Sharon Regional, Sharon PA, license revoked November 2026",
+    "140084": "Vista Medical Center East, Waukegan IL, license suspended December 2026",
+    "450469": "Wilson N. Jones / AHS Sherman, Sherman TX, December 2026",
+    "380005": "Ashland OR, no beds since May 2026, only an emergency room",
+}
+# Newer than the list of hospitals and the file of services, but enrolled with a number of their own.
+NEW_NUMBER = {"100366", "100367", "100368", "100369", "170210", "390432", "420117"}
+# The number has moved: its name now, and the address that counts.
+MOVED = {
+    "330169": ("Mount Sinai Brooklyn", "3201 KINGS HWY"),  # was Beth Israel in Manhattan, closed in April 2025
+}
+# In a new building that no list has a point for yet.
+NEW_BUILDING = {
+    "521328": "1200 Port Arthur Rd, Ladysmith WI",
+}
+# Where the address can't be looked up ("corner of ...", "km 11.7") or leads to the wrong place: the list the point is from,
+# and a second one has the hospital there too. "picture": read off a satellite picture. "births": Medicare's own points of
+# birthing-friendly hospitals.
+POINTS = {
+    "39004F": ("archive", 39.99759, -75.79757),  # Coatesville Va Medical Center, PA
+    "39012F": ("archive", 40.44678, -79.96172),  # Va Pittsburgh Healthcare System - Univ Dr, PA
+    "44016F": ("archive", 36.30914, -82.37021),  # Mountain Home Va Medical Center, TN
+    "45068F": ("archive", 31.83452, -106.32635),  # William Beaumont Amg (Ft Bliss), TX
+    "261330": ("archive", 37.96934, -90.05465),  # Ste Genevieve County Memorial Hospital, MO
+    "400015": ("archive", 18.39504, -66.07465),  # San Juan Municipality Hospital, PR
+    "400019": ("archive", 18.44465, -66.06956),  # Hospital Pavia Santurce, PR
+    "21010F": ("overture", 39.54908, -76.05638),  # Va Maryland Healthcare System - Perry Point, MD
+    "030195": ("overture", 36.70407, -110.2337),  # Kayenta Alternative Rural Hospital, AZ
+    "400006": ("overture", 18.44613, -66.0735),  # Doctors' Center Hospital San Juan, PR
+    "400016": ("overture", 18.40926, -66.05175),  # Auxilio Mutuo Hospital, PR
+    "400137": ("overture", 18.45447, -66.28333),  # Doctors Center Hospital Orlando Health Dorado, PR
+    "400138": ("overture", 18.39656, -66.16353),  # Puerto Rico Women And Children Hospital Llc, PR
+    "400141": ("overture", 18.33704, -65.65535),  # Centro Medico Del Noreste, PR
+    "110237": ("overture", 34.460387, -83.971136),  # Northeast Georgia Medical Center Lumpkin, GA
+    "060009": ("overture", 39.771839, -105.145467),  # Intermountain Health Lutheran Hospital, CO
+    "400115": ("overture", 18.446657, -66.399298),  # Centro Medico Wilma N Vazquez, PR
+    "351306": ("overture", 47.437058, -98.117859),  # Cooperstown Medical Center, ND
+    "161366": ("picture", 40.7531, -95.36896),  # Shenandoah Medical Center, IA
+    "161319": ("picture", 42.86, -91.4155),  # Mercyone Elkader Medical Center, IA
+    "281328": ("picture", 41.10394, -98.01875),  # Merrick Medical Center, NE
+    "450015": ("picture", 32.8128, -96.8354),  # Parkland Health & Hospital System, TX
+    "310012": ("picture", 40.96489, -74.07138),  # Valley Hospital, NJ
+    "191326": ("picture", 32.81484, -92.66066),  # Reeves Memorial Medical Center, LA
+    "440049": ("address", 35.1367, -90.0195),  # Methodist Hospitals Of Memphis, TN
+    "050152": ("address", 37.78958, -122.41696),  # Ucsf Health Hyde Hospital, CA
+    "041333": ("address", 34.10639, -94.31987),  # Sevier County Medical Center, AR
+    "271330": ("address", 45.64284, -109.24218),  # Stillwater Billings Clinic, MT
+    "220031": ("overture", 42.334781, -71.073319),  # Boston Medical Center, MA
+    "050047": ("address", 37.785845, -122.421749),  # California Pacific Medical Center- Van Ness Campus, CA
+    "171349": ("picture", 39.553, -97.6592),  # Cloud County Health Center, KS
+    "350006": ("address", 48.194486, -101.329219),  # Trinity Hospitals, ND
+    "330195": ("archive", 40.75383, -73.70741),  # Long Island Jewish Medical Center, NY
+    "390067": ("archive", 40.25768, -76.88066),  # Upmc Pinnacle Hospitals, PA
+    "500033": ("address", 47.105675, -119.258647),  # Samaritan Hospital, WA
+    "150006": ("overture", 41.60918, -86.72793),  # Northwest Health-La Porte, IN
+    "261312": ("overture", 40.26593, -94.01461),  # Harrison County Community Hospital, MO
+    "171301": ("overture", 38.357211, -98.592362),  # Ellinwood District Hospital, KS
+    "281301": ("picture", 40.52614, -97.58613),  # Fillmore County Hospital, NE
+    "351302": ("picture", 47.80412, -103.27019),  # Mckenzie County Healthcare Systems Inc, ND
+    "370093": ("archive", 35.48078, -97.50156),  # O U Medical Center, OK
+    "400014": ("archive", 18.18676, -67.1192),  # Bella Vista Hospital, PR
+    "400139": ("archive", 18.3726, -66.0462),  # Hospital Episcopal  San Lucas Metro, PR
+    "400087": ("archive", 18.467, -66.7311),  # Hospital Pavia Arecibo, PR
+    "431383": ("overture", 44.991806, -101.243657),  # Eagle Butte Indian Health Service Hospital, SD
+    "100366": ("address", 27.206993, -80.330855),  # FLORIDA COAST MEDICAL CENTER, FL
+    "100367": ("address", 27.993959, -81.920299),  # ORLANDO HEALTH WATSON CLINIC LAKELAND HIGHLANDS HOSPITAL, FL
+    "100368": ("address", 28.200947, -82.330341),  # FLORIDA MEDICAL CLINIC ORLANDO HEALTH WIREGRASS RANCH HOSPITAL, FL
+    "100369": ("address", 26.875002, -80.122221),  # ALAN B MILLER MEDICAL CENTER, FL
+    "021305": ("address", 56.462811, -132.371804),  # Searhc Wrangell Medical Center & Ltc, AK
+    "351332": ("address", 48.356441, -99.983045),  # Heart Of America Medical Center, ND
+    "501312": ("overture", 46.22389, -119.785286),  # Prosser Memorial Hospital, WA
+    "390336": ("births", 40.2943, -76.98754),  # Penn State Health Hampden Medical Center, PA
+    "400113": ("births", 18.03998, -66.54696),  # Hospital Menonita Ponce, PR
+}
+
+# Big hospitals share one number among several sites, and Medicare lists only one of them.
+# Sites that every list still calls a hospital, but that keep nobody overnight any more.
+NOT_A_HOSPITAL_NOW = {
+    "0188586336": "only an emergency room",  # Verde Valley Medical Center - Sedona Campus, AZ
+    "0004894118": "closed, moved to Van Ness",  # California Pacific Med Ctr-California West, CA
+    "0196784374": "outpatients, moved to Van Ness",  # California Pacific Medical Center, CA
+    "0000721223": "no general beds",  # Grace Medical Center, Inc, MD
+    "0002720707": "only an emergency room",  # Laurel Regional Medical Center, MD
+    "0001106066": "general beds ended",  # Rockville General Hospital, CT
+    "0006702143": "no general beds",  # Cambridge Health Alliance - Somerville Campus, MA
+    "0012707450": "moved to Paramus in 2024",  # The Valley Hospital, NJ
+    "0008917745": "beds ended in 2023",  # Upmc Lock Haven, PA
+    "0020170112": "moved out in 2024",  # Tulane Medical Center, LA
+    "0013263031": "only an emergency room",  # Christian Hospital Northeast - Northwest, MO
+    "0006764131": "no general beds",  # Research Medical Center - Brookside C, MO
+    "0002637148": "only an emergency room",  # Tristar Portland Medical Park, TN
+    "0035932091": "only an emergency room",  # North Florida Regional Medical Center Starke Campus, FL
+    "0035732060": "only an emergency room",  # Lake City Medical Center Suwannee Campus, FL
+    "0118413838": "only an emergency room",  # A.O. Fox Memorial Hospital - Tri - Town Campus, NY
+    "0119614420": "outpatients",  # Urmc Strong West, NY
+    "0002312204": "outpatients",  # Albany Medical Center - South Clinical Campus, NY
+    "0003712883": "only an emergency room",  # The University Of Vermont Health Network - Elizabethtown Community Hospital Moses Ludington, NY
+    "0010341014": "only an emergency room",  # St. Elizabeth Covington, KY
+    "0014267152": "closed in 2020",  # Sumner Community Hospital, KS
+    "0000297520": "no beds since May 2026",  # Asante Ashland Community Hospital, OR
+    "0030433707": "ends at the end of 2026",  # Palms Of Pasadena Hospital, FL
+    "0196785084": "only an emergency room",  # Christus Hospital - Orange, TX
+    "0196784890": "only an emergency room",  # Swedish - Mill Creek, WA
+    "0196784165": "long term",  # Carolinas Continuecare Hospital At Pineville, NC
+    "0001801960": "no general beds",  # Lahey Medical Ctr, Peadody - Inpt St, MA
+    "0013319401": "psychiatric since July 2025",  # Suburban Community Hospital, PA
+    "0007601830": "general beds ending",  # Holy Fmly Hosp At Merrimack Vlly A S, MA
+    "0196785336": "general beds gone, as far as known",  # Samaritan Hospital - Albany Memorial Campus, NY
+    "0000000119": "psychiatric and an emergency room",  # Temple University-Episcopal Hosp-Er, PA
+    "0196784741": "part of the same medical center",  # University Of Cincinnati Medical Center Llc, OH
+    "0007117105": "the main hospital itself",  # Pinnaclehealth Harrisburg Campus, PA
+    "0008498837": "moved to a new building",  # Samaritan Healthcare, WA
+    "0006599350": "moved to a new building",  # Prosser Memorial Health, WA
+}
+# General, children's or women's hospitals with beds, under the name they have now. In when Overture or OpenStreetMap shows
+# them there today.
+SITES = {
+    "0025190712": "UCI Health - Lakewood",
+    "0001392120": "UC San Diego Health East Campus Medical Center",
+    "0044592595": "Inland Valley Hospital",
+    "0074693060": "Santa Paula Hospital",
+    "0059294158": "UCSF Medical Center at Mission Bay",
+    "0019694804": "Kaiser Permanente Richmond Medical Center",
+    "0021395356": "Kaiser Permanente Modesto Medical Center",
+    "0021891761": "Kaiser Permanente Ontario Medical Center",
+    "0192092123": "Kaiser Permanente San Diego Medical Center",
+    "0046295020": "Saint Louise Regional Hospital",
+    "0037295116": "Regional Medical Center of San Jose",
+    "0010386314": "Yavapai Regional Medical Center East",
+    "0196785317": "Northwest Medical Center Houghton",
+    "0139878738": "Baylor Scott & White Medical Center - Lakeway",
+    "0081176109": "Texas Health Hospital Clearfork",
+    "0196784917": "UTMB Health Clear Lake Campus Hospital",
+    "0051977380": "Memorial Hermann The Woodlands Medical Center",
+    "0051577591": "HCA Houston Healthcare Mainland",
+    "0000000053": "Lyndon B. Johnson Hospital",
+    "0051775501": "CHRISTUS Health Pine Street",
+    "0009170605": "Lake Charles Memorial Hospital for Women",
+    "0018470737": "Our Lady of the Lake Ascension",
+    "0013370056": "Ochsner Medical Center - West Bank",
+    "0009672762": "Willow Creek Women's Hospital",
+    "0196784943": "Primary Children's Hospital, Lehi",
+    "0196785171": "Children's Hospital Colorado, North Campus",
+    "0010068022": "Methodist Women's Hospital",
+    "0004155912": "Mayo Clinic Health System - Austin",
+    "0009998133": "UW Medical Center - Northwest",
+    "0175058103": "Sanford Medical Center Fargo",
+    "0031534114": "Physicians Regional - Collier Boulevard",
+    "0036434987": "Cleveland Clinic Tradition Hospital",
+    "0196784566": "Orlando Health Horizon West Hospital",
+    "0174932218": "UF Health North",
+    "0196784562": "AdventHealth Apopka",
+    "0010532701": "AdventHealth Altamonte Springs",
+    "0027734110": "NCH North Hospital",
+    "0006833407": "HCA Florida JFK North Hospital",
+    "0037634609": "Tampa General Hospital Spring Hill",
+    "0013038017": "Baptist Memorial Hospital - Collierville",
+    "0007237343": "CHI Memorial Hospital Hixson",
+    "0011540508": "UK HealthCare Good Samaritan Hospital",
+    "0196784119": "Northeast Georgia Medical Center Braselton",
+    "0001929621": "AnMed Women's and Children's Hospital",
+    "0196784987": "Piedmont Medical Center - Fort Mill",
+    "0006728379": "FirstHealth Moore Regional Hospital - Richmond",
+    "0004228207": "Atrium Health Mercy",
+    "0000000126": "Novant Health Kernersville Medical Center",
+    "0002727320": "Annie Penn Hospital",
+    "0003127889": "ECU Health Beaufort Hospital",
+    "0007435476": "Northport Medical Center",
+    "0007335976": "Marshall Medical Center North",
+    "0007135758": "Madison Hospital",
+    "0000860025": "Glenbrook Hospital",
+    "0001060035": "Highland Park Hospital",
+    "0000000100": "IU Health University Hospital",
+    "0003149120": "Corewell Health Lakeland Hospitals Niles",
+    "0196784910": "ProHealth Waukesha Memorial Hospital - Mukwonago",
+    "0196784900": "Aurora Medical Center - Mount Pleasant",
+    "0196784129": "Mercy Health - Perrysburg Hospital",
+    "0009543623": "Mercy Health - St. Anne Hospital",
+    "0006365101": "MU Health Care Capital Region Medical Center",
+    "0007217105": "UPMC Community Osteopathic",
+    "0000519801": "ChristianaCare Wilmington Hospital",
+    "0008119111": "Jeanes Hospital",
+    "0005619114": "Jefferson Frankford Hospital",
+    "0005519114": "Jefferson Bucks Hospital",
+    "0028418045": "St. Luke's Hospital - Anderson Campus",
+    "0119310038": "NewYork-Presbyterian Lower Manhattan Hospital",
+    "0118810032": "NewYork-Presbyterian / Columbia University Irving Medical Center",
+    "0018610032": "NewYork-Presbyterian Morgan Stanley Children's Hospital",
+    "0120511501": "NYU Langone Hospital - Long Island",
+    "0118012601": "MidHudson Regional Hospital",
+    "0000901752": "UMass Memorial Health - Marlborough Hospital",
+    "0001204005": "MaineHealth Maine Medical Center Biddeford",
+    "0011660429": "Advocate South Suburban Hospital",
+    "0005261350": "OSF Saint Elizabeth Medical Center - Ottawa",
+    "0013338120": "Baptist Memorial Hospital for Women",
+    "0188838801": "North Mississippi Medical Center Women's Hospital",
+    "0000000130": "Huntsville Hospital for Women & Children",
+}
+# Hospitals with beds that the archive doesn't have, or has in the wrong place or as another kind. The last ones are small
+# neighborhood hospitals: an emergency room and 6 to 16 beds.
+# (number they share, name, state, city, ZIP code, list the point is from, latitude, longitude)
+NEW_SITES = [
+    ("", "U.S. Naval Hospital Guam", "GU", "Agana Heights", "96910", "archive", 13.47521, 144.73661),
+    ("030006", "Tucson Medical Center Rincon", "AZ", "Tucson", "85747", "address", 32.146842, -110.770505),
+    ("100022", "Jackson West Medical Center", "FL", "Doral", "33122", "address", 25.799882, -80.323105),
+    ("100088", "Baptist Medical Center Clay", "FL", "Fleming Island", "32003", "address", 30.079395, -81.710822),
+    ("100006", "Orlando Health Lake Mary Hospital", "FL", "Lake Mary", "32746", "overture", 28.768416, -81.349412),
+    ("110034", "Wellstar Columbia County Medical Center", "GA", "Grovetown", "30813", "overture", 33.479661, -82.186745),
+    ("170104", "AdventHealth Lenexa City Center", "KS", "Lenexa", "66219", "overture", 38.974248, -94.781605),
+    ("180040", "UofL Health - South Hospital", "KY", "Shepherdsville", "40165", "overture", 38.061507, -85.696842),
+    ("340130", "Atrium Health Union West", "NC", "Matthews", "28104", "overture", 35.09446, -80.67639),
+    ("340071", "Cape Fear Valley Central Harnett Hospital", "NC", "Lillington", "27546", "overture", 35.426187, -78.808253),
+    ("340090", "UNC Health Johnston Clayton", "NC", "Clayton", "27520", "overture", 35.631396, -78.503959),
+    ("340061", "UNC Hospitals Hillsborough Campus", "NC", "Hillsborough", "27278", "overture", 36.036965, -79.091433),
+    ("340014", "Novant Health Clemmons Medical Center", "NC", "Clemmons", "27012", "overture", 36.028374, -80.398016),
+    ("360017", "OhioHealth Pickerington Methodist Hospital", "OH", "Pickerington", "43147", "overture", 39.91176, -82.782776),
+    ("390067", "UPMC West Shore", "PA", "Mechanicsburg", "17050", "overture", 40.284028, -76.974801),
+    ("390049", "St. Luke's Hospital - Allentown Campus", "PA", "Allentown", "18104", "overture", 40.595496, -75.492785),
+    ("390133", "Lehigh Valley Hospital - Carbon", "PA", "Lehighton", "18235", "overture", 40.810862, -75.746364),
+    ("390133", "Lehigh Valley Hospital - Muhlenberg", "PA", "Bethlehem", "18017", "overture", 40.644833, -75.408133),
+    ("670055", "Methodist Hospital Westover Hills", "TX", "San Antonio", "78251", "address", 29.483974, -98.70422),
+    ("050348", "UCI Health - Irvine", "CA", "Irvine", "92612", "address", 33.663745, -117.855943),
+    ("050025", "UC San Diego Health La Jolla - Jacobs Medical Center", "CA", "La Jolla", "92037", "archive", 32.878, -117.2256),
+    ("22010F", "VA Boston Healthcare System - West Roxbury", "MA", "West Roxbury", "02132", "archive", 42.27463, -71.1717),
+    ("450054", "Baylor Scott & White McLane Children's Medical Center", "TX", "Temple", "76502", "address", 31.072682, -97.37419),
+    ("360180", "Cleveland Clinic Mentor Hospital", "OH", "Mentor", "44060", "address", 41.651941, -81.342981),
+    ("180088", "Norton West Louisville Hospital", "KY", "Louisville", "40211", "address", 38.246179, -85.799589),
+    ("370240", "INTEGRIS Health Community Hospital - Moore", "OK", "Moore", "73160", "overture", 35.306112, -97.490876),
+    ("370240", "INTEGRIS Health Community Hospital - Del City", "OK", "Del City", "73115", "overture", 35.449813, -97.42905),
+    ("370240", "INTEGRIS Health Community Hospital - OKC West", "OK", "Oklahoma City", "73128", "overture", 35.463254, -97.635869),
+    ("390333", "AHN Harmar Neighborhood Hospital", "PA", "Pittsburgh", "15238", "overture", 40.534221, -79.844762),
+    ("390333", "AHN Brentwood Neighborhood Hospital", "PA", "Pittsburgh", "15227", "overture", 40.375516, -79.983924),
+    ("390333", "AHN McCandless Neighborhood Hospital", "PA", "Pittsburgh", "15237", "overture", 40.568019, -80.025399),
+    ("670078", "Baptist Neighborhood Hospital - Westover Hills", "TX", "San Antonio", "78251", "overture", 29.461692, -98.690101),
+    ("670078", "Baptist Neighborhood Hospital - Shavano Park", "TX", "San Antonio", "78249", "overture", 29.600343, -98.564922),
+    ("670078", "Baptist Neighborhood Hospital - Converse", "TX", "San Antonio", "78244", "overture", 29.48536, -98.347463),
+    ("670078", "Baptist Neighborhood Hospital - Kelly", "TX", "San Antonio", "78237", "overture", 29.403035, -98.548352),
+    ("670078", "Baptist Neighborhood Hospital - Hausman", "TX", "San Antonio", "78249", "overture", 29.571015, -98.64929),
+    ("670107", "Baylor Scott & White Emergency Hospital - Grand Prairie", "TX", "Grand Prairie", "75052", "overture", 32.661061, -97.061091),
+    ("150058", "Beacon Granger Hospital", "IN", "Granger", "46530", "overture", 41.733796, -86.150089),
+    ("150059", "Riverview Health Westfield Hospital", "IN", "Westfield", "46074", "overture", 40.043443, -86.134204),
+]
