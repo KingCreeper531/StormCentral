@@ -63,6 +63,16 @@ describe("the warnings nearby, on both sides of the border", () => {
 });
 
 describe("knownAbroad", () => {
+  it("knows the United States' part of the Great Lakes from Canada's, and both from the towns on Canada's shores", async () => {
+    const us = { michigan: [42.16, -87.03], huron: [44.42, -82.7], superior: [47.6, -87.5], whitefishBay: [46.6, -84.8], stClair: [42.42, -82.84], erie: [42.1, -81.4], ontario: [43.6, -77.7], lubecSouth: [44.84, -66.98], quoddyHead: [44.815, -66.951] };
+    const canada = { superiorNorth: [48.3, -87], huronEast: [44.4, -82], stClairEast: [42.426, -82.7], erieNorth: [42.5, -81], ontarioNorth: [43.75, -78],
+      sarnia: [42.97, -82.4], goderich: [43.74, -81.71], windsor: [42.31, -83.04], amherstburg: [42.1, -83.11], leamington: [42.05, -82.6], peleeIsland: [41.77, -82.65], walpoleIsland: [42.6, -82.5], portColborne: [42.89, -79.25], fortErie: [42.9, -78.93],
+      niagaraOnTheLake: [43.255, -79.07], toronto: [43.65, -79.38], kingston: [44.23, -76.48], wolfeIsland: [44.18, -76.35], saultSteMarie: [46.52, -84.33], stJosephIsland: [46.2, -83.95], thunderBay: [48.38, -89.25], campobello: [44.885, -66.955] };
+    const abroad = async (spots: Record<string, number[]>) => (await Promise.all(Object.entries(spots).map(async ([k, [lat, lon]]) => ((await knownAbroad({ lat: lat!, lon: lon! })) ? [k] : [])))).flat();
+    expect(await abroad(us)).toEqual([]);
+    expect(await abroad(canada)).toEqual(Object.keys(canada));
+  });
+
   it("knows Alaska's panhandle from the Canada behind it", async () => {
     const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], hyder: [55.92, -130.03], anchorage: [61.22, -149.9] };
     const canada = { whitehorse: [60.72, -135.06], atlin: [59.58, -133.7], hainesJunction: [60.75, -137.51], princeRupert: [54.32, -130.32], stewart: [55.94, -129.99], vancouver: [49.28, -123.12] };

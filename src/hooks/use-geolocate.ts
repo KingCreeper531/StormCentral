@@ -8,13 +8,14 @@ import { useAppStore } from "@/store/app-store";
 
 /** Two fixes of a phone that lies still are up to this far apart. */
 const JITTER_KM = 0.1;
-/** `quick`: the weather waits this long for the town's name. */
-const NAME_WAIT_MS = 1_500;
+/** The place is shown without its town's name after this long; `quick`: the weather waits for it. */
+const NAME_WAIT_MS = 4_000;
+const QUICK_NAME_WAIT_MS = 1_500;
 
 /**
  * Sets the location from GPS. `locate` answers whether it did; `error` (an English key) says why not.
  * `wanted` is asked once there is a fix: false drops it. `quick`: the town is enough, so it doesn't wait for a precise
- * fix (device-position), nor long for the town's name, which then follows the weather.
+ * fix (device-position), and less long for the town's name. A name that comes later follows.
  */
 export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
   const setLocation = useAppStore((s) => s.setLocation);
@@ -37,8 +38,8 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
     const dropped = () => useAppStore.getState().location !== before || !wanted();
     try {
       const { latitude: lat, longitude: lon } = (await getFreshPosition(navigator.geolocation, { quick })).coords;
-      const naming = dropped() ? Promise.resolve("") : reverseGeocode(lat, lon).catch(() => "My location");
-      const name = await (quick ? Promise.race([naming, new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, "My location"))]) : naming);
+      const naming = dropped() ? Promise.resolve("") : reverseGeocode(lat, lon, undefined, true).catch(() => "My location");
+      const name = await Promise.race([naming, new Promise<string>((r) => setTimeout(r, quick ? QUICK_NAME_WAIT_MS : NAME_WAIT_MS, "My location"))]);
       setState("idle");
       if (dropped()) return false;
       // On the same spot it stays the same place, so its warnings aren't asked for anew.

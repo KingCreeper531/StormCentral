@@ -20,6 +20,7 @@ import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
 import { useAppStore } from "@/store/app-store";
+import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
 import { Figure, Section, Sections } from "../ui/section";
@@ -156,7 +157,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
 
   const places = useQuery({
     queryKey: ["place-search", term],
-    queryFn: ({ signal }) => searchPlaces(term, signal),
+    queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location),
     enabled: term.length >= 2,
     staleTime: 60_000,
   });
@@ -181,7 +182,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
     })),
     ...(places.data ?? []).map((r) => ({
       key: r.id,
-      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", "),
+      label: [r.name, r.countryCode === "US" ? r.region : r.country].filter(Boolean).join(", ") + (r.beside ? ` (${t("near {place}", { place: r.beside })})` : ""),
       lat: r.lat,
       lon: r.lon,
     })),
@@ -270,6 +271,7 @@ function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice
                 ))}
               </ul>
             )}
+            {editing && !!places.data?.length && <PlaceCredit className="mt-1.5" />}
           </div>
           <div>
             <label htmlFor="history-date" className="note mb-1.5 block">
