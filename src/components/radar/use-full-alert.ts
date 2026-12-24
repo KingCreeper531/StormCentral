@@ -35,8 +35,8 @@ export function useFullAlert(given: WeatherAlert): { alert: WeatherAlert; loadin
     return given;
   }, [given, q.data]);
   // A spotter's warning whose wording is still on its way (lib/warngen/on-map).
-  const words = given.source === "spotter" && !given.description;
-  return { alert, loading: words || (!!given.lean && q.isFetching && !q.data), failed: !!given.lean && q.isError && !q.data, replaced: !!given.lean && !!q.data?.replaced };
+  const words = given.source === "spotter" && !given.description && !given.noText;
+  return { alert, loading: words || (!!given.lean && q.isFetching && !q.data), failed: given.noText === "failed" || (!!given.lean && q.isError && !q.data), replaced: !!given.lean && !!q.data?.replaced };
 }
 
 /** A human-readable page for the product, where one exists. */

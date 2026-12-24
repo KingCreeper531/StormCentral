@@ -4,6 +4,7 @@
  * warning, and can be late.
  */
 import type { WeatherAlert } from "../api/types";
+import { fileGone } from "../file-gone";
 import { inTime } from "../in-time";
 import type { SpotterWarningDto } from "./schema";
 
@@ -12,11 +13,22 @@ export interface SpotterWords {
   /** The wording isn't here though it's needed: to be asked for again. */
   late?: boolean;
 }
-const wording = inTime(() => import("./alerts"));
+let failure: unknown = null;
+const wording = inTime(() => {
+  failure = null;
+  return import("./alerts").catch((err: unknown) => {
+    failure = err ?? new Error("no file");
+    throw err;
+  });
+});
 /** `out`: there are warnings, so their words are wanted. */
 export async function spotterWords(out: boolean): Promise<SpotterWords> {
-  const code = out ? await wording() : null;
-  return code ? { of: code.spotterAlert } : { of: plainSpotterAlert, late: out };
+  if (!out) return { of: plainSpotterAlert };
+  const code = await wording();
+  if (code) return { of: code.spotterAlert };
+  // Late, it can still come any moment. Failed, the panel says so, and what helps.
+  const noText = failure ? ((await fileGone(failure)) ? "gone" : "failed") : undefined;
+  return { of: noText ? (w) => ({ ...plainSpotterAlert(w), noText }) : plainSpotterAlert, late: true };
 }
 
 /** Name and color as in ./products (a test compares them), which has more than the map needs. NWS storm warnings outrank these on the map; they outrank watches and advisories. */

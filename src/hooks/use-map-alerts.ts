@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -16,14 +16,13 @@ import { useNow } from "./use-now";
 const NONE: WeatherAlert[] = [];
 /** The country's list comes every 45 seconds: one this old is late. */
 const LATE_MS = 2 * 60_000;
-/** The code for spotter warnings: `out` says whether there are any (lib/warngen/on-map). What's here already draws them until their words are. */
+/** The code for spotter warnings (lib/warngen/on-map): what draws them, or with `out`, when there are any, what words them as well. */
 export const spotterWordsQuery = (out: boolean) => ({
   queryKey: ["code", "spotter-alerts", out],
   queryFn: async () => (await import("@/lib/warngen/on-map")).spotterWords(out),
   refetchInterval: ({ state }: { state: { data?: SpotterWords; status: string } }) => (state.data?.late || state.status === "error" ? 10_000 : false),
   staleTime: Infinity,
   gcTime: Infinity,
-  placeholderData: keepPreviousData,
 });
 
 /**
@@ -78,7 +77,9 @@ export function useMapAlerts(shown?: boolean) {
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
   const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active") : []), [spotterQ.data, showSpotter, archiveAt]);
-  const words = useQuery({ ...spotterWordsQuery(spotters.length > 0), enabled: !!spotterQ.data }).data;
+  // What draws them is there first, and does until their words are.
+  const plain = useQuery({ ...spotterWordsQuery(false), enabled: !!spotterQ.data }).data;
+  const words = useQuery({ ...spotterWordsQuery(true), enabled: spotters.length > 0 }).data ?? plain;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
   return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };

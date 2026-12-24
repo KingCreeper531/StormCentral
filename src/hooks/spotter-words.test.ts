@@ -22,27 +22,28 @@ const warning = {
   motion: null, storm: null, issuer: { username: "sam", displayName: "Sam" }, polygon: [[-98, 35], [-97, 35], [-97, 36], [-98, 35]],
 } as unknown as SpotterWarningDto;
 
-it("a spotter's warning is on the map at once, also while the code for its text hangs, and gets the text once that's there", async () => {
+it("a spotter's warning is there without its text as soon as asked, also when it's out already, and gets the text once that's there", async () => {
   vi.useFakeTimers();
   try {
-    const watch = new QueryObserver(new QueryClient(), spotterWordsQuery(false));
-    const stop = watch.subscribe(() => {});
-    const now = () => watch.getCurrentResult().data?.of(warning);
-    const plain = { id: "spotter-w1", event: "Spotter Tornado Warning", source: "spotter", geometry: { type: "Polygon" }, description: "" };
-    // Signed in, and none is out: the file for drawing them is there.
-    await vi.waitFor(() => expect(watch.getCurrentResult().isSuccess).toBe(true));
-    // The first one.
-    watch.setOptions(spotterWordsQuery(true));
-    expect(now()).toMatchObject(plain);
+    // As the map asks (useMapAlerts): one is out when the page opens.
+    const client = new QueryClient();
+    const [plain, worded] = [new QueryObserver(client, spotterWordsQuery(false)), new QueryObserver(client, spotterWordsQuery(true))];
+    const stops = [plain, worded].map((o) => o.subscribe(() => {}));
+    const now = () => (worded.getCurrentResult().data ?? plain.getCurrentResult().data)?.of(warning);
+    const drawn = { id: "spotter-w1", event: "Spotter Tornado Warning", source: "spotter", geometry: { type: "Polygon" }, description: "" };
+    await vi.waitFor(() => expect(now()).toMatchObject(drawn), { timeout: 1_000 });
+    expect(worded.getCurrentResult().data).toBeUndefined();
     await vi.advanceTimersByTimeAsync(5_100);
-    expect(watch.getCurrentResult().data?.late).toBe(true);
-    expect(now()).toMatchObject(plain);
+    // Late isn't failed: the panel goes on saying that it's loading.
+    expect(worded.getCurrentResult().data?.late).toBe(true);
+    expect(now()).toMatchObject(drawn);
+    expect(now()?.noText).toBeUndefined();
     file.come();
     vi.useRealTimers();
     await import("@/lib/warngen/alerts");
-    await watch.refetch();
+    await worded.refetch();
     expect(now()).toMatchObject({ id: "spotter-w1", description: expect.stringContaining("Norman") });
-    stop();
+    for (const stop of stops) stop();
   } finally {
     vi.useRealTimers();
   }
