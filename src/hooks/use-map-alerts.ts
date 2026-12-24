@@ -6,11 +6,6 @@ import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
 import { alertsUnknown, eventNumber, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
-<<<<<<< HEAD
-import { eventOf } from "@/lib/alerting/told";
-=======
-import { spotterAlert } from "@/lib/warngen/alerts";
->>>>>>> origin/archive-only-after-repeats
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
