@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http-error";
 import type { AlertsResponse } from "../api/types";
 import { alertsFeed } from "./alerts";
@@ -12,8 +12,9 @@ const over = (id: string, lat: number, lon: number) => ({
   properties: { id, event: "Tornado Warning", sent: new Date().toISOString(), expires: new Date(Date.now() + 3_600_000).toISOString(), parameters: {}, affectedZones: [] },
   geometry: { type: "Polygon", coordinates: [[[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2], [-0.2, -0.2]].map(([x, y]) => [lon + x!, lat + y!])] },
 });
-/** Files come in real time, while the clock of these tests runs ahead: each step leaves them a moment. */
+/** Files come in real time, while the clock of these tests runs ahead: they're here before it starts, and each step leaves a moment. */
 const moment = setTimeout.bind(globalThis);
+beforeAll(async () => void (await Promise.all([import("./everything"), import("./hazards")])));
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
