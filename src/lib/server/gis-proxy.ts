@@ -125,7 +125,26 @@ async function readCapped(res: IncomingMessage, raw: string): Promise<Uint8Array
   return out;
 }
 
-export async function fetchGis(raw: string): Promise<{ body: Uint8Array; type: string }> {
+interface Layer {
+  body: Uint8Array;
+  type: string;
+}
+
+/** Each may hold MAX_GIS_BYTES twice over for up to TIMEOUT_MS and more, on a server with little memory to spare. */
+const AT_ONCE = 12;
+const loading = new Map<string, Promise<Layer>>();
+
+/** The layer; whoever asks for the same one meanwhile shares the answer. Refused (503) when too many are being loaded. */
+export function fetchGis(raw: string): Promise<Layer> {
+  const same = loading.get(raw);
+  if (same) return same;
+  if (loading.size >= AT_ONCE) return Promise.reject(new HttpError("Too many map layers are being loaded. Try again shortly.", 503, raw));
+  const layer = load(raw).finally(() => loading.delete(raw));
+  loading.set(raw, layer);
+  return layer;
+}
+
+async function load(raw: string): Promise<Layer> {
   let url = await checkUrl(raw);
   for (let hop = 0; ; hop++) {
     const res = await get(url);
