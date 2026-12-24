@@ -1,6 +1,171 @@
 {
- "updated": "2026-12-24T11:27:01.229Z",
+ "updated": "2026-12-24T22:27:14.777Z",
  "stories": [
+  {
+   "headline": "Moderate flood risk over New England as heavy rain continues through tonight",
+   "dek": "The Weather Prediction Center has issued a Moderate Risk for excessive rainfall, with flooding and flash flooding concerns.",
+   "topic": "flood",
+   "region": "New England",
+   "importance": 4,
+   "paragraphs": [
+    "The NOAA Weather Prediction Center has issued a Moderate Risk, level 3 of 4, for excessive rainfall over portions of New England going through tonight. A strong low pressure system lifting north from Lake Superior and a trailing cold front are drawing warm, moist air into the region.",
+    "The center said a few additional inches of rain are possible across New England through tonight. Wet soil conditions and melting snow are fostering notable concerns for flooding and flash flooding.",
+    "The National Weather Service had 7 Flash Flood Warnings in effect for Massachusetts, Rhode Island, Maine, New Hampshire, Connecticut, North Carolina and New York. Flood Warnings were in effect for 20 areas nationwide, with 21 more set to begin later.",
+    "Residents should follow their local National Weather Service office and local officials."
+   ],
+   "id": "2026-12-24-moderate-flood-risk-over-new-england-as-heavy-rain-continues-through-t",
+   "published": "2026-12-24T22:25:47.312Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ]
+  },
+  {
+   "headline": "Much colder air moves into the Southeast and Gulf Coast for Christmas",
+   "dek": "Subfreezing overnight lows are expected, and Freeze Warnings are set to begin later.",
+   "topic": "winter",
+   "region": "the Southeast and Gulf Coast",
+   "importance": 3,
+   "paragraphs": [
+    "A cold front exits the East Coast early Christmas Day, and much colder temperatures will follow across the Mid-Atlantic and especially the Southeast, according to the Weather Prediction Center.",
+    "Some high temperatures across central and northern Florida will be as much as 20 to 25 degrees below normal. Subfreezing overnight lows are expected across parts of the Southeast and Gulf Coast.",
+    "Seven Freeze Warnings and five Freeze Watches are set to begin later, in Texas, Louisiana, Florida, Alabama and Georgia, according to National Weather Service alerts. Five Cold Weather Advisories are also set to begin later, in Louisiana, Mississippi, Alabama, Florida and Georgia."
+   ],
+   "id": "2026-12-24-much-colder-air-moves-into-the-southeast-and-gulf-coast-for-christmas",
+   "published": "2026-12-24T22:25:47.312Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "warnings-961ce3024093",
+     "width": 800,
+     "height": 500,
+     "caption": "The watches, warnings and advisories out on {time}. Each kind has its own color.",
+     "alt": "Map of the United States with every weather watch, warning and advisory out on {time}, each kind in its own color.",
+     "credit": "National Weather Service",
+     "creditUrl": "https://www.weather.gov/",
+     "vars": {
+      "time": "2026-12-24T22:25:47.312Z"
+     }
+    },
+    {
+     "file": "radar-a32c6c51bcb8",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-108.21,22.29,-73.90,38.90&ts=202612242220&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2026-12-24T22:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Lake-effect snow forecast for western New York on Christmas Day",
+   "dek": "Some areas may see 6+ inches of new snowfall by Friday night.",
+   "topic": "winter",
+   "region": "Western New York",
+   "importance": 3,
+   "paragraphs": [
+    "Behind the cold front, the Weather Prediction Center expects lake-effect snowbands off Lake Erie and Lake Ontario on Christmas Day. The bands will bring at least several inches of snow to western New York.",
+    "Some areas may locally see 6+ inches of new snowfall by Friday night, the center said. Light snowfall may also affect the northern Mid-Atlantic and the interior of the Northeast behind the front.",
+    "Winter Weather Advisories were in effect in four areas and are set to begin in seven more, across several states including New York."
+   ],
+   "id": "2026-12-24-lake-effect-snow-forecast-for-western-new-york-on-christmas-day",
+   "published": "2026-12-24T22:25:47.312Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "winter-3fb4219cfc96",
+     "width": 1200,
+     "height": 800,
+     "caption": "How much trouble snow, ice and wind were forecast to cause from {time} to {end}.",
+     "alt": "Map of the United States with the winter storm severity index from {time} to {end}. The highest level on it: {risk}.",
+     "credit": "Storm Central, data NOAA/NWS Weather Prediction Center",
+     "creditUrl": "https://www.wpc.ncep.noaa.gov/wwd/wssi/wssi.php",
+     "vars": {
+      "time": "2026-12-24T18:00:00.000Z",
+      "end": "2026-12-25T18:00:00.000Z",
+      "risk": "Major impacts"
+     }
+    },
+    {
+     "file": "radar-f4e6ce108d2c",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-82.09,40.16,-69.53,45.35&ts=202612242220&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2026-12-24T22:20:00.000Z"
+     }
+    }
+   ]
+  },
+  {
+   "headline": "Heavy snow and rain forecast for the West through Saturday",
+   "dek": "Additional snowfall of 1 to 2+ feet is expected in the Cascades, Sierra Nevada and northern Intermountain Region.",
+   "topic": "winter",
+   "region": "the West, including the Cascades and Sierra Nevada",
+   "importance": 3,
+   "paragraphs": [
+    "A series of cold fronts moving in off the Pacific Ocean will keep the West unsettled, the Weather Prediction Center said. The fronts will bring locally heavy rain to the coastal ranges and heavy snow to higher terrain.",
+    "Additional snowfall totals of 1 to 2+ feet can be expected in the Cascades, the Sierra Nevada and the northern Intermountain Region through Saturday.",
+    "Some rainfall may be excessive, especially in northern California near the Bay Area on Saturday, when stronger atmospheric river activity and related Pacific moisture arrive. One Winter Storm Warning is in effect, with two more set to begin later, in Michigan, California and Nevada."
+   ],
+   "id": "2026-12-24-heavy-snow-and-rain-forecast-for-the-west-through-saturday",
+   "published": "2026-12-24T22:25:47.312Z",
+   "sourceLinks": [
+    {
+     "name": "NOAA Weather Prediction Center",
+     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
+    },
+    {
+     "name": "National Weather Service active alerts",
+     "url": "https://www.weather.gov/alerts"
+    }
+   ],
+   "pictures": [
+    {
+     "file": "radar-41519121b9e8",
+     "width": 1200,
+     "height": 675,
+     "caption": "Rain and snow on the radar on {time}, with the storm warnings outlined.",
+     "alt": "Radar map of the states in this story on {time}, from light rain or snow in blue and green to the heaviest in red.",
+     "credit": "Iowa Environmental Mesonet, data NWS",
+     "creditUrl": "https://mesonet.agron.iastate.edu/GIS/radmap.php?width=1200&height=675&bbox=-126.17,34.48,-107.88,42.53&ts=202612242220&layers[]=nexrad&layers[]=sbw",
+     "vars": {
+      "time": "2026-12-24T22:20:00.000Z"
+     }
+    }
+   ]
+  },
   {
    "headline": "Moderate flood risk for the Northeast as heavy rain arrives Christmas Eve",
    "dek": "The Weather Prediction Center has posted a Moderate Risk of excessive rainfall, and 27 flood warnings are in effect.",
@@ -1340,81 +1505,108 @@
      "url": "https://www.weather.gov/alerts"
     }
    ]
-  },
-  {
-   "headline": "Atmospheric river to bring heavy rain and mountain snow to the Pacific Northwest",
-   "dek": "Forecasters expect the system to begin this evening and continue into the weekend, with heavy snow in the Olympics and Cascades.",
-   "topic": "flood",
-   "region": "the Pacific Northwest",
-   "importance": 4,
-   "paragraphs": [
-    "An atmospheric river is expected to begin affecting the Pacific Northwest later this evening and continue into the weekend, according to the NOAA Weather Prediction Center.",
-    "The center said moderate to locally heavy rain is expected for coastal and lower elevations, with heavy snow in the higher elevations of the Olympics and Cascades. Upper-level energy will also spread inland across the northern Great Basin and Rockies, bringing moderate to locally heavy snow to regional mountain ranges on Friday. Lower elevations of the interior Pacific Northwest and Great Basin should see more limited precipitation, though a light wintry mix is possible.",
-    "The National Weather Service had 36 active alerts nationwide. They included 7 high wind watches in California, Oregon, Montana and Wyoming, 2 high wind warnings in Alaska and Montana, and 3 high surf advisories in Oregon, Washington and California."
-   ],
-   "id": "2026-12-17-atmospheric-river-to-bring-heavy-rain-and-mountain-snow-to-the-pacific",
-   "published": "2026-12-17T17:16:17.769Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Heavy rain and isolated flooding possible in South Florida",
-   "dek": "A returning frontal boundary is bringing thunderstorms with locally heavy rain, and one flash flood warning is active in Florida.",
-   "topic": "flood",
-   "region": "South Florida",
-   "importance": 3,
-   "paragraphs": [
-    "Thunderstorms return to South Florida on Thursday as a lingering frontal boundary moves back north, according to the NOAA Weather Prediction Center.",
-    "The center said locally heavy rainfall could cause isolated flooding, particularly in South Florida's urban areas.",
-    "The National Weather Service had one flash flood warning and one flood advisory active in Florida as of the briefing."
-   ],
-   "id": "2026-12-17-heavy-rain-and-isolated-flooding-possible-in-south-florida",
-   "published": "2026-12-17T17:16:17.769Z",
-   "sourceLinks": [
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    },
-    {
-     "name": "National Weather Service active alerts",
-     "url": "https://www.weather.gov/alerts"
-    }
-   ]
-  },
-  {
-   "headline": "Snow reports reach 20 inches in Alaska and 14 inches in Maine",
-   "dek": "Preliminary local reports show 545 places with at least an inch of snow over the past day, with lake-effect bands near the Great Lakes.",
-   "topic": "winter",
-   "region": "the U.S.",
-   "importance": 3,
-   "paragraphs": [
-    "Preliminary local storm reports show 545 places received at least an inch of snow in the 24 hours ending Thursday, with 64 places reporting at least six inches and 5 reporting a foot or more.",
-    "The largest reports were 20 inches at Mosquito Lake, Alaska, 14 inches at Rangeley, Maine, and 12 inches at Walden, Vermont. North Bennington and Stannard, Vermont, each reported 11 inches.",
-    "The Weather Prediction Center said scattered snow showers will continue around the Great Lakes, with light to moderate accumulations possible in enhanced snowbands downwind of the Lower Great Lakes. A wintry mix is expected in the Ohio and Tennessee Valleys."
-   ],
-   "id": "2026-12-17-snow-reports-reach-20-inches-in-alaska-and-14-inches-in-maine",
-   "published": "2026-12-17T17:16:17.769Z",
-   "sourceLinks": [
-    {
-     "name": "National Weather Service local storm reports (via the Iowa Environmental Mesonet)",
-     "url": "https://mesonet.agron.iastate.edu/lsr/"
-    },
-    {
-     "name": "NOAA Weather Prediction Center",
-     "url": "https://www.wpc.ncep.noaa.gov/discussions/hpcdiscussions.php?disc=pmdspd"
-    }
-   ]
   }
  ],
  "offices": [
+  {
+   "id": "nws-tae-5b954bec955d",
+   "office": "TAE",
+   "publisher": "NWS Tallahassee, FL",
+   "title": "Tallahassee, FL: Freeze Warning Tonight",
+   "paragraphs": [
+    "Lows tonight tumble into the middle 20s across portions of southeastern Alabama and our Georgia counties west of the Flint, where a Freeze Warning for a Hard Freeze for temperatures at or below 25° are forecast. Elsewhere, a Freeze Warning is in effect late tonight into Christmas morning for temperatures between 26° to 32°. Additionally, we'll be near Cold Weather Advisory criteria in our Florida Counties, so apparent temperatures below 25° due to northwesterly winds of 5 to 10 mph overnight."
+   ],
+   "published": "2026-12-24T21:01:37.000Z",
+   "ends": "2026-12-25T13:00:00.000Z",
+   "url": "https://www.weather.gov/tae",
+   "picture": {
+    "file": "nws-tae-5b954bec955d",
+    "width": 1200,
+    "height": 675,
+    "alt": "Lows tonight tumble into the middle 20s across portions of southeastern Alabama and our Georgia counties west of the Flint, where a Freeze Warning for a Hard Freeze for temperatures at or below 25° are forecast. Elsewhere, a Freeze Warning is in effect late tonight into Christmas morning for temperatures between 26° to 32°. Additionally, we'll be near Cold Weather Advisory criteria in our Florida Counties, so apparent temperatures below 25° due to northwesterly winds of 5 to 10 mph overnight.",
+    "caption": null,
+    "credit": "National Weather Service, Tallahassee, FL",
+    "creditUrl": "https://www.weather.gov/tae"
+   }
+  },
+  {
+   "id": "nws-gyx-6fd7d57dbd9c",
+   "office": "GYX",
+   "publisher": "NWS Gray - Portland, ME",
+   "title": "Gray - Portland, ME: Damaging Winds Likely Over Christmas",
+   "paragraphs": [
+    "A significant storm will bring strong to damaging southeast winds across NH and Maine. Winds will increase through this evening and peak along the coast of Maine tonight. Winds of 40-60mph are expected, with an elevated to significant power outage threat."
+   ],
+   "published": "2026-12-24T20:45:06.000Z",
+   "ends": "2026-12-26T04:22:00.000Z",
+   "url": "https://www.weather.gov/gyx",
+   "picture": {
+    "file": "nws-gyx-6fd7d57dbd9c",
+    "width": 1200,
+    "height": 675,
+    "alt": "Christmas Storm Winds",
+    "caption": null,
+    "credit": "National Weather Service, Gray - Portland, ME",
+    "creditUrl": "https://www.weather.gov/gyx"
+   }
+  },
+  {
+   "id": "nws-grr-42fe8b648203",
+   "office": "GRR",
+   "publisher": "NWS Grand Rapids, MI",
+   "title": "Grand Rapids, MI: Hazardous Travel This Afternoon/Evening",
+   "paragraphs": [
+    "Heavy lake effect snow showers will continue into tonight with the heaviest snow occurring between noon and midnight. Wind gusts in excess of 40 mph are possible this afternoon creating occasional whiteouts. If you must travel take it slow and allow extra time due to slick roads and poor visibility. The snow tapers off Friday morning."
+   ],
+   "published": "2026-12-24T17:38:45.000Z",
+   "ends": "2026-12-25T16:00:00.000Z",
+   "url": "https://www.weather.gov/grr",
+   "picture": {
+    "file": "nws-grr-42fe8b648203",
+    "width": 1200,
+    "height": 675,
+    "alt": "Poor travel conditions are expected this afternoon and evening due to slick roads, heavy lake effect snow and poor visibility. Take it slow in ice and snow.",
+    "caption": null,
+    "credit": "National Weather Service, Grand Rapids, MI",
+    "creditUrl": "https://www.weather.gov/grr"
+   }
+  },
+  {
+   "id": "nws-mfr-055b47ed486a",
+   "office": "MFR",
+   "publisher": "NWS Medford, OR",
+   "title": "Medford, OR: Christmas Eve Snowfall",
+   "paragraphs": [
+    "A winter storm will bring impactful snow above 3500’ today. Heaviest snowfall will be centered around the Crater Lake and Mount Shasta. Expect significant travel impacts for along I-5 from Dunsmuir to Weed, Cascades mountain passes, and east of the cascades along highways 140 and 97."
+   ],
+   "published": "2026-12-24T15:55:37.000Z",
+   "ends": "2026-12-25T07:59:00.000Z",
+   "url": "https://www.weather.gov/mfr",
+   "picture": {
+    "file": "nws-mfr-055b47ed486a",
+    "width": 1200,
+    "height": 675,
+    "alt": "Graphic showing snowfall totals for Northern California and Southern Oregon. Largest snowfall will be for the Mount Shasta City and Crater Lake area with over 8 inches expected. Light to moderate snowfall (1-4\") is also expected across areas east of the cascades.",
+    "caption": null,
+    "credit": "National Weather Service, Medford, OR",
+    "creditUrl": "https://www.weather.gov/mfr"
+   }
+  },
+  {
+   "id": "nws-rev-e7e031b75b71",
+   "office": "REV",
+   "publisher": "NWS Reno, NV",
+   "title": "Reno, NV: Winter Weather Advisory",
+   "paragraphs": [
+    "Winter Weather Advisory: Christmas Eve into Christmas Morning Greater Lake Tahoe Area (Thursday evening through Friday morning): 2-6\" of snow, with 6-12\" above 7000 ft. Gusts to 55 mph, ridge gusts to 90 mph, and 2-5 ft waves on Lake Tahoe.",
+    "Lassen, E. Plumas and E. Sierra counties (Thursday afternoon through Friday morning): 1-4\" of snow, with 4-10\" above 5000 ft west of US-395. Gusts to 45 mph, ridge gusts to 65 mph.",
+    "Snow will be heaviest overnight into Christmas morning, making travel very difficult. If you're heading over the Sierra, plan to travel before Thursday evening. A stronger storm follows Saturday into Sunday."
+   ],
+   "published": "2026-12-24T14:16:10.000Z",
+   "ends": "2026-12-25T18:00:00.000Z",
+   "url": "https://www.weather.gov/rev",
+   "picture": null
+  },
   {
    "id": "nws-mpx-bc45d720ebad",
    "office": "MPX",
@@ -1460,27 +1652,6 @@
     "caption": null,
     "credit": "National Weather Service, Newport/Morehead City, NC",
     "creditUrl": "https://www.weather.gov/mhx"
-   }
-  },
-  {
-   "id": "nws-tae-38ef98d80b73",
-   "office": "TAE",
-   "publisher": "NWS Tallahassee, FL",
-   "title": "Tallahassee, FL: Flood Watch",
-   "paragraphs": [
-    "Isolated to scattered showers are ongoing across the region. More showers are forecast to blossom over the area this afternoon behind the cold front. This will bring us a chilly rain as temperatures are forecast to tumble throughout the afternoon. Rainfall totals are generally forecast to be between 0.1\" to 0.75\" with the higher totals across the Southeastern Florida Big Bend. A Flood Watch remains in effect for the entire area due to the incredibly saturated soils from Wednesday's rain."
-   ],
-   "published": "2026-12-24T07:44:46.000Z",
-   "ends": "2026-12-25T00:00:00.000Z",
-   "url": "https://www.weather.gov/tae",
-   "picture": {
-    "file": "nws-tae-38ef98d80b73",
-    "width": 1200,
-    "height": 675,
-    "alt": "Isolated to scattered showers are ongoing across the region. More showers are forecast to blossom over the area this afternoon behind the cold front. This will bring us a chilly rain as temperatures are forecast to tumble throughout the afternoon. Rainfall totals are generally forecast to be between 0.1\" to 0.75\" with the higher totals across the Southeastern Florida Big Bend. A Flood Watch remains in effect for the entire area due to the incredibly saturated soils from Wednesday's rain.",
-    "caption": null,
-    "credit": "National Weather Service, Tallahassee, FL",
-    "creditUrl": "https://www.weather.gov/tae"
    }
   },
   {
@@ -1591,69 +1762,6 @@
    }
   },
   {
-   "id": "nws-apx-48a4dcd50b5a",
-   "office": "APX",
-   "publisher": "NWS Gaylord, MI",
-   "title": "Gaylord, MI: Significant Holiday Travel Impacts",
-   "paragraphs": [
-    "A cold front blasts through the area tonight, with a quick switch to SW flow lake effect snow and falling temperatures in the morning. Any snowfall, combined with strong winds gusting as high as 30-45mph, WILL result in poor travel conditions, regardless of how much snow falls. Plan to leave extra time for travel for Christmas Eve and Christmas Day, especially if you are traveling near and west of I-75 in northern Lower MI, as well as in the EUP."
-   ],
-   "published": "2026-12-23T20:12:27.000Z",
-   "ends": "2026-12-24T22:17:00.000Z",
-   "url": "https://www.weather.gov/apx",
-   "picture": {
-    "file": "nws-apx-48a4dcd50b5a",
-    "width": 1200,
-    "height": 675,
-    "alt": "A cold front blasts through the area tonight, with a quick switch to SW flow lake effect snow and falling temperatures in the morning. Any snowfall, combined with strong winds gusting as high as 30-45mph, WILL result in poor travel conditions, regardless of how much snow falls. Plan to leave extra time for travel for Christmas Eve and Christmas Day, especially if you are traveling near and west of I-75 in northern Lower MI, and in the EUP.",
-    "caption": null,
-    "credit": "National Weather Service, Gaylord, MI",
-    "creditUrl": "https://www.weather.gov/apx"
-   }
-  },
-  {
-   "id": "nws-grr-fbc0058ee5bf",
-   "office": "GRR",
-   "publisher": "NWS Grand Rapids, MI",
-   "title": "Grand Rapids, MI: Occasional Whiteout Conditions Thu into Fri AM",
-   "paragraphs": [
-    "Occasional heavy bursts of lake-effect snow are expected on Thu into Fri morning, even in areas far inland from Lake Michigan. Sudden drops in visibility will create a risk of highway pile-ups, even where snow accumulations are modest."
-   ],
-   "published": "2026-12-23T20:02:43.000Z",
-   "ends": "2026-12-25T06:00:00.000Z",
-   "url": "https://www.weather.gov/grr",
-   "picture": {
-    "file": "nws-grr-fbc0058ee5bf",
-    "width": 1200,
-    "height": 675,
-    "alt": "This graphic contains a headline stating \"occasional whiteout conditions on Thu into Fri AM\". It states that driving will be challenging in many areas, even where snow accumulations are modest, with a risk of dangerous highway pileups. A bulleted list states that (1) Lake-effect snow bands will push far inland, well away from Lake Michigan; (2) Within these bands, heavy bursts of snow will produce occasional, sudden whiteouts; and (3) Driving conditions may be dangerous at times, especially on interstates / highways. Roads of most concern are I-196, I-96, US-31, and US-131. Roads also at risk include US-127, I-94, and I-69.",
-    "caption": null,
-    "credit": "National Weather Service, Grand Rapids, MI",
-    "creditUrl": "https://www.weather.gov/grr"
-   }
-  },
-  {
-   "id": "nws-eka-1f19f8e4e466",
-   "office": "EKA",
-   "publisher": "NWS Eureka, CA",
-   "title": "Eureka, CA: Strong Winds Thursday",
-   "paragraphs": [
-    "High Wind Warnings and Wind Advisories are in effect Thursday for Del Norte and Humboldt counties in NW California. The strongest winds will be in Del Norte County and over exposed ridges, where gusts could peak around 60 mph."
-   ],
-   "published": "2026-12-23T19:25:24.000Z",
-   "ends": "2026-12-24T19:24:00.000Z",
-   "url": "https://www.weather.gov/eka",
-   "picture": {
-    "file": "nws-eka-1f19f8e4e466",
-    "width": 1200,
-    "height": 675,
-    "alt": "An image showing the peak wind gusts across NW California. This information is also available on weather.gov when you search for your location.",
-    "caption": null,
-    "credit": "National Weather Service, Eureka, CA",
-    "creditUrl": "https://www.weather.gov/eka"
-   }
-  },
-  {
    "id": "nws-mob-bb3d758d6370",
    "office": "MOB",
    "publisher": "NWS Mobile/Pensacola",
@@ -1675,19 +1783,6 @@
     "credit": "National Weather Service, Mobile/Pensacola",
     "creditUrl": "https://www.weather.gov/mob"
    }
-  },
-  {
-   "id": "nws-mfr-f2c38fb7217d",
-   "office": "MFR",
-   "publisher": "NWS Medford, OR",
-   "title": "Medford, OR: Coastal Flooding Impacts",
-   "paragraphs": [
-    "Higher than normal astronomical tides (high tides) combined with storm surge and other El Nino wave impacts will likely lead to coastal flooding today through Friday. Highest risk is Thursday when king tides coincide with increased storm activity and storm surge is added to the mix. Up to 2.5 feet of inundation above ground level is expected in low-lying areas near shorelines and tidal waterways on Wednesday, with up to 3.5 ft possible on Thursday. This could cause flooding of low-lying roadways, including Highway 101 and especially around Coos Bay. If travel is necessary, allow extra time this week, since some roads may become flooded or closed. Do not drive around barricades or through water of unknown depth. Protect flood-prone property. Beaches could be completely inundated and could restrict escape routes."
-   ],
-   "published": "2026-12-23T12:07:29.000Z",
-   "ends": "2026-12-25T05:05:00.000Z",
-   "url": "https://www.weather.gov/mfr",
-   "picture": null
   }
  ]
 }
