@@ -3,14 +3,18 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
-import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, visibleHazards } from "@/lib/alerts";
+import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList, visibleHazards } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 import { spotterAlert } from "@/lib/warngen/alerts";
-import { useArchivedAlerts, useHazards, useNationalAlerts, useSpotterWarnings } from "./queries";
+import { trueTime } from "@/lib/feeds/true-time";
+import { knownAt } from "@/lib/warnings-age";
+import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
 import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
 
 const NONE: WeatherAlert[] = [];
+/** The country's list comes every 45 seconds: one this old is late. */
+const LATE_MS = 2 * 60_000;
 
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the
@@ -20,6 +24,8 @@ const NONE: WeatherAlert[] = [];
  * `all` is ordered hazards first, so storm-based warnings paint on top.
  * `warnings` are the storm-based ones still in effect; `warningsFailed` says
  * they couldn't be loaded (or are old), so an empty list proves nothing.
+ * Until the country's list is here, or while it's late, `all` has those the place's
+ * own list names too, so what leads the page is drawn; `warnings` stays the country's alone.
  * `shown` says whether the caller draws them at all, when that isn't the
  * radar page's own switch (Professional mode's panels have theirs).
  */
@@ -37,11 +43,24 @@ export function useMapAlerts(shown?: boolean) {
   const now = archiveAt ?? liveNow;
   const warnings = useMemo(() => inEffectAt(national.data?.alerts ?? NONE, archiveAt, liveNow), [national.data, archiveAt, liveNow]);
   const warningsFailed = archiveAt != null ? archived.isError && !archived.data : alertsUnknown(live, liveNow);
+  const { here, latest } = useKnownAlerts(useLocalAlerts());
+  // An older list of the place says nothing against the country's: what that lacks has been cancelled since.
+  const countryAt = live.data ? knownAt(live) : 0;
+  const alone = archiveAt == null && (!live.data || (liveNow - trueTime(countryAt) > LATE_MS && !!latest && latest.at > countryAt));
+  const drawn = useMemo(() => {
+    // Only the kinds the country's list has: anything else would go again when that comes.
+    const own = alone ? inEffect(here, liveNow).filter(inNationalList) : NONE;
+    if (!own.length) return warnings;
+    // Each once, in its newest version.
+    const over = new Set([...own, ...warnings].flatMap((a) => a.references ?? []));
+    const has = new Set(own.map((a) => a.id));
+    return [...warnings.filter((a) => !has.has(a.id)), ...own].filter((a) => !over.has(a.id));
+  }, [alone, here, liveNow, warnings]);
   const hazardsOn = archiveAt == null && showWarnings && (alertKinds.length > 0 || intlAlerts);
   const hazardsQ = useHazards(hazardsOn, alertKinds.length > 0);
   const hazards = useMemo(
-    () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), warnings, alertKinds, intlAlerts) : NONE),
-    [hazardsQ.data, warnings, now, hazardsOn, alertKinds, intlAlerts],
+    () => (hazardsOn ? visibleHazards(inEffect(hazardsQ.data?.alerts ?? NONE, now), drawn, alertKinds, intlAlerts) : NONE),
+    [hazardsQ.data, drawn, now, hazardsOn, alertKinds, intlAlerts],
   );
   // The first load usually takes a few seconds: only a longer one is worth a word.
   const slowStart = useLasting(hazardsOn && hazardsQ.waiting, 8_000);
@@ -51,6 +70,6 @@ export function useMapAlerts(shown?: boolean) {
     () => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active").map((w) => spotterAlert(w)) : []),
     [spotterQ.data, showSpotter, archiveAt],
   );
-  const all = useMemo(() => [...hazards, ...spotter, ...warnings], [hazards, spotter, warnings]);
+  const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
   return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };
 }

@@ -1,5 +1,6 @@
 import { hearServer, moment } from "../device-clock";
 import type { InHelpings } from "../feeds/browser";
+import { askedAgo, takeEarly } from "../early";
 import { HttpError, isTransient, usedUp } from "./http-error";
 
 export { HttpError, isTransient };
@@ -82,8 +83,9 @@ export const BROWSER_FEED = /^\/api\/(alerts|hazards|forecaster-notes|storm-hist
 
 /** `begun` is called once the answer begins to arrive. */
 async function fetchJson<T>(url: string, init: RequestInit, signal: AbortSignal, begun?: () => void): Promise<T> {
-  const sentAt = moment();
-  const res = await fetch(url, { ...init, signal });
+  const early = await takeEarly(url, signal);
+  const sentAt = moment(early ? askedAgo(early) : 0);
+  const res = early ?? (await fetch(url, { ...init, signal }));
   if (typeof window !== "undefined" && url.startsWith("/")) hearServer(res, sentAt);
   begun?.();
   if (!res.ok) {

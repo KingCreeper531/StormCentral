@@ -153,6 +153,13 @@ export function paintTvs(g: CanvasRenderingContext2D, kind: TvsKind, c: Pick<Mar
   g.restore();
 }
 
+/** The triangle with its number, where it stands for more than one (`side`: which of TVS_BADGES). */
+export function paintTvsMark(g: CanvasRenderingContext2D, { tvs, count, side }: { tvs: TvsKind; count: string; side: number }, c: MarkColors) {
+  paintTvs(g, tvs, c);
+  const { x, y } = TVS_BADGES[side]!;
+  if (count) badge(g, count, x, y, c);
+}
+
 /** The selected triangle's ring, light inside dark like a report's. */
 function tvsRing(c: MarkColors): Draw {
   return (g) => {
@@ -270,12 +277,7 @@ export const ensureArrowHead = (map: MlMap, c: MarkColors) => ensure(map, HEAD_I
 
 /** The rotation triangles, their words in the map's colours, and the selected one's ring. */
 export const ensureTvs = (map: MlMap, icons: Iterable<{ tvs: TvsKind; count: string; side: number }>, look: MapLook, c: MarkColors) => {
-  for (const { tvs, count, side } of icons)
-    ensure(map, tvsIcon(tvs, count, side), count ? colorKey(c) + fontKey() : colorKey(c), count ? TVS_BOX.more : TVS_BOX.one, (g) => {
-      paintTvs(g, tvs, c);
-      const { x, y } = TVS_BADGES[side]!;
-      if (count) badge(g, count, x, y, c);
-    });
+  for (const s of icons) ensure(map, tvsIcon(s.tvs, s.count, s.side), s.count ? colorKey(c) + fontKey() : colorKey(c), s.count ? TVS_BOX.more : TVS_BOX.one, (g) => paintTvsMark(g, s, c));
   for (const kind of ["TVS", "ETVS"] as const) ensure(map, tvsWordIcon(kind), `${colorKey(c)}${look}${fontKey()}`, WORD_BOX[kind], tvsWord(kind, look, c));
   ensure(map, TVS_RING, colorKey(c), 58, tvsRing(c));
 };

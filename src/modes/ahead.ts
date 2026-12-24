@@ -1,3 +1,4 @@
+import { isSlow, type Connection } from "@/lib/connection";
 import { isModeId, visibleModes, type ModeId } from "./registry";
 
 /**
@@ -17,17 +18,11 @@ export function openingMode(query: string, saved: string | null): ModeId {
   return mode === "professional" && state.professional !== true ? "severe" : mode;
 }
 
-/** What browsers say about the connection (Safari and Firefox don't). */
-export interface Connection {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-
 /**
  * The modes whose code is worth having before they're opened, in the menu's order: the others, once the one on screen
  * is done. None for someone who saves data or has a slow connection: they get a mode's code when they open it.
  */
 export function modesAhead(open: ModeId, professional: boolean, connection: Connection | undefined): ModeId[] {
-  if (connection?.saveData || /^(slow-)?2g$|^3g$/.test(connection?.effectiveType ?? "")) return [];
+  if (isSlow(connection)) return [];
   return visibleModes(professional).filter((id) => id !== open);
 }
