@@ -3,6 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useId } from "react";
 import { useProSatellite } from "@/hooks/use-pro-satellite";
+import { colorName } from "@/lib/color-names";
 import { useT } from "@/lib/i18n/use-t";
 import { changeCounties, isDefaultStyle, LEAST_SHADE_IN_3D, LIMITS, type BasemapId, type CountyMode, type LineStyle, type MapStyle, type RoadMode } from "@/lib/map/style";
 import { cn } from "@/lib/utils";
@@ -16,10 +17,10 @@ import { Segmented } from "../ui/segmented";
 
 const RANGE = "block h-9 w-full accent-[var(--color-accent)] pointer-coarse:h-11";
 
-const LINE_COLORS = ["#ffffff", "#6b7280", "#facc15", "#38bdf8", "#f472b6", "#000000"];
-const ROAD_COLORS = ["#4b5563", "#9ca3af", "#ffffff", "#facc15", "#f97316"];
-const WATER_COLORS = ["#070b12", "#0b1d33", "#1f3b57", "#9cc3e6", "#d6e4f0"];
-const LAND_COLORS = ["#030406", "#111827", "#2a2f38", "#e5e7eb", "#f3eee3"];
+export const LINE_COLORS = ["#ffffff", "#6b7280", "#facc15", "#38bdf8", "#f472b6", "#000000"];
+export const ROAD_COLORS = ["#4b5563", "#9ca3af", "#ffffff", "#facc15", "#f97316"];
+export const WATER_COLORS = ["#070b12", "#0b1d33", "#1f3b57", "#9cc3e6", "#d6e4f0"];
+export const LAND_COLORS = ["#030406", "#111827", "#2a2f38", "#e5e7eb", "#f3eee3"];
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const times = (n: number) => `×${Number(n.toFixed(2))}`;
@@ -45,7 +46,7 @@ function ColorChoice({ label, value, presets, onChange }: { label: string; value
         <button
           key={c}
           type="button"
-          aria-label={t("Color {c}", { c })}
+          aria-label={t("Color {c}", { c: t(colorName(c)) })}
           aria-pressed={value === c}
           onClick={() => onChange(c)}
           className={hit}
