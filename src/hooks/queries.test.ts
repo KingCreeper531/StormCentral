@@ -6,6 +6,7 @@ import { useRadarData, type RadarData } from "@/components/radar/use-radar-data"
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
 import { withOthers } from "@/lib/alerts";
+import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
@@ -124,19 +125,41 @@ describe("a place whose own list couldn't be had", () => {
     expect(here([], [alert({ sent: at(1) })])).toEqual(["flood"]);
   });
 
-  it("keeps the watches of its last own list for ten minutes, however often it asks", () => {
+  it("keeps the watches and county-wide warnings of its last own list until they end, however long only the stand-in comes", () => {
     const full: AlertsResponse = { alerts: [alert({}), WATCH], updated: "" };
     const partial: AlertsResponse = { alerts: [], updated: "", partial: true };
     let shown = full;
-    const seen = [];
-    for (let min = 1; min <= 12; min++) {
-      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 }, NOW + min * 60_000);
-      seen.push(shown.alerts.map((a) => a.id).join());
+    for (let min = 1; min <= 90; min++) {
+      shown = withOthers(partial, { data: shown, dataUpdatedAt: NOW + (min - 1) * 60_000 });
+      expect(shown.alerts.map((a) => a.id), `${min} min`).toEqual(["watch"]);
+      expect(shown.othersAt).toBe(NOW);
     }
-    expect(seen).toEqual([...Array<string>(10).fill("watch"), "", ""]);
-    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW }, NOW)).toBe(full);
+    expect(withOthers(full, { data: shown, dataUpdatedAt: NOW })).toBe(full);
     const abroad: AlertsResponse = { alerts: [], updated: "", covered: false };
-    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW }, NOW)).toBe(abroad);
+    expect(withOthers(partial, { data: abroad, dataUpdatedAt: NOW })).toBe(abroad);
+  });
+
+  it("still leads with a hurricane warning told long ago, and says when that was checked, also after a move", () => {
+    const hurricane = alert({ id: "hurricane", event: "Hurricane Warning", severity: "Extreme", rank: 88, geometry: null, expires: "2026-12-24T20:00:00-05:00", ends: "2026-12-24T20:00:00-05:00" });
+    const minutes = (min: number) => NOW - min * 60_000;
+    const soon = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(5) }).model.opening;
+    expect([soon.warning?.alert.id, soon.stale]).toEqual(["hurricane", null]);
+    const { model, radar } = at(EDGE, { asked: EDGE, alerts: [hurricane], partial: true, othersAt: minutes(45) });
+    expect(model.opening.warning?.alert.id).toBe("hurricane");
+    expect(model.opening.stale).toMatch(/^Last checked .*, 45 min ago\. There may be a newer warning we can't see\.$/);
+    expect(radar.alerts.ranked.map((r) => r.alert.id)).toEqual(["hurricane"]);
+    // What isn't in a list like that may still be in effect: nothing says "no longer listed".
+    expect(isAnswered(model.opening)).toBe(false);
+    expect(isAnswered(at(EDGE, { asked: EDGE, alerts: [alert({})], partial: true }).model.opening)).toBe(false);
+    // A few steps on, 45 minutes later: told at the last spot, the new one has only the stand-in.
+    const moved = at({ lat: EDGE.lat - 0.001, lon: EDGE.lon }, { asked: EDGE, alerts: [hurricane], min: 45 }, { asked: { lat: EDGE.lat - 0.001, lon: EDGE.lon }, alerts: [], partial: true }).model.opening;
+    expect([moved.warning?.alert.id, moved.stale]).toEqual(["hurricane", expect.stringContaining("45 min ago")]);
+  });
+
+  it("says when the watches beside a storm warning were last checked", () => {
+    const { opening } = at(EDGE, { asked: EDGE, alerts: [alert({}), WATCH], partial: true, othersAt: NOW - 20 * 60_000 }).model;
+    expect(opening.stale).toBeNull();
+    expect(opening.notice).toMatchObject({ about: "partial", detail: expect.stringMatching(/couldn't be loaded\. Last checked .*, 20 min ago\.$/) as string });
   });
 });
 

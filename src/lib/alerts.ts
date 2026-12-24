@@ -538,7 +538,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
 const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
-export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged"> {
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {
   asked: LatLon;
   at: number;
 }
@@ -552,6 +552,8 @@ export interface KnownAlerts {
   answered: boolean;
   /** The newest answer for this spot: the place's own, or one a few steps away. */
   latest: SpotAnswer | undefined;
+  /** While only the national list stands in for the place's own: when the alerts in `here` that aren't of its kinds were told. */
+  othersAt?: number;
 }
 
 /** Whether an answer that got here later was made before another one all the same: our server hands out lists it has kept. */
@@ -574,9 +576,11 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
   if (own && !own.partial && !answers.some((x) => x.at > own.at || madeBefore(own, x))) return { here: own.alerts, around: [], answered: true, latest: own };
   const all = own ? [...answers, own] : answers;
   const newest = Math.max(...all.map((x) => x.at));
-  const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
+  // (With only the national list for the place, what it was told before is all there is.)
+  const recent = all.filter((x) => own?.partial || newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
   const here = new Map<string, WeatherAlert>();
   const around = new Map<string, WeatherAlert>();
+  let othersAt: number | undefined;
   recent.forEach((x) => {
     const newer = recent.filter((n) => n !== x && knowsMore(n, x));
     // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
@@ -584,7 +588,9 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
       if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
-      (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
+      const isHere = x === own || alsoFor(a, x.asked, place);
+      (isHere ? here : around).set(a.id, a);
+      if (isHere && own?.partial && !inNationalList(a)) othersAt = Math.min(othersAt ?? Infinity, x.othersAt ?? x.at);
     }
   });
   return {
@@ -592,23 +598,24 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     around: [...around.values()].filter((a) => !here.has(a.id)),
     answered: !!own && own.alerts.every((a) => here.has(a.id)),
     latest: recent.find((x) => sameSpot(x.asked, place)),
+    ...(othersAt !== undefined && { othersAt }),
   };
 }
 
 /**
- * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, as long
- * as that isn't too old to go by. Nobody loses a watch because the weather service refused a question.
+ * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, until
+ * they end or an own list comes. One may have been cancelled since, so the page says when they were last checked
+ * (`othersAt`); but nobody loses a hurricane warning because the weather service refused a question.
  */
-export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined, now: number): AlertsResponse {
+export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
   const last = before?.data;
   if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
   // It said itself that it doesn't warn for this place.
   if (last.covered === false) return last;
   const othersAt = last.partial ? last.othersAt : knownAt(before);
-  if (othersAt == null || now - othersAt > STALE_MS) return answer;
   const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
   const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
-  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), othersAt };
+  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */
