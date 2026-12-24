@@ -25,8 +25,9 @@ import { RADAR } from "./es/radar";
 import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
+import { WHAT_CAME } from "./es/what-came";
 
-const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, OUTLOOK_RECORD, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL, WHAT_CAME };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

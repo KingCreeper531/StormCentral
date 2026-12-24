@@ -12,7 +12,8 @@
 #   APP_DOMAIN     the app's address, e.g. app.example.com
 #   APP_IP         the app server's public IPv4
 #   BACKUP_HOST    the backup's host name
-#   NTFY_TOPIC     optional: a notification through ntfy.sh on every switch
+#   NTFY_TOPIC     optional: a notification through ntfy.sh on every switch, and when the app is up but its warnings
+#                  for closed phones are late or refused (the backup never sends any, so nothing is switched for that)
 set -uo pipefail
 
 # shellcheck disable=SC1091
@@ -27,7 +28,8 @@ notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" 
 count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
 # The app server itself, bypassing Cloudflare (its certificate is Caddy's own, hence -k).
-healthy() { curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health" | grep -q '"ok":true'; }
+health=$(curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health")
+healthy() { grep -q '"ok":true' <<<"$health"; }
 
 records=$(api "$CF/zones/$CF_ZONE_ID/dns_records?name=$APP_DOMAIN")
 record=$(jq -c '[.result[]? | select(.type == "A" or .type == "CNAME")][0] // empty' <<<"$records")
@@ -70,6 +72,20 @@ if healthy; then
       log "Couldn't update the DNS record."
     fi
   fi
+  push=$(jq -r '.push.state // "off"' <<<"$health" 2>/dev/null)
+  late=$(count push_late)
+  case "$push" in
+    late | failing)
+      late=$((late + 1))
+      log "Warnings for closed phones: $push ($late in a row)."
+      [ "$late" -eq 3 ] && notify "Warnings for closed phones are $push: $([ "$push" = late ] && echo "the server hasn't heard from the National Weather Service for a minute" || echo "the push service refuses them"). The app itself works, and phones still check by themselves."
+      ;;
+    *)
+      [ "$late" -ge 3 ] && [ "${push:-off}" != off ] && notify "Warnings for closed phones work again."
+      late=0
+      ;;
+  esac
+  echo "$late" >"$STATE/push_late"
 else
   echo 0 >"$STATE/oks"
   fails=$(($(count fails) + 1))

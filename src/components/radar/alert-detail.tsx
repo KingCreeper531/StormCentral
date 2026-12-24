@@ -25,6 +25,9 @@ import { productLink, useFullAlert } from "./use-full-alert";
 import { isSpotterSource, type AlertReports } from "@/lib/alert-reports";
 import { placeName, reportMagnitude, reportTitle, sourceLabel } from "@/lib/feeds/storm-parse";
 import { useFormat } from "@/hooks/use-format";
+import { useNow } from "@/hooks/use-now";
+import { usePart } from "@/hooks/use-part";
+import { keyOfAlert, type WarningKey } from "@/lib/what-came-key";
 import { timeAgo } from "@/lib/time";
 
 /** The selected place among the towns in the path: by its name, or right beside it. */
@@ -91,6 +94,9 @@ export function AlertDetail({
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
   const path = tracked ? towns?.filter((town) => !isPlace(town, loc)) : towns;
+  // A replay's warning is over by now, whatever its own moment says.
+  const today = useNow();
+  const past = Date.parse(a.ends ?? a.expires) < today ? keyOfAlert(a) : null;
   const event = eventName(t.lang, a.event);
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
@@ -173,6 +179,7 @@ export function AlertDetail({
         </dl>
       )}
 
+      {past && <Came key={a.id} warning={past} />}
       {reports && <SpotterReports r={reports} now={now} />}
 
       <div className="mt-3 border-t border-line pt-3">
@@ -222,6 +229,20 @@ export function AlertDetail({
       </div>
 
       <InThisWarning alert={a} />
+    </div>
+  );
+}
+
+const loadCame = () => import("../history/what-came").then((m) => m.WhatCameLines);
+
+/** What came of a warning that's over, in a replay. Its code comes with the first one that's opened. */
+function Came({ warning }: { warning: WarningKey }) {
+  const t = useT();
+  const { Part, failed } = usePart(loadCame, true);
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <h4 className="label">{t("What was reported inside it")}</h4>
+      {Part ? <Part warning={warning} /> : failed && <p className="mt-1 text-[0.8125rem] text-caution">{t("This couldn't be loaded. Check your connection.")}</p>}
     </div>
   );
 }

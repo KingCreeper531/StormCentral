@@ -288,6 +288,20 @@ public class WarningRulesTest {
         assertTrue(WarningRules.goneForGood(missing, event, "home", at + MINUTE));
     }
 
+    /** As on the page (tell.test.ts): the NWS's list can be older than what our server has just sent. */
+    @Test
+    public void doesNotCountListsFromBeforeAPushedWarning() throws Exception {
+        String event = "2026.KOUN.TO.W.0045";
+        JSONObject missing = new JSONObject();
+        long at = IsoTime.parse("2026-05-20T21:00:00Z");
+        WarningRules.pushed(missing, new WarningRules.News(null, "id", event, "home", at + HOUR, 0), at);
+        for (long list : new long[] {at - 2 * MINUTE, at - 30_000, at}) assertFalse(WarningRules.goneForGood(missing, event, "home", list));
+        // The first that counts, and the second.
+        assertFalse(WarningRules.goneForGood(missing, event, "home", at + 10_000));
+        assertFalse(WarningRules.goneForGood(missing, event, "home", at + 40_000));
+        assertTrue(WarningRules.goneForGood(missing, event, "home", at + 70_000));
+    }
+
     @Test
     public void readsTimes() {
         assertEquals(1779139560000L, IsoTime.parse("2026-05-18T16:26:00-05:00"));
