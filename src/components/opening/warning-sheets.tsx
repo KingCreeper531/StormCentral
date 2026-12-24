@@ -4,7 +4,9 @@ import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { useQuiet } from "@/hooks/use-soon";
 import { inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
@@ -14,7 +16,6 @@ import { agencyOf, creditLine } from "@/lib/warning-advice";
 import { oneStop } from "@/lib/weather/say-time";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
-import { AlertDetail } from "../radar/alert-detail";
 import { Button, IconButton } from "../ui/button";
 import { Fade } from "../ui/fade";
 import { fitWords } from "./parts";
@@ -114,11 +115,30 @@ function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: Opening
   );
 }
 
+const loadDetail = () => import("../radar/alert-detail").then((m) => m.AlertDetail);
+
+/** The full warning as its agency wrote it, while the details' own code isn't there. */
+function PlainText({ alert: a }: { alert: WeatherAlert }) {
+  return (
+    <div className="space-y-3 border-t border-line pt-3 pb-4 text-[0.9375rem] leading-[1.3125rem] text-pretty">
+      {[a.headline, a.description, a.instruction].filter(Boolean).map((text, i) => (
+        <p key={i} className="whitespace-pre-line">
+          {text}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The two sheets behind the slab's buttons, for every page: a dialog in the
  * middle on computers, a sheet from the bottom on phones. Drawn once, by
  * <OpeningHost>. Escape, the backdrop and Close close it, Tab stays inside,
  * the focus goes back to the button, and the page behind stays put.
+ *
+ * What to do is in every page from its start: no file, no connection and no update of the app comes between somebody and
+ * the steps. The full text's code (its map tags, times and links) comes with an alert for the place, or once the page is
+ * quiet; without it the agency's words stand there plain.
  */
 export function WarningSheets({ model: m }: { model: OpeningModel }) {
   const t = useT();
@@ -129,6 +149,8 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
   const body = useRef<HTMLDivElement>(null);
   const client = useSyncExternalStore(never, () => true, () => false);
   const open = !!view;
+  const quiet = useQuiet();
+  const { Part: AlertDetail } = useDialogPart(loadDetail, view?.kind === "read", quiet || m.opening.alerts.length > 0);
   useDialogFocus(box, open);
   useScrollLock(open);
 
@@ -217,7 +239,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             aria-labelledby="warning-sheet-title"
             className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}
           >
-            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : <AlertDetail key={a.id} alert={a} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
+            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
           </div>
           <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
             {view.kind === "do" ? (

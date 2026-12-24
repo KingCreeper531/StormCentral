@@ -9,12 +9,12 @@ const AGAIN_MS = 4000;
 /**
  * The code of a dialog that's closed when the page starts: it comes once the page is quiet, with the first press or key
  * (the finger is on the button for a moment before the tap counts), or when the dialog opens. A load that fails is tried
- * again until it's there. `now`: don't wait for any of that.
+ * again until it's there, unless the server no longer has it (`gone`). `now`: don't wait for any of that.
  */
 export function useDialogPart<P = object>(load: () => Promise<React.ComponentType<P>>, open: boolean, now = false) {
   const soon = useSoon();
   const [touched, setTouched] = useState(false);
-  const { Part, failed, retry } = usePart(load, open || now || soon || touched);
+  const { Part, failed, gone, retry } = usePart(load, open || now || soon || touched);
   useEffect(() => {
     if (Part || touched) return;
     const touch = () => setTouched(true);
@@ -25,14 +25,17 @@ export function useDialogPart<P = object>(load: () => Promise<React.ComponentTyp
       window.removeEventListener("keydown", touch, { capture: true });
     };
   }, [Part, touched]);
+  // Said until the code is there or the dialog closes, not taken back for each new try.
+  const [said, setSaid] = useState(false);
+  if (said !== (open && (said || failed))) setSaid(!said);
   // Opened just now: at once, whatever went wrong before.
   useEffect(() => {
     if (open) retry();
   }, [open, retry]);
   useEffect(() => {
-    if (!failed) return;
+    if (!failed || gone) return;
     const timer = setTimeout(retry, AGAIN_MS);
     return () => clearTimeout(timer);
-  }, [failed, retry]);
-  return { Part, failed: failed && open, retry };
+  }, [failed, gone, retry]);
+  return { Part, failed: said, gone, retry };
 }

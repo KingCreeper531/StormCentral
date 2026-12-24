@@ -98,7 +98,7 @@ const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
 export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; data: RadarData; selection: Selection | null; actions: PanelActions }) {
   const t = useT();
-  const { Part: Layers, failed, retry } = useDialogPart(loadLayers, tab === "radar");
+  const { Part: Layers, failed, gone, retry } = useDialogPart(loadLayers, tab === "radar");
   switch (tab) {
     case "reports":
       return <ReportsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
@@ -107,7 +107,7 @@ export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; d
     case "storms":
       return <StormsTab data={d} selection={selection} onFocus={actions.focusPoint} />;
     case "radar":
-      return Layers ? <Layers data={d} onEvent={actions.showEvent} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
+      return Layers ? <Layers data={d} onEvent={actions.showEvent} /> : failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />;
     case "chasers":
       return (
         <div className="md:px-2">

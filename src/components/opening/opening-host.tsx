@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useDialogPart } from "@/hooks/use-dialog-part";
-import { useQuiet } from "@/hooks/use-soon";
 import { useOpening, type OpeningModel } from "@/hooks/use-opening";
-import { useT } from "@/lib/i18n/use-t";
 import { announceNew, type Said } from "@/lib/opening-tracks";
 import { useAppStore } from "@/store/app-store";
-import { DialogFailed } from "../ui/dialog-failed";
-import { closeWarningSheet, useWarningSheet } from "./sheet-store";
+import { useWarningSheet } from "./sheet-store";
+import { WarningSheets } from "./warning-sheets";
 
 /** For the whole visit, so changing pages or places doesn't say the same warning again. */
 const said: Said = { ends: {}, levels: {} };
@@ -62,21 +59,6 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
   );
 }
 
-const loadSheets = () => import("./warning-sheets").then((m) => m.WarningSheets);
-
-/**
- * The warning sheets. With an alert out for the place their code comes at once, right after the warning itself: the
- * steps are there when somebody taps for them, also when the connection goes next. Without one, once the page is quiet.
- */
-function Sheets({ model }: { model: OpeningModel }) {
-  const t = useT();
-  const open = useWarningSheet((s) => !!s.view);
-  const quiet = useQuiet();
-  const { Part, failed, retry } = useDialogPart(loadSheets, open, quiet || model.opening.alerts.length > 0);
-  if (Part) return <Part model={model} />;
-  return failed ? <DialogFailed name={t("What to do now")} onRetry={retry} onClose={closeWarningSheet} /> : null;
-}
-
 /** What the opening needs once per window, on every page: the warning sheets, and the voice for screen readers. Lives in the app shell. */
 export function OpeningHost() {
   // The full text leaves out its own arrival time where the page has one from radar: then it needs the page's storm
@@ -87,7 +69,7 @@ export function OpeningHost() {
   return (
     <>
       <Announcer model={model} />
-      <Sheets model={model} />
+      <WarningSheets model={model} />
     </>
   );
 }

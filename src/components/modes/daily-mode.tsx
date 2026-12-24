@@ -66,7 +66,7 @@ export function DailyMode() {
   const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
-  const { Part: Below, failed: belowFailed, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
+  const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
 
   // The page as it is stays until the tools are there.
   if (editing)
@@ -119,7 +119,7 @@ export function DailyMode() {
           onCustomize={() => setEditing(true)}
         />
       ) : belowFailed ? (
-        <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} onRetry={retryBelow} className="min-h-64" />
+        <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("More detail") })} gone={belowGone} onRetry={retryBelow} className="min-h-64" />
       ) : (
         <Skeleton className="mx-4 my-4 h-96 md:mx-6" />
       )}

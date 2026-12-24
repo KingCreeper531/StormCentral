@@ -405,9 +405,9 @@ const TAB_CODE: Record<Exclude<Tab, "general">, () => Promise<React.ComponentTyp
 
 function TabPart({ tab }: { tab: Exclude<Tab, "general"> }) {
   const t = useT();
-  const { Part, failed, retry } = usePart(TAB_CODE[tab]);
+  const { Part, failed, gone, retry } = usePart(TAB_CODE[tab]);
   if (Part) return <Part />;
-  if (failed) return <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Settings") })} onRetry={retry} className="min-h-64" />;
+  if (failed) return <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t("Settings") })} gone={gone} onRetry={retry} className="min-h-64" />;
   return <Skeleton className="h-96 w-full" />;
 }
 

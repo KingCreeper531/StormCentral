@@ -181,9 +181,9 @@ export interface SelectionDetailProps {
  */
 export function SelectionDetail(props: SelectionDetailProps) {
   const t = useT();
-  const { Part, failed, retry } = usePart(loadBody);
+  const { Part, failed, gone, retry } = usePart(loadBody);
   if (Part) return <Part {...props} />;
-  if (failed) return <PartFailed text={t("This couldn't be loaded. Check your connection.")} onRetry={retry} className="min-h-40" />;
+  if (failed) return <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" />;
   return (
     <div className={props.className ?? "p-4"}>
       <Skeleton className="h-40" />

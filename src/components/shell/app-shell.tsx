@@ -73,7 +73,7 @@ if (typeof window !== "undefined") loadOpeningCode();
 /** A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's place. */
 function Mode({ id }: { id: ModeId }) {
   const t = useT();
-  const { Part, failed, retry } = usePart(MODE_CODE[id]);
+  const { Part, failed, gone, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
@@ -93,7 +93,7 @@ function Mode({ id }: { id: ModeId }) {
           <AlertBanner />
         </div>
       )}
-      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} onRetry={again} className="min-h-64" />
+      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} gone={gone} onRetry={again} className="min-h-64" />
     </div>
   );
 }
