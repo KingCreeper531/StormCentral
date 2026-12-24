@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { translator } from "../i18n";
+import "../i18n/all";
 import { PLACE_CREDITS } from "./credits";
 import { KINDS } from "./format";
 import { MISSING } from "./gaps";
@@ -24,6 +26,10 @@ describe("PLACE_CREDITS", () => {
     const list: Record<Gap, PlaceKind> = { assistedLiving: "care", mobileHomes: "mobileHomes", privateSchools: "school" };
     for (const [state, gaps] of Object.entries(MISSING))
       for (const gap of gaps) expect(PLACE_CREDITS.some((c) => c.of.includes(list[gap]) && c.gaps?.includes(names[state]!)), `${state} ${gap}`).toBe(true);
+  });
+
+  it("have their gaps and changes in Spanish too", () => {
+    for (const c of PLACE_CREDITS) for (const words of [c.gaps, c.changes]) if (words) expect(translator("es")(words), words).not.toBe(words);
   });
 
   it("are all named in the corner of the map, when they have something that is shown there", () => {

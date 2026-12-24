@@ -15,8 +15,8 @@ const alert = (event: string) => ({ event, geometry: { type: "Polygon", coordina
 
 describe("what's in this warning", () => {
   it("rounds the people and never shows a 0", () => {
-    const text = show({ people: 183_412, places });
-    expect(text).toContain("About 180,000 people live here (2020 Census)");
+    const text = show({ people: 183_412, places, missing: [] });
+    expect(text).toContain("About 180,000 people lived here in the 2020 Census");
     expect(text).toContain("Hospitals 2 mapped");
     expect(text).toContain("Schools 1,204 mapped");
     expect(text).toContain("Mobile home parks none mapped");
@@ -26,14 +26,16 @@ describe("what's in this warning", () => {
     expect(text).not.toMatch(/\b0 mapped|helter/);
   });
   it("doesn't say there are none where the lists hardly have any", () => {
-    const text = show({ people: 230_000, places: { hospital: 0, school: 47, care: 0, mobileHomes: 0, airport: 0 }, unlisted: ["care", "mobileHomes"] });
-    expect(text).toContain("Nursing and assisted living homes not on our lists");
+    const text = show({ people: 230_000, places: { hospital: 0, school: 47, care: 0, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving", "mobileHomes", "privateSchools"] });
+    expect(text).toContain("Nursing and assisted living homes not all on our lists");
+    expect(text).toContain("Mobile home parks not on our lists");
+    expect(text).toContain("Public schools 47 mapped");
     expect(text).toContain("Public airports none mapped");
-    expect(show({ people: 230_000, places: { hospital: 0, school: 47, care: 2, mobileHomes: 0, airport: 0 }, unlisted: ["care"] })).toContain("living homes 2 mapped");
+    expect(show({ people: 230_000, places: { hospital: 0, school: 47, care: 2, mobileHomes: 0, airport: 0 }, missing: ["assistedLiving"] })).toContain("living homes 2 mapped, not all");
   });
   it("says fewer than 100 rather than a small number", () => {
-    for (const people of [0, 42, 99]) expect(show({ people, places })).toContain("Fewer than 100 people live here (2020 Census)");
-    expect(show({ people: 104, places })).toContain("About 100 people");
+    for (const people of [0, 42, 99]) expect(show({ people, places, missing: [] })).toContain("Fewer than 100 people lived here in the 2020 Census");
+    expect(show({ people: 104, places, missing: [] })).toContain("About 100 people");
   });
   it("says nothing before there's an answer, and nothing about other alerts", () => {
     for (const event of ["Tornado Warning", "Tornado Watch"]) expect(renderToString(createElement(InThisWarning, { alert: alert(event) }))).toBe("");

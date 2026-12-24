@@ -18,6 +18,7 @@ import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { mapAlive } from "../map/map-view";
 import { IconButton } from "../ui/button";
 import { onRovingKey } from "../ui/roving";
+import { PlaceCreditsButton } from "./place-credits";
 import { useLoop } from "./loop-context";
 import { HC_CLASSES, sentenceCase } from "./radar-legend";
 import { agoLabel } from "./time-bar";
@@ -277,6 +278,7 @@ export function KeyPanel({ data, map, onClose, phone = false, extra, className, 
         <div className="border-t border-line pt-3">
           <h4 className="mb-1 font-semibold text-ink">{t("Map credits")}</h4>
           <Credits map={map} />
+          <PlaceCreditsButton className="mt-2 text-xs text-ink" />
         </div>
       </div>
     </section>

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { useAppStore } from "@/store/app-store";
 import { IconButton } from "../ui/button";
+import { PlaceCreditsButton } from "./place-credits";
 
 /** A hospital, airport, school, home or park picked on the map: what it is, how far away, and how old the list is that has it. */
 export function PlaceDetail({ place: p, hideTitle = false, onClose, className }: { place: StormPlace; hideTitle?: boolean; onClose?: () => void; className?: string }) {
@@ -43,7 +44,9 @@ export function PlaceDetail({ place: p, hideTitle = false, onClose, className }:
         {p.kind === "hospital"
           ? t("From Medicare's list of {year}. Call 911 in an emergency.", { year: LIST_YEARS.hospital })
           : t("From a public list of {year}. It may have closed or moved since.", { year: LIST_YEARS[p.kind] })}
+        {p.kind === "mobileHomes" && ` ${t("Some on it were seen only on aerial pictures.")}`}
       </p>
+      <PlaceCreditsButton className="text-xs" />
     </div>
   );
 }

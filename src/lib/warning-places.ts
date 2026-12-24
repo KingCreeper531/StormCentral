@@ -1,7 +1,7 @@
 import type { WeatherAlert } from "./api/types";
 import type { PolygonalGeometry } from "./geo";
 import { PLACE_KINDS } from "./place-words";
-import { SHOWN_KINDS, type AreaAnswer, type PlaceKind } from "./places/places";
+import { SHOWN_KINDS, type AreaAnswer, type Gap } from "./places/places";
 
 /** The kinds of warnings drawn around one storm. Emergencies are these too, with a tag. */
 const STORM_WARNINGS: ReadonlySet<string> = new Set(["Tornado Warning", "Severe Thunderstorm Warning", "Flash Flood Warning"]);
@@ -30,22 +30,15 @@ export function countPlaces(places: AreaAnswer["places"]): Record<CountedKind, n
   return n;
 }
 
-/**
- * Where a list has next to nothing: Puerto Rico and the Virgin Islands (4 homes and no mobile home park for 3.3 million
- * people), and Hawaii's mobile home parks. "None mapped" would sound as if there were none.
- */
-const HARDLY_LISTED: readonly { box: readonly [west: number, south: number, east: number, north: number]; kinds: readonly CountedKind[] }[] = [
-  { box: [-68.5, 17, -64, 19.5], kinds: ["care", "mobileHomes"] },
-  { box: [-179, 18, -154, 29], kinds: ["mobileHomes"] },
-];
-export function hardlyListed(shape: PolygonalGeometry): readonly CountedKind[] {
-  const [lon, lat] = (shape.type === "Polygon" ? shape.coordinates[0]?.[0] : shape.coordinates[0]?.[0]?.[0]) ?? [];
-  if (lon == null || lat == null) return [];
-  return HARDLY_LISTED.find(({ box: [w, s, e, n] }) => lon >= w && lon <= e && lat >= s && lat <= n)?.kinds ?? [];
-}
+/** What a list lacks in some states, by the kind it's about. */
+const GAPS: Partial<Record<CountedKind, Gap>> = { care: "assistedLiving", mobileHomes: "mobileHomes" };
 
-/** The first and last year of the lists that were counted. */
-export function listYears(years: Record<PlaceKind, string>, kinds: readonly CountedKind[] = COUNTED_KINDS): { from: string; to: string } {
-  const all = kinds.flatMap((k) => years[k].match(/\d{4}/g) ?? []).sort();
-  return { from: all[0] ?? "", to: all.at(-1) ?? "" };
+/** A kind's line: what it's called there, and what is said of the number. Where the list has a gap never "none mapped". */
+export function countLine(kind: CountedKind, n: number, missing: readonly Gap[]): { label: string; value: string } {
+  const gap = GAPS[kind];
+  const lacks = !!gap && missing.includes(gap);
+  return {
+    label: kind === "school" && missing.includes("privateSchools") ? "Public schools" : PLACE_KINDS[kind].many,
+    value: n ? (lacks ? "{n} mapped, not all" : "{n} mapped") : !lacks ? "none mapped" : gap === "assistedLiving" ? "not all on our lists" : "not on our lists",
+  };
 }
