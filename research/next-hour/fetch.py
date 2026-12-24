@@ -44,11 +44,11 @@ def jobs(day, root):
 if __name__ == "__main__":
     cv2.setNumThreads(1)
     root = sys.argv[2]
-    with ThreadPoolExecutor(16) as t: todo = [j for js in t.map(lambda d: jobs(d, root), SETS[sys.argv[1]]) for j in js]
+    with ThreadPoolExecutor(4) as t: todo = [j for js in t.map(lambda d: jobs(d, root), SETS[sys.argv[1]]) for j in js]
     order = {d: k for k, d in enumerate(np.random.default_rng(0).permutation(SETS[sys.argv[1]]).tolist())}
     todo.sort(key=lambda j: order[os.path.basename(os.path.dirname(j[1]))])  # days in a mixed order, so that the first ones already cover all seasons
     print(len(todo), "scans", flush=True)
-    with ProcessPoolExecutor(int(os.environ.get("PROCS", 6))) as p:
+    with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as p:
         for i, err in enumerate(p.map(one, todo, chunksize=4)):
             if err: print(err, flush=True)
             if i % 1000 == 0: print(i, flush=True)

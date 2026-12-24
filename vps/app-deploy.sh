@@ -225,7 +225,7 @@ fi
 # With the same content as before there's nothing to do.
 if systemctl is-enabled -q stormcentral-next-hour.timer 2>/dev/null; then
   from=$rel/research/next-hour
-  parts=(country.py mrms.py chosen.json requirements.txt weights/net_a.onnx)
+  parts=(country.py mrms.py chosen.json within.json requirements.txt weights/net_a.onnx)
   if ! id=$(cd "$from" 2>/dev/null && cat "${parts[@]}" 2>/dev/null | sha256sum | cut -c1-16); then
     echo "This version has no chance of rain in the next hour; the one that runs stays."
   elif [ "$(readlink "$APP/next-hour/current" 2>/dev/null)" != "$id" ]; then

@@ -1,0 +1,38 @@
+"""Does it say nothing where data is missing? Real scans with made-up gaps: gaps.py <folder of country.py with its scans>"""
+import glob, os, shutil, subprocess, sys, tempfile, time
+import cv2, numpy as np
+import country as C
+
+def forecast(net, table, scans, when):
+    gaps = np.zeros((C.H, C.W), np.uint8)
+    for q in scans: gaps |= (q == 255).view(np.uint8)
+    lost, best = gaps.copy(), {t: np.zeros((C.H, C.W), np.uint16) for t in C.KEPT}
+    clean = [np.where(q == 255, 0, q).astype(np.uint8) for q in scans]
+    for _, t, p in C.chances(net, clean, when, None, gaps, lost): np.maximum(best[t], p, out=best[t])
+    return {t: C.tenths(best[t], table[t], clean[3], t, lost == 0) for t in C.KEPT}
+
+if __name__ == "__main__":
+    import json
+    here = os.path.dirname(os.path.abspath(__file__)); names = sorted(glob.glob(f"{sys.argv[1]}/scans/*.png"))[-4:]
+    scans = [cv2.imread(p, cv2.IMREAD_UNCHANGED) for p in names]; when = time.gmtime(int(os.path.basename(names[-1])[:-4]))
+    net = C.load(f"{here}/weights/net_a.onnx")
+    table = {int(t): np.floor(np.array(v) / 100 + 0.5).astype(np.uint8) for t, v in json.load(open(f"{here}/within.json"))["net_a"].items()}
+    whole = forecast(net, table, scans, when); blind = np.logical_or.reduce([q == 255 for q in scans])
+    print(f"as it is: no answer at {100 * (whole[20] == 15).mean():.1f} % of the grid, {100 * (scans[3] == 255).mean():.1f} % without radar in the newest scan")
+    # A radar out: 230 km around the rainiest place that all scans see.
+    rain = cv2.blur((scans[3] != 255) * (scans[3] >= 40).astype(np.float32), (201, 201)); rain[:150] = rain[-150:] = 0; rain[:, :150] = rain[:, -150:] = 0
+    y, x = np.unravel_index(rain.argmax(), rain.shape); print(f"gap around {55 - y * 0.02:.1f} N, {130 - x * 0.02:.1f} W")
+    hole = np.hypot(*(np.mgrid[:C.H, :C.W] - np.array([y, x])[:, None, None])) < 100
+    for title, which in (("in the newest scan", [3]), ("in the scan before", [2]), ("in the oldest", [0]), ("in all four", [0, 1, 2, 3])):
+        cut = [np.where(hole & (i in which), 255, q).astype(np.uint8) for i, q in enumerate(scans)]; got = forecast(net, table, cut, when)
+        both = (got[20] != 15) & (whole[20] < 11) & (got[20] < 11); off = np.abs(got[20].astype(int) - whole[20])[both]
+        print(f"{title}: says something inside the gap at {int((got[20][hole] != 15).sum())} places; silent at {int(((got[20] == 15) & (whole[20] != 15) & ~hole).sum())} more around it; elsewhere {100 * (off > 1).mean():.3f} % changed by more than 1 in 10")
+    # Files that are broken or missing, and pictures that stand still: the program itself, with the times it knows.
+    def run(change):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(f"{d}/scans"); [shutil.copy(p, f"{d}/scans") for p in names]; change(d)
+            r = subprocess.run([sys.executable, f"{here}/country.py", time.strftime("%Y%m%d%H%M", when), d], capture_output=True, text=True)
+            return r.returncode, sorted(f for f in os.listdir(d) if f != "scans"), (r.stderr.strip() or r.stdout.strip()).splitlines()[-1][:110]
+    print("standing still:", run(lambda d: shutil.copy(f"{d}/scans/{os.path.basename(names[2])}", f"{d}/scans/{os.path.basename(names[3])}")))
+    print("half a file:", run(lambda d: open(f"{d}/scans/{os.path.basename(names[3])}", "r+b").truncate(9000)))
+    print("nothing wrong:", run(lambda d: None))

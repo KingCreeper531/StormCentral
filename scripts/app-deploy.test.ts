@@ -340,7 +340,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const from = path.join(repo, "research/next-hour");
     const version = (text: string) => {
       mkdirSync(path.join(from, "weights"), { recursive: true });
-      for (const f of ["mrms.py", "chosen.json", "requirements.txt", "weights/net_a.onnx"]) writeFileSync(path.join(from, f), f);
+      for (const f of ["mrms.py", "chosen.json", "within.json", "requirements.txt", "weights/net_a.onnx"]) writeFileSync(path.join(from, f), f);
       writeFileSync(path.join(from, "country.py"), text);
       commit(`next hour ${text}`);
     };

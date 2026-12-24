@@ -107,8 +107,11 @@ def facts(when, lat, lon):
     sun = (when.tm_hour + when.tm_min / 60 + lon / 15) / 24 * 2 * np.pi; year = when.tm_yday / 365.25 * 2 * np.pi
     return np.array([[np.sin(sun), np.cos(sun), np.sin(year), np.cos(year), (lat - 38) / 10, (lon + 95) / 20]], np.float32)
 
-def chances(net, scans, when, flow=None):
-    """(lead, dBZ, 1000 times the root of the chance), one after the other, from four scans, oldest first (half dBZ, no gaps)."""
+def chances(net, scans, when, flow=None, gaps=None, lost=None):
+    """(lead, dBZ, 1000 times the root of the chance), one after the other, from four scans, oldest first (half dBZ, no gaps).
+
+    `gaps`: where one of the scans saw nothing. `lost` gets those places, and the ones that what's there would move to.
+    """
     if flow is None: flow = motion(scans)
     flow = np.pad(flow, [(0, 0), (0, PH // 8 - flow.shape[1]), (0, PW // 8 - flow.shape[2])], mode="edge")
     back, on = shifts(flow, (10, 20, 30)), shifts(flow, LEADS)
@@ -130,6 +133,7 @@ def chances(net, scans, when, flow=None):
                 sx, sy = places(on[l], y, y + 250, 0, W); gx = np.arange(W, dtype=np.float32) + sx; gy = np.arange(y, y + 250, dtype=np.float32)[:, None] + sy
                 a, b = max(0, min(int(gy.min()) - 2, PH - 2)), min(PH, max(2, int(gy.max()) + 3))
                 p = (src[a:b].astype(np.float32) / 1000) ** 2
+                if gaps is not None and t == 20: lost[y:y + 250] |= cv2.remap(gaps[a:min(b, H)], gx, gy - a, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
                 dst[y:y + 250] = np.round(1000 * np.sqrt(cv2.remap(p, gx, gy - a, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)))
             del src; yield l, t, dst
 
@@ -185,7 +189,10 @@ def newest(at, folder):
         out.append(p)
     for f in os.listdir(folder):  # older scans aren't needed again
         if f.endswith(".png") and f[:-4].isdigit() and int(f[:-4]) < last - 2400: os.remove(f"{folder}/{f}")
-    return last, [cv2.imread(p, cv2.IMREAD_UNCHANGED) for p in out]
+    scans = [cv2.imread(p, cv2.IMREAD_UNCHANGED) for p in out]
+    for p, q in zip(out, scans):
+        if q is None or q.shape != (H, W): os.remove(p); raise SystemExit(f"{p} was broken and is gone: the next run gets it again")
+    return last, scans
 
 if __name__ == "__main__":
     import calendar, resource
@@ -194,15 +201,18 @@ if __name__ == "__main__":
     os.makedirs(f"{folder}/scans", exist_ok=True)
     last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), f"{folder}/scans")
     if os.path.exists(f"{folder}/{int(last) * 1000}.bin"): print("nothing new"); sys.exit()
-    known = scans[3] != 255
+    if np.array_equal(scans[3], scans[2]): raise SystemExit("the newest scan is the one from 10 minutes before: the pictures stand still")
+    gaps = np.zeros((H, W), np.uint8)
+    for q in scans: gaps |= (q == 255).view(np.uint8)
+    lost = gaps.copy()
     for q in scans: q[q == 255] = 0
     print(f"scans {time.time() - clock:.1f} s", flush=True)
     best = {t: np.zeros((H, W), np.uint16) for t in KEPT}  # the highest chance of any lead
-    chosen = json.load(open(f"{here}/chosen.json")); net = chosen["network"]
-    for _, t, p in chances(load(f"{here}/weights/{net}.onnx"), scans, time.gmtime(last)): np.maximum(best[t], p, out=best[t])
+    net = json.load(open(f"{here}/chosen.json"))["network"]; table = json.load(open(f"{here}/within.json"))[net]
+    for _, t, p in chances(load(f"{here}/weights/{net}.onnx"), scans, time.gmtime(last), None, gaps, lost): np.maximum(best[t], p, out=best[t])
     cells = np.zeros((H, W), np.uint8)
     for (t, p), up in zip(best.items(), (0, 4)):
-        within = np.floor(np.array(chosen["within"][net][str(t)]) / 100 + 0.5).astype(np.uint8)
-        cells |= tenths(p, within, scans[3], t, known) << up
+        within = np.floor(np.array(table[str(t)]) / 100 + 0.5).astype(np.uint8)
+        cells |= tenths(p, within, scans[3], t, lost == 0) << up
     publish(folder, last, cells)
     print(f"done {time.time() - clock:.1f} s, {time.time() - last:.0f} s after its scan, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
