@@ -23,7 +23,7 @@ interface Archived {
   made: number;
 }
 
-const archived = (): Promise<Archived> =>
+const ask = (): Promise<Archived> =>
   cached(
     "alerts:archive",
     60_000,
@@ -44,6 +44,18 @@ const archived = (): Promise<Archived> =>
     { staleMs: 60_000, patienceMs: 5_000 },
   );
 
+/** After it failed it isn't asked again for this long, however many come. */
+const REST_MS = 60_000;
+let restUntil = -Infinity;
+async function archived(): Promise<Archived> {
+  // By a clock that nobody sets.
+  if (performance.now() < restUntil) throw new Error("the archive had no list a moment ago");
+  return ask().catch((err: unknown) => {
+    restUntil = Math.max(restUntil, performance.now() + REST_MS);
+    throw err;
+  });
+}
+
 /** "KOUN.TO.W.0045", with the year it began in. */
 function numberOf(a: WeatherAlert): string | null {
   const number = /^\/O\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\./.exec(a.vtec ?? "")?.[1];
@@ -63,12 +75,19 @@ export async function fromArchive(last: AlertsResponse | undefined): Promise<Ale
 }
 let given: { archive: Archived; last: AlertsResponse | undefined; list: AlertsResponse } | undefined;
 
+/** Since which of its lists a warning is missing. Over takes two of them, this far apart: one may be half. */
+let missing = new Map<string, number>();
+const GAP_MS = 60_000;
+
 function joined({ alerts, made }: Archived, last: AlertsResponse | undefined): AlertsResponse {
   const now = trueNow();
+  const lastAt = Date.parse(last?.updated ?? "");
   const before = (last?.alerts ?? []).filter((a) => !isPast(Date.parse(a.ends ?? a.expires), now));
   const known = new Map(before.flatMap((a) => (numberOf(a) ? [[numberOf(a)!, a] as const] : [])));
   const told = alerts
     .filter((a) => !isPast(Date.parse(a.expires), now))
+    // What the weather service had already dropped when the archive made its list is over.
+    .filter((a) => !(made <= lastAt && numberOf(a) && !known.has(numberOf(a)!) && Date.parse(a.sent) < lastAt - GAP_MS))
     .map((a) => {
       const was = known.get(numberOf(a) ?? "");
       if (!was) return a;
@@ -77,10 +96,16 @@ function joined({ alerts, made }: Archived, last: AlertsResponse | undefined): A
     });
   const listed = new Set(alerts.map(numberOf));
   // One with a number that isn't in the archive any more is over, unless it had only just come.
+  const since = new Map<string, number>();
   const others = before.filter((a) => {
     const number = numberOf(a);
-    return number ? !listed.has(number) && made - Date.parse(a.sent) < NEW_MS : inNationalList(a);
+    if (!number) return inNationalList(a);
+    if (listed.has(number)) return false;
+    if (made <= lastAt || made - Date.parse(a.sent) < NEW_MS) return true;
+    since.set(number, missing.get(number) ?? made);
+    return made - since.get(number)! < GAP_MS;
   });
+  missing = since;
   return {
     alerts: [...told, ...others].sort((a, b) => b.rank - a.rank),
     updated: new Date(made).toISOString(),

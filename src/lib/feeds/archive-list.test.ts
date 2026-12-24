@@ -1,10 +1,7 @@
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { HttpError } from "../api/http-error";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AlertsResponse } from "../api/types";
 import { newest } from "../warnings-age";
 import { newsFor, remember, type Told } from "../alerting/told";
-import { alertsFeed } from "./alerts";
-import { setUpstreamTransport } from "./upstream";
 
 vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })) }));
 
@@ -26,11 +23,15 @@ const iem = (n: number, sent: number, ends: number, over: object = {}) => ({
 const river = { ...iem(9, -60, 9_000), properties: { ...iem(9, -60, 9_000).properties, ps: "Flood Warning", phenomena: "FL" } };
 
 let hour = 0;
-let service: object[] | null;
+let service: object[] | null | "hangs";
 let archive: object | null;
 let asked: string[];
-beforeAll(async () => void (await Promise.all([import("./archive-list"), import("./everything")])));
-beforeEach(() => {
+let alertsFeed: typeof import("./alerts").alertsFeed;
+beforeEach(async () => {
+  // Each with nothing kept from the test before. The clock here runs faster than a file is read: all are read first.
+  vi.resetModules();
+  const [feeds, { setUpstreamTransport }, { HttpError }] = await Promise.all([import("./alerts"), import("./upstream"), import("../api/http-error"), import("./archive-list"), import("./everything")]);
+  alertsFeed = feeds.alertsFeed;
   start = Date.UTC(2026, 11, 24, 2 * hour++);
   vi.useFakeTimers({ now: start });
   asked = [];
@@ -40,6 +41,7 @@ beforeEach(() => {
       if (!archive) throw new HttpError("no", 503, url);
       return archive;
     }
+    if (service === "hangs") return new Promise(() => {});
     if (!service || !url.includes("event=")) throw new HttpError("no", 503, url);
     return { features: service, updated: iso(0) };
   });
@@ -83,7 +85,10 @@ it("knows a warning by the weather service's number: a new end is told, one that
   const own = await at(0);
   service = null;
   list(2.6, iem(1, 2, 70, { is_emergency: true }));
-  const got = await at(2.6);
+  // Missing from one list, that could be half of one.
+  expect(ids(await at(2.6))).toContain("nws-3--20");
+  list(3.7, iem(1, 2, 70, { is_emergency: true }));
+  const got = await at(3.7);
   // 3 is over; 4 had only just come and may be missing from the archive; it has no statements at all.
   expect(ids(got)).toEqual(["iem-OUN.TO.W.1.2", "nws-4-0", "nws-5--5"]);
   const first = got.alerts.find((a) => a.id.startsWith("iem"))!;
@@ -92,6 +97,53 @@ it("knows a warning by the weather service's number: a new end is told, one that
   for (const n of newsFor(told, own.alerts, "home", Date.now())) remember(told, n);
   expect(newsFor(told, [{ ...first, tags: [] }], "home", Date.now())).toEqual([]);
   expect(newsFor(told, [first], "home", Date.now())).toHaveLength(1);
+});
+
+it("doesn't bring back what the weather service had dropped when the archive's list was made", async () => {
+  service = [nws(1, -20, 40)];
+  await at(3);
+  service = null;
+  // 2 was cancelled; 3 was sent after the weather service's last list.
+  list(2.5, iem(1, -20, 40), iem(2, -30, 40), iem(3, 2.5, 40));
+  expect(ids(await at(5.6))).toEqual(["iem-OUN.TO.W.3.2.5", "nws-1--20"]);
+  list(6.8, iem(1, -20, 40), iem(3, 2.5, 40));
+  expect(ids(await at(6.9))).toEqual(["iem-OUN.TO.W.3.2.5", "nws-1--20"]);
+});
+
+it("comes within seconds when the weather service hangs, also for a place", async () => {
+  service = [];
+  await at(0);
+  service = "hangs";
+  list(6, iem(1, 4, 40));
+  vi.setSystemTime(start + 6 * MIN);
+  const took = async (query: string) => {
+    const from = Date.now();
+    let done = 0;
+    const p = (alertsFeed.load(new URLSearchParams(query)) as Promise<AlertsResponse>).finally(() => (done = Date.now() - from));
+    for (let i = 0; i < 100 && !done; i++) await vi.advanceTimersByTimeAsync(200);
+    expect((await p).from).toBe("iem");
+    return done;
+  };
+  expect(await took("scope=national")).toBeLessThanOrEqual(1_200);
+  expect(await took("lat=35&lon=-97")).toBeLessThanOrEqual(8_000);
+});
+
+it("is asked about once a minute when it fails, however many come", async () => {
+  service = [];
+  await at(0);
+  service = null;
+  for (const answer of [null, { generated_at: iso(3), features: [] }]) {
+    archive = answer;
+    asked = [];
+    for (let s = 0; s < 120; s += 2) {
+      vi.setSystemTime(Math.max(Date.now(), start + 3 * MIN));
+      const p = alertsFeed.load(new URLSearchParams("scope=national"));
+      p.catch(() => {});
+      await vi.advanceTimersByTimeAsync(2_000);
+    }
+    // A failed question is tried a second time at once.
+    expect(asked.filter((u) => u.includes("mesonet")).length).toBeLessThanOrEqual(6);
+  }
 });
 
 it("is some of a place's warnings only, never none", async () => {
@@ -111,5 +163,5 @@ it("isn't used when it's empty, old or silent itself: then the list is the last 
     archive = answer;
     expect(await at(min)).toMatchObject({ old: 150, alerts: [{ id: "nws-1--5" }] });
   }
-  await expect(at(30)).rejects.toBeInstanceOf(HttpError);
+  await expect(at(30)).rejects.toMatchObject({ status: 503 });
 });

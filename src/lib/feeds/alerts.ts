@@ -54,14 +54,20 @@ const nwsNational = async (): Promise<AlertsResponse> =>
     return (last = fresh({ alerts, updated: new Date(trueNow()).toISOString(), ...(raw.updated && { listChanged: raw.updated }) }));
   }, NATIONAL));
 
+/** Once the last list is old, a weather service that doesn't answer is waited for no longer than this before the archive is asked. */
+const LATE_WAIT_MS = 1_000;
+/** The same for a server that has just started and has no last list. */
+const FIRST_WAIT_MS = 5_000;
 /** Everybody's storm-based warnings: the weather service's, or while it doesn't answer for over 2 minutes, on our server, those of an archive (`from`). */
 export async function national(): Promise<AlertsResponse> {
-  const list = await nwsNational().catch((err: unknown) => err);
-  const own = list instanceof Error ? null : (list as AlertsResponse);
-  if (own && (!own.old || typeof window !== "undefined")) return own;
-  const other = typeof window === "undefined" ? await import("./archive-list").then((m) => m.fromArchive(last)).catch(() => null) : null;
-  if (other ?? own) return (other ?? own)!;
-  throw list;
+  const mine = nwsNational();
+  if (typeof window !== "undefined") return mine;
+  const wait = !last ? FIRST_WAIT_MS : Date.now() - (came.get(last) ?? 0) > OLD_MS ? LATE_WAIT_MS : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const got = await (wait === null ? mine : Promise.race([mine, new Promise<null>((done) => (timer = setTimeout(() => done(null), wait)))])).catch(() => null);
+  clearTimeout(timer);
+  if (got && !got.old) return got;
+  return import("./archive-list").then((m) => m.fromArchive(last)).catch(() => got ?? mine);
 }
 
 /** With this many in line, one more question wouldn't get its turn in time. */
