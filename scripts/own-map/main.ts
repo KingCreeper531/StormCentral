@@ -9,19 +9,20 @@
  *   --accept                              the size may differ from last month's: somebody has looked
  *
  *     --near                              the world only around the US: for a trial
+ *   --use 2026-11                         go back to a month that is still there (the old one stays two days)
  * It writes to R2 with OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET, everything into the
  * bucket's folder "map". For a trial OWN_MAP_API_TOKEN does instead of the last two (slow, one state at most).
  * It ends with an error, which is what GitHub sends mail about, only when a month still isn't there after PATIENCE_DAYS.
  */
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
-import { build, clean, readJson, type Known, type Progress, type Sources } from "./build";
+import { build, clean, goBack, readJson, type Known, type Progress, type Sources } from "./build";
 import { again, ask, Refused } from "./net";
 import { Packers } from "./pack";
 import { Source } from "./source";
 import { usSquares } from "./squares";
 import { apiStore, folderStore, inFolder, r2Store, type Store } from "./store";
-import type { Cell } from "../../src/lib/own-map/cells";
+import { readCurrent, type Cell } from "../../src/lib/own-map/cells";
 import { isMainThread } from "node:worker_threads";
 
 const MAPS = "https://build.protomaps.com";
@@ -66,6 +67,9 @@ export function monthFor(now: number): string {
   return d.toISOString().slice(0, 7);
 }
 
+/** After PATIENCE_DAYS, and from then on every so many days: one mail, not one a day. */
+export const isTimeToTell = (days: number) => days >= PATIENCE_DAYS && Math.floor(days) % PATIENCE_DAYS === 0;
+
 const at = (z: number, lat: number, lon: number) => {
   const n = 2 ** z;
   return { z, x: Math.floor(((lon + 180) / 360) * n), y: Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n) };
@@ -94,7 +98,7 @@ function storeFor(out: string | undefined): Store | null {
 }
 
 async function main(): Promise<number> {
-  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, near: { type: "boolean" }, accept: { type: "boolean" } } });
+  const { values } = parseArgs({ options: { out: { type: "string" }, states: { type: "string" }, cells: { type: "string" }, month: { type: "string" }, "no-world": { type: "boolean" }, near: { type: "boolean" }, accept: { type: "boolean" }, use: { type: "string" } } });
   const store = storeFor(values.out);
   const log = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
   if (!store) {
@@ -104,10 +108,14 @@ async function main(): Promise<number> {
   const now = Date.now();
   const month = values.month ?? (process.env.OWN_MAP_BY_HAND ? new Date(now).toISOString().slice(0, 7) : monthFor(now));
   if (!/^\d{4}-\d{2}$/.test(month)) throw new Error(`Not a month: ${month}`);
-  await clean({ store, log, now: Date.now });
-  const inUse = (await readJson<{ month?: string }>(store, "current.json"))?.month;
-  if (inUse && inUse >= month) {
-    log(`${inUse} is in use, nothing to do`);
+  if (values.use) {
+    await goBack(values.use, { store, log, now: Date.now });
+    return 0;
+  }
+  await clean({ store, log, now: Date.now }, month);
+  const current = readCurrent(await readJson(store, "current.json"));
+  if (current && (current.month >= month || (current.skip ?? "") >= month)) {
+    log(`${current.month} is in use, nothing to do`);
     return 0;
   }
   const some = values.cells?.split(",").map((c) => c.split("-").map(Number) as unknown as Cell);
@@ -131,7 +139,7 @@ async function main(): Promise<number> {
   const progress = await readJson<Progress>(store, `${month}/build.json`).catch(() => null);
   // Without a start (the big files can't be had at all) it counts from the month's first day of trying.
   const days = (now - (progress?.started ?? Date.parse(`${month}-${FIRST_DAY}T00:00:00Z`))) / DAY;
-  if (days < PATIENCE_DAYS && !values.out) {
+  if (!isTimeToTell(days) && !values.out) {
     log(`::notice::${month} isn't finished${progress?.trouble ? ` (${progress.trouble})` : ""}. The next run goes on from here.`);
     return 0;
   }

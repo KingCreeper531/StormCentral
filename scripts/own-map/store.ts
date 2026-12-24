@@ -8,7 +8,7 @@ import { again, ask, Refused } from "./net";
 export interface Put {
   path: string;
   data: Uint8Array;
-  type: "tile" | "file" | "json";
+  type: "tile" | "file" | "json" | "text";
 }
 
 export interface Store {
@@ -26,7 +26,7 @@ export const headersFor = (type: Put["type"]): Record<string, string> =>
     ? { "content-type": "application/vnd.mapbox-vector-tile", "content-encoding": "gzip", "cache-control": FOREVER }
     : type === "file"
       ? { "content-type": "application/octet-stream", "cache-control": FOREVER }
-      : { "content-type": "application/json", "cache-control": "public, max-age=300" };
+      : { "content-type": type === "json" ? "application/json" : "text/plain; charset=utf-8", "cache-control": "public, max-age=300" };
 
 export function folderStore(root: string): Store {
   const at = (p: string) => {

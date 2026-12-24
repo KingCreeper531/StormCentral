@@ -55,6 +55,38 @@ describe("tiles of our own map", () => {
     expect((await new OwnTiles({ ...setup, shelf }).get("map", ...street)).from).toBe("own");
   });
 
+  it("asks past the browser's own copy when that isn't a tile", async () => {
+    const { setup } = world();
+    const how: (string | undefined)[] = [];
+    const fetch: Setup["fetch"] = async (url, init) => {
+      if (!url.includes("/t/")) return setup.fetch(url, init);
+      how.push(init?.cache);
+      return init?.cache === "reload" ? setup.fetch(url, init) : new Response("<html>");
+    };
+    expect((await new OwnTiles({ ...setup, fetch }).get("map", 5, 7, 12)).from).toBe("own");
+    expect(how).toEqual([undefined, "reload"]);
+  });
+
+  it("doesn't take a web page for one of CARTO's tiles either", async () => {
+    const { setup } = world({ carto: () => Promise.resolve(new Response("<html>")) });
+    await expect(new OwnTiles(setup).get("map", 12, 2200, 1400)).rejects.toThrow("isn't a tile");
+  });
+
+  it("asks for the month again after a minute when that didn't work the first time", async () => {
+    vi.useFakeTimers();
+    let down = true;
+    const { asked, setup } = world({ own: () => (down ? Promise.resolve(new Response("<html>")) : undefined) });
+    const tiles = new OwnTiles(setup);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    down = false;
+    vi.advanceTimersByTime(59_000);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    vi.advanceTimersByTime(2_000);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("own");
+    expect(asked.filter((u) => u === "/current.json")).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
   it("takes one request far out, and one for a square's list and tile where both fit in its start", async () => {
     const { asked, setup } = world();
     const tiles = new OwnTiles(setup);

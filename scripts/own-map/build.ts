@@ -8,7 +8,7 @@
  * it is deleted two days later.
  */
 import { gunzipSync } from "node:zlib";
-import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
+import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, MONTH, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
 import { readTile } from "../../src/lib/own-map/mvt";
 import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { FILLED_ZOOM } from "../../src/lib/own-map/trim";
@@ -19,7 +19,7 @@ import type { Put, Store } from "./store";
 const DAY = 86_400_000;
 /** How long the old month stays. An open app looks for a new one every six hours, and when a file is gone. */
 export const KEEP_OLD_MS = 2 * DAY;
-/** All of the bucket's months together, in bytes. More costs the owner money, so it needs their yes. */
+/** The most one month may weigh, in bytes. Two of them may lie side by side for the days the old one stays, never more. Above that it costs more than was agreed to, so nothing here goes past it, --accept neither. */
 export const MOST_BYTES = 14e9;
 /** A month this much smaller or bigger than the last isn't put in use by itself. */
 export const SMALLEST = 0.93;
@@ -60,6 +60,22 @@ export interface Progress {
   troubles: number;
   trouble?: string;
 }
+
+/** What a month's current.json was, kept in its folder. */
+const OWN_NOTE = "current.json";
+
+const NOTICE = `The background map of Storm Central, https://app.stormcentralwx.com
+
+Contains information from OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright,
+which is made available here under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+It was cut from the builds of Protomaps, https://protomaps.com, with the script in
+https://github.com/KingCreeper531/StormCentral/tree/main/scripts/own-map
+
+Buildings and house numbers (the files in the folders named h): © Overture Maps Foundation,
+https://docs.overturemaps.org/attribution/. The buildings are under the ODbL too, the house numbers are public domain.
+`;
+
+const monthOf = (path: string) => path.split("/")[0]!;
 
 /** Months no longer in use and since when, in retired.json. */
 type Retired = Record<string, number>;
@@ -250,7 +266,7 @@ export interface Order {
   trial?: boolean;
   /** Somebody looked and says a size that differs this much from last month's is right. */
   accept?: boolean;
-  /** Instead of MOST_BYTES. */
+  /** Instead of MOST_BYTES, for tests. */
   most?: number;
 }
 
@@ -260,8 +276,8 @@ export type Result = "in use" | "not finished" | "not good";
 export async function build(order: Order, tools: Tools): Promise<Result> {
   const { store, log, now } = tools;
   const was = readCurrent(await readJson(store, "current.json"));
-  // What people are looking at is never written over.
-  if (was?.month === order.month) return "in use";
+  // What people are looking at is never written over, and a month somebody turned down isn't put back.
+  if (was && (was.month === order.month || (was.skip && order.month <= was.skip))) return "in use";
   const all = steps(order.cells, order.world);
   const at = `${order.month}/build.json`;
   const progress: Progress = (await readJson<Progress>(store, at)) ?? { month: order.month, sources: order.sources, started: now(), done: {}, houses: [], troubles: 0, ...(order.trial && { trial: true }) };
@@ -270,18 +286,32 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
   const save = () => store.put(json(at, progress));
   const src = Object.fromEntries(await Promise.all(Object.entries(order.sources).map(async ([k, url]) => [k, await tools.open(url)]))) as Record<keyof Sources, Pick<Source, "under">>;
 
+  const trouble = async (why: string): Promise<void> => {
+    progress.troubles++;
+    progress.trouble = why;
+    await save();
+    log(why);
+  };
+
   const left = all.filter((s) => !progress.done[s.id]);
   log(`${order.month}: ${left.length} of ${all.length} squares to do`);
   const failed: string[] = [];
   let slowest = 0;
-  const others = (await store.list("")).filter((f) => !f.path.startsWith(`${order.month}/`)).reduce((n, f) => n + f.size, 0);
-  const full = () => !order.accept && others + Object.values(progress.done).reduce((n, c) => n + c.bytes, 0) > (order.most ?? MOST_BYTES);
+  const others = (await store.list("")).filter((f) => !f.path.startsWith(`${order.month}/`) && MONTH.test(monthOf(f.path)));
+  const months = new Set(others.map((f) => monthOf(f.path)));
+  const besides = others.reduce((n, f) => n + f.size, 0);
+  const most = order.most ?? MOST_BYTES;
+  /** Why it can't go on, if the storage would hold more than agreed. */
+  const tooMuch = (): string | null => {
+    const mine = Object.values(progress.done).reduce((n, c) => n + c.bytes, 0);
+    if (months.size > 1) return `${[...months].join(" and ")} are still there, and only two months may be`;
+    if (mine > most || mine + besides > 2 * most) return `The storage would hold more than agreed: ${(mine / 1e9).toFixed(1)} GB this month, ${(besides / 1e9).toFixed(1)} GB of another`;
+    return null;
+  };
   for (const [i, step] of left.entries()) {
-    if (full()) {
-      progress.troubles++;
-      progress.trouble = "The storage would get bigger than agreed: somebody has to say yes";
-      await save();
-      log(progress.trouble);
+    const stop = tooMuch();
+    if (stop) {
+      await trouble(stop);
       return "not finished";
     }
     const began = now();
@@ -304,15 +334,14 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
     }
   }
 
-  const trouble = async (why: string): Promise<void> => {
-    progress.troubles++;
-    progress.trouble = why;
-    await save();
-    log(why);
-  };
   if (all.some((s) => !progress.done[s.id])) {
     if (failed.length) await trouble(`Not done: ${failed.join(", ")}`);
     return "not finished";
+  }
+  const over = tooMuch();
+  if (over) {
+    await trouble(over);
+    return "not good";
   }
   // Another run may have finished this month in the meantime: then nothing of it may be deleted or written over.
   const inUse = async () => readCurrent(await readJson(store, "current.json"))?.month === order.month;
@@ -331,6 +360,9 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
     return "not good";
   }
   const current: Current = { version: 1, month: order.month, cover: coverOf(order.cells), houses: coverOf(progress.houses.map((c) => c.split("-").map(Number) as unknown as Cell)) };
+  await store.put({ path: "notice.txt", type: "text", data: new TextEncoder().encode(NOTICE) });
+  // For going back to it by hand.
+  await store.put(json(`${order.month}/${OWN_NOTE}`, current));
   // First written down as retired: if this run ends here, the old month is still known.
   if (was) await store.put(json("retired.json", { ...((await readJson<Retired>(store, "retired.json")) ?? {}), [was.month]: now() }));
   await store.put(json("current.json", current));
@@ -338,20 +370,33 @@ export async function build(order: Order, tools: Tools): Promise<Result> {
   return "in use";
 }
 
-/** Deletes months that went out of use KEEP_OLD_MS ago. Never the one in use. */
-export async function clean({ store, log, now }: Pick<Tools, "store" | "log" | "now">): Promise<string[]> {
+/** Goes back to a month that is still there. The one that was in use, and any before it, isn't taken up again. */
+export async function goBack(month: string, { store, log, now }: Pick<Tools, "store" | "log" | "now">): Promise<void> {
+  const was = readCurrent(await readJson(store, "current.json"));
+  if (was?.month === month) return log(`${month} is in use already`);
+  const note = readCurrent(await readJson(store, `${month}/${OWN_NOTE}`));
+  if (!note || note.month !== month) throw new Error(`${month} isn't there anymore, or was never finished`);
+  const skip = [was?.month, was?.skip].filter((m): m is string => !!m && m > month).sort().at(-1);
+  await store.put(json("retired.json", { ...((await readJson<Retired>(store, "retired.json")) ?? {}), ...(was && { [was.month]: now() }) }));
+  await store.put(json("current.json", { ...note, ...(skip && { skip }) }));
+  log(`${month} is in use again${skip ? `, and nothing up to ${skip} will be` : ""}`);
+}
+
+/**
+ * Deletes months KEEP_OLD_MS after they went out of use, or after it was noticed that they never will be in use: those
+ * left unfinished before `working`, the month that is built now. Never the one in use.
+ */
+export async function clean({ store, log, now }: Pick<Tools, "store" | "log" | "now">, working?: string): Promise<string[]> {
   const retired = (await readJson<Retired>(store, "retired.json")) ?? {};
   const current = readCurrent(await readJson(store, "current.json"));
-  if (!current) return [];
   const gone: string[] = [];
-  // A month that was never finished, and is older than the one in use, is of no use to anybody.
-  for (const { path } of await store.list("")) {
-    const month = path.split("/")[0]!;
-    if (/^\d{4}-\d{2}$/.test(month) && month < current.month) retired[month] ??= now();
-  }
+  const useless = (month: string) => month !== current?.month && (month < (current?.month ?? "") || month <= (current?.skip ?? "") || month < (working ?? ""));
+  for (const month of new Set((await store.list("")).map((f) => monthOf(f.path)))) if (MONTH.test(month) && useless(month)) retired[month] ??= now();
   for (const [month, since] of Object.entries(retired)) {
-    if (month === current.month) delete retired[month];
-    else if (now() - since >= KEEP_OLD_MS && /^\d{4}-\d{2}$/.test(month)) {
+    if (!useless(month)) delete retired[month];
+    else if (now() - since >= KEEP_OLD_MS && MONTH.test(month)) {
+      // Once more, right before: somebody may have gone back to it while this ran.
+      if (readCurrent(await readJson(store, "current.json"))?.month === month) continue;
       await store.remove((await store.list(`${month}/`)).map((f) => f.path));
       delete retired[month];
       gone.push(month);

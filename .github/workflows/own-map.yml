@@ -4,7 +4,8 @@
 # month's houses are out, it builds, a big square after the other, and the next
 # day goes on where a run stopped. A month is only put in use once it's checked,
 # and the one before is deleted two days later. The run only fails, which sends a
-# mail, when a month still isn't there after five days of trying.
+# mail, when a month still isn't there after five days of trying, and then every
+# fifth day.
 #
 # Needs the secrets OWN_MAP_KEY_ID and OWN_MAP_KEY_SECRET (an S3 key for the
 # bucket below). By itself it only runs with the variable OWN_MAP set to
@@ -20,6 +21,10 @@ on:
         description: "The size may differ from last month's: I have looked"
         type: boolean
         default: false
+      use:
+        description: "Go back to this month instead (2026-11), if it's still there"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -48,17 +53,21 @@ jobs:
       - name: Get ready
         id: ready
         if: env.HAS_KEYS == 'true'
-        # A registry that doesn't answer is no reason for a mail: tomorrow is another day.
-        continue-on-error: true
         run: |
           for try in 1 2 3; do
             npm install --prefix "$RUNNER_TEMP/own-map" --no-audit --no-fund --silent us-atlas@3.0.1 topojson-client@3.1.0 esbuild@0.28.2 && break
-            [ "$try" = 3 ] && exit 1
+            if [ "$try" = 3 ]; then
+              # A registry that doesn't answer is no reason for a mail: tomorrow is another day. Two days a month say so, or it could stay like this forever.
+              echo "::notice::The tools couldn't be installed. The next run tries again."
+              case "$(date -u +%-d)" in 23|28) exit 1 ;; esac
+              exit 0
+            fi
             sleep 60
           done
           "$RUNNER_TEMP/own-map/node_modules/.bin/esbuild" scripts/own-map/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/own-map/own-map.mjs" --log-level=warning
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
       - name: Build what's missing
-        if: steps.ready.outcome == 'success'
+        if: steps.ready.outputs.ok == 'yes'
         working-directory: ${{ runner.temp }}/own-map
         env:
           OWN_MAP_ACCOUNT: bdc431dc88ec0cdf2d53073e97ab7df7
@@ -67,4 +76,5 @@ jobs:
           OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
           OWN_MAP_BY_HAND: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           ACCEPT: ${{ inputs.accept && '--accept' || '' }}
-        run: node own-map.mjs $ACCEPT
+          USE: ${{ inputs.use }}
+        run: node own-map.mjs $ACCEPT ${USE:+--use "$USE"}

@@ -163,7 +163,7 @@ export class OwnTiles {
       const data = await this.piece(cellPath(current.month, what === "map" ? "m" : "h", cell), tileId(z, x, y), signal);
       return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
     } catch (err) {
-      // A month that was in use when the app was opened, a week ago or more: see which one is now.
+      // A month that was in use when the app was opened, some days ago: see which one is now.
       if (err instanceof Gone) {
         const asked = { at: this.now(), value: this.askMonth() };
         this.current = asked;
@@ -175,10 +175,19 @@ export class OwnTiles {
   }
 
   private async single(path: string, signal: AbortSignal): Promise<ArrayBuffer> {
-    const res = await this.setup.fetch(`${this.setup.base}/${path}`, { signal });
-    if (res.status === 404) throw new Gone(path);
-    if (!res.ok) throw new Error(`${res.status} for ${path}`);
-    return whole(await unpack(await res.arrayBuffer()), path);
+    const ask = async (init: RequestInit) => {
+      const res = await this.setup.fetch(`${this.setup.base}/${path}`, { signal, ...init });
+      if (res.status === 404) throw new Gone(path);
+      if (!res.ok) throw new Error(`${res.status} for ${path}`);
+      return unpack(await res.arrayBuffer());
+    };
+    const data = await ask({});
+    try {
+      return whole(data, path);
+    } catch {
+      // The browser may have kept something else under this address: past its copy, once.
+      return whole(await ask({ cache: "reload" }), path);
+    }
   }
 
   /** A piece of a file, read by `read`. Only what it could read is kept on the device: anything else would stay broken for the whole month. */
@@ -239,6 +248,6 @@ export class OwnTiles {
     const res = await this.setup.fetch(url, { ...(signal && { signal }) });
     if (res.status === 404 || res.status === 204) return { data: new ArrayBuffer(0), from: "none" };
     if (!res.ok) throw new Error(`${res.status} for CARTO's tile ${z}/${x}/${y}`);
-    return { data: await unpack(await res.arrayBuffer()), from: "carto" };
+    return { data: whole(await unpack(await res.arrayBuffer()), "What CARTO sent"), from: "carto" };
   }
 }

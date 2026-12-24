@@ -2,6 +2,7 @@
  * How our own map lies in storage, the same for the build (scripts/own-map) and the app:
  *
  *   current.json                     which month is in use, and for which squares there are streets
+ *   notice.txt                       whose data it is, and its license
  *   2026-12/t/{z}/{x}/{y}.bin        a tile by itself: the world to zoom 8, the US to zoom 10
  *   2026-12/m/{x}-{y}.bin            the streets, zoom 11 to 15, of one square of zoom 10 (about 30 km wide)
  *   2026-12/h/{x}-{y}.bin            its houses and house numbers, zoom 14
@@ -33,6 +34,8 @@ export interface Current {
   cover: Cover;
   /** Squares with a file of houses; the rest of `cover` has none. */
   houses: Cover;
+  /** Months up to this one stay out of use: somebody went back to an older one by hand. The next month comes as usual. */
+  skip?: string;
 }
 
 export const tilePath = (month: string, z: number, x: number, y: number) => `${month}/t/${z}/${x}/${y}.bin`;
@@ -69,11 +72,13 @@ export function coversTile(cover: Cover, z: number, x: number, y: number): boole
   return false;
 }
 
+export const MONTH = /^\d{4}-\d{2}$/;
+
 const isCover = (c: unknown): c is Cover => !!c && typeof c === "object" && Object.entries(c).every(([k, v]) => /^\d+-\d+$/.test(k) && typeof v === "string" && /^[0-9a-f]{64}$/.test(v));
 
 /** current.json as it should be, or null. */
 export function readCurrent(raw: unknown): Current | null {
   const c = raw as Partial<Current> | null;
-  if (!c || c.version !== 1 || typeof c.month !== "string" || !/^\d{4}-\d{2}$/.test(c.month) || !isCover(c.cover) || !isCover(c.houses)) return null;
-  return { version: 1, month: c.month, cover: c.cover, houses: c.houses };
+  if (!c || c.version !== 1 || typeof c.month !== "string" || !MONTH.test(c.month) || !isCover(c.cover) || !isCover(c.houses)) return null;
+  return { version: 1, month: c.month, cover: c.cover, houses: c.houses, ...(typeof c.skip === "string" && MONTH.test(c.skip) && { skip: c.skip }) };
 }

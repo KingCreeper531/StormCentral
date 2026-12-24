@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
-import { build, clean, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
-import { monthFor } from "./main";
+import { build, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
+import { isTimeToTell, monthFor } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
@@ -79,9 +79,44 @@ describe("building a month", () => {
 
   it("stops before the storage gets bigger than agreed", async () => {
     const { store, tools, order } = setup();
-    expect(await build({ ...order, most: 20_000 }, tools)).toBe("not finished");
+    // Also when somebody has said yes to another size than last month's: this is about money.
+    for (const accept of [false, true]) expect(await build({ ...order, most: 20_000, accept }, tools)).toBe("not finished");
+    expect((await progress(store))!.trouble).toContain("more than agreed");
     expect(store.files.has("current.json")).toBe(false);
-    expect(await build({ ...order, most: 20_000, accept: true }, tools)).toBe("in use");
+  });
+
+  it("has room for the old month beside the new one, not for a third", async () => {
+    const { store, clock, tools, order } = setup();
+    await build({ ...order, month: "2026-10" }, tools);
+    const size = (await store.list("2026-10/")).reduce((n, f) => n + f.size, 0);
+    // One of them fits, and so do two.
+    expect(await build({ ...order, month: "2026-11", most: size * 1.1 }, tools)).toBe("in use");
+    expect(await build(order, tools)).toBe("not finished");
+    expect((await progress(store))!.trouble).toBe("2026-10 and 2026-11 are still there, and only two months may be");
+    expect(readCurrent(await readJson(store, "current.json"))!.month).toBe("2026-11");
+    clock.now += KEEP_OLD_MS;
+    await clean(tools, "2026-12");
+    expect(await build({ ...order, until: clock.now + DAY }, tools)).toBe("in use");
+  });
+
+  it("isn't held up for good by a month that was begun and never finished", async () => {
+    const { store, clock, tools, order } = setup();
+    await build({ ...order, month: "2026-10" }, tools);
+    await store.put({ path: "2026-11/m/1-1.bin", type: "file", data: Uint8Array.of(1) });
+    expect(await clean(tools, "2026-11")).toEqual([]);
+    clock.now += KEEP_OLD_MS;
+    expect(await clean(tools, "2026-11")).toEqual([]);
+    expect(await clean(tools, "2026-12")).toEqual([]);
+    clock.now += KEEP_OLD_MS;
+    expect(await clean(tools, "2026-12")).toEqual(["2026-11"]);
+    expect(await build({ ...order, until: clock.now + DAY }, tools)).toBe("in use");
+  });
+
+  it("says beside the tiles whose they are, and under which license", async () => {
+    const { store, tools, order } = setup();
+    await build(order, tools);
+    const notice = new TextDecoder().decode(store.files.get("notice.txt"));
+    for (const word of ["© OpenStreetMap contributors", "Open Database License", "© Overture Maps Foundation"]) expect(notice).toContain(word);
   });
 
   it("covers all squares, one time each, by the bigger square they are in", () => {
@@ -105,7 +140,7 @@ describe("building a month", () => {
     // Only the squares with streets have tiles of zoom 10.
     expect(store.files.has(tilePath("2026-12", 10, 235, 403))).toBe(false);
     const total = Object.values((await progress(store))!.done).reduce((n, c) => n + c.files, 0);
-    expect([...store.files.keys()].filter((p) => !p.endsWith(".json"))).toHaveLength(total);
+    expect([...store.files.keys()].filter((p) => p.startsWith("2026-12/") && !p.endsWith(".json"))).toHaveLength(total);
   });
 
   it("goes on where a run stopped, and does only what's missing", async () => {
@@ -191,6 +226,39 @@ describe("the old month", () => {
     expect((await store.list("2026-12/")).length).toBeGreaterThan(5);
     expect(await clean(tools)).toEqual([]);
   });
+  it("isn't deleted when somebody goes back to it at the last moment", async () => {
+    const { store, clock, tools, order } = setup();
+    await build({ ...order, month: "2026-11" }, tools);
+    await build(order, tools);
+    clock.now += KEEP_OLD_MS;
+    const list = store.list;
+    store.list = async (prefix) => {
+      if (!prefix) await goBack("2026-11", tools);
+      return list(prefix);
+    };
+    await clean(tools);
+    expect(readCurrent(await readJson(store, "current.json"))!.month).toBe("2026-11");
+    expect((await list("2026-11/")).length).toBeGreaterThan(5);
+  });
+
+  it("can be gone back to by hand, and the one turned down doesn't come back, but the next month does", async () => {
+    const { store, clock, tools, order } = setup();
+    await build({ ...order, month: "2026-11" }, tools);
+    await build(order, tools);
+    await goBack("2026-11", tools);
+    const back = readCurrent(await readJson(store, "current.json"))!;
+    expect([back.month, back.skip]).toEqual(["2026-11", "2026-12"]);
+    await build(order, tools);
+    expect(readCurrent(await readJson(store, "current.json"))!.month).toBe("2026-11");
+    await clean(tools, "2026-12");
+    clock.now += KEEP_OLD_MS;
+    expect(await clean(tools, "2026-12")).toEqual(["2026-12"]);
+    expect(await build({ ...order, month: "2027-01", until: clock.now + DAY }, tools)).toBe("in use");
+    expect(readCurrent(await readJson(store, "current.json"))).toMatchObject({ month: "2027-01" });
+    expect(readCurrent(await readJson(store, "current.json"))!.skip).toBeUndefined();
+    await expect(goBack("2026-12", tools)).rejects.toThrow("isn't there anymore");
+  });
+
   it("is left alone when nothing is in use, and a month that came back isn't deleted", async () => {
     const { store, clock, tools, order } = setup();
     await store.put({ path: "retired.json", type: "json", data: new TextEncoder().encode('{"2026-12":0}') });
@@ -205,6 +273,13 @@ describe("the old month", () => {
 describe("which month a day works on", () => {
   it("is this one from the 18th, when the houses are out, else the last", () => {
     expect(["2026-12-18", "2026-12-17", "2027-01-05", "2027-03-31", "2027-03-01"].map((d) => monthFor(Date.parse(d)))).toEqual(["2026-12", "2026-11", "2026-12", "2027-03", "2027-02"]);
+  });
+});
+
+describe("how often a run fails, which sends a mail", () => {
+  it("is every fifth day, from the fifth on", () => {
+    expect(Array.from({ length: 13 }, (_, d) => d + 0.3).filter(isTimeToTell).map(Math.floor)).toEqual([5, 10]);
+    expect(isTimeToTell(-3)).toBe(false);
   });
 });
 
