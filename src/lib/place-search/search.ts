@@ -1,0 +1,444 @@
+import type { LatLon } from "../geo";
+import { cellOf, KIND, type Kind, type PlaceList, WORD } from "./format";
+import { fold, spellOut } from "./text";
+
+/** A place as the search shows it (Place in lib/api/open-meteo). */
+export interface FoundPlace {
+  id: string;
+  name: string;
+  region: string;
+  country: string;
+  countryCode: string;
+  lat: number;
+  lon: number;
+}
+
+/*
+ * What a place scores for some typed words: its weight (30 for every tenfold in people, format.ts), and these.
+ * So a town typed in full goes before a hundred times bigger one that only begins like it.
+ */
+const WHOLE = 60;
+const WHOLE_WORDS = 15;
+const OTHER_NAME = -30;
+const OTHER_NAME_BEGUN = -40;
+const NAME_END = -25;
+/** "Norman OK": what the state is worth, typed out and half typed. */
+const IN_REGION = 70;
+const IN_REGION_BEGUN = 40;
+/** "Capitol Hill Seattle". */
+const BY_CITY = 60;
+const BY_CITY_KM = 40;
+/** "Denver airport": the word says what is meant. */
+const OF_KIND = 40;
+/** Next door, in the same part of the country, in the same country. */
+const nearness = (km: number) => 60 * Math.exp(-km / 60) + 20 * Math.exp(-km / 800);
+const SAME_COUNTRY = 12;
+const MOST_NEAR = 80 + SAME_COUNTRY;
+/** What each slip in the typing costs, more in a short word, where one slip makes another name. */
+const slipCost = (length: number) => (length <= 5 ? 70 : length <= 6 ? 58 : 45);
+const slipsAllowed = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : 2);
+/** People seldom get the first letter wrong. */
+const FIRST_LETTER = 25;
+/** A place found by its exact name with this weight (about 10,000 people) isn't doubted. */
+const SURE = 120;
+
+/** A town of a thousand people: with one slip found, two aren't looked for. */
+const KNOWN = 90;
+
+/** Several more than are shown, for those that turn out to be the same place. */
+const KEEP = 24;
+
+interface Wish {
+  text: string;
+  bonus: number;
+  regions?: Set<number>;
+  countries?: Set<string>;
+  around?: LatLon & { km: number };
+  kind?: Kind;
+  /** Only a name typed out to the end of a word. */
+  whole?: boolean;
+}
+
+const KM = 111.2;
+/** Good enough for "nearer": flat, and across the date line. */
+function roughKm(a: LatLon, lat: number, lon: number): number {
+  const dx = Math.abs(a.lon - lon);
+  return KM * Math.hypot(a.lat - lat, Math.min(dx, 360 - dx) * Math.cos((((a.lat + lat) / 2) * Math.PI) / 180));
+}
+
+const utf8 = new TextEncoder();
+const text = new TextDecoder();
+
+/** In Spanish, in the order the English names have: "condado de Cleveland" is "cleveland county". */
+const SPANISH: [RegExp, string][] = [
+  [/^aeropuerto (?:internacional )?(?:de(?: la| el| los| las)? |del )?(.+)$/, "$1 airport"],
+  [/^condado (?:de |del )?(.+)$/, "$1 county"],
+  [/^parque nacional (?:de |del )?(.+)$/, "$1 national park"],
+  [/^lago (.+)$/, "lake $1"],
+];
+
+export function placeSearch(list: PlaceList) {
+  const { head, weight, kind, region, cells, wordAt, wordShare, wordPlace, wordHow } = list;
+  const bytes = list.text;
+
+  /* ---------- The list ---------- */
+
+  function cellAt(place: number): number {
+    let lo = 0;
+    let hi = cells.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (cells[mid]! <= place) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+  const inCell = (cell: number, y: number, x: number): LatLon => ({ lat: Math.floor(cell / 360) - 90 + y / 65_536, lon: (cell % 360) - 180 + x / 65_536 });
+  const at = (place: number) => inCell(cellAt(place), list.lat[place]!, list.lon[place]!);
+  const nameOf = (i: number) => text.decode(list.names.subarray(list.nameAt[i]!, list.nameAt[i + 1]!));
+
+  /** The first word that isn't before `key`; with `after`, the first behind all that begin with it. */
+  function bound(key: Uint8Array, after: boolean): number {
+    let lo = 0;
+    let hi = list.words;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const from = wordAt[mid]!;
+      const n = Math.min(key.length, wordAt[mid + 1]! - from);
+      let c = 0;
+      for (let i = 0; i < n && c === 0; i++) c = bytes[from + i]! - key[i]!;
+      if (c === 0) c = n < key.length ? -1 : after ? -1 : 0;
+      if (c < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /* ---------- States and countries by name ---------- */
+
+  const regionWords = new Map<string, number[]>();
+  head.regions.forEach((r, i) => {
+    for (const w of r.words) regionWords.set(w, [...(regionWords.get(w) ?? []), i]);
+  });
+  const countryWords = new Map<string, string[]>();
+  for (const [cc, c] of Object.entries(head.countries)) for (const w of c.words) countryWords.set(w, [...(countryWords.get(w) ?? []), cc]);
+  /** The states whose names people begin to type behind a town's. */
+  const homeWords = [...regionWords].filter(([w, list]) => w.length > 2 && list.some((i) => head.regions[i]!.cc === "US" || head.regions[i]!.cc === "CA"));
+  const countryNames = [...countryWords.keys()].filter((w) => w.length > 3);
+
+  /** The states and countries `words` names, or begins to name. */
+  function regionsFor(words: string): (Pick<Wish, "regions" | "countries"> & { begun: boolean }) | null {
+    const regions = regionWords.get(words);
+    const countries = countryWords.get(words);
+    if (regions || countries) return { regions: new Set(regions), countries: new Set(countries), begun: false };
+    const begun = new Set(homeWords.filter(([w]) => w.startsWith(words)).flatMap(([, list]) => list.filter((i) => head.regions[i]!.cc === "US" || head.regions[i]!.cc === "CA")));
+    const abroad = new Set(words.length > 2 ? countryNames.filter((w) => w.startsWith(words)).flatMap((w) => countryWords.get(w)!) : []);
+    if (begun.size || abroad.size) return { regions: begun, countries: abroad, begun: true };
+    if (words.length < 6) return null;
+    const meant = homeWords.filter(([w]) => slips(words, w) === 1).flatMap(([, list]) => list);
+    return meant.length ? { regions: new Set(meant), countries: new Set(), begun: true } : null;
+  }
+
+  /* ---------- What was typed, read every way that makes sense ---------- */
+
+  /** The biggest city of exactly this name, of 50,000 people or more. */
+  function city(name: string): (LatLon & { km: number }) | null {
+    const key = utf8.encode(spellOut(name));
+    let best = -1;
+    for (let i = bound(key, false); i < list.words && wordAt[i + 1]! - wordAt[i]! === key.length && key.every((b, k) => bytes[wordAt[i]! + k] === b); i++) {
+      const p = wordPlace[i]!;
+      if (kind[p] === KIND.place && weight[p]! >= 140 && (best < 0 || weight[p]! > weight[best]!)) best = p;
+    }
+    return best < 0 ? null : { ...at(best), km: BY_CITY_KM };
+  }
+
+  function readings(typed: string, comma: number): Wish[] {
+    const out: Wish[] = [];
+    const add = (name: string, rest: Omit<Wish, "text">) => {
+      const long = spellOut(name, false);
+      out.push({ text: long, ...rest });
+      const whole = spellOut(name);
+      if (whole !== long) out.push({ text: whole, ...rest });
+      const side = /^([nsew]) (?=.)/.exec(long);
+      if (side) out.push({ text: long.replace(side[1]!, { n: "north", s: "south", e: "east", w: "west" }[side[1]!]!), ...rest });
+    };
+    add(typed, { bonus: 0 });
+    const airport = /^(.+) (?:international )?(?:airport|intl|airfield)$/.exec(typed)?.[1];
+    if (airport) {
+      add(airport, { bonus: OF_KIND, kind: KIND.airport });
+      const around = city(airport);
+      if (around) out.push({ text: "", bonus: OF_KIND, kind: KIND.airport, around });
+    }
+    let words = typed.split(" ");
+    let abroad: Set<string> | undefined;
+    // "norman oklahoma usa": the country first, then the state.
+    for (let k = Math.min(3, words.length - 2); k >= 1 && !abroad; k--) {
+      const cc = countryWords.get(words.slice(-k).join(" "));
+      if (cc) (abroad = new Set(cc)), (words = words.slice(0, -k)), add(words.join(" "), { bonus: IN_REGION, countries: abroad, regions: new Set() });
+    }
+    for (let k = 1; k <= Math.min(5, words.length - 1); k++) {
+      const name = words.slice(0, -k).join(" ");
+      const where = words.slice(-k).join(" ");
+      if (comma > 0 && name.length < comma) break;
+      const r = regionsFor(where);
+      if (r) add(name, { bonus: r.begun ? IN_REGION_BEGUN : IN_REGION, regions: r.regions, countries: r.countries });
+      const around = k <= 3 && where.length > 3 ? city(where) : null;
+      if (around) add(name, { bonus: BY_CITY, around, whole: true });
+    }
+    return out;
+  }
+
+  /* ---------- Looking ---------- */
+
+  return function search(query: string, near?: LatLon | null, limit = 8): FoundPlace[] {
+    const zip = /(?:^|\s)(\d{5})(?:-?\d{4})?$/.exec(query.trim());
+    if (zip) return zips(Number(zip[1]), 1);
+    if (/^\d{3,4}$/.test(query.trim())) return begunZips(query.trim(), limit);
+    const folded = fold(query.slice(0, 80));
+    if (!folded) return [];
+    const typed = SPANISH.reduce((s, [from, to]) => s.replace(from, to), folded);
+    const comma = query.includes(",") ? fold(query.slice(0, query.indexOf(","))).length : 0;
+
+    const home = near ? countryAt(near) : "";
+    const best = new Map<number, number>();
+    let least = -Infinity;
+    /** Whether something fits so well that it needs no second look for mistakes in the typing. */
+    let sure = false;
+    const note = (place: number, score: number) => {
+      const had = best.get(place);
+      if (had !== undefined) {
+        if (score > had) best.set(place, score);
+        return;
+      }
+      if (best.size >= KEEP * 4) {
+        const sorted = [...best].sort((a, b) => b[1] - a[1]).slice(0, KEEP);
+        best.clear();
+        for (const [p, s] of sorted) best.set(p, s);
+        least = sorted.at(-1)![1];
+      }
+      if (score > least) best.set(place, score);
+    };
+    const fits = (place: number, wish: Wish) => {
+      if (wish.kind !== undefined && kind[place] !== wish.kind) return false;
+      if (wish.regions || wish.countries) {
+        const r = region[place]!;
+        if (!wish.regions?.has(r) && !wish.countries?.has(head.regions[r]!.cc)) return false;
+        // "Oklahoma, Oklahoma" is the city.
+        if (kind[place] === KIND.state || kind[place] === KIND.country) return false;
+      }
+      if (wish.around) {
+        const p = at(place);
+        if (roughKm(wish.around, p.lat, p.lon) > wish.around.km) return false;
+      }
+      return true;
+    };
+    const consider = (place: number, wish: Wish, match: number): boolean => {
+      const plain = weight[place]! + wish.bonus + match;
+      if (plain + MOST_NEAR <= least || !fits(place, wish)) return false;
+      let score = plain;
+      if (near) {
+        const p = at(place);
+        score += nearness(roughKm(near, p.lat, p.lon));
+        if (head.regions[region[place]!]!.cc === home) score += SAME_COUNTRY;
+      } else if (head.regions[region[place]!]!.cc === "US") score += SAME_COUNTRY;
+      note(place, score);
+      return true;
+    };
+
+    const wishes = readings(typed, comma);
+    for (const wish of wishes) {
+      if (!wish.text) {
+        // Any of the kind around a city ("Atlanta airport").
+        sure = aroundCity(wish, consider) || sure;
+        continue;
+      }
+      const key = utf8.encode(wish.text);
+      const to = bound(key, true);
+      for (let i = bound(key, false); i < to; i++) {
+        const from = wordAt[i]!;
+        const length = wordAt[i + 1]! - from;
+        const how = wordHow[i]!;
+        const full = length === key.length;
+        const words = full || bytes[from + key.length] === 32;
+        if (wish.whole && !words) continue;
+        // Short other names are codes: "OKC" is one, "OK" isn't the beginning of it.
+        if (how === WORD.other && !full && length < 5) continue;
+        const place = wordPlace[i]!;
+        const match = (full ? WHOLE : words ? WHOLE_WORDS : 0) + (how === WORD.other ? (full ? OTHER_NAME : OTHER_NAME_BEGUN) : how === WORD.end ? NAME_END : 0);
+        if (consider(place, wish, match) && full && how !== WORD.end && (weight[place]! >= SURE || wish.regions)) sure = true;
+      }
+    }
+    if (!sure) {
+      // "gutherie ok": with the state typed out, the whole isn't one name with a mistake in it.
+      const inPlace = wishes.some((w) => w.bonus === IN_REGION);
+      const tried = new Set<string>();
+      const wanted = wishes.filter((w) => {
+        const id = `${w.text}|${w.regions ? [...w.regions].join() : ""}|${w.countries ? [...w.countries].join() : ""}|${w.kind}`;
+        if (w.around || tried.has(id) || tried.size >= 5 || (inPlace && !w.regions && !w.countries)) return false;
+        tried.add(id);
+        return true;
+      });
+      // One slip first: looking for two takes several times as long.
+      for (let slack = 1; slack <= 2; slack++) {
+        let found = false;
+        for (const wish of wanted)
+          if (slipsAllowed(wish.text.length) >= slack) mistyped(wish, slack, (place, w, match) => (found = (consider(place, w, match) && weight[place]! >= KNOWN) || found));
+        if (found) break;
+      }
+    }
+    return shown([...best].sort((a, b) => b[1] - a[1]), limit);
+  };
+
+  function aroundCity(wish: Wish, consider: (place: number, wish: Wish, match: number) => boolean) {
+    const { lat, lon } = wish.around!;
+    let found = false;
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const c = cellOf(lat + y, lon + x);
+        for (let p = cells[c]!; p < cells[c + 1]!; p++) if (kind[p] === wish.kind && consider(p, wish, 0)) found = true;
+      }
+    return found;
+  }
+
+  /** The country of the nearest town. */
+  function countryAt(p: LatLon): string {
+    let nearest = Infinity;
+    let cc = "";
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const c = cellOf(p.lat + y, ((p.lon + x + 540) % 360) - 180);
+        for (let i = cells[c]!; i < cells[c + 1]!; i++) {
+          if (kind[i] !== KIND.place) continue;
+          const q = inCell(c, list.lat[i]!, list.lon[i]!);
+          const km = roughKm(p, q.lat, q.lon);
+          if (km < nearest) (nearest = km), (cc = head.regions[region[i]!]!.cc);
+        }
+      }
+    return cc;
+  }
+
+  /**
+   * Every word within a slip or two of what was typed (a letter wrong, missing, too many or two swapped), or that
+   * begins like that. The words are sorted, so the table of slips is only worked out for the letters that differ from
+   * the word before, and all that begin with letters already too far off are passed over.
+   */
+  function mistyped(wish: Wish, slack: number, consider: (place: number, wish: Wish, match: number) => void) {
+    const key = utf8.encode(wish.text);
+    const m = key.length;
+    const wide = m + 1;
+    const deep = m + slack + 1;
+    const table = new Uint8Array((deep + 1) * wide);
+    for (let j = 0; j <= m; j++) table[j] = j;
+    const cost = slipCost(m);
+    let known = 0; // how many letters the table holds
+    let dead = 0; // that many letters are already too far off
+    for (let i = 0; i < list.words; i++) {
+      const share = wordShare[i]!;
+      if (dead && share >= dead) continue;
+      const from = wordAt[i]!;
+      const length = wordAt[i + 1]! - from;
+      const same = Math.min(share, known);
+      known = same;
+      dead = 0;
+      const end = Math.min(length, deep);
+      for (let d = same + 1; d <= end; d++) {
+        const c = bytes[from + d - 1]!;
+        const row = d * wide;
+        let min = (table[row] = Math.min(255, d));
+        for (let j = 1; j <= m; j++) {
+          const hit = key[j - 1] === c;
+          let v = Math.min(table[row - wide + j - 1]! + (hit ? 0 : 1), table[row - wide + j]! + 1, table[row + j - 1]! + 1);
+          if (!hit && d > 1 && j > 1 && key[j - 2] === c && key[j - 1] === bytes[from + d - 2]) v = Math.min(v, table[row - 2 * wide + j - 2]! + 1);
+          table[row + j] = v;
+          if (v < min) min = v;
+        }
+        known = d;
+        if (min > slack) {
+          dead = d;
+          break;
+        }
+      }
+      const reached = known;
+      if (wordHow[i] === WORD.other && length < 5) continue;
+      const first = bytes[from] === key[0] ? 0 : FIRST_LETTER;
+      const whole = !dead && length <= deep ? table[length * wide + m]! : 255;
+      if (whole <= slack) {
+        consider(wordPlace[i]!, wish, WHOLE - whole * cost - first + (wordHow[i] === WORD.other ? OTHER_NAME : wordHow[i] === WORD.end ? NAME_END : 0));
+        continue;
+      }
+      let begun = 255;
+      for (let d = Math.max(1, m - slack); d <= reached; d++) begun = Math.min(begun, table[d * wide + m]!);
+      if (begun <= slack && m > 4) consider(wordPlace[i]!, wish, -begun * cost - first + (wordHow[i] === WORD.name ? 0 : NAME_END));
+    }
+  }
+
+  /* ---------- What is shown ---------- */
+
+  function shown(sorted: [number, number][], limit: number): FoundPlace[] {
+    const out: FoundPlace[] = [];
+    for (const [place] of sorted) {
+      const p = at(place);
+      const r = head.regions[region[place]!]!;
+      const found: FoundPlace = {
+        id: `own-${place}`,
+        name: nameOf(place),
+        region: r.name,
+        country: kind[place] === KIND.country ? "" : (head.countries[r.cc]?.name ?? ""),
+        countryCode: r.cc,
+        lat: round(p.lat),
+        lon: round(p.lon),
+      };
+      const twin = out.find((o) => fold(o.name) === fold(found.name) && o.countryCode === found.countryCode && (o.region === found.region || o.region.endsWith(`, ${found.region}`)));
+      if (twin) {
+        const county = head.counties[list.county[place]!];
+        // The same town from two lists, or another of the name in the state: then its county says which.
+        if (!county || roughKm(p, twin.lat, twin.lon) < 25 || out.some((o) => o.region === `${county}, ${r.name}`)) continue;
+        found.region = `${county}, ${r.name}`;
+      }
+      out.push(found);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  function zipAt(i: number): FoundPlace {
+    const p = inCell(list.zipCell[i]!, list.zipLat[i]!, list.zipLon[i]!);
+    return { id: `zip-${list.zip[i]}`, name: nameOf(list.zipName[i]!), region: head.regions[list.zipRegion[i]!]!.name, country: "United States", countryCode: "US", lat: round(p.lat), lon: round(p.lon) };
+  }
+  function firstZip(code: number): number {
+    let lo = 0;
+    let hi = list.zip.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list.zip[mid]! < code) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function zips(code: number, most: number): FoundPlace[] {
+    const i = firstZip(code);
+    return list.zip[i] === code ? Array.from({ length: most }, () => zipAt(i)) : [];
+  }
+  /** "7306": the towns of the ZIP codes that begin so. */
+  function begunZips(typed: string, limit: number): FoundPlace[] {
+    const span = 10 ** (5 - typed.length);
+    const out: FoundPlace[] = [];
+    for (let i = firstZip(Number(typed) * span); i < list.zip.length && list.zip[i]! < (Number(typed) + 1) * span && out.length < limit; i++) {
+      const z = zipAt(i);
+      if (!out.some((o) => o.name === z.name)) out.push(z);
+    }
+    return out;
+  }
+}
+
+const round = (v: number) => Math.round(v * 1e4) / 1e4;
+
+/** How many slips apart two short words are (0, 1 or "more": 2). */
+function slips(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)) return 1;
+  return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2) ? 1 : 2;
+}

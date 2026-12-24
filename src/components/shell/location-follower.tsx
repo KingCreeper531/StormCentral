@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { isUsableFix, MIN_MOVE_KM } from "@/lib/device-position";
 import { haversineKm } from "@/lib/geo";
+import { namingWords } from "@/lib/place-search/words";
 import { useAppStore } from "@/store/app-store";
 
 /** And at most this often, so a drive doesn't refetch every few seconds. */
@@ -47,7 +48,7 @@ export function LocationFollower() {
         busy = true;
         last = now;
         // No signal for the name lookup: the old town's name is only right for a short hop.
-        const name = await reverseGeocode(lat, lon).catch(() => (km < KEEP_NAME_KM ? cur.name : "My location"));
+        const name = await reverseGeocode(lat, lon, undefined, namingWords()).catch(() => (km < KEEP_NAME_KM ? cur.name : "My location"));
         busy = false;
         // The user may have picked another place while the name was looked up.
         if (!live || useAppStore.getState().location.source !== "gps") return;

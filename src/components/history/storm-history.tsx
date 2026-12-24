@@ -125,7 +125,7 @@ function QueryForm({ query }: { query: Query | null }) {
 
   const places = useQuery({
     queryKey: ["place-search", term],
-    queryFn: ({ signal }) => searchPlaces(term, signal),
+    queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location),
     enabled: term.length >= 2,
     staleTime: 60_000,
   });

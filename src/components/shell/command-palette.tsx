@@ -25,8 +25,13 @@ const near = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) 
 
 const KBD = "rounded-[4px] border border-line px-1.5 font-mono text-[0.6875rem] leading-4 text-ink-2";
 
-const geocode = (term: string) =>
-  queryOptions({ queryKey: ["geocode", term.toLowerCase()], queryFn: ({ signal }) => searchPlaces(term, signal), staleTime: 24 * 3_600_000 });
+/** `near`: the place shown, so that of two towns of a name the one next door comes first. */
+const geocode = (term: string, near: { lat: number; lon: number }) =>
+  queryOptions({
+    queryKey: ["geocode", term.toLowerCase(), Math.round(near.lat), Math.round(near.lon)],
+    queryFn: ({ signal }) => searchPlaces(term, signal, near),
+    staleTime: 24 * 3_600_000,
+  });
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -77,9 +82,10 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, open);
-  const q = useDebounced(term.trim(), 220);
+  const q = useDebounced(term.trim(), 120);
+  const here = useAppStore((s) => s.location);
 
-  const places = useQuery({ ...geocode(q), enabled: open && q.length >= 2 });
+  const places = useQuery({ ...geocode(q, here), enabled: open && q.length >= 2 });
 
   /** Counts up when a GPS fix still on its way isn't wanted any more: the search was closed, or a place typed. */
   const asked = useRef(0);
@@ -142,14 +148,14 @@ export function CommandPalette() {
     const typed = term.trim();
     const item = items[cursor];
     if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
-    const found = await qc.fetchQuery(geocode(typed)).catch(() => null);
+    const found = await qc.fetchQuery(geocode(typed, here)).catch(() => null);
     if (found?.[0] && inputRef.current?.value.trim() === typed) choose({ kind: "place", place: found[0] });
   };
 
   useEffect(() => {
     if (!open) return;
     requestAnimationFrame(() => inputRef.current?.focus());
-    // Connect now to what the search and the new place's weather come from, so neither waits for that later.
+    // Connect now to what the new place's weather comes from, so it doesn't wait for that later.
     for (const host of PLACE_HOSTS) preconnect(host, { crossOrigin: "anonymous" });
   }, [open]);
 

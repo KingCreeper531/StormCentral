@@ -6,18 +6,20 @@
  * Responses are kept columnar (struct-of-arrays) exactly as delivered — every
  * mode reads the same normalised forecast, so switching modes never refetches.
  */
-import type { BBox } from "../geo";
+import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
 import { getJson, HttpError, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { type BdcPlace, placeLabel } from "../place-name";
+import { ownName, ownPlaces } from "../place-search/client";
+import type { NamingWords } from "../place-search/naming";
 
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-/** What picking a new place talks to first: the place search, then its forecast. Not with URL, which Android's background runner lacks. */
-export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3).join("/"));
+/** What picking a new place talks to besides our own server: its forecast. Not with URL, which Android's background runner lacks. */
+export const PLACE_HOSTS = [FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
 type Series = (number | null)[];
 
@@ -373,9 +375,30 @@ export interface Place {
   lon: number;
 }
 
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<Place[]> {
+/**
+ * Places by name: from our own list (lib/place-search), those near `near` first. When that doesn't answer or knows
+ * nothing by the name (a postcode abroad), Open-Meteo's search is asked, which only gets the words.
+ */
+export async function searchPlaces(query: string, signal?: AbortSignal, near?: LatLon): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 2) return [];
+  let own: Place[] | null = null;
+  try {
+    own = await ownPlaces(q, near, signal);
+    if (own.length) return own;
+  } catch {
+    signal?.throwIfAborted();
+  }
+  try {
+    return await searchOpenMeteo(q, signal);
+  } catch (err) {
+    // Our own answer stands: there is no such place.
+    if (own && !signal?.aborted) return own;
+    throw err;
+  }
+}
+
+async function searchOpenMeteo(q: string, signal?: AbortSignal): Promise<Place[]> {
   const raw = await getJson<{
     results?: {
       id: number;
@@ -398,8 +421,14 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   }));
 }
 
-/** Keyless client-side reverse geocoding (BigDataCloud's free client endpoint), named by placeLabel. */
-export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal): Promise<string> {
+/**
+ * The name of a position, e.g. "Norman, OK" or "3 mi N of Norman, OK". From our own outlines, without telling anybody
+ * where it is; only when those can't be had, from BigDataCloud's free client endpoint.
+ */
+export async function reverseGeocode(lat: number, lon: number, signal?: AbortSignal, words?: NamingWords): Promise<string> {
+  const own = await ownName({ lat, lon }, words).catch(() => null);
+  signal?.throwIfAborted();
+  if (own) return own;
   const r = await getJson<BdcPlace>(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs({ latitude: lat, longitude: lon, localityLanguage: "en" })}`, {
     signal,
     timeoutMs: 8000,

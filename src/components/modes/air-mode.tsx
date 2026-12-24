@@ -6,6 +6,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useEffect, useMemo, useState } from "react";
 import { HttpError } from "@/lib/api/http";
 import { fetchAirQuality, reverseGeocode, type AirQuality } from "@/lib/api/open-meteo";
+import { namingWords } from "@/lib/place-search/words";
 import type { BBox } from "@/lib/geo";
 import { bestOutdoorWindow, pm25ToAqi, pollenLevel, US_AQI_CATEGORIES, usAqiCategory, type PollenLevel, type PollenType } from "@/lib/science/air";
 import { useT } from "@/lib/i18n/use-t";
@@ -105,7 +106,7 @@ const MIN_HEAT_ZOOM = 3.5;
 function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: number; onClose: () => void }) {
   const t = useT();
   const q = useQuery({ queryKey: ["air-point", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => fetchAirQuality(lat, lon, signal), staleTime: 20 * 60_000 });
-  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal), staleTime: Infinity, retry: false });
+  const place = useQuery({ queryKey: ["place-name", lat.toFixed(2), lon.toFixed(2)], queryFn: ({ signal }) => reverseGeocode(lat, lon, signal, namingWords()), staleTime: Infinity, retry: false });
   const a = q.data;
   const i = a ? nowIndex(a, now) : 0;
   const aqi = a?.hourly.usAqi[i] ?? null;

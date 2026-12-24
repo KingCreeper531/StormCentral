@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { getFreshPosition, PositionError } from "@/lib/device-position";
+import { namingWords } from "@/lib/place-search/words";
 import { useAppStore } from "@/store/app-store";
 
 /** `quick`: the weather waits this long for the town's name. */
@@ -34,7 +35,7 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
     const dropped = () => useAppStore.getState().location !== before || !wanted();
     try {
       const { latitude: lat, longitude: lon } = (await getFreshPosition(navigator.geolocation, { quick })).coords;
-      const naming = dropped() ? Promise.resolve("") : reverseGeocode(lat, lon).catch(() => "My location");
+      const naming = dropped() ? Promise.resolve("") : reverseGeocode(lat, lon, undefined, namingWords()).catch(() => "My location");
       const name = await (quick ? Promise.race([naming, new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, "My location"))]) : naming);
       setState("idle");
       if (dropped()) return false;
