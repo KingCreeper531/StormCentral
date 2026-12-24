@@ -65,3 +65,6 @@ On the 128 days 671 rows with a tornado to come, from 255 storms and 275 tornado
 
 ## What was picked for learning
 8,665 moments, 1,740 of them with a tornado to come (752 tornadoes), 6,925 ordinary storms, one moment each; 8,513 have a scan, 8,221 all three. 16,442 scans. Fewer tornadoes than the 836 storms above, because two storms often share one and because `at_tornado` and 3 minutes ahead count here.
+
+## Tried on made-up looks first (`test_hidden.py`, 22:30 UTC)
+1,500 invented moments, the newest look alike in all of them, the sign weaker in the older looks of half. After 3 passes A's loss on the left-out fold is 0.002, B's stays at 0.69 (a coin). So A can see a change, and B gets nothing it shouldn't.
