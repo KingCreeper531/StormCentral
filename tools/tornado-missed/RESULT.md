@@ -14,11 +14,13 @@ An experiment, not a warning. Rules: `PLAN.md`, pushed before the result. 71 ope
 | 5 | 125 | 49 | 94 |
 | 10, compared with strong storms only (55 dBZ and more; added afterwards) | 133 | 45 | not counted |
 
-So between about one in five and two in five. Within 5 km instead of 10 it is 111.
+**So 21 to 39 of 100, depending on what counts as unusual. Whoever quotes the 28 should give that span with it.** Within 5 km instead of 10 it is 111.
 
 **Weak and strong apart:** EF0, EF1 and unknown 93 of 327 (28 of 100 [23 to 36]). EF2 and stronger 3 of 10 (range 9 to 56 of 100: ten are too few to say). Of all 31 of EF2 and stronger 21 are found.
 
 **A trace isn't a chance to find it.** Most traces are faint. A level that only 1 of 100 places without a tornado reaches is reached by 57 of 100 found tornadoes and by 17 of 100 missed ones. By the main level, one ordinary storm in ten shows a trace too. 22 of the 241 have it only because a forecaster warned.
+
+**Added after the first result:** the row with strong storms, the paragraph on how faint traces are, everything under step 2, and under "Limits" the days without the three biggest and the smaller days, lines by their text alone, and the last counts (far from a radar, near a found tornado). Everything else was named beforehand in `PLAN.md`.
 
 ## The table
 | | all | found | missed | of them no trace | with a trace |
@@ -59,7 +61,7 @@ So between about one in five and two in five. Within 5 km instead of 10 it is 11
 
 "No trace" is at the main level. "Path 1" and "path 2": the highest chance either gave in the 30 minutes before, where a mark would have been right.
 
-## Step 2: the largest group with a trace, and why it is missed
+## Step 2 (added after the first result): the largest group with a trace, and why it is missed
 **Lines of storms: 115 of the 241.** So the guess was right about the size. It isn't right about the cause: lines are missed hardly more often than the rest (75 of 100; other 73, tropical 68, single rotating storms 60, landspouts 95). And they aren't missing from the storm lists: a listed cell or a place was nearly always there.
 
 | Missed with a trace | Lines | All |
@@ -83,7 +85,7 @@ The 115 are weak: one EF2, 48 EF1, 55 EF0, 11 unknown. Their middle distance fro
 ## Limits
 - **On 59 of the 71 days path 1 has no network** (it may have learned from them), so it finds less there. On the 12 days with it, 15 of 85 missed ones have no trace; before, 81 of 252.
 - **The storm type is rough.** Of 200 lines 78 were told by text and picture, 68 by text alone, 54 by the picture alone. By text alone the share missed is the same (76 of 100). 163 of 459 fit no type.
-- **Without the three biggest days** 84 of 261 have no trace (32 of 100 [26 to 40]). On days with under 15 tornadoes 71 of 196 (36 [29 to 44]).
+- **Without the three biggest days** (added after the first result) 84 of 261 have no trace (32 of 100 [26 to 40]). On days with under 15 tornadoes 71 of 196 (36 [29 to 44]).
 - "No trace" means none in these merged grids. Raw scans may show more. 45 of the 96 are more than 100 km from a radar, where the beam is too high.
 - 14 of the missed ones began within 25 km and 30 minutes of a found one, so their trace can be the other tornado's.
 - Some touchdown times in Storm Events are wrong by minutes.
