@@ -33,6 +33,7 @@ import type { RadarData } from "./use-radar-data";
 const measureTool = () => import("../map/measure-tool").then((m) => m.MeasureTool);
 const drawOverMap = () => import("../draw/draw-over-map").then((m) => m.DrawOverMap);
 const archivePanel = () => import("./archive-panel").then((m) => m.ArchivePanel);
+const fadingDetail = () => import("./floating-detail").then((m) => m.FadingDetail);
 const exportDialog = () => import("./export-loop-dialog").then((m) => m.ExportLoopDialog);
 
 function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is from an older version whose files the server no longer has. */ gone: boolean; onRetry: () => void; onClose: () => void; className?: string }) {
@@ -83,6 +84,18 @@ export function Measuring({ open, ...props }: { open: boolean } & Parameters<Awa
 export const Drawing = ({ open, onClose, ...props }: { open: boolean; onClose: () => void } & Parameters<Awaited<ReturnType<typeof drawOverMap>>>[0]) => <MapTool load={drawOverMap} open={open} onClose={onClose} map={props.map} props={props} />;
 /** Pick a past date. */
 export const Archive = ({ open, ...props }: { open: boolean } & Parameters<Awaited<ReturnType<typeof archivePanel>>>[0]) => <MapTool load={archivePanel} open={open} onClose={props.onClose} props={props} />;
+
+export const FLOATING_DETAIL = "on-frame map-card pointer-events-auto max-h-full overflow-y-auto overscroll-contain";
+/** The card of what's selected (`id`), on the map of a large screen. It fades with the animation library, which comes once the page is quiet or with the first press; without it the card is simply there. */
+export function FloatingDetail({ id, children }: { id: string | null; children: React.ReactNode }) {
+  const { Part } = useDialogPart(fadingDetail, false);
+  if (Part) return <Part id={id}>{children}</Part>;
+  return id ? (
+    <div key={id} {...MAP_OVERLAY} className={FLOATING_DETAIL}>
+      {children}
+    </div>
+  ) : null;
+}
 
 /** Our own radar map's scans come from NOAA itself, and the map under it from where all the others do. */
 const OWN_MAP_CREDIT = "Storm Central · NEXRAD via NOAA and Iowa Environmental Mesonet";
