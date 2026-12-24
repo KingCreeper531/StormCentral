@@ -54,6 +54,10 @@ export interface RadarLoop {
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
   foreign: boolean;
+  /** Canada's radars are in the picture too. */
+  canada: boolean;
+  /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
+  pastNoaa: boolean;
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
@@ -312,6 +316,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
+    canada: isMosaic && areas.canada,
+    pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
     gap: named && live.length && !ahead.length ? gap : null,
