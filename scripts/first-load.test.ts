@@ -86,7 +86,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /own-map-protocol/,
     /place-credits-dialog/,
     /places\/(credits|answer|squares|load|format|gaps)/,
-    /radar\/(archive-p|chaser-streams|flood-key)/,
+    /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
     /radar\/storms-tab/,
     /signs-(layer|style)/,
