@@ -6,6 +6,7 @@ Made by `tools/tornado-look/v2/export.py` on branch `tornado-ai-2`. One row is o
 |---|---|---|---|---|---|
 | `newer-days.parquet` | 140 of 2023 to 2025 | 168,919 | 2020 to 2022 | yes | yes, in five folds of these 140 days |
 | `compare-days.parquet` | the 198 compare days (70 of 2021 and 2022, 128 of 2023 to 2025) | 143,739 | 2020 to 2022; for days of those years without their fold and 3 days on either side | yes | yes, in five folds of these 198 days |
+| `shared-days.parquet` | 30 more of 2023 to 2025 that path 2 has read as well | 66,980 | 2020 to 2022 | yes | yes, in five folds of these 30 and the 140 newer days together |
 | `older-days.parquet` | 663 of 2020 to 2022 | 466,137 | the other folds of 2020 to 2022, 3 days clear | no: the network may have learned from these days | no |
 
 About 280 more days of 2023 to 2025 follow when the network has looked at them. **The compare days are for counting only: not for learning and not for choosing.** No closed day is in here (`tools/tornado-ai/closed-days.txt`). The `.txt` beside each file lists all its days; a day without a row still counts, with its tornadoes and no storm of ours.
@@ -50,3 +51,13 @@ Checked: put before the common judge again, the newer days give the counts of th
 ## Late files
 
 ProbSevere files that came more than 30 minutes late aren't used by us at all. That changed three of the compare days (2023-05-24, 2025-06-26, 2025-10-19) after the counts of the log were made; the tables here are the new ones. The other files here have no such day.
+
+## The shared days
+
+`shared-days.parquet`: 30 of path 2's 48 other open days of 2023 to 2025, columns as in `newer-days.parquet`. The other 18 lie within two days of an exam day and are left out. With the 12 days in `newer-days` that path 2 has read too, that makes 42 shared days. The second step was learned anew for this file, so its chances aren't exactly on the scale of those in `newer-days`.
+
+**These 30 days are also among the days of the named test of `tornado-ai-2` (net-line against ptor-line).** It was fixed beforehand and doesn't change with what is done here.
+
+## The places are the storm list's own
+
+`lat` and `lon` everywhere in this folder are the middle of the storm's rain, as the list gives it, and `right`, `minutes` and `before_warning` are judged there. The common judge (version 4) puts listed storms 5 km behind and 3.7 km right of that: `at_tornado` in `tools/tornado-proof/judge.py`. Move the marks with it once, and ProbTor the same way, before comparing.
