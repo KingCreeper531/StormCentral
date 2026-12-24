@@ -57,10 +57,10 @@ export function checkReal(
   asked: readonly { place: CheckedPlace; answer: Answer | undefined }[],
   { now, maxAge, askingSince }: { now: Moment; maxAge: number; askingSince: Moment | null },
 ): RealCheck {
-  // The selected place first, then the most serious.
+  // The most serious first, wherever it is: a wind warning here mustn't hide a tornado at a saved place.
   const real = asked
     .flatMap(({ place, answer }) => (answer?.data.alerts ?? []).filter(countsAsReal).map((alert) => ({ kind: "real" as const, alert, place })))
-    .sort((a, b) => Number(b.place.selected) - Number(a.place.selected) || b.alert.rank - a.alert.rank)[0];
+    .sort((a, b) => b.alert.rank - a.alert.rank || Number(b.place.selected) - Number(a.place.selected))[0];
   if (real) return real;
   if (asked.some(({ place, answer }) => place.selected && answer?.data.covered === false)) return { kind: "abroad" };
   const known = asked.length > 0 && asked.every(({ answer }) => answer && since(answer.at, now) + (answer.data.old ?? 0) * 1000 <= maxAge);
