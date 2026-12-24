@@ -53,7 +53,9 @@ describe("what it says of a place", () => {
     expect(say(chance(6), "en")).toBe("Norman: rain likely by 5:02 PM, about 6 in 10.");
     expect(say(chance(2), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, about 2 in 10.");
     expect(say(chance(0), "en", "storms")).toBe("Norman: a heavy shower or storm by 5:02 PM, less than 1 in 10.");
-    expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe rain or snow by 5:02 PM, about 4 in 10.");
+    expect(say(chance(4), "en", "rain", true)).toBe("Norman: maybe more than drizzle or light snow by 5:02 PM, about 4 in 10.");
+    // Faint echo may be over the place now: that isn't what the small chance is about.
+    expect([say(chance(0), "en"), say(chance(0), "es")]).toEqual(["Norman: more than drizzle by 5:02 PM, less than 1 in 10.", "Norman: más que llovizna antes de las 5:02 p. m., menos de 1 de cada 10."]);
   });
   it("it may be snow by the temperature, and in the cold half of the year until that's known", () => {
     const [january, july] = [Date.UTC(2026, 0, 15), Date.UTC(2026, 6, 15)];
@@ -143,6 +145,14 @@ describe("on the map", () => {
     expect(say({ covered: [view] })).toEqual([]);
     const lattice = Array.from({ length: 80 }, (_, i) => [[view.west + i * 0.1, 20], [view.west + i * 0.1, 50]]);
     expect([say({ warnings: lattice }).length, say({ outlines: lattice }).length > 0]).toEqual([0, true]);
+  });
+  it("its lines are faint inside an official warning and beside its outline", () => {
+    const [lat, lon] = NORMAN;
+    const ring = [[lon, lat - 3], [lon + 3, lat - 3], [lon + 3, lat + 3], [lon, lat + 3], [lon, lat - 3]];
+    const e = edgesFor(square(1, 9), "rain", box, 400, [], { sizes: {}, covered: [], warnings: [ring], outlines: [] });
+    const xs = (soft: boolean) => e.features.flatMap((f) => (f.properties.kind === "very" && !!f.properties.soft === soft && f.geometry.type === "MultiLineString" ? f.geometry.coordinates.flat() : [])).map((p) => p[0]!);
+    expect([Math.min(...xs(true)) > lon - 0.4, Math.max(...xs(true)) > lon + 0.5]).toEqual([true, true]);
+    expect([Math.max(...xs(false)) < lon, Math.min(...xs(false)) < lon - 0.5]).toEqual([true, true]);
   });
   it("likely nearly everywhere: only the edge of where it's less likely, and the words say which side that is", () => {
     const cells = square(1, 2, new Uint8Array(GRID.cols * GRID.rows).fill(9));

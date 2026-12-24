@@ -39,7 +39,7 @@ function stripes(ink: string): ImageData | null {
 const WORD = { size: 15, em: 7, line: 18 } as const;
 /** How much room a word takes, broken into lines as MapLibre does it. A little more than less. */
 function sizeOf(word: string): [number, number] {
-  const wide = (s: string) => s.length * WORD.size * 0.56;
+  const wide = (s: string) => s.length * WORD.size * 0.64;
   const lines: string[] = [];
   for (const part of word.split(" ")) {
     const longer = lines.length ? `${lines.at(-1)} ${part}` : part;
@@ -49,17 +49,31 @@ function sizeOf(word: string): [number, number] {
   return [Math.max(...lines.map(wide)) + 8, lines.length * WORD.line + 6];
 }
 
-/** The parts of the map under cards, buttons and the places' names. */
+/** The parts of the map under cards, buttons, bars and the places' names. */
 function coveredOn(map: MlMap): BBox[] {
   const container = map.getContainer();
   const base = container.getBoundingClientRect();
-  return [...document.querySelectorAll("[data-map-overlay]"), ...container.querySelectorAll("[data-map-name]")].flatMap((el) => {
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height || r.right < base.left || r.left > base.right || r.bottom < base.top || r.top > base.bottom) return [];
-    const [a, b] = [map.unproject([r.left - base.left, r.top - base.top]), map.unproject([r.right - base.left, r.bottom - base.top])];
+  const box = (left: number, top: number, right: number, bottom: number): BBox[] => {
+    if (right <= left || bottom <= top || right < 0 || left > base.width || bottom < 0 || top > base.height) return [];
+    const [a, b] = [map.unproject([left, top]), map.unproject([right, bottom])];
     return [{ west: a.lng, north: a.lat, east: b.lng, south: b.lat }];
-  });
+  };
+  // A warning's or watch's bar at the edge isn't marked as lying over the map, but the camera keeps clear of it.
+  const { top = 0, bottom = 0, left = 0, right = 0 } = map.getPadding();
+  return [
+    ...box(0, 0, base.width, top),
+    ...box(0, base.height - bottom, base.width, base.height),
+    ...box(0, 0, left, base.height),
+    ...box(base.width - right, 0, base.width, base.height),
+    ...[...document.querySelectorAll("[data-map-overlay]"), ...container.querySelectorAll("[data-map-name]")].flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.height ? box(r.left - base.left, r.top - base.top, r.right - base.left, r.bottom - base.top) : [];
+    }),
+  ];
 }
+
+/** Beside and inside an official warning everything of this is faint: the warning has to stand out. */
+const faint = (opacity: number): ExpressionSpecification => ["case", ["==", ["get", "soft"], true], opacity * 0.35, opacity];
 
 const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get", "kind"], kind], ["!=", ["geometry-type"], "Point"]];
 
@@ -67,7 +81,8 @@ const only = (kind: EdgeKind): ExpressionSpecification => ["all", ["==", ["get",
  * The chance of rain or storms within the next hour as edges over the radar, whose colours stay as they are: a line
  * of dots around "likely", thick dashes around "very likely", a tinted band on their inner side, and the words inside. Where
  * it's likely nearly everywhere, only what is less likely is marked, by what neither of these has: a thin gray line and a
- * dimmed inside. Under every warning. "Maybe" has no line: the sentence for the place says it.
+ * dimmed inside. Under every
+ * warning, and faint beside one. "Maybe" has no line: the sentence for the place says it.
  */
 export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outlines, now }: { cells: Uint8Array; kind: NextHourKind; view: BBox | null; /** Not over a picture of the past. */ shown: boolean; /** Marks that no word should lie on. */ avoid: readonly LatLon[]; /** The warnings' outlines, and other products'. */ warnings: readonly Position[][]; outlines: readonly Position[][]; now: number }) {
   const { map, dark, satellite } = useMapContext();
@@ -109,10 +124,13 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
     };
     const first = requestAnimationFrame(look);
     const watch = new ResizeObserver(look);
+    // The bar comes with its warning, and the camera moves for it.
+    map.on("moveend", look);
     for (const el of document.querySelectorAll("[data-map-overlay]")) watch.observe(el);
     return () => {
       cancelAnimationFrame(first);
       watch.disconnect();
+      map.off("moveend", look);
     };
   }, [map, shown, drawn, cells]);
   const room = useMemo((): WordRoom => ({ sizes: Object.fromEntries(Object.entries(words).map(([k, word]) => [k, sizeOf(word)])), covered, warnings, outlines }), [words, covered, warnings, outlines]);
@@ -139,15 +157,15 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
         source: SRC,
         filter: ["all", ["==", ["get", "kind"], "dry"], ["==", ["geometry-type"], "LineString"]] as ExpressionSpecification,
         layout: { "line-join": "round" as const },
-        paint: { "line-color": ["get", color] as ExpressionSpecification, "line-width": width },
+        paint: { "line-color": ["get", color] as ExpressionSpecification, "line-width": width, "line-opacity": faint(1) },
       })),
       ...(["likely", "very"] as const).flatMap((k) => {
         const { width, dash, cap, tint } = EDGES[k];
         return [
           // A plain band on the inner side tells which one is meant.
-          { id: `next-hour-tint-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": 10, "line-offset": 7, "line-opacity": tint } },
-          { id: `next-hour-halo-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "halo"] as ExpressionSpecification, "line-width": width + 3, ...(k === "likely" && { "line-dasharray": [0.01, (dash[1] * width) / (width + 3)] }) } },
-          { id: `next-hour-line-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": width, "line-dasharray": [...dash] } },
+          { id: `next-hour-tint-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": 10, "line-offset": 7, "line-opacity": faint(tint) } },
+          { id: `next-hour-halo-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "halo"] as ExpressionSpecification, "line-width": width + 3, "line-opacity": faint(1), ...(k === "likely" && { "line-dasharray": [0.01, (dash[1] * width) / (width + 3)] }) } },
+          { id: `next-hour-line-${k}`, type: "line" as const, source: SRC, filter: only(k), layout: { "line-join": "round" as const, "line-cap": cap }, paint: { "line-color": ["get", "ink"] as ExpressionSpecification, "line-width": width, "line-opacity": faint(1), "line-dasharray": [...dash] } },
         ];
       }),
       ...([[5, "halo"], [2, "ink"]] as const).map(([width, color]) => ({
@@ -155,7 +173,7 @@ export function NextHourLayer({ cells, kind, view, shown, avoid, warnings, outli
         type: "circle" as const,
         source: SRC,
         filter: ["==", ["get", "kind"], "lone"] as ExpressionSpecification,
-        paint: { "circle-radius": CIRCLE_PX / 2, "circle-color": "transparent", "circle-stroke-color": ["get", color] as ExpressionSpecification, "circle-stroke-width": width },
+        paint: { "circle-radius": CIRCLE_PX / 2, "circle-color": "transparent", "circle-stroke-color": ["get", color] as ExpressionSpecification, "circle-stroke-width": width, "circle-stroke-opacity": faint(1) },
       })),
       {
         id: "next-hour-words",

@@ -11,6 +11,8 @@ export function maySnow(tempC: number | null | undefined, now: number): boolean 
   return precipKind(tempC) !== "rain";
 }
 
+/** What a small chance of rain is about: faint echo may be over the place now, and doesn't count (it starts at 20 dBZ). */
+const MORE = ["more than drizzle", "more than drizzle or light snow"] as const;
 const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm", "heavy rain or snow"] } as const;
 
 /**
@@ -20,7 +22,8 @@ const WHAT = { rain: ["rain", "rain or snow"], storms: ["a heavy shower or storm
  */
 export function toldWords(told: Told, how: { kind: NextHourKind; cold: boolean; place: string; until: string; scan: string; t: Translator }): string {
   const { kind, cold, place, until, scan, t } = how;
-  const p = { place, time: until, what: t(WHAT[kind][cold ? 1 : 0]) };
+  const small = kind === "rain" && told.state === "chance" && told.tenths < 5;
+  const p = { place, time: until, what: t((small ? MORE : WHAT[kind])[cold ? 1 : 0]) };
   if (told.state === "outside") return t("It doesn't reach {place}.", { place });
   if (told.state === "unknown") return t("Not enough radar around {place}, so it can't tell.", { place });
   if (told.state !== "chance") return t("{place}: {what} there already at {scan}.", { ...p, scan });

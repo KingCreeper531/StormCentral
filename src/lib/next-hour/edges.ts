@@ -109,7 +109,7 @@ export type EdgeKind = "likely" | "very" | "dry" | "unknown";
 const LEVELS = { likely: 4.5, very: 7.5 } as const;
 
 /** Lines, what they fill, points for the words, middles of lone storms (`lone`), and what no radar sees. */
-export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "lone" }>;
+export type Edges = FeatureCollection<MultiLineString | Polygon | Point, { kind: EdgeKind | "lone"; /** At an official warning, which has to stand out: drawn faintly. */ soft?: boolean }>;
 export const NO_EDGES: Edges = { type: "FeatureCollection", features: [] };
 
 /** Drawn beyond the view on every side, in views. */
@@ -271,6 +271,9 @@ export function areasFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
 }
 
+/** Lines this near to an official warning are drawn faintly, in pixels. */
+const BY_WARNING_PX = 14;
+
 /** What a word on the map has to keep off, and how large each is, in pixels. */
 export interface WordRoom {
   sizes: Partial<Record<EdgeKind, readonly [w: number, h: number]>>;
@@ -326,7 +329,6 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
     // Too short to be read as a line.
     return out.filter((piece) => piece.length > across * SMALLEST * 2);
   };
-  const line = (kind: EdgeKind, lines: Ring[]): Feature<MultiLineString, { kind: EdgeKind }> => ({ type: "Feature", properties: { kind }, geometry: { type: "MultiLineString", coordinates: lines.map((r) => r.map(place)) } });
 
   /** Where no word may lie: 1 on a mark, a card or a warning's outline, 2 on another outline. */
   const taken = new Uint8Array(w * h);
@@ -349,6 +351,34 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
         for (let s = 0; s <= steps; s++) take(a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps, as);
       }
   const px = across / width;
+  // Inside a warning and beside its outline.
+  const official = words.warnings.map((ring) => ring.map(([lon, lat]) => at(lon!, lat!)));
+  const close = BY_WARNING_PX * px;
+  const byWarning = ([x, y]: [number, number]) =>
+    official.some(
+      (r) =>
+        within(r, x, y) ||
+        r.some(([bx, by], k) => {
+          if (!k) return false;
+          const [ax, ay] = r[k - 1]!;
+          const along = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+          return Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay)) < close;
+        }),
+    );
+  /** Lines, cut where they come to a warning. */
+  const line = (kind: EdgeKind, lines: Ring[]): Edges["features"] => {
+    const parts: [clear: Ring[], soft: Ring[]] = [[], []];
+    for (const r of lines) {
+      let was = -1;
+      for (const [k, p] of r.entries()) {
+        const now = byWarning(p) ? 1 : 0;
+        if (now !== was) parts[now].push(k ? [r[k - 1]!] : []);
+        parts[now].at(-1)!.push(p);
+        was = now;
+      }
+    }
+    return parts.map((rings, soft) => ({ type: "Feature", properties: { kind, soft: !!soft }, geometry: { type: "MultiLineString", coordinates: rings.filter((r) => r.length > 1).map((r) => r.map(place)) } }));
+  };
   const narrow = Math.cos((((box.north + box.south) / 2) * Math.PI) / 180);
   /** Half a word's size, in values. */
   const halfSize = (of: EdgeKind): [number, number] => [((words.sizes[of]?.[0] ?? 0) / 2) * px, ((words.sizes[of]?.[1] ?? 0) / 2) * px * narrow];
@@ -392,7 +422,7 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   const small = storms ? 0.02 : WORD_ROOM;
   const dry = (i: number) => !unknown[i] && !inside.likely(i) && outside(i);
   const said = nearlyAll ? [...say("dry", dry, WORD_ROOM / 3), ...say("likely", inside.likely)] : [...say("very", inside.very, small, storms), ...say("likely", (i) => inside.likely(i) && !inside.very(i), small, storms)];
-  const lone = areas.lone.map((p): Feature<Point, { kind: "lone" }> => ({ type: "Feature", properties: { kind: "lone" }, geometry: { type: "Point", coordinates: place(p) } }));
+  const lone = areas.lone.map((p): Feature<Point, { kind: "lone"; soft: boolean }> => ({ type: "Feature", properties: { kind: "lone", soft: byWarning(p) }, geometry: { type: "Point", coordinates: place(p) } }));
   /** Rows of values as boxes, for what is filled. */
   const boxes = (kind: EdgeKind, holds: (i: number) => boolean) => {
     const out: Feature<Polygon, { kind: EdgeKind }>[] = [];
@@ -408,6 +438,6 @@ export function edgesFor(cells: Uint8Array, kind: NextHourKind, box: BBox, width
   };
   return {
     type: "FeatureCollection",
-    features: [...said, ...lone, ...(nearlyAll ? [...boxes("dry", dry), line("dry", edges)] : [line("likely", edges.flatMap(pieces)), line("very", very)]), ...boxes("unknown", (i) => !!unknown[i])],
+    features: [...said, ...lone, ...(nearlyAll ? [...boxes("dry", dry), ...line("dry", edges)] : [...line("likely", edges.flatMap(pieces)), ...line("very", very)]), ...boxes("unknown", (i) => !!unknown[i])],
   };
 }

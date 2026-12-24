@@ -8,6 +8,8 @@ export const NEXT_HOUR: Record<string, string> = {
   "The chance for the next hour is out of date. Waiting for a new one.": "La probabilidad para la próxima hora ya es vieja. Esperando una nueva.",
   "The chance for the next hour can't be loaded.": "No se puede cargar la probabilidad para la próxima hora.",
   rain: "lluvia",
+  "more than drizzle": "más que llovizna",
+  "more than drizzle or light snow": "más que llovizna o nieve ligera",
   "rain or snow": "lluvia o nieve",
   "a heavy shower or storm": "aguacero o tormenta",
   "heavy rain or snow": "lluvia fuerte o nevada",
