@@ -1,0 +1,28 @@
+NOTIFICATION, 60 days, places under a warning included
+                                             headlines   tornado               severe report         tornado warning       any of the three      nothing at all
+  rotating, today                                34815     0.2 [ 0.1 to  0.4]    1.8 [ 1.3 to  2.3]    2.6 [ 1.5 to  3.7]   20.0 [15.8 to 24.1]   80.0
+    with a TVS ("be ready to take shelter")        769     0.8 [ 0.3 to  1.3]    2.2 [ 1.3 to  3.2]    7.5 [ 4.9 to  9.9]   37.2 [30.4 to 43.6]   62.8
+    TVS under 45 dBZ                               121     0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    2.5 [ 0.5 to  5.3]   97.5
+    TVS of 50 dBZ and more                         564     0.9 [ 0.2 to  1.5]    2.8 [ 1.6 to  4.1]    9.4 [ 6.4 to 11.9]   47.5 [40.9 to 54.1]   52.5
+    no TVS                                       34046     0.2 [ 0.1 to  0.4]    1.8 [ 1.3 to  2.3]    2.5 [ 1.5 to  3.6]   19.6 [15.4 to 23.7]   80.4
+  with the rule LEAD                              9671     0.7 [ 0.4 to  1.0]    5.6 [ 4.7 to  6.5]    7.9 [ 4.9 to 10.8]   58.0 [52.2 to 62.9]   42.0
+  with the rule TOLD                             25925     0.3 [ 0.2 to  0.5]    2.4 [ 1.8 to  3.0]    3.5 [ 2.1 to  4.9]   26.2 [21.3 to 30.7]   73.8
+TORNADOES THAT LOSE THE LEAD, 60 days
+  2021-03-27 23:06 UTC  Cherokee, Texas  EF2; strongest echo 62 dBZ, top 42; plain line from 54 min before; tornado warning 3 min before, severe thunderstorm warning 11 min before
+  2021-03-27 23:16 UTC  Cross, Arkansas  EF0; strongest echo 58 dBZ, top 36; plain line from 48 min before; tornado warning 28 min before
+  2021-03-27 23:21 UTC  Mississippi, Arkansas  EF1; strongest echo 53 dBZ, top 34; plain line from 42 min before; tornado warning 39 min before
+  2021-03-28 00:08 UTC  Madison, Illinois  EF1; strongest echo 46 dBZ, top 13; plain line from 24 min before; tornado warning 5 min before, severe thunderstorm warning 12 min before
+  2021-08-20 21:18 UTC  Cass, North Dakota  EF0; strongest echo 47 dBZ, top 17; plain line from 28 min before; tornado warning 5 min before
+  2021-10-21 23:33 UTC  Butler, Pennsylvania  EF0; strongest echo 57 dBZ, top 7; plain line from 16 min before; tornado warning 9 min before
+  2021-10-21 23:41 UTC  Allegheny, Pennsylvania  EF0; strongest echo 55 dBZ, top 13; plain line from 50 min before; tornado warning 1 min before
+  2021-10-21 23:47 UTC  Allegheny, Pennsylvania  EF1; strongest echo 55 dBZ, top 13; plain line from 56 min before; tornado warning 7 min before
+  2021-12-30 21:32 UTC  Jeff Davis, Georgia  EF1; strongest echo 55 dBZ, top 28; plain line from 58 min before; tornado warning 1 min AFTER it began, severe thunderstorm warning 5 min before
+  2022-01-08 21:55 UTC  Harris, Texas  EF0; strongest echo 56 dBZ, top 25; plain line from 50 min before; tornado warning 5 min before, severe thunderstorm warning 21 min before
+  2022-01-09 10:42 UTC  Sabine, Louisiana  EF1; strongest echo 55 dBZ, top 30; plain line from 36 min before; tornado warning 15 min before
+  2022-01-09 10:53 UTC  Sabine, Louisiana  EF2; strongest echo 55 dBZ, top 30; plain line from 48 min before; tornado warning 26 min before
+  2023-01-25 04:01 UTC  Terrebonne, Louisiana  EF1; strongest echo 53 dBZ, top 14; plain line from 28 min before; tornado warning 10 min before
+  2024-02-08 22:40 UTC  Marshall, Illinois  EF1; strongest echo 57 dBZ, top 22; plain line from 48 min before; severe thunderstorm warning 14 min before
+  2024-04-11 15:33 UTC  St. Johns, Florida  EF1; strongest echo 48 dBZ, top 25; plain line from 32 min before; tornado warning 4 min before, severe thunderstorm warning 6 min before
+  2024-04-25 21:25 UTC  Washington, Colorado  unknown strength; strongest echo 56 dBZ, top 31; plain line from 58 min before; tornado warning 2 min AFTER it began, severe thunderstorm warning 31 min before
+  2025-06-21 01:34 UTC  Stutsman, North Dakota  unknown strength; strongest echo 53 dBZ, top 40; plain line from 60 min before; tornado warning 3 min before, severe thunderstorm warning 48 min before
+  2025-06-21 03:41 UTC  Cass, North Dakota  EF1; strongest echo 51 dBZ, top 3; plain line from 18 min before; no warning for the spot
