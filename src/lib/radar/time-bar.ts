@@ -38,7 +38,7 @@ export interface BarFrame {
   nowcast?: boolean;
 }
 
-export const HOUR_MS = 3_600_000;
+const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 /** Space between two parts. */
 const GAP = 0.026;
@@ -57,8 +57,8 @@ function median(v: number[]): number {
 const usualStep = (times: number[], fallback: number) => median(times.slice(1).map((t, i) => t - times[i]!).filter((d) => d > 0)) || fallback;
 
 /**
- * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because there's something to
- * show in it (a storm's arrival, the warning's end, or why there's no estimate). The model's frames may begin inside it.
+ * Lays the bar out. `hour`: also draw the next hour when the loop has no frames for it, because the bar
+ * says there why there's no estimate. The model's frames may begin inside it.
  */
 export function layoutBar(frames: readonly BarFrame[], { hour = false }: { hour?: boolean } = {}): TimeBar {
   const of = (kind: BarPartKind) => (f: BarFrame) => (f.nowcast ? "estimate" : f.forecast ? "model" : "scans") === kind;
@@ -124,20 +124,6 @@ export function frameAt(bar: TimeBar, x: number): number | null {
     }
   }
   return best ? best.i : null;
-}
-
-/** The warning's line: from when it was sent, or begins, to its end, or to the end of the bar when it goes on longer (`open`). Null when none of it is in view. */
-export function warningSpan(bar: TimeBar, from: number, until: number): { x0: number; x1: number; open: boolean } | null {
-  // Only under the scans and the estimate: hours into the model it would say more than anyone knows.
-  const near = bar.parts.filter((p) => p.kind !== "model").at(-1);
-  if (!near || until <= from) return null;
-  const first = bar.cells[0]?.from ?? bar.hour?.from;
-  if (first == null || until <= first) return null;
-  const x0 = from <= first ? 0 : xOf(bar, from);
-  if (x0 == null || x0 >= near.x1) return null;
-  const end = xOf(bar, until);
-  const open = end == null || end > near.x1;
-  return { x0, x1: open ? near.x1 : end, open };
 }
 
 /* ---------- the words under it ---------- */
