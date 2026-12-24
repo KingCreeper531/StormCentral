@@ -364,7 +364,7 @@ public final class AlertsWorker extends Worker {
             all.add(props);
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
-        int sent = announce(ctx, cfg, p, alerts, now);
+        int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, now, changed == IsoTime.NONE ? changed : changed - off);
         return new int[] {alerts.size(), sent};
@@ -373,15 +373,16 @@ public final class AlertsWorker extends Worker {
     /**
      * Tells about those of a place's warnings that are news ({@link WarningRules}); returns how many it showed.
      * Each is shown first and noted then, so one Android refused, or a phone switched off in between, is told about by
-     * the next check. In that second case the same notification comes again, in place of the first.
+     * the next check. In that second case the same notification comes again, in place of the first. {@code all}: everything
+     * the NWS lists for the place.
      */
-    static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, long now) throws JSONException {
+    static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now) throws JSONException {
         synchronized (SEEN_LOCK) {
             JSONObject told = readJson(ctx, SEEN_ALERTS);
             JSONObject levels = readJson(ctx, SEEN_ALERT_LEVELS);
             int sent = 0;
             for (WarningRules.News n : WarningRules.newsFor(told, levels, alerts, p.id, now)) {
-                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, now))) continue;
+                if (!Notifier.show(ctx, warningId(n.event, p, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all, now))) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 writeTold(ctx, told, levels);
@@ -412,8 +413,9 @@ public final class AlertsWorker extends Worker {
                     if (level < n.level || (n.props == null && shown.since < changed)) {
                         Notifier.takeDown(ctx, id);
                     } else if (n.props != null) {
-                        String body = warningBody(ctx, cfg, n.props, now);
-                        if (!body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, warningTitle(cfg, n.props, p), body);
+                        String body = warningBody(ctx, cfg, n.props, all, now);
+                        String title = warningTitle(cfg, n.props, p);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
                     }
                 }
             }
@@ -428,11 +430,11 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
-        return Lang.event(Lang.spanish(cfg), str(props, "event")) + ": " + p.name;
+        return Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
     }
 
-    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, long now) {
-        return WarningText.body(props, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
+    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, List<JSONObject> all, long now) {
+        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */
@@ -607,59 +609,74 @@ public final class AlertsWorker extends Worker {
         SharedPreferences prefs = prefs(ctx);
         if (place == null || today.equals(prefs.getString(BRIEFING_DAY, ""))) return false;
 
-        String body = briefingText(cfg, place, prefs.getString("forecastModel", ""), WeatherWidgetData.use24Hour(ctx));
+        // What the app says about today; a forecast of our own only when it has stored none lately.
+        JSONObject stored = WeatherWidgetData.storedForecast(ctx, place.lat, place.lon, now);
+        StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, prefs.getString("forecastModel", ""));
+        String body = briefingText(cfg, day, WeatherWidgetData.use24Hour(ctx));
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
                 Lang.fill(Lang.pick(Lang.spanish(cfg), "Today in {place}", "Hoy en {place}"), "place", place.name), body);
     }
 
-    static String briefingText(JSONObject cfg, Place p, String model, boolean h24) throws Exception {
+    /** Today from Open-Meteo, for when the app and its background script have stored nothing for the place lately. */
+    private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,wind_gusts_10m_max,uv_index_max"
                 + "&hourly=precipitation_probability&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
+        StoredForecast.Today t = new StoredForecast.Today();
+        t.code = d.getJSONArray("weather_code").optInt(0, -1);
+        t.hiC = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
+        t.loC = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
+        t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, 0);
+        t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
+        t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
+        t.rainHour = peakRainHour(res);
+        return t;
+    }
+
+    static String briefingText(JSONObject cfg, StoredForecast.Today t, boolean h24) {
         boolean f = fahrenheit(cfg);
         boolean es = Lang.spanish(cfg);
         String wind = unit(cfg, "wind", "mph");
 
         StringBuilder s = new StringBuilder();
-        int code = d.getJSONArray("weather_code").optInt(0, -1);
-        if (code >= 0) s.append(es ? WeatherWidgetData.describeEs(code) : WeatherWidgetData.describe(code)).append(". ");
-        double hi = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
-        double lo = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
+        if (t.code >= 0) s.append(es ? WeatherWidgetData.describeEs(t.code) : WeatherWidgetData.describe(t.code)).append(". ");
+        double hi = t.hiC;
+        double lo = t.loC;
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
             s.append(Lang.fill(Lang.pick(es, "High {hi}, low {lo}.", "Máxima de {hi}, mínima de {lo}."), "hi", temp(hi, f), "lo", temp(lo, f))).append(" ");
         } else if (!Double.isNaN(hi)) {
             s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
         }
 
-        int pop = d.getJSONArray("precipitation_probability_max").optInt(0, 0);
+        int pop = t.pop;
         if (pop >= 20) {
-            String peak = peakRainHour(res, es, h24);
+            String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
                     : Lang.fill(Lang.pick(es, "{pop}% chance of rain.", "{pop}% de probabilidad de lluvia."), "pop", pop)).append(" ");
         } else {
             s.append(Lang.pick(es, "Little chance of rain.", "Poca probabilidad de lluvia.")).append(" ");
         }
-        double gust = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
+        double gust = t.gustKmh;
         if (!Double.isNaN(gust) && gust >= 40) s.append(Lang.fill(Lang.pick(es, "Gusts to {wind}.", "Ráfagas de hasta {wind}."), "wind", windText(gust, wind))).append(" ");
-        double uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
+        double uv = t.uv;
         if (!Double.isNaN(uv) && uv >= 6) {
             s.append(Lang.fill(uv >= 8 ? Lang.pick(es, "UV {uv} (very high).", "UV {uv} (muy alto).") : Lang.pick(es, "UV {uv} (high).", "UV {uv} (alto)."), "uv", Math.round(uv))).append(" ");
         }
         return s.toString().trim();
     }
 
-    /** The hour with the highest rain chance still ahead today, as "3 PM" ("3 p. m.", or "15:00"). */
-    private static String peakRainHour(JSONObject f, boolean es, boolean h24) {
+    /** The place's clock hour with the highest rain chance still ahead today, or -1. */
+    private static int peakRainHour(JSONObject f) {
         JSONObject h = f.optJSONObject("hourly");
-        if (h == null) return null;
+        if (h == null) return -1;
         JSONArray time = h.optJSONArray("time");
         JSONArray pop = h.optJSONArray("precipitation_probability");
-        if (time == null || pop == null) return null;
+        if (time == null || pop == null) return -1;
         long now = System.currentTimeMillis() / 1000;
         int best = -1;
         int bestPop = -1;
@@ -671,11 +688,12 @@ public final class AlertsWorker extends Worker {
                 best = i;
             }
         }
-        if (best < 0) return null;
-        int offset = f.optInt("utc_offset_seconds", 0);
-        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        c.setTimeInMillis((time.optLong(best) + offset) * 1000);
-        int hour = c.get(Calendar.HOUR_OF_DAY);
+        if (best < 0) return -1;
+        return StoredForecast.clockHour(time.optLong(best) * 1000, f.optInt("utc_offset_seconds", 0));
+    }
+
+    /** "3 PM" ("3 p. m.", or "15:00"). */
+    private static String hourText(int hour, boolean es, boolean h24) {
         if (h24) return String.format(Locale.US, "%02d:00", hour);
         return (hour % 12 == 0 ? 12 : hour % 12) + " " + Lang.ampm(es, hour < 12);
     }

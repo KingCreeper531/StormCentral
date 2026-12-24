@@ -5,6 +5,7 @@
  */
 import { openEnded, startsAt } from "../alert-when";
 import type { WeatherAlert } from "../api/types";
+import { geometryContains } from "../geo";
 import type { Translator } from "../i18n/core";
 import { eventName } from "../i18n/nws-events";
 import type { ProductFamily } from "../radar/products";
@@ -213,9 +214,15 @@ const frameLabel = (f: AirFrame, i: AirInput) => {
 };
 
 /** Said shorter in the line's own words: the basemap and the radar. */
-const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|^NEXRAD via|^Radar: NOAA/;
+const OWN_CREDIT = /OpenStreetMap|CARTO|MapTiler|Overture|^NEXRAD via|^Radar: NOAA/;
+/** Who made what is on the map: our own has no company's name on it, only with some of CARTO's tiles in it. Before the map says anything, today's usual one. */
+function mapMakers(credits: readonly string[]): string {
+  const by = (who: string) => credits.some((c) => c.includes(who));
+  if (by("MapTiler")) return "OpenStreetMap, MapTiler";
+  return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
+}
 const creditLine = (credits: readonly string[], t: Translator) =>
-  [t("Map © {map}, radar NOAA", { map: credits.some((c) => c.includes("MapTiler")) ? "OpenStreetMap, MapTiler" : "OpenStreetMap, CARTO" }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
+  [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
 const article = (time: string, t: Translator) => (t.lang !== "es" ? "" : /^1\D/.test(time) ? "la" : "las");
@@ -225,6 +232,12 @@ export const timeWords = (time: string, t: Translator) => [article(time, t), tim
 /** What stands above a large time: "Until", "Until Wed". */
 function beforeTime(word: string, day: string, time: string, t: Translator): string {
   return [word, day && t.lang === "es" ? `el ${day}` : day || article(time, t)].filter(Boolean).join(" ");
+}
+
+/** Two warnings share some ground: a corner of one is inside the other. */
+function meets(a: WeatherAlert, b: WeatherAlert): boolean {
+  const cornerIn = (x: WeatherAlert, y: WeatherAlert) => (x.geometry?.type === "MultiPolygon" ? x.geometry.coordinates.flat(2) : (x.geometry?.coordinates.flat(1) ?? [])).some((p) => geometryContains(y.geometry, { lon: p[0]!, lat: p[1]! }));
+  return cornerIn(a, b) || cornerIn(b, a);
 }
 
 function leadModel(a: WeatherAlert, i: AirInput): AirLead {
@@ -248,7 +261,7 @@ function leadModel(a: WeatherAlert, i: AirInput): AirLead {
     left: until?.time && begins == null ? leftText(end, now, t) : "",
     pct: until?.time && begins == null ? timeLeftPct(a, now) : null,
     // Only the kinds with a fixed line in the NWS's words get one.
-    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t) : null,
+    advice: known && (a.source ?? "nws") === "nws" ? airAdvice(a, t, i.warnings.some((x) => x.event === "Flash Flood Warning" && meets(a, x))) : null,
   };
 }
 

@@ -75,6 +75,18 @@ export const OPENING: Record<string, string> = {
   "{place} is inside it.": "{place} está dentro.",
   "Your area is inside it.": "Tu zona está dentro.",
   "Show fewer": "Mostrar menos",
+  "Heavy rain here": "Lluvia fuerte aquí",
+  "Heavy rain and hail here": "Lluvia fuerte y granizo aquí",
+  "Rotating storm heading here": "Tormenta con rotación viene hacia aquí",
+  "Rotating storm passes": "Tormenta con rotación pasa",
+  "Rotating storm may pass": "Tormenta con rotación puede pasar",
+  "Rotating storm passes by": "Tormenta con rotación pasa cerca",
+  "Rotating storm may pass close by": "Tormenta con rotación puede pasar muy cerca",
+  "It could make a tornado.": "Podría formar un tornado.",
+  "About {time}.": "Hacia {time}.",
+  min: "min",
+  "{distance} {side}.": "A {distance} {side}.",
+  "About {distance} {side}.": "A unas {distance} {side}.",
   "Storm tracking": "Seguimiento de tormentas",
   "Storm tracking, our estimate": "Seguimiento de tormentas, estimación nuestra",
   "Our estimate from radar": "Estimación nuestra según el radar",
@@ -89,7 +101,6 @@ export const OPENING: Record<string, string> = {
   "The forecast below is still up to date.": "El pronóstico de abajo sigue al día.",
   // On the map and in narrow lists. {side} is "al oeste".
   "Rotation, {distance} {side}": "Rotación, a {distance} {side}",
-  "Rotation passes": "La rotación pasa",
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
   "Heaviest rain, hail": "Lluvia fuerte, granizo",
@@ -105,6 +116,10 @@ export const OPENING: Record<string, string> = {
 
   // ─── opening.ts: no warning, or no answer ──────────────────────────────────
   "{n} more": "{n} más",
+  "{n} more warning here: {names}": "{n} aviso más aquí: {names}",
+  "{n} more warnings here: {names}": "{n} avisos más aquí: {names}",
+  "{n} more alert here: {names}": "{n} alerta más aquí: {names}",
+  "{n} more alerts here: {names}": "{n} alertas más aquí: {names}",
   "Last checked {time}, {n} min ago.": "Última comprobación {time}, hace {n} min.",
   "Last checked {time}.": "Última comprobación {time}.",
   "{agency}, checked just now": "{agency}, comprobado hace un momento",
@@ -162,6 +177,27 @@ export const OPENING: Record<string, string> = {
   "Read the full warning and follow instructions from local officials.": "Lee el aviso completo y sigue las instrucciones de las autoridades locales.",
   "Read the full text and follow instructions from local officials.": "Lee el texto completo y sigue las instrucciones de las autoridades locales.",
   "Stay informed and be ready to act if a warning is issued.": "Mantente informado y listo para actuar si se emite un aviso.",
+
+  // A tornado warning and a flash flood warning at once.
+  "Also in effect: {name}.": "También vigente: {name}.",
+  "{name}, in the words of {agency}": "{name}, en palabras de {agency}",
+  "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.":
+    "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.",
+  "Lowest floor that stays dry, away from windows.": "Piso más bajo que siga seco, lejos de ventanas.",
+  "Shelter on the lowest floor that stays dry.": "Refúgiate en el piso más bajo que siga seco.",
+  "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.":
+    "Ve al piso más bajo que siga seco y refúgiate en un cuarto interior, lejos de las ventanas.",
+  "Go to an inside room, away from windows. Large open rooms such as gyms are not safe.":
+    "Ve a un cuarto interior, lejos de las ventanas. Los espacios grandes y abiertos, como los gimnasios, no son seguros.",
+  "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood.":
+    "Ve a un cuarto interior sin ventanas, en el piso más bajo que siga seco. No entres a un sótano que pueda inundarse.",
+  "If water comes in": "Si entra agua",
+  "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there.":
+    "Sube a un piso más alto y aléjate de las ventanas. No subas a un ático cerrado: el agua que sube puede atraparte allí.",
+  "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water.":
+    "Ve al edificio sólido más cercano que no esté en una zona baja. Nunca camines ni conduzcas por agua de inundación.",
+  "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood.":
+    "Agáchate dentro del auto y cúbrete la cabeza, pero no donde el agua esté subiendo. No te metas en zanjas ni otros terrenos bajos: pueden inundarse.",
 
   // ─── warning-advice.ts: "What to do" steps ─────────────────────────────────
   "In a building": "En un edificio",

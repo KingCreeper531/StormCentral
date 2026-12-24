@@ -183,6 +183,8 @@ describe("what the picture says", () => {
     const credit = (credits: string[]) => airModel(input({ credits })).credit;
     expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
     expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    expect(credit(["© OpenStreetMap contributors", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, radar NOAA");
+    expect(credit(["© OpenStreetMap contributors © CARTO", "© Overture Maps Foundation"])).toBe("Map © OpenStreetMap, Overture, CARTO, radar NOAA");
     expect(credit(["© MapTiler", "© OpenStreetMap contributors", "GOES imagery: NASA GIBS / NOAA"])).toBe("Map © OpenStreetMap, MapTiler, radar NOAA, GOES imagery: NASA GIBS / NOAA");
   });
 
@@ -193,6 +195,13 @@ describe("what the picture says", () => {
     expect(flood).toMatchObject({ name: "Flash Flood Emergency", advice: { lead: "Move to higher ground now." }, colors: KINDS.emg });
   });
 
+  it("leaves the basement out of a tornado's line while a flash flood warning covers the same ground, in the Weather Service's words", () => {
+    const box = (lon: number) => ({ type: "Polygon" as const, coordinates: [[[lon, 40], [lon + 1, 40], [lon + 1, 41], [lon, 41], [lon, 40]]] });
+    const lead = alert({ geometry: box(-101) });
+    const rest = (lon: number) => airModel(input({ lead, warnings: [lead, alert({ id: "ff", event: "Flash Flood Warning", geometry: box(lon) })] })).lead!.advice!.rest;
+    expect(rest(-100.5)).toBe("Move to an interior room of a sturdy building, away from windows.");
+    expect(rest(-90)).toMatch(/basement/);
+  });
   it("never puts a spotter's word under the Weather Service's name, nor advice under another kind of alert", () => {
     expect(airModel(input({ lead: alert({ source: "spotter" }) })).lead).toMatchObject({ source: "From a spotter, not official", official: false, advice: null });
     expect(airModel(input({ lead: alert({ event: "Winter Storm Warning", color: "#ff69b4" }) })).lead!.advice).toBeNull();

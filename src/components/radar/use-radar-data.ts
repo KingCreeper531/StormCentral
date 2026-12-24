@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
-import { useChasers, useChaserStreams, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -133,7 +133,7 @@ function useProduct(archived: boolean) {
  * Everything the radar page shows except the loop itself: the settings as they apply right now, the product, the
  * warnings, and each overlay's data. Nothing here changes from one radar frame to the next.
  */
-export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean }) {
+export function useRadarData({ map, chasersOpen, onAir = false, later = true }: { map: MlMap | null; /** The Chasers tab is showing. */ chasersOpen: boolean; /** Broadcast mode, which has its own switches for the map's small signs. */ onAir?: boolean; /** The model's hours have a place on the time bar. */ later?: boolean }) {
   const t = useT();
   const loc = useAppStore((s) => s.location);
   const { radar, setRadar } = useRadarSettings(onAir);
@@ -162,7 +162,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     speed: radar.speed,
     // In 3D every step of a fade paints the whole ground anew: there one scan takes the other's place at once.
     crossfade: radar.crossfade && !in3d,
-    futureHours: radar.future && !product.isSite ? 6 : 0,
+    futureHours: later && radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
     nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
@@ -175,12 +175,16 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
   const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
+  const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
-  const warningsFailed = nationalFailed || (!archived && alertsUnknown(local, liveNow));
+  const warningsFailed = nationalFailed || (!archived && alertsUnknown(answered ? local : { ...local, data: undefined }, liveNow));
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
-  const warningsLoading = !national.data || (!archived && !local.data);
-  // The location's own zone alerts are today's.
-  const localAlerts = useMemo(() => (archived ? [] : inEffect(local.data?.alerts ?? [], liveNow)), [archived, local.data, liveNow]);
+  const warningsLoading = !national.data || (!archived && !answered);
+  // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
+  const localAlerts = useMemo(() => {
+    const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));
+    return archived ? [] : inEffect(here, liveNow).filter((a) => !replaced.has(a.id));
+  }, [archived, here, liveNow, national.data]);
   const ranked = useMemo<RankedAlert[]>(() => {
     const out = new Map<string, RankedAlert>();
     for (const a of warnings) {
@@ -192,7 +196,7 @@ export function useRadarData({ map, chasersOpen, onAir = false }: { map: MlMap |
     for (const a of localAlerts) if (!out.has(a.id)) out.set(a.id, { alert: a, distanceKm: 0, inside: true });
     return [...out.values()].sort((x, y) => Number(y.inside) - Number(x.inside) || y.alert.rank - x.alert.rank || x.distanceKm - y.distanceKm);
   }, [warnings, localAlerts, loc, radiusKm]);
-  const allAlerts = useMemo(() => [...(national.data?.alerts ?? []), ...localAlerts, ...hazards, ...spotter], [national.data, localAlerts, hazards, spotter]);
+  const allAlerts = useMemo(() => [...warnings, ...localAlerts, ...hazards, ...spotter], [warnings, localAlerts, hazards, spotter]);
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);

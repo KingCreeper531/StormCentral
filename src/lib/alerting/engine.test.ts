@@ -131,7 +131,8 @@ describe("checkWarnings", () => {
     feed["35.22"] = [emergency];
     const up = (await checkWarnings({ ...cfg(), places: one }, io)).sent;
     expect(up).toHaveLength(1);
-    expect(up[0]!.body).toMatch(/^Tornado emergency/);
+    expect(up[0]!.title).toBe("Tornado Emergency: Norman, OK");
+    expect(up[0]!.body).toMatch(/^Tornado observed\. Until/);
     // Updated again at the same level: quiet.
     feed["35.22"] = [later];
     expect((await checkWarnings({ ...cfg(), places: one }, io)).sent).toHaveLength(0);
@@ -178,7 +179,8 @@ interface Story {
   noted?: Told;
   messages: Record<string, RawAlertFeature["properties"]>;
   says?: Record<string, string>;
-  checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]> }[];
+  called?: Record<string, string>;
+  checks: { at: string; places: Record<string, string[]>; tells: Record<string, string[]>; adds?: Record<string, Record<string, string>> }[];
 }
 
 describe("which warnings are news (Android runs the same list: WarningRulesTest.java)", () => {
@@ -186,12 +188,19 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
     { id: "home", name: "Home", lat: 40.1, lon: -96.1 },
     { id: "cabin", name: "Cabin", lat: 45.2, lon: -94.5 },
   ];
-  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, says = {}, level = "warnings", noted }) => {
+  it.each([...stories.real, ...stories.made] as unknown as Story[])("$name", async ({ messages, checks, says = {}, called = {}, level = "warnings", noted }) => {
     const { io, sent, kv } = fakeIO({});
     if (noted) TOLD_KEYS.forEach((key, i) => kv.set(key, JSON.stringify([noted.ends, noted.levels][i])));
     const told: object[] = [];
     const expected: object[] = [];
-    for (const { at, places: listed, tells } of checks) {
+    const screen = new Map<number, AppNotification>();
+    const send = io.notify;
+    io.notify = (n) => {
+      screen.set(n.id, n);
+      return send(n);
+    };
+    io.replace = (id, n) => void (screen.has(id) && (n ? screen.set(id, n) : screen.delete(id)));
+    for (const { at, places: listed, tells, adds = {} } of checks) {
       for (const now of [Date.parse(at), Date.parse(at) + 60_000]) {
         io.now = () => now;
         io.fetchAlerts = async (lat) => {
@@ -201,18 +210,47 @@ describe("which warnings are news (Android runs the same list: WarningRulesTest.
         const before = sent.length;
         await checkWarnings({ ...cfg({ level }), places }, io);
         told.push(...sent.slice(before).map(({ title, body }) => ({ now, title, body })));
+        for (const p of places) {
+          const says = [...screen.values()].filter((n) => n.title.endsWith(`: ${p.name}`)).flatMap((n) => /^.*?(?:Until|From) .*? [AP]M(?: UTC)?\. (\S.* also in effect\. .*?\.) /.exec(n.body)?.[1] ?? []);
+          expect(says.sort(), `${at}, ${p.name}`).toEqual(Object.values(adds[p.id] ?? {}).sort());
+        }
       }
       for (const p of places) {
         for (const name of tells[p.id] ?? []) {
           const m = messages[name]!;
           const headline = m.parameters?.NWSheadline?.[0] ?? m.headline!;
-          expected.push({ now: Date.parse(at), title: `${m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
+          expected.push({ now: Date.parse(at), title: `${called[name] ?? m.event}: ${p.name}`, body: expect.stringContaining(headline.slice(0, 100)) });
           const said = says[name];
           if (said != null) expect(told.at(expected.length - 1), name).toMatchObject({ body: expect.stringMatching(new RegExp(`^${said && `${said} `}(Until|From) `)) });
         }
       }
     }
     expect(told).toEqual(expected);
+  });
+});
+
+describe("a tornado warning and a flash flood warning for the same place", () => {
+  const both = (...tags: string[]) => ({ "35.22": [alert("tor", "Tornado Warning", { tags: ["OBSERVED"], expires: "2026-05-20T16:45:00-05:00" }), alert("ff", "Flash Flood Warning", { tags, expires: "2026-05-20T18:45:00-05:00" })] });
+  const one = cfg().places.slice(0, 1);
+
+  it("says it in Spanish, as Android does", async () => {
+    const { sent } = await checkWarnings({ ...cfg(), places: one, lang: "es" }, fakeIO(both("FLASH FLOOD EMERGENCY")).io);
+    expect(sent.map((n) => n.body)).toEqual([
+      expect.stringMatching(/ También vigente: Emergencia de inundación repentina\. Piso más bajo que siga seco, lejos de ventanas\. /),
+      expect.stringMatching(/ También vigente: Aviso de tornado\. Refúgiate en el piso más bajo que siga seco\. /),
+    ]);
+  });
+
+  it("names an emergency sent in another kind of alert, but nothing for a watch", async () => {
+    const tor = alert("tor", "Tornado Warning");
+    const bodyBeside = async (event: string) => (await checkWarnings({ ...cfg({ categories: { flood: false, tropical: false } }), places: one }, fakeIO({ "35.22": [tor, alert("o", event, { tags: ["FLASH FLOOD EMERGENCY"] })] }).io)).sent[0]!.body;
+    expect(await bodyBeside("Hurricane Local Statement")).toContain("Flash Flood Emergency also in effect. ");
+    expect(await bodyBeside("Flash Flood Watch")).not.toContain("also in effect");
+  });
+
+  it("says it too when only one of them is asked for", async () => {
+    const { sent } = await checkWarnings({ ...cfg({ categories: { flood: false } }), places: one }, fakeIO(both()).io);
+    expect(sent.map((n) => n.body)).toEqual([expect.stringMatching(/^Tornado observed\. Until 4:45 PM\. Flash Flood Warning also in effect\. Lowest floor that stays dry, away from windows\. /)]);
   });
 });
 
@@ -278,9 +316,20 @@ describe("notifications that are still showing", () => {
   it("make way for the one about its getting worse, and stay as that when it's lowered again", async () => {
     const { check, sent } = phone([]);
     await check([at("1")]);
-    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Observed. Until 4:45 PM."]);
+    expect(await check([at("2", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
     expect(await check([at("3")])).toEqual(["Tornado Warning: Norman, OK | Until 4:45 PM."]);
     expect(sent).toHaveLength(2);
+  });
+
+  it("get an emergency's name without telling about it again: one shown by an app from before, and one that's lowered", async () => {
+    const { check, screen, sent } = phone([]);
+    const emergency = { tags: ["TORNADO EMERGENCY", "OBSERVED"] };
+    expect(await check([at("1", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    const [id] = screen.keys();
+    screen.set(id!, "Tornado Warning: Norman, OK | Tornado emergency, Observed. Until 4:45 PM.");
+    expect(await check([at("2", emergency)])).toEqual(["Tornado Emergency: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(await check([at("3", { tags: ["OBSERVED"] })])).toEqual(["Tornado Warning: Norman, OK | Tornado observed. Until 4:45 PM."]);
+    expect(sent).toHaveLength(1);
   });
 
   it("stay away once they were closed", async () => {
@@ -476,7 +525,7 @@ describe("format and metrics", () => {
     expect(describeRule("gust", "above", fromDisplay("wind", 17.6, units), units)).toBe("Wind gusts above 17.6 mph");
     expect(describeRule("gust", "above", fromDisplay("wind", 40, units), units)).toBe("Wind gusts above 40 mph");
     expect(describeRule("temp", "below", 5.5, units)).toBe("Temperature below 5.5°C");
-    expect(describeRule("precipProb", "above", 70, units)).toBe("Chance of rain above 70%");
+    expect(describeRule("precipProb", "above", 70, units)).toBe("Hourly chance of rain above 70%");
   });
 
   it("carries a typed number over to other units", () => {

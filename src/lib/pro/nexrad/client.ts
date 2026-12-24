@@ -9,7 +9,7 @@ import type { DecodedScaleId, ValueScale } from "../scales";
 import { volumeName, type VolumeFiles } from "./aws";
 import type { TdsMark } from "./derive";
 import type { Moment } from "./level2";
-import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type TrailResponse, type VolumeResponse } from "./protocol";
+import { deriveKey, type DecodeRequest, type DecodeResponse, type CutPart, type DeriveSpec, type PartsResponse, type PatternResponse, type TrailResponse, type VolumeResponse } from "./protocol";
 import { azimuthIndex, levelAt, type Sweep } from "./sweep";
 
 export interface DecodedFrame {
@@ -118,7 +118,7 @@ export function decodedFrame(job: DecodeJob): DecodedFrame | null {
 let pool: Worker[] | null = null;
 let rr = 0;
 let nextId = 1;
-const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse) => void>();
+const waiting = new Map<number, (r: DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse) => void>();
 
 let rest: ReturnType<typeof setTimeout> | undefined;
 
@@ -154,7 +154,7 @@ function workers(): Worker[] {
   pool = Array.from({ length: size }, () => {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./decode.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse>) => {
+    w.onmessage = (e: MessageEvent<DecodeResponse | VolumeResponse | TrailResponse | PartsResponse | PatternResponse>) => {
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
     };
@@ -489,6 +489,15 @@ export function decodeParts(files: VolumeFiles, angle: number, parts: CutPart[],
   const live = "urls" in files;
   const urls = live ? files.urls : [files.url];
   return post<PartsResponse>({ id: nextId++, kind: "l2parts", urls, live, angle, parts, site }, urls[0]);
+}
+
+/** The number of the pattern a volume is scanned in (null: it doesn't say). Loads only its beginning, which `decodeVolume` then goes on from. */
+export async function scanPattern(files: VolumeFiles): Promise<number | null> {
+  const live = "urls" in files;
+  const urls = live ? files.urls : [files.url];
+  const r = await post<PatternResponse>({ id: nextId++, kind: "l2pattern", urls, live }, urls[0]);
+  if (!r.ok) throw new Error(r.error);
+  return r.vcp;
 }
 
 // ── Whole volumes (the 3D view) ─────────────────────────────────────────────

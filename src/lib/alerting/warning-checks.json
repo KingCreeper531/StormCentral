@@ -1,6 +1,6 @@
 {
  "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 and the river flood of July 4, 2025 are from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as the id. \"made\" are made up, for what the recordings don't have.",
- "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"says\": what the notification of a message starts with, before its times. \"noted\" is what an earlier version of the app saved.",
+ "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"says\": what the notification of a message starts with, before its times. \"called\": the name in its title, where that isn't the event's own. \"adds\": what the notifications showing at a place then say about its other warning, right after the times; the others say nothing of the kind. \"noted\" is what an earlier version of the app saved.",
  "real": [
   {
    "name": "a tornado warning raised to a tornado emergency, then lowered and cancelled",
@@ -144,7 +144,11 @@
    ],
    "says": {
     "new": "",
-    "emergency": "Tornado emergency, Observed."
+    "emergency": "Tornado observed."
+   },
+   "called": {
+    "new": "Tornado Warning",
+    "emergency": "Tornado Emergency"
    }
   },
   {
@@ -721,6 +725,81 @@
  ],
  "made": [
   {
+   "name": "a flash flood warning raised to a flash flood emergency, called that twice, and lowered again",
+   "messages": {
+    "new": {
+     "id": "ffe1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FF.W.0055.260520T2100Z-260520T2345Z/"] }
+    },
+    "emergency": {
+     "id": "ffe2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "This is a FLASH FLOOD\nEMERGENCY for Norman. This is a PARTICULARLY DANGEROUS SITUATION.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"], "flashFloodDamageThreat": ["CATASTROPHIC"] }
+    },
+    "still an emergency": {
+     "id": "ffe3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "This is a FLASH FLOOD\nEMERGENCY for Norman. This is a PARTICULARLY DANGEROUS SITUATION.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"], "flashFloodDamageThreat": ["CATASTROPHIC"] }
+    },
+    "lowered": {
+     "id": "ffe4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0055.000000T0000Z-260520T2345Z/"] }
+    }
+   },
+   "says": {
+    "new": "",
+    "emergency": "Particularly dangerous situation."
+   },
+   "called": {
+    "new": "Flash Flood Warning",
+    "emergency": "Flash Flood Emergency"
+   },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["emergency"] }, "tells": { "home": ["emergency"] } },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["still an emergency"] }, "tells": {} },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["lowered"] }, "tells": {} }
+   ]
+  },
+  {
    "name": "a severe thunderstorm warning that turns considerable, then destructive, then \"particularly dangerous\" split over two lines",
    "messages": {
     "new": {
@@ -1249,6 +1328,9 @@
      "old1@home": 1
     }
    },
+   "called": {
+    "emergency": "Tornado Emergency"
+   },
    "checks": [
     {
      "at": "2026-05-20T21:11:00Z",
@@ -1495,6 +1577,202 @@
      "at": "2026-05-20T13:01:00Z",
      "places": { "home": ["record"] },
      "tells": {}
+    }
+   ]
+  },
+  {
+   "name": "a tornado warning and a flash flood warning for the same place, which each name the other as long as both are on",
+   "messages": {
+    "tornado": {
+     "id": "bo1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning bo1",
+     "description": "A tornado is possible.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.TO.W.0071.260520T2100Z-260520T2145Z/"] }
+    },
+    "flood": {
+     "id": "bo2",
+     "references": [],
+     "sent": "2026-05-20T21:05:00Z",
+     "effective": "2026-05-20T21:05:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning bo2",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FF.W.0061.260520T2105Z-260520T2345Z/"] }
+    },
+    "flood emergency": {
+     "id": "bo3",
+     "references": [],
+     "sent": "2026-05-20T21:15:00Z",
+     "effective": "2026-05-20T21:15:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning bo3",
+     "description": "This is a FLASH FLOOD EMERGENCY for Norman.",
+     "parameters": { "VTEC": ["/O.CON.KOUN.FF.W.0061.000000T0000Z-260520T2345Z/"], "flashFloodDamageThreat": ["CATASTROPHIC"] }
+    },
+    "tornado cancelled": {
+     "id": "bo4",
+     "references": [],
+     "sent": "2026-05-20T21:25:00Z",
+     "effective": "2026-05-20T21:25:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning bo4",
+     "description": "The storm has weakened.",
+     "parameters": { "VTEC": ["/O.CAN.KOUN.TO.W.0071.000000T0000Z-260520T2145Z/"] }
+    },
+    "tornado emergency": {
+     "id": "bo5",
+     "references": [],
+     "sent": "2026-05-20T21:35:00Z",
+     "effective": "2026-05-20T21:35:00Z",
+     "expires": "2026-05-20T22:15:00Z",
+     "ends": "2026-05-20T22:15:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning bo5",
+     "description": "This is a TORNADO EMERGENCY for Norman.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.TO.W.0072.260520T2135Z-260520T2215Z/"], "tornadoDamageThreat": ["CATASTROPHIC"] }
+    }
+   },
+   "called": { "flood emergency": "Flash Flood Emergency", "tornado emergency": "Tornado Emergency" },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": {"home": ["tornado"], "cabin": ["tornado"]}, "tells": {"home": ["tornado"], "cabin": ["tornado"]} },
+    {
+     "at": "2026-05-20T21:06:00Z",
+     "places": { "home": ["tornado", "flood"], "cabin": ["tornado"] },
+     "tells": { "home": ["flood"] },
+     "adds": {
+      "home": {
+       "tornado": "Flash Flood Warning also in effect. Lowest floor that stays dry, away from windows.",
+       "flood": "Tornado Warning also in effect. Shelter on the lowest floor that stays dry."
+      }
+     }
+    },
+    {
+     "at": "2026-05-20T21:16:00Z",
+     "places": { "home": ["tornado", "flood emergency"], "cabin": ["tornado"] },
+     "tells": { "home": ["flood emergency"] },
+     "adds": {
+      "home": {
+       "tornado": "Flash Flood Emergency also in effect. Lowest floor that stays dry, away from windows.",
+       "flood emergency": "Tornado Warning also in effect. Shelter on the lowest floor that stays dry."
+      }
+     }
+    },
+    { "at": "2026-05-20T21:26:00Z", "places": {"home": ["tornado cancelled", "flood emergency"]}, "tells": {} },
+    {
+     "at": "2026-05-20T21:36:00Z",
+     "places": { "home": ["tornado emergency", "flood emergency"] },
+     "tells": { "home": ["tornado emergency"] },
+     "adds": {
+      "home": {
+       "tornado emergency": "Flash Flood Emergency also in effect. Lowest floor that stays dry, away from windows.",
+       "flood emergency": "Tornado Emergency also in effect. Shelter on the lowest floor that stays dry."
+      }
+     }
+    },
+    { "at": "2026-05-20T22:16:00Z", "places": {"home": ["tornado emergency", "flood emergency"]}, "tells": {} }
+   ]
+  },
+  {
+   "name": "what doesn't go with a tornado warning as a flash flood warning does: a river flood, a watch, one still to begin",
+   "level": "all",
+   "messages": {
+    "tornado": {
+     "id": "no1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T21:45:00Z",
+     "ends": "2026-05-20T21:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning no1",
+     "description": "A tornado is possible.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.TO.W.0081.260520T2100Z-260520T2145Z/"] }
+    },
+    "river": {
+     "id": "no2",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-22T23:45:00Z",
+     "ends": "2026-05-22T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning no2",
+     "description": "The river rises.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FL.W.0091.260520T2100Z-260522T2345Z/"] }
+    },
+    "flood watch": {
+     "id": "no3",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-21T12:00:00Z",
+     "ends": "2026-05-21T12:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Watch",
+     "headline": "Flash Flood Watch no3",
+     "description": "Heavy rain.",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FA.A.0011.260520T2100Z-260521T1200Z/"] }
+    },
+    "flood later": {
+     "id": "no4",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning no4",
+     "description": "Heavy rain.",
+     "onset": "2026-05-20T21:30:00Z",
+     "parameters": { "VTEC": ["/O.NEW.KOUN.FF.W.0095.260520T2130Z-260520T2345Z/"] }
+    }
+   },
+   "checks": [
+    {
+     "at": "2026-05-20T21:01:00Z",
+     "places": { "home": ["tornado", "river", "flood watch"] },
+     "tells": { "home": ["tornado", "river", "flood watch"] }
+    },
+    { "at": "2026-05-20T21:06:00Z", "places": {"home": ["tornado", "river", "flood watch", "flood later"]}, "tells": {"home": ["flood later"]} },
+    {
+     "at": "2026-05-20T21:31:00Z",
+     "places": { "home": ["tornado", "river", "flood watch", "flood later"] },
+     "tells": {},
+     "adds": {
+      "home": {
+       "tornado": "Flash Flood Warning also in effect. Lowest floor that stays dry, away from windows.",
+       "flood later": "Tornado Warning also in effect. Shelter on the lowest floor that stays dry."
+      }
+     }
     }
    ]
   }

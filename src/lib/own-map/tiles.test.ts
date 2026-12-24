@@ -1,0 +1,235 @@
+import { gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cellPath, coverOf, covers, coversTile, readCurrent, tilePath, type Current } from "./cells";
+import { tileId, writeFile } from "./pmtiles";
+import { ownMapWanted } from "./switch";
+import { HEDGE_MS, OwnTiles, type Setup } from "./tiles";
+
+const BASE = "https://map.example";
+const CELL = [233, 403] as const;
+const CURRENT: Current = { version: 1, month: "2026-12", cover: coverOf([CELL, [234, 403]]), houses: coverOf([CELL]) };
+const words = (s: string) => new TextEncoder().encode(s.startsWith("{") ? s : `\x1a${s}`);
+const read = (b: ArrayBuffer) => new TextDecoder().decode(b).replace(/^\x1a/, "");
+/** Noise doesn't pack, so this square is longer than its first 16 KB. */
+const noise = Uint8Array.from({ length: 30_000 }, (_, i) => i === 0 ? 0x1a : (i * 7919 + ((i * i) % 251)) % 256);
+const INFO = { minZoom: 11, maxZoom: 15, bounds: [-98, 35, -97, 36] as const, metadata: {} };
+let made = 0;
+const file = (tiles: [number, number, number, Uint8Array][]) => writeFile(tiles.map(([z, x, y, d]) => ({ id: tileId(z, x, y), data: gzipSync(d) })).sort((a, b) => a.id - b.id), INFO, gzipSync, () => `${made++}`);
+
+const FILES: Record<string, Uint8Array> = {
+  "current.json": words(JSON.stringify(CURRENT)),
+  [tilePath("2026-12", 5, 7, 12)]: words("zoomed out"),
+  [cellPath("2026-12", "m", CELL)]: file([[11, 466, 806, noise], [15, 233 * 32, 403 * 32, words("a street")], [15, 233 * 32 + 31, 403 * 32 + 31, words("far down the file")]]),
+  [cellPath("2026-12", "h", CELL)]: file([[14, 233 * 16, 403 * 16, words("a house")]]),
+};
+
+/** A storage and CARTO in one, that notes what it's asked. */
+function world(how: { own?: (url: string) => Promise<Response> | undefined; carto?: () => Promise<Response> } = {}) {
+  const asked: string[] = [];
+  const fetch: Setup["fetch"] = async (url, init) => {
+    const range = /bytes=(\d+)-(\d+)/.exec(new Headers(init?.headers).get("range") ?? "");
+    asked.push(url.replace(BASE, "") + (range ? ` ${range[1]}` : ""));
+    if (init?.signal?.aborted) throw new DOMException("stopped", "AbortError");
+    if (url.startsWith("https://carto.example")) return (await how.carto?.()) ?? new Response(words("carto's"));
+    const special = how.own?.(url);
+    if (special) return special;
+    const f = FILES[url.slice(BASE.length + 1)];
+    if (!f) return new Response(null, { status: 404 });
+    return range ? new Response(f.slice(Number(range[1]), Number(range[2]) + 1), { status: 206 }) : new Response(f as BodyInit);
+  };
+  return { asked, setup: { base: BASE, carto: async () => "https://carto.example/{z}/{x}/{y}", fetch } satisfies Setup };
+}
+const street = [15, 233 * 32, 403 * 32] as const;
+
+describe("tiles of our own map", () => {
+  it("takes CARTO's for a web page in a tile's place, and doesn't keep it", async () => {
+    let page = true;
+    const { setup } = world({ own: (u) => (page && !u.endsWith("current.json") ? Promise.resolve(new Response("<!DOCTYPE html>".repeat(2000))) : undefined) });
+    const kept = new Map<string, ArrayBuffer>();
+    const shelf = { get: async (k: string) => kept.get(k) ?? null, put: (k: string, d: ArrayBuffer) => void kept.set(k, d) };
+    const tiles = new OwnTiles({ ...setup, shelf });
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    expect((await tiles.get("map", ...street)).from).toBe("carto");
+    expect(kept.size).toBe(0);
+    page = false;
+    expect((await new OwnTiles({ ...setup, shelf }).get("map", ...street)).from).toBe("own");
+  });
+
+  it("asks past the browser's own copy when that isn't a tile", async () => {
+    const { setup } = world();
+    const how: (string | undefined)[] = [];
+    const fetch: Setup["fetch"] = async (url, init) => {
+      if (!url.includes("/t/")) return setup.fetch(url, init);
+      how.push(init?.cache);
+      return init?.cache === "reload" ? setup.fetch(url, init) : new Response("<html>");
+    };
+    expect((await new OwnTiles({ ...setup, fetch }).get("map", 5, 7, 12)).from).toBe("own");
+    expect(how).toEqual([undefined, "reload"]);
+  });
+
+  it("doesn't take a web page for one of CARTO's tiles either", async () => {
+    const { setup } = world({ carto: () => Promise.resolve(new Response("<html>")) });
+    await expect(new OwnTiles(setup).get("map", 12, 2200, 1400)).rejects.toThrow("isn't a tile");
+  });
+
+  it("asks for the month again after a minute when that didn't work the first time", async () => {
+    vi.useFakeTimers();
+    let down = true;
+    const { asked, setup } = world({ own: () => (down ? Promise.resolve(new Response("<html>")) : undefined) });
+    const tiles = new OwnTiles(setup);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    down = false;
+    vi.advanceTimersByTime(59_000);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    vi.advanceTimersByTime(2_000);
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("own");
+    expect(asked.filter((u) => u === "/current.json")).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
+  it("takes one request far out, and one for a square's list and tile where both fit in its start", async () => {
+    const { asked, setup } = world();
+    const tiles = new OwnTiles(setup);
+    expect(read((await tiles.get("map", 5, 7, 12)).data)).toBe("zoomed out");
+    expect(asked).toEqual(["/current.json", "/2026-12/t/5/7/12.bin"]);
+    const house = await tiles.get("houses", 14, 233 * 16, 403 * 16);
+    expect([read(house.data), house.from]).toEqual(["a house", "own"]);
+    expect(asked.slice(2)).toEqual(["/2026-12/h/233-403.bin 0"]);
+  });
+
+  it("asks for a square's list once for all its tiles", async () => {
+    const { asked, setup } = world();
+    const tiles = new OwnTiles(setup);
+    const [a, b, big] = await Promise.all([tiles.get("map", ...street), tiles.get("map", 15, 233 * 32 + 31, 403 * 32 + 31), tiles.get("map", 11, 466, 806)]);
+    expect([read(a.data), read(b.data)]).toEqual(["a street", "far down the file"]);
+    expect(new Uint8Array(big.data)).toEqual(noise);
+    expect(asked.filter((u) => u.endsWith(".bin 0"))).toHaveLength(1);
+  });
+
+  it("says there's nothing where a square has no tile or no houses, without asking anybody else", async () => {
+    const { asked, setup } = world();
+    const tiles = new OwnTiles(setup);
+    expect((await tiles.get("map", 15, 233 * 32 + 5, 403 * 32)).from).toBe("none");
+    expect((await tiles.get("houses", 14, 234 * 16, 403 * 16)).from).toBe("none");
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
+  });
+
+  it("uses CARTO's outside the US, and nothing of ours is asked for", async () => {
+    const { asked, setup } = world();
+    expect((await new OwnTiles(setup).get("map", 12, 2200, 1400)).from).toBe("carto");
+    expect(asked).toEqual(["/current.json", "https://carto.example/12/2200/1400"]);
+  });
+
+  it("keeps pieces on the device", async () => {
+    const kept = new Map<string, ArrayBuffer>();
+    const shelf = { get: async (k: string) => kept.get(k) ?? null, put: (k: string, d: ArrayBuffer) => void kept.set(k, d) };
+    await new OwnTiles({ ...world().setup, shelf }).get("map", 15, 233 * 32 + 31, 403 * 32 + 31);
+    const { asked, setup } = world({ own: () => Promise.reject(new TypeError("offline")), carto: () => Promise.reject(new TypeError("offline")) });
+    const offline = new OwnTiles({ ...setup, shelf, note: { read: () => JSON.stringify(CURRENT), write: () => {} } });
+    expect(read((await offline.get("map", 15, 233 * 32 + 31, 403 * 32 + 31)).data)).toBe("far down the file");
+    expect(asked).toEqual(["/current.json"]);
+  });
+});
+
+describe("when our storage doesn't answer", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([
+    ["is down", () => Promise.resolve(new Response(null, { status: 503 }))],
+    ["can't be reached", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["sends something else", () => Promise.resolve(new Response("<html>"))],
+  ])("CARTO's tiles come when it %s, and ours isn't asked again for a minute", async (_, own) => {
+    const { asked, setup } = world({ own });
+    const tiles = new OwnTiles(setup);
+    for (let i = 0; i < 6; i++) expect((await tiles.get("map", 5, i, 12)).from).toBe("carto");
+    const before = asked.length;
+    await tiles.get("map", 5, 9, 12);
+    expect(asked.slice(before)).toEqual(["https://carto.example/5/9/12"]);
+  });
+
+  it("comes back to ours after that minute", async () => {
+    let down = true;
+    const { setup } = world({ own: (url) => (down && !url.endsWith("current.json") ? Promise.resolve(new Response(null, { status: 500 })) : undefined) });
+    const tiles = new OwnTiles(setup);
+    for (let i = 0; i < 3; i++) await tiles.get("map", ...street);
+    down = false;
+    expect((await tiles.get("map", ...street)).from).toBe("carto");
+    vi.advanceTimersByTime(60_001);
+    expect((await tiles.get("map", ...street)).from).toBe("own");
+  });
+
+  it("asks CARTO too when it's slow, and takes who is first", async () => {
+    const never = new Promise<Response>(() => {});
+    const { asked, setup } = world({ own: (url) => (url.endsWith("current.json") ? undefined : never) });
+    const got = new OwnTiles(setup).get("map", ...street);
+    await vi.advanceTimersByTimeAsync(HEDGE_MS - 10);
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
+    await vi.advanceTimersByTimeAsync(20);
+    expect((await got).from).toBe("carto");
+  });
+
+  it("still takes ours, however slow, when CARTO is the one that's gone", async () => {
+    const { setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((r) => setTimeout(() => r(new Response(words("late"))), 6000)) : undefined), carto: () => Promise.resolve(new Response(null, { status: 403 })) });
+    const got = new OwnTiles(setup).get("map", 5, 7, 12);
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(read((await got).data)).toBe("late");
+  });
+
+  it("fails when there's neither, so the map keeps what it has", async () => {
+    const { setup } = world({ own: () => Promise.reject(new TypeError("offline")), carto: () => Promise.reject(new TypeError("offline")) });
+    await expect(new OwnTiles(setup).get("map", 5, 7, 12)).rejects.toThrow("offline");
+  });
+
+  it("finds the new month when the one it knew is deleted", async () => {
+    const old = { ...CURRENT, month: "2026-11" };
+    const { setup } = world();
+    const tiles = new OwnTiles({ ...setup, fetch: async (url, init) => (url.endsWith("current.json") && !newer ? new Response(JSON.stringify(old)) : setup.fetch(url, init)) });
+    let newer = false;
+    await tiles.month();
+    newer = true;
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("carto");
+    expect((await tiles.get("map", 5, 7, 12)).from).toBe("own");
+  });
+
+  it("stops asking for a tile nobody needs anymore, and doesn't count that as a failure", async () => {
+    const { asked, setup } = world({ own: (url) => (url.includes("/t/") ? new Promise((_, no) => setTimeout(() => no(new DOMException("stopped", "AbortError")), 50)) : undefined) });
+    const tiles = new OwnTiles(setup);
+    for (let i = 0; i < 4; i++) {
+      const stop = new AbortController();
+      const got = tiles.get("map", 5, 7, 12, stop.signal);
+      const over = expect(got).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(10);
+      stop.abort();
+      await vi.advanceTimersByTimeAsync(100);
+      await over;
+    }
+    expect(asked.some((u) => u.includes("carto"))).toBe(false);
+    expect((await tiles.get("map", ...street)).from).toBe("own");
+  });
+});
+
+describe("which squares there are", () => {
+  it("knows each one, and the tiles farther out they are in", () => {
+    const { cover } = CURRENT;
+    expect(covers(cover, CELL)).toBe(true);
+    for (const c of [[232, 403], [233, 402], [235, 403], [0, 0]] as const) expect(covers(cover, c)).toBe(false);
+    expect([coversTile(cover, 8, 0, 0), coversTile(cover, 9, 116, 201), coversTile(cover, 9, 118, 201), coversTile(cover, 15, ...[233 * 32 + 31, 403 * 32] as const)]).toEqual([true, true, false, true]);
+  });
+  it("takes no note that isn't whole", () => {
+    expect(readCurrent(JSON.parse(JSON.stringify(CURRENT)))).toEqual(CURRENT);
+    for (const bad of [null, {}, { ...CURRENT, version: 2 }, { ...CURRENT, month: "../x" }, { ...CURRENT, cover: { "1-1": "zz" } }, { ...CURRENT, houses: undefined }]) expect(readCurrent(bad)).toBeNull();
+  });
+});
+
+describe("the switch", () => {
+  it("is off until somebody turns it on here or it's on for all", () => {
+    expect(ownMapWanted("", null, false).on).toBe(false);
+    expect(ownMapWanted("?ownmap=on", null, false)).toEqual({ on: true, save: "on" });
+    expect(ownMapWanted("?mode=radar", "on", false)).toEqual({ on: true, save: null });
+    expect(ownMapWanted("?ownmap=yes", null, false)).toEqual({ on: false, save: null });
+    expect(ownMapWanted("", null, true).on).toBe(true);
+    expect(ownMapWanted("", "off", true).on).toBe(false);
+    expect(ownMapWanted("?ownmap=off", "on", true)).toEqual({ on: false, save: "off" });
+  });
+});
