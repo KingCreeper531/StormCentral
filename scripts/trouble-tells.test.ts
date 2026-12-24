@@ -18,7 +18,10 @@ beforeEach(() => {
   writeFileSync(
     path.join(dir, "bin/curl"),
     `#!/bin/bash
-case "$*" in
+echo "$*" >>"$DIR/args"
+said="$*"
+for a in "$@"; do case "$a" in /dev/fd/*) said+=" $(cat "$a")" ;; esac; done
+case "$said" in
   *ntfy.sh*) while [ $# -gt 0 ]; do if [ "$1" = -d ]; then echo "$2" >>"$DIR/sent"; fi; shift; done; [ ! -f "$DIR/ntfy-down" ] ;;
   */api/health) [ -s "$DIR/health" ] && cat "$DIR/health" ;;
   */status) [ -f "$DIR/forecast" ] && cat "$DIR/forecast" ;;
@@ -27,7 +30,7 @@ esac
 `,
   );
   chmodSync(path.join(dir, "bin/curl"), 0o755);
-  writeFileSync(path.join(dir, "env"), "APP_DOMAIN=app.test\nAPP_IP=192.0.2.1\nNTFY_TOPIC=topic\n");
+  writeFileSync(path.join(dir, "env"), "APP_DOMAIN=app.test\nAPP_IP=192.0.2.1\nNTFY_TOPIC=the-topic\n");
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -60,6 +63,8 @@ describe.skipIf(process.platform !== "linux")("trouble on the app server", () =>
     expect(told(8, { weather: "silent" })).toEqual([expect.stringContaining("hasn't answered our server for 5 minutes")]);
     expect(told(15)).toEqual(["The weather service answers again."]);
     expect(told(5)).toEqual([]);
+    // Other users of the server can list the processes: the topic isn't there.
+    expect(readFileSync(path.join(dir, "args"), "utf8")).not.toContain("the-topic");
   }, 60_000);
 
   it("is told together, after a few minutes, and with how wrong the clock is", () => {

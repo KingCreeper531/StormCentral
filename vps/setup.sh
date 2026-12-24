@@ -679,7 +679,8 @@ fi
 if [ -n "$WATCH_DOMAIN" ]; then
   say "Failover watcher for $WATCH_DOMAIN"
   CF=https://api.cloudflare.com/client/v4
-  cfapi() { curl -sS -m 20 -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+  # The token goes through a pipe: every user here can read the command lines of all processes.
+  cfapi() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
   # The zone is the longest suffix of the domain that Cloudflare knows.
   ZONE_ID="" ZONE_NAME="" d=$WATCH_DOMAIN
   while [[ "$d" == *.* ]]; do

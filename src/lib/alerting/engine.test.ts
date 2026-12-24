@@ -374,6 +374,20 @@ describe("notifications that are still showing", () => {
     expect(await go([], "Dallas, TX", 32.78, -96.8)).toEqual([]);
   });
 
+  it("stay through the gap between two messages also at the spot \"My location\" has come back to", async () => {
+    const { io, screen } = phone([]);
+    const go = async (list: WeatherAlert[], at: { name: string; lat: number; lon: number }) => {
+      io.fetchAlerts = async () => list;
+      await checkWarnings(moved(at.name, at.lat, at.lon), io);
+      return screen.size;
+    };
+    await go([at("1")], norman);
+    for (let i = 0; i < 3; i++) expect(await go([], { name: "Dallas, TX", lat: 32.78, lon: -96.8 })).toBe(1);
+    // Back, and this list came between them. The second without it, though, means that it's over.
+    expect(await go([], norman)).toBe(1);
+    expect(await go([], norman)).toBe(0);
+  });
+
   it("stay with a spot that was saved before \"My location\" moved on", async () => {
     const { io, screen } = phone([]);
     io.fetchAlerts = async (lat) => (lat === norman.lat ? [at("1")] : []);
