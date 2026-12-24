@@ -402,7 +402,7 @@ public final class AlertsWorker extends Worker {
      * Tells about those of a place's warnings that are news ({@link WarningRules}); returns how many it showed.
      * Each is shown first and noted then, so one Android refused, or a phone switched off in between, is told about by
      * the next check. In that second case the same notification comes again, in place of the first. {@code all}: everything
-     * the NWS lists for the place, or null when that isn't known.
+     * the NWS lists for the place, or null when that isn't known, because our server told of the warning.
      */
     static int announce(Context ctx, JSONObject cfg, Place p, List<JSONObject> alerts, List<JSONObject> all, long now) throws JSONException {
         synchronized (SEEN_LOCK) {
@@ -420,6 +420,11 @@ public final class AlertsWorker extends Worker {
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.id, spot);
                 writeTold(ctx, told, levels, spots);
+                if (all == null) {
+                    JSONObject missing = readJson(ctx, SEEN_ALERT_MISSING);
+                    WarningRules.pushed(missing, n, now);
+                    writeJson(ctx, SEEN_ALERT_MISSING, missing);
+                }
             }
             writeTold(ctx, told, levels, spots);
             return sent;
