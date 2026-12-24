@@ -18,6 +18,13 @@ Opened once, on December 24, 2026, with the finished code. The rules are in [RUL
 - From 15 dBZ it is level with both: +0.9 (-0.3 to +1.9) and +0.2 (-0.4 to +0.8).
 - **NOAA is surely ahead** at moderate and heavy rain from 15 dBZ (lowest beam).
 
+## A repair after the exam: storms behind mountains
+A check inside warnings, asked for before scoring but only read afterwards, found a severe hailstorm that our map didn't show: Roswell, New Mexico, May 11, 2024 (`roswell.png`). Mountains hide the four lowest beams of our nearest radar there. The first free one looks 7 km up, had 56 dBZ where NOAA's map has 72, and the cleaning took even that out. Now a beam past the mountains that looks more than 5 km above the ground decides nothing, and NOAA's map shows. And no verdict hides a tall storm that the one free beam sees.
+
+- 100 warnings on 8 storm days, 14 of them tornado warnings, as people see the map: in 97 our strongest echo is at most 3 dB weaker than NOAA's base map, usually 3 to 4 dB stronger. The other 3: one storm of 65 dBZ had moved just out of its warning, one is weak echo that stands a few kilometres further on, and one, in the mountains of Idaho, is 45.5 instead of 51 dBZ where our map ends and NOAA's begins.
+- Before the repair 14,689 km2 of 50 dBZ and more in both of NOAA's maps lay where ours decides; it drew 68 of them as nearly empty. Now it's 54, no patch over 7 km2.
+- Rain and snow counted again on the same moments (not a new exam, they were used up): 84.6 from 5 dBZ, 74.6 from 15. West: 80.0 / 67.9. Moderate and heavy rain from 15 dBZ: 84%, still behind NOAA's lowest beam. Wind farms and false storms: still none. The tables below and above are from the exam, before the repair.
+
 ## Summer and winter
 This split was made after the exam was opened, so it is a finding, not a test.
 
@@ -51,7 +58,30 @@ This split was made after the exam was opened, so it is a finding, not a test.
 | NOAA's base map / moved the same way | 41.9 / 46.4% |
 | NOAA's lowest beam / moved the same way | 37.8 / 43.6% |
 
+With the rule added afterwards, that storms stand still where a radar and its neighbours don't agree on an arrow, these numbers are the same to the digit. That rule also hasn't had a test of its own: in those 35 hours it changed nothing that shows.
+
+Not tested: places farther than 58 km from one of the airport radars, mountains, and storms that split or turn. The switch is therefore off at first.
+
 Moving against standing still: +7.1 (+4.3 to +10.2), 35 hours. The first draw had only 8 usable hours: +3.5 (-0.4 to +7.7), not sure.
+
+## On the server's limits
+The finished job on one busy evening replayed at its real speed (June 18, 2025 from 21:30 UTC), limited to 600 MB and one core, for 68 minutes. Other heavy work ran beside it on the same test machine.
+
+| | |
+|---|---|
+| Scans | 40 a minute on average, 33 to 47 (expected on the server: 25 to 34) |
+| Processor | 46% of one core on average, 30 to 70% in ten minutes |
+| Memory | 340 to 400 MB, with its own scoring 453 MB, highest 507 MB |
+| With files the system keeps in memory | 597 of 600 MB; those are given up when room is needed. It was never stopped or refused memory |
+| A scan is on the map | 6 to 18 seconds after it could be fetched |
+| Scoring itself, once an hour | 130 seconds beside its other work |
+
+- The repair behind mountains and the rule for arrows came after this run had started. They add no download and next to no work, but this hour doesn't include them.
+- Not tested: the real server with the app beside it, and an app update there while the map runs.
+- Four files of one radar (Milwaukee) were broken in NOAA's store that evening. The job skipped them and went on.
+
+## Why summer is NOAA's: a first look
+On 12 learning moments from May to September, not on the exam. NOAA's base map paints echo over twice as many dry places as ours (3.0 against 1.5% from 5 dBZ) and so catches more of the showers' edges (77 against 74%). The gap is largest within 50 km of a radar (79 against 73%). Where it has 15 dBZ and ours less, it usually has only 19, and in half of those cases NOAA's lowest beam has less than 15 too. So it's wide, weak echo around showers, not missing storm cores. That's a hint, not a test.
 
 ## Pictures
 White dots: a station with rain or snow. Rings: dry ones.
@@ -59,3 +89,4 @@ White dots: a station with rain or snow. Rings: dry ones.
 - `worst-southeast-summer.png`: ours at its worst, July 18, 2024.
 - `west-spring.png`: the West, March 28, 2024.
 - `false-storm-iowa.png`: a wind farm of 68 dBZ, before and after the stricter rule (a learning moment, not the exam).
+- `roswell.png`: a hailstorm behind mountains, before and after the repair.

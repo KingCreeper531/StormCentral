@@ -1,0 +1,8 @@
+467 scans in 10 min (9 without classes, 0 without the forecast, 2 cut again, 2 broken), seen 18 s after they were there; 141 radars on; 504 questions a minute, 218 MB in, 11 MB kept; 69.5% of a core, 382 MB of memory.
+424 scans in 10 min (6 without classes, 0 without the forecast, 0 cut again, 1 broken), seen 8 s after they were there; 141 radars on; 523 questions a minute, 201 MB in, 23 MB kept; 40.5% of a core, 364 MB of memory.
+383 scans in 10 min (24 without classes, 0 without the forecast, 0 cut again, 0 broken), seen 7 s after they were there; 141 radars on; 551 questions a minute, 175 MB in, 33 MB kept; 29.6% of a core, 338 MB of memory.
+328 scans in 10 min (0 without classes, 0 without the forecast, 5 cut again, 0 broken), seen 10 s after they were there; 140 radars on; 428 questions a minute, 161 MB in, 41 MB kept; 61.5% of a core, 396 MB of memory.
+407 scans in 10 min (18 without classes, 0 without the forecast, 0 cut again, 0 broken), seen 6 s after they were there; 141 radars on; 537 questions a minute, 185 MB in, 53 MB kept; 38.5% of a core, 359 MB of memory.
+395 scans in 10 min (28 without classes, 0 without the forecast, 11 cut again, 1 broken), seen 6 s after they were there; 140 radars on; 570 questions a minute, 178 MB in, 63 MB kept; 34.4% of a core, 361 MB of memory.
+scoring: memory before 360
+scored in 130.14 s, memory after 453

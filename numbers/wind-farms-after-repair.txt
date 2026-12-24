@@ -1,0 +1,29 @@
+36 moments
+dry and clear, 1000 km2            20906
+  of it always-echo places         4423
+ours: patches of 5+                80
+ours: patches of 5+ no other map has 35
+ours: patches of 20+               32
+ours: patches of 20+ no other map has 3
+ours: patches of 35+               2
+ours: patches of 35+ no other map has 0
+ours: patches of 45+               2
+ours: patches of 45+ no other map has 0
+NOAA base: patches of 5+           450
+NOAA base: patches of 5+ no other map has 392
+NOAA base: patches of 20+          116
+NOAA base: patches of 20+ no other map has 40
+NOAA base: patches of 35+          10
+NOAA base: patches of 35+ no other map has 3
+NOAA base: patches of 45+          3
+NOAA base: patches of 45+ no other map has 1
+NOAA lowest: patches of 5+         175
+NOAA lowest: patches of 5+ no other map has 103
+NOAA lowest: patches of 20+        53
+NOAA lowest: patches of 20+ no other map has 2
+NOAA lowest: patches of 35+        5
+NOAA lowest: patches of 35+ no other map has 0
+NOAA lowest: patches of 45+        2
+NOAA lowest: patches of 45+ no other map has 0
+ours 45+ where neither NOAA map has anything like it: 0 | at always-echo places: 0 | 55+: 0
+storm cores kept: 99.86% of 56323 km2; over always-echo places 99.49% of 13847

@@ -57,3 +57,9 @@ Seen on the learning moments, not on the exam:
 The first test had 24 hours, but only 8 of them had enough strong rain to compare (60 km2 of 30 dBZ and more): the size of the files was a bad way to find rain. Moving was better by 3.5 points, range -0.4 to +7.7, so by the rule above it isn't sure. That result is reported as it is.
 
 **A second draw decides, by itself:** 40 other hours, March to November 2024, start number 100. Airport and hour are drawn from all hours in which the airport's own station reported a thunderstorm with moderate or heavy rain. One hour a day at most, none from the first draw's days. Everything else stays the same: the code, the measure, and the rule (moving stays only if it is surely better than standing still).
+
+## Added on December 24, 2026, after the exam was opened: inside warnings
+Asked for before scoring, but the message was read only afterwards. So this is a check, not part of the exam. It was written down before it was run.
+- The 8 storm moments. Every tornado and severe thunderstorm warning in force at that second (Iowa State's archive of warnings).
+- Inside each: the strongest 1 km cell of our map (no smaller than NOAA's cell) and of NOAA's base map, the quality-controlled one.
+- Limit: ours may never be more than 3 dB weaker. Every miss is looked at, and its reason is given. As a help for that, both are also read with 6 km around the warning, because storms cross its edge in the minutes between the two maps.

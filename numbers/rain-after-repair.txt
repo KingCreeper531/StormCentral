@@ -1,0 +1,44 @@
+28 moments, 28 storms, 4065 wet, 51853 dry reports. * = sure
+
+From 5.0 dBZ:   score   95% range     rain seen  dry empty
+  NOAA base       83.0   79.5- 85.6     70.7     95.3
+  NOAA lowest     82.5   78.9- 84.8     67.5     97.5
+  v2              84.6   81.5- 86.9     71.5     97.7
+  v2         - NOAA base   as shown +1.6 (+0.5 to +2.5)* | equal false echo +15.2 (+12.7 to +18.0)* | better in 19, worse in 9 storms
+  v2         - NOAA lowest as shown +2.1 (+1.7 to +2.6)* | equal false echo +5.5 (+4.0 to +7.6)* | better in 25, worse in 3 storms
+    snow seen                          656   39.6   41.8   50.6++
+    light rain seen                   1721   79.3   75.5   78.0.+
+    moderate, heavy rain seen          541   93.3   92.6   93.0..
+    ice, mixed seen                     17   82.4   82.4   88.2..
+    dry, clear sky: empty            25750   99.1   99.9   99.9++
+    dry, rain within 40 km: empty     1871   72.6   83.1   81.6+-
+    score, West of 105 W               683   76.7   77.3   80.0++
+    score, East of 105 W              3382   84.0   83.4   85.4++
+    score, mountains (500 m and more)   381   71.7   73.2   75.7++
+    score, 0-50 km from a radar        884   85.2   83.0   87.3.+
+    score, 50-100 km                  1649   85.1   84.8   86.4++
+    score, 100-150 km                 1100   81.4   81.4   82.8++
+    score, 150-200 km                  360   75.7   76.4   78.0++
+    score, past 200 km                  72   68.1   67.2   68.7..
+
+From 15.0 dBZ:   score   95% range     rain seen  dry empty
+  NOAA base       73.7   70.2- 76.7     48.9     98.5
+  NOAA lowest     74.4   71.0- 77.0     49.8     99.0
+  v2              74.6   71.0- 77.3     50.2     99.1
+  v2         - NOAA base   as shown +0.9 (-0.4 to +2.1)  | equal false echo +10.2 (+8.3 to +12.9)* | better in 16, worse in 12 storms
+  v2         - NOAA lowest as shown +0.2 (-0.4 to +0.9)  | equal false echo +2.0 (+0.2 to +3.4)* | better in 14, worse in 14 storms
+    snow seen                          656   14.2   19.8   19.7+.
+    light rain seen                   1721   55.4   56.6   56.6..
+    moderate, heavy rain seen          541   85.2   87.4   83.7.-
+    ice, mixed seen                     17   35.3   52.9   58.8..
+    dry, clear sky: empty            25750   99.8  100.0  100.0+.
+    dry, rain within 40 km: empty     1871   88.8   91.5   92.3+.
+    score, West of 105 W               683   65.8   69.3   67.9+.
+    score, East of 105 W              3382   75.2   75.4   75.9..
+    score, mountains (500 m and more)   381   62.7   66.6   65.2+-
+    score, 0-50 km from a radar        884   76.2   74.4   76.1.+
+    score, 50-100 km                  1649   76.1   76.6   77.0..
+    score, 100-150 km                 1100   72.1   74.4   73.7+.
+    score, 150-200 km                  360   64.3   66.6   65.5..
+    score, past 200 km                  72   58.8   63.0   58.8.-
+    (after ours: + surely better, - surely worse, . not sure; first against the base map, then the lowest beam)
