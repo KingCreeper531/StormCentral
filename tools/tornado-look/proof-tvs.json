@@ -1,0 +1,102 @@
+{
+ "random_days": {
+  "marks_a_day": [
+   24.2,
+   13.37
+  ],
+  "marks": [
+   1452,
+   802
+  ],
+  "right_marks": [
+   74,
+   71
+  ],
+  "right": [
+   5.1,
+   8.9
+  ],
+  "right_range": [
+   [
+    2.4,
+    8.4
+   ],
+   [
+    4.4,
+    13.9
+   ]
+  ],
+  "difference": 3.8,
+  "difference_range": [
+   1.9,
+   5.7
+  ],
+  "wrong_marks_lowered": 47.0,
+  "right_marks_lost": [
+   3,
+   74
+  ],
+  "right_marks_lost_of_100": 4.1,
+  "lost_marks_by_strength": {
+   "EF1": 1,
+   "strength unknown": 2
+  },
+  "tornadoes_before": {
+   "EF0": 12,
+   "EF1": 32,
+   "EF2": 8,
+   "EF3": 5,
+   "EF4": 1,
+   "strength unknown": 14
+  },
+  "tornadoes_lost": {
+   "EF1": 1,
+   "strength unknown": 1
+  },
+  "stayed_without_a_score": 1,
+  "stayed_under_a_warning": 120
+ },
+ "drawn_tornadoes": {
+  "right_marks_lost": [
+   10,
+   260
+  ],
+  "right_marks_lost_of_100": 3.8,
+  "lost_marks_by_strength": {
+   "EF0": 6,
+   "EF1": 3,
+   "EF2": 1
+  },
+  "tornadoes_before": {
+   "EF0": 50,
+   "EF1": 92,
+   "EF2": 25,
+   "EF3": 11,
+   "EF4": 1,
+   "strength unknown": 29
+  },
+  "tornadoes_lost": {
+   "EF0": 2,
+   "EF1": 2,
+   "EF2": 1
+  }
+ },
+ "verdict": {
+  "1 right marks lost, random days": {
+   "value": 4.1,
+   "met": true
+  },
+  "2 right marks lost, drawn tornadoes": {
+   "value": 3.8,
+   "met": true
+  },
+  "3 wrong marks lowered": {
+   "value": 47.0,
+   "range_of_the_rise": [
+    1.9,
+    5.7
+   ],
+   "met": true
+  }
+ }
+}

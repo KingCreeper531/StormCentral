@@ -1,0 +1,65 @@
+# The proof for tornado candidates
+
+Written 2026-12-24, before any candidate was judged. Every candidate for a tornado mark in Storm Central is judged by the same code, on days that nobody who builds one has seen.
+
+## Days
+All days run from 12 to 12 UTC and are named after the day they begin on.
+
+- **Off limits** (`off-limits.json`): everything from 2026-01-01 on, and eighteen spans of two weeks in 2023 to 2025. Not for learning, choosing or looking, whatever the source. Two more days on both sides stay clear.
+- **Free** (`free-days.txt`): 1,552 days from 2020-10-14 to 2025-12-11 for learning and choosing. Version 1's 60 proof days are not among them.
+- **Compare days** (`compare-days.txt`): 200 of the free days, the same for every candidate: version 1's 72 choice days and 128 random ones of 2023 to 2025. The number to compare candidates by comes from `judge.py` on these days, each scored by a model that hasn't learned from that day or the 2 days on either side.
+- **Proof blocks** (`blocks.json`): three blocks of 170 secret days each, 104 of 2026 and 66 of the closed weeks before, with every season in each. Only their SHA-256 is published. Not every day of the closed time is in a block.
+- **The unseen block:** every day from 2026-12-24 on. It needs no secret, because it hasn't happened yet. It is used last, with at least 150 days.
+- **One candidate, one block, once.** After that the block's list is published with its salt, and `draw_blocks.py check` shows that it wasn't changed.
+
+**What isn't untouched.** Version 1 drew 800 tornadoes on 332 days for its proof, and some of those days are in the blocks. Leaving them out would have left one tornado in six and not a single big day. On them version 1 only looked at the storms those tornadoes passed, and no builder has seen more than the totals.
+
+## Truth
+NOAA Storm Events tornadoes in the 48 states, joined over county lines; reports for the months it doesn't have yet. The newest files at the time of the proof, named in the result. As in `../tornado-look/RULES.md`.
+
+## Marks
+- A mark begins when a candidate's score for a storm reaches the level, and holds 30 minutes. It moves on with the storm's motion at that moment.
+- While it holds, nothing with the same id and nothing within 10 km of its moved place begins another one. Several marks around one storm are one mark.
+- **Right:** a tornado within 10 km of the mark's moved place at the same moment, from 5 minutes before to 30 minutes after it begins.
+- **Found:** a tornado with at least one right mark. All tornadoes of the days count.
+- ProbTor, TVS and warnings go through the same code:
+  - **ProbTor, all its storms:** at the middle of each outline.
+  - **ProbTor, listed storms:** only at storms of the radars' storm list with strong rotation (version 1's list), the highest value within 10 km. This is the stronger of the two by far. A candidate has to beat both.
+  - **TVS:** version 1's list, 7.5 minutes after the listed minute.
+  - **Warnings:** one mark per tornado warning and listed storm in its first polygon, from its issue.
+
+## What a candidate may know
+- Only files that were uploaded before the time of the mark: the upload time in the public store. Where that time is lost (copied later), the time in the name plus the slow end (90% mark) of the usual delay of newer files.
+- On top the time for the calculation: at least 30 seconds, more if it takes longer.
+- Never warnings, watches, reports or anything written by a person during the event.
+- Scores of version 1's network as an input: for days up to 2022 only on TorNet's test days (the day of the year leaves 17, 18 or 19 when divided by 20). On the others the network may have seen the day.
+
+## Numbers
+- Marks a day, right and found out of 100, EF2 and stronger, middle of the minutes ahead, right marks before a warning or without one. With all days and without the biggest one (most tornadoes).
+- 90% ranges: blocks of 5 days in a row drawn again, 2,000 times.
+- At the same number of marks: ProbTor's threshold is moved to the candidate's number of marks; against TVS and warnings the candidate's own is moved.
+
+## Limits for the strong level, all of them
+1. At least 25 of 100 marks right, the low end of the range at 18 or more.
+2. At least 20 of 100 tornadoes found, and 40 of 100 of EF2 and stronger.
+3. More right marks than ProbTor (both ways) and than TVS at the same number of marks, with the range of each difference above zero.
+4. At least 10% of its right marks before a warning or without one.
+
+They are version 1's. Missing one means: not good enough for a visible setting. What it does better is reported all the same.
+
+## Handing a candidate over
+One folder on its branch, and the commit:
+- `marks.py <days.txt> <out.csv>`: fetches what it needs for the days itself, and writes a row whenever it says something about a storm. Columns as in the head of `judge.py`. It has to work for any day from 2023 on, in at most about four hours for 170 days on 4 cores without a graphics card, and only from public sources.
+- The model, `levels.json` with `strong` (and `weaker`), a list of the Python packages, and `frozen.json` with the SHA-256 of all of these.
+- The output for three free days, so that the run here can be compared.
+- What it learned from: days, sources, and every choice that was made by looking at results.
+
+Before the block is opened the keeper looks for leaks. A candidate that is changed after its block needs a new one.
+
+## Using the judge
+```
+python prepare.py <work> compare-days.txt      once; about half an hour, one storm list per request with a pause
+python judge.py <work> compare-days.txt said.csv levels.json out.json
+python test_judge.py
+```
+Packages: numpy, pandas, pyarrow, shapely, pyshp, orjson, requests, onnxruntime (only because `../tornado-look` loads it). The code uses `../tornado-look`.

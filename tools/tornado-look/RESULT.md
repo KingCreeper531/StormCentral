@@ -1,0 +1,116 @@
+# Tornado network test: the result
+
+**Not good enough for a visible setting.** The published TorNet network was tested on 60 random days and 800 random tornadoes of 2023 to 2026. Its strong level misses all four limits that were set before the test.
+
+**A mark built on the radars' storm list can find about half of all tornadoes at most.** Only 459 of the 800 tornadoes (57 of 100) ever had a storm with rotation rank 5 or more, or a TVS, within 10 km. On the choice days it was 92 of 178.
+
+**Second question: yes, with little gain.** The network can make the TVS marker somewhat more honest: 5.1 of 100 right becomes 8.9, with 4 of 100 right marks lost. More than 90 of 100 would still be wrong.
+
+## The proof
+Marks a day and "right" come from the 60 random days (14,089 storms, 204 tornadoes). "Found" and "minutes ahead" come from the 800 drawn tornadoes (79 of EF2 and stronger). 90% ranges in brackets.
+
+| | marks a day | right of 100 | found of 100 | EF2 and stronger found of 100 | minutes ahead (middle) |
+|---|---|---|---|---|---|
+| Network, strong (0.78) | 2.7 | 30.8 [11.2 to 48.7] | 19.2 [16.6 to 22.0] | 49.4 | -0.7 (after it began) |
+| Network, weaker (0.18, two scans in a row) | 7.5 | 13.4 [5.2 to 23.6] | 26.0 [23.1 to 28.9] | 54.4 | 3.3 |
+| ProbTor at 30% | 13.1 | 13.6 [6.4 to 21.4] | 32.8 [29.3 to 36.2] | 57.0 | 10.2 |
+| TVS | 24.2 | 5.1 [2.4 to 8.4] | 26.1 [23.4 to 28.7] | 46.8 | 5.9 |
+| Tornado warnings | 7.4 | 34.4 [23.5 to 41.2] | 43.2 [39.9 to 46.6] | 65.8 | 9.0 |
+
+"Found" for warnings is low because all sources are only looked at on storms of the list.
+
+### The limits, strong level
+
+| Limit | Result | Met |
+|---|---|---|
+| 1. At least 25 of 100 right, low end at 18 or more | 30.8, low end 11.2 | no |
+| 2. At least 20 of 100 found, and 40 of EF2 and stronger | 19.2 and 49.4 | no, just short |
+| 3a. More right marks than ProbTor at the same number of marks | 49 against 45; difference a day 0.06 [-0.13 to 0.32] | no |
+| 3b. The same against TVS | 92 against 74; difference a day 0.31 [-0.05 to 0.78] | no |
+| 4. At least 10% of its right marks before the warning or without one | 1 of 49 (2%) | no |
+
+The weaker level doesn't pass either. At the same number of marks it has 60 right ones and ProbTor 87.
+
+### What decides it
+- **It comes too late.** Of its 49 right marks, 48 came when a tornado warning was already in effect. Half of the tornadoes it finds had begun before the mark. ProbTor's middle value is 10 minutes ahead.
+- **One day carries the good number.** On 2024-04-26, a large outbreak, the network had 29 of its 49 right marks. Without that day it is right in 16.5 of 100 (8.7 to 26.8), and has exactly as many right marks as ProbTor.
+- **Another threshold wouldn't have helped.** Looked at afterwards: at no threshold is the low end of "right" above 13.
+- **An own network of the same kind isn't worth training on this result.** Being a little better at the same moment doesn't make it earlier than the warnings.
+
+## Second question: the TVS marker
+A TVS mark is lowered (shown weaker or left out) when the network's score for the storm is below 0.012. It is never lowered under a tornado warning or without a score.
+
+| 60 random days | before | after |
+|---|---|---|
+| Marks a day | 24.2 | 13.4 |
+| Right of 100 | 5.1 [2.4 to 8.4] | 8.9 [4.4 to 13.9] |
+| Right marks | 74 | 71 |
+
+| Limit | Result | Met |
+|---|---|---|
+| 1. At most 5 of 100 right marks lost, random days | 3 of 74 (4.1) [0 to 7.7] | yes |
+| 2. The same at the 800 tornadoes | 10 of 260 (3.8) [2.1 to 5.8] | yes |
+| 3. At least a third of the wrong marks lowered, right of 100 rises | 47 of 100; rise 3.8 [1.9 to 5.7] | yes |
+
+**It holds as the rules define it.** But the ranges of the lost marks reach above 5, so the true loss could be a little higher than allowed.
+
+- **Lost on the random days:** three marks, for one EF1 and two of unknown strength. For two of these tornadoes no right mark was left (EF1, unknown).
+- **Lost at the 800 tornadoes:** ten marks, for six EF0, three EF1 and one EF2 (Harper County, Kansas, 2024-05-26 UTC, 26 minutes before it began). Five tornadoes had no right mark left: two EF0, two EF1 and that EF2.
+- **What it would cost:** a network file of 19 MB, and the raw radar file, two KDP files and two velocity files for every scan with a TVS.
+- **ProbTor instead of the network:** see the second look below.
+
+**When it was frozen.** This question came after the first one was frozen. The proof began on 2026-12-23 at 23:45 UTC. The question was read at 23:48, when 651 radar volumes of early 2023 had been through the network, and frozen on 2026-12-24 at 00:01 UTC, when 2,787 had been. No person and no script had read or counted any of those scores by then. The threshold comes from the choice days alone.
+
+## A second look: ProbTor instead of the network
+**Not as it stands.** This is not a proof, because the proof days were already open (`RULES-TVS-PROBTOR.md`). The threshold came from the choice days again: a TVS mark is lowered when ProbTor is 0% at the storm.
+
+| | network below 0.012 | ProbTor 0% |
+|---|---|---|
+| Marks a day, 60 random days (24.2 before) | 13.4 | 12.3 |
+| Right of 100 (5.1 before) | 8.9 [4.4 to 13.9] | 9.9 [4.9 to 15.5] |
+| Right marks lost, random days | 3 of 74 (4.1) | 1 of 74 (1.4) |
+| Right marks lost, 800 tornadoes | 10 of 260 (3.8) [2.1 to 5.8] | **20 of 260 (7.7) [4.9 to 10.9]** |
+
+- **It misses one limit:** at most 5 of 100 right marks may be lost, and at the 800 tornadoes it is 7.7. Lost there: five EF0, twelve EF1 and three EF2 marks. Sixteen tornadoes had no right mark left, three of them EF2.
+- **Why:** 17 of those 20 storms had no ProbSevere object within 5 km. For 11 of them the nearest one was 5 to 9 km away with a ProbTor of 12% to 86%. So the 5 km are the weak point, more than ProbTor itself.
+- **What could be tried:** also counting objects up to 10 km away. That idea comes from looking at these days, so it needs new ones. It needs no network and no radar files.
+- **For the first question** the same 5 km may have made ProbTor look a little worse than it is. That can only have helped the network, which failed anyway.
+
+## How it was done
+- **Choice days:** 72 of the official test days of 2021 and 2022. Everything was chosen there and frozen (`frozen.json`, `frozen-tvs.json`, each with its hash) before any proof score was read.
+- **Step A, the same network:** the rebuilt network gives the same scores as the original, at most 0.0000002 apart. 4,665,409 parameters.
+- **Step B, the same input:** 7,031 official test samples, 271 of them with a tornado. AUC .878 with TorNet's own input and .879 with ours; the published value is .876. The rule for this step was changed once, before any choice day was scored (RULES.md, Amendments).
+- **Step C, quick stop:** not stopped. At 20 of 100 found the network had 12.8 of 100 right, ProbTor 11.1. No threshold met all limits on the choice days either.
+- **The network does work.** On the choice days it separates storms with a tornado within 10 km from the others with an AUC of .96. Tornadoes are just so rare among rotating storms that most marks are still wrong.
+- **A second, separately written count** of the strong level (`recount.py`) gave the same 159 marks and 49 right ones.
+
+## What surprised
+- **The app's own velocity unfolding** puts 3 of 100 gates a fold off, counted on 40 tornadic samples. With the weather service's unfolded velocity as a guide it is 0.1 of 100. This also matters for the app's velocity picture.
+- **Nine of 40 tornadic samples** still scored more than 0.02 away from TorNet's own input with that guide, because a few dozen gates differ. Four of them come from holes in TorNet's velocity. Where the folds disagree, it is about even who is right.
+- **TorNet's grid** lies one gate (250 m) off, and its KDP about 2 km off the other channels. Our input copies both.
+- **TVS did better on the proof days** than on the choice days (5.1 against 2.5 of 100), mostly because of the outbreak day. Without that day it is 3.3.
+
+## The velocity guide
+- **Products:** N0G (0.5°) and NAG (0.9°), and before them N0U and NAU.
+- **In the bucket since:** N0U and NAU from March 30 to 31, 2020. N0G and NAG from about February to March 2022.
+- **Where it has no value** within a gate or a radial, the app's own unfolding stands.
+- **Without a file** there is no mark, and the scan counts as missed. That was 3 of 23,321 volumes in the proof. Another 17 couldn't be decoded.
+
+## What couldn't be checked
+- Which years the weights were trained on. The model card doesn't say. The proof only uses 2023 and newer.
+- When the storm lists really arrived. The slow end, 7 minutes, is used throughout.
+- When ProbSevere files of early 2023 and before were uploaded. That time is lost, so 2 minutes are assumed (2,652 of 47,982 files in the proof).
+- The newest tornadoes, September to December 2026: 21 of the 800 are only reports, a point without a track or strength.
+- Tornadoes nobody saw. A mark on one of those counts as wrong, for every source alike.
+- Whether the network would run fast enough inside the app.
+
+## If someone goes on
+- Had it passed, the first thing to try would have been a wider storm list, because of the 43 of 100 tornadoes without a storm on it.
+- Any new version needs its own proof days. These have been used; `used-days.json` lists all choice days, proof days and drawn tornadoes.
+
+## Files
+- Rules: `RULES.md`, `RULES-TVS.md`. Frozen: `frozen.json`, `frozen-tvs.json` and their `.sha256`.
+- Results: `choice-days.json`, `choice-days-tvs.json`, `proof.json`, `proof-tvs.json`, `proof-days.csv` (day by day), `proof-draw.json` (the drawn days and tornadoes), `choice-days-tvs-probtor.json`, `second-look-tvs-probtor.json`, `input-check.json` (step B), `unfolding-samples.csv`.
+- Scripts: `proof.py` and `tvs.py` show the order in which everything runs.
+
+Sources: TorNet network and data (MIT Lincoln Laboratory; MIT license, data CC BY 4.0), NOAA Storm Events, NEXRAD Level II and III and ProbSevere (NOAA), storm lists, warnings and reports (Iowa Environmental Mesonet).
