@@ -78,6 +78,12 @@ def write_years(places):
     return said
 
 
+def licenses(point):
+    """Overture's points only by their licenses: the lists have the names, up to three for each."""
+    way, _, rows = point.partition(": ")
+    return " ".join([way, *sorted({row.rsplit(", ", 1)[-1] for row in rows.split("; ")})])
+
+
 def lines(file, rows):
     file.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
@@ -111,9 +117,11 @@ def read_places(work):
         print(f"{kind}: {len(rows):,}. Not in:")
         for why, count in left[kind].most_common():
             print(f"  {count:,} {why}")
-        # Whose points they are: src/lib/places/credits.ts has to name whoever asks for it.
-        if whose := collections.Counter(place["point"] for place in found[kind] if "point" in place):
-            print("Points from: " + "; ".join(f"{count:,} {name}" for name, count in whose.most_common()))
+        # src/lib/places/credits.ts has to have them all.
+        if whose := collections.Counter(licenses(place["point"]) for place in found[kind] if "point" in place):
+            print("Points from:")
+            for name, count in whose.most_common():
+                print(f"  {count:,} {name}")
     lines(work.folder / "left-out.jsonl", [{"kind": kind, **row} for kind in files.KINDS for row in getattr(left[kind], "rows", ())])
     for kind in files.KINDS:
         work.rows(f"Places: {kind}", len(found[kind]), time.strftime("%Y-%m-%d"))

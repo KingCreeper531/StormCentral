@@ -100,7 +100,8 @@ POINTS = {
     "100366": ("address", 27.206993, -80.330855),  # FLORIDA COAST MEDICAL CENTER, FL
     "100367": ("address", 27.993959, -81.920299),  # ORLANDO HEALTH WATSON CLINIC LAKELAND HIGHLANDS HOSPITAL, FL
     "100368": ("address", 28.200947, -82.330341),  # FLORIDA MEDICAL CLINIC ORLANDO HEALTH WIREGRASS RANCH HOSPITAL, FL
-    "100369": ("address", 26.875002, -80.122221),  # ALAN B MILLER MEDICAL CENTER, FL
+    "241326": ("picture", 45.9731, -94.843),  # Centracare - Long Prairie Hospital, MN: the archive has it on apartments nearby
+    "100369": ("picture", 26.8739, -80.12087),  # Alan B. Miller Medical Center, FL: the middle of its building site
     "021305": ("address", 56.462811, -132.371804),  # Searhc Wrangell Medical Center & Ltc, AK
     "351332": ("address", 48.356441, -99.983045),  # Heart Of America Medical Center, ND
     "501312": ("overture", 46.22389, -119.785286),  # Prosser Memorial Hospital, WA

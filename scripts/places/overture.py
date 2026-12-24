@@ -26,9 +26,9 @@ US = [(-125, 24, -66.5, 49.5), (-180, 51, -129, 72), (-161, 18.5, -154, 22.6), (
 COUNTRIES = {"US", "PR", "VI", "GU", "MP", "AS"}
 OF_USE = re.compile(r"hospital|emergency_|medical_center|nursing|assisted|retirement|senior|memory_care|rehabilitation|(^|_)elder")
 
-# Every row names its license. Some counties' addresses are proprietary: those aren't used, and neither is one that isn't
-# known here. What asks for a credit has it in src/lib/places/credits.ts.
-FREE = re.compile(r"LicenseRef-Public-Domain-US(-[A-Z]{2}-Law)?|CC0-1\.0|PDDL-1\.0|CC-BY-4\.0|CDLA-Permissive-2\.0|Apache-2\.0")
+# Every row names its license. Only these are used: some states' and counties' addresses are proprietary, and a few
+# counties under CC BY would each need a credit, for two points altogether. src/lib/places/credits.ts has the licenses.
+FREE = re.compile(r"LicenseRef-Public-Domain-US(-[A-Z]{2}-Law)?|CC0-1\.0|PDDL-1\.0|CDLA-Permissive-2\.0|Apache-2\.0")
 
 
 def newest():
