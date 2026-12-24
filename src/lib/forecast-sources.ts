@@ -6,6 +6,7 @@
 
 export const FORECAST_SOURCES = [
   { id: "auto", label: "Best match", short: "Open-Meteo", model: null, note: "In the 48 states, NOAA's National Blend mixed with its HRRR and GFS models and corrected by how far off they have been. Elsewhere, Open-Meteo's blend of the best national models." },
+  { id: "own", label: "Storm Central (test)", short: "Storm Central", model: null, note: "Our own forecast, made from NOAA's files. Still being tested.", region: "US" },
   { id: "google", label: "Google", short: "Google", model: null, note: "Google's Weather API, with your own API key." },
   { id: "ecmwf", label: "ECMWF (Europe)", short: "ECMWF", model: "ecmwf_ifs025", note: "The European Centre's global model, widely rated the most accurate." },
   { id: "ecmwf_ai", label: "ECMWF AI", short: "ECMWF AI", model: "ecmwf_aifs025_single", note: "The European Centre's machine-learning model." },

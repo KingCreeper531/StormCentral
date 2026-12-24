@@ -38,6 +38,7 @@
 import type { CustomLayerInterface } from "maplibre-gl";
 import { SweepLayer, type SweepImageData } from "../pro/nexrad/sweep-layer";
 import type { RadarFrame } from "./frames";
+import { keepTiles } from "./keep-tiles";
 
 /** The subset of maplibregl.Map we depend on (keeps this unit-testable). */
 export interface RadarMap {
@@ -260,6 +261,7 @@ export class RadarLayerManager {
             attribution: f.attribution ?? this.opts.attribution,
           },
     );
+    if (f.fixedFrom != null) keepTiles(this.map.getSource(sourceId), f.fixedFrom);
     const beforeId = this.opts.beforeId?.();
     this.map.addLayer(
       {

@@ -106,6 +106,8 @@ export interface Forecast {
   minutely15: { time: number[]; precip: Series } | null;
   /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
+  /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
+  run?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
   /** Whether the place asked for is in the 48 states (lib/us-outline). `lat` and `lon` are the middle of its grid square, which may lie over the border or at sea. */

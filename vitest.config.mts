@@ -13,6 +13,6 @@ export default defineConfig({
     // The radar math takes a second or two, and several times that beside other work. Tests of speed have limits of their own.
     testTimeout: 20_000,
     environment: "node",
-    include: ["src/**/*.test.ts", "shorts/**/*.test.ts", "desktop/*.test.mjs", "scripts/**/*.test.ts", "stories/**/*.test.ts", "record/**/*.test.ts", "outlook/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "shorts/**/*.test.ts", "desktop/*.test.mjs", "scripts/**/*.test.ts", "stories/**/*.test.ts", "record/**/*.test.ts", "outlook/**/*.test.ts", "forecast-server/*.test.ts"],
   },
 });
