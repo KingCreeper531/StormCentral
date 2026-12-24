@@ -110,6 +110,13 @@ it("leaves a live warning's text as it came", () => {
   expect(firstWords("")).toBe("");
 });
 
+it("takes the product's name off a live warning, and nothing that looks like it farther down", () => {
+  const live = "TORAKQ\n\nThe National Weather Service in Wakefield has issued a\n\n* Tornado Warning for...\nCamden County in northeastern North Carolina...\n\n* At 1252 AM EST, a severe thunderstorm was located near Belvidere.\n\nCAMDEN\n\nWinfall";
+  expect(withoutCodes(live)).toBe(live.slice("TORAKQ\n\n".length));
+  expect(firstWords(live)).toMatch(/^\* At 1252 AM EST/);
+  expect(withoutCodes("HAZARD...Hail.\n\nSEVERE storms")).toBe("HAZARD...Hail.\n\nSEVERE storms");
+});
+
 it("begins the short text with the emergency or with what was seen", () => {
   expect(firstWords(TORNADO)).toMatch(/^\.\.\.TORNADO EMERGENCY FOR Mayfield\.\.\./);
   expect(firstWords(FLOOD)).toMatch(/^\* At 820 PM EDT, emergency management/);

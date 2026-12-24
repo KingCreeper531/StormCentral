@@ -1,11 +1,13 @@
 /**
  * National Weather Service bulletins, as offices send them, carry lines for machines: the header, the county codes,
  * the warning's own code ("/O.NEW.KPAH.TO.W.0038…/"), the outline's corners, the storm's position and the writer's
- * initials. Live warnings come without them; the archive's don't. Only for showing: what reads those lines (the
+ * initials. Live warnings come without them, but for the product's name at the top ("TORAKQ"). Only for showing: what reads those lines (the
  * storm's motion, for one) needs the bulletin as it was sent.
  */
 
 const HEADER = /^[A-Z]{4}\d{2} [A-Z]{4} \d{6}(?: [A-Z]{3})?$/;
+/** A live text that begins with the product's name, on a line of its own. */
+const NAME = /^[A-Z]{3}[A-Z0-9]{3}\s*\n\s*\n/;
 const VTEC = /^\/(?:[OTEX]\.[A-Z]{3}\.|[A-Z0-9]{5}\.[0-9UN]\.)[^\s/]+\/$/;
 /** "KYC083-110415-", "ARC045-051-053-": counties or zones, then until when. */
 const COUNTIES = /^[A-Z]{2}[CZ](?:\d{3}|ALL)[->]/;
@@ -17,7 +19,7 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g;
 
 /** The bulletin without its lines for machines. Every line in words stays, and a text without such lines comes back as it is. */
 export function withoutCodes(text: string): string {
-  const lines = text.replace(/\r/g, "").replace(CONTROL, "").split("\n");
+  const lines = text.replace(/\r/g, "").replace(CONTROL, "").replace(NAME, "").split("\n");
   const drop = new Set<number>();
   const header = lines.slice(0, 6).findIndex((l) => HEADER.test(l.trim()));
   if (header >= 0) {
@@ -45,7 +47,7 @@ export function withoutCodes(text: string): string {
     const rest = lines.slice(last + 1).filter((l) => l.trim());
     if (rest.length <= 1 && rest.every((l) => /^[\w./-]{1,20}$/.test(l.trim()))) for (let i = last + 1; i < lines.length; i++) drop.add(i);
   }
-  if (!drop.size) return text;
+  if (!drop.size) return text.replace(/\r/g, "").replace(NAME, "");
   return lines
     .filter((_, i) => !drop.has(i))
     .join("\n")
@@ -60,7 +62,7 @@ export function withoutCodes(text: string): string {
  */
 export function firstWords(text: string): string {
   const lines = text.split("\n");
-  if (!lines.slice(0, 6).some((l) => HEADER.test(l.trim()))) return withoutCodes(text);
+  if (!NAME.test(text.replace(/\r/g, "")) && !lines.slice(0, 6).some((l) => HEADER.test(l.trim()))) return withoutCodes(text);
   const parts = text.split(/^\$\$[^\S\n]*$/m).filter((p) => /^\/[OTEX]\.[A-Z]{3}\./m.test(p));
   const part = withoutCodes(parts.find((p) => !/^\/[OTEX]\.(?:CAN|EXP)\./m.test(p)) ?? parts[0] ?? text);
   const at = [/^\.\.\.\s*\S/m, /^(?:\* )?At \d{3,4} [AP]M/im].map((re) => part.search(re)).find((i) => i >= 0);
