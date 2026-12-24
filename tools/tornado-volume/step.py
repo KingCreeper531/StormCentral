@@ -30,7 +30,9 @@ def join(d, folder):
     a = d[["day", "storm", "known"]].assign(row=np.arange(len(d))).astype({"storm": "int64", "known": "float64"}).sort_values("known", kind="stable")
     j = pd.merge_asof(a, v[["day", "storm", "counts", "m", *THREE]], left_on="known", right_on="counts", by=["day", "storm"]).sort_values("row")
     old = (j.known - j.m > OLD_S).to_numpy()
-    return j[THREE].mask(old).to_numpy(float)
+    z = j[THREE].to_numpy(float).copy()
+    z[old] = np.nan
+    return z
 
 
 def held_out(x, y, day):
