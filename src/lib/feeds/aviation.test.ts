@@ -78,7 +78,7 @@ describe("parseMetarRows", () => {
 });
 
 describe("parseAirportsNow", () => {
-  const falls = (weather: string, remarks = "AO2") => parseAirportsNow([metar({ rawOb: `METAR KOKC 201752Z 18012KT 2SM ${weather} OVC011 00/M01 A2998 RMK ${remarks}` })]).map((a) => a.falls);
+  const falls = (weather: string, remarks = "AO2") => parseAirportsNow([metar({ rawOb: `METAR KOKC 201752Z 18012KT 2SM ${weather} OVC011 00/M01 A2998 RMK ${remarks}` })], NOW).map((a) => a.falls);
   it("keeps what falls, of airports whose sensor tells", () => {
     expect([falls("-SN BR"), falls("-FZRA SN"), falls("BR"), falls("VCSH"), falls("BLSN"), falls("TS"), falls("UP")]).toEqual([["-SN"], ["-FZRA SN"], [""], [""], [""], [""], ["UP"]]);
     // It began and ended in the hour before: that's behind "RMK".
@@ -87,7 +87,9 @@ describe("parseAirportsNow", () => {
   });
   it("keeps each airport's newest report", () => {
     const older = metar({ obsTime: s("2026-10-20T16:52:00Z"), rawOb: "METAR KOKC 201652Z 18010KT 2SM -RA OVC011 15/15 A2998 RMK AO2" });
-    for (const rows of [[older, metar()], [metar(), older]]) expect(parseAirportsNow(rows)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "" }]);
+    // From a day ahead: a clock that's wrong, not the newest.
+    const ahead = metar({ obsTime: s("2026-10-21T17:52:00Z"), rawOb: "METAR KOKC 211752Z 18010KT 2SM -FZRA OVC011 M01/M01 A2998 RMK AO2" });
+    for (const rows of [[older, metar(), ahead], [ahead, metar(), older]]) expect(parseAirportsNow(rows, NOW)).toEqual([{ id: "KOKC", town: "Oklahoma City", lat: 35.389, lon: -97.601, at: NOW - 18 * 60_000, falls: "" }]);
   });
 });
 

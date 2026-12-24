@@ -6,8 +6,8 @@ import { NOAA_REFLECTIVITY } from "../pro/scales";
 import { echoIntensity, motionField, uniformMotion } from "./nowcast";
 import { MIN_ECHO_KM2, readPicture, type Reading } from "./reading";
 import cuts from "./reading-cuts.json";
-import { fallingIn } from "../aviation/now";
-import { fallsNow, radarToMiss, readingWords } from "./reading-words";
+import { fallingIn, isIce, type NearestReport } from "../aviation/now";
+import { fallsNow, radarToMiss, readingWords, withIce } from "./reading-words";
 import { dbzOf } from "./recolor";
 import { farFromRadar } from "./areas";
 import { nearestSites } from "./site-utils";
@@ -106,8 +106,9 @@ describe("real pictures of NOAA", () => {
 });
 
 describe("readingWords", () => {
+  const TEMP = { rain: 10, snow: -5, mix: 1 };
   const base: Reading = { here: null, ends: null, coming: null, nearest: null, faint: false, over: null, moving: true, heavier: false };
-  const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { ageMin, kind, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
+  const say = (r: Partial<Reading>, lang: "en" | "es" = "en", ageMin = 0, kind: "rain" | "snow" = "rain") => readingWords({ ...base, ...r }, { ageMin, temp: TEMP[kind], km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang) });
 
   it("counts from now, not from the scan", () => {
     const coming = { km: 19.3, deg: 270, strength: 3 as const, minutes: 14 };
@@ -135,7 +136,7 @@ describe("readingWords", () => {
   });
 
   it("says so when even the nearest radar is far away, whatever it shows", () => {
-    const far = (r: Partial<Reading>, lang: "en" | "es" = "en", more: object = {}) => readingWords({ ...base, ...r }, { ageMin: 0, kind: "rain", km: () => "60 mi", far: true, t: translator(lang), ...more }).text;
+    const far = (r: Partial<Reading>, lang: "en" | "es" = "en", more: object = {}) => readingWords({ ...base, ...r }, { ageMin: 0, temp: 10, km: () => "60 mi", far: true, t: translator(lang), ...more }).text;
     expect(far({})).toBe("Radar shows nothing within 60 mi, but the nearest radar is far away: rain and snow can be missing.");
     expect(far({}, "es")).toBe("El radar no muestra nada a menos de 60 mi, pero el radar más cercano está lejos: puede faltar lluvia o nieve.");
     expect(far({ faint: true })).toContain("faint echoes within 60 mi, but the nearest radar is far away");
@@ -147,11 +148,27 @@ describe("readingWords", () => {
     expect([norman, kodiak, winnipeg].map(farFromRadar)).toEqual([false, true, false]);
   });
 
-  const at = (over: Reading["over"], kind: "rain" | "snow" | "mix", more: { falls?: "rain" | "snow"; reports?: string; far?: boolean; silent?: { icao: string; minutes: number }; town?: null; lang?: "en" | "es" } = {}, r: Partial<Reading> = {}) => {
-    const { reports, town, lang = "en", ...how } = more;
-    const airport = reports == null ? null : { airport: { id: "KDLH", town: town === null ? null : "Duluth", lat: 47, lon: -92, at: 0, falls: reports }, km: 19, deg: 2, falls: reports ? fallingIn(reports) : null };
-    return readingWords({ ...base, faint: !r.nearest, over, ...r }, { ageMin: 0, kind, airport, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how }).text;
+  interface More {
+    code?: number;
+    /** What the nearest airport reports, and one behind it. */
+    reports?: string;
+    behind?: string;
+    minutes?: number;
+    temp?: number | null;
+    far?: boolean;
+    silent?: { icao: string; minutes: number };
+    town?: null;
+    lang?: "en" | "es";
+  }
+  const all = (over: Reading["over"], kind: "rain" | "snow" | "mix", more: More = {}, r: Partial<Reading> = {}) => {
+    const { reports, behind, minutes = 5, town, lang = "en", ...how } = more;
+    const airport = (falls: string | undefined, name: string, km: number): NearestReport | null =>
+      falls === undefined ? null : { airport: { id: name, town: town === null ? null : name, lat: 47, lon: -92, at: 0, falls }, km, deg: 2, minutes, falls: falls ? fallingIn(falls) : null };
+    const [near, other] = [airport(reports, "Duluth", 19), airport(behind, "Cloquet", 34)];
+    const airports = { nearest: near, ice: [near, other].find((a) => isIce(a?.falls)) ?? null };
+    return readingWords({ ...base, faint: !r.nearest, over, ...r }, { ageMin: 0, temp: TEMP[kind], airports, km: (k) => `${Math.round(k / 1.609)} mi`, t: translator(lang), ...how });
   };
+  const at = (...a: Parameters<typeof all>) => all(...a).text;
   const nearest = { km: 64, deg: 45, strength: 1 as const, going: "nowhere" as const };
 
   it("says how sure it is that something falls from a faint echo, and never passes one over", () => {
@@ -161,25 +178,25 @@ describe("readingWords", () => {
     // 0: here, 1: probably, 2: maybe.
     expect([row("snow"), row("mix"), row("rain")]).toEqual([[1, 1, 0], [2, 2, 1], [2, 2, 2]]);
     expect([row("snow", { reports: "-SN" }), row("mix", { reports: "UP" }), row("rain", { reports: "-RA" })]).toEqual([[0, 0, 0], [1, 0, 0], [1, 1, 1]]);
-    for (const falls of [undefined, "snow"]) for (const kind of ["snow", "mix", "rain"] as const) expect(row(kind, { reports: "", falls })).toEqual([2, 2, 2]);
+    for (const code of [undefined, 71]) for (const kind of ["snow", "mix", "rain"] as const) expect(row(kind, { reports: "", code })).toEqual([2, 2, 2]);
     // Daily says that it falls: one step surer, and which of the two it is.
-    expect([row("snow", { falls: "snow" }), row("rain", { falls: "rain" })]).toEqual([[0, 0, 0], [1, 1, 1]]);
-    expect(at(5, "mix", { falls: "snow" })).toBe("Light snow here now.");
-    expect(at(15, "snow", { falls: "rain" })).toBe("Light rain is probably falling here.");
-    expect(at(15, "snow", { falls: "snow", reports: "-RA" })).toBe("Light rain is probably falling here.");
+    expect([row("snow", { code: 71 }), row("rain", { code: 61 })]).toEqual([[0, 0, 0], [1, 1, 1]]);
+    expect(at(5, "mix", { code: 71 })).toBe("Light snow here now.");
+    expect(at(15, "mix", { code: 61 })).toBe("Light rain is probably falling here.");
+    expect(at(15, "mix", { code: 71, reports: "-RA" })).toBe("Light rain is probably falling here.");
     // What's near comes after that, and is more.
     expect(at(10, "snow", {}, { nearest })).toBe("Light snow is probably falling here. Heavier snow 40 mi northeast, hardly moving.");
     expect(at(10, "snow", { lang: "es" }, { nearest })).toBe("Probablemente cae nieve ligera aquí. Nieve más fuerte a 40 mi al noreste, casi no se mueve.");
     expect(at(5, "rain", {}, { nearest })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground. More rain 40 mi northeast, hardly moving.");
     // Without an echo Daily alone says nothing about the radar.
-    expect(at(null, "snow", { falls: "snow" }, { faint: false })).toBe("Radar shows nothing within 60 mi.");
+    expect(at(null, "snow", { code: 71 }, { faint: false })).toBe("Radar shows nothing within 60 mi.");
     expect(at(null, "snow", {}, { nearest })).toBe("Snow 40 mi northeast, hardly moving.");
     // Far from a radar nothing was counted.
     expect(at(15, "snow", { far: true })).toContain("but the nearest radar is far away");
-    expect(at(15, "snow", { far: true, falls: "snow" })).toBe("Faint echoes here: maybe light snow, maybe nothing at the ground. The nearest radar is far away, so there can be more.");
+    expect(at(15, "snow", { far: true, code: 71 })).toBe("Faint echoes here: maybe light snow, maybe nothing at the ground. The nearest radar is far away, so there can be more.");
     expect(at(5, "snow", { far: true, reports: "-SN" })).toBe("Light snow is probably falling here. The nearest radar is far away, so there can be more.");
     // What Daily's codes mean here.
-    expect([null, 3, 48, 51, 66, 71, 77, 80, 85, 95].map(fallsNow)).toEqual([null, null, null, "rain", "rain", "snow", "snow", "rain", "snow", "rain"]);
+    expect([null, 3, 48, 51, 66, 71, 77, 80, 85, 95].map(fallsNow)).toEqual([null, null, null, "rain", "ice", "snow", "snow", "rain", "snow", "rain"]);
   });
 
   it("tells what the nearest airport reports where the radar shows nothing or less, and freezing rain always", () => {
@@ -203,24 +220,87 @@ describe("readingWords", () => {
     // Ice, whatever the radar shows, and before it.
     expect(at(null, "mix", { reports: "-FZRA" }, dry)).toMatch(/^Radar shows nothing here, but the airport at Duluth, 12 mi north, reports light freezing rain\.$/);
     expect(at(5, "mix", { reports: "-FZDZ" })).toBe("The airport at Duluth, 12 mi north, reports light freezing drizzle. It may be falling here too.");
-    expect(at(null, "mix", { reports: "FZRA" }, { here: 3 })).toBe("The airport at Duluth, 12 mi north, reports freezing rain. Radar shows precipitation here too.");
+    expect(at(null, "mix", { reports: "FZRA" }, { here: 3 })).toBe("The airport at Duluth, 12 mi north, reports freezing rain. Heavy rain or snow here now.");
+    expect(at(null, "mix", { reports: "FZRA" }, { here: 2, heavier: true })).toBe("The airport at Duluth, 12 mi north, reports freezing rain. Radar shows precipitation here too. It gets heavier.");
     expect(at(5, "mix", { reports: "-FZDZ", lang: "es" })).toBe("El aeropuerto de Duluth, a 12 mi al norte, reporta llovizna engelante débil. Puede que también caiga aquí.");
     // The nearest radar sends nothing: that first, then the airport.
     expect(at(null, "snow", { reports: "-SN", silent: { icao: "KDLH", minutes: 34 } }, dry)).toBe("The nearest radar, KDLH, hasn't sent a picture for 34 minutes. Rain near you could be missing here. The airport at Duluth, 12 mi north, reports light snow.");
   });
 
+  it("doesn't tell of snow where it's warm, nor of plain rain where it freezes", () => {
+    // 38 km off, or up a mountain.
+    expect(at(5, "rain", { reports: "-SN", temp: 8 })).toBe("Light rain is probably falling here.");
+    expect(at(null, "rain", { reports: "-SN", temp: 8 }, { here: 3 })).toBe("Heavy rain here now.");
+    // The airport's own words stay.
+    expect(at(null, "rain", { reports: "-SN", temp: 8 }, { faint: false })).toContain("reports light snow.");
+    // Where nobody knows the temperature, the airport's word is the best there is.
+    expect(at(10, "rain", { reports: "-SN", temp: null })).toBe("Light snow here now.");
+    // Small hail from a thunderstorm isn't snow.
+    for (const temp of [28, null]) expect(at(null, "rain", { reports: "+TSRAGS", temp }, { here: 4 })).toBe("Heavy rain, hail likely here now.");
+    expect(at(15, "snow", { reports: "-RA" })).toBe("Light rain or snow here now.");
+    expect(at(null, "snow", { code: 63 }, { here: 2 })).toBe("Rain or snow here now.");
+  });
+
+  it("never makes freezing rain smaller", () => {
+    const dry = { faint: false };
+    // Daily alone has it.
+    expect(at(10, "snow", { code: 66 })).toBe("The forecast has freezing rain here now. Radar shows faint echoes here.");
+    expect(at(10, "snow", { code: 56, lang: "es" })).toBe("El pronóstico indica llovizna helada aquí ahora. El radar muestra ecos débiles aquí.");
+    expect(at(null, "snow", { code: 66 }, { here: 2 })).toBe("The forecast has freezing rain here now. Radar shows precipitation here too.");
+    expect(at(null, "snow", { code: 67, reports: "" }, dry)).toBe("The forecast has heavy freezing rain here now. Radar shows nothing within 60 mi.");
+    // An airport behind the nearest: what falls here is told by the nearest.
+    expect(at(10, "snow", { reports: "-SN", behind: "-FZRA" })).toBe("The airport at Cloquet, 21 mi north, reports light freezing rain. Light snow here now.");
+    expect(at(null, "snow", { reports: "-SN", behind: "-FZRA" }, dry)).toBe("Radar shows nothing here, but the airport at Cloquet, 21 mi north, reports light freezing rain. The airport at Duluth, 12 mi north, reports light snow.");
+    expect(at(null, "snow", { reports: "", behind: "-FZRA", code: 66 }, dry)).toBe("Radar shows nothing here, but the airport at Cloquet, 21 mi north, reports light freezing rain.");
+    // Before the silent radar, and where there's no picture.
+    const silent = { icao: "KDLH", minutes: 34 };
+    expect(at(null, "snow", { reports: "FZRA", silent }, dry)).toBe("The airport at Duluth, 12 mi north, reports freezing rain. The nearest radar, KDLH, hasn't sent a picture for 34 minutes. Rain near you could be missing here.");
+    const old = { text: "The picture is old.", meaning: "old", weather: "unknown" as const };
+    expect(withIce(old, { temp: -1, code: 66, km: String, t: translator("en") })).toEqual({ text: "The forecast has freezing rain here now. The picture is old.", meaning: "forecast-ice-old", weather: "ice" });
+    expect(withIce(old, { temp: -1, code: 61, km: String, t: translator("en") })).toBe(old);
+  });
+
+  it("puts a strong storm on its way before what an airport says", () => {
+    const coming = { km: 6, deg: 270, strength: 4 as const, minutes: 5 };
+    expect(all(null, "rain", { reports: "-RA" }, { coming })).toMatchObject({ text: "Heavy rain, hail likely 4 mi west, moving toward you, here in about 5 minutes (our estimate). The airport at Duluth, 12 mi north, reports light rain.", weather: "storm" });
+    expect(at(5, "rain", {}, { coming })).toMatch(/^Heavy rain, hail likely .*\. Faint echoes here: maybe light rain, maybe nothing at the ground\.$/);
+    expect(at(null, "snow", { reports: "-FZRA" }, { coming: { ...coming, strength: 3 } })).toMatch(/^Heavy rain or snow 4 mi west.*\. The airport at Duluth, 12 mi north, reports light freezing rain\.$/);
+    expect(at(null, "rain", { reports: "-RA" }, { nearest: { ...nearest, strength: 3, going: "here" } })).toMatch(/^Heavy rain 40 mi/);
+    expect(at(null, "rain", { reports: "-RA" }, { nearest: { ...nearest, strength: 3, going: "away" } })).toMatch(/^Radar shows nothing here, but/);
+  });
+
+  it("says how old a report is from half an hour on", () => {
+    expect(at(null, "snow", { reports: "-SN", minutes: 29 }, { faint: false })).toContain("reports light snow.");
+    expect(at(null, "snow", { reports: "-SN", minutes: 44 }, { faint: false })).toBe("Radar shows nothing here, but the airport at Duluth, 12 mi north, reported light snow 45 minutes ago.");
+    expect(at(10, "snow", { reports: "FZRA", minutes: 71, lang: "es" })).toBe("El aeropuerto de Duluth, a 12 mi al norte, reportó lluvia engelante hace 70 minutos. Puede que también caiga aquí.");
+  });
+
+  it("makes nothing of faint echo in the heat", () => {
+    expect(at(15, "rain", { temp: 24.9, reports: "-RA" })).toBe("Light rain is probably falling here.");
+    expect(at(15, "rain", { temp: 25 })).toBe("Radar shows only faint echoes within 60 mi. They may not reach the ground.");
+    expect(at(15, "rain", { temp: 30, reports: "-RA" })).toBe("The airport at Duluth, 12 mi north, reports light rain.");
+    expect(at(15, "rain", { temp: 30, code: 61 })).toBe("Faint echoes here: maybe light rain, maybe nothing at the ground.");
+  });
+
+  it("tells a screen reader the kind of weather, not how sure it is", () => {
+    const kind = (...a: Parameters<typeof all>) => all(...a).weather;
+    expect([kind(10, "snow"), kind(10, "snow", { reports: "-SN" }), kind(null, "snow", { reports: "-SN" }), kind(null, "snow", {}, { here: 1 })]).toEqual(["snow", "snow", "snow", "snow"]);
+    expect([kind(5, "rain"), kind(null, "rain"), kind(null, "rain", {}, { nearest })]).toEqual(["dry", "dry", "dry"]);
+    expect([kind(null, "rain", {}, { coming: { ...nearest, minutes: 12 } }), kind(null, "rain", {}, { here: 3 }), kind(null, "snow", { code: 66 }), kind(null, "rain", { silent: { icao: "KDLH", minutes: 34 } })]).toEqual(["soon", "storm", "ice", "unknown"]);
+  });
+
   it("is all Spanish with every report", () => {
-    for (const reports of [undefined, "", "-SN", "SN", "+SN", "-RA", "+TSRA", "-FZRA", "PL", "UP", "-RASN"])
+    for (const code of [undefined, 67]) for (const minutes of [5, 50]) for (const behind of [undefined, "-FZDZ"]) for (const reports of [undefined, "", "-SN", "SN", "+SN", "-RA", "+TSRA", "-FZRA", "PL", "UP", "-RASN"])
       for (const town of [undefined, null] as const)
         for (const over of [null, 5, 10, 15] as const)
           for (const r of [{}, { nearest }, { here: 1 as const }, { coming: { ...nearest, minutes: 10 } }])
             for (const far of [false, true])
               for (const silent of r && Object.keys(r).length === 0 && !over ? [undefined, { icao: "KDLH", minutes: 34 }] : [undefined])
-                expect(at(over, "snow", { reports, town, far, silent, lang: "es" }, r)).not.toMatch(/\b(rain|snow|falling|here|heav\w*|more|airport|reports|light|freezing|north|the|shows)\b|\{/i);
+                expect(at(over, "snow", { reports, behind, code, minutes, town, far, silent, lang: "es" }, r)).not.toMatch(/\b(rain|snow|falling|here|heav\w*|more|airport|reports|light|freezing|north|the|shows)\b|\{/i);
   });
 
   it("says when the nearest radar is silent, instead of nothing", () => {
-    const quiet = (r: Partial<Reading>, minutes: number | null) => readingWords({ ...base, ...r }, { ageMin: 0, kind: "rain", km: String, silent: { icao: "KTLX", minutes }, t: translator("en") }).text;
+    const quiet = (r: Partial<Reading>, minutes: number | null) => readingWords({ ...base, ...r }, { ageMin: 0, temp: 10, km: String, silent: { icao: "KTLX", minutes }, t: translator("en") }).text;
     expect(quiet({}, 41.6)).toBe("The nearest radar, KTLX, hasn't sent a picture for 42 minutes. Rain near you could be missing here.");
     expect(quiet({ faint: true }, null)).toBe("The nearest radar, KTLX, hasn't sent a picture for over an hour. Rain near you could be missing here.");
     // What the others see is still told.
