@@ -28,13 +28,13 @@ interface Real extends RealWarning {
  */
 export default function PracticeHost({ bar, onBar, onClose }: { bar: boolean; onBar: () => void; /** `back`: to the page it was opened on. */ onClose: (back: boolean) => void }) {
   const [running, setRunning] = useState(false);
-  const { check, more, ask } = useRealWarnings(running ? GO_ON_MS : START_MS);
   const [real, setReal] = useState<Real | null>(null);
+  const { check, more, ask } = useRealWarnings(running ? GO_ON_MS : START_MS, real?.place);
   // The most serious one, always: its screen covers all of this one, so nothing else could tell of a worse one that comes.
   // Once there was one, the practice never comes back by itself, also when that one is over.
   if (check.kind === "real") {
     const now = { alert: check.alert, place: check.place, others: check.others };
-    if (!real || real.over || real.alert.id !== now.alert.id || real.others !== now.others || placeKey(real.place) !== placeKey(now.place))
+    if (!real || real.over || real.alert.id !== now.alert.id || real.others !== now.others || placeKey(real.place) !== placeKey(now.place) || real.place.selected !== now.place.selected)
       setReal({ ...now, stopped: real?.stopped ?? running, over: false, nth: (real?.nth ?? 0) + (real && isSameWarning(real, now) ? 0 : 1) });
   } else if (real && !real.over && more.clear.includes(placeKey(real.place))) setReal({ ...real, over: true });
 
