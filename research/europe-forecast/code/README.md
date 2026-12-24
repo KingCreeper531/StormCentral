@@ -1,0 +1,1 @@
+Research scripts, run from a work folder with `w/` for data (about 10 GB, not in git). Order: `stations`, `sel`, `iem`, `obs`, `cells3`, `ext`, `build`, `rain`, `feat`; then `base`, `exp1`, `exp2`, `exp3` (choice days) and `final choice` / `final proof`. `dynx` and `ifsx` fetch the other seasons.
