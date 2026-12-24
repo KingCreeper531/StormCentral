@@ -54,16 +54,18 @@ it("has the water and the borders in it, nothing else", () => {
 });
 
 describe("partGoes", () => {
-  it("waits until the map has drawn the same, the scan until it's half in", () => {
-    expect(partGoes("land", 20_000, 15_000, null)).toBe(false);
-    expect(partGoes("land", 20_000, 15_000, 20_000)).toBe(true);
-    expect(partGoes("scan", 20_000, 15_000, 20_000)).toBe(false);
-    expect(partGoes("scan", 20_000 + SETTLE_MS, 15_000, 20_000)).toBe(true);
+  it("waits until the map has drawn the same, the scan until that has faded in", () => {
+    expect(partGoes("land", 20_000, 15_000, null, true)).toBe(false);
+    expect(partGoes("land", 20_000, 15_000, 20_000, true)).toBe(true);
+    expect(partGoes("scan", 20_000 + SETTLE_MS - 1, 15_000, 20_000, true)).toBe(false);
+    expect(partGoes("scan", 20_000 + SETTLE_MS, 15_000, 20_000, true)).toBe(true);
+    // Not by the clock: what the map painted last may be half faded in.
+    expect(partGoes("scan", 20_000 + SETTLE_MS, 15_000, 20_000, false)).toBe(false);
   });
   it("but not for ever, so that what is there shows", () => {
-    expect(partGoes("scan", 15_000 + LONGEST_MS.scan, 15_000, null)).toBe(true);
+    expect(partGoes("scan", 15_000 + LONGEST_MS.scan, 15_000, null, false)).toBe(true);
     // The style isn't here yet: the plain map stands in after a while (map-view), and then its time runs.
-    expect(partGoes("scan", 60_000, null, null)).toBe(false);
+    expect(partGoes("scan", 60_000, null, null, false)).toBe(false);
   });
 });
 

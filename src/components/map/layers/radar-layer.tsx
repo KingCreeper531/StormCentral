@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { TILE_FADE_MS } from "@/lib/map/opening-picture";
 import { RadarLayerManager, type BufferStatus, type RadarMap } from "@/lib/radar/layer-manager";
 import { mapAlive, SLOTS, useMapContext } from "../map-view";
 
@@ -17,8 +18,6 @@ interface Props {
 
 /** Hidden this long, the loop lets go of every frame but the one on screen. */
 export const RELEASE_HIDDEN_MS = 20_000;
-/** New tiles of the scan on screen come in this softly. */
-const TILE_FADE_MS = 220;
 
 /**
  * Declarative wrapper around RadarLayerManager (see lib/radar/layer-manager.ts).

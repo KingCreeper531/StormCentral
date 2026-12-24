@@ -65,14 +65,20 @@ const IN_PICTURE: ReadonlySet<LayerGroup | null> = new Set<LayerGroup | null>(["
 /** The basemap's layers in the picture: water and borders. Roads, parks and names come with the map. */
 export const pictureLayers = (layers: readonly BaseLayer[]) => layers.filter((l) => (l.type === "fill" || l.type === "line") && IN_PICTURE.has(layerGroup(l)));
 
-/** What came in last fades in on the map itself (its radar tiles do): the picture's scan starts to go when that is half done. */
-export const SETTLE_MS = 120;
+/** The map's own radar tiles fade in this softly (components/map/layers/radar-layer), and so does the picture. */
+export const TILE_FADE_MS = 220;
+/** The picture's scan stays until the map has painted its own whole: what came in last is still fading in there. */
+export const SETTLE_MS = TILE_FADE_MS + 20;
 /** The map gets this long for a thing, from when it has its style. Then whatever is there shows. */
 export const LONGEST_MS = { land: 30_000, scan: 10_000, warnings: 30_000 };
 
-/** Whether a part of the picture goes. `drawn`: since when the map has drawn the same (null: not yet), `styled`: since when it has its style (ms, any clock). */
-export const partGoes = (part: keyof typeof LONGEST_MS, now: number, styled: number | null, drawn: number | null) =>
-  drawn != null ? now - drawn >= (part === "scan" ? SETTLE_MS : 0) : styled != null && now - styled >= LONGEST_MS[part];
+/**
+ * Whether a part of the picture goes. `drawn`: since when the map has drawn the same (null: not yet), `styled`: since when
+ * it has its style (ms, any clock), `painted`: the map has just painted. By the clock alone the scan would go too soon:
+ * a busy page seldom paints, and what the map showed last may be a fade that has only begun.
+ */
+export const partGoes = (part: keyof typeof LONGEST_MS, now: number, styled: number | null, drawn: number | null, painted: boolean) =>
+  drawn != null ? part !== "scan" || (painted && now - drawn >= SETTLE_MS) : styled != null && now - styled >= LONGEST_MS[part];
 
 /** How a picture drawn for one view has to be moved and stretched to lie right in another. */
 export function shift(from: FlatView, to: FlatView): { x: number; y: number; scale: number } {

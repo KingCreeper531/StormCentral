@@ -20,6 +20,7 @@ import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
+import { useMapStyleStore } from "@/store/map-style-store";
 import { DrawingLayer } from "../draw/drawing-layer";
 import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
@@ -47,6 +48,7 @@ import { StormReportsLayer } from "../map/layers/storm-reports-layer";
 import { StreetLinesLayer, useStreetKinds } from "../map/layers/street-lines-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
+import { useMarkColors } from "../map/layers/use-mark-colors";
 import { UserMarker } from "../map/layers/user-marker";
 import { WarningsLayer } from "../map/layers/warnings-layer";
 import { warningFeatures } from "../map/layers/warnings-style";
@@ -85,7 +87,7 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
       <RadarLayer
         frames={painted.drawn.frames}
         index={painted.drawn.index}
-        opacity={radar.opacity}
+        opacity={loop.veiled ? 0 : radar.opacity}
         crisp={isCrisp(data)}
         crossfadeMs={loop.crossfadeMs}
         onStatus={loop.onStatus}
@@ -97,26 +99,38 @@ function LoopRadar({ data, broadcasting }: { data: RadarData; broadcasting: bool
 /** The scan's tiles as they are, for one radar's velocity and such, or when the smoothing is off. */
 const isCrisp = ({ product, radar }: RadarData) => (FAMILIES[product.family].crisp && product.isSite) || !radar.smooth;
 
+/** Maps that have had their picture: one that shows something never gets another. */
+const pictured = new WeakSet<MlMap>();
+interface OpeningProps {
+  map: MlMap;
+  dressed: DressedStyle | null;
+  data: RadarData;
+  marks: readonly StormMark[];
+  rotations: readonly TvsDetection[];
+}
 /** Stands in for a map until that has drawn the same (map/opening-picture); the loop waits for it. */
-function Opening(props: { map: MlMap; dressed: DressedStyle | null; data: RadarData }) {
-  const [ended, end] = useState<MlMap | null>(null);
+function Opening(props: OpeningProps) {
+  const [ended, end] = useState<MlMap | null>(() => (pictured.has(props.map) ? props.map : null));
   return ended !== props.map && <Picture {...props} onEnd={end} />;
 }
-function Picture({ map, dressed, data, onEnd }: { map: MlMap; dressed: DressedStyle | null; data: RadarData; onEnd: (map: MlMap) => void }) {
+function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps & { onEnd: (map: MlMap) => void }) {
   const { loop } = useLoop();
-  const { hold } = loop;
-  const { radar, alerts } = data;
+  const { hold, veil } = loop;
+  const { radar, alerts, loc } = data;
   const picture = useRef<OpeningPicture | null>(null);
   useEffect(() => {
     hold(true);
-    const p = new OpeningPicture(map, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onGone: () => hold(false), onEnd: () => onEnd(map) });
+    veil(true);
+    const p = new OpeningPicture(map, { reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, onScan: () => veil(false), onGone: () => hold(false), onEnd: () => onEnd(map) });
     picture.current = p;
     return () => {
       picture.current = null;
+      pictured.add(map);
       p.remove();
       hold(false);
+      veil(false);
     };
-  }, [map, hold, onEnd]);
+  }, [map, hold, veil, onEnd]);
   useEffect(() => {
     if (dressed) picture.current?.setStyle(dressed);
   }, [map, dressed]);
@@ -130,6 +144,8 @@ function Picture({ map, dressed, data, onEnd }: { map: MlMap; dressed: DressedSt
   const known = !!alerts.national.data || alerts.map.length > 0;
   const warnings = useMemo(() => (!alerts.drawn ? "none" : known ? warningFeatures(alerts.map) : null), [alerts.drawn, alerts.map, known]);
   useEffect(() => picture.current?.setWarnings(warnings), [map, warnings]);
+  const colors = useMarkColors();
+  useEffect(() => picture.current?.setRotations({ detections: rotations, marks, place: loc, colors }), [map, rotations, marks, loc, colors]);
   return null;
 }
 
@@ -184,9 +200,10 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
     [radar.showStormReports, d.lsrList, posts, cells, arrows],
   );
   // What others are watching changes by itself as little as possible, the archive has its times to wait for, and the
-  // satellite map has no land to draw: they open as they are.
-  const pictured = !broadcasting && !archived && !radar.satelliteMap;
-  const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} />, [d]);
+  // satellite map has no land to draw: they open as they are. A map in 3D is tilted, and the picture is flat.
+  const flat = !useMapStyleStore((s) => s.style.terrain3d);
+  const standsIn = flat && !broadcasting && !archived && !radar.satelliteMap;
+  const picture = useCallback((map: MlMap, dressed: DressedStyle | null) => <Opening map={map} dressed={dressed} data={d} marks={marks} rotations={rotations} />, [d, marks, rotations]);
   const town = useMemo(() => (broadcasting || !placeLabel(loc.name) ? null : { name: loc.name, lat: loc.lat, lon: loc.lon }), [broadcasting, loc.name, loc.lat, loc.lon]);
   const streets = useStreetKinds(broadcasting);
   const edges = useMemo(() => ({ top: 0, right: 0, bottom: 0, left: 0, ...padding }), [padding]);
@@ -200,7 +217,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       town={town}
       streets={streets}
       padding={edges}
-      opening={pictured ? picture : undefined}
+      opening={standsIn ? picture : undefined}
       onViewChange={d.setBbox}
       onReady={onReady}
     >

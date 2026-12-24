@@ -1,0 +1,250 @@
+import type { FeatureCollection } from "geojson";
+import type { Map as MlMap } from "maplibre-gl";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { DressedStyle } from "@/lib/map/dress";
+import { BUILT_IN_MARKS } from "@/lib/map-mark-colors";
+import type { RadarFrame } from "@/lib/radar/frames";
+import { OpeningPicture } from "./opening-picture";
+
+// The picture with as much of a page and a map around it as it needs, and a clock that's moved by hand.
+
+const FRAME = 16;
+/** What was drawn onto a canvas since it was last cleared: a tile's name and how strongly, or what else was painted. */
+interface Canvas {
+  style: Record<string, string>;
+  on: string[];
+  ends: (() => void)[];
+}
+const canvases: Record<string, Canvas> = {};
+
+function canvas() {
+  const dataset = { set openingPicture(part: string) { canvases[part] = c; } };
+  const c = { dataset, style: {} as Record<string, string>, width: 0, height: 0, on: [] as string[], ends: [] as (() => void)[] };
+  const own: Record<string, unknown> = {
+    globalAlpha: 1,
+    clearRect: () => (c.on.length = 0),
+    drawImage: (t: { name: string }) => c.on.push(`${t.name} ${own.globalAlpha}`),
+    stroke: () => c.on.push("line"),
+    fill: () => c.on.push("area"),
+  };
+  const ctx = new Proxy(own, { get: (o, k: string) => o[k] ?? (() => {}), set: (o, k: string, v) => ((o[k] = v), true) });
+  return Object.assign(c, {
+    getContext: () => ctx,
+    remove: () => {},
+    addEventListener: (type: string, f: () => void) => type === "transitionend" && c.ends.push(f),
+  });
+}
+
+/** A map over Tallahassee, as large as a phone's; `has` is what it has drawn. */
+function fakeMap(o: { pitch?: number } = {}) {
+  const listeners = new Map<string, (() => void)[]>();
+  const has = new Set<string>();
+  const paint = new Map<string, unknown>();
+  const scale = 512 * 64;
+  const x = ([lon]: number[]) => ((lon! + 180) / 360) * scale;
+  const y = ([, lat]: number[]) => ((1 - Math.asinh(Math.tan((lat! * Math.PI) / 180)) / Math.PI) / 2) * scale;
+  const center = { lng: -84.3, lat: 30.4 };
+  const at = (p: number[] | { lng: number; lat: number }) => (Array.isArray(p) ? p : [p.lng, p.lat]);
+  const rendered: Record<string, number> = {};
+  const map = {
+    has,
+    paint,
+    rendered,
+    repaints: 0,
+    style: {} as object | undefined,
+    paints: () => listeners.get("render")?.forEach((f) => f()),
+    getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 390, clientHeight: 470 }),
+    getContainer: () => ({ querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0 }), clientWidth: 390 }),
+    on: (t: string, f: () => void) => listeners.set(t, [...(listeners.get(t) ?? []), f]),
+    once: () => {},
+    off: () => {},
+    getZoom: () => 6,
+    getCenter: () => center,
+    getPitch: () => o.pitch ?? 0,
+    getBearing: () => 0,
+    isMoving: () => false,
+    project: (p: number[] | { lng: number; lat: number }) => ({ x: 195 + x(at(p)) - x([center.lng, center.lat]), y: 235 + y(at(p)) - y([center.lng, center.lat]) }),
+    getSource: (id: string) => has.has(id) || undefined,
+    isSourceLoaded: () => true,
+    getLayer: (id: string) => rendered[id] != null || undefined,
+    queryRenderedFeatures: ({ layers }: { layers: string[] }) => Array(rendered[layers[0]!] ?? 0).fill({}),
+    getPaintProperty: (id: string) => paint.get(id),
+    setPaintProperty: () => {},
+    triggerRepaint: () => void map.repaints++,
+  };
+  return map;
+}
+
+const DRESSED = {
+  style: { sources: { land: { tiles: ["https://land.test/{z}/{x}/{y}"] } }, layers: [{ id: "water", type: "fill", source: "land", "source-layer": "water" }] },
+  baseLayers: [],
+  background: null,
+} as unknown as DressedStyle;
+const SCAN = { id: "a", time: 0, tileUrl: "https://noaa.test/{z}/{x}/{y}", tileSize: 512, maxzoom: 9 } as RadarFrame;
+/** A square of `d` degrees around a point. */
+const warning = (lon: number, lat: number, d = 0.2): FeatureCollection => ({
+  type: "FeatureCollection",
+  features: [{ type: "Feature", properties: { color: "#f00", kind: "" }, geometry: { type: "Polygon", coordinates: [[[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat - d]]] } }],
+});
+
+/** Tiles that wait for their `come`. */
+let asked: { url: string; come: (ok?: boolean) => void }[];
+const settle = async () => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
+async function tiles(which: RegExp, ok = true) {
+  for (const a of asked.filter((x) => which.test(x.url))) a.come(ok);
+  asked = asked.filter((x) => !which.test(x.url));
+  await settle();
+}
+/** Goes on by `ms`; `paints`: the map paints with every frame. */
+async function pass(ms: number, map?: ReturnType<typeof fakeMap>) {
+  for (let t = 0; t < ms; t += FRAME) {
+    vi.advanceTimersByTime(FRAME);
+    map?.paints();
+    await settle();
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance", "Date"] });
+  asked = [];
+  vi.stubGlobal("window", { devicePixelRatio: 1 });
+  vi.stubGlobal("document", { createElement: canvas });
+  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, blob: async () => ({ name: url }), arrayBuffer: async () => new ArrayBuffer(0) }) })));
+  vi.stubGlobal("createImageBitmap", async (b: { name: string }) => ({ name: b.name.split("/").slice(3).join("/"), close: () => {} }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function open(map = fakeMap(), reduced = false) {
+  const said: string[] = [];
+  const p = new OpeningPicture(map as unknown as MlMap, { reduced, onScan: () => said.push("scan"), onGone: () => said.push("gone"), onEnd: () => said.push("end") });
+  return { p, map, said };
+}
+/** A picture that's all there: land, scan and one warning. */
+async function whole(map = fakeMap(), reduced = false) {
+  const o = open(map, reduced);
+  o.p.setStyle(DRESSED);
+  o.p.setWarnings(warning(-84.3, 30.4));
+  o.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+  await tiles(/./);
+  expect(canvases.scan!.style.opacity).toBe("0.85");
+  return o;
+}
+const mapHasIt = (map: ReturnType<typeof fakeMap>) => {
+  for (const id of ["land", "warnings", "radar-src-a"]) map.has.add(id);
+  map.paint.set("radar-lyr-a", 0.85);
+};
+
+it("keeps the warnings until its scan has faded out: under that the map's own can't be seen", async () => {
+  const { map, said } = await whole();
+  mapHasIt(map);
+  while (canvases.scan!.style.opacity !== "0") await pass(FRAME, map);
+  expect(said).toContain("gone");
+  await pass(150, map);
+  expect(canvases.warnings!.style.opacity).toBe("1");
+  canvases.scan!.ends.forEach((f) => f());
+  await pass(FRAME, map);
+  expect(canvases.warnings!.style.opacity).toBe("0");
+});
+
+it("doesn't wait for a fade that people don't get, or that no page shows", async () => {
+  const calm = await whole(fakeMap(), true);
+  mapHasIt(calm.map);
+  while (canvases.scan!.style.opacity !== "0") await pass(FRAME, calm.map);
+  await pass(FRAME, calm.map);
+  expect(canvases.warnings!.style.opacity).toBe("0");
+});
+
+it("lets its scan go only once the map has painted its own whole", async () => {
+  const { map } = await whole();
+  mapHasIt(map);
+  map.paints();
+  // The page is busy: the clock goes on, and the map stands there half faded in.
+  await pass(600);
+  expect(canvases.scan!.style.opacity).toBe("0.85");
+  expect(map.repaints).toBeGreaterThan(0);
+  map.paints();
+  expect(canvases.scan!.style.opacity).toBe("0");
+});
+
+it("shows the scan once the tiles under the warnings are in, and those after that softly", async () => {
+  const { p, said } = open();
+  p.setStyle(DRESSED);
+  // The warning is in the lower left, the place in the lower right.
+  p.setWarnings(warning(-86, 31.2));
+  p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+  await tiles(/land/);
+  // What it can't do without is asked for first.
+  expect(asked.map((a) => a.url.split("/").slice(3).join("/")).slice(0, 2).sort()).toEqual(["6/16/26", "6/17/26"].sort());
+  await tiles(/6\/16\/25/);
+  await pass(1_500);
+  expect(canvases.scan!.on).toEqual([]);
+  expect(said).toEqual([]);
+  await tiles(/6\/16\/26|6\/17\/26/);
+  expect(canvases.scan!.style.opacity).toBe("0.85");
+  expect(said).toEqual(["scan"]);
+  expect(canvases.scan!.on).toHaveLength(3);
+  await tiles(/6\/17\/25/);
+  const late = () => Number(canvases.scan!.on.find((t) => t.startsWith("6/17/25"))!.split(" ")[1]);
+  expect(late()).toBeLessThan(0.2);
+  await pass(120);
+  expect(late()).toBeGreaterThan(0.3);
+  expect(late()).toBeLessThan(0.9);
+  await pass(200);
+  expect(late()).toBe(1);
+});
+
+it("leaves the scan to the map when there's none to be had here, or the map is ahead of it", async () => {
+  const a = open();
+  a.p.setStyle(DRESSED);
+  a.p.setWarnings("none");
+  a.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+  await tiles(/land/);
+  await tiles(/noaa/, false);
+  expect(a.said).toEqual(["scan", "gone"]);
+
+  // The land doesn't come.
+  const b = open();
+  b.p.setStyle(DRESSED);
+  b.p.setWarnings("none");
+  b.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+  await tiles(/noaa/);
+  b.map.has.add("radar-src-a");
+  b.map.paint.set("radar-lyr-a", 0);
+  await pass(500, b.map);
+  expect(b.said).toEqual([]);
+  await pass(1_000, b.map);
+  expect(b.said).toEqual(["scan", "gone"]);
+});
+
+it("draws nothing on a tilted map, not even before that has its style", () => {
+  const map = fakeMap({ pitch: 50 });
+  map.style = undefined;
+  const { p, said } = open(map);
+  p.setWarnings(warning(-84.3, 30.4));
+  expect(canvases.warnings!.on).toEqual([]);
+  expect(canvases.warnings!.style.opacity).toBe("0");
+  expect(said).toEqual(["scan", "gone"]);
+});
+
+it("has the storms' rotations over its scan, until the map shows them", async () => {
+  const { p, map } = await whole();
+  const lines = canvases.warnings!.on.length;
+  p.setRotations({ detections: [{ id: "k", lat: 30.8, lon: -84.6, tvs: "TVS", radar: "KTLH", rangeKm: 40 }] as never, marks: [], place: null, colors: BUILT_IN_MARKS });
+  expect(canvases.warnings!.on.length).toBeGreaterThan(lines);
+  mapHasIt(map);
+  while (canvases.scan!.style.opacity !== "0") await pass(FRAME, map);
+  canvases.scan!.ends.forEach((f) => f());
+  await pass(300, map);
+  // Its layer is there, with nothing on it yet.
+  map.rendered["tvs-mark"] = 0;
+  await pass(300, map);
+  expect(canvases.warnings!.style.opacity).toBe("1");
+  map.rendered["tvs-mark"] = 1;
+  await pass(FRAME, map);
+  expect(canvases.warnings!.style.opacity).toBe("0");
+});

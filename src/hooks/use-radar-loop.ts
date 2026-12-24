@@ -81,6 +81,9 @@ export interface RadarLoop {
   onStatus: (s: BufferStatus) => void;
   /** Keeps a playing loop on its scan until it's let go: a picture of that scan stands over the map. */
   hold: (on: boolean) => void;
+  /** The map keeps its radar back, and its time isn't named: the picture that stands over it hasn't got it yet. */
+  veiled: boolean;
+  veil: (on: boolean) => void;
 }
 
 /**
@@ -249,6 +252,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
+  const [veiled, veil] = useState(false);
   const held = useRef(false);
   const hold = useCallback((on: boolean) => {
     held.current = on;
@@ -300,10 +304,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
 
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
-  const named = mayNameScans({ pictures, approximate: usingFallback, online });
+  const named = !veiled && mayNameScans({ pictures, approximate: usingFallback, online });
   const shown = named ? frames : NO_FRAMES;
   // The clock's times wait for the first picture; with a connection it's either on its way or it fails.
-  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && pictures == null && !ready.some(Boolean) && frames.length > 0));
+  const isLoading = online && (noaaPending || (useIem && scans.isLoading) || (!named && (veiled || (pictures == null && !ready.some(Boolean))) && frames.length > 0));
   const unavailable = shown.length || isLoading ? null : nowhere ? "nowhere" : noArchive ? "no-archive" : !online ? "offline" : frames.length || (!lower48 && noaaFailed) ? "failed" : null;
 
   return {
@@ -338,5 +342,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     step,
     onStatus,
     hold,
+    veiled,
+    veil,
   };
 }
