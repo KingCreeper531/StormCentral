@@ -156,6 +156,8 @@ interface Layer {
 
 /** So long the estimate waits for its wider pictures. Without them it's striped where they'd be needed. */
 const WIDE_WAIT_MS = 6_000;
+/** And so long before that for putting them together from the map's tiles. */
+const RING_WAIT_MS = 3_000;
 /** With more km to a pixel than this the small cores of storms get lost between two of them, and the map's own scans tell their motion better. */
 const FINE_KM = 2.1;
 
@@ -164,20 +166,9 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
   const g = job.grid;
   const wider = async (src: NowcastSource) => {
     if (!wide) return null;
-    const late = new AbortController();
-    const stop = () => late.abort();
-    signal.addEventListener("abort", stop, { once: true });
-    const timer = setTimeout(stop, WIDE_WAIT_MS);
-    try {
-      await ringAround(src, wide, late.signal);
-      return await draw(src, wide, null, late.signal, true);
-    } catch (err) {
-      if (signal.aborted) throw err;
-      return null;
-    } finally {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", stop);
-    }
+    // A tile of the map's that hangs must leave time for one picture of it all.
+    await within(RING_WAIT_MS, signal, (s) => ringAround(src, wide, s));
+    return within(WIDE_WAIT_MS, signal, (s) => draw(src, wide, null, s, true));
   };
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures as long as those are fine enough: a town's worth of rain says little about it.
@@ -213,11 +204,13 @@ let lastWide: Grid | null = null;
 /** A radar layer's address, whatever the scan. */
 const layerOf = (src: NowcastSource) => src.template.replace(/([?&]time=)[^&]*/, "$1");
 /** The view the newest estimate is for, with the zoom of its tiles and the layers it has them of: the map has loaded those, and so has the estimate. */
-let onMap: { view: NowcastJob["view"]; z: number; layers: string[] } | null = null;
+let onMap: { view: NowcastJob["view"]; z: number; layers: string[]; at: number } | null = null;
+/** There's a new estimate with every scan. An older one is of a map that shows something else by now, and those tiles would be loaded for nothing else. */
+const ON_MAP_MS = 5 * 60_000;
 
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
   const g = job.grid;
-  onMap = job.tilesAt === null ? null : { view: job.view, z: job.tilesAt, layers: job.layers.map((l) => layerOf(l.newer)) };
+  onMap = job.tilesAt === null ? null : { view: job.view, z: job.tilesAt, layers: job.layers.map((l) => layerOf(l.newer)), at: Date.now() };
   const wide = (lastWide = wideGrid(job.view, g, lastWide));
   const failed = { id: job.id, ok: false, gap: "failed" } as const;
   const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, wide, signal)));
@@ -275,7 +268,8 @@ const KEEP = 8;
 
 /** A picture of the grid from the tiles the map has loaded anyway, and pictures of what they leave out; null where that can't be done. */
 async function fromTheMap(src: NowcastSource, g: Grid, worth: Worth, signal: AbortSignal): Promise<OffscreenCanvas | null> {
-  const plan = onMap?.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && scaleOf(src.template) !== "canada" && fromMap(g, src, onMap, worth);
+  if (!onMap || Date.now() - onMap.at > ON_MAP_MS) return null;
+  const plan = onMap.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && scaleOf(src.template) !== "canada" && fromMap(g, src, onMap, worth);
   if (!plan) return null;
   const { cover, strips } = plan;
   const [tiles, beside] = await Promise.all([Promise.all(cover.tiles.map((t) => bitmap(wmsTileUrl(src.template, t), signal))), Promise.all(strips.map((s) => bitmap(wmsUrl(src.template, s), signal)))]);
@@ -310,16 +304,35 @@ async function readingFromTheMap(src: NowcastSource, g: Grid, signal: AbortSigna
 /** The wider picture has the map in its middle: only the ring around that is loaded. */
 const FOR_RING: Worth = { strips: 4, missing: 0.85 };
 /** Puts it together, where it can be, under the address of the whole one: from there it's taken like one that was loaded, now and as the older scan later. */
-async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<void> {
+async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<null> {
   const url = wmsUrl(src.template, wide);
-  if (wides.has(url) || !isFixed(url)) return;
+  if (wides.has(url) || !isFixed(url)) return null;
   const picture = await fromTheMap(src, wide, FOR_RING, signal);
   if (picture) keepWide(url, await picture.convertToBlob({ type: "image/png" }));
+  return null;
 }
+
+/** So long the map's tiles may take: one that hangs would use up the reading's whole time, and a picture of its own is small. */
+const TILES_WAIT_MS = 6_000;
+/** What `load` brings within `ms`, else null: it's called off then. Only the job's own end is an error. */
+async function within<T>(ms: number, signal: AbortSignal, load: (signal: AbortSignal) => Promise<T | null>): Promise<T | null> {
+  const late = new AbortController();
+  const stop = () => late.abort();
+  signal.addEventListener("abort", stop, { once: true });
+  const timer = setTimeout(stop, ms);
+  try {
+    return await load(late.signal);
+  } catch (err) {
+    if (signal.aborted) throw err;
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }}
 
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await readingFromTheMap(src, g, signal)) ?? (await draw(src, g, null, signal));
+  const scan = small.get(key) ?? (await within(TILES_WAIT_MS, signal, (s) => readingFromTheMap(src, g, s))) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);

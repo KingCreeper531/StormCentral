@@ -261,6 +261,23 @@ it("takes one picture of it all when one of the map's tiles can't be had", async
   expect(asked.some((u) => u.searchParams.get("width") === String(wide.width) && u.searchParams.get("height") === String(wide.height))).toBe(true);
 });
 
+it("takes one picture of it all when one of the map's tiles hangs for the ring", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 100);
+  const { width, height } = wideGrid(box, viewGrid(box, 256))!;
+  // The estimate has the map's tiles; asked for once more, one doesn't answer.
+  const seen = new Set<string>();
+  hangs = (url) => isTile(url) && url.searchParams.get("time") === String(GAP_MIN) && (seen.has(url.href) || !seen.add(url.href));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    expect((await estimate(box)).answer.ok).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(asked.some((u) => u.searchParams.get("width") === String(width) && u.searchParams.get("height") === String(height))).toBe(true);
+});
+
 it("asks for the newest scan's ring in a view of a few hundred kilometres, and for the other only when the map has too little rain to go by", async () => {
   toward = [1, 0];
   rains = () => true;
