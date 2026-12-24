@@ -54,7 +54,7 @@ If it goes into `snow-on-radar`:
 - **Details:** the ones above, then those of the 24 storms under a heading of their own ("Our test map"), as they are now.
 - **Id and mark:** stay `snow-on-radar` and "Held up on new days", so that links to it still work.
 
-The two agree: there, NOAA's base map showed something at 43 of 100 reports of snow of any strength, so nothing at 57. That is "nothing above a trace" as well, for that entry left out everything under 5 dBZ. Its words say so since #415.
+The two agree: there, NOAA's base map showed more than a trace at 43 of 100 reports of snow of any strength, so nothing above it at 57. Both leave out everything under 5 dBZ, and its words say so since #415.
 
 ## What others found before us
 
