@@ -108,8 +108,9 @@ describe("our own place search", () => {
       ["DAY", "James M Cox Dayton International Airport, Ohio"],
       ["ITO", "Hilo International Airport, Hawaii"],
       ["PANC", "Anchorage International Airport, Alaska"],
-      // Three the list of places doesn't have, has without a code, or has beside another.
-      ["BOI", "Boise Airport, Idaho"],
+      // GeoNames calls it a terminal, lacks it, lacks its code, or has another beside it.
+      ["BOI", "Boise Air Terminal, Idaho"],
+      ["INL", "Falls International Airport, Minnesota"],
       ["PIE", "St Petersburg-Clearwater International Airport, Florida"],
       ["PHL", "Philadelphia International Airport, Pennsylvania"],
     ])("%s puts it first", async (code, airport) => {
@@ -133,12 +134,19 @@ describe("our own place search", () => {
       expect(FLIGHTS.size).toBeGreaterThan(800);
       for (const [code, airport] of FLIGHTS) {
         const found = await findPlaces(code, NORMAN);
-        const at = found.findIndex((p) => haversineKm(p, airport) < 12 && /Airport|Airfield|Field|Jetport|Terminal|Airpark|Base/.test(p.name));
+        const at = found.findIndex((p) => haversineKm(p, airport) < 2 && /Airport|Airfield|Field|Jetport|Terminal|Airpark|Base/.test(p.name));
         expect([0, 1], `${code}: ${found[0]?.name}`).toContain(at);
         expect(new Set(found.map((p) => p.id)).size).toBe(found.length);
         expect(found.length).toBeLessThanOrEqual(8);
       }
     });
+  });
+
+  it("has airports called terminals, but not an airport's terminals, and St. George's where planes land today", async () => {
+    for (const [q, name] of [["Boise airport", "Boise Air Terminal"], ["Yakima airport", "Yakima Air Terminal Airport"], ["HWD", "Hayward Air Terminal Airport"], ["VGT", "North Las Vegas Air Terminal"]] as const) expect((await findPlaces(q, NORMAN)).slice(0, 2).map((p) => p.name), q).toContain(name);
+    expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
+    // The old field, 10 km away, was closed when this one opened.
+    expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {

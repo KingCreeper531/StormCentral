@@ -19,7 +19,7 @@ const found = rows
   .filter((a) => /^[A-Z]{3}$/.test(a.code) && /^[A-Z]{4}$/.test(a.icao))
   .sort((a, b) => (a.code < b.code ? -1 : 1));
 if (found.length < 350 || found.length > 500 || found.some((a) => !Number.isFinite(a.lat + a.lon))) throw new Error(`${found.length} airports with flights: has the file another form?`);
-const lines = found.map((a) => `${a.code} ${a.icao === `K${a.code}` ? "" : `${a.icao} `}${a.lat.toFixed(2)} ${a.lon.toFixed(2)}`);
+const lines = found.map((a) => `${a.code} ${a.icao === `K${a.code}` ? "" : `${a.icao} `}${a.lat.toFixed(3)} ${a.lon.toFixed(3)}`);
 const target = path.join(import.meta.dirname, "../../src/lib/place-search/flights.ts");
 const text = readFileSync(target, "utf8");
 const from = text.indexOf("`") + 1;
