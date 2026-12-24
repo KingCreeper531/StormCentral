@@ -1,0 +1,121 @@
+"""Storm by storm, every two minutes: how many flashes, and the published 2-sigma jump.
+
+Output data/trk/DAY.parquet: one row per storm object and file.
+The rule (Schultz and others 2009, 2011), unchanged: flashes per minute as two-minute means; the change from one mean
+to the next; a jump is a change larger than twice the standard deviation of the five changes before it, at more than 10 flashes
+a minute. It ends when the change is no longer above zero; jumps less than 6 minutes apart are one.
+"""
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import pandas as pd
+import shapely
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REACH = 8.0  # km around a storm's outline: one pixel of the lightning mapper
+STEP = 120
+
+
+def lcc(lat, lon):
+    """km on a cone that touches at 33 and 45 degrees north (scale off by at most 2% over the lower 48)."""
+    r = np.radians
+    t = lambda p: np.tan(np.pi / 4 + r(p) / 2)
+    n = np.log(np.cos(r(33)) / np.cos(r(45))) / np.log(t(45) / t(33))
+    f = np.cos(r(33)) * t(33) ** n / n * 6371.0
+    rho = f / t(np.asarray(lat, float)) ** n
+    a = n * r(np.asarray(lon, float) + 96)
+    return rho * np.sin(a), f / t(39) ** n - rho * np.cos(a)
+
+
+def outlines(o):
+    n = np.array([len(x) for x in o.x])
+    X, Y = lcc(np.concatenate(o.y.values), np.concatenate(o.x.values))
+    out, at = [], 0
+    for k in n:
+        out.append(shapely.Polygon(np.c_[X[at : at + k], Y[at : at + k]]) if k >= 4 else shapely.Point(X[at], Y[at]).buffer(2))
+        at += k
+    return shapely.make_valid(np.array(out, object))
+
+
+def count(o, f, shapes, reach=REACH):
+    """Flashes of the two minutes up to each file, each given to the nearest outline within reach."""
+    n = np.zeros(len(o))
+    X, Y = lcc(f.lat.values, f.lon.values)
+    ft = f.t.values
+    ts = o.t.values
+    for t in np.unique(ts):
+        i = np.flatnonzero(ts == t)
+        a, b = np.searchsorted(ft, [t - STEP, t])
+        if a == b:
+            continue
+        tree = shapely.STRtree(shapes[i])
+        p, s = tree.query_nearest(shapely.points(X[a:b], Y[a:b]), max_distance=reach, all_matches=False)
+        n[i] += np.bincount(s, minlength=len(i))
+    return n
+
+
+def jump(rate, step, sigma=2.0, floor=10.0):
+    """For one storm: judged (enough history), start of a jump, inside a jump, size of the change in sigmas. Steps are 2-min numbers."""
+    m = len(rate)
+    judged, start, inside, sig = np.zeros(m, bool), np.zeros(m, bool), np.zeros(m, bool), np.full(m, np.nan)
+    d = np.full(m, np.nan)
+    d[1:] = np.where(np.diff(step) == 1, np.diff(rate) / 2, np.nan)
+    on, last = False, -99
+    for i in range(6, m):
+        h = d[i - 5 : i]
+        if np.isnan(d[i]) or np.isnan(h).any():
+            on = False
+            continue
+        judged[i] = True
+        s = h.std(ddof=1)
+        sig[i] = d[i] / s if s > 0 else (np.inf if d[i] > 0 else 0)
+        if on and d[i] <= 0:
+            on = False
+        if d[i] > sigma * s and d[i] > 0 and rate[i] > floor:
+            if not on:
+                start[i] = step[i] - last > 3
+            on = True
+        if on:
+            inside[i] = True
+            last = step[i]
+    return judged, start, inside, sig
+
+
+def day(name):
+    out = f"{HERE}/data/trk/{name}.parquet"
+    if os.path.exists(out):
+        return
+    o = pd.read_parquet(f"{HERE}/data/obj/{name}.parquet")
+    f = pd.read_parquet(f"{HERE}/data/glm/{name}.parquet").dropna(subset=["t"])
+    o = o[o.x.map(len) > 0].reset_index(drop=True)
+    if not len(o):
+        return
+    shapes = outlines(o)
+    o["n"] = count(o, f, shapes)
+    # Hours without a download have no count at all, not a zero.
+    have = np.unique(f.t.values // 600).astype(int)
+    o.loc[~np.isin(((o.t.values - 60) // 600).astype(int), have), "n"] = np.nan
+    c = shapely.centroid(shapes)
+    o["cx"], o["cy"], o["area"] = shapely.get_x(c), shapely.get_y(c), shapely.area(shapes)
+    o["lat"] = [float(np.mean(y)) for y in o.y]
+    o["lon"] = [float(np.mean(x)) for x in o.x]
+    o["wkb"] = shapely.to_wkb(shapely.simplify(shapes, 0.5))
+    o["step"] = (o.t // STEP).astype(int)
+    o = o.drop(columns=["x", "y"]).sort_values(["id", "step"]).drop_duplicates(["id", "step"]).reset_index(drop=True)
+    cols = {k: np.zeros(len(o), bool) for k in ("judged", "start", "inside")} | {"sig": np.full(len(o), np.nan)}
+    for ix in o.groupby("id").indices.values():
+        r = jump(o.n.values[ix] / 2, o.step.values[ix])
+        for k, v in zip(cols, r):
+            cols[k][ix] = v
+    for k, v in cols.items():
+        o[k] = v
+    os.makedirs(f"{HERE}/data/trk", exist_ok=True)
+    o.to_parquet(out, compression="zstd")
+
+
+if __name__ == "__main__":
+    names = sys.argv[1:] or sorted(f[:10] for f in os.listdir(f"{HERE}/data/glm") if f.endswith(".parquet"))
+    with ProcessPoolExecutor(2) as ex:
+        list(ex.map(day, names))

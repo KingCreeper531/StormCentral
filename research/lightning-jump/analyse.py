@@ -1,0 +1,124 @@
+"""All four answers for open or closed days. analyse.py sets PART | power | result PART"""
+import json
+import pickle
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+import pandas as pd
+
+import sets as S
+import stats
+import whole
+
+ROT = ["rot", "trend", "mid", "beam", "size", "age"]
+LEVEL = json.load(open(f"{S.HERE}/frozen.json"))["usual_rotation_at_tornado"] if __import__("os").path.exists(f"{S.HERE}/frozen.json") else 0.012
+
+
+def halves(gs, cases):
+    """The storm's own half hours: the one before T against all whole ones before it. Only storms with at least one earlier."""
+    out = []
+    for n, (i, T, ef) in enumerate(cases):
+        c = S.describe(gs[i], T)
+        if c is None or not c["rot30"] >= S.STRONG:
+            continue
+        rows = [{"case": 1, "lead": 0} | c]
+        for j in range(1, 13):
+            q = S.describe(gs[i], T, shift=15 * j)
+            if q:
+                rows.append({"case": 0, "lead": j} | q)
+        if len(rows) > 1:
+            out += [r | {"set": n, "T": T, "ef": ef, "id": i} for r in rows]
+    return out
+
+
+def one(d):
+    o, tor = S.load(d["day"])
+    if not o.judged.any():
+        return [], [], [], [], tor, None
+    gs = S.groups(o)
+    real, fake = S.firsts(tor), S.fakes(gs, tor, LEVEL)
+    tag = {k: d[k] for k in ("day", "block", "stratum", "weight")}
+    r = [[x | tag for x in f] for f in (S.risk(gs, tor, real), S.risk(gs, tor, fake), halves(gs, real), halves(gs, fake))]
+    return *r, tor, whole.series(o, tor, d)
+
+
+def build(part):
+    ds = S.days(part)
+    S.tornadoes()
+    with ProcessPoolExecutor(3) as ex:
+        R = list(ex.map(one, ds))
+    names = ("real", "fake", "half", "halffake")
+    out = {n: pd.DataFrame([x for r in R for x in r[i]]) for i, n in enumerate(names)}
+    out["tor"] = pd.concat([r[4] for r in R if len(r[4])], ignore_index=True)
+    out["whole"] = pd.concat([r[5] for r in R if r[5] is not None], ignore_index=True)
+    out["days"] = pd.DataFrame(ds)
+    pickle.dump(out, open(f"{S.HERE}/data/sets-{part}.pkl", "wb"))
+    return out
+
+
+def swapped(s, seed=9):
+    """Fake control: within every set the jumps are dealt out again at random."""
+    rng = np.random.default_rng(seed)
+    s = s.copy()
+    s["jump"] = s.groupby(["day", "set"]).jump.transform(lambda x: rng.permutation(x.values))
+    return s
+
+
+def gap(s, blocks, boots=1000, seed=3):
+    """Whole days: rotation and jump together against rotation alone at the same number of marks."""
+    c0 = np.ones(blocks)
+    pair_on = s.start.values & (s.rot.values >= S.STRONG)
+
+    def calc(c):
+        p = whole.tally(s, pair_on, c)
+        return p, None
+
+    # Rows that can never be a mark at any useful level only cost time.
+    level = whole.level_for(s, whole.tally(s, pair_on, c0)["marks"])
+    sets = {"jump, any storm": s.start.values, "rotation": s.rot.values >= S.STRONG, "rotation and jump": pair_on,
+            "stronger rotation, as many marks": s.rot.values >= level}
+    M = {k: s.iloc[whole.marks(s, on)] for k, on in sets.items()}
+    rng = np.random.default_rng(seed)
+    ub = np.unique(s.block.values)
+    draws = [None] + [np.bincount(rng.choice(ub, len(ub)), minlength=blocks).astype(float) for _ in range(boots)]
+    T = {k: [] for k in M}
+    for c in draws:
+        for k, m in M.items():
+            w = m.weight.values * (1 if c is None else c[m.block.values])
+            hit = m.next.values <= whole.AHEAD
+            T[k].append((w.sum(), (w * hit).sum()))
+    out = {"level": level}
+    pr = {}
+    for k, v in T.items():
+        v = np.array(v)
+        x = 100 * v[:, 1] / v[:, 0]
+        pr[k] = x
+        out[k] = {"marks a day": v[0, 0], "right of 100": [x[0], *np.nanquantile(x[1:], [0.025, 0.975])], "marks counted": len(M[k]), "right counted": int((M[k].next <= whole.AHEAD).sum())}
+    for a, b in (("rotation and jump", "stronger rotation, as many marks"), ("rotation and jump", "rotation")):
+        d = pr[a] - pr[b]
+        out[f"{a} minus {b}"] = [d[0], *np.nanquantile(d[1:], [0.025, 0.975]), float(2 * min((d[1:] <= 0).mean(), (d[1:] >= 0).mean()))]
+    return out
+
+
+def result(part, boots=1000):
+    D = pickle.load(open(f"{S.HERE}/data/sets-{part}.pkl", "rb"))
+    r = {"days": len(D["days"]), "tornadoes": len(D["tor"]), "on a storm": int((D["tor"].id >= 0).sum())}
+    c = lambda s, x: stats.clogit(s, ["jump"] + x, boots)
+    r["A"] = {"beside rotation": c(D["real"], ROT), "alone": c(D["real"], []), "beside rotation and flash rate": c(D["real"], ROT + ["rate"]),
+              "fake tornadoes": c(D["fake"], ROT), "dealt again": c(swapped(D["real"]), ROT)}
+    r["B"] = {"own half hours": c(D["half"], ROT[:-2]), "alone": c(D["half"], []), "fake tornadoes": c(D["halffake"], ROT[:-2]), "dealt again": c(swapped(D["half"]), ROT[:-2])}
+    r["C"] = gap(D["whole"], int(D["whole"].block.max()) + 1, boots)
+    r["D"] = {"beside ProbTor": c(D["real"], ["probtor", "beam", "size", "age"])}
+    return r
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "sets":
+        d = build(sys.argv[2])
+        print({k: (len(v), v[["day", "set"]].drop_duplicates().shape[0] if "set" in v else None) for k, v in d.items()})
+    if sys.argv[1] == "power":
+        d = pickle.load(open(f"{S.HERE}/data/sets-open.pkl", "rb"))["real"]
+        stats.madeup(d.drop(columns=["jump", "sig", "lja", "rate", "ratemax"]), int(sys.argv[2]), int(sys.argv[3]))
+    if sys.argv[1] == "result":
+        print(json.dumps(result(sys.argv[2]), indent=1, default=lambda x: float(x)))

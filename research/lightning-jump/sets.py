@@ -1,0 +1,127 @@
+"""Tornadoes given to storms, and the comparison sets. Nothing here reads a lightning column except through `jumped`."""
+import datetime as dt
+import json
+import os
+import pickle
+
+import numpy as np
+import pandas as pd
+import shapely
+
+import truth
+from tracks import HERE, STEP, lcc
+
+NEAR = 10.0      # km from the storm's outline to the place where the tornado began
+STRONG = 0.010   # 1/s: "strong rotation": 98th percentile of the 0-2 km shear within the outline, highest of 30 minutes
+WINDOW = 15      # steps of 2 minutes: 30 minutes
+COLS = ["id", "t", "step", "maxll", "p98ll", "p98ml", "probtor", "beam", "size", "area", "cx", "cy", "lat", "lon", "eni", "eni_dens", "lja", "mucape", "v3",
+        "n", "judged", "start", "inside", "sig"]
+
+
+def tornadoes():
+    p = f"{HERE}/data/tor.pkl"
+    if not os.path.exists(p):
+        import glob
+        pickle.dump(truth.tornadoes(sorted(glob.glob(f"{HERE}/data/se/*.csv.gz"))), open(p, "wb"))
+    return pickle.load(open(p, "rb"))
+
+
+def load(name):
+    """The day's storm rows and its tornadoes, each with the storm it began in (or -1)."""
+    o = pd.read_parquet(f"{HERE}/data/trk/{name}.parquet")
+    a = dt.datetime.strptime(name, "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp() + 43200
+    ts = np.unique(o.t.values)
+    tor = []
+    for q in tornadoes():
+        if not a <= q["t0"] < a + 86400:
+            continue
+        r = {"t": q["t0"], "ef": q["ef"], "id": -1, "km": np.nan, "event": q["id"], "day": name}
+        r["x"], r["y"] = (float(v) for v in lcc(q["lat"], q["lon"]))
+        if len(ts):
+            t = ts[np.argmin(abs(ts - q["t0"]))]
+            if abs(t - q["t0"]) <= 300:
+                g = o[o.t == t]
+                d = shapely.distance(shapely.from_wkb(g.wkb.values), shapely.Point(r["x"], r["y"]))
+                j = int(np.argmin(d))
+                if d[j] <= NEAR:
+                    r["id"], r["km"] = float(g.id.values[j]), float(d[j])
+        tor.append(r)
+    o["day"] = name
+    return o.drop(columns="wkb"), pd.DataFrame(tor)
+
+
+def window(g, T, n=WINDOW, shift=0):
+    """A storm's rows in the n steps before T."""
+    k = int(T // STEP)
+    s = g.step.values
+    return g.iloc[np.searchsorted(s, k - n + 1 - shift) : np.searchsorted(s, k - shift, "right")]
+
+
+def describe(g, T, shift=0):
+    """What is known of a storm at T from the 30 minutes before; None if it wasn't there or can't be judged."""
+    w = window(g, T, shift=shift)
+    if len(w) < 10 or w.step.values[-1] < int(T // STEP) - shift - 3 or w.judged.sum() < 10:
+        return None
+    e = w.iloc[-5:]
+    m = lambda x: float(np.nanmax(x)) if np.isfinite(x).any() else np.nan
+    return {"rot30": m(w.p98ll.values), "rot": m(e.p98ll.values), "rotmax": m(e.maxll.values), "mid": m(e.p98ml.values), "trend": m(e.p98ll.values) - m(w.p98ll.values[:5]),
+            "beam": float(np.nanmean(e.beam)) if e.beam.notna().any() else np.nan, "size": float(e["size"].mean()), "age": int(w.step.values[-1] - g.step.values[0]) * 2,
+            "probtor": m(e.probtor.values), "eni_dens": m(e.eni_dens.values), "rate": float(np.nanmean(w.n)) / 2, "ratemax": m(w.n.values) / 2,
+            "jump": bool(w.start.any()), "sig": m(np.where(np.isfinite(w.sig), w.sig, np.nan)), "lja": m(w.lja.values),
+            "grew": m(w.area.values[1:] / w.area.values[:-1]), "lat": float(e.lat.mean()), "lon": float(e.lon.mean()), "v3": bool(e.v3.iloc[-1])}
+
+
+def groups(o):
+    return {i: g for i, g in o.groupby("id")}
+
+
+def risk(gs, tor, cases):
+    """cases: [(id, T, ef)]. Each with every other strongly rotating storm at the same minute that has no tornado from an hour before to 30 minutes after."""
+    first = {}
+    for r in tor.itertuples():
+        if r.id >= 0:
+            first.setdefault(r.id, []).append(r.t)
+    out = []
+    for n, (i, T, ef) in enumerate(cases):
+        c = describe(gs[i], T)
+        if c is None or not c["rot30"] >= STRONG:
+            continue
+        rows = [{"case": 1, "id": i} | c]
+        for j, g in gs.items():
+            if j == i or g.step.values[-1] < T // STEP - 3 or g.step.values[0] > T // STEP - 16:
+                continue
+            if any(T - 3600 <= x <= T + 1800 for x in first.get(j, [])):
+                continue
+            q = describe(g, T)
+            if q and q["rot30"] >= STRONG:
+                rows.append({"case": 0, "id": j} | q)
+        if len(rows) > 1:
+            for r in rows:
+                r |= {"set": n, "T": T, "ef": ef}
+            out += rows
+    return out
+
+
+def firsts(tor):
+    """The first tornado of every storm."""
+    k = tor[tor.id >= 0].sort_values("t") if len(tor) else tor
+    return [(r.id, r.t, r.ef) for r in k.drop_duplicates("id").itertuples()] if len(k) else []
+
+
+def fakes(gs, tor, level):
+    """Quiet storms, at the moment their rotation (highest of 10 minutes) first reaches the level usual at a tornado."""
+    bad = set(tor.id) if len(tor) else set()
+    out = []
+    for i, g in gs.items():
+        if i in bad:
+            continue
+        r = g.p98ll.rolling(5, min_periods=1).max().values
+        k = np.flatnonzero((r >= level) & (np.arange(len(r)) >= 22))
+        # Only a true rise: never at the level before, also not in the first minutes that can't be judged.
+        if len(k) and not (r[: k[0]] >= level).any():
+            out.append((i, float(g.t.values[k[0]]), -9))
+    return out
+
+
+def days(part):
+    return [d for d in json.load(open(f"{HERE}/days.json"))["days"] if d["part"] == part and os.path.exists(f"{HERE}/data/trk/{d['day']}.parquet")]
