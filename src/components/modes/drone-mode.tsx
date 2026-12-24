@@ -17,6 +17,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
 import { useAppStore } from "@/store/app-store";
 import { TimeSeriesChart, type SeriesDef } from "../charts/time-series";
+import { ForecastNotice } from "../daily/forecast-notice";
 import { FlightWindows, VERDICT } from "../drone/flight-windows";
 import { kpAt, kpLevel, roundKp } from "../drone/kp";
 import { CONSTELLATION_STYLE, CONSTELLATIONS, Marker, SkyPlot } from "../drone/sky-plot";
@@ -159,6 +160,7 @@ export function DroneMode() {
   return (
     <>
       <h1 className="sr-only">{t("UAV pilot")}</h1>
+      {!forecast.isPlaceholderData && <ForecastNotice f={f} className="mb-5" />}
       <Sections cols="lg" rule={false} className="lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Section title={t("Flight conditions")} subtitle={t("{profile} at {height} AGL", { profile: profileName, height: fmt.height(altitudeM) })} className="flex flex-col">
           <div className="@container flex flex-1 flex-col">
