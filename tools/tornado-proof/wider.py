@@ -35,7 +35,7 @@ DBZ, LONG, TIMES, LOCAL = 35, 100, 3, 50
 HALF, NEAR = 25.0, float(J.NEAR_KM)
 AREA = math.pi * NEAR**2 + 4 * HALF * NEAR
 KINDS = ("point", "along", "across", "circle")
-LEVELS, DRAWS, GOAL = 80, 10000, 2.7
+LEVELS, DRAWS, GOAL, MOST = 80, 10000, 2.7, 13
 S = requests.Session()
 
 
@@ -153,11 +153,11 @@ class Lines:
     def files(self):
         return listing(self.day)
 
-    @functools.lru_cache(maxsize=30)
+    @functools.lru_cache(maxsize=720)
     def picture(self, key):
         r = get(f"{BUCKET}/{key}")
         try:
-            return rain(r.content) if r else None
+            return np.packbits(rain(r.content), axis=1) if r else None
         except (ValueError, OSError, struct.error):
             return None
 
@@ -168,7 +168,7 @@ class Lines:
             # The newest by its own time among those that had come.
             k = max(range(max(0, k - 20), k + 1), key=lambda x: self.files[x][1], default=-1)
             p = self.picture(self.files[k][2]) if k >= 0 and self.files[k][1] >= t - OLD else None
-            self.known[name], self.new = None if p is None else piece(p, lat, lon), True
+            self.known[name], self.new = None if p is None else piece(np.unpackbits(p, axis=1).view(bool), lat, lon), True
         x = self.known[name]
         if not x or x[0] < LONG or x[0] < TIMES * x[1] or not (x[2] or x[3]):
             return None
@@ -266,6 +266,13 @@ def ground(q, ms):
     return total * 300 / 3600
 
 
+def how_many(a):
+    """Point marks at each level: levels far below what is counted aren't needed."""
+    day, mine, grid, *_ = a
+    begin, q = prepare.run.begins(day), J.table(mine)
+    return [sum(begin <= q[0][i] < begin + 86400 for i in J.marks(q, h)) for h in grid]
+
+
 def one_day(a):
     """Per kind and level: marks, right ones, tornadoes found, ground, marks in a line, right ones in a line."""
     day, mine, grid, tor, folder = a
@@ -318,7 +325,9 @@ def main(work, listed_days, said, folder, processes=4, listed=False):
         b = prepare.run.begins(d)
         todo.append((d, by.get(d, none), grid, [x for x in tor if x["t1"] > b - 7200 and x["t0"] < b + 93600], folder))
     with get_context("spawn").Pool(processes) as p:
-        parts = []
+        parts, m = [], np.sum(p.map(how_many, todo, chunksize=4), 0)
+        grid = grid[max(0, np.flatnonzero(m >= MOST * len(days)).max(initial=0)) :]
+        todo = [(d, x, grid, *y) for d, x, _, *y in todo]
         for k, r in enumerate(p.imap(one_day, todo)):
             parts.append(r)
             print(f"\r{k + 1} of {len(days)}", end="", file=sys.stderr, flush=True)
