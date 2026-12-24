@@ -77,3 +77,9 @@ Two smaller ones: missing points now say "no echo, calm air, rain" in every laye
 Their check found no other mistake: no look too early, folds, weights, directions and the drawing of partners right. Both of us read 60 scans: 79 of 79 looks the same. **They read and score the gate's scans without knowing the truth;** the count is made here.
 
 **The "no" side of the gate** holds all rows of storms that had or get a tornado, so they are more frequent there than in life. The number without them is quoted beside the main one.
+
+### And twice more (22:55 UTC, still before any learning, reading of the gate or score). These replace what is said above.
+- **One moment a storm wasn't enough.** Most storms are short, so nearly all their moments rise (at the same first chance the rise was larger for the tornadic one in 29 of 100 pairs; 21 with the peaks). Now the "no" moments are drawn as the gate weighs them: **every storm and half hour once, one row of it at random,** 5,100 of 0.05 and more and 1,800 below, also from storms that had a tornado or get one later. That gives 45 of 100, as all rows have in life (46). `slope.py` counts it, from path 1's first chance alone.
+- **The gate's "no" rows were drawn wrongly, my mistake.** All rows of storms with a tornado were forced in and the ten partners were nearly always the same few rows: 88 of 100 "no" rows came from storms with a tornado, 14 of 100 in life. Now each yes draws six new partners at random among all rows of nearly the same chance. Within every range of the chance the share is now as in life (0.10, 0.25, 0.35, 0.59 against 0.09, 0.23, 0.34, 0.58). 671 yes, 3,753 no.
+- **What it can see, worked out again:** the 99% range reaches about 4.6 below the middle. Of 100 made-up scores with a true 50 none passed, with 55 about 40, with 57 about 82, with 60 about 98.
+- 15,049 scans to learn from, 6,447 for the gate.

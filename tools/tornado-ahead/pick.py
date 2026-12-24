@@ -36,14 +36,12 @@ def learning():
             if len(got) < 5 and all(abs(g.t.iloc[i] - g.t.iloc[j]) >= 300 for j in got):
                 got.append(i)
         out.append(g.iloc[sorted(got)])
-    ever = d.groupby(["day", "storm"]).y.transform(lambda y: (y != 0).any())
-    # One moment of each ordinary storm, drawn at random, never its peak on purpose: before a peak everything rises, and the
-    # network would learn "getting stronger = ordinary".
-    o = d[~ever].sort_values(["day", "storm", "t"], kind="stable")
-    high = o.groupby(["day", "storm"])["first"].transform("max") >= 0.05
-    draw = lambda q: q.iloc[r.permutation(len(q))].drop_duplicates(["day", "storm"]).sort_values(["day", "storm"])
-    sure, rest = draw(o[o["first"] >= 0.05]), draw(o[~high])
-    out += [sure, rest.iloc[np.sort(r.choice(len(rest), min(1800, len(rest)), replace=False))]]
+
+    # Moments without a tornado to come, also those of storms that had one or get one later, as
+    # the gate weighs them: every storm and half hour once, one row of it at random. Not one a storm, and not the peak: most storms are short, so nearly all their moments rise, and the network would learn "getting stronger = ordinary".
+    o = d[d.y == 0].sort_values(["day", "storm", "t"], kind="stable").assign(half=lambda q: q.t // 1800)
+    draw = lambda q, n: q.iloc[r.permutation(len(q))].drop_duplicates(["day", "storm", "half"]).head(n)
+    out += [draw(o[o["first"] >= 0.05], 5100), draw(o[o["first"] < 0.05], 1800)]
     return pd.concat(out, ignore_index=True)
 
 

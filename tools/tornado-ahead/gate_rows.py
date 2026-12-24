@@ -6,7 +6,7 @@ import pandas as pd
 
 import base as B
 
-NEAR, PARTNERS = 0.1, 10
+NEAR, PARTNERS = 0.1, 6
 lab = lambda x: np.log(x / (1 - x))
 
 
@@ -24,14 +24,14 @@ def rows(all_=False):
         return d
     r = np.random.default_rng(0)
     yes, no = d[d.y == 1], d[d.y == 0]
-    order = no.iloc[r.permutation(len(no))]
-    base, have = order.base.to_numpy(), np.zeros(len(order), bool)
-    have |= order.had.to_numpy()  # every moment of a storm that has or had one
-    for b in yes.base:
-        near = np.flatnonzero(np.abs(base - b) <= NEAR)
-        have[near[: PARTNERS]] = True
+    # Each yes draws new partners at random among all rows of nearly the same chance, whatever storm they come from. So within a
+    # chance the no rows are as in life: most from storms that never had a tornado.
+    base, have = no.base.to_numpy(), np.zeros(len(no), bool)
+    for b in r.permutation(yes.base.to_numpy()):
+        near = np.flatnonzero((np.abs(base - b) <= NEAR) & ~have)
+        have[r.choice(near, min(PARTNERS, len(near)), replace=False)] = True
     left = d[d.y == -1]
-    out = pd.concat([yes, order[have], left.iloc[np.sort(r.choice(len(left), min(600, len(left)), replace=False))]], ignore_index=True)
+    out = pd.concat([yes, no[have], left.iloc[np.sort(r.choice(len(left), min(600, len(left)), replace=False))]], ignore_index=True)
     return out.sort_values(["day", "storm", "t"], ignore_index=True)
 
 
