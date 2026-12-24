@@ -79,7 +79,7 @@ describe("a tapped hour", () => {
     expect(text(hourDetail(f, 12, at))).toMatch(/^Now: Rain \| 30% chance of rain from noon to 1 PM\./);
   });
   it("in Spanish and in millimetres", () => {
-    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 8 mm\. .*desde el sur/);
+    expect(at3({ mm: 3, pop: 50 }, "es", "metric")).toMatch(/50% de probabilidad de lluvia de 3 a 4 p\.\s?m\. \| Si llueve, por lo general no más de 5 mm\. .*desde el sur/);
   });
   it("gives no amount where none is known by the hour, and no 0%", () => {
     expect(at3({ source: "nws" })).not.toMatch(/ in\b/);
@@ -115,9 +115,58 @@ describe("a tapped day", () => {
 });
 
 it("the limits grow with the amount, and with warm air", () => {
-  expect([0, 2, 5].map((mm) => hourLimit(mm, 10) / 25.4)).toEqual([0.1, 0.2, 0.3]);
-  expect([0, 2, 5].map((mm) => hourLimit(mm, 25) / 25.4)).toEqual([0.2, 0.3, 0.5]);
+  expect([0, 2, 5].map((mm) => hourLimit(mm, 10, "in"))).toEqual([0.1, 0.2, 0.3]);
+  expect([0, 2, 5].map((mm) => hourLimit(mm, 25, "mm"))).toEqual([5, 8, 12]);
   expect(dayLimit(25.4, 1) / 25.4).toBeCloseTo(1.46);
   expect(dayLimit(25.4, 5) / 25.4).toBeCloseTo(1);
   expect(dayLimit(55, 5)).toBe(55);
+  // Never under the forecast's own amount: from 7.6 mm on none is said.
+  for (let mm = 0; mm < 7.6; mm += 0.1) for (const c of [10, 25]) expect(hourLimit(mm, c, "mm")).toBeGreaterThanOrEqual(mm);
+  for (const units of ["imperial", "metric"] as const) for (const mm of [7.6, 9.9]) expect(at3({ mm }, "en", units)).toMatch(/It may be heavy\. \| (54|12)°/);
+  // A fifth of an inch is 5 mm, not 8, and half an inch 12.
+  expect([at3({ mm: 3 }, "en", "metric"), at3({ mm: 5, c: 25 }, "en", "metric")].map((x) => /no more than (\d+ mm)/.exec(x)![1])).toEqual(["5 mm", "12 mm"]);
+});
+
+describe("beside the 15-minute figures", () => {
+  /** The hour from 3 to 4 PM with these four amounts (mm). */
+  const with15 = (mm: (number | null)[], s: Shape = {}, now = NOW, o: Partial<ReturnType<typeof say>> = {}) => {
+    const f = { ...forecast({ pop: 60, ...s }), minutely15: { time: mm.map((_, k) => START + 15 * H + (k + 1) * 900), precip: mm } } as Forecast;
+    return text(hourDetail(f, 15, { ...say(), now, ...o }));
+  };
+  it("says nothing of light rain, and no limit, where they have more", () => {
+    for (const heavy of [[2.5, 2.5, 0, 0], [3, 3, 3, 0], [null, null, 2.5, 2.5]]) {
+      expect(with15(heavy)).toMatch(/60% chance of rain from 3 to 4 PM\. \| It may be heavy\. \| 54°/);
+      expect(with15(heavy, { c: 24 })).toMatch(/It may be heavy\. \| 75°/);
+      expect(with15(heavy, { source: "ecmwf" })).toMatch(/It may be heavy\. \| 54°/);
+    }
+    // Three moderate ones: not light, and more than the limit; whether it's heavy nobody says.
+    expect(with15([1.5, 1.5, 1.5, 0])).toMatch(/4 PM\. \| 54°/);
+    // All light, but more in sum than an hour's limit.
+    expect(with15([0.59, 0.59, 0.59, 0.59], { mm: 0 })).toContain("most likely light");
+    expect(with15([0.2, 0.2, 0, 0])).toContain("If it rains, most likely light, usually no more than 0.1 in.");
+  });
+  it("doesn't say if for rain that falls now, nor little chance of it", () => {
+    const now = (START + 15 * H + 300) * 1000;
+    expect(with15([0.3, 0.3, 0, 0], {}, now)).toMatch(/^Now: Rain \| 60% chance .* \| Most likely light, usually no more than 0\.1 in\./);
+    expect(with15([0.3, 0, 0, 0], { pop: 3 }, now)).not.toMatch(/chance/);
+    expect(with15([0, 0, 0, 0], { pop: 3 }, now)).toContain("Little chance of rain.");
+  });
+  it("counts them in today's amount too", () => {
+    const f = { ...forecast({ pop: 30, mm: 0 }), minutely15: { time: [1, 2, 3, 4].map((k) => START + 13 * H + k * 900), precip: [5, 5, 5, 5] } } as Forecast;
+    expect(text(dayDetail(f, 0, say()))).toContain("If it rains, usually no more than 1.5 in.");
+  });
+});
+
+describe("under a warning that leads the page", () => {
+  const stern = { ...say(), warned: true, stern: true };
+  it("a clear sky now and a small chance go unsaid", () => {
+    const f = forecast({ pop: 1, mm: 0, code: 1 });
+    expect(text(hourDetail(f, 12, stern))).toMatch(/^Now \| 54°/);
+    expect(text(hourDetail(f, 15, stern))).toMatch(/^3 PM: Mostly clear \| 54°/);
+    expect(text(dayDetail(f, 0, stern))).toMatch(/^Today \| High/);
+    expect(text(dayDetail(f, 1, stern))).toMatch(/^Friday, December 25: Mostly clear \| High/);
+    expect(text(hourDetail(forecast(), 15, stern))).toContain("87% chance of rain");
+    // One that doesn't lead: the sky's name stays, a small chance doesn't.
+    expect(text(hourDetail(f, 12, { ...stern, stern: false }))).toMatch(/^Now: Mostly clear \| 54°/);
+  });
 });

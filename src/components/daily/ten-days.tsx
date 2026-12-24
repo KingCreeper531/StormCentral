@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { skyName } from "@/lib/weather/hour-row";
 import { dailyTempRange, dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { iconName } from "@/lib/weather/wmo";
-import { DetailSlot, TAP, warm } from "../charts/detail-slot";
+import { DetailSlot, TAP, tapped, warm, type Tapped } from "../charts/detail-slot";
 import { SkyIcon } from "./sky-icon";
 import { useSnow, useSnowText } from "./snow-text";
 
@@ -31,7 +31,7 @@ export function RangeBar({ from, width, now, className }: { from: number; width:
  * when there isn't, and one under the other in a phone or a column. A tap on a
  * day says more about it, right under its row.
  */
-export function TenDays({ f, now, stern, className }: { f: Forecast; now: number; /** A warning leads the page: icons without the sun. */ stern?: boolean; className?: string }) {
+export function TenDays({ f, now, stern, warned, className }: { f: Forecast; now: number; /** A warning leads the page: icons without the sun. */ stern?: boolean; /** See `wary` in stage.tsx. */ warned?: boolean; className?: string }) {
   const t = useT();
   const fmt = useFormat();
   const start = todayIndex(f, now);
@@ -45,14 +45,14 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
   const snow = useSnow(f, now);
   const snowText = useSnowText();
   /** The day that says more, by its midnight: the days move up when a new one begins. */
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<Tapped | null>(null);
   const [live, setLive] = useState<HTMLElement | null>(null);
-  const at = days.findIndex((i) => f.daily.time[i] === open);
+  const at = days.findIndex((i) => f.daily.time[i] === open?.time);
   const shown = days[at];
 
   return (
     <div className={cn("@container", className)}>
-      <ul {...warm} className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
+      <ul {...warm} onKeyDown={(e) => e.key === "Escape" && setOpen(null)} className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
         {days.map((i, k) => {
           const lo = f.daily.tMin[i] ?? null;
           const hi = f.daily.tMax[i] ?? null;
@@ -70,7 +70,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
               <button
                 type="button"
                 aria-expanded={shown === i}
-                onClick={() => setOpen(shown === i ? null : f.daily.time[i]!)}
+                onClick={() => setOpen(shown === i ? null : tapped(f.daily.time[i]!))}
                 className={cn(
                   "col-span-full grid min-h-11 min-w-0 grid-cols-subgrid items-center py-1 text-left",
                   "@[38rem]:flex @[38rem]:flex-1 @[38rem]:flex-wrap @[38rem]:gap-x-1.5 @[38rem]:content-start @[38rem]:px-[0.6875rem] @[38rem]:pt-4 @[38rem]:pb-5 @[38rem]:group-nth-[5n+1]:pl-0 @[38rem]:group-nth-[5n]:pr-0",
@@ -117,7 +117,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
         {shown != null && (
           // Last in the list, and by its row right under the day: the other days find their places around it.
           <li className="col-span-full min-h-[7rem] [grid-row:var(--r1)] border-t border-line @[38rem]:[grid-row:var(--r5)] @[79rem]:[grid-row:2]" style={{ "--r1": at + 2, "--r5": Math.floor(at / 5) + 2 } as React.CSSProperties}>
-            <DetailSlot f={f} now={now} of="day" i={shown} live={live} stern={stern} />
+            <DetailSlot f={f} now={now} of="day" i={shown} live={live} tap={open!.tap} stern={stern} warned={warned} />
           </li>
         )}
       </ul>

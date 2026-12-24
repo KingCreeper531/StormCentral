@@ -65,7 +65,7 @@ describe("clockIn", () => {
 
 describe("withReading", () => {
   const T = s("2026-12-22T19:00Z");
-  const of = (temp: number | null, time: number) => ({ current: { temp, time }, hourly: { time: [T - 3600, T, T + 3600], temp: [18.9, 19.4, 20.6] } }) as unknown as Forecast;
+  const of = (temp: number | null, time: number) => ({ current: { temp, time }, hourly: { time: [T - 3600, T, T + 3600], temp: [18.9, 19.4, 20.6], feelsLike: [18, 9, 20], wind10: [1, 2, 3], dir10: [10, 20, 30], gust10: [4, 5, 6] } }) as unknown as Forecast;
   const late = (T + 59 * 60) * 1000;
 
   it("puts the reading in the hour that is running, and changes nothing else", () => {
@@ -73,6 +73,13 @@ describe("withReading", () => {
     expect(withReading(f, late).hourly.temp).toEqual([18.9, 21.1, 20.6]);
     expect(withReading(f, late).hourly.time).toBe(f.hourly.time);
     expect(f.hourly.temp).toEqual([18.9, 19.4, 20.6]);
+  });
+
+  it("and what it feels like and the wind, as the big figures above have them", () => {
+    const f = of(17.2, T + 45 * 60);
+    Object.assign(f.current, { feelsLike: 17.2, windSpeed: 7, windDir: 200, windGust: 12 });
+    // This hour's strongest gust stands at its end.
+    expect(withReading(f, late).hourly).toMatchObject({ feelsLike: [18, 17.2, 20], wind10: [1, 7, 3], dir10: [10, 200, 30], gust10: [4, 5, 12] });
   });
 
   it("leaves the forecast alone without a recent reading, or outside its hours", () => {

@@ -15,7 +15,7 @@ import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/forecast-source";
 import type { PanelContext } from "../daily/panels";
 import { rainAhead } from "../daily/rain-section";
-import { leads, Stage, useStageWidth } from "../daily/stage";
+import { leads, Stage, useStageWidth, wary } from "../daily/stage";
 import { TenDays } from "../daily/ten-days";
 import { useFrameTone } from "../shell/frame-tone";
 import { FORECAST_PATIENCE_MS, useNeverLoaded } from "../ui/load-failed";
@@ -68,7 +68,7 @@ export function DailyMode() {
   // Offline, the request waits for the connection instead of failing.
   const failed = useNeverLoaded(forecast, FORECAST_PATIENCE_MS);
   const resetKey = f ? `${f.lat},${f.lon}` : "loading";
-  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm };
+  const c: PanelContext = { f, failed, air: air.data, now, estimate: has("storms"), spotters: COMMUNITY_ENABLED && has("reports"), stern: storm, warned: wary(model) };
   const phone = width === "phone";
   // A phone shows none of it at first: the temperature and the hours come before its code.
   const { Part: Below, failed: belowFailed, gone: belowGone, retry: retryBelow } = usePart(loadBelow, !phone || !page.designed || !!f || failed);
@@ -108,7 +108,7 @@ export function DailyMode() {
           <h2 id="ten-days" className="sr-only">
             {t("10-day forecast")}
           </h2>
-          <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
+          <div className="mx-6 border-t border-line">{f ? <TenDays f={f} now={now} stern={storm} warned={c.warned} /> : <Skeleton className="my-4 h-[3.75rem]" />}</div>
         </section>
       )}
       {Below ? (

@@ -49,6 +49,10 @@ export function useStageWidth(): StageWidth {
 /** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
+const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
+/** Whether nothing may be said of how hard it rains or snows: a warning leads, one of all the page shows is about it, or they aren't known in full. */
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.opening.alerts.some((a) => WET.test(a.event));
+
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
 
@@ -93,7 +97,7 @@ const HoursLoading = () => (
   </div>
 );
 
-export function HoursSection({ f: forecast, now, look, stern, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; className?: string; bleed?: boolean }) {
+export function HoursSection({ f: forecast, now, look, stern, warned, under, className, bleed }: { f: Forecast; now: number; look: "band" | "stage" | "flat"; stern?: boolean; /** See `wary`. */ warned?: boolean; under?: HTMLElement | null; className?: string; bleed?: boolean }) {
   const t = useT();
   const say = useSay(now);
   const f = withReading(forecast, now);
@@ -104,6 +108,8 @@ export function HoursSection({ f: forecast, now, look, stern, className, bleed }
         now={now}
         look={look}
         stern={stern}
+        warned={warned}
+        under={under}
         bleed={bleed}
         className="min-h-0 grow"
         heading={<h2 className={cn(SECTION_TITLE, look === "stage" && "md:text-[1.3125rem] md:leading-[1.625rem] md:tracking-[-0.018em]")}>{hoursHeading(f, say) ?? t("Next 24 hours")}</h2>}
@@ -137,6 +143,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   // A warning can be known before anything is drawn (hooks/queries: readWarningsFirst). It comes first then, on its own,
   // and doesn't wait for the hours, the rain and the map to be drawn with it.
   const drawn = useDrawn(storm);
+  const warned = wary(m);
+  const [under, setUnder] = useState<HTMLElement | null>(null);
   const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
@@ -213,7 +221,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
     hours: (p) => {
       if (phone)
         return f ? (
-          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} stern={storm} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
+          <HoursSection f={f} now={now} look={storm ? "flat" : "band"} stern={storm} warned={warned} under={under} bleed className={storm ? "pt-3 pb-4" : "pt-3.5 pb-3"} />
         ) : (
           <div className="px-4 pt-3 pb-4">
             <Skeleton className={storm ? "h-[5.8125rem]" : "h-[10.75rem]"} />
@@ -223,7 +231,7 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
       const big = p.row === 1;
       return (
         <div className={cn("pt-[1.1875rem]", big ? "h-full px-6 pb-7" : cn("pb-2", pad(p)))}>
-          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} stern={storm} className={big ? "h-full" : undefined} /> : <HoursLoading />}
+          {f ? <HoursSection f={f} now={now} look={big ? "stage" : "band"} stern={storm} warned={warned} className={big ? "h-full" : undefined} /> : <HoursLoading />}
         </div>
       );
     },
@@ -282,6 +290,8 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
             {cells.slice(0, first)}
           </div>
         )}
+        {/* What a tapped hour says under a warning: in the box above, the map would give way to it. */}
+        {tall && <div ref={setUnder} />}
         {cells.slice(first)}
       </div>
     );

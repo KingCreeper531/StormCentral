@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { monotonePath, segments } from "@/lib/charts";
@@ -13,7 +14,7 @@ import { fallsIn, skyName } from "@/lib/weather/hour-row";
 import { fmtIn, hourRange, pick } from "@/lib/weather/view";
 import { iconName } from "@/lib/weather/wmo";
 import { SkyIcon } from "../daily/sky-icon";
-import { DetailSlot, TAP, warm } from "./detail-slot";
+import { DetailSlot, TAP, tapped, warm, type Tapped } from "./detail-slot";
 
 /** As many hours as there are in "the next 24 hours", this one included. */
 const HOURS = 25;
@@ -78,19 +79,22 @@ const ARROW =
  * temperature on one curve, every hour the same width. A list for screen
  * readers, a strip to swipe or scroll with the arrow keys, and buttons that
  * turn a page for the mouse. A tap on an hour says more about it, under the
- * strip. Under a warning it lies over what's next to it, so nothing moves: on
- * a phone above the strip, where the screen ends below it.
+ * strip; `under`: somewhere else on the page, where nothing gives way to it.
+ * It closes when a warning takes the lead.
  *
  *  - `band`: beside the rain, under the storm map
  *  - `stage`: the big one of a quiet day: the space under the curve is filled, and the warmest hours and sunset are marked
  *  - `flat`: no curve, the temperatures in a row (a phone under a warning)
  */
-export function HoursChart({ f, now, look = "band", stern, className, heading, bleed }: {
+export function HoursChart({ f, now, look = "band", stern, warned, under, className, heading, bleed }: {
   f: Forecast;
   now: number;
   look?: "band" | "stage" | "flat";
   /** A warning leads the page: icons without the sun. */
   stern?: boolean;
+  /** See `wary` in daily/stage.tsx. */
+  warned?: boolean;
+  under?: HTMLElement | null;
   className?: string;
   heading: React.ReactNode;
   /** The strip runs to the edges of a phone's screen, right under the temperature: its heading is for screen readers, and for a mouse in a narrow window. */
@@ -119,18 +123,38 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
   };
   const marks = look === "stage" ? hourMarks(f, now, idx, { t, units: fmt.units }) : [];
 
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<Tapped | null>(null);
   const [live, setLive] = useState<HTMLElement | null>(null);
-  const shown = idx.find((i) => f.hourly.time[i] === open);
+  const shown = idx.find((i) => f.hourly.time[i] === open?.time);
   /** The one hour that Tab stops at; the arrow keys go on from there. */
   const [stop, setStop] = useState(0);
+  const first = f.hourly.time[idx[0]!];
+  const [was, setWas] = useState({ first, stern });
+  if (was.first !== first || was.stern !== stern) {
+    setWas({ first, stern });
+    if (stern && !was.stern) setOpen(null);
+    // As an hour ends, the open "Now" goes on with the new one.
+    else if (open && first != null && open.time === was.first && first > open.time) setOpen({ ...open, time: first });
+  }
+  /** The keyboard is on one of the hours. When that one is over and gone, it goes on to the new "Now". */
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (held.current && !strip.current?.contains(document.activeElement)) strip.current?.querySelector<HTMLElement>("li button")?.focus({ preventScroll: true });
+  }, [first, strip]);
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") setOpen(null);
     const hour = (e.target as Element).closest("li");
     const next = e.key === "ArrowRight" ? hour?.nextSibling : e.key === "ArrowLeft" ? hour?.previousSibling : null;
     if (!next) return;
     e.preventDefault();
     (next.firstChild as HTMLElement).focus();
   };
+
+  const detail = shown != null && (
+    <div className={cn("border-t border-line", under ? "px-4" : "min-h-[7.75rem]", !under && bleed && "mx-4")}>
+      <DetailSlot f={f} now={now} of="hour" i={shown} live={live} tap={open!.tap} stern={stern} warned={warned} />
+    </div>
+  );
 
   const page = (dir: 1 | -1) => {
     const el = strip.current;
@@ -191,7 +215,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
           {marks.map((m) => (
             <Mark key={m.id} text={m.text} left={`${((m.at + 0.5) / idx.length) * 100}%`} />
           ))}
-          <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm}>
+          <ol className="flex h-full w-full" aria-label={t("Hourly forecast")} onKeyDown={onKeyDown} {...warm} onBlur={() => (held.current = false)}>
             {idx.map((i, k) => {
               const pop = f.hourly.precipProb[fallsIn(f, i)] ?? 0;
               const temp = f.hourly.temp[i];
@@ -200,13 +224,16 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
               const time = hourFmt.format(f.hourly.time[i]! * 1000);
               const plotted = look !== "flat" && temp != null;
               return (
-                <li key={i} className="flex h-full w-(--hw) shrink-0 grow snap-start">
+                <li key={f.hourly.time[i]} className="flex h-full w-(--hw) shrink-0 grow snap-start">
                   <button
                     type="button"
                     aria-expanded={shown === i}
                     tabIndex={k === Math.min(stop, idx.length - 1) ? 0 : -1}
-                    onFocus={() => setStop(k)}
-                    onClick={() => setOpen(shown === i ? null : f.hourly.time[i]!)}
+                    onFocus={() => {
+                      held.current = true;
+                      setStop(k);
+                    }}
+                    onClick={() => setOpen(shown === i ? null : tapped(f.hourly.time[i]!))}
                     className={cn("relative flex size-full flex-col items-center text-center whitespace-nowrap", TAP)}
                   >
                     <span className={cn("text-[0.8125rem] leading-4 tabular", k === 0 ? "font-semibold text-ink" : "text-ink-2")}>{k === 0 ? t("Now") : time}</span>
@@ -242,11 +269,7 @@ export function HoursChart({ f, now, look = "band", stern, className, heading, b
         </div>
       </div>
       <p ref={setLive} aria-live="polite" className="sr-only" />
-      {shown != null && (
-        <div className={cn(stern ? cn("absolute inset-x-0 z-30 border-y border-line bg-surface-1 px-4", look === "flat" ? "bottom-full" : "top-full") : cn("min-h-[7.75rem] border-t border-line", bleed && "mx-4"))}>
-          <DetailSlot f={f} now={now} of="hour" i={shown} live={live} stern={stern} />
-        </div>
-      )}
+      {detail && (under ? createPortal(detail, under) : detail)}
     </div>
   );
 }

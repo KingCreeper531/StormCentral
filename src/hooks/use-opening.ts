@@ -9,7 +9,7 @@ import { warnedByCanada } from "@/lib/canada";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
+import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { incomingStorms, passingStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
@@ -39,6 +39,8 @@ export type TrackStatus = "off" | "loading" | "ready" | "failed";
 export interface OpeningModel {
   /** What leads and all its words (lib/opening). */
   opening: Opening;
+  /** The place's warnings are known in full: a recent answer, not only the storm-based ones, and in Canada its list too. */
+  known: boolean;
   /** The page's surface under the opening: "sky" only on a day that is known to be quiet. */
   tone: FrameTone;
   /** Storms on their way or passing, soonest first. Our estimate. */
@@ -188,6 +190,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
 
   return {
     opening,
+    known: isAnswered(opening) && canada !== "loading" && canada !== "unknown",
     tone: opening.calm ? "sky" : "frame",
     tracks,
     trackStatus: status,

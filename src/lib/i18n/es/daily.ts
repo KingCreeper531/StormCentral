@@ -17,6 +17,7 @@ export const DAILY: Record<string, string> = {
   "If it rains, most likely light, usually no more than {amount}.": "Si llueve, lo más probable es que sea ligera, por lo general no más de {amount}.",
   "Usually no more than {amount}.": "Por lo general, no más de {amount}.",
   "If it rains, usually no more than {amount}.": "Si llueve, por lo general no más de {amount}.",
+  "Most likely light.": "Lo más probable es que sea ligera.",
   "If it snows, most likely light.": "Si nieva, lo más probable es que sea ligera.",
   "The forecast has about {amount} for the hour.": "El pronóstico da unos {amount} para la hora.",
   "The forecast has about {amount} in all.": "El pronóstico da unos {amount} en total.",
