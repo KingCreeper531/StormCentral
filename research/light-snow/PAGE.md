@@ -2,7 +2,7 @@
 
 One entry, in the form of `website/discoveries.html`. The numbers are from the second of two counts, made separately, on moments of its own.
 
-**Where it belongs:** into the entry `snow-on-radar` ("At more than half of the snow reports, the radar map showed next to nothing"), not beside it. It's the same map and the same thing, there from 24 storms, here from moments all over. Two entries would look like two finds. What that entry has and this one doesn't is our own test map (59 of 100). [How to join them](#how-to-join-them) is at the end.
+**Where it belongs:** into the entry `snow-on-radar` ("At more than half of the snow reports, the radar map showed next to nothing"), not beside it. It's the same map and the same thing, there from 24 random moments of 2025 and 2026, here from moments all over. Two entries would look like two finds. What that entry has and this one doesn't is our own test map (59 of 100). [How to join them](#how-to-join-them) is at the end.
 
 **Before publishing:** two of the three links (the studies) were only read as search excerpts, because those sites are blocked here. Somebody should open them first. The weather service's page was read.
 
@@ -49,9 +49,9 @@ If it goes into `snow-on-radar`:
 
 - **Headline:** the one above.
 - **First two paragraphs, note and known line:** the ones above.
-- **Third paragraph, from the entry that's there now:** "In 24 storms, a test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed more than a trace at 59 of 100 reports of snow, where NOAA's maps did at 43 to 45. About two thirds of that gain would come on NOAA's maps too."
+- **Third paragraph, from the entry that's there now:** "At 24 random moments of 2025 and 2026, a test map of ours, made from the same NOAA radars and helped by NOAA's forecast, showed more than a trace at 59 of 100 reports of snow, where NOAA's maps did at 43 to 45." The website now has the rest in the details, under "What it doesn't tell you", and it stays there: "Much of our map's lead could be had on NOAA's maps too: with the same learning from airport reports and the same forecast, they got about two thirds of it. That was counted for rain and snow together, on the 51 moments we built with, and not for snow alone."
 - **Chart:** the one above. The drawing of the beam stays.
-- **Details:** the ones above, then those of the 24 storms under a heading of their own ("Our test map"), as they are now.
+- **Details:** the ones above, then those of the 24 moments under a heading of their own ("Our test map"), as they are now.
 - **Id and mark:** stay `snow-on-radar` and "Held up on new days", so that links to it still work.
 
 The two agree: there, NOAA's base map showed more than a trace at 43 of 100 reports of snow of any strength, so nothing above it at 57. Both leave out everything under 5 dBZ, and its words say so since #415.
