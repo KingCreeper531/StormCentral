@@ -122,6 +122,25 @@ describe("passingStorms", () => {
   });
 });
 
+describe("more storms than an answer holds", () => {
+  const at = Date.parse(SCAN);
+  const plain = (west: number, id: string) => ({ ...cell, ...destination(HOME, 270, west), id, tvs: null, meso: null, maxHailIn: 0, severeHailProb: 0, maxDbz: 52 }) as StormCell;
+  const six = [8, 10, 12, 14, 16, 18].map((km, i) => plain(km, `A${i}`));
+  const TVS = { ...cell, ...destination(HOME, 270, 24), id: "T", maxDbz: 65 } as StormCell;
+  it("keeps the dangerous one behind them, and the next one to come", () => {
+    const ids = (cells: StormCell[], limit?: number) => incomingStorms(cells, HOME, at, NONE, limit).map((s) => s.id);
+    expect(ids(six)).toEqual(["A0", "A1", "A2", "A3", "A4"]);
+    expect(ids([...six, TVS])).toEqual(["A0", "A1", "A2", "A3", "T"]);
+    expect(ids([TVS, ...six], 2)).toEqual(["A0", "T"]);
+    expect(ids([...six, { ...TVS, id: "H", tvs: null, meso: null }])).toEqual(["A0", "A1", "A2", "A3", "H"]);
+  });
+  it("does so for those that pass", () => {
+    const pass = (west: number, id: string, more: Partial<StormCell>) => abeam(12, west, { id, topKft: 45, ...more });
+    const many = [pass(15, "P0", { tvs: null }), pass(18, "P1", { tvs: null }), pass(21, "P2", { tvs: null }), pass(30, "T", {})];
+    expect(passingStorms(many, HOME, at, NONE).map((s) => s.id)).toEqual(["P0", "P1", "T"]);
+  });
+});
+
 describe("the /api/storm-eta answer", () => {
   it("keeps every field older apps read, in storms, exactly as it was", () => {
     const s = incomingStorms([cell], HOME, Date.parse(SCAN), NONE)[0]!;

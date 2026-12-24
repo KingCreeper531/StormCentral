@@ -1,4 +1,5 @@
 import type { LatLon } from "../geo";
+import { FLIGHTS, type Flights } from "./flights";
 import { cellOf, CELLS, KIND, type Kind, type PlaceList, WORD } from "./format";
 import { fold, spellOut } from "./text";
 
@@ -30,6 +31,15 @@ const OTHER_NAME_BEGUN = -75;
 const FAR_BIGGER = 70;
 /** Three or four letters that are an airport's code, and no town's name: "LAX". */
 const AIRPORT_CODE = 60;
+/**
+ * The code of an American airport with scheduled flights (flights.ts) counts as much as a town of 10,000 people by that
+ * name, however small the airport: it comes first, or right behind a town of exactly that name that is bigger or next door.
+ * "ORD" is O'Hare and not Ord, Nebraska, except to somebody within some 70 km of Ord; "Katy" is the town in Texas.
+ */
+const FLIGHTS_CODE = 120;
+/** How far the FAA's position may be from the list's for the airport with that code, and for one without a code. */
+const CODED_KM = 12;
+const UNCODED_KM = 1.5;
 /** A town of a hundred people. */
 const TOWN = 60;
 const NAME_END = -55;
@@ -278,16 +288,12 @@ export function placeSearch(list: PlaceList) {
       }
       return true;
     };
+    /** What it counts to be where the search is made from. */
+    const here = (p: LatLon, cc: string) => (near ? nearness(roughKm(near, p.lat, p.lon)) + (cc === home ? SAME_COUNTRY : 0) : cc === "US" ? MOSTLY_US : 0);
     const consider = (place: number, wish: Wish, match: number): boolean => {
       const plain = weight[place]! + wish.bonus + match;
       if (plain + MOST_NEAR <= least || (near && plain + SAME_COUNTRY + nearnessIn(cellAt[place]!) <= least) || !fits(place, wish)) return false;
-      let score = plain;
-      if (near) {
-        const p = at(place);
-        score += nearness(roughKm(near, p.lat, p.lon));
-        if (head.regions[region(place)]!.cc === home) score += SAME_COUNTRY;
-      } else if (head.regions[region(place)]!.cc === "US") score += MOSTLY_US;
-      note(place, score);
+      note(place, plain + here(at(place), head.regions[region(place)]!.cc));
       return true;
     };
 
@@ -346,8 +352,50 @@ export function placeSearch(list: PlaceList) {
         if (found) break;
       }
     }
-    return shown([...best].sort((a, b) => b[1] - a[1]), limit);
+    const sorted = [...best].sort((a, b) => b[1] - a[1]);
+    const flights = FLIGHTS.get(typed);
+    if (!flights) return shown(sorted, limit);
+    const { airport, towns } = byCode(typed, flights);
+    const [town] = towns.map((p): [number, number] => [p, weight[p]! + here(at(p), head.regions[region(p)]!.cc)]).sort((a, b) => b[1] - a[1]);
+    const before = town && town[1] > FLIGHTS_CODE + here(flights, "US") ? [town] : [];
+    const rest = sorted.filter(([p]) => p !== airport && p !== before[0]?.[0]);
+    const found: FoundPlace = airport === undefined ? { id: `air-${flights.code}`, name: flights.name ?? flights.code, region: flights.state ?? "", country: "United States", countryCode: "US", lat: round(flights.lat), lon: round(flights.lon) } : shown([[airport, 0]], 1)[0]!;
+    const others = shown([...before, ...rest], limit - 1);
+    return [...others.slice(0, before.length), found, ...others.slice(before.length)];
   };
+
+  /** The airport of a code in the list, if it's there, and the towns whose name is spelled like it. */
+  function byCode(typed: string, flights: Flights): { airport?: number; towns: number[] } {
+    const key = utf8.encode(typed);
+    const towns: number[] = [];
+    const coded = new Set<number>();
+    const to = bound(key, true);
+    const start = bound(key, false);
+    if (start < to) reader.open(start);
+    for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
+      const p = wordPlace(i);
+      if (kind[p] === KIND.airport) coded.add(p);
+      else if (wordHow[i] === WORD.name && kind[p]! <= KIND.part) towns.push(p);
+    }
+    let airport: number | undefined;
+    let least = CODED_KM;
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const c = cellOf(flights.lat + y, flights.lon + x);
+        for (let i = cells[c]!; i < cells[c + 1]!; i++) {
+          if (kind[i] !== KIND.airport) continue;
+          const q = inCell(c, list.lat(i), list.lon(i));
+          const km = roughKm(flights, q.lat, q.lon);
+          // The one with the code before any other: beside Philadelphia's lies the spot of an old field.
+          const far = coded.has(i) ? km - UNCODED_KM : km <= UNCODED_KM ? km : Infinity;
+          if (far < least) {
+            least = far;
+            airport = i;
+          }
+        }
+      }
+    return { airport, towns };
+  }
 
   function aroundCity(wish: Wish, consider: (place: number, wish: Wish, match: number) => boolean) {
     const { lat, lon } = wish.around!;

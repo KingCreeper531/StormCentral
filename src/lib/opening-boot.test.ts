@@ -1,7 +1,7 @@
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
-import { LSR_HOURS, noaaTimesPath, placeAlertsPath, STORM_CELLS_PATH, stormReportsPath } from "./early";
-import { alertsFeed, pointAlertsUrl } from "./feeds/alerts";
+import { LSR_HOURS, noaaTimesPath, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath } from "./early";
+import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
 import { packsUrl } from "./hazard-packs";
 import { withBasemapKey } from "./map/basemap-key";

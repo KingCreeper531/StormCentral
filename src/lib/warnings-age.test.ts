@@ -34,6 +34,13 @@ describe("how old the warnings are", () => {
     expect(oldestSince([list(5)], HERE + 30 * 60_000)).toBeNull();
   });
 
+  it("says nothing of a list the page kept because an older one came, until that's two minutes old", () => {
+    const kept = (seconds: number) => oldestSince([{ data: { old: seconds }, dataUpdatedAt: HERE }], HERE);
+    expect([kept(7), kept(65), kept(119)]).toEqual([null, null, null]);
+    // What the server gives out for as old is 120 seconds at least.
+    expect([kept(120), kept(300)]).toEqual([HERE - 120_000, HERE - 300_000]);
+  });
+
   it("counts a list the page has kept while nobody gives a newer one, after as long as the server's", () => {
     const kept = (min: number, o: object = {}) => oldestSince([{ ...list(0), dataUpdatedAt: HERE - min * 60_000, error: new Error("403"), fetchStatus: "idle", ...o }], HERE);
     expect(kept(1.5)).toBeNull();

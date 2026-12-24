@@ -20,15 +20,19 @@ export function hourRange(f: Forecast, nowMs: number, count: number) {
 }
 
 /**
- * The forecast with the thermometer's reading as this hour's temperature, for
- * a chart that calls its first hour "Now" beside the big figure: the hour's
- * own value is from when it began, and late in it that can be degrees off.
+ * The forecast with the current readings as this hour's temperature, what it
+ * feels like and wind, for a chart that calls its first hour "Now" beside the
+ * big figures: the hour's own values are from when it began, and late in it
+ * they can be far off. Its strongest gust stands at its end (hour-row.ts),
+ * and stays when it's stronger than the one right now.
  */
 export function withReading(f: Forecast, nowMs: number): Forecast {
   const i = f.hourly.time.findIndex((t) => t * 1000 <= nowMs && nowMs < (t + 3600) * 1000);
-  const { time, temp } = f.current;
+  const { time, temp, feelsLike, windSpeed, windDir, windGust } = f.current;
   if (i < 0 || !Number.isFinite(temp) || !(Math.abs(nowMs - time * 1000) <= 3_600_000)) return f;
-  return { ...f, hourly: { ...f.hourly, temp: f.hourly.temp.map((v, k) => (k === i ? temp : v)) } };
+  const put = (s: readonly (number | null)[], now: number | null, at = i) => s.map((v, k) => (k === at ? (now ?? v) : v));
+  const h = f.hourly;
+  return { ...f, hourly: { ...h, temp: put(h.temp, temp), feelsLike: put(h.feelsLike, feelsLike), wind10: put(h.wind10, windSpeed), dir10: put(h.dir10, windDir), gust10: put(h.gust10, windGust == null ? null : Math.max(windGust, h.gust10[i + 1] ?? 0), i + 1) } };
 }
 
 export function pick<T>(arr: readonly T[], idx: readonly number[]): T[] {

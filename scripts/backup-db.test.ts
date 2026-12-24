@@ -1,9 +1,18 @@
 import { createClient } from "@libsql/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SCHEMA_SQL } from "../src/lib/db/schema";
-import { decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, type Table } from "./backup-db";
+import { again, decrypt, dumpSql, encrypt, literal, quoteIdent, readTables, type Table } from "./backup-db";
 
 describe("database backup", () => {
+  it("asks a database that doesn't answer three times", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const once = vi.fn().mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValue("tables");
+    expect(await again(once, [0, 0])).toBe("tables");
+    const down = vi.fn().mockRejectedValue(new Error("fetch failed"));
+    await expect(again(down, [0, 0])).rejects.toThrow("fetch failed");
+    expect(down).toHaveBeenCalledTimes(3);
+  });
+
   it("writes SQL literals safely", () => {
     expect(literal(null)).toBe("NULL");
     expect(literal(42)).toBe("42");

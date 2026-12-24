@@ -14,6 +14,9 @@ import { listedIn, notesFor, type Note, type TellIO } from "./tell";
 import { shareTold } from "./told-here";
 import { zoneKey } from "./zones";
 
+/** The device's time zone, wherever the tests run. */
+vi.hoisted(() => void (process.env.TZ = "America/Chicago"));
+
 const NOW = Date.parse("2026-05-20T21:00:00Z");
 const MINUTE = 60_000;
 const HOME = { id: "home", name: "Home", lat: 35.22, lon: -97.44 };

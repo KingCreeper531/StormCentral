@@ -192,6 +192,7 @@ export function AlertDetail({
         {a.areaDesc && (whole || (a.source && a.source !== "nws")) && <p className="mt-1 text-xs text-ink-3">{a.areaDesc}</p>}
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
+        {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
         <div id={textId}>
           <p
             className={cn(
@@ -210,7 +211,7 @@ export function AlertDetail({
             </div>
           )}
         </div>
-        {!whole && (
+        {!whole && !(a.source === "spotter" && !a.description) && (
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
