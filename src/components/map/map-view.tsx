@@ -3,13 +3,18 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { haversineKm, type BBox } from "@/lib/geo";
 import { PageMode } from "@/hooks/poll-as";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
+import { takeEarly } from "@/lib/early";
+import { dressStyle, SLOTS, type DressedStyle, type NamedPlace } from "@/lib/map/dress";
 import { withBasemapKey } from "@/lib/map/basemap-key";
-import { basemapUrl, isDarkBasemap, MAX_PITCH, namesAboveGround, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
+import type { StreetKind } from "@/lib/map/street-lines";
+import { clampPadding, type Padding } from "@/lib/map/padding";
+import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
 import { ownStyle } from "@/lib/own-map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
@@ -18,39 +23,7 @@ import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
 import { ownMapThere, startOwnMap, watchOwnMap } from "./own-map-protocol";
 
-/**
- * Z-order slots. Our layers insert *before* a slot marker, so stacking is
- * deterministic no matter which layer component mounts first. Data layers sit
- * beneath the basemap's labels (place names stay readable over radar);
- * interactive markers sit on top of everything.
- */
-export const SLOTS = {
-  /** Plugin imagery that stands in for the basemap, under the GOES clouds. */
-  base: "slot-base",
-  satellite: "slot-satellite",
-  outlook: "slot-outlook",
-  heat: "slot-heat",
-  radar: "slot-radar",
-  /** Thin lines of streets and houses over the radar, then FEMA's flood zones, then the signs of hospitals, airports and schools. */
-  streets: "slot-streets",
-  flood: "slot-flood",
-  signs: "slot-signs",
-  tropical: "slot-tropical",
-  warnings: "slot-warnings",
-  tracks: "slot-tracks",
-  sites: "slot-sites",
-  cells: "slot-cells",
-  stormReports: "slot-storm-reports",
-  reports: "slot-reports",
-  /** Our own estimate's arrows, over every report. */
-  marks: "slot-marks",
-  /** Where a radar detected rotation: over everything else the map draws, so nothing but debris hides it. */
-  tvs: "slot-tvs",
-  /** Tornado debris (Pro): the more serious sign, over the detected rotation it comes with. */
-  debris: "slot-debris",
-} as const;
-const BELOW_LABELS = [SLOTS.base, SLOTS.satellite, SLOTS.outlook, SLOTS.heat, SLOTS.radar, SLOTS.streets, SLOTS.flood, SLOTS.signs, SLOTS.tropical, SLOTS.warnings] as const;
-const ABOVE_LABELS = [SLOTS.tracks, SLOTS.sites, SLOTS.cells, SLOTS.stormReports, SLOTS.reports, SLOTS.marks, SLOTS.tvs, SLOTS.debris] as const;
+export { SLOTS };
 
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
 const BASEMAP_KEY = process.env.NEXT_PUBLIC_CARTO_KEY;
@@ -86,6 +59,20 @@ let workerConfigured = false;
 
 /** The map glides to a new centre up to this far away, and goes straight to one farther off. */
 const GLIDE_KM = 150;
+
+/** The basemaps' styles as they came, by address: the next map of that look has it at once. */
+const styles = new Map<string, StyleSpecification>();
+async function loadStyle(url: string, signal: AbortSignal): Promise<StyleSpecification> {
+  const kept = styles.get(url);
+  if (kept) return kept;
+  const address = withBasemapKey(url, BASEMAP_KEY);
+  const res = (await takeEarly(address, signal)) ?? (await fetch(address, { signal }));
+  if (!res.ok) throw new Error(`${res.status} for ${url}`);
+  const style = (await res.json()) as StyleSpecification;
+  if (!Array.isArray(style?.layers) || !style.sources) throw new Error(`No map style at ${url}`);
+  styles.set(url, style);
+  return style;
+}
 
 /** The basemap gets this long to answer before the map goes on without it. */
 const BASEMAP_TIMEOUT_MS = 12_000;
@@ -131,9 +118,17 @@ interface Props {
   controls?: boolean;
   /** Changes how the basemap looks here only, from the style the person chose. A stable function. */
   restyle?: (style: MapStyle, dark: boolean) => MapStyle;
+  /** The place a UserMarker names on this map: the basemap leaves its own name for it out from the start. */
+  town?: NamedPlace | null;
+  /** The lines a StreetLinesLayer draws on this map: there from the start too. */
+  streets?: readonly StreetKind[];
+  /** What covers the map's edges, for the time before `onReady`: the first thing drawn is in the right place. */
+  padding?: Padding;
+  /** Stands in for the map until that has drawn something (opening-picture), and fills in its background then. `dressed` comes a moment later. */
+  opening?: (map: MlMap, dressed: DressedStyle | null) => React.ReactNode;
 }
 
-export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle }: Props) {
+export function MapView({ center, zoom = 6.5, interactive = true, follow = true, allow3d = false, className, children, onViewChange, onReady, controls = true, restyle, town = null, streets, padding, opening }: Props) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<LoadedMap>(UNLOADED);
@@ -147,10 +142,12 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const basemapId = resolveBasemap(useMapStyleStore((s) => s.style.basemap), theme);
   const lang = useLang();
   const ownLang = own ? lang : null;
+  const ground = useMapStyleStore((s) => groundOf(basemapId, restyle?.(s.style, isDarkBasemap(basemapId)) ?? s.style));
   /** Counts up to build the map again, for the real basemap after a plain stand-in. */
   const [attempt, setAttempt] = useState(0);
-  /** The basemap a probe got while the plain one stood in, so the rebuilt map doesn't have to load it again. */
-  const probed = useRef<{ url: string; style: StyleSpecification } | null>(null);
+  /** The map from its first moment on, and its style once that's here. */
+  const [early, setEarly] = useState<{ map: MlMap; dressed: DressedStyle | null } | null>(null);
+  const look = useRef({ restyle, town, streets, clear: !!opening });
   /** Neither the tiles of our own map nor those that stand in for them can be had. */
   const ownGone = useRef(false);
   const page = useContext(PageMode);
@@ -162,6 +159,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     viewCb.current = onViewChange;
     readyCb.current = onReady;
     zoomRef.current = zoom;
+    look.current = { restyle, town, streets, clear: !!opening };
   });
   /** The previous map's camera: a rebuilt map picks up where it was, not at the starting view. */
   const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number; /** It was in 3D. */ tiltable: boolean; padding: PaddingOptions } | null>(null);
@@ -171,23 +169,19 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   useEffect(() => {
     if (!container.current || !supported) return;
     if (!workerConfigured) {
-      // MapLibre v6 resolves its worker relative to import.meta.url, which
-      // bundlers rewrite; serve the vendored copy instead (see scripts/).
-      setWorkerUrl(`/vendor/maplibre-gl-worker.mjs?v=${getVersion()}`);
+      setWorkerUrl(mapWorkerUrl(getVersion()));
       workerConfigured = true;
     }
     const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
     if (ownLang) startOwnMap();
-    // Our own style is in the app, there's nothing to wait for. Without any tiles to draw with it, the plain one is better.
     const ownLook = ownLang && ownStyle({ look: basemapId, lang: ownLang, origin: window.location.origin });
     const noTiles = !!ownLook && ownGone.current;
     let map: MlMap;
     try {
       map = new MlMap({
         container: container.current,
-        style: noTiles ? plainStyle(isDarkBasemap(basemapId)) : ownLook ?? (probed.current?.url === styleUrl ? probed.current.style : styleUrl),
         center: view?.center ?? [center.lon, center.lat],
         zoom: view?.zoom ?? zoom,
         bearing: view?.bearing ?? 0,
@@ -250,6 +244,19 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       attribWatch.observe(attrib, { attributes: true, attributeFilter: ["class"] });
     }
 
+    // Its style comes with everything the page would change about it at once (lib/map/dress), and unchecked: it was
+    // checked when it was made, and that takes a phone a while.
+    const dark = isDarkBasemap(basemapId);
+    let dressed: DressedStyle;
+    const dress = (raw: StyleSpecification) => {
+      const chosen = useMapStyleStore.getState().style;
+      dressed = dressStyle(raw, { style: look.current.restyle?.(chosen, dark) ?? chosen, dark, town: look.current.town, streets: look.current.streets, clear: look.current.clear });
+      // What stands in for the map first: its requests are out before the style holds the page up.
+      flushSync(() => setEarly({ map, dressed }));
+      map.setStyle(dressed.style, { diff: false, validate: false });
+    };
+    setEarly({ map, dressed: null });
+
     // The basemap's server is down, blocked or out of reach: radar and warnings go on a plain map instead of none at
     // all. The real one is asked for again after a moment, then less and less often, and when the connection comes back;
     // the map is only rebuilt once it's here.
@@ -262,18 +269,17 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const style = ownLook
-        ? await ownMapThere(ctl.signal).then((there) => (there ? ownLook : null))
-        : await fetch(withBasemapKey(styleUrl, BASEMAP_KEY), { signal: ctl.signal }).then(
-            (r) => (r.ok ? (r.json() as Promise<StyleSpecification>) : null),
-            () => null,
-          ).catch(() => null);
+      const there = ownLook
+        ? await ownMapThere(ctl.signal)
+        : await loadStyle(styleUrl, ctl.signal).then(
+            () => true,
+            () => false,
+          );
       clearTimeout(tooLong);
       if (probe !== ctl) return; // this map is gone
       probe = null;
-      if (style) {
+      if (there) {
         if (ownLook) ownGone.current = false;
-        else probed.current = { url: styleUrl, style };
         setAttempt((n) => n + 1);
         return;
       }
@@ -287,21 +293,28 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const goPlain = () => {
       if (styled) return;
       styled = true;
-      map.setStyle(plainStyle(isDarkBasemap(basemapId)), { diff: false });
+      asked.abort();
+      dress(plainStyle(dark) as StyleSpecification);
       probeSoon();
     };
+    const asked = new AbortController();
     const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
-    // Only until there's a style: later errors (missing tiles, say) belong to the layers.
-    const onStyleError = (e: { error: unknown }) => {
-      console.error("[map] basemap:", e.error);
-      goPlain();
-    };
-    map.once("styledata", () => {
-      styled = true;
-      clearTimeout(basemapTimer);
-      map.off("error", onStyleError);
-    });
-    map.on("error", onStyleError);
+    // Our own style is in the app, there's nothing to wait for. Without any tiles to draw with it, the plain one is better.
+    const coming = ownLook ? Promise.resolve(noTiles ? (plainStyle(dark) as StyleSpecification) : ownLook) : loadStyle(styleUrl, asked.signal);
+    coming.then(
+      (raw) => {
+        if (styled) return;
+        styled = true;
+        clearTimeout(basemapTimer);
+        dress(raw);
+      },
+      (err) => {
+        if (styled) return;
+        clearTimeout(basemapTimer);
+        console.error("[map] basemap:", err);
+        goPlain();
+      },
+    );
     if (noTiles) probeSoon();
     const unwatch =
       ownLook && !noTiles
@@ -319,19 +332,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     // As soon as there's a style. The `load` event waits for the basemap's tiles, and never comes if their server doesn't
     // answer: radar and warnings mustn't wait for that.
     map.once("style.load", () => {
-      const style = map.getStyle() as StyleSpecification;
-      const basemap = new Set(style.layers.map((l) => l.id));
-      // Copied before anything restyles them (BasemapStyle works from these originals).
-      const baseLayers = structuredClone(style.layers) as BaseLayer[];
-      const names = namesAboveGround(style.layers);
-      for (const id of names.early) map.moveLayer(id, names.next);
-      const firstName = names.early[0] ?? names.next;
-      const fontLayer = style.layers.find((l) => l.type === "symbol" && Array.isArray((l.layout as Record<string, unknown> | undefined)?.["text-font"]));
-      const font = ((fontLayer?.layout as Record<string, unknown> | undefined)?.["text-font"] as string[] | undefined) ?? ["Open Sans Regular"];
-      const marker = (id: string) => ({ id, type: "background" as const, layout: { visibility: "none" as const }, paint: { "background-opacity": 0 } });
-      for (const id of BELOW_LABELS) map.addLayer(marker(id), firstName);
-      for (const id of ABOVE_LABELS) map.addLayer(marker(id));
-      setLoaded({ map, font, basemap, baseLayers, dark: isDarkBasemap(basemapId) });
+      const { baseLayers, font } = dressed;
+      setLoaded({ map, font, basemap: new Set(baseLayers.map((l) => l.id)), baseLayers, dark });
       readyCb.current?.(map);
       emitView();
     });
@@ -341,6 +343,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     return () => {
       unwatch?.();
       attribWatch?.disconnect();
+      styled = true;
+      asked.abort();
       clearTimeout(basemapTimer);
       clearTimeout(probeTimer);
       const running = probe;
@@ -350,6 +354,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       const c = map.getCenter();
       lastView.current = { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), tiltable: map.getMaxPitch() > 0, padding: map.getPadding() };
       setLoaded(UNLOADED);
+      setEarly(null);
       setSatellite(false);
       map.remove();
     };
@@ -369,17 +374,26 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     else map.easeTo({ ...to, duration: 500 });
   }, [ctx.map, center, follow]);
 
+  // From `onReady` on the page moves the map itself.
+  const unready = loaded.map ? null : early?.map;
+  useEffect(() => {
+    if (!unready || !padding || lastView.current) return;
+    const { clientWidth: w, clientHeight: h } = unready.getContainer();
+    unready.setPadding(clampPadding(padding, w, h));
+  }, [unready, padding]);
+
   return (
     <Ctx.Provider value={ctx}>
       {/* MapLibre forces `position: relative` on its container, so size it via a wrapper. */}
       <div className={cn("absolute inset-0", className)}>
-        <div ref={container} className="h-full w-full" />
+        <div ref={container} className="h-full w-full" style={{ background: ground }} />
         {!supported && (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-[13px] text-ink-3">
             {t("The map needs WebGL 2, which isn't available on this device. Forecasts and warnings still work.")}
           </p>
         )}
       </div>
+      {early && opening?.(early.map, early.dressed)}
       {ctx.map && <BasemapStyle allow3d={allow3d && interactive} restyle={restyle} />}
       {ctx.map && children}
       {ctx.map && interactive && <PluginLayers />}

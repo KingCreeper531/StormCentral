@@ -2,7 +2,7 @@ import type { PlaceZone } from "../clock";
 import type { Translator } from "../i18n/core";
 import type { SweepImageData } from "../pro/nexrad/sweep-layer";
 import { clockIn } from "../weather/view";
-import { nowcastLabel } from "./nowcast-view";
+import { nowcastLabel, type PictureCorners } from "./nowcast-view";
 
 /**
  * Radar frame descriptors. A frame is one immutable raster tile pyramid for a
@@ -38,7 +38,7 @@ export interface RadarFrame {
   /** Below this zoom the source has no tiles. */
   minzoom?: number;
   /** A single georeferenced image instead of tiles: top-left, top-right, bottom-right, bottom-left. */
-  image?: { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] };
+  image?: { url: string; coordinates: PictureCorners };
   /** Decoded radar, drawn from its gates on the GPU (lib/pro/nexrad/sweep-layer). */
   sweep?: SweepImageData;
   /** Whether the weather service's own winds are still awaited, or there are none (`DecodedFrame.windCheck`). */
@@ -194,6 +194,9 @@ export function frameBudget(deviceMemoryGb: number | undefined): number {
   if (deviceMemoryGb <= 4) return 12;
   return 20;
 }
+
+/** How many minutes of scans to ask for: a loop reaches back 6 minutes a frame (loopTimes), some to spare for scans that are further apart. */
+export const listMinutes = (count: number, historyMinutes: number) => Math.min(240, historyMinutes > 0 ? historyMinutes + 10 : count * 6 + 15);
 
 /** The most frames this device's loop holds. */
 export const deviceFrameBudget = (): number => frameBudget(typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined);

@@ -293,8 +293,10 @@ export function TimeScale({ size, now, timeZone, className }: { size: Size; now:
   const n = frames.length;
   const g = GEOMETRY[size];
   const gap = useMemo(() => loop.gap && GAPS[loop.gap].map((w) => t(w)), [loop.gap, t]);
-  // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end.
-  const bar = useMemo(() => layoutBar(frames, { hour: !!gap }), [frames, gap]);
+  // Without an estimate its hour stays on the bar, empty: that says why, and "Now" isn't the end. While it's being
+  // worked out it's there too: the scans and the model's frames would move aside for it otherwise.
+  const hour = !!gap || loop.estimateComing;
+  const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const own = useOwnMap();
   const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
