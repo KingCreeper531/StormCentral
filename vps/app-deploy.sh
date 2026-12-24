@@ -55,6 +55,12 @@ if [ ! -f "$rel/.built" ]; then
     echo "Couldn't get $sha from GitHub (or it was stopped for its memory); trying again next time."
     exit 1
   fi
+  # What the compiler kept of the version before: the same files in two thirds of the time and with 250 MB less memory
+  # (measured on two cores). Moved, not copied (200 MB): after a build that fails, the next one starts from nothing.
+  cache=.next/cache/turbopack
+  if [ -d "$APP/current/$cache" ] && [ "$(du -sm "$APP/current/$cache" | cut -f1)" -lt 600 ]; then
+    runuser -u "$SVC_USER" -- mkdir -p "$rel/.next/cache" && mv "$APP/current/$cache" "$rel/$cache" || echo "Couldn't take the compiler's cache along; building without it."
+  fi
   # Built at low priority beside the running version; NEXT_DEPLOYMENT_ID makes open pages reload after the swap
   # instead of mixing old and new code.
   # The settings read the way systemd reads them for the running app (quotes dropped, nothing expanded),
