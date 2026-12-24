@@ -1,6 +1,7 @@
 /** Helpers for slicing a columnar forecast relative to "now". */
 import type { Forecast } from "../api/open-meteo";
 import { deviceByName, timePrefsVersion, withClock, zoneFor, type PlaceZone } from "../clock";
+import { dateFormat } from "../intl";
 import type { Translator } from "../i18n/core";
 
 /** Index of the hourly slot containing `nowMs` (hourly.time is epoch seconds). */
@@ -61,7 +62,7 @@ export function dailyTempRange(f: Forecast, idx: readonly number[]): { min: numb
  * `locale` is the display language's ("es-US": pass `t.locale`); the device's when omitted.
  */
 export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: string) =>
-  new Intl.DateTimeFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
+  dateFormat(locale, withClock({ ...opts, timeZone: zoneFor(tz) }));
 
 /**
  * A date formatter for the place's days (daily rows, "today" there). Daily
@@ -71,7 +72,7 @@ export const fmtIn = (tz: PlaceZone, opts: Intl.DateTimeFormatOptions, locale?: 
  */
 export function dayFmtIn(tz: string | undefined, opts: Intl.DateTimeFormatOptions, locale?: string) {
   try {
-    return new Intl.DateTimeFormat(locale, { ...opts, timeZone: tz });
+    return dateFormat(locale, { ...opts, timeZone: tz });
   } catch {
     return new Intl.DateTimeFormat(locale, opts); // unknown zone name: the device's
   }
