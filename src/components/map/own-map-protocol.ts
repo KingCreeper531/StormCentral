@@ -5,6 +5,8 @@ import { MAP_SOURCE, OSM_CREDIT } from "@/lib/own-map/style";
 import { OWN_MAP_URL } from "@/lib/own-map/switch";
 import { OwnTiles, type What } from "@/lib/own-map/tiles";
 
+export { ownStyle } from "@/lib/own-map/style";
+
 const SCHEME = "own-map";
 const NOTE = "stormcentral:own-map-month";
 const SHELF = "own-map-v1";
@@ -55,10 +57,73 @@ const shelf = () => {
 
 let tiles: OwnTiles | null = null;
 
+/** A tile that is asked for, or came a moment ago, and how many still want it. */
+interface Asked {
+  answer: Promise<ArrayBuffer>;
+  stop: AbortController;
+  wanted: number;
+}
+const asked = new Map<string, Asked>();
+/** The map asks for what the picture has just had, or the other way round. */
+const SHARED_MS = 10_000;
+
+function ask(own: OwnTiles, url: string): Asked {
+  const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
+  const stop = new AbortController();
+  const drop = () => asked.get(url) === tile && asked.delete(url);
+  const answer = own.get(what as What, Number(z), Number(x), Number(y), stop.signal).then(
+    ({ data, from }) => {
+      someCame = true;
+      if (from === "carto" && !cartoUsed) {
+        cartoUsed = true;
+        tell();
+      }
+      setTimeout(drop, SHARED_MS);
+      return data;
+    },
+    (err: unknown) => {
+      drop();
+      if (!stop.signal.aborted && !someCame && ++failures === 4) tell();
+      throw err;
+    },
+  );
+  answer.catch(() => {}); // maybe nobody wants it anymore
+  const tile: Asked = { answer, stop, wanted: 0 };
+  return tile;
+}
+
+/** A tile of our own map ("own-map://map/6/14/25"), for the map and for the picture that stands in for it (./opening-picture). Asked for once for both. */
+export async function ownTile(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
+  if (!tiles) throw new Error("Our own map hasn't been started");
+  signal.throwIfAborted();
+  let tile = asked.get(url);
+  if (!tile) asked.set(url, (tile = ask(tiles, url)));
+  const { answer, stop } = tile;
+  tile.wanted++;
+  const mine = tile;
+  let leave = () => {};
+  const left = new Promise<never>((_, no) => {
+    leave = () => {
+      if (!--mine.wanted) {
+        stop.abort();
+        if (asked.get(url) === mine) asked.delete(url);
+      }
+      no(new DOMException("Not needed anymore", "AbortError"));
+    };
+  });
+  signal.addEventListener("abort", leave, { once: true });
+  try {
+    // A copy: MapLibre hands its own over to a worker, and it's gone here then.
+    return (await Promise.race([answer, left])).slice(0);
+  } finally {
+    signal.removeEventListener("abort", leave);
+  }
+}
+
 /** Our own map's tiles for MapLibre (lib/own-map/tiles). Asks which month is in use right away, while the page still loads the map itself. */
 export function startOwnMap() {
   if (tiles) return;
-  const own = (tiles = new OwnTiles({
+  tiles = new OwnTiles({
     base: OWN_MAP_URL,
     carto: cartoTiles,
     fetch: (url, init) => fetch(url, init),
@@ -73,23 +138,9 @@ export function startOwnMap() {
         }
       },
     },
-  }));
-  void own.month();
-  addProtocol(SCHEME, async ({ url }, abort) => {
-    const [what, z, x, y] = url.slice(`${SCHEME}://`.length).split("/");
-    try {
-      const { data, from } = await own.get(what as What, Number(z), Number(x), Number(y), abort.signal);
-      someCame = true;
-      if (from === "carto" && !cartoUsed) {
-        cartoUsed = true;
-        tell();
-      }
-      return { data };
-    } catch (err) {
-      if (!abort.signal.aborted && !someCame && ++failures === 4) tell();
-      throw err;
-    }
   });
+  void tiles.month();
+  addProtocol(SCHEME, async ({ url }, abort) => ({ data: await ownTile(url, abort.signal) }));
 }
 
 /** One tile of the whole world: true when there's a map to be had again. */

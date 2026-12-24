@@ -41,11 +41,30 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     const run = (kind: string, input: string, saved = "") => spawnSync("bash", ["-c", `set -euo pipefail\nexec < <(cat)\nSETTINGS=x V='${saved}'\n${part}\nask_for ${kind} V Which\necho "[$V]"`], { encoding: "utf8", input });
     expect(run("ips", "203.0.113\nwatcher.example.com\n203.0.113.256\n 203.0.113.9 \n")).toMatchObject({ status: 0, stdout: expect.stringMatching(/\[203\.0\.113\.9\]\n$/) as string });
     expect(run("ips", "203.0.113\n\n203.0.113.9\n", "").stderr).toContain('"203.0.113" isn\'t an IP address like 203.0.113.9');
-    for (const good of ["2001:db8::1", "203.0.113.9 2001:db8::1", ""]) expect(run("ips", `${good}\n`).stdout).toContain(`[${good}]`);
+    for (const good of ["2001:db8::1", "203.0.113.9 2001:db8::1", "203.0.113.0/24 2001:db8::/64", ""]) expect(run("ips", `${good}\n`).stdout).toContain(`[${good}]`);
+    expect(run("ips", "203.0.113.9/\n203.0.113.9/x\n203.0.113.9\n").stdout).toContain("[203.0.113.9]");
+    // A saved one that isn't valid can be taken away.
+    expect(run("ips", "\nnone\n", "203.0.113")).toMatchObject({ status: 0, stdout: expect.stringMatching(/\[\]\n$/) as string });
     // Enter keeps the answer there is.
     expect(run("ipv4", "\n", "198.51.100.7").stdout).toContain("[198.51.100.7]");
     for (const pasted of ["app.example.com", "https://app.example.com/", " app.example.com/news?x=1 "]) expect(run("host", `${pasted}\n`).stdout).toContain("[app.example.com]");
     expect(run("host", "app\nmy app.example.com\n203.0.113.9\napp.test\n").stdout).toContain("[app.test]");
+  });
+
+  it("asks a watcher for the app server's address and the backup's host until it has both", () => {
+    const part = between("ask() {", 'echo "Storm Central server setup.').replaceAll("/dev/tty", "/dev/stdin");
+    const watcher = between('if [ -n "$WATCH_DOMAIN" ]; then', 'if [ -n "$APP_DOMAIN" ] && [ -n "$WATCH_DOMAIN" ]');
+    // The answers after one another: the address, the token, the backup's host, the topic.
+    const run = (input: string, ip = "", backup = "backup.example.com") =>
+      spawnSync("bash", ["-c", `set -euo pipefail\nexec < <(cat)\nSETTINGS=x WATCH_DOMAIN=app.test WATCH_IP='${ip}' CF_API_TOKEN= BACKUP_HOST='${backup}' NTFY_TOPIC=\n${part}\n${watcher}\necho "[$WATCH_IP|$CF_API_TOKEN|$BACKUP_HOST]"`], { encoding: "utf8", input });
+    const none = run("none\n\n203.0.113\n203.0.113.9\ntoken\nnone\nhttps://\nother.example.com\n\n");
+    expect(none).toMatchObject({ status: 0, stdout: expect.stringMatching(/\[203\.0\.113\.9\|token\|other\.example\.com\]\n$/) as string });
+    expect(none.stderr.match(/This needs an answer: an IP address/g)).toHaveLength(2);
+    expect(none.stderr.match(/This needs an answer: a domain/g)).toHaveLength(2);
+    expect(none.stderr).toContain('"203.0.113" isn\'t an IP address');
+    expect(none.stderr).not.toContain("type none");
+    // The saved ones are still there to be kept.
+    expect(run("NONE\n\ntoken\nnone\n\n\n", "198.51.100.7").stdout).toContain("[198.51.100.7|token|backup.example.com]");
   });
 
   it("puts new settings on lines of their own, also in a file without a last line break", () => {
@@ -72,14 +91,16 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
   it("leaves Caddy's settings as they are when Caddy doesn't take the new ones, and keeps the old ones beside them when it does", () => {
     const part = between("  # Only once Caddy takes it", "  # Nobody gets to the app without Caddy");
     const file = path.join(dir, "Caddyfile");
-    const run = (takes: boolean, next = "new") => {
+    const run = (takes: boolean, next = "new", why = "Error: invalid IP address") => {
       writeFileSync(`${file}.new`, next);
-      return bash(`runuser() { [ "$*" = "-u caddy -- env HOME=/var/lib/caddy caddy validate --adapter caddyfile --config $CADDYFILE.new" ] || exit 9; echo "Error: invalid IP address"; return ${takes ? 0 : 1}; }\n${part}`, { CADDYFILE: file, APP_DOMAIN: "app.test", WATCHER_IP: "203.0.113", DOMAIN: "" });
+      return bash(`runuser() { [ "$*" = "-u caddy -- env -i HOME=/var/lib/caddy PATH=$PATH caddy validate --adapter caddyfile --config $CADDYFILE.new" ] || exit 9; echo "${why}"; return ${takes ? 0 : 1}; }\n${part}`, { CADDYFILE: file, APP_DOMAIN: "app.test", WATCHER_IP: "203.0.113", DOMAIN: "" });
     };
     writeFileSync(file, "old, and a site added by hand");
     const no = run(false);
     expect([no.status, readFileSync(file, "utf8"), readdirSync(dir)]).toEqual([1, "old, and a site added by hand", ["Caddyfile"]]);
     expect(no.stderr).toMatch(/^Error: invalid IP address\n.*the old ones stay.*the watcher's IP \(203\.0\.113\)\.\n$/);
+    // Whatever the reason looks like, it's said.
+    expect(run(false, "new", "runuser: user caddy does not exist").stderr).toMatch(/^runuser: user caddy does not exist\n/);
     const yes = run(true);
     const kept = /are in (\S+);/.exec(yes.stdout)![1]!;
     expect([yes.status, readFileSync(file, "utf8"), readFileSync(kept, "utf8")]).toEqual([0, "new", "old, and a site added by hand"]);
@@ -101,7 +122,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
   it("asks the app as a visitor gets to it, and says Done only when it is", () => {
     const part = between('if [ -n "$APP_DOMAIN" ]; then\n  # As a visitor', 'if [ -n "$DOMAIN" ]; then\n  cat <<EOF\nPro data server:');
     const run = (outside: string, inside: string, updated = "yes") => {
-      const { stdout, stderr, status } = bash(`say() { echo "== $*"; }\nwarn() { echo "!! $*"; }\ncurl() { case "$*" in "-4 "*" https://app.test/api/health") ${outside} ;; *"--resolve app.test:443:127.0.0.1 "*) ${inside} ;; *) exit 9 ;; esac; }\n${part}`, { APP_DOMAIN: "app.test", UPDATED: updated });
+      const { stdout, stderr, status } = bash(`say() { echo "== $*"; }\nwarn() { echo "!! $*"; }\ncurl() { case "$*" in "-4 -sf "*" https://app.test/api/health") ${outside} ;; *"--resolve app.test:443:127.0.0.1 "*) ${inside} ;; *) exit 9 ;; esac; }\n${part}`, { APP_DOMAIN: "app.test", UPDATED: updated });
       expect([status, stderr]).toEqual([0, ""]);
       return stdout;
     };

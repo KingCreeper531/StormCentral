@@ -141,6 +141,7 @@ export function useForecast() {
   const google = source === "google" && !!googleKey;
   return useQuery({
     queryKey: qk.forecast(loc),
+    meta: { place: loc }, // for border-forecast.ts
     queryFn: ({ signal }) => loadForecast(loc.lat, loc.lon, source, googleKey, signal, translator(currentLang())),
     enabled,
     // After a failed load (the service busy, the connection gone), keep trying every minute

@@ -216,3 +216,21 @@ it("isn't used when it's empty, old or silent itself: then the list is the last 
   }
   await expect(at(30)).rejects.toMatchObject({ status: 503 });
 });
+
+it("keeps last year's warning and this year's of the same number apart", async () => {
+  const far = { type: "Polygon", coordinates: [[[-95, 34], [-94, 34], [-94, 35], [-95, 35], [-95, 34]]] };
+  service = [nws(1, -5, 40)];
+  await at(0);
+  service = null;
+  const theNew = { ...iem(1, 2, 45), geometry: far };
+  // Beside the weather service's own, which the archive has too: nothing says that the new one takes its place.
+  list(4, iem(1, -5, 40), theNew);
+  const both = await at(4);
+  expect(ids(both).filter((id) => !id.includes("9"))).toEqual(["iem-OUN.TO.W.1.2", "nws-1--5"]);
+  expect(both.alerts.flatMap((a) => a.references ?? [])).toEqual([]);
+  // Gone from two of the archive's lists, the old one is over, and only that.
+  list(6, theNew);
+  await at(6);
+  list(8, theNew);
+  expect(ids(await at(8)).filter((id) => !id.includes("9"))).toEqual(["iem-OUN.TO.W.1.2"]);
+});

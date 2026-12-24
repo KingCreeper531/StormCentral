@@ -6,11 +6,13 @@ import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
 import { askRest } from "@/lib/early";
+import { ownMapAhead } from "@/lib/own-map/switch";
 import { savedLang } from "@/lib/i18n/lang";
 import { loadWords } from "@/lib/i18n/words";
 import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
+import { loadOwnMap } from "../map/own-map-code";
 
 /** The page's own code took longer than this to come in, ms: a slow line, or a slow phone. */
 const SLOW_START_MS = 1_500;
@@ -59,6 +61,7 @@ export function loadOpeningCode() {
   // The words too: the page isn't drawn before it can speak its language.
   warningsFirst = afterWarnings([warmBrowserFeeds(), loadWords(savedLang(saved))], performance.now());
   void preloadPart(MODE_CODE[mode]).then(askRest);
+  if (ownMapAhead()) void warningsFirst.then(loadOwnMap).catch(() => {}); // the map asks again
   if (mode !== "daily") void warningsFirst.then(loadFiguresFont);
 }
 

@@ -15,13 +15,12 @@ import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { StreetKind } from "@/lib/map/street-lines";
 import { clampPadding, type Padding } from "@/lib/map/padding";
 import { basemapUrl, groundOf, isDarkBasemap, mapWorkerUrl, MAX_PITCH, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
-import { ownStyle } from "@/lib/own-map/style";
 import { ownMapOn } from "@/lib/own-map/switch";
 import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
-import { ownMapThere, startOwnMap, watchOwnMap } from "./own-map-protocol";
+import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
 
@@ -179,9 +178,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const tilted = allow3d && interactive && useMapStyleStore.getState().style.terrain3d;
     const view = lastView.current;
     const styleUrl = basemapUrl(basemapId, MAPTILER_KEY);
-    if (ownLang) startOwnMap();
-    const ownLook = ownLang && ownStyle({ look: basemapId, lang: ownLang, origin: window.location.origin });
-    const noTiles = !!ownLook && ownGone.current;
+    const noTiles = !!ownLang && ownGone.current;
     let map: MlMap;
     try {
       map = new MlMap({
@@ -277,8 +274,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       clearTimeout(probeTimer);
       const ctl = (probe = new AbortController());
       const tooLong = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-      const there = ownLook
-        ? await ownMapThere(ctl.signal)
+      const there = ownLang
+        ? await loadOwnMap().then((m) => (m.startOwnMap(), m.ownMapThere(ctl.signal)), () => false)
         : await loadStyle(styleUrl, ctl.signal).then(
             () => true,
             () => false,
@@ -287,7 +284,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       if (probe !== ctl) return; // this map is gone
       probe = null;
       if (there) {
-        if (ownLook) ownGone.current = false;
+        if (ownLang) ownGone.current = false;
         setAttempt((n) => n + 1);
         return;
       }
@@ -307,8 +304,21 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     const asked = new AbortController();
     const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
-    // Our own style is in the app, there's nothing to wait for. Without any tiles to draw with it, the plain one is better.
-    const coming = ownLook ? Promise.resolve(noTiles ? (plainStyle(dark) as StyleSpecification) : ownLook) : loadStyle(styleUrl, asked.signal);
+    let unwatch: (() => void) | undefined;
+    /** Our own style is in the app. */
+    const ownLook = async (lang: NonNullable<typeof ownLang>) => {
+      const m = await loadOwnMap();
+      if (!styled) {
+        m.startOwnMap();
+        unwatch = m.watchOwnMap(map, () => {
+          ownGone.current = true;
+          setAttempt((n) => n + 1);
+        });
+      }
+      return m.ownStyle({ look: basemapId, lang, origin: window.location.origin });
+    };
+    // Without any tiles to draw with our own style, the plain one is better.
+    const coming = noTiles ? Promise.resolve(plainStyle(dark) as StyleSpecification) : ownLang ? ownLook(ownLang) : loadStyle(styleUrl, asked.signal);
     coming.then(
       (raw) => {
         if (styled) return;
@@ -324,13 +334,6 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       },
     );
     if (noTiles) probeSoon();
-    const unwatch =
-      ownLook && !noTiles
-        ? watchOwnMap(map, () => {
-            ownGone.current = true;
-            setAttempt((n) => n + 1);
-          })
-        : undefined;
 
     const emitView = () => {
       const b = map.getBounds();
