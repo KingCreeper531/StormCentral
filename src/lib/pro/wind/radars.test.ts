@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { pointInRing } from "@/lib/geo";
 import { getSite } from "@/lib/radar/site-utils";
-import { choosePair, crossingDeg, isPair, isSlowPattern, windPairs, type WindPair } from "./radars";
+import { isSlowPattern } from "../nexrad/slow-patterns";
+import { choosePair, crossingDeg, isPair, windPairs, type WindPair } from "./radars";
 
 const BEAUREGARD = { lat: 32.51, lon: -85.33 };
 const names = (p: WindPair) => p.radars.map((r) => r.icao).join("-");
