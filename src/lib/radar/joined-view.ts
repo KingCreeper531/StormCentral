@@ -14,8 +14,9 @@ export const JOINED_ZOOM = 8;
 /** Zooming in, the newest scans load from here, so they're in when it takes over. */
 export const JOINED_SOON_ZOOM = 7.4;
 /**
- * West of here (the Rockies and on) it stays off: mountains hide a quarter of the ground from our lowest beam there,
- * more than the server's table of them knows (mosaic/hidden.ts). NOAA's map is the better one.
+ * West of here (the Rockies and on) mountains hide a quarter of the ground from our lowest beam, more than the server's
+ * small table of them knows (mosaic/hidden.ts). There a radar is only drawn when its higher beams look past them
+ * (`mountains` in the list); NOAA's map is the better one otherwise.
  */
 export const JOINED_WEST = -105;
 /** The server's list is written several times a minute. Older than this, its process has stopped. */
@@ -57,7 +58,7 @@ const HEIGHT = new Map(NEXRAD_SITES.map(([icao, , , , , m]) => [icao, m / 1000])
 export function drawnSites(list: JoinedList): JoinedSite[] {
   return Object.entries(list.radars).flatMap(([id, r]) => {
     const heightKm = HEIGHT.get(`K${id}`);
-    return heightKm === undefined || r.kind || r.lon < JOINED_WEST || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm, maxAge: maxAge(r), ...(r.state === "off" && { off: true }) }];
+    return heightKm === undefined || r.kind || (r.lon < JOINED_WEST && !r.mountains) || !r.scans.length ? [] : [{ id, lat: r.lat, lon: r.lon, heightKm, maxAge: maxAge(r), ...(r.state === "off" && { off: true }) }];
   });
 }
 

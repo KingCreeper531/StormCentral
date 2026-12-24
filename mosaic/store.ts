@@ -29,6 +29,7 @@ interface Radar {
   scans: Scan[];
   state: JoinedRadar["state"];
   slow: number | undefined;
+  mountains: boolean;
 }
 
 /** A file couldn't be written: the disk is full, or gone. The scan itself is fine. */
@@ -65,7 +66,7 @@ export class Store {
     sites: readonly Site[],
     private readonly ticks: Ticks,
   ) {
-    for (const site of sites) this.radars.set(site.id, { site, scans: [], state: "off", slow: undefined });
+    for (const site of sites) this.radars.set(site.id, { site, scans: [], state: "off", slow: undefined, mountains: false });
   }
 
   /** Picks up what an earlier run left. The files are what counts: it may have been killed before it wrote the list. */
@@ -153,6 +154,13 @@ export class Store {
     radar.slow = ms;
   }
 
+  /** Whether a radar's scans are cleaned with its table. */
+  mountains(site: string, known: boolean) {
+    const radar = this.radars.get(site)!;
+    if (radar.mountains !== known) this.changed = true;
+    radar.mountains = known;
+  }
+
   state(site: string, state: JoinedRadar["state"]) {
     const radar = this.radars.get(site)!;
     if (radar.state !== state) this.changed = true;
@@ -168,8 +176,8 @@ export class Store {
   async save(time: number) {
     this.changed = false;
     const list: JoinedList = { time, radars: {} };
-    for (const [id, { site, scans, state, slow }] of this.radars) {
-      if (scans.length || state !== "off") list.radars[id] = { scans: scans.map((s) => [s.time, s.area]), state, lat: site.lat, lon: site.lon, ...(slow && { slow }) };
+    for (const [id, { site, scans, state, slow, mountains }] of this.radars) {
+      if (scans.length || state !== "off") list.radars[id] = { scans: scans.map((s) => [s.time, s.area]), state, lat: site.lat, lon: site.lon, ...(slow && { slow }), ...(mountains && { mountains }) };
     }
     try {
       await write(path.join(this.dir, "latest.json"), JSON.stringify(list));

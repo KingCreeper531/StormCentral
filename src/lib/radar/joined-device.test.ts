@@ -84,6 +84,9 @@ describe("which scans a moment shows", () => {
   it("leaves out the West, radars it doesn't know, other kinds and empty ones", () => {
     const some = list({ JKL: { ago: [1] }, ATX: { at: { lat: 48.19, lon: -122.5 }, ago: [1] }, QQQ: { ago: [1] }, LVX: { at: LVX, ago: [1], kind: "canada" }, HPX: { ago: [] } });
     expect(drawnSites(some).map((s) => s.id)).toEqual(["JKL"]);
+    // Its higher beams look past the mountains.
+    some.radars.ATX!.mountains = true;
+    expect(drawnSites(some).map((s) => s.id)).toEqual(["JKL", "ATX"]);
   });
   it("keeps what a radar showed until its next scan is in, but not past its time", () => {
     const before = [loaded(piece({ time: NOW - 5 * MIN }))];

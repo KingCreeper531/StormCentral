@@ -212,6 +212,7 @@ export class Watch {
       for (const r of this.radars) {
         const table = await tableOf(this.rain.tables, r.site.id);
         r.table = table != null;
+        this.store.mountains(r.site.id, r.table);
         r.mountains = table?.hidden.some((v) => (v & 1) > 0) ?? false;
       }
     }

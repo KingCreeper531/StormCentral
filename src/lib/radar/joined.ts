@@ -38,6 +38,8 @@ export interface JoinedRadar {
   state: "ok" | "no classes" | "off";
   /** How old (ms) a scan of a slow radar may get before it's not drawn any more. Absent: PIECE_MAX_AGE_MS. */
   slow?: number;
+  /** Its scans are cleaned with the tables of what mountains hide (mosaic/tables.ts), and higher beams look past them. */
+  mountains?: boolean;
   lat: number;
   lon: number;
   /** Absent for the weather service's radars. Anything else came later: leave out what you don't know. */
