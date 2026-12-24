@@ -255,7 +255,10 @@ const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, a
 
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
-const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
+/** What the weather service gives storm-based warnings as severity, for lists that come without. */
+export const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
+
+export const SEVERITY_RANK: Record<string, number> = { Extreme: 30, Severe: 20, Moderate: 10, Minor: 5 };
 
 interface RawAlertFeature {
   id?: string;
