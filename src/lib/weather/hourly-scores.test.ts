@@ -17,18 +17,27 @@ describe("flyabilityAt", () => {
   it("extrapolates 10 m wind up to flight altitude", () => {
     const r = flyabilityAt(hour({}), 0, opts);
     expect(r.atAlt!.speedMs).toBeCloseTo(4 * 12 ** (1 / 7));
-    expect(r.gustAtAlt).toBeCloseTo(5 * 12 ** (1 / 7));
+    expect(r.gustAtAlt).toBeCloseTo(4 * 12 ** (1 / 7) + 1);
   });
 
   it("calls wind worked out from the ground an estimate, never good to fly by", () => {
     const wind = (values: Record<string, number | null>, altitudeM = 120) => flyabilityAt(hour(values), 0, { ...opts, altitudeM }).result.factors.find((f) => f.key === "wind")!;
     expect(wind({})).toMatchObject({ status: "caution", unknown: true });
     expect(wind({}).detail).toContain("estimated from the wind near the ground");
+    // The gusts up there are worked out from it.
+    expect(flyabilityAt(hour({}), 0, opts).result.factors.find((f) => f.key === "gust")).toMatchObject({ status: "caution", unknown: true });
     // Too much is too much, estimated or not.
     expect(wind({ wind10: 9 })).toMatchObject({ status: "no-go" });
     expect(wind({ wind10: 9 }).unknown).toBeUndefined();
     // One level above the ground is enough to go by.
     expect(wind({ wind80: 5, dir80: 190 })).toMatchObject({ status: "go" });
+  });
+
+  it("lets it gust as far above the wind up there as near the ground, not many times over on a night that's calm below", () => {
+    const night = { wind10: 3, gust10: 6, wind80: 9, dir80: 190, wind120: 10, dir120: 200 };
+    expect(flyabilityAt(hour(night), 0, opts).gustAtAlt).toBeCloseTo(13, 0); // was 20
+    // Never less than what's measured below.
+    expect(flyabilityAt(hour({ wind10: 6, gust10: 11, wind80: 5, dir80: 190, wind120: 4, dir120: 190 }), 0, opts).gustAtAlt).toBeCloseTo(11);
   });
 
   it("is good to fly when everything is known and calm", () => {

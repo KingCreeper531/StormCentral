@@ -59,7 +59,7 @@ export const DRONE_PROFILES: readonly DroneProfile[] = [
 export interface DroneConditions {
   /** Wind, gusts, temperature and rain chance are null when the forecast has none: a caution, never calm. */
   windAtAltitudeMs: number | null;
-  /** Worked out from the wind near the ground: a caution at best, for the wind up there can be twice that. */
+  /** Worked out from the wind near the ground, gusts too: a caution at best, for the wind up there can be twice that. */
   windEstimated?: boolean;
   gustMs: number | null;
   precipProbPct: number | null;
@@ -78,23 +78,21 @@ export interface DroneConditions {
 export function droneFlyability(c: DroneConditions, p: DroneProfile, t: Translator = translator("en")): ScoreResult {
   const f: Factor[] = [];
   const unknown = (key: string, label: string) => f.push({ key, label: t(label), status: "caution", detail: t("No data"), unknown: true });
-  const wRatio = c.windAtAltitudeMs == null ? null : c.windAtAltitudeMs / p.maxWindMs;
-  if (wRatio == null) unknown("wind", "Wind at altitude");
-  else f.push({
-    key: "wind",
-    label: t("Wind at altitude"),
-    status: wRatio >= 1 ? "no-go" : wRatio >= 0.7 || c.windEstimated ? "caution" : "go",
-    detail: t(c.windEstimated ? "About {pct}% of airframe limit, estimated from the wind near the ground" : "{pct}% of airframe limit", { pct: Math.round(wRatio * 100) }),
-    ...(c.windEstimated && wRatio < 0.7 && { unknown: true as const }),
-  });
-  const gRatio = c.gustMs == null ? null : c.gustMs / p.maxWindMs;
-  if (gRatio == null) unknown("gust", "Gusts");
-  else f.push({
-    key: "gust",
-    label: t("Gusts"),
-    status: gRatio >= 1.1 ? "no-go" : gRatio >= 0.8 ? "caution" : "go",
-    detail: t("{pct}% of airframe limit", { pct: Math.round(gRatio * 100) }),
-  });
+  /** The wind against what the airframe takes, `soon` and `over` as parts of that. */
+  const against = (key: string, label: string, ms: number, soon: number, over: number) => {
+    const part = ms / p.maxWindMs;
+    f.push({
+      key,
+      label: t(label),
+      status: part >= over ? "no-go" : part >= soon || c.windEstimated ? "caution" : "go",
+      detail: t(c.windEstimated ? "About {pct}% of airframe limit, estimated from the wind near the ground" : "{pct}% of airframe limit", { pct: Math.round(part * 100) }),
+      ...(c.windEstimated && part < soon && { unknown: true as const }),
+    });
+  };
+  if (c.windAtAltitudeMs == null) unknown("wind", "Wind at altitude");
+  else against("wind", "Wind at altitude", c.windAtAltitudeMs, 0.7, 1);
+  if (c.gustMs == null) unknown("gust", "Gusts");
+  else against("gust", "Gusts", c.gustMs, 0.8, 1.1);
   const prob = c.precipProbPct;
   const wet = c.precipMm >= 0.3 || (prob ?? 0) >= 60;
   f.push({
