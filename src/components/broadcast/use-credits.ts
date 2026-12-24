@@ -2,6 +2,7 @@
 
 import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { useEffect, useState } from "react";
+import { splitCredits } from "@/lib/map/credits";
 import { mapAlive } from "../map/map-view";
 
 const NONE: readonly string[] = [];
@@ -14,7 +15,7 @@ export function useCredits(map: MlMap | null): readonly string[] {
     const control = new AttributionControl({ compact: false });
     const box = control.onAdd(map);
     const read = () => {
-      const next = (box.querySelector(".maplibregl-ctrl-attrib-inner")?.textContent ?? "").split(" | ").map((s) => s.trim()).filter(Boolean);
+      const next = splitCredits(box.querySelector(".maplibregl-ctrl-attrib-inner")?.textContent ?? "");
       setCredits((prev) => (prev.join("|") === next.join("|") ? prev : next));
     };
     const watch = new MutationObserver(read);

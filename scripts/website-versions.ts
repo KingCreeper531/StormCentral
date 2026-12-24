@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(import.meta.dirname, "..", "website");
 /** A file of the site as a page names it, with the version it may have already. */
-const FILE = /(?<=["\s])((?:assets|vendor)\/[\w./-]+\.\w+|(?:styles|main|news)\.(?:css|js))(?:\?v=\w+)?(?=["\s])/g;
+const FILE = /(?<=["\s])((?:assets|vendor)\/[\w./-]+\.\w+|(?:styles|main|menu|news)\.(?:css|js))(?:\?v=\w+)?(?=["\s])/g;
 
 export function withVersions(html: string, read: (file: string) => Buffer = (file) => readFileSync(path.join(ROOT, file))): string {
   return html.replace(FILE, (_, file: string) => `${file}?v=${createHash("sha256").update(read(file)).digest("hex").slice(0, 8)}`);

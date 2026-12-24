@@ -14,13 +14,14 @@ import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
+import { BOTH_ADVICE, bothDangers, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { currentHourIndex, todayIndex } from "../weather/view";
 import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { floodLevel, forget, LEVELS, newsFor, remember, sinceTold, type News, type Told } from "./told";
+import { dangerLevel, floodLevel, forget, isOver, LEVELS, newsFor, remember, sinceTold, type News, type Told } from "./told";
 import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -84,7 +85,24 @@ const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 /** One per warning, place and danger: a warning that got worse is a new notification, which makes itself heard. */
 const idOf = ({ event, level }: Pick<News, "event" | "level">, place: SavedPlace) => `${event}@${spotOf(place)}:${level}`;
 
-function warningNotification(news: Pick<News, "a" | "event" | "level">, place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
+/**
+ * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both. "Go to
+ * a basement" and "move to higher ground" can't both be done. "" for any other alert. On Android `WarningText.also`.
+ * `listed`: all of the place's, also those of a kind nobody asked to be told about.
+ */
+function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, lang: Lang): string {
+  const on = listed.filter((o) => !isOver(o, now) && startsAt(o, now) == null).sort((x, y) => dangerLevel(y) - dangerLevel(x));
+  const both = on.includes(a) && bothDangers(on);
+  const kind = warningKind(a);
+  if (!both || (kind !== "tornado" && kind !== "flashFlood")) return "";
+  const event =
+    kind === "tornado"
+      ? both.flood.tags.includes("FLASH FLOOD EMERGENCY") ? "Flash Flood Emergency" : "Flash Flood Warning"
+      : both.tornado.tags.includes("TORNADO EMERGENCY") ? "Tornado Emergency" : "Tornado Warning";
+  return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
+}
+
+function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
@@ -109,7 +127,7 @@ function warningNotification(news: Pick<News, "a" | "event" | "level">, place: S
   return {
     id: hashId(idOf(news, place)),
     title: translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
-    body: [lead, oneStop(when), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
+    body: [lead, oneStop(when), alsoOn(a, listed, now, lang), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
     kind: "warning",
   };
 }
@@ -177,7 +195,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     .sort((x, y) => y.news.a.rank - x.news.a.rank);
 
   const rest = fresh.slice(MAX_PER_CHECK);
-  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, f.place, now, cfg), about: [f] }));
+  const list = fresh.slice(0, MAX_PER_CHECK).map((f) => ({ n: warningNotification(f.news, alerts.get(f.place.id) ?? [], f.place, now, cfg), about: [f] }));
   if (rest.length) list.push({ n: restNotification(rest, cfg.lang ?? "en"), about: rest });
   for (const { n, about } of list) {
     if (!(await shown(io, n))) continue;
@@ -190,7 +208,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
     for (const { event, level, a } of sinceTold(told, listed, place.id, now)) {
-      const latest = a && warningNotification({ a, event, level }, place, now, cfg);
+      const latest = a && warningNotification({ a, event, level }, listed, place, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
           await io.replace(hashId(idOf({ event, level: l }, place)), l === level ? latest : null, place);

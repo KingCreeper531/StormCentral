@@ -1,5 +1,6 @@
 /** Notification text (lib/alerting/extras.ts and the Android worker). */
 export const NOTIFY: Record<string, string> = {
+  "{event} also in effect.": "También vigente: {event}.",
   "within a mile": "a menos de una milla",
   "within a kilometre": "a menos de un kilómetro",
   "about {n} {unit} away": "a unos {n} {unit}",
