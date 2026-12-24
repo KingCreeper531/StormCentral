@@ -32,7 +32,7 @@ export function afterWarnings(ready: readonly (Promise<unknown> | undefined)[], 
 /** Each mode is its own chunk: what is on screen first doesn't wait for the others. */
 export const MODE_CODE: Record<ModeId, () => Promise<React.ComponentType>> = {
   daily: () => import("../modes/daily-mode").then((m) => m.DailyMode),
-  severe: () => warningsFirst.then(() => import("../modes/severe")).then((m) => m.Severe),
+  severe: () => warningsFirst.then(() => import("../modes/severe-mode")).then((m) => m.SevereMode),
   drone: () => import("../modes/drone-mode").then((m) => m.DroneModePage),
   angler: () => import("../modes/angler-mode").then((m) => m.AnglerModePage),
   air: () => import("../modes/air-mode").then((m) => m.AirModePage),
