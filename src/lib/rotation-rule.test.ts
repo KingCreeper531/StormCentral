@@ -4,7 +4,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import { openingState, trackingRows, type Speaking } from "./opening";
-import { mainTracks, ownLines, saidByLead, stormMarks, trackLines } from "./opening-tracks";
+import { saidByLead, trackLines } from "./opening-tracks";
 import { stormWarned, withCanada, type StormWarned } from "./rotation-rule";
 import { pageStorm } from "./radar/reading-storm";
 import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
@@ -142,42 +142,9 @@ describe("a rotating storm that only gets its line", () => {
     expect(trackLines(trackingRows([], [], PROVIDENCE, say, t2), PROVIDENCE, say, () => false)[0]!.plain).toMatchObject({ risk: "The radar sees it turning.", act: "If a tornado warning covers you, take cover at once." });
     const { storms, turning } = three(GREENWOOD);
     const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
-    // Its rain and hail lead, as any storm's would.
+    // Its rain and hail lead, as any storm's would, without the word; and the list isn't left out as already said.
     expect(o.storm!.title).toMatch(/^Rain and hail about/);
-  });
-  it("is one storm with one name when it leads for its rain and hail: the list doesn't repeat it, and its own words say that it turns", () => {
-    const page = (cells: StormCell[], local: WeatherAlert[] = []) => {
-      const [storms, turning] = [incomingStorms(cells, PROVIDENCE, NOW, NONE), turningStorms(cells, PROVIDENCE, NOW, NONE)];
-      const o = openingState({ place: PROVIDENCE, local, unknown: false, checkedAt: NOW, storms, turning }, say);
-      const tracks = trackLines(trackingRows(storms, [], PROVIDENCE, say, ownLines(turning, o)), PROVIDENCE, say);
-      return { o, tracks, spoken: pageStorm({ opening: o, tracks, place: PROVIDENCE, say }) };
-    };
-    const lead = page([{ ...GREENWOOD, maxHailIn: 0, severeHailProb: 0, maxDbz: 52 }]);
-    expect(lead.o.storm!.title).toMatch(/^Strong storm about/);
-    expect(saidByLead(lead.o, lead.tracks)).toBe(true);
-    const risk = "The radar sees it turning. Most storms like it don't make a tornado.";
-    expect(lead.tracks[0]!.plain).toMatchObject({ head: "Heavy rain here", risk, act: "If a tornado warning covers you, take cover at once." });
-    expect(lead.spoken).toMatchObject({ title: lead.o.storm!.title, at: lead.o.storm!.at, turns: risk });
-    // Its triangle keeps its key.
-    const signed = page([{ ...GREENWOOD, tvs: "TVS", maxDbz: 48 }]);
-    expect(stormMarks(signed.tracks, PROVIDENCE, NOW)[0]).toMatchObject({ kind: "hail", tvs: "TVS" });
-    // With others on their way it's in the list, by the same name; one behind it that turns has its line as before.
-    const behind = { ...GREENWOOD, id: "BOX-Y2", stormId: "Y2", ...destination(PROVIDENCE, 225, 50) } as StormCell;
-    const two = page([GREENWOOD, behind]);
-    expect(two.tracks.map((l) => l.plain.head)).toEqual(["Heavy rain and hail here", "Rotating storm heading here"]);
-    expect(mainTracks([...two.tracks, { ...two.tracks[1]!, id: "z", at: two.tracks[0]!.at - 1 }], 2).map((l) => l.id)).toContain(two.tracks[0]!.id);
-    // Under an official warning it doesn't lead: its line has the word, and what's read out has it too.
-    const flood = page([GREENWOOD], [alert("Flood Warning", box(PROVIDENCE, 0.5))]);
-    expect(flood.tracks.map((l) => l.plain.head)).toEqual(["Rotating storm heading here"]);
-    expect(flood.spoken!.title).toMatch(/^Rotating storm about/);
-    // One that only has its line is read out with the line's time.
-    const only = page([{ ...SPECK, maxDbz: 47 }]);
-    expect(only.o.storm).toBeNull();
-    expect(only.spoken).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at });
-    // An older server doesn't say that it turns: then the line stays.
-    const { storms, turning } = three(GREENWOOD);
-    const old = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms: storms.map((s) => ({ ...s, turns: undefined })), turning }, say);
-    expect(ownLines(turning, old)).toHaveLength(1);
+    expect(saidByLead(o, lines)).toBe(false);
   });
   it("keeps the page from looking calm when it brings no hail worth a word", () => {
     const { storms, turning } = three({ ...SPECK, maxDbz: 47 });
@@ -203,8 +170,8 @@ describe("a rotating storm that only gets its line", () => {
     expect(both.said!.storm!.id).toBe(line.id);
     // One that passes stays out, and one that leads is told as it leads.
     expect(spoken([passes]).said).toBeNull();
-    const leads = spoken([{ ...SPECK, maxDbz: 58, topKft: 42 } as StormCell]);
-    expect(leads.said).toMatchObject({ title: leads.opening.storm!.title, at: leads.opening.storm!.at });
+    const leads = spoken([GREENWOOD]);
+    expect(leads.said).toBe(leads.opening.storm);
   });
   it("isn't told of by a notification as rotating, nor with shelter", () => {
     // They read `storms`, on phones with older versions too.

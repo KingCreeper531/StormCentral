@@ -10,7 +10,7 @@ import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
 import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrivalLine, type Opening, type Place, type Speaking } from "@/lib/opening";
-import { mainTracks, ownLines, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
+import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
@@ -190,8 +190,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
   const tracks = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
-    return trackLines(trackingRows(storms ?? [], passing, place, say, ownLines(turning, opening)), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
-  }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
+    return trackLines(trackingRows(storms ?? [], passing, place, say, turning), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
+  }, [storms, passing, turning, place, say, calmly, elsewhere, now]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
