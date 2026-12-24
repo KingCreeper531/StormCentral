@@ -1,0 +1,113 @@
+/**
+ * Makes a tile of the world's map small: only what our style (./style) draws or the app reads stays, which is a fifth
+ * of a tile zoomed out and about half of one close in. Names stay in English, Spanish and as people there write them.
+ * CARTO's tiles, which stand in for ours, have all of it, so the same style draws both.
+ */
+import { readTile, writeTile, type Feature, type Layer, type Props } from "./mvt";
+import { BIG_GREENS, GREENS, TOWNS } from "./style";
+
+const greens = new Set(GREENS);
+const bigGreens = new Set(BIG_GREENS);
+const towns = new Set(TOWNS);
+const POIS = new Set(["park", "stadium", "cemetery", "hospital", "university", "college", "attraction", "golf_course", "zoo"]);
+const MAIN = new Set(["primary", "trunk", "secondary", "tertiary"]);
+
+const NAMES = ["name", "name:en", "name:es", "script"];
+type Rule = (p: Props, z: number, type: Feature["type"]) => readonly string[] | null;
+
+const RULES: Record<string, Rule> = {
+  water: (p, z, type) => {
+    if (type === 3) return ["kind"];
+    if (type === 2) return z >= 8 && (p.kind === "river" || p.kind === "canal" || p.kind === "stream") ? (z >= 11 ? ["kind", ...NAMES] : ["kind"]) : null;
+    return p.name && p.kind !== "swimming_pool" && p.kind !== "fountain" ? ["kind", ...NAMES] : null;
+  },
+  boundaries: (p) => (p.kind_detail === 2 || p.kind_detail === 4 || p.kind_detail === 6 || p.kind === "macroregion" ? ["kind", "kind_detail"] : null),
+  landuse: (p, z) => ((towns.has(String(p.kind)) && z >= 9 && z <= 12) || (z >= 7 && (z >= 10 ? greens : bigGreens).has(String(p.kind))) ? ["kind"] : null),
+  roads: (p, z) => {
+    const kind = String(p.kind);
+    const detail = String(p.kind_detail);
+    const own = ["kind", "kind_detail", ...(p.is_tunnel ? ["is_tunnel"] : [])];
+    if (kind === "aeroway") return (detail === "runway" && z >= 11) || (detail === "taxiway" && z >= 13) ? own : null;
+    if (kind === "rail") return z >= 11 && (!p.service || z >= 14) ? ["kind", "service", ...(p.is_tunnel ? ["is_tunnel"] : [])] : null;
+    if (kind === "path") return z >= 15 && detail !== "sidewalk" && detail !== "crossing" && detail !== "corridor" ? own : null;
+    if (kind === "minor_road") return z >= 12 && (detail !== "service" || z >= 15) ? (z >= 15 ? [...own, "name"] : own) : null;
+    if (kind !== "highway" && kind !== "major_road") return null;
+    if (p.is_link) return z >= 11 ? [...own, "is_link"] : null;
+    const named = kind === "highway" || detail === "primary" || detail === "trunk" ? z >= 12 : MAIN.has(detail) && z >= 13;
+    if (named) own.push("name");
+    // The highways' numbers.
+    if (kind === "highway" && p.shield_text && String(p.network ?? "none at all").length <= 5 && z >= 7 && (p.network === "US:I" || z >= 9)) own.push("shield_text", "network");
+    return own;
+  },
+  // Our own houses come from Overture, from zoom 14.
+  buildings: () => null,
+  places: (_p, z) => ["kind", "kind_detail", "min_zoom", "population_rank", ...(z === 7 ? ["capital"] : []), ...NAMES],
+  pois: (p, z) => {
+    if (!p.name) return null;
+    if (p.kind === "aerodrome") return z >= 10 && (p.iata || z >= 12) ? ["kind", "iata", ...NAMES] : null;
+    if (p.kind === "peak") return z >= 11 ? ["kind", ...NAMES] : null;
+    return z >= 14 && POIS.has(String(p.kind)) ? ["kind", "min_zoom", ...NAMES] : null;
+  },
+};
+
+/** A name that says the same as another isn't written twice. Spanish falls back on the name itself, English on it too (./style nameIn). */
+function pick(p: Props, keys: readonly string[]): Props {
+  const out: Props = {};
+  for (const k of keys) {
+    const v = p[k];
+    if (v === undefined) continue;
+    if (k === "name:en" && v === p.name) continue;
+    if (k === "name:es" && v === (p.script && p["name:en"] !== undefined ? p["name:en"] : p.name)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+/** An unpacked tile with only what is needed at its zoom. */
+export function trimTile(tile: Uint8Array, z: number): Uint8Array {
+  const layers: Layer[] = readTile(tile, (l) => l in RULES && l !== "buildings").map((l) => {
+    const rule = RULES[l.name]!;
+    const features: Feature[] = [];
+    for (const f of l.features) {
+      const keys = rule(f.props, z, f.type);
+      if (keys) features.push({ type: f.type, shape: f.shape, props: pick(f.props, keys) });
+    }
+    return { ...l, features };
+  });
+  return writeTile(layers);
+}
+
+/** Licenses that let anyone use an address without naming its source: the public domain ones. */
+const FREE = /^(LicenseRef-Public-Domain|LicenseRef-US-Government|CC0|PDDL|CC-PDDC)/i;
+
+export function isFree(sources: unknown): boolean {
+  try {
+    const list = JSON.parse(String(sources)) as { license?: string }[];
+    return list.length > 0 && list.every((s) => FREE.test(String(s.license)));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Overture's houses and addresses of one tile, in one: outlines without anything else, and house numbers, each only if
+ * its license is public domain. `left` counts the numbers that aren't.
+ */
+export function trimHouses(buildings: Uint8Array | null, addresses: Uint8Array | null): { tile: Uint8Array; houses: number; numbers: number; left: number } {
+  const houses: Layer = { name: "buildings", extent: 4096, features: [] };
+  const numbers: Layer = { name: "housenumber", extent: 4096, features: [] };
+  let left = 0;
+  for (const l of buildings ? readTile(buildings, (n) => n === "building") : []) {
+    houses.extent = l.extent;
+    for (const f of l.features) if (f.type === 3 && String(f.props.is_underground).toLowerCase() !== "true") houses.features.push({ type: 3, shape: f.shape, props: {} });
+  }
+  for (const l of addresses ? readTile(addresses) : []) {
+    numbers.extent = l.extent;
+    for (const f of l.features) {
+      if (f.type !== 1 || !f.props.number) continue;
+      if (isFree(f.props.sources)) numbers.features.push({ type: 1, shape: f.shape, props: { n: String(f.props.number) } });
+      else left++;
+    }
+  }
+  return { tile: writeTile([houses, numbers]), houses: houses.features.length, numbers: numbers.features.length, left };
+}

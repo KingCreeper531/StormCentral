@@ -1,0 +1,303 @@
+/**
+ * Builds a month of our own background map: takes the world's map (Protomaps, from OpenStreetMap) and Overture's houses
+ * and addresses apart, one square of zoom 6 after the other, trims them and writes them to a folder of their own
+ * (src/lib/own-map/cells.ts has the layout). At most a few hundred MB are in memory and nothing is on disk.
+ *
+ * What is done is written down in the month's build.json, so a run that stops, for whatever reason, is taken up again
+ * by the next. Only a finished and checked month gets into current.json, which is what the app reads; the month before
+ * it is deleted a week later.
+ */
+import { gunzipSync } from "node:zlib";
+import { CELL_ZOOM, cellPath, coverOf, HOUSE_ZOOM, readCurrent, STREET_ZOOMS, tilePath, WORLD_ZOOM, type Cell, type Current } from "../../src/lib/own-map/cells";
+import { readTile } from "../../src/lib/own-map/mvt";
+import { findEntry, idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
+import type { Packed, Packers } from "./pack";
+import type { Source, SourceTile } from "./source";
+import type { Put, Store } from "./store";
+
+const DAY = 86_400_000;
+/** How long the old month stays: apps left open still read it. */
+export const KEEP_OLD_MS = 7 * DAY;
+/** A month this much smaller or bigger than the last isn't put in use by itself. */
+export const SMALLEST = 0.93;
+export const BIGGEST = 1.2;
+
+export interface Sources {
+  /** The world's map. */
+  map: string;
+  buildings: string;
+  addresses: string;
+}
+
+interface Count {
+  files: number;
+  bytes: number;
+  tiles: number;
+  houses: number;
+  numbers: number;
+  /** House numbers left out for their license. */
+  left: number;
+}
+const NOTHING: Count = { files: 0, bytes: 0, tiles: 0, houses: 0, numbers: 0, left: 0 };
+const plus = (a: Count, b: Count): Count => Object.fromEntries(Object.keys(NOTHING).map((k) => [k, a[k as keyof Count] + b[k as keyof Count]])) as unknown as Count;
+
+/** The month's build.json. */
+export interface Progress {
+  month: string;
+  sources: Sources;
+  /** When the first run began. */
+  started: number;
+  /** What is finished, by square. */
+  done: Record<string, Count>;
+  /** Squares with a file of houses, "x-y". */
+  houses: string[];
+  /** Runs that ended without finishing or passing the checks, and why the last did. */
+  troubles: number;
+  trouble?: string;
+}
+
+/** Months no longer in use and since when, in retired.json. */
+type Retired = Record<string, number>;
+
+const json = (path: string, value: unknown): Put => ({ path, type: "json", data: new TextEncoder().encode(JSON.stringify(value)) });
+export async function readJson<T>(store: Store, path: string): Promise<T | null> {
+  const bytes = await store.get(path);
+  return bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as T) : null;
+}
+
+/** One step: a square's worth of work. */
+export interface Step {
+  id: string;
+  /** Tiles by themselves: every tile of these zooms inside a tile farther out, and with `only` just those. */
+  tiles: { zooms: number[]; under: [number, number, number]; only?: Set<number> }[];
+  cells: Cell[];
+}
+
+/** All the work: the world's tiles, then the US square by square of zoom 6. */
+export function steps(cells: readonly Cell[], world = true): Step[] {
+  const out: Step[] = [];
+  if (world) {
+    out.push({ id: "world", tiles: [{ zooms: [0, 1, 2, 3, 4], under: [0, 0, 0] }], cells: [] });
+    for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) out.push({ id: `world-${x}-${y}`, tiles: [{ zooms: [5, 6, 7, WORLD_ZOOM], under: [2, x, y] }], cells: [] });
+  }
+  const squares = new Map<string, Cell[]>();
+  for (const [x, y] of cells) {
+    const key = `${x >> 4}-${y >> 4}`;
+    squares.set(key, [...(squares.get(key) ?? []), [x, y]]);
+  }
+  for (const [key, mine] of [...squares].sort(([a], [b]) => a.localeCompare(b))) {
+    const under: [number, number, number] = [6, mine[0]![0] >> 4, mine[0]![1] >> 4];
+    const only = new Set(mine.flatMap(([x, y]) => [tileId(CELL_ZOOM, x, y), tileId(CELL_ZOOM - 1, x >> 1, y >> 1)]));
+    out.push({ id: key, tiles: [{ zooms: [CELL_ZOOM - 1, CELL_ZOOM], under, only }], cells: mine });
+  }
+  return out;
+}
+
+export interface Tools {
+  store: Store;
+  packers: Pick<Packers, "run">;
+  open: (url: string) => Promise<Pick<Source, "under">>;
+  log: (line: string) => void;
+  now: () => number;
+}
+
+/** At most `n` at a time. */
+async function each<T>(list: readonly T[], n: number, what: (item: T) => Promise<void>) {
+  const left = [...list];
+  await Promise.all(Array.from({ length: Math.min(n, left.length) }, async () => { for (let item = left.shift(); item !== undefined; item = left.shift()) await what(item); }));
+}
+
+const inside = (tiles: readonly SourceTile[], z: number, cell: Cell) => {
+  const [from, to] = idsUnder(z, [CELL_ZOOM, ...cell]);
+  return tiles.filter((t) => t.id >= from && t.id < to);
+};
+
+async function doStep(step: Step, month: string, src: Record<keyof Sources, Pick<Source, "under">>, { store, packers }: Tools): Promise<{ count: Count; houses: string[] }> {
+  let count = NOTHING;
+  const houses: string[] = [];
+  const add = (p: Packed, files: Put[]) => {
+    count = plus(count, { files: files.length, bytes: files.reduce((n, f) => n + f.data.length, 0), tiles: p.tiles, houses: p.houses, numbers: p.numbers, left: p.left });
+  };
+  for (const { zooms, under, only } of step.tiles)
+    for (const z of zooms) {
+      const tiles = (await src.map.under(z, under)).filter((t) => !only || only.has(t.id));
+      const batches = Array.from({ length: Math.ceil(tiles.length / 64) }, (_, i) => tiles.slice(i * 64, i * 64 + 64));
+      await each(batches, 6, async (batch) => {
+        const p = await packers.run({ kind: "tiles", tiles: batch });
+        const files = p.files.map((f): Put => ({ path: tilePath(month, ...tileOf(f.id)), data: f.data, type: "tile" }));
+        await each(files, 16, (f) => store.put(f));
+        add(p, files);
+      });
+    }
+  // Close in, 16 squares are fetched together: their tiles lie next to each other in the big files.
+  const parts = new Map<string, Cell[]>();
+  for (const c of step.cells) parts.set(`${c[0] >> 2}-${c[1] >> 2}`, [...(parts.get(`${c[0] >> 2}-${c[1] >> 2}`) ?? []), c]);
+  await each([...parts.values()], 3, async (cells) => {
+    const under: [number, number, number] = [CELL_ZOOM - 2, cells[0]![0] >> 2, cells[0]![1] >> 2];
+    const streets = await Promise.all(STREET_ZOOMS.map(async (z) => [z, await src.map.under(z, under)] as const));
+    const [buildings, addresses] = await Promise.all([src.buildings.under(HOUSE_ZOOM, under), src.addresses.under(HOUSE_ZOOM, under)]);
+    await each(cells, 6, async (cell) => {
+      const jobs = [
+        ["m", { kind: "streets", cell, tiles: streets.flatMap(([z, tiles]) => inside(tiles, z, cell)) }],
+        ["h", { kind: "houses", cell, tiles: inside(buildings, HOUSE_ZOOM, cell), addresses: inside(addresses, HOUSE_ZOOM, cell) }],
+      ] as const;
+      for (const [what, job] of jobs) {
+        const p = await packers.run(job);
+        const files = p.files.map((f): Put => ({ path: cellPath(month, what, cell), data: f.data, type: "file" }));
+        for (const f of files) await store.put(f);
+        if (what === "h" && files.length) houses.push(cell.join("-"));
+        add(p, files);
+      }
+    });
+  });
+  return { count, houses };
+}
+
+/** A place everybody would miss, what its tile must have, and whether its houses and numbers must be there. */
+export interface Known {
+  name: string;
+  z: number;
+  x: number;
+  y: number;
+  layer: string;
+  has: (props: Record<string, unknown>) => boolean;
+}
+
+/** A tile as the app would get it from what is stored, unpacked. */
+export async function storedTile(store: Store, month: string, what: "map" | "houses", z: number, x: number, y: number): Promise<Uint8Array | null> {
+  if (what === "map" && z <= CELL_ZOOM) {
+    const t = await store.get(tilePath(month, z, x, y));
+    return t && gunzipSync(t);
+  }
+  const f = 2 ** (z - CELL_ZOOM);
+  const file = await store.get(cellPath(month, what === "map" ? "m" : "h", [Math.floor(x / f), Math.floor(y / f)]));
+  if (!file) return null;
+  const h = readHeader(file);
+  const e = findEntry(readEntries(gunzipSync(file.subarray(h.rootOffset, h.rootOffset + h.rootLength))), tileId(z, x, y));
+  return e && gunzipSync(file.subarray(h.dataOffset + e.offset, h.dataOffset + e.offset + e.length));
+}
+
+/** What speaks against putting a month in use; nothing: it's good. */
+export async function check(progress: Progress, all: readonly Step[], known: readonly Known[], last: Progress | null, store: Store): Promise<string[]> {
+  const wrong: string[] = [];
+  const missing = all.filter((s) => !progress.done[s.id]);
+  if (missing.length) return [`${missing.length} squares aren't done`];
+  const total = Object.values(progress.done).reduce(plus, NOTHING);
+  const files = (await store.list(`${progress.month}/`)).filter((f) => !f.path.endsWith(".json"));
+  const bytes = files.reduce((n, f) => n + f.size, 0);
+  if (files.length !== total.files || bytes !== total.bytes) wrong.push(`the storage has ${files.length} files with ${bytes} bytes instead of ${total.files} with ${total.bytes}`);
+  if (last) {
+    const before = Object.values(last.done).reduce(plus, NOTHING);
+    for (const k of ["bytes", "tiles", "houses", "numbers"] as const) {
+      const ratio = total[k] / Math.max(1, before[k]);
+      if (before[k] && (ratio < SMALLEST || ratio > BIGGEST)) wrong.push(`${k}: ${total[k]}, last month ${before[k]}`);
+    }
+  }
+  for (const k of known) {
+    const tile = await storedTile(store, progress.month, k.layer === "buildings" || k.layer === "housenumber" ? "houses" : "map", k.z, k.x, k.y).catch(() => null);
+    if (!tile || !readTile(tile).some((l) => l.name === k.layer && l.features.some((f) => k.has(f.props)))) wrong.push(`${k.name} isn't on it`);
+  }
+  return wrong;
+}
+
+export interface Order {
+  month: string;
+  sources: Sources;
+  cells: readonly Cell[];
+  world: boolean;
+  known: readonly Known[];
+  /** Stop beginning squares after this moment. */
+  until: number;
+  /** Somebody looked and says a size that differs this much from last month's is right. */
+  accept?: boolean;
+}
+
+export type Result = "in use" | "not finished" | "not good";
+
+/** Does what is left of a month, checks it and puts it in use. */
+export async function build(order: Order, tools: Tools): Promise<Result> {
+  const { store, log, now } = tools;
+  const was = readCurrent(await readJson(store, "current.json"));
+  // What people are looking at is never written over.
+  if (was?.month === order.month) return "in use";
+  const all = steps(order.cells, order.world);
+  const at = `${order.month}/build.json`;
+  const progress: Progress = (await readJson<Progress>(store, at)) ?? { month: order.month, sources: order.sources, started: now(), done: {}, houses: [], troubles: 0 };
+  // The big files of the last run may be gone by now; what is left comes from today's.
+  progress.sources = order.sources;
+  const save = () => store.put(json(at, progress));
+  const src = Object.fromEntries(await Promise.all(Object.entries(order.sources).map(async ([k, url]) => [k, await tools.open(url)]))) as Record<keyof Sources, Pick<Source, "under">>;
+
+  const left = all.filter((s) => !progress.done[s.id]);
+  log(`${order.month}: ${left.length} of ${all.length} squares to do`);
+  const failed: string[] = [];
+  let slowest = 0;
+  for (const [i, step] of left.entries()) {
+    const began = now();
+    if (began + slowest > order.until) {
+      log(`Time is up with ${left.length - i} squares to go`);
+      break;
+    }
+    try {
+      const { count, houses } = await doStep(step, order.month, src, tools);
+      progress.done[step.id] = count;
+      progress.houses = [...new Set([...progress.houses, ...houses])];
+      await save();
+      slowest = Math.max(slowest, now() - began);
+      log(`${i + 1}/${left.length} ${step.id}: ${count.tiles} tiles, ${(count.bytes / 1e6).toFixed(1)} MB, ${Math.round((now() - began) / 1000)} s`);
+    } catch (err) {
+      // The others don't have to wait for this one: the next run does it.
+      failed.push(step.id);
+      log(`${step.id} didn't work: ${String((err as Error)?.message ?? err)}`);
+      if (failed.length >= 5) break;
+    }
+  }
+
+  const trouble = async (why: string): Promise<void> => {
+    progress.troubles++;
+    progress.trouble = why;
+    await save();
+    log(why);
+  };
+  if (all.some((s) => !progress.done[s.id])) {
+    if (failed.length) await trouble(`Not done: ${failed.join(", ")}`);
+    return "not finished";
+  }
+  const last = was ? await readJson<Progress>(store, `${was.month}/build.json`) : null;
+  const wrong = await check(progress, all, order.known, order.accept ? null : last, store);
+  if (wrong.length) {
+    // Files that aren't what was counted are made again; a size nobody expected needs somebody to look.
+    if (wrong.some((w) => w.startsWith("the storage"))) {
+      await store.remove((await store.list(`${order.month}/`)).map((f) => f.path).filter((f) => !f.endsWith(".json")));
+      progress.done = {};
+      progress.houses = [];
+    }
+    await trouble(`Not put in use: ${wrong.join("; ")}`);
+    return "not good";
+  }
+  const current: Current = { version: 1, month: order.month, cover: coverOf(order.cells), houses: coverOf(progress.houses.map((c) => c.split("-").map(Number) as unknown as Cell)) };
+  // First written down as retired: if this run ends here, the old month is still known.
+  if (was) await store.put(json("retired.json", { ...((await readJson<Retired>(store, "retired.json")) ?? {}), [was.month]: now() }));
+  await store.put(json("current.json", current));
+  log(`${order.month} is in use`);
+  return "in use";
+}
+
+/** Deletes months that went out of use a week ago. Never the one in use. */
+export async function clean({ store, log, now }: Pick<Tools, "store" | "log" | "now">): Promise<string[]> {
+  const retired = (await readJson<Retired>(store, "retired.json")) ?? {};
+  const current = readCurrent(await readJson(store, "current.json"));
+  if (!current) return [];
+  const gone: string[] = [];
+  for (const [month, since] of Object.entries(retired)) {
+    if (month === current.month) delete retired[month];
+    else if (now() - since >= KEEP_OLD_MS && /^\d{4}-\d{2}$/.test(month)) {
+      await store.remove((await store.list(`${month}/`)).map((f) => f.path));
+      delete retired[month];
+      gone.push(month);
+      log(`${month} is deleted`);
+    }
+  }
+  if (Object.keys(retired).length || gone.length) await store.put(json("retired.json", retired));
+  return gone;
+}

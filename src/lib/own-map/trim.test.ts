@@ -1,0 +1,130 @@
+import { createExpression, featureFilter, latest } from "@maplibre/maplibre-gl-style-spec";
+import { describe, expect, it } from "vitest";
+import { basemapOps, DEFAULT_MAP_STYLE, earlyStreetNames, placeNamesOfOurOwn, type BaseLayer } from "../map/style";
+import { readTile, writeTile, type Feature, type Kind, type Props } from "./mvt";
+import { GREENS, OWN_LOOKS, ownStyle } from "./style";
+import { isFree, trimHouses, trimTile } from "./trim";
+
+const shape = Uint8Array.of(9, 50, 34);
+const feature = (type: Kind, props: Props): Feature => ({ type, props, shape });
+const NAMES = { name: "München", "name:en": "Munich", "name:es": "Múnich", "name:de": "München" };
+
+/** One of everything a tile of the world can have, as far as the style or the trimming tells it apart. */
+const EVERYTHING: Record<string, Feature[]> = {
+  water: [1, 2, 3].flatMap((t) => ["ocean", "sea", "lake", "river", "canal", "stream", "water", "fountain", "swimming_pool"].flatMap((kind) => [feature(t as Kind, { kind, ...NAMES }), feature(t as Kind, { kind })])),
+  boundaries: [2, 4, 6, 8].map((kind_detail) => feature(2, { kind: "x", kind_detail })),
+  landuse: [...GREENS, "residential", "farmland", "industrial", "military"].map((kind) => feature(3, { kind, sort_rank: 189 })),
+  roads: [
+    ...["motorway", "motorway_link"].map((d) => ["highway", d]),
+    ...["trunk", "primary", "secondary", "tertiary", "trunk_link", "secondary_link"].map((d) => ["major_road", d]),
+    ...["residential", "unclassified", "service"].map((d) => ["minor_road", d]),
+    ...["footway", "sidewalk", "track"].map((d) => ["path", d]),
+    ["rail", "rail"], ["aeroway", "runway"], ["aeroway", "taxiway"], ["ferry", ""],
+  ].flatMap(([kind, kind_detail]) =>
+    ([{}, { is_tunnel: true }, { service: "yard" }, { shield_text: "35", network: "US:I" }, { shield_text: "9", network: "US:OK" }, { shield_text: "611", network: "US:FL:Pinellas" }] as Props[]).map((more) => feature(2, { kind: kind!, kind_detail: kind_detail!, name: "Main Street", ...(kind_detail!.endsWith("_link") && { is_link: true }), ...more })),
+  ),
+  places: [["country", "country"], ["region", "state"], ["locality", "city"], ["locality", "town"], ["locality", "village"], ["neighbourhood", "suburb"], ["macrohood", "quarter"]].flatMap(([kind, kind_detail]) =>
+    [2, 5, 7, 8, 10].flatMap((min_zoom) => [1, 4, 6, 9, 12].flatMap((population_rank) => ([{}, { capital: "6" }] as Props[]).map((more) => feature(1, { kind: kind!, kind_detail: kind_detail!, min_zoom, population_rank, population: 5, wikidata: "Q1", ...NAMES, ...more })))),
+  ),
+  pois: ["park", "hospital", "university", "aerodrome", "peak", "restaurant", "bench"].flatMap((kind) => ([{}, { iata: "OKC" }] as Props[]).map((more) => feature(1, { kind, min_zoom: 14, ...NAMES, ...more }))),
+  earth: [feature(3, { kind: "earth" })],
+};
+const raw = writeTile(Object.entries(EVERYTHING).map(([name, features]) => ({ name, extent: 4096, features })));
+const TYPES = ["", "Point", "LineString", "Polygon"];
+
+const style = (lang: "en" | "es") => ownStyle({ look: "dark", lang, origin: "https://x.example" }).layers as unknown as BaseLayer[];
+/** Everything the app draws from the map's tiles: its style with the default settings, and the names it adds. */
+function drawn(lang: "en" | "es"): BaseLayer[] {
+  const own = style(lang);
+  const ctx = { dark: true, satellite: false };
+  const more = [placeNamesOfOurOwn(own, DEFAULT_MAP_STYLE, ctx, ["F"]), earlyStreetNames(own, DEFAULT_MAP_STYLE, ctx)].flatMap((l) => (l?.layers ?? []) as unknown as BaseLayer[]);
+  expect(more.length).toBeGreaterThan(3);
+  return [...own, ...more].filter((l) => l["source-layer"] && l.source === "protomaps");
+}
+/** What a layer draws of a tile at a zoom of the map: how many, and what is written there. */
+function picture(layer: BaseLayer, tile: Uint8Array, zoom: number): string[] {
+  const { filter } = featureFilter(layer.filter as never, "filter");
+  const field = layer.layout?.["text-field"];
+  const text = field ? createExpression(field, latest.layout_symbol["text-field"] as never) : null;
+  const out: string[] = [];
+  for (const l of readTile(tile, (n) => n === layer["source-layer"]))
+    for (const f of l.features) {
+      const as = { type: f.type, properties: f.props };
+      if (!filter({ zoom } as never, as as never)) continue;
+      const written = text ? String((text.value as { evaluate: (g: unknown, f: unknown) => unknown }).evaluate({ zoom }, { type: TYPES[f.type], properties: f.props, geometry: [] })) : "";
+      if (text && !written) continue;
+      out.push(`${f.type} ${written}`);
+    }
+  return out;
+}
+
+describe("trimming a tile", () => {
+  it.each(["en", "es"] as const)("leaves in everything the map draws at any zoom (%s)", (lang) => {
+    let compared = 0;
+    for (const layer of drawn(lang))
+      for (let z = 0; z <= 15; z++)
+        for (const zoom of z < 15 ? [z, z + 0.45, z + 0.7, z + 0.99] : [15, 15.6, 17, 19]) {
+          if (zoom < (layer.minzoom ?? 0) || zoom >= (layer.maxzoom ?? 99)) continue;
+          const before = picture(layer, raw, zoom);
+          expect(picture(layer, trimTile(raw, z), zoom), `${layer.id} at zoom ${zoom}`).toEqual(before);
+          compared += before.length;
+        }
+    expect(compared).toBeGreaterThan(5000);
+  });
+
+  it("draws every layer of the style somewhere, so none asks for what no tile has", () => {
+    for (const l of drawn("en")) {
+      const zooms = Array.from({ length: 60 }, (_, i) => i / 3).filter((z) => z >= (l.minzoom ?? 0) && z < (l.maxzoom ?? 99));
+      expect(zooms.some((z) => picture(l, raw, z).length > 0), l.id).toBe(true);
+    }
+  });
+
+  it("makes it small: no other languages, nothing that isn't drawn", () => {
+    const text = JSON.stringify(readTile(trimTile(raw, 12)));
+    for (const gone of ["wikidata", "population\"", "name:de", "farmland", "restaurant", "earth", "sort_rank", "611"]) expect(text).not.toContain(gone);
+    expect(readTile(trimTile(raw, 3)).map((l) => l.name).sort()).toEqual(["boundaries", "places", "roads", "water"]);
+  });
+
+  it("writes a name once when it's the same, but keeps Spanish where it differs from English", () => {
+    const names = (props: Props) => readTile(trimTile(writeTile([{ name: "places", extent: 4096, features: [feature(1, { kind: "country", kind_detail: "country", ...props })] }]), 4))[0]!.features[0]!.props;
+    expect(names({ name: "Chicago", "name:en": "Chicago", "name:es": "Chicago" })).toEqual({ kind: "country", kind_detail: "country", name: "Chicago" });
+    expect(names({ name: "México", "name:en": "Mexico", "name:es": "México" })).toMatchObject({ name: "México", "name:en": "Mexico" });
+    expect(names({ name: "Ελλάδα", script: "Greek", "name:en": "Greece", "name:es": "Grecia" })).toMatchObject({ script: "Greek", "name:en": "Greece", "name:es": "Grecia" });
+  });
+
+  it("keeps shapes and numbers exactly, also negative and big ones", () => {
+    const layers = [{ name: "a", extent: 8192, features: [feature(3, { a: -5, b: 1.5, c: 2 ** 35, d: true, e: "é" }), { type: 1 as Kind, props: {}, shape: new Uint8Array(300).fill(200) }] }];
+    expect(readTile(writeTile(layers))).toEqual(layers.map((l) => ({ ...l, features: l.features.map((f) => ({ ...f, shape: f.shape })) })));
+    expect(() => readTile(writeTile(layers).subarray(0, 40))).toThrow("cut off");
+  });
+});
+
+describe("houses and house numbers", () => {
+  const PUBLIC = JSON.stringify([{ dataset: "NAD", license: "LicenseRef-Public-Domain-US" }]);
+  it("keeps only numbers anybody may use", () => {
+    expect(isFree(PUBLIC)).toBe(true);
+    expect(isFree(JSON.stringify([{ license: "CC0-1.0" }]))).toBe(true);
+    for (const no of ["LicenseRef-Proprietary", "CC-BY-4.0", "ODbL-1.0", undefined]) expect(isFree(JSON.stringify([{ license: "CC0-1.0" }, { license: no }]))).toBe(false);
+    for (const no of ["[]", "", undefined, "{"]) expect(isFree(no)).toBe(false);
+  });
+  it("puts both in one tile, with nothing else written there", () => {
+    const buildings = writeTile([{ name: "building", extent: 4096, features: [feature(3, { height: 5, sources: "x" }), feature(3, { is_underground: true })] }, { name: "building_part", extent: 4096, features: [feature(3, {})] }]);
+    const addresses = writeTile([{ name: "address", extent: 4096, features: [feature(1, { number: "12 1/2", street: "Oak", sources: PUBLIC }), feature(1, { number: "14", sources: JSON.stringify([{ license: "LicenseRef-Proprietary" }]) }), feature(1, { sources: PUBLIC })] }]);
+    const { tile, ...count } = trimHouses(buildings, addresses);
+    expect(count).toEqual({ houses: 1, numbers: 1, left: 1 });
+    expect(readTile(tile).map((l) => [l.name, l.features.map((f) => f.props)])).toEqual([["buildings", [{}]], ["housenumber", [{ n: "12 1/2" }]]]);
+    expect(trimHouses(null, null).tile).toHaveLength(0);
+  });
+});
+
+describe("the style", () => {
+  it.each(OWN_LOOKS)("is one MapLibre takes, with all names after all ground (%s)", async (look) => {
+    const { validateStyleMin } = await import("@maplibre/maplibre-gl-style-spec");
+    const s = ownStyle({ look, lang: "en", origin: "https://x.example" });
+    expect(validateStyleMin(s as never)).toEqual([]);
+    const kinds = s.layers.map((l) => l.type === "symbol");
+    expect(kinds.lastIndexOf(false)).toBeLessThan(kinds.indexOf(true));
+    // The person's settings know every layer.
+    expect(basemapOps(s.layers as unknown as BaseLayer[], DEFAULT_MAP_STYLE, { dark: false, satellite: false })).toHaveLength(s.layers.length);
+  });
+});

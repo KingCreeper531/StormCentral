@@ -1,0 +1,70 @@
+# Our own background map (scripts/own-map): once a month the newest map of the
+# world is cut to what the app draws and written to Cloudflare's storage. The
+# job runs every day and mostly finds nothing to do; from the 18th, when the
+# month's houses are out, it builds, a big square after the other, and the next
+# day goes on where a run stopped. A month is only put in use once it's checked,
+# and the one before is deleted a week later. The run only fails, which sends a
+# mail, when a month still isn't there after five days of trying.
+#
+# Needs the secrets OWN_MAP_ACCOUNT, OWN_MAP_BUCKET, OWN_MAP_KEY_ID and
+# OWN_MAP_KEY_SECRET. By itself it only runs with the variable OWN_MAP set to
+# "on"; by hand (Run workflow) also without.
+name: Own map
+
+on:
+  schedule:
+    - cron: "43 8 * * *"
+  workflow_dispatch:
+    inputs:
+      accept:
+        description: "The size may differ from last month's: I have looked"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-map
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || vars.OWN_MAP == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      HAS_KEYS: ${{ secrets.OWN_MAP_ACCOUNT != '' && secrets.OWN_MAP_BUCKET != '' && secrets.OWN_MAP_KEY_ID != '' && secrets.OWN_MAP_KEY_SECRET != '' }}
+    steps:
+      - name: Without the storage's secrets there's nothing to do
+        if: env.HAS_KEYS != 'true'
+        run: echo "::notice::No map was built, because the OWN_MAP secrets aren't all set."
+      - uses: actions/checkout@v5
+        if: env.HAS_KEYS == 'true'
+      - uses: actions/setup-node@v5
+        if: env.HAS_KEYS == 'true'
+        with:
+          node-version: 22
+      - name: Get ready
+        id: ready
+        if: env.HAS_KEYS == 'true'
+        # A registry that doesn't answer is no reason for a mail: tomorrow is another day.
+        continue-on-error: true
+        run: |
+          for try in 1 2 3; do
+            npm install --prefix "$RUNNER_TEMP/own-map" --no-audit --no-fund --silent us-atlas@3.0.1 topojson-client@3.1.0 esbuild@0.28.2 && break
+            [ "$try" = 3 ] && exit 1
+            sleep 60
+          done
+          "$RUNNER_TEMP/own-map/node_modules/.bin/esbuild" scripts/own-map/main.ts --bundle --platform=node --format=esm --target=node22 --outfile="$RUNNER_TEMP/own-map/own-map.mjs" --log-level=warning
+      - name: Build what's missing
+        if: steps.ready.outcome == 'success'
+        working-directory: ${{ runner.temp }}/own-map
+        env:
+          OWN_MAP_ACCOUNT: ${{ secrets.OWN_MAP_ACCOUNT }}
+          OWN_MAP_BUCKET: ${{ secrets.OWN_MAP_BUCKET }}
+          OWN_MAP_KEY_ID: ${{ secrets.OWN_MAP_KEY_ID }}
+          OWN_MAP_KEY_SECRET: ${{ secrets.OWN_MAP_KEY_SECRET }}
+          OWN_MAP_BY_HAND: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          ACCEPT: ${{ inputs.accept && '--accept' || '' }}
+        run: node own-map.mjs $ACCEPT
