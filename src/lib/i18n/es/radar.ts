@@ -593,6 +593,7 @@ export const RADAR: Record<string, string> = {
   "your place": "tu lugar",
   "Order of the storms": "Orden de las tormentas",
   "Nearest first": "Primero lo más cercano",
+  "Most important first": "Primero lo más importante",
   "Strongest first": "Primero lo más fuerte",
   "Show the list ({n})": "Mostrar la lista ({n})",
   "Official storm reports are switched off.": "Los reportes oficiales de tormenta están desactivados.",

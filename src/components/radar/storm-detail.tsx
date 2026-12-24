@@ -420,7 +420,7 @@ export function StormCellList({
           onChange={setOrder}
           className="mx-4 mt-0.5 mb-1.5 w-fit"
           options={[
-            { value: "nearest", label: t("Nearest first") },
+            { value: "nearest", label: t("Most important first") },
             { value: "strongest", label: t("Strongest first") },
           ]}
         />
