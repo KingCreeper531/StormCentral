@@ -261,7 +261,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
 export function RainLine({ f, now, className }: Props) {
   const t = useT();
   const say = useSay(now);
-  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No precipitation expected in the next 3 hours");
+  const text = nextRain(f, say)?.line ?? rainHeading(f, say)?.title ?? t("No data on rain for the next 3 hours");
   const cut = text.indexOf(". ") + 1;
   return (
     <section aria-label={t("Rain in the next 3 hours")} className={cn("flex min-h-11 items-center gap-2.5 text-[0.90625rem] leading-5", className)}>

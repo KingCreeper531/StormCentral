@@ -76,9 +76,11 @@ export function parseProfile(d: OpenMeteoProfile, i = 0): ModelPoint {
   };
   const valid = Date.parse(`${h.time[i] ?? ""}Z`);
   const levels: Level[] = [];
-  if (sfc.t != null && sfc.td != null && sfc.p != null) {
-    const w = windComponents(num(h.wind_speed_10m, i) ?? 0, num(h.wind_direction_10m, i) ?? 0);
-    levels.push({ p: sfc.p, z: d.elevation, t: sfc.t, td: Math.min(sfc.td, sfc.t), ...w });
+  const speed = num(h.wind_speed_10m, i);
+  const from = num(h.wind_direction_10m, i);
+  // Without a wind at the ground there is no sounding: calm there would make up the shear.
+  if (sfc.t != null && sfc.td != null && sfc.p != null && speed != null && from != null) {
+    levels.push({ p: sfc.p, z: d.elevation, t: sfc.t, td: Math.min(sfc.td, sfc.t), ...windComponents(speed, from) });
   }
   for (const p of PROFILE_LEVELS) {
     const t = num(h[`temperature_${p}hPa`], i);

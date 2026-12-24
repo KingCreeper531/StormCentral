@@ -669,7 +669,7 @@ public final class AlertsWorker extends Worker {
         t.code = d.getJSONArray("weather_code").optInt(0, -1);
         t.hiC = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
         t.loC = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
-        t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, 0);
+        t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, -1);
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
@@ -692,7 +692,9 @@ public final class AlertsWorker extends Worker {
         }
 
         int pop = t.pop;
-        if (pop >= 20) {
+        if (pop < 0) {
+            s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
+        } else if (pop >= 20) {
             String peak = t.rainHour < 0 ? null : hourText(t.rainHour, es, h24);
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
@@ -774,8 +776,9 @@ public final class AlertsWorker extends Worker {
         double peak = 0;
         while (stop < n && precip.optDouble(stop, 0) >= WET_MM) peak = Math.max(peak, precip.optDouble(stop++, 0));
         double startsIn = Math.max(0, (times.optLong(start) * 1000 - 15 * 60_000L - now) / 60_000.0);
-        double endsIn = stop < n ? Math.max(0, (times.optLong(stop - 1) * 1000 - now) / 60_000.0) : -1;
-        double horizon = Math.max(0, (times.optLong(n - 1) * 1000 - now) / 60_000.0);
+        // An unknown 15 minutes isn't the end of it: then only as long as the figures go.
+        double endsIn = stop < n && !Double.isNaN(precip.optDouble(stop, Double.NaN)) ? Math.max(0, (times.optLong(stop - 1) * 1000 - now) / 60_000.0) : -1;
+        double horizon = Math.max(0, (times.optLong(stop < n ? stop - 1 : n - 1) * 1000 - now) / 60_000.0);
         return new double[] {startsIn, endsIn, peak, horizon};
     }
 
