@@ -2,7 +2,7 @@
 
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useAlertsHere, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
@@ -64,6 +64,8 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
   const worst = days.reduce((a, b) => (b.level > a.level ? b : a), days[0]!);
   const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
+  // Where the National Weather Service doesn't warn there is no local office of it.
+  const abroad = useLocalAlerts().data?.covered === false;
   const wild =
     fires.data &&
     (nearby.length === 0
@@ -138,7 +140,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
             />
           )}
           <p className="note mt-1">
-            {wild} {t("Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.")}
+            {wild} {t(abroad ? "Guidance only. Official fire danger comes from your country's weather service and fire agencies." : "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.")}
           </p>
         </div>
       </div>
