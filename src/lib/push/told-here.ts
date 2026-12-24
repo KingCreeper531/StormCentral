@@ -4,7 +4,7 @@
  */
 import { TOLD_KEYS } from "../alerting/engine";
 import type { Spots, Told } from "../alerting/told";
-import { inTurn, pushStore, type Store } from "./store";
+import { inTurn, isOn, pushStore, type Store } from "./store";
 
 interface Kv {
   kvGet(key: string): string | null;
@@ -39,8 +39,7 @@ export async function shareTold(kv: Kv, store: Store = pushStore): Promise<void>
 
 /** For EngineIO's `turn`. */
 export async function toldHere<T>(kv: Kv, tell: () => Promise<T>, store: Store = pushStore): Promise<T> {
-  const on = await store.get("state").then((s) => !!s?.on, () => false);
-  if (!on) return tell();
+  if (!(await isOn(store))) return tell();
   return inTurn(async () => {
     await shareTold(kv, store).catch(() => {});
     try {

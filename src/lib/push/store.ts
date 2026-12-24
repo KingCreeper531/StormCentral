@@ -73,14 +73,33 @@ function open(): Promise<IDBDatabase> {
   }));
 }
 
+/** Longer than any storage that works takes. One that never answers (Safari has had that) mustn't hold up a warning. */
+const LIMIT_MS = 2000;
+
 async function once<T>(mode: IDBTransactionMode, ask: (table: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      // The next one tries from the start.
+      db = null;
+      reject(new Error("The storage doesn't answer"));
+    }, LIMIT_MS);
+  });
+  try {
+    return await Promise.race([asked(mode, ask), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function asked<T>(mode: IDBTransactionMode, ask: (table: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const table = (await open()).transaction(TABLE, mode).objectStore(TABLE);
   return new Promise((resolve, reject) => {
-    const asked = ask(table);
+    const request = ask(table);
     const { transaction } = table;
-    if (mode === "readonly") asked.onsuccess = () => resolve(asked.result);
-    else transaction.oncomplete = () => resolve(asked.result);
-    transaction.onabort = transaction.onerror = () => reject(transaction.error ?? asked.error ?? new Error("no storage"));
+    if (mode === "readonly") request.onsuccess = () => resolve(request.result);
+    else transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = transaction.onerror = () => reject(transaction.error ?? request.error ?? new Error("no storage"));
   });
 }
 
@@ -88,6 +107,19 @@ export const pushStore: Store = {
   get: (key) => once("readonly", (t) => t.get(key)),
   set: async (key, value) => void (await once("readwrite", (t) => (value === undefined ? t.delete(key) : t.put(value, key)) as IDBRequest<unknown>)),
 };
+
+/** In the page's own storage: warnings while the app is closed were switched on here (web-push.ts notes it). */
+export const ON_KEY = "stormcentral:push";
+
+/** For the page: whether our server may wake this browser. Where that was never switched on, the storage isn't even asked. */
+export async function isOn(store: Store = pushStore): Promise<boolean> {
+  try {
+    if (localStorage.getItem(ON_KEY) !== "1") return false;
+    return !!(await store.get("state"))?.on;
+  } catch {
+    return false;
+  }
+}
 
 const LOCK = "stormcentral:telling";
 /** The other one is only ever busy for a moment. */

@@ -61,7 +61,7 @@ describe("the warnings nearby, on both sides of the border", () => {
 
 describe("isAbroad", () => {
   it("knows Alaska's panhandle from the Canada behind it", () => {
-    const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], anchorage: [61.22, -149.9] };
+    const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], hyder: [55.92, -130.03], anchorage: [61.22, -149.9] };
     const canada = { whitehorse: [60.72, -135.06], atlin: [59.58, -133.7], hainesJunction: [60.75, -137.51], princeRupert: [54.32, -130.32], stewart: [55.94, -129.99], vancouver: [49.28, -123.12] };
     const abroad = (towns: Record<string, number[]>) => Object.entries(towns).filter(([, [lat, lon]]) => isAbroad({ lat: lat!, lon: lon! })).map(([k]) => k);
     expect(abroad(alaska)).toEqual([]);

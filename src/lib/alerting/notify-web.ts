@@ -1,6 +1,6 @@
 "use client";
 
-import { pushStore } from "../push/store";
+import { isOn } from "../push/store";
 import { showNote } from "../push/show";
 import type { AppNotification } from "./types";
 
@@ -51,7 +51,7 @@ export function subscribePermission(cb: () => void) {
 const tagOf = (id: number) => `stormcentral-${id}`;
 
 /** While our server may wake this browser, all go through the service worker: it can only replace what it has shown. */
-const throughWorker = () => pushStore.get("state").then((s) => !!s?.on, () => false);
+const throughWorker = () => isOn();
 
 /** Those this page has showing, by id. Ones from before it was loaded can't be reached, unless the service worker showed them. */
 const showing = new Map<number, { note: Notification; since: number }>();

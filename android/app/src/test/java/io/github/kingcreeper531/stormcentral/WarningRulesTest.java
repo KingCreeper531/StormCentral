@@ -242,7 +242,12 @@ public class WarningRulesTest {
         assertEquals(0, WarningRules.sinceTold(told, levels, listed, "cabin", now).size());
         List<WarningRules.News> gone = WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now);
         assertTrue(gone.size() > 0);
-        for (WarningRules.News n : gone) assertNull(n.props);
+        for (WarningRules.News n : gone) {
+            assertNull(n.props);
+            assertTrue(n.gone);
+        }
+        // At its end it's over, whatever the list.
+        for (WarningRules.News n : WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now + 24 * HOUR)) assertFalse(n.gone);
         // Others drop off the list between two messages.
         told = new JSONObject().put("2026.KOUN.HW.W.0003@home", now + HOUR);
         assertEquals(0, WarningRules.sinceTold(told, levels, new ArrayList<JSONObject>(), "home", now).size());
@@ -263,9 +268,24 @@ public class WarningRulesTest {
         assertTrue(WarningRules.isAnothers(spots, event, "current", "35.34,-97.49"));
         assertFalse(WarningRules.isAnothers(spots, event, "current", "35.22,-97.44"));
         assertFalse(WarningRules.isAnothers(spots, event, "saved", "35.22,-97.44"));
-        WarningRules.forgetSpots(spots, new JSONObject().put(event + "@saved", 1));
+        WarningRules.forgetOthers(spots, new JSONObject().put(event + "@saved", 1));
         assertFalse(spots.has(event + "@current"));
         assertTrue(spots.has(event + "@saved"));
+    }
+
+    /** As on the page (engine.test.ts): cancelled for a part and continued for the rest, a warning can be missing from one list. */
+    @Test
+    public void waitsForASecondListWithoutAWarning() throws Exception {
+        String event = "2026.KOUN.TO.W.0045";
+        JSONObject missing = new JSONObject();
+        long at = IsoTime.parse("2026-05-20T21:00:00Z");
+        assertFalse(WarningRules.goneForGood(missing, event, "home", IsoTime.NONE));
+        assertFalse(WarningRules.goneForGood(missing, event, "home", at));
+        assertFalse(WarningRules.goneForGood(missing, event, "home", at));
+        assertFalse(WarningRules.goneForGood(missing, event, "home", at + 59_000));
+        assertFalse(WarningRules.goneForGood(missing, event, "home", IsoTime.NONE));
+        assertFalse(WarningRules.goneForGood(missing, event, "cabin", at + MINUTE));
+        assertTrue(WarningRules.goneForGood(missing, event, "home", at + MINUTE));
     }
 
     @Test

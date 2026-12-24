@@ -317,8 +317,10 @@ if [ -n "$APP_DOMAIN" ]; then
 	lb_try_duration 15s
 	lb_try_interval 1s
 	# By default a GET cut off halfway is sent again each time the app is back: one that crashes it would do so for as long
-	# as Caddy tries. With this it goes out once more at most, and what never got to the app still waits for it. (Not
-	# lb_retries: that counts the seconds of waiting as well, and visitors would get an error in every restart.)
+	# as Caddy tries. With this it mostly goes out once more, and what never got to the app still waits for it. (At busy
+	# times it can go out once after each restart until the 15 seconds are over: on a connection somebody else has just
+	# used, being cut off counts as never sent. Not lb_retries: that counts the seconds of waiting as well, and visitors
+	# would get an error in every restart.)
 	lb_retry_match {
 		method HEAD
 	}
@@ -433,12 +435,12 @@ EOF
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
   # Warnings for closed phones: the keys push services know this server by, made once and never shown. Phones register
-  # with them, so with new ones every phone has to do that again. "record" only writes down how late warnings are; what
-  # sends them is PUSH_WATCH=send.
+  # with them, so with new ones every phone has to do that again. Nothing starts by itself:
+  # PUSH_WATCH=send sends warnings, and "record" only writes down how late they come.
   if ! grep -q '^PUSH_PRIVATE_KEY=' "$APP_ENV"; then
     node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
   fi
-  grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=record" >>"$APP_ENV"
+  grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=off" >>"$APP_ENV"
   # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then.
   grep -q '^PUSH_WEB=' "$APP_ENV" || echo "PUSH_WEB=off" >>"$APP_ENV"
   # How many phones and browsers there is room for. One address can add twenty a day, and made-up ones are gone after two

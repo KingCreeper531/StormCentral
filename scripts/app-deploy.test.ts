@@ -62,7 +62,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const stubs = {
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       systemctl: "exit 0",
       journalctl: "exit 0",
       sleep: "exit 0",
@@ -187,5 +187,22 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(deploy().status).toBe(0);
     expect(placesOf()).toEqual(["new.bin", "same.bin"]);
     expect(sets()).toHaveLength(1);
+  });
+
+  it("takes the compiler's cache along from version to version, and starts from nothing after a build that failed", () => {
+    const cache = (sha: string) => path.join(app, "releases", sha, ".next/cache/turbopack/built");
+    const built = () => readFileSync(cache(running()), "utf8").split("\n").filter(Boolean);
+    const one = commit("cache-one");
+    expect(deploy().status).toBe(0);
+    commit("cache-two");
+    expect(deploy().status).toBe(0);
+    expect(built().slice(-2)).toEqual(["cache-one", "cache-two"]);
+    expect(existsSync(cache(one))).toBe(false);
+
+    commit("cache-three", "broken");
+    expect(deploy().status).toBe(1);
+    commit("cache-four");
+    expect(deploy().status).toBe(0);
+    expect(built()).toEqual(["cache-four"]);
   });
 });
