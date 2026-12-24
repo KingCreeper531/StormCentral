@@ -7,7 +7,7 @@
  * ever served.
  */
 import { existsSync } from "node:fs";
-import { mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { type FileHandle, mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { deflateRawSync } from "node:zlib";
@@ -89,7 +89,41 @@ interface Job {
   range: Range;
   step: number;
 }
-type Ask = { do: "read"; field: Field; steps: number; jobs: Job[] } | { do: "pack"; steps: number; from: number; to: number };
+/** The first hours of a run are also kept on their own: once it's old, they are what is known about the hours gone by. */
+export const FIRST_HOURS = 12;
+export const FIRST = "first";
+
+/** A field's file: first where each square begins, then the squares. */
+class SquareFile {
+  private readonly starts: Uint32Array<ArrayBuffer>;
+  private k = 0;
+  private constructor(
+    private readonly file: FileHandle,
+    squares: number,
+  ) {
+    this.starts = new Uint32Array(squares + 1);
+    this.starts[0] = this.starts.byteLength;
+  }
+  static make = async (name: string, squares: number) => new SquareFile(await open(name, "w"), squares);
+  async add({ sizes, whole }: Squares) {
+    await this.file.write(whole, 0, whole.length, this.starts[this.k]!);
+    for (const size of sizes) this.starts[this.k + 1] = this.starts[this.k++]! + size;
+  }
+  /** Writes it out for good and says how large it is. */
+  async done(): Promise<number> {
+    await this.file.write(new Uint8Array(this.starts.buffer), 0, this.starts.byteLength, 0);
+    await this.file.sync();
+    await this.file.close();
+    return this.starts[this.k]!;
+  }
+}
+
+interface Squares {
+  sizes: number[];
+  whole: Uint8Array<ArrayBuffer>;
+}
+
+type Ask = { do: "read"; field: Field; steps: number; jobs: Job[] } | { do: "pack"; steps: number; first: number; from: number; to: number };
 
 const scratch = new Int32Array(isMainThread ? 0 : NX * NY);
 
@@ -146,12 +180,20 @@ async function work() {
         parentPort!.postMessage({ bytes, ms });
       } else {
         const size = POINTS * ask.steps;
-        const parts: Buffer[] = [];
-        for (let k = ask.from; k < ask.to; k++) parts.push(packSquare(all.subarray(k * size, (k + 1) * size), ask.steps));
-        const whole = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-        const sizes = parts.map((p) => p.length);
-        parts.reduce((at, p) => (whole.set(p, at), at + p.length), 0);
-        parentPort!.postMessage({ sizes, whole }, [whole.buffer]);
+        const pack = (steps: number): Squares => {
+          const parts: Buffer[] = [];
+          const some = new Int16Array(POINTS * steps);
+          for (let k = ask.from; k < ask.to; k++) {
+            for (let p = 0; p < POINTS; p++) some.set(all.subarray(k * size + p * ask.steps, k * size + p * ask.steps + steps), p * steps);
+            parts.push(packSquare(some, steps));
+          }
+          const whole = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+          parts.reduce((at, p) => (whole.set(p, at), at + p.length), 0);
+          return { sizes: parts.map((p) => p.length), whole };
+        };
+        const run = pack(ask.steps);
+        const first = pack(ask.first);
+        parentPort!.postMessage({ run, first }, [run.whole.buffer, first.whole.buffer]);
       }
     } catch (err) {
       parentPort!.postMessage({ error: String(err) });
@@ -204,10 +246,11 @@ export async function loadRun(began: number, dir: string, script: string, log: (
   const name = runName(began);
   const tmp = path.join(dir, `${name}.part`);
   await rm(tmp, { recursive: true, force: true });
-  await mkdir(tmp, { recursive: true });
+  await mkdir(path.join(tmp, FIRST), { recursive: true });
   try {
     await Promise.all(workers.map((w) => answer(w)));
     const fields: FieldInfo[] = [];
+    const firsts: FieldInfo[] = [];
     let total = 0;
     for (const field of FIELDS) {
       const t0 = performance.now();
@@ -230,34 +273,32 @@ export async function loadRun(began: number, dir: string, script: string, log: (
         }),
       );
       const t1 = performance.now();
-      // First where each square begins, then the squares, a few hundred at a time.
-      const starts = new Uint32Array(squares.length + 1);
-      starts[0] = starts.byteLength;
-      const file = await open(path.join(tmp, field.id), "w");
+      const early = hours.filter((h) => h <= FIRST_HOURS);
+      const whole = await SquareFile.make(path.join(tmp, field.id), squares.length);
+      const first = await SquareFile.make(path.join(tmp, FIRST, field.id), squares.length);
       for (let from = 0; from < squares.length; from += SLICE * WORKERS) {
         const packed = await Promise.all(
           workers.map((w, k) => {
-            const said = answer<{ sizes: number[]; whole: Uint8Array }>(w);
+            const said = answer<{ run: Squares; first: Squares }>(w);
             const at = Math.min(squares.length, from + k * SLICE);
-            w.postMessage({ do: "pack", steps, from: at, to: Math.min(squares.length, at + SLICE) } satisfies Ask);
+            w.postMessage({ do: "pack", steps, first: early.length, from: at, to: Math.min(squares.length, at + SLICE) } satisfies Ask);
             return said;
           }),
         );
-        let k = from;
         for (const p of packed) {
-          await file.write(p.whole, 0, p.whole.length, starts[k]!);
-          for (const size of p.sizes) starts[k + 1] = starts[k++]! + size;
+          await whole.add(p.run);
+          await first.add(p.first);
         }
       }
-      await file.write(new Uint8Array(starts.buffer), 0, starts.byteLength, 0);
-      await file.sync();
-      await file.close();
+      const kept = (await whole.done()) + (await first.done());
+      if (early.length) firsts.push({ id: field.id, unit: field.unit, hours: early });
       fields.push({ id: field.id, unit: field.unit, hours });
       const bytes = done.reduce((n, d) => n + d.bytes, 0);
       total += bytes;
-      log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(starts[squares.length]! / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
+      log(`${field.id}: ${steps} steps, ${(bytes / 1e6).toFixed(0)} MB, read ${((t1 - t0) / 1000).toFixed(1)} s (unpacking ${(done.reduce((n, d) => n + d.ms, 0) / 1000).toFixed(1)} s), kept ${(kept / 1e6).toFixed(1)} MB in ${((performance.now() - t1) / 1000).toFixed(1)} s`);
     }
     const info: RunInfo = { began, loaded: Date.now(), fields };
+    await writeFile(path.join(tmp, FIRST, "run.json"), JSON.stringify({ ...info, fields: firsts } satisfies RunInfo));
     await writeFile(path.join(tmp, "run.json"), JSON.stringify(info));
     const final = path.join(dir, name);
     await rm(final, { recursive: true, force: true });
