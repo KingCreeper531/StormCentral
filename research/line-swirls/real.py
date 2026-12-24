@@ -3,6 +3,7 @@ Is a swirl real, or noise, folding or the edge of the data? Measures from the sc
 No sign and no tornado is used (tilts, rain, warnings and which swirl it was play no part).
 
   python real.py measure <out folder of sets.py> <eye.csv> <folder>     one json and one picture file (npz) per set
+  python real.py keep <signs.parquet> <folder> <out.parquet>            the sign table with only the real ones, in sets that still have both sides
 """
 import json
 import os
@@ -54,6 +55,11 @@ def measure(c, x, y):
     return {a: round(float(b), 3) for a, b in out.items()}
 
 
+def real(q):
+    """Fixed on 240 blind readings of open days (look60.csv, look180.csv): ragged wind and gaps mean false. No other measure helped."""
+    return q is not None and 6.43 + 4.38 * np.log(q["ragged"]) - 9.28 * q["cover5"] <= -0.99
+
+
 def one(a):
     r, sw, out = a
     f = f"{out}/{r['n']:04d}"
@@ -74,7 +80,26 @@ def one(a):
         print(r["n"], type(e).__name__, e, flush=True)
 
 
+def keep(d, folder):
+    """The rows of a set stand in the order of sets(): the tornado's swirl, then the others."""
+    ok = {}
+    for n, g in d.groupby("set", sort=False):
+        q = json.load(open(f"{folder}/{n:04d}.json"))
+        assert len(q) == len(g) and g.tor.iloc[0]
+        ok |= dict(zip(g.index, map(real, q)))
+    d = d[pd.Series(ok).reindex(d.index)]
+    n = d.groupby("set").tor.agg(["sum", "size"])
+    return d[d.set.isin(n.index[(n["sum"] == 1) & (n["size"] > 1)])]
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "keep":
+        d = pd.read_parquet(sys.argv[2])
+        d["tor"] = d.tor.astype(bool)
+        q = keep(d.reset_index(drop=True), sys.argv[3])
+        q.to_parquet(sys.argv[4])
+        print("sets", d.set.nunique(), "->", q.set.nunique(), "| days", q.day.nunique(), "spells", q.spell.nunique(), "| others in a set, mean", round((~q.tor).sum() / q.set.nunique(), 1))
+        sys.exit()
     src, eye, out = sys.argv[2:5]
     os.makedirs(out, exist_ok=True)
     Q, _ = sets(src, dict(zip(*pd.read_csv(eye)[["n", "eye"]].values.T)))
