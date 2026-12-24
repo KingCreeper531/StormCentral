@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { latToY, lonToX, NOWCAST_LEADS, viewGrid, wideGrid, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
+import { latToY, lonToX, NOWCAST_LEADS, viewGrid, wmsUrl, xToLon, yToLat, type Eye, type Grid, type NowcastJob, type NowcastResponse } from "./nowcast-view";
+import { wideGrid } from "./sight";
 
 // The worker with canvases that hold pixels, and a NOAA whose rain lies on the ground: every picture shows its own piece of it.
 
@@ -63,7 +64,7 @@ function view({ lat, lon }: { lat: number; lon: number }, km: number): Box {
   return [lon - across, yToLat(y - dy), lon + across, yToLat(y + dy)];
 }
 
-async function estimate(box: Box, { wide = true, sees = { area: "conus" } as Eye } = {}) {
+async function estimate(box: Box, sees: Eye = { area: "conus" }) {
   const grid = viewGrid(box, 256);
   const source = (scan: string) => ({ template: `https://noaa.test/ows?width=512&height=512&bbox={bbox-epsg-3857}&time=${scan}`, tileSize: 512, minzoom: 0, maxzoom: 7 });
   const job: NowcastJob = {
@@ -71,7 +72,7 @@ async function estimate(box: Box, { wide = true, sees = { area: "conus" } as Eye
     id: 1,
     layers: [{ id: "loop", sees, older: source("0"), newer: source(String(GAP_MIN)), gapMin: GAP_MIN, behindMin: 0 }],
     grid,
-    wide: wide ? wideGrid(box, grid) : null,
+    view: box,
     tilesAt: 7,
     leads: NOWCAST_LEADS,
   };

@@ -53,7 +53,7 @@ export function motionPair<T extends { time: number }>(frames: readonly T[], tar
 const R = 6378137;
 /** Web Mercator's world width in metres. */
 export const WORLD_M = 2 * Math.PI * R;
-const MAX_LAT = 85.05;
+export const MAX_LAT = 85.05;
 const clampLat = (lat: number) => Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
 export const lonToX = (lon: number) => (R * lon * Math.PI) / 180;
 export const latToY = (lat: number) => R * Math.log(Math.tan(Math.PI / 4 + (clampLat(lat) * Math.PI) / 360));
@@ -93,32 +93,6 @@ export function viewGrid([w, s, e, n]: readonly [number, number, number, number]
   const width = Math.max(16, Math.round(aspect >= 1 ? maxPx : maxPx * aspect));
   const height = Math.max(16, Math.round(aspect >= 1 ? maxPx / aspect : maxPx));
   return { west, south, east, north, width, height };
-}
-
-/** How far past the map's edges rain is taken into account, km: what gets there within the hour at 80 mph. */
-export const AHEAD_KM = 130;
-/** The wider picture's pixels, km, at least: half the size of a download with the radar's own of 1 km, and no worse at the hour's rain. */
-const WIDE_PIXEL_KM = 1.5;
-const WIDE_MAX_PX = 400;
-
-/**
- * The coarser grid around a view that holds what can get into it within the hour. Null when the view's own grid
- * reaches that far already: its margin is a part of the view, which on a map of a few states is enough, and on one of a
- * town is a quarter of an hour. Zoomed in, the one there was (`last`) still holds it all: no need for new pictures.
- */
-export function wideGrid([w, s, e, n]: readonly [number, number, number, number], own: Grid, last: Grid | null = null): Grid | null {
-  const mid = yToLat((latToY(s) + latToY(n)) / 2);
-  // Metres on this map for each one on the ground.
-  const stretch = 1 / Math.cos((mid * Math.PI) / 180);
-  const by = AHEAD_KM * 1000 * stretch;
-  const west = Math.max(-WORLD_M / 2, Math.min(own.west, lonToX(Math.max(-180, w)) - by));
-  const east = Math.min(WORLD_M / 2, Math.max(own.east, lonToX(Math.min(180, e)) + by));
-  const south = Math.max(latToY(-MAX_LAT), Math.min(own.south, latToY(s) - by));
-  const north = Math.min(latToY(MAX_LAT), Math.max(own.north, latToY(n) + by));
-  if (west >= own.west && east <= own.east && south >= own.south && north <= own.north) return null;
-  const px = Math.max(WIDE_PIXEL_KM * 1000 * stretch, Math.max(east - west, north - south) / WIDE_MAX_PX);
-  if (last && last.west <= west && last.south <= south && last.east >= east && last.north >= north && (last.east - last.west) / last.width < px * 1.2) return last;
-  return { west, south, east, north, width: Math.round((east - west) / px), height: Math.round((north - south) / px) };
 }
 
 /** The zoom of the 512 px tiles a flat map shows at `zoom` (MapLibre rounds, and scales what lies between). */
@@ -255,8 +229,8 @@ export interface NowcastJob {
   /** The one that leads first: where two have an echo, the earlier one's shows. */
   layers: NowcastLayer[];
   grid: Grid;
-  /** The wider area around it, for what gets there within the hour; null when the grid reaches that far itself. */
-  wide: Grid | null;
+  /** The map's view, [west, south, east, north] in degrees: what's near enough to get there within the hour is worked out from it. */
+  view: readonly [number, number, number, number];
   /** The zoom of the tiles the map has of these scans; null when it shows others, and a WMS draws a picture of the grid. */
   tilesAt: number | null;
   leads: number[];

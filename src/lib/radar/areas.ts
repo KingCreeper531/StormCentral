@@ -55,7 +55,7 @@ const CANADA_NORTH = [
 /** Points no further apart than this stand in for Canada's radars, so that all the map asks is how far away one is. */
 const POINT_REACH_KM = 130;
 
-interface Seer extends LatLon {
+export interface Seer extends LatLon {
   area: MosaicAreaId;
   reach: number;
 }
@@ -69,7 +69,8 @@ const CANADA: Seer[] = CANADA_NORTH.flatMap((north, i) => {
   for (let lat = north - 1.1; lat > south; lat -= 1.5) out.push({ lat, lon: -127.5 + i, area: "conus", reach: POINT_REACH_KM });
   return out;
 });
-const SITES = [...US_SITES, ...CANADA];
+/** Every radar in the mosaics, with how far it reaches. */
+export const SITES: readonly Seer[] = [...US_SITES, ...CANADA];
 
 /** `lon` counted the way that lies nearest to `to`, across the date line. */
 const near = (lon: number, to: number) => lon + 360 * Math.round((to - lon) / 360);
@@ -114,13 +115,6 @@ export function areaAt(p: LatLon, withinKm = SEES_KM): MosaicAreaId | null {
     if (d <= Math.min(withinKm, r.reach) && d < (best?.d ?? Infinity)) best = { area: r.area, d };
   }
   return best?.area ?? null;
-}
-
-/** How far inside of what these areas' radars see a place is, km; below 0 none of them sees it. */
-export function kmInSight(p: LatLon, areas: ReadonlySet<MosaicAreaId>): number {
-  let best = -Infinity;
-  for (const r of SITES) if (areas.has(r.area)) best = Math.max(best, Math.min(SEES_KM, r.reach) - haversineKm(p, r));
-  return best;
 }
 
 /** The area a loop runs on: it stays while any of it is in view, so that a map with two of them doesn't go back and forth. */

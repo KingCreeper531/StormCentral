@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { seenWell, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { intlRadarsInView, isIntlRadarId, type IntlRadarId } from "@/lib/radar/intl";
-import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, wideGrid, type Eye, type Grid, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type Eye, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */
@@ -135,12 +135,10 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
   const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
 
-  const wideRef = useRef<Grid | null>(null);
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
     const grid = viewGrid(view.bounds);
-    const wide = (wideRef.current = wideGrid(view.bounds, grid, wideRef.current));
-    const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, wide, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
+    const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
     let alive = true;
     void job.promise.then((res) => {
       if (!alive) return;

@@ -26,7 +26,7 @@ import {
   type ReadingResponse,
 } from "./nowcast-view";
 import { readingGrid, readPicture } from "./reading";
-import { leaveUnseen, markUnseen, sightOf, unseen } from "./sight";
+import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -150,8 +150,8 @@ interface Layer {
 }
 
 /** One radar's scans and the motion between them, or null when they didn't load. */
-async function follow(layer: NowcastLayer, job: NowcastJob, signal: AbortSignal): Promise<Layer | null> {
-  const { grid: g, wide } = job;
+async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, signal: AbortSignal): Promise<Layer | null> {
+  const g = job.grid;
   const wider = async (src: NowcastSource) => (wide ? draw(src, wide, null, signal, true) : null);
   const near = (src: NowcastSource) => draw(src, g, job.tilesAt, signal);
   // The motion comes from the wider pictures where there are any: a town's worth of rain says little about it.
@@ -174,10 +174,14 @@ async function follow(layer: NowcastLayer, job: NowcastJob, signal: AbortSignal)
   return { layer, newest, around, perMin, echoes: wet(newest, g) || (!!wide && !!around && wet(around, wide)) };
 }
 
+/** The wider area of the job before. */
+let lastWide: Grid | null = null;
+
 async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastResponse> {
-  const { grid: g, wide } = job;
+  const g = job.grid;
+  const wide = (lastWide = wideGrid(job.view, g, lastWide));
   const failed = { id: job.id, ok: false, gap: "failed" } as const;
-  const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, signal)));
+  const drawn = await Promise.all(job.layers.map((layer) => follow(layer, job, wide, signal)));
   const layers = drawn.filter((l) => l !== null);
   const without = job.layers.filter((_, i) => !drawn[i]).map((l) => l.id);
   // Canada's composite sees both sides of the line where NOAA's picture ends. Measured on each side alone, that
