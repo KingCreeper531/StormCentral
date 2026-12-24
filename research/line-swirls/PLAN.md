@@ -54,6 +54,22 @@ Conditional logistic regression (`clogit.py`, from the storm-twins test): one to
 - **Hidden tornadoes:** the result again with 10, 20 and 30% of the others taken for unfound tornadoes; with tornadoes of EF1 and more; with places where more people live.
 - **Times:** zero moved 5 minutes earlier and later.
 
+## Added on 2026-12-24 after the first plan, before any sign was computed
+
+**Is the answer made by the surveyors?** They go where radar showed something or where a warning was out. A sign that draws surveyors would then look like a sign of tornadoes. Four tests, all on both halves of the days:
+1. *People:* sets are split at the middle value of people within 10 km of the swirl's path in the 30 minutes after zero (census 2020). Among many people a tornado is found whatever radar showed. If surveyors make the answer, the odds are larger among few people. **A yes needs the same direction and at least two thirds of the effect (log odds) among many people**, with both the tornado's swirl and the others from places with many people.
+2. *Warned at zero or not:* where no warning was out, fewer surveys were sent because of radar. The direction must hold there.
+3. *Strength of the tornado:* EF1 and more alone; those leave damage that's noticed anyway.
+4. *Years:* 2016 to 2020 against 2021 to 2025. Only shown: radar, warnings and surveys all changed in between.
+
+These can show that surveyors do **not** make the answer. If a sign fails test 1, it's called "undecided: could be the surveyors", not "found".
+
+**Is it more than the warning already says?** At zero, was the swirl inside a tornado warning in effect (Iowa State's archive of warning polygons)? A yes also needs odds whose range stays above 1.15 with "inside a tornado warning" accounted for. Said beside it: how many of the tornado swirls, and how many of the others, were inside a warning at zero, and how well the warning alone picks out the right swirl. If a sign only holds without the warning, the finding is "forecasters already use this".
+
+**Similar strength.** Accounting for strength by calculation leans on its measurement. So a yes must also hold (same direction, odds of at least 1.15) with only those others whose strength is within 3 m/s of the tornado's swirl.
+
+**How large must an effect be to be seen?** Worked out on the real sets' sizes with made-up signs, before any sign is computed, for passing the 1.15 bar in the strictest of four tests. If only odds above 2 can be seen in 80 of 100 cases, that's said before going on.
+
 ## Stop
 - The wrong swirl shows something, or more than 1 in 5 looked-at swirls are false in one group and not in the other: repair once on open days, else end.
 - On the open days all four signs are as large in "merely getting stronger": the closed days stay closed, and that's the result.
