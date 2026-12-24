@@ -21,7 +21,6 @@ import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
 import { useQuiet } from "@/hooks/use-soon";
 import { OpeningHost } from "../opening/opening-host";
-import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
 import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
@@ -32,19 +31,12 @@ import { GUTTER, PAGE_PAD } from "./chrome";
 import { CommandPalette } from "./command-palette";
 import { MapLoading, RadarLoading } from "./map-loading";
 import { loadOpeningCode, MODE_CODE, useEarlyStorms, useModesAhead } from "./mode-parts";
+import { ModeLoading, PageLoading } from "./page-loading";
 import { PlaceHeader } from "./place-header";
 import { Rail } from "./rail";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 import { useShownMode } from "./use-shown-mode";
-
-const ModeLoading = () => (
-  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-    <Skeleton className="h-64 md:col-span-2" />
-    <Skeleton className="h-64" />
-    <Skeleton className="h-40 md:col-span-3" />
-  </div>
-);
 
 /** A full-width mode has no page padding of its own yet while it loads. */
 const FullLoading = () => (
@@ -56,9 +48,9 @@ const FullLoading = () => (
 const LOADING: Record<ModeId, React.ComponentType> = {
   daily: MODES.daily.fullWidth ? FullLoading : ModeLoading,
   severe: MapLoading,
-  drone: ModeLoading,
-  angler: ModeLoading,
-  air: ModeLoading,
+  drone: PageLoading,
+  angler: PageLoading,
+  air: PageLoading,
   professional: MapLoading,
 };
 

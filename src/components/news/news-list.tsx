@@ -26,6 +26,8 @@ const TOPICS: { id: NewsTopic | "all"; label: string }[] = [
 ];
 export const TOPIC_LABEL = Object.fromEntries(TOPICS.map((x) => [x.id, x.label])) as Record<NewsTopic, string>;
 
+const TOPIC = "min-h-8 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+
 /** A story's page on Storm Central. */
 export const newsHref = (item: { id: string }) => `/news/read?id=${encodeURIComponent(item.id)}`;
 
@@ -38,6 +40,8 @@ export function NewsList() {
   const items = useMemo(() => news.data?.items ?? [], [news.data]);
   // Only the topics there's news for (plus All), so no filter ever comes up empty.
   const available = TOPICS.filter((x) => x.id === "all" || items.some((i) => i.topics.includes(x.id as NewsTopic)));
+  // The others keep their room, or the list would move when the news comes in.
+  const absent = TOPICS.filter((x) => !available.includes(x));
   const shown = topic === "all" ? items : items.filter((i) => i.topics.includes(topic));
 
   return (
@@ -53,7 +57,7 @@ export function NewsList() {
                 aria-pressed={active}
                 onClick={() => setTopic(x.id)}
                 className={cn(
-                  "min-h-8 rounded-full border px-3 text-[0.8125rem] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                  TOPIC,
                   active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
                 )}
               >
@@ -61,6 +65,11 @@ export function NewsList() {
               </button>
             );
           })}
+          {absent.map((x) => (
+            <span key={x.id} aria-hidden className={cn(TOPIC, "invisible grid place-items-center")}>
+              {t(x.label)}
+            </span>
+          ))}
         </div>
 
         {news.isPending ? (

@@ -21,7 +21,7 @@ const PAGES = {
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
   daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
-  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 590 },
+  radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 587 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
