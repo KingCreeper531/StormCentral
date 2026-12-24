@@ -18,6 +18,7 @@ import { normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
 import { airQualityUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
+import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
@@ -78,9 +79,9 @@ const io: EngineIO = {
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
   try {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "full", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "full", model))), model);
   } catch {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "core", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "core", model))), model);
   }
 }
 
