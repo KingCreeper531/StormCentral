@@ -44,7 +44,7 @@ export function TenDays({ f, now, stern, className }: { f: Forecast; now: number
 
   return (
     <div className={cn("@container", className)}>
-      <ul className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
+      <ul className="grid grid-cols-[minmax(max-content,3.5rem)_auto_minmax(40px,auto)_minmax(32px,auto)_minmax(0,1fr)_minmax(34px,auto)] @max-[10rem]:grid-cols-[max-content_auto_max-content_max-content_0_max-content] gap-x-[6px] @[38rem]:gap-x-0 @[38rem]:grid-cols-5 @[79rem]:grid-cols-[repeat(var(--days),minmax(0,1fr))]" style={{ "--days": days.length } as React.CSSProperties}>
         {days.map((i, k) => {
           const lo = f.daily.tMin[i] ?? null;
           const hi = f.daily.tMax[i] ?? null;
