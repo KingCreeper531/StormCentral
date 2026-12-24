@@ -17,10 +17,10 @@ J = C.J
 RATES = (0.7, 1.4, 2.7, 5, 8)
 
 
-def shifted(d):
+def shifted(d, near=None, names=T.PLACE):
     """Learned shift in km, ahead and to the right of at_tornado's place, each day without its fold and 3 days around."""
-    near = ((d.score >= 0.1) & d.y_ahead.notna()).to_numpy()
-    x = lambda q: q[T.PLACE].to_numpy(float)
+    near = (((d.score >= 0.1) if near is None else near) & d.y_ahead.notna()).to_numpy()
+    x = lambda q: q[names].to_numpy(float)
     sh = [np.clip(T.in_folds(d, near, lambda l: (lambda m: lambda q: m.predict(x(q)))(T.tree(x(l), l[c], "l2"))), -5, 5) for c in ("y_ahead", "y_side")]
     return sh
 

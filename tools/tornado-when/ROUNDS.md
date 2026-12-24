@@ -75,3 +75,13 @@ By the rule try 4 goes on. Waiting (3) adds nothing to 2.
 - Once. If it fails, today's place stays.
 
 Rehearsal on the 140 days (`rehearsal.txt`): 191 to 177 at 2.7 a day, as in the tries. The shift moves ProbTor's stand-in by +1 there. The learned shift is small: 1.2 km ahead and 0.7 to the right in the middle, 90 of 100 between -3.1 and 5 ahead and -2.3 and 3.7 to the right. Without the three biggest days the gain on the 140 days is only 6 (90% 0 to 13), so I expect a close call at best.
+
+### The keeper's answer, and the plan as it now stands (2026-12-24 22:13, before the count)
+Days: all 280 others, one version, once; the 140 days beside the exam stay untouched. This replaces the bar above:
+- **The one number:** right marks at 2.7 a day, learned place minus today's place, counted with the common `gain.py` from `tables.py`.
+- **Passed** if the **99.5% range** lies above zero, the middle value stays above zero without the three biggest days, and the marks with a tornado **still to come** don't fall (middle value, with and without the three biggest days).
+- **A lead** if only the 90% range is above zero (and the rest holds): it goes to the joining session and isn't counted again. Otherwise a **no**.
+- **ProbTor's stand-in** gets a shift of its own, learned the same way from its rows of 30 and more, without the network's map. Beside it only.
+- **The second step isn't learned again for each fold,** though I had written that before: try 4 doesn't learn from its chance, which only picks the rows (0.1 and more) the shift is learned from, and the chance that ranks the marks is the same in both versions.
+
+Rehearsal with these tools on the 140 days: `rehearsal-gain.txt`, to come +8, without the three biggest days +4.
