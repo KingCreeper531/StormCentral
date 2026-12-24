@@ -1,0 +1,21 @@
+{
+ "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
+ "sha256": {
+  "RULES.md": "7375bcb6f16858581f7b4c1acd80156c58059c71500c653a54c2d91e2d3cb057",
+  "judge.py": "a30a64f73e6e90b4c5b59c777490f599d89af66c822d54bae6651c7631b9cca8",
+  "prepare.py": "94188b5badd2ebb3ee7b5db8144e94eef884e6d864e0f7f906eafbf98fc3e5a9",
+  "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
+  "free-days.txt": "fbf2851f8453477e8b8c9b38dddca5fd7234d7893647ed74f6c3b8479b47365d",
+  "compare-days.txt": "f5adf70ea1d93e32a86a5da280f056403218b3fb099c5b0c8012a03774aa63c3",
+  "draw_blocks.py": "8de48b8c1cf3226b526de9823af4982cd5fb6e72da493ffdbd79ab3bc046ef13",
+  "../tornado-look/truth.py": "8a708fb737d5d2abcbd189ea1cea8ddb2e9236995debb5222ef0e9dbb119245b",
+  "../tornado-look/storms.py": "e7f9256c4e7a6cf90077e3387e73793e1ca7daeaba2e981c1d406c96b7e67a45",
+  "../tornado-look/radars.json": "1c284bd23bfe455f0fc8db3d817f7d504f85c52b888b0a0254ad0437c947e426",
+  "../tornado-look/probsevere.py": "54b03bcde7ce0defec6a428362e949fc67630a8d001420c3404fbe38565d5d64",
+  "../tornado-look/radar.py": "39c9229c9692c55366b18ef325ae778fa4cf7e8afe689ef128c7cb367e5e3a6a",
+  "../tornado-look/run.py": "64b3f31c7a62a4e45e1cc0109f2f83d7ead2778293a74d9a167e78dd646c48f2",
+  "../tornado-look/score.py": "d4953000bc6c3423302d5e88b1103951dff98a091d5f4829dd434f87a3b74b68",
+  "../tornado-look/jobs.py": "eedaf85827261c014213582a7852fe880842a4f1c676653505ba54e9e23a4331",
+  "../tornado-look/proof_draw.py": "36d294cc8b993cb0e775667276048b316bd49099c100fd3e26e30bd57382d6ac"
+ }
+}
