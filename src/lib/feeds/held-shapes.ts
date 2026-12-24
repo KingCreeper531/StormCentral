@@ -12,6 +12,7 @@
  * asked for by alert id and never by row number, and an alert is only drawn once all of its zones are here.
  */
 import type { WeatherAlert } from "../api/types";
+import { warmFor } from "./cache";
 import { trueNow, trueTime } from "./true-time";
 
 /** An alert on the list: how many shapes (zones) it's drawn with, how dangerous it is, and when it ends. */
@@ -63,7 +64,7 @@ const BATCH = { alerts: 25, zones: 100 };
  * is busy a small request can take as long as that one, and then dozens of small ones would take minutes.
  */
 const MANY = 400;
-/** The server goes on refreshing its copy for this long after someone last asked for it. The shapes stay for whoever comes next. */
+/** The server goes on refreshing its copy for this long after someone last asked for it, our own for longer (`warmFor`). The shapes stay for whoever comes next. */
 const WANTED_MS = 10 * 60_000;
 
 function batches(rows: ListedAlert[]): string[][] {
@@ -192,7 +193,7 @@ export function heldShapes(source: ShapeSource, { ahead }: { ahead: boolean }) {
         refreshing = null;
         due = Date.now() + (whole ? REFRESH_MS : retry);
         retry = whole ? RETRY_MS : Math.min(REFRESH_MS, retry * 1.5);
-        if (!ahead || Date.now() - wantedAt > WANTED_MS) return;
+        if (!ahead || Date.now() - wantedAt > Math.max(WANTED_MS, warmFor())) return;
         timer = setTimeout(start, due - Date.now());
         (timer as { unref?: () => void }).unref?.(); // never what keeps the process alive
       });

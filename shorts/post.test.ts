@@ -84,6 +84,9 @@ describe("the workflow", () => {
       "always() && steps.make.outputs.posted == 'true'",
     ]);
     expect(conditions("shorts/.retry")).toEqual(["always() && steps.make.outputs.retry == 'true'", "always() && steps.make.outputs.retry == 'true'"]);
+    expect(conditions("shorts/.quiet")).toEqual(["always() && steps.make.outputs.quiet == 'true'", "always() && steps.make.outputs.quiet == 'true'"]);
+    // A key of its own each run (a cache can't be written over), and not the one that stops the day's later runs.
+    expect(yml).toContain("key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-quiet-${{ github.run_id }}");
     expect(yml).toContain("SHORTS_DAY: ${{ steps.today.outputs.date }}");
     expect(yml).toContain("key: shorts-retry-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-${{ github.run_id }}");
     expect(conditions("path: shorts/.state").filter((c) => c?.includes("always()"))).toEqual([

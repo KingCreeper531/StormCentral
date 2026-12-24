@@ -18,10 +18,18 @@ type Focus = (kind: SelectionKind, id: string, lon: number, lat: number) => void
 function AutoAreas({ data: d, onFocus }: { data: RadarData; onFocus: Focus }) {
   const t = useT();
   const { status, outlook, areas } = d.autoOutlook;
-  if (status === "off" || status === "loading") return null;
-  if (!areas.length) return <p className="mt-1.5 text-sm leading-6 text-ink">{t(status === "ready" ? "No area drawn right now. Severe storms can still happen." : "Not available right now.")}</p>;
+  if (status === "off") return null;
+  // It comes a moment after the switch. Told then, in a region that was there before it.
+  const told = status === "loading" ? "" : status !== "ready" ? t("Not available right now.") : areas.length ? t.plural(areas.length, "{n} area drawn", "{n} areas drawn") : t("No area drawn right now. Severe storms can still happen.");
+  const said = (
+    <p role="status" className={told && !areas.length ? "mt-1.5 text-sm leading-6 text-ink" : "sr-only"}>
+      {told}
+    </p>
+  );
+  if (!areas.length) return said;
   return (
     <>
+    {said}
     <p className="label mt-1.5">{t("Updated {time}", { time: issuedIn(d.timeZone, outlook!.made, d.now, t) })}</p>
     <ul className="mt-1 space-y-1">
       {areas.map((a) => {

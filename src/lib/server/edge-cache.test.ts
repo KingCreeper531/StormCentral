@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, get, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -104,6 +104,15 @@ describe("the page", () => {
   });
 });
 
+describe("the files of who lives where", () => {
+  it("may be kept for a year, as their names change with their contents, and end in what Cloudflare keeps by itself", async () => {
+    const rule = (await nextConfig.headers!()).find((r) => r.source.startsWith("/places/"))!;
+    expect(rule.headers).toEqual([{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]);
+    // developers.cloudflare.com/cache/concepts/default-cache-behavior: .bin is on the list, .json isn't.
+    expect(readFileSync(path.resolve(import.meta.dirname, "../places/load.ts"), "utf8")).toContain("${sum}.bin`");
+  });
+});
+
 describe("a main screen asked for ahead", () => {
   it("may be kept only when its data is properly asked for, at the front page too", async () => {
     const all = (await nextConfig.headers!()).filter((r) => r.source === "/" || r.source.startsWith("/:screen("));
@@ -126,7 +135,7 @@ describe("neverKeepErrors", () => {
     const server = createServer((req, res) => {
       const [, how, status] = req.url!.split("/");
       res.setHeader("Content-Type", how === "piece" ? "text/x-component" : "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=0");
+      res.setHeader("Cache-Control", how === "file" ? "public, max-age=31536000, immutable" : "public, max-age=0");
       res.setHeader(EDGE_HEADER, "public, max-age=60");
       res.setHeader("X-Other", "stays");
       if (how === "written") res.writeHead(Number(status), "Said so", { "X-More": "1" });
@@ -149,8 +158,12 @@ describe("neverKeepErrors", () => {
           const headers = await headersOf(`/${how}/${status}`);
           expect(headers).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
           expect(headers["x-other"]).toBe("stays");
+          expect(headers["cache-control"]).toBe("public, max-age=0");
         }
       }
+      // A file that never changes, and the same address when it can't be read.
+      for (const status of [200, 206, 304]) expect((await headersOf(`/file/${status}`))["cache-control"]).toContain("immutable");
+      for (const status of [400, 404, 416, 500]) expect((await headersOf(`/file/${status}`))["cache-control"]).toBe("no-store");
       // A piece of the data for someone who didn't ask for data would be kept as the page.
       const stray = await headersOf("/piece/200", { "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree" });
       expect(stray).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);

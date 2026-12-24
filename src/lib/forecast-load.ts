@@ -151,7 +151,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
     signal,
   )
     .then(async (blend) => {
-      if (runTooOld(await began, Date.now())) return null;
+      if (runTooOld(await began, trueNow())) return null;
       blends.delete(place);
       blends.set(place, { at: Date.now(), blend });
       if (blends.size > 20) blends.delete(blends.keys().next().value!);
@@ -196,7 +196,7 @@ export async function loadForecast(
   if (src.model) {
     try {
       const f = await firstAnswer(askOpenMeteo(lat, lon, src.model), withTimeout(signal, 8_000));
-      if (hasForecastData(f.hourly, Date.now())) return { ...f, source: id };
+      if (hasForecastData(f.hourly, trueNow())) return { ...f, source: id };
       return nothingHere();
     } catch (err) {
       if (signal?.aborted) throw err;

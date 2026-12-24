@@ -15,6 +15,7 @@ import { FIELDS, MODEL_FIELDS, type ModelFieldSetting } from "@/lib/model-fields
 import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import Link from "../ui/link";
 import { Toggle } from "../ui/misc";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
@@ -224,7 +225,7 @@ export function RadarControls({
         </div>
         <div>
           <Toggle label={t("Color-blind safe colors")} blocked={!canRecolor && t("This browser doesn't let the app change the colors.")} waiting={onAir ? t("Viewers see the usual colors.") : activeFamily !== "reflectivity" && t("Shown with reflectivity only.")} checked={settings.safeColors} onChange={(safeColors) => onChange({ safeColors })} />
-          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.")}</p>
+          <p className="label">{t("Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Radar from Germany, Finland, the Netherlands and Japan keeps its own colors.")}</p>
         </div>
         <Toggle label={t("Smooth cross-fade")} waiting={in3d && t("Off while 3D terrain is on.")} checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} />
         <div>
@@ -320,8 +321,11 @@ export function RadarControls({
           )}
           {!onAir && (
             <div className="pb-2.5">
-              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past || states} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
               <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              <Link href="/outlook-record" className="inline-flex items-center text-[0.8125rem] leading-5 text-accent hover:underline pointer-coarse:min-h-11">
+                {t("How good has it been?")}
+              </Link>
               {settings.showAutoOutlook && autoAreas}
             </div>
           )}
@@ -361,7 +365,7 @@ export function RadarControls({
               {t("Airports colored by flight category from their latest METAR (VFR green, MVFR blue, IFR red, LIFR magenta), with SIGMETs and AIRMETs, from the NOAA Aviation Weather Center. Airports show once the map spans a few states or less. Tap one for its METAR and TAF.")}
             </p>
           )}
-          <SignPicker value={settings.signs} blocked={quiet} onChange={(signs) => onChange({ signs })} />
+          <SignPicker value={settings.placeSigns} blocked={quiet} onChange={(placeSigns) => onChange({ placeSigns })} />
           <div className="pb-2.5">
             <Toggle label={t("Flood zones (FEMA)")} blocked={quiet} checked={settings.showFlood} onChange={(showFlood) => onChange({ showFlood })} />
             <p className="label">{t("Where FEMA's map has a high flood risk, as stripes over the radar when you zoom in close. Not today's flood.")}</p>

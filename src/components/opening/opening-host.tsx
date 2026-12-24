@@ -54,7 +54,8 @@ function Announcer({ model: { opening: o, place, say } }: { model: OpeningModel 
     if (alarm.current) alarm.current.textContent = "";
   }, [leads]);
 
-  const unknown = o.kind === "unknown" ? o.notice!.title : "";
+  // Also when only some of them could be loaded: what's missing can't be heard from a list without it.
+  const unknown = o.kind === "unknown" ? o.notice!.title : o.notice?.about === "partial" ? `${o.notice.title}. ${o.notice.detail}` : "";
   useEffect(() => {
     if (status.current) status.current.textContent = unknown;
   }, [unknown]);

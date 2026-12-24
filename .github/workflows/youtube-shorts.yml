@@ -270,3 +270,12 @@ jobs:
         with:
           path: shorts/.posted
           key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}
+      # A day without news after a try that couldn't load its data: the hourly check lets go of it (its key starts like a post's). Today's next run on schedule still looks, as only the exact key above stops it.
+      - name: Mark today as looked at, without news
+        if: always() && steps.make.outputs.quiet == 'true'
+        run: mkdir -p shorts/.quiet && date -u > shorts/.quiet/at
+      - uses: actions/cache/save@v5
+        if: always() && steps.make.outputs.quiet == 'true'
+        with:
+          path: shorts/.quiet
+          key: shorts-posted-et-${{ env.SHORTS_KIND }}-${{ steps.today.outputs.date }}-quiet-${{ github.run_id }}

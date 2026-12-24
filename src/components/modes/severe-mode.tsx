@@ -354,7 +354,7 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
@@ -373,6 +373,7 @@ export function SevereMode() {
                 data={data}
                 map={map}
                 phone={!desktop || short}
+                calm={!!calm && !wanted}
                 onClose={closeKey}
                 extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-20px)] w-[min(420px,calc(100%-20px))]")}

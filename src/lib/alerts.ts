@@ -488,6 +488,47 @@ export function keepFailedSources(next: HazardsResponse, before: HazardsResponse
 
 type LoadState = Parameters<typeof alertsUnknown>[0];
 
+/**
+ * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
+ * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
+ * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ */
+export function sameHazards(before: unknown, next: unknown): HazardsResponse {
+  const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];
+  if (!old || old === now) return now;
+  let { alerts } = now;
+  if (!now.packed) {
+    const had = new Map(old.alerts.map((a) => [a.id, a]));
+    alerts = alerts.map((a) => {
+      const b = had.get(a.id);
+      return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
+    });
+  }
+  const said = ({ failed, missing, asOf, kept, part }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part]);
+  if (alerts.length !== old.alerts.length || !alerts.every((a, i) => a === old.alerts[i])) return { ...now, alerts };
+  // The same alerts in a later answer: which one it was counts for telling an older one (newestHazards).
+  return said(old) === said(now) && old.made?.run === now.made?.run && old.made?.n === now.made?.n ? old : { ...now, alerts: old.alerts };
+}
+
+/** A list from another server, or from one that was started anew, only counts as older than the page's for this long: then its clock was wrong. */
+const OLDER_MS = 5 * 60_000;
+
+/**
+ * The hazard map's list to go by: this one, unless it's from before the one the page has (as `newest` in
+ * lib/warnings-age.ts for the warnings). Cloudflare keeps the list of packs and the whole list apart, and has more than
+ * one place that keeps them: the next answer may be some seconds older than the last. It would take away an alert that
+ * has just come, and bring back one that's over. Our server numbers its answers, so there's no guessing.
+ */
+export function newestHazards(answer: HazardsResponse, before: HazardsResponse | undefined): HazardsResponse {
+  if (!before?.made) return answer;
+  if (answer.made?.run === before.made.run) return answer.made.n < before.made.n ? before : answer;
+  // One that is standing in since before the page's own.
+  const at = (list: HazardsResponse) => list.asOf ?? Date.parse(list.updated);
+  if (!answer.made && !answer.asOf) return answer; // straight from the source
+  const sentSince = answer.alerts.some((a) => Date.parse(a.sent) > at(before));
+  return at(answer) < at(before) && !sentSince && trueNow() - at(before) < OLDER_MS ? before : answer;
+}
+
 /** The hazard map's sources, each loaded on its own, as one answer: whatever is here so far, and the state of each. */
 export function joinHazards(sources: readonly (LoadState & { data?: HazardsResponse })[]) {
   const here = sources.filter((q) => q.data);
@@ -506,7 +547,7 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
     /** When the oldest of them was loaded. */
     dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
     /** Whether one of them has no answer at all yet, good or bad. */
-    waiting: here.length < sources.length,
+    waiting: here.length < sources.length || here.some((q) => q.data!.part),
     sources: sources.map((q): LoadState => ({ data: !!q.data, error: q.error, errorUpdateCount: q.errorUpdateCount, failureCount: q.failureCount, fetchStatus: q.fetchStatus, dataUpdatedAt: q.dataUpdatedAt })),
   };
 }
@@ -546,7 +587,7 @@ const sameSpot = (a: LatLon, b: LatLon) => haversineKm(a, b) <= SAME_SPOT_KM;
 const alsoFor = (a: WeatherAlert, asked: LatLon, place: LatLon) => (a.geometry ? geometryContains(a.geometry, place) : sameSpot(asked, place));
 
 /** What the NWS answered for a spot, and when. */
-export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial"> {
+export interface SpotAnswer extends Pick<AlertsResponse, "alerts" | "updated" | "partial" | "listChanged" | "othersAt"> {
   asked: LatLon;
   at: number;
 }
@@ -560,7 +601,16 @@ export interface KnownAlerts {
   answered: boolean;
   /** The newest answer for this spot: the place's own, or one a few steps away. */
   latest: SpotAnswer | undefined;
+  /** While only the national list stands in for the place's own: when the alerts in `here` that aren't of its kinds were told. */
+  othersAt?: number;
 }
+
+/** Whether an answer that got here later was made before another one all the same: our server hands out lists it has kept. */
+const madeBefore = (a: SpotAnswer, b: SpotAnswer) => Date.parse(a.listChanged ?? "") < Date.parse(b.listChanged ?? "");
+/** Whether `n` knows more than `x`: made later by the weather service's own time, or where that doesn't tell, here later. */
+const knowsMore = (n: SpotAnswer, x: SpotAnswer) => madeBefore(x, n) || (n.at > x.at && !madeBefore(n, x));
+/** Whether an alert was sent after this list was made: then the list can't say that it's over. */
+const sentAfter = (a: WeatherAlert, n: SpotAnswer) => Date.parse(a.sent) > Date.parse(n.listChanged ?? "");
 
 /** An answer this much older than the newest one says nothing of now any more. */
 const OUTDATED_MS = 30 * 60_000;
@@ -568,23 +618,28 @@ const OUTDATED_MS = 30 * 60_000;
 /**
  * What the last answers say of a place: its own (`own`) alone when it's the newest. Otherwise all of them, because
  * after a look at another town the newest one says nothing of home, and after a few steps and back it knows more than
- * the place's own. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
+ * the place's own; and when that is only the national list standing in (`partial`), what else is out here was told
+ * before. An alert is over once a newer answer names it as replaced, or lacks it for a spot it was for.
  */
 export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: SpotAnswer): KnownAlerts {
-  if (own && !answers.some((x) => x.at > own.at)) return { here: own.alerts, around: [], answered: true, latest: own };
+  if (own && !own.partial && !answers.some((x) => x.at > own.at || madeBefore(own, x))) return { here: own.alerts, around: [], answered: true, latest: own };
   const all = own ? [...answers, own] : answers;
   const newest = Math.max(...all.map((x) => x.at));
-  const recent = all.filter((x) => newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
+  // (With only the national list for the place, what it was told before is all there is.)
+  const recent = all.filter((x) => own?.partial || newest - x.at <= OUTDATED_MS).sort((x, y) => y.at - x.at);
   const here = new Map<string, WeatherAlert>();
   const around = new Map<string, WeatherAlert>();
-  recent.forEach((x, i) => {
-    const newer = recent.slice(0, i);
+  let othersAt: number | undefined;
+  recent.forEach((x) => {
+    const newer = recent.filter((n) => n !== x && knowsMore(n, x));
     // What the place itself was told stays longer: an update can leave out a spot some way off and still hold the place,
     // and the county line can run between the place and one a step away.
     const wasFor = (a: WeatherAlert, spot: LatLon) => alsoFor(a, x.asked, spot) && (x !== own || (!!a.geometry && sameSpot(spot, place)));
     for (const a of x.alerts) {
-      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
-      (x === own || alsoFor(a, x.asked, place) ? here : around).set(a.id, a);
+      if (newer.some((n) => n.alerts.some((b) => b.references?.includes(a.id)) || ((!n.partial || inNationalList(a)) && !sentAfter(a, n) && wasFor(a, n.asked) && !n.alerts.some((b) => b.id === a.id)))) continue;
+      const isHere = x === own || alsoFor(a, x.asked, place);
+      (isHere ? here : around).set(a.id, a);
+      if (isHere && own?.partial && !inNationalList(a)) othersAt = Math.min(othersAt ?? Infinity, x.othersAt ?? x.at);
     }
   });
   return {
@@ -592,23 +647,24 @@ export function lastKnown(answers: readonly SpotAnswer[], place: LatLon, own?: S
     around: [...around.values()].filter((a) => !here.has(a.id)),
     answered: !!own && own.alerts.every((a) => here.has(a.id)),
     latest: recent.find((x) => sameSpot(x.asked, place)),
+    ...(othersAt !== undefined && { othersAt }),
   };
 }
 
 /**
- * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, as long
- * as that isn't too old to go by. Nobody loses a watch because the weather service refused a question.
+ * What a page shows of a `partial` answer: with the watches and county-wide alerts of the place's last own list, until
+ * they end or an own list comes. One may have been cancelled since, so the page says when they were last checked
+ * (`othersAt`); but nobody loses a hurricane warning because the weather service refused a question.
  */
-export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined, now: number): AlertsResponse {
+export function withOthers(answer: AlertsResponse, before: { data?: AlertsResponse; dataUpdatedAt: number } | undefined): AlertsResponse {
   const last = before?.data;
   if (!answer.partial || !last || !before.dataUpdatedAt) return answer;
   // It said itself that it doesn't warn for this place.
   if (last.covered === false) return last;
   const othersAt = last.partial ? last.othersAt : knownAt(before);
-  if (othersAt == null || now - othersAt > STALE_MS) return answer;
   const replaced = new Set(answer.alerts.flatMap((a) => a.references ?? []));
   const others = last.alerts.filter((a) => !inNationalList(a) && !replaced.has(a.id) && !answer.alerts.some((b) => b.id === a.id));
-  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), othersAt };
+  return { ...answer, alerts: [...answer.alerts, ...others].sort((a, b) => b.rank - a.rank), ...(othersAt != null && { othersAt }) };
 }
 
 /** How long the alerts can go without a successful refresh before the page says so. */

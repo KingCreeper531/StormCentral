@@ -2,7 +2,8 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
@@ -276,6 +277,8 @@ export function StormReportsList({
   const fmt = useFormat();
   const magnitude = useMagnitude();
   const [shown, setShown] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
   const [order, setOrder] = useState<"nearest" | "newest">("nearest");
   const { lat, lon } = location;
   const byDistance = useMemo(() => reports.map((r) => ({ r, km: haversineKm({ lat, lon }, r) })).sort((a, b) => a.km - b.km || Date.parse(b.r.time) - Date.parse(a.r.time)), [reports, lat, lon]);
@@ -284,7 +287,7 @@ export function StormReportsList({
   }
   if (byDistance[0]!.km > NEAR_CELL_KM && !shown) {
     return (
-      <Folded onShow={() => setShown(true)} n={Math.min(REPORTS_SHOWN, reports.length)}>
+      <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={Math.min(REPORTS_SHOWN, reports.length)}>
         {t("No storm reports near {place}. The list covers the whole US.", { place: placeInSentence(location.name) ?? t("your place") })}
       </Folded>
     );
@@ -293,7 +296,7 @@ export function StormReportsList({
   for (const r of reports) counts.set(reportGroup(r.kind), (counts.get(reportGroup(r.kind)) ?? 0) + 1);
   const listed = (order === "nearest" ? byDistance : [...byDistance].sort((a, b) => Date.parse(b.r.time) - Date.parse(a.r.time))).slice(0, REPORTS_SHOWN);
   return (
-    <div>
+    <div ref={box}>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3">
         {REPORT_GROUPS.filter((g) => counts.get(g)).map((g) => (
           <span key={g} className="flex items-center gap-1.5 text-xs text-ink-2 tabular">
@@ -356,7 +359,7 @@ export function StormReportsList({
 const NEAR_CELL_KM = 480;
 
 /** Instead of a list with nothing near: that there's nothing, and the button to the rest. */
-function Folded({ n, onShow, children }: { n: number; onShow: () => void; children: React.ReactNode }) {
+function Folded({ n, onShow, children }: { n: number; onShow: (e: React.MouseEvent) => void; children: React.ReactNode }) {
   const t = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 text-xs leading-[1.125rem] text-ink-2">
@@ -396,6 +399,8 @@ export function StormCellList({
   const fmt = useFormat();
   const t = useT();
   const [shown, setShown] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const focusOn = useFocusAfter(box);
   const [order, setOrder] = useState<StormOrder>("nearest");
   const where = useWhere(location, timeZone, now);
   const top = listedCells(cells, location, now, order);
@@ -404,14 +409,14 @@ export function StormCellList({
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
   if (far && !shown) {
     return (
-      <Folded onShow={() => setShown(true)} n={top.length}>
+      <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={top.length}>
         {t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : weak ? "Only weak storms near {place}; they are on the map. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}
       </Folded>
     );
   }
   if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;
   return (
-    <>
+    <div ref={box}>
       {top.length > 1 && (
         <Segmented
           ariaLabel={t("Order of the storms")}
@@ -453,6 +458,6 @@ export function StormCellList({
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }

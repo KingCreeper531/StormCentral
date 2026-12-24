@@ -180,7 +180,7 @@ export interface AirInput {
   station: { name: string; tagline: string; accent: string; /** Its picture as a data: URL; without one the app's icon. */ logo?: string | null };
   parts: { bug: boolean; clock: boolean; counts: boolean; lower: boolean; ticker: boolean };
   look: BroadcastLook;
-  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean } | null;
+  radar: { family: ProductFamily; /** Where the picture on screen comes from, for its colours. */ tileUrl: string | null; frame: AirFrame | null; frames: readonly AirFrame[]; /** It can't be loaded. */ failed?: boolean; /** Canada's radars are in it (NOAA's mosaic has them). */ canada?: boolean } | null;
   /** The warnings in effect (broadcastWarnings). */
   warnings: readonly WeatherAlert[];
   state: WarningsState;
@@ -223,8 +223,12 @@ function mapMakers(credits: readonly string[]): string {
   if (by("MapTiler")) return "OpenStreetMap, MapTiler";
   return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
 }
-const creditLine = (credits: readonly string[], t: Translator) =>
-  [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...credits.filter((c) => !OWN_CREDIT.test(c))].join(", ");
+const CANADA_CREDIT = "Environment and Climate Change Canada";
+const creditLine = (credits: readonly string[], canada: boolean, t: Translator) => {
+  const others = credits.filter((c) => !OWN_CREDIT.test(c));
+  // NOAA's credit names Canada everywhere; here only with its radars in the picture, and once.
+  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
+};
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
 const article = (time: string, t: Translator) => (t.lang !== "es" ? "" : /^1\D/.test(time) ? "la" : "las");
@@ -404,7 +408,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada, t),
     boxAt: look.boxAt,
   };
 }

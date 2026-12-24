@@ -25,3 +25,24 @@ it("a flood warning that has ended isn't in it any more, also while no newer lis
   expect(html).toContain("Flood Watch");
   expect(html).not.toContain("Flash Flood Warning");
 });
+
+it("everything ahead comes from the forecast, not from the source of what has fallen", () => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  const H = 3600;
+  const midnight = Date.parse("2026-12-24T06:00:00Z") / 1000;
+  const hours = (from: number, n: number) => Array.from({ length: n }, (_, i) => from + i * H);
+  const time = hours(midnight, 96);
+  // 0.05 in an hour ahead by the forecast; the other source has 0.01 in.
+  const f = { timezone: "America/Chicago", hourly: { time, precip: time.map(() => 1.27) }, daily: { time: [0, 1, 2, 3].map((d) => midnight + d * 24 * H), precipSum: [30.48, 25.4, 50.8, 0] } } as unknown as Forecast;
+  const past = hours(midnight - 48 * H, 144);
+  const recent = { timezone: "America/Chicago", fetchedAt: NOW, hourly: { time: past, precip: past.map(() => 0.254) }, daily: { time: [-2, -1, 0, 1, 2].map((d) => midnight + d * 24 * H), precip: [0, 0, 6.1, 6.1, 6.1], snow: [0, 0, 0, 0, 0] } };
+  const client = new QueryClient();
+  client.setQueryData(qk.recentPrecip(DEFAULT_LOCATION), recent);
+  const text = renderToString(createElement(QueryClientProvider, { client }, createElement(RainfallPanel, { f, now: NOW }))).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  // 6:14 PM UTC is 12:14 PM there: 12 hours are over, 12 to come.
+  expect(text).toMatch(/Still to come 0\.60 .{0,20}Next 24 h 1\.20/);
+  expect(text).toMatch(/Next 3 days 3\.60/);
+  expect(text).toMatch(/Thu, Dec 24: 0\.72/);
+  expect(text).toMatch(/Fri, Dec 25: 1\.00.{0,8}\(forecast\)/);
+  expect(text).toMatch(/Sat, Dec 26: 2\.00.{0,8}\(forecast\)/);
+});

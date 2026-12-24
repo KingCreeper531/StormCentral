@@ -7,6 +7,7 @@ import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useQuiet } from "@/hooks/use-soon";
+import { withoutCodes } from "@/lib/alert-text";
 import { inEffect } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/use-t";
@@ -121,7 +122,7 @@ const loadDetail = () => import("../radar/alert-detail").then((m) => m.AlertDeta
 function PlainText({ alert: a }: { alert: WeatherAlert }) {
   return (
     <div className="space-y-3 border-t border-line pt-3 pb-4 text-[0.9375rem] leading-[1.3125rem] text-pretty">
-      {[a.headline, a.description, a.instruction].filter(Boolean).map((text, i) => (
+      {[a.headline, a.description && withoutCodes(a.description), a.instruction].filter(Boolean).map((text, i) => (
         <p key={i} className="whitespace-pre-line">
           {text}
         </p>

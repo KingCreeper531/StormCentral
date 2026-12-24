@@ -113,7 +113,7 @@ async function fetchMixed(lat: number, lon: number) {
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
   const nbm = await blend;
-  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, Date.now()) ? mixUs(base, nbm) : base;
+  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, io.now()) ? mixUs(base, nbm) : base;
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
@@ -139,7 +139,7 @@ async function fetchChosen(lat: number, lon: number) {
   if (model) {
     try {
       const f = await fetchBest(lat, lon, model);
-      if (hasForecastData(f.hourly, Date.now())) return { ...f, source: kvGet("forecastSource") ?? undefined };
+      if (hasForecastData(f.hourly, io.now())) return { ...f, source: kvGet("forecastSource") ?? undefined };
     } catch {
       /* the best match below */
     }
