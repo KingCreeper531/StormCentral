@@ -3,8 +3,11 @@
 import { useCallback, useState } from "react";
 import { reverseGeocode } from "@/lib/api/open-meteo";
 import { getFreshPosition, PositionError } from "@/lib/device-position";
+import { haversineKm } from "@/lib/geo";
 import { useAppStore } from "@/store/app-store";
 
+/** Two fixes of a phone that lies still are up to this far apart. */
+const JITTER_KM = 0.1;
 /** `quick`: the weather waits this long for the town's name. */
 const NAME_WAIT_MS = 1_500;
 
@@ -38,7 +41,9 @@ export function useGeolocate({ quick = false }: { quick?: boolean } = {}) {
       const name = await (quick ? Promise.race([naming, new Promise<string>((r) => setTimeout(r, NAME_WAIT_MS, "My location"))]) : naming);
       setState("idle");
       if (dropped()) return false;
-      const here = { lat, lon, name, source: "gps" as const };
+      // On the same spot it stays the same place, so its warnings aren't asked for anew.
+      const at = before.source === "gps" && haversineKm(before, { lat, lon }) < JITTER_KM ? before : { lat, lon };
+      const here = { lat: at.lat, lon: at.lon, name, source: "gps" as const };
       setLocation(here);
       void naming.then((late) => late !== name && useAppStore.getState().location === here && setLocation({ ...here, name: late }));
       return true;
