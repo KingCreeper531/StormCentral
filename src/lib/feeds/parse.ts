@@ -87,6 +87,14 @@ function buildParam(points: { t: number; v: number }[], unit: string): RiverPara
   };
 }
 
+/** The nearest gauges, and when none of them measures the water's temperature, the nearest that does as well. */
+function nearestGauges(sites: RiverSite[], limit: number): RiverSite[] {
+  const all = sites.sort((a, b) => a.distanceKm - b.distanceKm);
+  const near = all.slice(0, limit);
+  const warm = near.some((s) => s.waterTemp) ? undefined : all.find((s) => s.waterTemp);
+  return warm ? [...near, warm] : near;
+}
+
 export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[] {
   const ts = (raw as { value?: { timeSeries?: IvSeries[] } })?.value?.timeSeries;
   if (!Array.isArray(ts)) return [];
@@ -113,11 +121,9 @@ export function parseUsgsIv(raw: unknown, origin: LatLon, limit = 8): RiverSite[
     const site = sites.get(id)!;
     site[PARAMS[code]] = buildParam(points, s.variable?.unit?.unitCode ?? "");
   }
-  return [...sites.values()]
+  return nearestGauges([...sites.values()]
     .map((s) => ({ ...s, discharge: s.discharge ?? null, gageHeight: s.gageHeight ?? null, waterTemp: s.waterTemp ?? null }))
-    .filter((s) => s.discharge || s.gageHeight)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, limit);
+    .filter((s) => s.discharge || s.gageHeight), limit);
 }
 
 // ─── USGS Water Data API (api.waterdata.usgs.gov) ───────────────────────────
@@ -177,11 +183,9 @@ export const waterDataId = (id: string) => (id.includes("-") ? id : `USGS-${id}`
 export function parseUsgsOgcLatest(raw: unknown, origin: LatLon, now = trueNow(), limit = 8): RiverSite[] {
   const series = waterDataSeries(raw, now).filter((s) => s.at?.length === 2);
   const at = new Map(series.map((s) => [s.site, { lat: s.at![1]!, lon: s.at![0]! }]));
-  return [...readingsBySite(series)]
+  return nearestGauges([...readingsBySite(series)]
     .map(([id, r]): RiverSite => ({ id, name: `USGS ${id}`, ...at.get(id)!, distanceKm: haversineKm(origin, at.get(id)!), discharge: r.discharge ?? null, gageHeight: r.gageHeight ?? null, waterTemp: r.waterTemp ?? null }))
-    .filter((s) => s.discharge || s.gageHeight)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, limit);
+    .filter((s) => s.discharge || s.gageHeight), limit);
 }
 
 /** Those gauges with their last two days ("continuous") and their names ("monitoring-locations"): what WaterServices gives in one answer. */

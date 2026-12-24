@@ -38,7 +38,8 @@ const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PAN
  */
 export async function knownAbroad(p: LatLon): Promise<boolean> {
   if (in48(p.lat, p.lon) === null && (await knownIn48(p.lat, p.lon))) return inIslands(p);
-  return inCanada(p) || silent(p);
+  // (Only our server asks, so the lakes aren't in what a page loads.)
+  return (inCanada(p) || silent(p)) && !(await import("./us-lakes").then((m) => m.inUsWater(p), () => true));
 }
 
 /** Which neighbours are within `radiusKm` of a place, looked for at points around it, some 40 km apart at 100 miles. */

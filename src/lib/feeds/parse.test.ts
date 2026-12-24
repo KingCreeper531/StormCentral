@@ -83,6 +83,14 @@ describe("parseUsgsOgcLatest", () => {
     expect(s).toMatchObject({ discharge: null, gageHeight: { latest: 2.52 } });
   });
 
+  it("goes further than the nearest eight for one that measures the water's temperature, if none of them does", () => {
+    const at = (site: string, lat: number, ...codes: string[]) => codes.map((c) => ({ ...f(site, c, "2026-12-22T23:30:00+00:00", "7"), geometry: { coordinates: [-111, lat] } }));
+    const nine = Array.from({ length: 9 }, (_, i) => at(`${i}`, 45.7 + i / 100, "00060")).flat();
+    const [warm, farther] = [at("warm", 45.9, "00060", "00010"), at("farther", 46, "00060", "00010")];
+    expect(parse([...farther, ...nine, ...warm]).map((s) => s.id)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7", "warm"]);
+    expect(parse([...nine, ...at("3", 45.73, "00010"), ...warm]).map((s) => s.id)).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"]);
+  });
+
   it("takes the newest of several sensors", () => {
     const [s] = parse([f("1", "00060", "2026-12-22T23:30:00+00:00", "10", "new"), f("1", "00060", "2026-12-21T05:00:00+00:00", "99", "old")]);
     expect(s!.discharge!.latest).toBe(10);

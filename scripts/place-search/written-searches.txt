@@ -1,0 +1,273 @@
+# What people type | latitude | longitude | how near is right (km) | names that are right (/ between them) | seen from (latitude,longitude; empty: nowhere)
+# -- small towns
+Slaughterville OK|35.09|-97.33|10|Slaughterville|
+Culbertson NE|40.23|-100.83|10|Culbertson|
+Moville Iowa|42.49|-96.07|10|Moville|
+Greensburg KS|37.60|-99.29|10|Greensburg|
+Mayfield KY|36.74|-88.64|10|Mayfield|
+El Reno|35.53|-97.95|15|El Reno|
+Picher|36.98|-94.83|10|Picher|
+Tuttle, Oklahoma|35.29|-97.81|10|Tuttle|
+Wimberley|30.00|-98.10|10|Wimberley|
+Marfa|30.31|-104.02|10|Marfa|
+Truth or Consequences|33.13|-107.25|10|Truth or Consequences|
+Pella iowa|41.41|-92.92|10|Pella|
+Bucksport ME|44.57|-68.80|12|Bucksport|
+Talkeetna|62.32|-150.11|25|Talkeetna|
+Hana HI|20.76|-155.99|12|Hana/Hāna|
+Rolling Fork MS|32.91|-90.88|10|Rolling Fork|
+Vilonia|35.08|-92.21|10|Vilonia|
+Joplin|37.08|-94.51|15|Joplin|
+Luverne MN|43.65|-96.21|10|Luverne|
+Cut Bank|48.63|-112.33|10|Cut Bank|
+Why AZ|32.27|-112.74|10|Why|
+Embarrass MN|47.66|-92.20|12|Embarrass|
+Dish TX|33.13|-97.30|8|DISH/Dish|
+# -- Saint, Fort, Mount and other short forms
+St. Louis|38.63|-90.20|25|St. Louis/Saint Louis|
+Saint Louis|38.63|-90.20|25|St. Louis/Saint Louis|
+st louis mo|38.63|-90.20|25|St. Louis/Saint Louis|
+St Paul|44.95|-93.09|20|St. Paul/Saint Paul|
+Saint Petersburg FL|27.77|-82.64|20|St. Petersburg/Saint Petersburg|
+st pete|27.77|-82.64|20|St. Petersburg/Saint Petersburg/St. Pete|
+St. Cloud, MN|45.56|-94.16|15|St. Cloud/Saint Cloud|
+Ste Genevieve|37.98|-90.05|15|Ste. Genevieve/Sainte Genevieve|
+Sault Ste Marie MI|46.49|-84.35|15|Sault Ste. Marie/Sault Sainte Marie|
+Ft Worth|32.75|-97.33|25|Fort Worth|
+Ft. Lauderdale|26.12|-80.14|15|Fort Lauderdale|
+ft myers fl|26.64|-81.87|15|Fort Myers|
+Mt Pleasant SC|32.80|-79.86|12|Mount Pleasant|
+Mount Vernon WA|48.42|-122.33|12|Mount Vernon|
+Pt Pleasant NJ|40.08|-74.07|10|Point Pleasant|
+N Little Rock|34.77|-92.27|12|North Little Rock|
+W Palm Beach|26.71|-80.05|12|West Palm Beach|
+Coeur d Alene|47.68|-116.78|12|Coeur d'Alene|
+O'Fallon IL|38.59|-89.91|12|O'Fallon|
+ofallon missouri|38.81|-90.70|12|O'Fallon|
+Winston Salem|36.10|-80.24|15|Winston-Salem|
+# -- typed wrong
+Oklahma City|35.47|-97.52|25|Oklahoma City|
+Philidelphia|39.95|-75.16|25|Philadelphia|
+Pittsburg PA|40.44|-79.99|20|Pittsburgh|
+Albequerque|35.08|-106.65|25|Albuquerque|
+Cincinatti|39.10|-84.51|20|Cincinnati|
+Minneapolus|44.98|-93.27|20|Minneapolis|
+Tuscon|32.22|-110.97|25|Tucson|
+Talahassee|30.44|-84.28|20|Tallahassee|
+Chatanooga|35.05|-85.31|20|Chattanooga|
+Milwakee|43.04|-87.91|20|Milwaukee|
+Des Moins|41.59|-93.62|20|Des Moines|
+Indianpolis|39.77|-86.16|25|Indianapolis|
+Lousville|38.25|-85.76|25|Louisville|
+Charlottte|35.23|-80.84|25|Charlotte|
+Nahsville|36.16|-86.78|25|Nashville|
+Huston|29.76|-95.37|35|Houston|
+Sacremento|38.58|-121.49|20|Sacramento|
+Witchita|37.69|-97.34|20|Wichita|
+Conneticut|41.6|-72.7|90|Connecticut|
+Schenectedy|42.81|-73.94|15|Schenectady|
+Poughkepsie|41.70|-73.92|15|Poughkeepsie|
+Kissimee|28.29|-81.41|15|Kissimmee|
+Punxatawney|40.94|-78.97|12|Punxsutawney|
+Bostan|42.36|-71.06|20|Boston|
+Seatle|47.61|-122.33|20|Seattle|
+Los Angelos|34.05|-118.24|35|Los Angeles|
+San Fransisco|37.77|-122.42|20|San Francisco|
+Colorodo Springs|38.83|-104.82|20|Colorado Springs|
+Murfeesboro|35.85|-86.39|15|Murfreesboro|
+Fayettvile AR|36.06|-94.16|15|Fayetteville|
+# -- ZIP codes
+73069|35.22|-97.46|12|Norman/73069|
+10001|40.75|-74.00|8|New York/New York City/Manhattan/Chelsea/10001|
+90210|34.10|-118.41|10|Beverly Hills/90210|
+60601|41.89|-87.62|8|Chicago/60601|
+33139|25.78|-80.14|8|Miami Beach/33139|
+02134|42.36|-71.13|8|Allston/Boston/Brighton/02134|
+99501|61.22|-149.87|15|Anchorage/99501|
+96813|21.31|-157.86|12|Honolulu/96813|
+00901|18.47|-66.11|10|San Juan/Old San Juan/00901|
+67054|37.60|-99.29|20|Greensburg/67054|
+73070|35.22|-97.44|15|Norman/73070|
+20500|38.90|-77.04|8|Washington/20500|
+73019 |35.21|-97.45|10|Norman/73019|
+80302|40.02|-105.29|25|Boulder/80302|
+48201-1234|42.35|-83.06|8|Detroit/48201|
+7306|40.73|-74.07|400|Jersey City/Norman/Newcastle/Moore/Noble|
+# -- town and state
+Norman OK|35.22|-97.44|15|Norman|
+norman, ok|35.22|-97.44|15|Norman|
+Norman Oklahoma|35.22|-97.44|15|Norman|
+norman oklahoma usa|35.22|-97.44|15|Norman|
+Paris TX|33.66|-95.56|12|Paris|
+Paris|48.85|2.35|20|Paris|
+Paris, France|48.85|2.35|20|Paris|
+Paris Tennessee|36.30|-88.33|12|Paris|
+Springfield IL|39.80|-89.65|15|Springfield|
+Springfield Missouri|37.21|-93.29|15|Springfield|
+Springfield MA|42.10|-72.59|12|Springfield|
+Portland Maine|43.66|-70.26|12|Portland|
+Portland|45.52|-122.68|20|Portland|
+Columbus GA|32.46|-84.99|15|Columbus|
+Kansas City KS|39.11|-94.63|15|Kansas City|
+Kansas City|39.10|-94.58|20|Kansas City|
+Aurora CO|39.73|-104.83|20|Aurora|
+Aurora NE|40.87|-98.00|10|Aurora|
+Birmingham AL|33.52|-86.80|20|Birmingham|
+London KY|37.13|-84.08|12|London|
+Moscow Idaho|46.73|-117.00|12|Moscow|
+Athens GA|33.95|-83.38|15|Athens|
+Washington DC|38.91|-77.04|15|Washington|
+Washington|38.91|-77.04|15|Washington/Washington, D.C.|
+New York|40.71|-74.01|25|New York/New York City|
+NYC|40.71|-74.01|25|New York/New York City|
+Las Vegas NM|35.60|-105.22|12|Las Vegas|
+Wilmington, NC|34.21|-77.89|15|Wilmington|
+Jackson MS|32.30|-90.18|15|Jackson|
+Jackson Hole|43.5|-110.75|40|Jackson Hole/Jackson|
+Nashville TN|36.16|-86.78|20|Nashville|
+Charleston WV|38.35|-81.63|15|Charleston|
+Rochester New York|43.16|-77.61|15|Rochester|
+New Orleans la|29.95|-90.07|20|New Orleans|
+Lincoln Nebraska|40.81|-96.70|15|Lincoln|
+Dallas|32.78|-96.80|25|Dallas|
+Moore|35.34|-97.49|10|Moore|35.22,-97.44
+Miami OK|36.87|-94.88|10|Miami|
+Cleveland|41.50|-81.69|20|Cleveland|
+Virginia Beach VA|36.85|-76.0|20|Virginia Beach|
+# -- half typed
+oklahoma c|35.47|-97.52|25|Oklahoma City|
+minneap|44.98|-93.27|20|Minneapolis|
+san ant|29.42|-98.49|25|San Antonio|
+phila|39.95|-75.16|25|Philadelphia|
+chatta|35.05|-85.31|20|Chattanooga|
+albuq|35.08|-106.65|25|Albuquerque|
+los an|34.05|-118.24|35|Los Angeles|
+new orl|29.95|-90.07|20|New Orleans|
+wichita fa|33.91|-98.49|15|Wichita Falls|
+sioux f|43.55|-96.73|15|Sioux Falls|
+# -- counties
+Cleveland County OK|35.20|-97.33|30|Cleveland County/Cleveland|
+Harris County Texas|29.86|-95.39|45|Harris County/Harris|
+Cook County IL|41.84|-87.82|45|Cook County/Cook|
+Orange County CA|33.70|-117.76|40|Orange County/Orange|
+Los Angeles County|34.2|-118.26|70|Los Angeles County/Los Angeles|
+Maricopa County|33.35|-112.49|80|Maricopa County/Maricopa|
+Miami-Dade County|25.6|-80.5|50|Miami-Dade County/Miami-Dade|
+Orleans Parish|30.05|-89.93|30|Orleans Parish/Orleans|
+St. Louis County MN|47.6|-92.4|90|St. Louis County/Saint Louis County|
+Lancaster County PA|40.04|-76.25|35|Lancaster County/Lancaster|
+Fairfax County|38.83|-77.27|30|Fairfax County/Fairfax|
+Custer County OK|35.64|-99.0|35|Custer County/Custer|
+# -- parts of a city
+Brooklyn|40.65|-73.95|12|Brooklyn|
+Harlem|40.81|-73.95|6|Harlem|
+Hollywood CA|34.10|-118.33|8|Hollywood|
+Queens NY|40.73|-73.80|14|Queens|
+The Bronx|40.85|-73.87|10|Bronx/The Bronx|
+Staten Island|40.58|-74.15|14|Staten Island|
+Manhattan|40.78|-73.97|10|Manhattan|
+Buckhead|33.84|-84.38|8|Buckhead|
+Georgetown DC|38.91|-77.07|5|Georgetown|
+Bricktown Oklahoma City|35.47|-97.51|5|Bricktown|
+Capitol Hill Seattle|47.62|-122.32|5|Capitol Hill|
+South Beach Miami|25.78|-80.13|6|South Beach|
+La Jolla|32.85|-117.27|8|La Jolla|
+Van Nuys|34.19|-118.45|8|Van Nuys|
+Katy Texas|29.79|-95.82|12|Katy|
+# -- airports
+Will Rogers Airport|35.39|-97.60|8|Will Rogers/Will Rogers World/Will Rogers International/Rogers World|
+OHare Airport|41.98|-87.90|8|O'Hare/Chicago O'Hare/OHare|
+DFW Airport|32.90|-97.04|10|Dallas/Dallas-Fort Worth/Dallas/Fort Worth/DFW/Fort Worth|
+LAX|33.94|-118.41|8|Los Angeles International/Los Angeles Intl/LAX/Los Angeles|
+Denver International Airport|39.86|-104.67|12|Denver International/Denver Intl/Denver|
+JFK Airport|40.64|-73.78|8|John F Kennedy/John F. Kennedy/JFK/Kennedy|
+Logan Airport|42.37|-71.01|8|Logan/Edward Lawrence Logan/Boston Logan|
+Atlanta Airport|33.64|-84.43|10|Hartsfield/Hartsfield-Jackson/Atlanta/Hartsfield Jackson|
+KOUN|35.25|-97.47|8|University of Oklahoma/Max Westheimer/Norman/Westheimer/KOUN|
+Heathrow|51.47|-0.45|10|Heathrow/London Heathrow|
+# -- lakes, parks and other landmarks
+Lake Texoma|33.85|-96.75|35|Lake Texoma|
+Lake Thunderbird|35.22|-97.24|12|Lake Thunderbird|
+Lake Tahoe|39.10|-120.04|25|Lake Tahoe|
+Lake of the Ozarks|38.15|-92.75|40|Lake of the Ozarks|
+Lake Okeechobee|26.94|-80.80|35|Lake Okeechobee|
+Lake Mead|36.2|-114.4|50|Lake Mead|
+Great Salt Lake|41.17|-112.58|60|Great Salt Lake|
+Seneca Lake NY|42.63|-76.92|30|Seneca Lake|
+Yellowstone|44.6|-110.5|60|Yellowstone/Yellowstone National Park/West Yellowstone|
+Yosemite National Park|37.84|-119.54|35|Yosemite/Yosemite National Park|
+Grand Canyon|36.1|-112.2|80|Grand Canyon/Grand Canyon National Park/Grand Canyon Village|
+Central Park|40.78|-73.97|6|Central Park|40.71,-74.01
+Mount Rushmore|43.88|-103.46|10|Mount Rushmore/Mount Rushmore National Memorial|
+Mt Rainier|46.85|-121.76|30|Mount Rainier/Mount Rainier National Park|
+Big Bend National Park|29.25|-103.25|50|Big Bend/Big Bend National Park|
+Great Smoky Mountains|35.6|-83.5|60|Great Smoky Mountains/Great Smoky Mountains National Park|
+Devils Tower|44.59|-104.71|12|Devils Tower/Devils Tower National Monument|
+Outer Banks|35.6|-75.5|80|Outer Banks|
+Cape Cod|41.7|-70.3|50|Cape Cod|
+Mount Washington NH|44.27|-71.30|12|Mount Washington|
+Zion National Park|37.3|-113.03|30|Zion/Zion National Park|
+Pikes Peak|38.84|-105.04|12|Pikes Peak|
+Padre Island|27.0|-97.4|90|Padre Island/Padre Island National Seashore/South Padre Island|
+Cape Canaveral|28.4|-80.6|20|Cape Canaveral|
+# -- accents and Spanish names
+San José CA|37.34|-121.89|20|San Jose/San José|
+Cañon City|38.44|-105.24|12|Canon City/Cañon City|
+Canon City CO|38.44|-105.24|12|Canon City/Cañon City|
+Española NM|35.99|-106.08|12|Espanola/Española|
+Peñasco NM|36.17|-105.69|12|Penasco/Peñasco|
+Mayagüez|18.20|-67.14|12|Mayagüez/Mayaguez|
+Bayamon|18.40|-66.16|12|Bayamón/Bayamon|
+La Cañada Flintridge|34.20|-118.20|10|La Cañada Flintridge/La Canada Flintridge|
+Nueva York|40.71|-74.01|25|New York/New York City/Nueva York|
+Nueva Orleans|29.95|-90.07|20|New Orleans/Nueva Orleans|
+Filadelfia|39.95|-75.16|25|Philadelphia/Filadelfia|
+Ciudad de México|19.43|-99.13|25|Mexico City/Ciudad de México|
+Ciudad de Mexico|19.43|-99.13|25|Mexico City/Ciudad de México|
+Bogotá|4.61|-74.08|20|Bogotá/Bogota|
+Mérida|20.97|-89.62|20|Mérida/Merida|
+São Paulo|-23.55|-46.63|30|São Paulo/Sao Paulo|
+Sao Paulo|-23.55|-46.63|30|São Paulo/Sao Paulo|
+Montréal|45.51|-73.59|20|Montreal/Montréal|
+Québec|46.81|-71.21|20|Quebec/Québec/Quebec City|
+Zürich|47.37|8.55|15|Zurich/Zürich|
+Zuerich|47.37|8.55|15|Zurich/Zürich|
+Köln|50.94|6.96|15|Cologne/Köln/Koeln|
+Málaga|36.72|-4.42|15|Málaga/Malaga|
+# -- abroad
+London|51.51|-0.13|25|London|
+London Ontario|42.98|-81.25|20|London|
+Toronto|43.70|-79.42|25|Toronto|
+Vancouver|49.25|-123.12|20|Vancouver|
+Vancouver WA|45.64|-122.66|15|Vancouver|
+Munich|48.14|11.58|20|Munich/München|
+München|48.14|11.58|20|Munich/München|
+Mexico City|19.43|-99.13|25|Mexico City|
+Cancun|21.17|-86.85|20|Cancún/Cancun|
+Tokyo|35.68|139.69|30|Tokyo|
+Sydney|-33.87|151.21|25|Sydney|
+Sydney Australia|-33.87|151.21|25|Sydney|
+Berlin Germany|52.52|13.41|25|Berlin|
+Rome Italy|41.89|12.51|20|Rome/Roma|
+Rome GA|34.26|-85.16|12|Rome|
+Dublin|53.35|-6.26|20|Dublin|
+Reykjavik|64.14|-21.94|20|Reykjavík/Reykjavik|
+Nairobi|-1.29|36.82|25|Nairobi|
+Lagos|6.45|3.39|30|Lagos|
+Mumbai|19.07|72.88|30|Mumbai|
+Beijing|39.91|116.40|30|Beijing|
+東京|35.68|139.69|30|Tokyo|
+Москва|55.75|37.62|25|Moscow|
+Winnipeg|49.88|-97.15|20|Winnipeg|
+Nassau|25.06|-77.34|20|Nassau|
+Oxford|51.75|-1.26|15|Oxford|52.2,0.1
+Cork Ireland|51.90|-8.47|15|Cork|
+Hallstatt|47.56|13.65|12|Hallstatt|
+Moose Jaw|50.39|-105.53|15|Moose Jaw|
+Tijuana|32.50|-117.00|20|Tijuana|
+Havana|23.13|-82.38|20|Havana|
+Punta Cana|18.58|-68.40|20|Punta Cana|
+# -- states
+Texas|31.5|-99.5|500|Texas|
+Oklahoma|35.5|-97.5|300|Oklahoma/Oklahoma City|
+Hawaii|20.5|-157|400|Hawaii/Hawaiʻi/Honolulu|
