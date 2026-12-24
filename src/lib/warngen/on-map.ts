@@ -1,9 +1,23 @@
 /**
- * A spotter's warning without its wording (./alerts), which comes with the first one: enough to draw it on the map and
- * to say whose it is, for as long as that code is late.
+ * Spotter warnings on the map. Only signed-in members get any, so nobody else loads this file (hooks/use-map-alerts). It's
+ * there before the first warning is, and draws one without its wording: that code (./alerts) comes with the first
+ * warning, and can be late.
  */
 import type { WeatherAlert } from "../api/types";
+import { inTime } from "../in-time";
 import type { SpotterWarningDto } from "./schema";
+
+export interface SpotterWords {
+  of: (w: SpotterWarningDto) => WeatherAlert;
+  /** The wording isn't here though it's needed: to be asked for again. */
+  late?: boolean;
+}
+const wording = inTime(() => import("./alerts"));
+/** `out`: there are warnings, so their words are wanted. */
+export async function spotterWords(out: boolean): Promise<SpotterWords> {
+  const code = out ? await wording() : null;
+  return code ? { of: code.spotterAlert } : { of: plainSpotterAlert, late: out };
+}
 
 /** Name and color as in ./products (a test compares them), which has more than the map needs. NWS storm warnings outrank these on the map; they outrank watches and advisories. */
 const LOOKS = {
@@ -16,6 +30,7 @@ const LOOKS = {
 
 const iso = (t: number) => new Date(t).toISOString();
 
+/** A spotter's warning without its text: enough to draw it, and to say whose it is. */
 export function plainSpotterAlert(w: SpotterWarningDto): WeatherAlert {
   const [event, color, rank] = LOOKS[w.kind];
   return {

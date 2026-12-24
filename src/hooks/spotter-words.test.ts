@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
-import { plainSpotterAlert } from "@/lib/warngen/plain";
+import { plainSpotterAlert } from "@/lib/warngen/on-map";
 import { WARN_KINDS, WARN_PRODUCTS } from "@/lib/warngen/products";
 import type { SpotterWarningDto } from "@/lib/warngen/schema";
 
@@ -22,20 +22,24 @@ const warning = {
   motion: null, storm: null, issuer: { username: "sam", displayName: "Sam" }, polygon: [[-98, 35], [-97, 35], [-97, 36], [-98, 35]],
 } as unknown as SpotterWarningDto;
 
-it("a spotter's warning is on the map without its text while the code for that hangs, and gets it once that's there", async () => {
+it("a spotter's warning is on the map at once, also while the code for its text hangs, and gets the text once that's there", async () => {
   vi.useFakeTimers();
   try {
-    const watch = new QueryObserver(new QueryClient(), spotterWordsQuery);
+    const watch = new QueryObserver(new QueryClient(), spotterWordsQuery(false));
     const stop = watch.subscribe(() => {});
     const now = () => watch.getCurrentResult().data?.of(warning);
-    await vi.advanceTimersByTimeAsync(4_900);
-    expect(now()).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(200);
-    expect(now()).toMatchObject({ id: "spotter-w1", event: "Spotter Tornado Warning", source: "spotter", geometry: { type: "Polygon" }, description: "" });
+    const plain = { id: "spotter-w1", event: "Spotter Tornado Warning", source: "spotter", geometry: { type: "Polygon" }, description: "" };
+    // Signed in, and none is out: the file for drawing them is there.
+    await vi.waitFor(() => expect(watch.getCurrentResult().isSuccess).toBe(true));
+    // The first one.
+    watch.setOptions(spotterWordsQuery(true));
+    expect(now()).toMatchObject(plain);
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(watch.getCurrentResult().data?.late).toBe(true);
+    expect(now()).toMatchObject(plain);
     file.come();
     vi.useRealTimers();
     await import("@/lib/warngen/alerts");
-    vi.useFakeTimers();
     await watch.refetch();
     expect(now()).toMatchObject({ id: "spotter-w1", description: expect.stringContaining("Norman") });
     stop();
@@ -44,9 +48,11 @@ it("a spotter's warning is on the map without its text while the code for that h
   }
 });
 
-it("asks for that code again only while it's missing", () => {
-  expect(spotterWordsQuery.refetchInterval({ state: { data: { of: plainSpotterAlert } } })).toBe(10_000);
-  expect(spotterWordsQuery.refetchInterval({ state: { data: { of: () => plainSpotterAlert(warning) } } })).toBe(false);
+it("asks again only while the words are missing though they're needed, or the file failed", () => {
+  const every = (state: { data?: { of: typeof plainSpotterAlert; late?: boolean }; status: string }) => spotterWordsQuery(true).refetchInterval({ state });
+  expect(every({ data: { of: plainSpotterAlert, late: true }, status: "success" })).toBe(10_000);
+  expect(every({ status: "error" })).toBe(10_000);
+  expect(every({ data: { of: plainSpotterAlert, late: false }, status: "success" })).toBe(false);
 });
 
 it("the plain one has the products' names and colors", () => {

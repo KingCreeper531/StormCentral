@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -8,9 +8,7 @@ import { alertsUnknown, hazardsIncomplete, inEffect, inEffectAt, inNationalList,
 import { useAppStore } from "@/store/app-store";
 import { trueTime } from "@/lib/feeds/true-time";
 import { knownAt } from "@/lib/warnings-age";
-import { inTime } from "@/lib/in-time";
-import { plainSpotterAlert } from "@/lib/warngen/plain";
-import type { SpotterWarningDto } from "@/lib/warngen/schema";
+import type { SpotterWords } from "@/lib/warngen/on-map";
 import { useArchivedAlerts, useHazards, useKnownAlerts, useLocalAlerts, useNationalAlerts, useSpotterWarnings } from "./queries";
 import { useLasting } from "./use-lasting";
 import { useNow } from "./use-now";
@@ -18,19 +16,15 @@ import { useNow } from "./use-now";
 const NONE: WeatherAlert[] = [];
 /** The country's list comes every 45 seconds: one this old is late. */
 const LATE_MS = 2 * 60_000;
-const spotterWords = inTime(() => import("@/lib/warngen/alerts"));
-type Words = { of: (w: SpotterWarningDto) => WeatherAlert };
-/**
- * Only members get spotter warnings, and few are ever out: the code that words them comes with the first. While it's
- * late they're drawn without their text, and it's asked for again until it's there.
- */
-export const spotterWordsQuery = {
-  queryKey: ["code", "spotter-alerts"],
-  queryFn: async (): Promise<Words> => ({ of: (await spotterWords())?.spotterAlert ?? plainSpotterAlert }),
-  refetchInterval: ({ state }: { state: { data?: Words } }) => (state.data?.of === plainSpotterAlert ? 10_000 : false),
+/** The code for spotter warnings: `out` says whether there are any (lib/warngen/on-map). What's here already draws them until their words are. */
+export const spotterWordsQuery = (out: boolean) => ({
+  queryKey: ["code", "spotter-alerts", out],
+  queryFn: async () => (await import("@/lib/warngen/on-map")).spotterWords(out),
+  refetchInterval: ({ state }: { state: { data?: SpotterWords; status: string } }) => (state.data?.late || state.status === "error" ? 10_000 : false),
   staleTime: Infinity,
   gcTime: Infinity,
-};
+  placeholderData: keepPreviousData,
+});
 
 /**
  * The polygons every radar map draws: NWS storm-based warnings, plus the
@@ -84,7 +78,7 @@ export function useMapAlerts(shown?: boolean) {
   const hazardsFailed = hazardsOn && (slowStart || hazardsIncomplete(hazardsQ, liveNow));
   const spotterQ = useSpotterWarnings(showSpotter && archiveAt == null);
   const spotters = useMemo(() => (showSpotter && archiveAt == null ? (spotterQ.data?.warnings ?? []).filter((w) => w.status === "active") : []), [spotterQ.data, showSpotter, archiveAt]);
-  const words = useQuery({ ...spotterWordsQuery, enabled: spotters.length > 0 }).data;
+  const words = useQuery({ ...spotterWordsQuery(spotters.length > 0), enabled: !!spotterQ.data }).data;
   const spotter = useMemo(() => (words ? spotters.map((w) => words.of(w)) : []), [spotters, words]);
   const all = useMemo(() => [...hazards, ...spotter, ...drawn], [hazards, spotter, drawn]);
   return { national, warnings, warningsFailed, hazards, hazardsFailed, spotter, all };

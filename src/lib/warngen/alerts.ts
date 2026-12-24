@@ -4,7 +4,7 @@
  * spotter network's own, unofficial products.
  */
 import type { WeatherAlert } from "../api/types";
-import { plainSpotterAlert } from "./plain";
+import { plainSpotterAlert } from "./on-map";
 import type { SpotterWarningDto } from "./schema";
 import { warningText } from "./text";
 
