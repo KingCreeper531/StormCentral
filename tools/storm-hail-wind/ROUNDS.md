@@ -13,3 +13,6 @@ Definitions and what decides: `DATA.md`. Every idea is written here before its r
 3. **NOAA's chance and mine together:** one small curve on both, fitted on other days. If mine adds nothing to NOAA's, this shows it.
 
 More are added below, with the time, before they are run.
+4. **NOAA's own learning material, with the storm's past** (written 21:29 UTC). Version 3's makers published their storms of 2018 to 2022 with version 3's inputs. Their models look at one moment. This one learns from the same storms, but also sees how the numbers changed over the last 30 minutes, and only uses what is in the live files. Nothing of 2023 or later is learned, so no folds are needed. From 2021 on only free days are used.
+
+A trial of the scripts on 38 days (mostly autumn) showed numbers for idea 1 before the days were read. It decides nothing.
