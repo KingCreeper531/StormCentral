@@ -20,9 +20,9 @@
 - Behind the mix in highs of 95 °F and more four to seven days ahead, in lows of 0 °F and less, and at the five airports 50 m or more off the grid's height. Behind the NWS in snow of an inch or more.
 - Gusts of 58 mph and more are foreseen some 20 mph too low, by every source here.
 
-**An old run.** From how the miss grows with the hours (`age.py`), the lead over the mix is gone when a run is some 6 to 7 hours old. Runs that old weren't tested themselves. The server stops at nine.
+**An old run** loses its lead over the mix; how soon, and what the server does about it, is in the second proof below.
 
-**Not tested:** places away from airports, ice, snow of six inches or more, visibility, the weather codes, and the values taken or worked out from elsewhere. The Blend changed version in May 2025, May 2026 and November 2026; the corrections are fitted across all of them.
+**Not tested:** ice, snow of six inches or more, visibility, the weather codes, and the values taken or worked out from elsewhere. The Blend changed version in May 2025, May 2026 and November 2026; the corrections are fitted across all of them.
 
 **Scripts** (`scripts/`) are kept as they were run, for the method rather than for use: `obs.py`, `daily.py`, `ndfd.py`, `jobs.py` and `pts` fetch; `prep.py` puts everything on the same hours; `fit.py`, `choose.py`, `var.py` and `coef2.py` fit and choose; `score.py` prints the results.
 
@@ -48,3 +48,23 @@ The first proof had no rule for what counts as better, and only tested runs 2.5 
 Hot and cold days are picked by what was forecast (the mean of both), not by what came: picked by what came, the forecast that is always a little too warm looks best in heat.
 
 **First choice** only if there is no loss, for `A` or `D`, in these rows: highs and lows up to day 7, temperature and wind by the hour, gusts, chance of rain, hot and cold days. The day's strongest wind is shown both ways and doesn't count, as each forecast is fitted to another meaning of it. **Stand-in** only at ages where highs, lows and gusts have no loss against the Weather Service, on the choice days.
+
+## The second proof: what came out
+
+Opened once, on 24 December 2026, after the rules above (`second-proof.txt` has every row).
+
+| | wins | ties | losses in rows that count |
+|---|---|---|---|
+| `A`, the freshest in use | 16 | 22 | 0 |
+| `D`, the oldest in use now | 12 | 26 | 0 |
+| `C`, the oldest with whole runs only every six hours | 9 | 24 | 5 |
+
+So by the rules it may be the first choice, with whole runs every three hours and updates every hour. With whole runs every six hours it may not.
+
+Average miss of `D`, ours / the app's mix / the Weather Service: tomorrow's high 2.02 / 2.06 / 2.21 °F, tomorrow's low 2.45 / 2.43 / 2.68, high in 6 or 7 days 4.36 / 4.43 / 4.41, temperature 6 to 24 hours ahead 2.37 / 2.43 / 2.50, tomorrow's strongest gust 4.1 / 5.3 / 8.0 mph. Highs where 92 °F or more is forecast are 0.16 to 0.20 °F nearer than the mix's. The one loss is in the row that doesn't count: the day's wind against hourly reports. Most rows are ties: it is as good as the mix, and better in gusts, in heat and in the mountains.
+
+**In the mountains** (`mountains-*.txt`): 350 SNOTEL and RAWS stations away from airports, from NOAA's GHCN-Daily, days 1 to 3. The usual 0.65 °C for each 100 m makes lows worse, because at night the cold lies in the valleys, so lows aren't moved at all, highs by three quarters of it into a valley and a quarter up a ridge. That was chosen on the 41 choice days. On the 31 proof days ours is nearer than the mix by 0.09 to 0.16 °F in highs and 0.29 to 0.38 in lows; where the grid is 200 m or more off, by 0.7 to 1.0 and 1.5 to 2.0. The mix is worked out here with the station's own height and the full 0.65 °C, as Open-Meteo does it.
+
+**Lows of 0 °F and less, highs of 95 °F and more**: picked by what came, the mix looks nearer. Its highs are about 0.5 °F too warm and its lows 0.3 too cold everywhere, which helps on such days and costs on all others. Picked by what was forecast, ours is as near in cold and nearer in heat. Bends in the corrections for either (`bend.py`, fit days only) didn't help, so there are none.
+
+**As a stand-in** (`against-the-weather-service-by-age.txt`, choice days): without a loss against the Weather Service at 2.5, 8.5 and 14.5 hours of age, with several at 26.5. It stands in up to 14 hours.

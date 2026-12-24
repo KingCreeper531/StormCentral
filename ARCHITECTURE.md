@@ -387,7 +387,7 @@ Decoding runs in a pool of Web Workers (`decode.worker.ts`; everything about one
 - The map asks for its view widened to whole 10° squares (answers cached 30 s) and draws a plain white bolt with a black outline per flash. Where bolts would overlap, the newest wins.
 - If the flashes can't be had, it shows nowCOAST's strike-density grid itself, ~8 km squares in nowCOAST's colours. The grid doesn't say where in a square the strikes were, and a bolt per square lined up in rows that looked like strikes.
 
-**Our own US forecast** (`forecast-server/`, being tested, off in the app). A small server loads NOAA's National Blend four times a day, with the HRRR and the GFS beside it, corrects what they are known to be off by, and answers one place at a time in the `Forecast` shape. `lib/own-forecast.ts` says when the app may ask it; Open-Meteo is behind it whenever it's old, slow or gone. Where every value comes from, how good it is and what is left to do: `forecast-server/README.md`.
+**Our own US forecast** (`forecast-server/`, being tested, off in the app). A small server loads NOAA's National Blend every three hours and its next 36 hours every hour, with the HRRR and the GFS beside it, corrects what they are known to be off by, and answers one place at a time in the `Forecast` shape. `lib/own-forecast.ts` says when the app may ask it; Open-Meteo is behind it whenever it's old, slow or gone. Where every value comes from, how good it is and what is left to do: `forecast-server/README.md`.
 
 **Pro data server** (`pro-server/`, optional). Some products need channel math or GRIB2 decoding on files too big for a browser:
 - GOES Day Cloud Phase Distinction, Nighttime Microphysics (night fog) and IR Sandwich from raw ABI bands.
