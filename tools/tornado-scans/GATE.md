@@ -90,3 +90,9 @@ A wrong join would give 50 as well. So the same code runs once with path 1's **f
 - **What the no covers:** the published network's inner layer at one place near the storm, squeezed to 16 numbers, over the last four looks. It could have seen about 56 of 100, not 53.
 - **What it doesn't cover:** a network that learns something new from the pictures themselves, because what the published one threw away isn't in its inner layer. That is what the session on `tornado-ahead` tries, with a network and a goal of its own.
 - **Cost of a live look,** as measured here on 80 scans: about 1 second of one core for a scan, with decoding, network and packing.
+
+## The second look (2026-12-24, 23:08 UTC; decides nothing): the same no
+The gate once more on the scans read here: 15,966, of which 57 couldn't be used (22 without the lowest tilt, 35 not enough data for both tilts). 361 tornadoes with a low-chance row, 19,947 ordinary rows. A has 50.1 of 100 [43.5 to 55.4], B 50.9 [45.0 to 56.8]; for tornadoes still to come 48.7 and 49.1; without the three biggest days 48.2 and 50.4. `second-look.json` has everything.
+
+## Help for `tornado-ahead`
+Its gate scans are read here without knowing the outcome, and scored with its networks when they are learned. Only the scores go back (branch `tornado-scans-scores`); that session alone counts.
