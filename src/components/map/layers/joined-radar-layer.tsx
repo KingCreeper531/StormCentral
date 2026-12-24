@@ -10,6 +10,7 @@ import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { areaAt } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { fetchJoinedList, JoinedPieces, savesData, watchConnection } from "@/lib/radar/joined-client";
+import { SEES_KM } from "@/lib/radar/joined";
 import { JoinedLayer } from "@/lib/radar/joined-layer";
 import { drawnSites, JOINED_SOON_ZOOM, JOINED_WEST, JOINED_ZOOM, LIST_MAX_AGE_MS, momentOf, readAt, scansAt, scansToShow, sitesInView, type JoinedScan, type LoadedScan } from "@/lib/radar/joined-view";
 import { clearOwnMap, setOwnMap, type OwnMapState } from "@/store/own-map-store";
@@ -196,8 +197,8 @@ export function JoinedRadarLayer({ frames, index, opacity, smooth, onReady }: Pr
   // ── The words around the map ──────────────────────────────────────────────
   const forecast = !!frames[index]?.forecast;
   const middle = bbox && { lat: (bbox.south + bbox.north) / 2, lon: (bbox.west + bbox.east) / 2 };
-  // Not Alaska or Hawaii, which are west of it as well.
-  const west = !!middle && middle.lon < JOINED_WEST + 3 && areaAt(middle) === "conus";
+  // Not in Alaska, Hawaii or Canada, which are west of it as well.
+  const west = !!middle && middle.lon < JOINED_WEST + 3 && areaAt(middle, SEES_KM) === "conus";
   const has = !!current?.scans.length;
   let state: OwnMapState = "loading";
   if (query.data === null || IS_STATIC_BUNDLE) state = "missing";
