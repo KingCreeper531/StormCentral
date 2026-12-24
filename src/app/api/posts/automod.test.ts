@@ -238,7 +238,7 @@ describe("names and bios", () => {
     expect(await save(ANA, "PussySlayer")).toMatchObject({ status: 400, error: expect.stringMatching(/^Pick another name/) });
     expect(await save(ANA, "Ana", "I hate jews")).toMatchObject({ status: 400, error: expect.stringMatching(/^Bio not saved/) });
     as(null);
-    const res = await register.POST(json("/api/auth/register", "POST", { username: "KillAllJews", email: "k@x.io", password: "long enough here" }));
+    const res = await register.POST(json("/api/auth/register", "POST", { username: "KillAllJews", email: "k@x.io", password: "long enough here", agree: "yes" }));
     expect(res.status).toBe(400);
   });
 
@@ -273,7 +273,7 @@ describe("names and bios", () => {
   it("don't clear a username nobody has looked at yet", async () => {
     const db = await getDb();
     as(null);
-    expect((await register.POST(json("/api/auth/register", "POST", { username: "KillYourself", email: "ky@x.io", password: "long enough here" }))).status).toBe(201);
+    expect((await register.POST(json("/api/auth/register", "POST", { username: "KillYourself", email: "ky@x.io", password: "long enough here", agree: "yes" }))).status).toBe(201);
     const [row] = await db.select({ id: users.id }).from(users).where(eq(users.username, "KillYourself"));
     const user = person("KillYourself", { id: row!.id });
     expect((await queue()).find((i) => i.id === user.id)).toMatchObject({ auto: [{ reason: "threat" }] });
@@ -314,7 +314,7 @@ it("goes with the account", async () => {
   await db.update(users).set({ passwordHash: await hashPassword("long enough here") }).where(eq(users.id, NEW.id));
   as(NEW);
   vi.spyOn(await import("@/lib/auth/session"), "destroySession").mockResolvedValue(undefined);
-  expect((await account.DELETE(json("/api/account", "DELETE", { password: "long enough here" }))).status).toBe(200);
+  expect((await account.DELETE(json("/api/account", "DELETE", { password: "long enough here", agree: "yes" }))).status).toBe(200);
   expect(await db.select().from(automodHolds).where(eq(automodHolds.userId, NEW.id))).toEqual([]);
   expect(await db.select().from(posts).where(eq(posts.userId, NEW.id))).toEqual([]);
 });

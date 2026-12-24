@@ -57,6 +57,9 @@ export const SETTINGS: Record<string, string> = {
   "New versions download in the background; Android asks you to tap Install. After the first in-app update, Android 12 and newer install them without asking.":
     "Las versiones nuevas se descargan en segundo plano; Android te pide tocar Instalar. Después de la primera actualización desde la app, Android 12 y posteriores las instalan sin preguntar.",
   "You'll get a notification when a new version is out.": "Recibirás una notificación cuando salga una versión nueva.",
+  "This copy updates through Google Play.": "Esta copia se actualiza a través de Google Play.",
+  "Storm Central isn't a government app or an official warning system. Its US warnings come from the National Weather Service:":
+    "Storm Central no es una app del gobierno ni un sistema oficial de avisos. Sus avisos de EE. UU. vienen del Servicio Nacional de Meteorología (NWS):",
   "Microsoft Store apps update in the background.": "Las apps de Microsoft Store se actualizan en segundo plano.",
   "The app also checks on its own when it starts and every few hours.": "La app también busca por su cuenta al iniciar y cada pocas horas.",
   "The app checks every few hours, and when it opens.": "La app busca cada pocas horas y al abrirse.",
@@ -123,6 +126,31 @@ export const SETTINGS: Record<string, string> = {
   "Delete account": "Eliminar cuenta",
   "Removes your account, reports, photos and comments for good": "Elimina tu cuenta, reportes, fotos y comentarios para siempre",
   "Delete my account": "Eliminar mi cuenta",
+  // The page about it (/delete-account)
+  "Delete your Storm Central account": "Eliminar tu cuenta de Storm Central",
+  "In the app: open Settings → Account, choose Delete my account and type your password. It happens right away and can't be undone.":
+    "En la app: abre Configuración → Cuenta, elige Eliminar mi cuenta y escribe tu contraseña. Se hace al momento y no se puede deshacer.",
+  "Delete it here": "Eliminarla aquí",
+  "Sign in, and the button appears on this page.": "Inicia sesión y el botón aparecerá en esta página.",
+  "If you can't sign in": "Si no puedes iniciar sesión",
+  "Write to {email} from the account's email address with its username, and we'll delete it. You don't need the app for this.":
+    "Escribe a {email} desde el correo de la cuenta, con su nombre de usuario, y la eliminaremos. No necesitas la app para esto.",
+  "What is deleted": "Qué se elimina",
+  "Your username, email address, password, name, bio and profile picture.": "Tu nombre de usuario, correo electrónico, contraseña, nombre, biografía y foto de perfil.",
+  "Your reports with their photos and places, your comments, and your confirmations of other reports.":
+    "Tus reportes con sus fotos y lugares, tus comentarios y tus confirmaciones de otros reportes.",
+  "Settings and places synced to the account, your shared position and stream link, blocks, and the reports you sent to moderators.":
+    "La configuración y los lugares sincronizados con la cuenta, tu posición compartida y el enlace de tu transmisión, los bloqueos y las denuncias que enviaste a los moderadores.",
+  "What stays for a while, or somewhere else": "Qué queda un tiempo, o en otro sitio",
+  "Encrypted backups of the database keep a copy for up to 30 days, then they are deleted too.":
+    "Las copias de seguridad cifradas de la base de datos guardan una copia hasta 30 días; luego también se eliminan.",
+  "A report you also sent to NOAA's mPING stays there. It never had your name or account.":
+    "Un reporte que también enviaste a mPING, de la NOAA, se queda allí. Nunca llevó tu nombre ni tu cuenta.",
+  "Settings and places on your own device stay until you clear them or uninstall the app.":
+    "La configuración y los lugares de tu dispositivo se quedan hasta que los borres o desinstales la app.",
+  "Without deleting the account": "Sin eliminar la cuenta",
+  "You can delete a single report or comment from its ⋯ menu, and remove synced settings in Settings → Account.":
+    "Puedes eliminar un solo reporte o comentario desde su menú ⋯, y quitar la configuración sincronizada en Configuración → Cuenta.",
   "Type your password to confirm": "Escribe tu contraseña para confirmar",
   "Delete forever": "Eliminar para siempre",
   "You can still read reports, but you can't post, comment, confirm or edit your profile.":

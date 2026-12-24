@@ -17,7 +17,7 @@ const register = (ip: string, username: string, more: Record<string, string> = {
     new Request("https://storm.test/api/auth/register", {
       method: "POST",
       headers: { host: "storm.test", origin: "https://storm.test", "x-forwarded-for": ip, "content-type": "application/json" },
-      body: JSON.stringify({ username, email: `${username}@example.com`, password: "long enough pw", ...more }),
+      body: JSON.stringify({ username, email: `${username}@example.com`, password: "long enough pw", agree: "yes", ...more }),
     }),
   );
 
@@ -36,6 +36,12 @@ describe("/api/auth/register", () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "Too many tries from this connection. Try again in 60 min." });
     expect((await register("203.0.113.3", "many5")).status).toBe(201);
+  });
+
+  it("needs the box about the rules ticked", async () => {
+    const res = await register("203.0.113.5", "unticked", { agree: "" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Tick the box to accept the community guidelines first" });
   });
 
   it("still stops someone trying out which names are taken", async () => {

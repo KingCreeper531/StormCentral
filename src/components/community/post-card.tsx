@@ -304,6 +304,7 @@ function Comments({ postId, lon, now }: { postId: string; lon: number; now: numb
     return items;
   };
   // "{signIn} to comment." with the link in place of {signIn} (fill leaves an unknown placeholder as it is).
+  const [rulesBefore, rulesAfter = ""] = t("By posting, you agree to follow the {guidelines}.").split("{guidelines}");
   const [signInBefore, signInAfter = ""] = t("{signIn} to comment.").split("{signIn}");
   return (
     <div className="mt-2 border-t border-line pt-1">
@@ -371,6 +372,15 @@ function Comments({ postId, lon, now }: { postId: string; lon: number; now: numb
         </p>
       )}
       {viewer && body && !add.error && <p className="mt-1.5 label">{t("No ads, insults, or other people's phone numbers or addresses.")}</p>}
+      {viewer && (
+        <p className="mt-1.5 label">
+          {rulesBefore}
+          <Link href="/community/guidelines" className="text-ink-2 underline underline-offset-2">
+            {t("community guidelines")}
+          </Link>
+          {rulesAfter}
+        </p>
+      )}
       {(add.error || blockUser.error || removeComment.error) && (
         <p role="alert" className="mt-2 note">
           {errorText(t, ((add.error ?? blockUser.error ?? removeComment.error) as Error).message)}

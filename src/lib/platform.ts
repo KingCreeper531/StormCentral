@@ -20,6 +20,9 @@ export const PUBLIC_APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://app.s
 /** `owner/name` of the GitHub repository that publishes releases (set per fork by CI). */
 export const GITHUB_REPO = process.env.NEXT_PUBLIC_GITHUB_REPO || "KingCreeper531/StormCentral";
 
+/** Where privacy questions and account requests go (GitHub issues are public, so not for personal requests). */
+export const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
+
 /** Added to the Android app's user agent (capacitor.config.ts appendUserAgent). */
 export const APP_USER_AGENT = "StormCentralApp";
 
@@ -40,4 +43,14 @@ export function isNativeApp(): boolean {
   if (typeof window === "undefined") return false;
   const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return cap?.isNativePlatform?.() === true;
+}
+
+/**
+ * True in the Android app from Google Play, which only Google Play may update: nothing in it offers another way to get
+ * a new version. That build registers a plugin named PlayStore (android/app/src/play); the bridge lists every plugin.
+ */
+export function isPlayApp(): boolean {
+  if (!isNativeApp()) return false;
+  const cap = (window as { Capacitor?: { PluginHeaders?: { name: string }[] } }).Capacitor;
+  return cap?.PluginHeaders?.some((p) => p.name === "PlayStore") === true;
 }

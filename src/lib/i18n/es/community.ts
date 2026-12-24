@@ -197,6 +197,11 @@ export const COMMUNITY: Record<string, string> = {
   "Otherwise the report is placed at {place}, rounded to about {distance}.":
     "Si no, el reporte se ubica en {place}, redondeado a unos {distance}.",
   "half a mile": "media milla",
+  "I'm 13 or older, and I agree to the {guidelines} and the {privacy}.": "Tengo 13 años o más y acepto las {guidelines} y la {privacy}.",
+  "privacy policy": "política de privacidad",
+  "Tick the box to accept the community guidelines first": "Marca primero la casilla para aceptar las normas de la comunidad",
+  "Everyone with an account agrees to these. The spotter network is for people 13 and older.":
+    "Todos los que tienen una cuenta las aceptan. La red de observadores es para personas de 13 años o más.",
   "By posting, you agree to follow the {guidelines}.": "Al publicar, aceptas seguir las {guidelines}.",
   "community guidelines": "normas de la comunidad",
   "Couldn't post your report": "No se pudo publicar tu reporte",

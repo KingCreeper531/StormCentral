@@ -6,7 +6,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { checkForUpdate, installedVersion, type AvailableUpdate } from "@/lib/native/app-update";
 import { appUpdater, appUpdaterAvailable, type UpdaterStatus } from "@/lib/native/app-updater";
 import { desktopBridge, type DesktopUpdateStatus } from "@/lib/native/desktop";
-import { COMMUNITY_ENABLED, GITHUB_REPO, isNativeApp } from "@/lib/platform";
+import { COMMUNITY_ENABLED, GITHUB_REPO, isNativeApp, isPlayApp } from "@/lib/platform";
 import { deviceZone, type ClockPref, type ZonePref } from "@/lib/clock";
 import { LANGS, type LangPref } from "@/lib/i18n/lang";
 import { useT } from "@/lib/i18n/use-t";
@@ -239,6 +239,7 @@ function useInAppUpdates(host: Host) {
 /** Installed version and a "Check for updates" button (Windows and Android apps). */
 function UpdatesPanel() {
   const host = useSyncExternalStore(noSubscribe, hostSnapshot, () => "web" as Host);
+  const play = useSyncExternalStore(noSubscribe, isPlayApp, () => false);
   const [version, setVersion] = useState<string | null>(null);
   const [check, setCheck] = useState<Check>({ kind: "idle" });
   const inApp = useInAppUpdates(host);
@@ -287,6 +288,12 @@ function UpdatesPanel() {
   };
 
   if (host === "web") return null;
+  if (play)
+    return (
+      <Section title={t("Updates")} subtitle={version ? `Storm Central ${version}` : undefined}>
+        <p className="text-sm text-ink-2">{t("This copy updates through Google Play.")}</p>
+      </Section>
+    );
   const releases = `https://github.com/${GITHUB_REPO}/releases/latest`;
   const legacyDesktop = host === "desktop" && !desktopBridge()?.checkForUpdates;
 
@@ -583,6 +590,7 @@ function SignedOutAccount() {
 
 /** /settings: grouped into tabs so each screen stays short. Stored on this device. */
 export function AppSettings() {
+  const play = useSyncExternalStore(noSubscribe, isPlayApp, () => false);
   const hydrated = useAppStore((s) => s.hydrated);
   const section = useSyncExternalStore(subscribeHash, hashSection, () => "general" as Tab);
   const host = useSyncExternalStore(noSubscribe, hostSnapshot, () => "web" as Host);
@@ -643,12 +651,20 @@ export function AppSettings() {
         )}
         <p className="page-section note flex flex-wrap items-center gap-x-4 pt-3 [&>span]:py-1.5">
           <span>{synced ? t("Settings are saved on this device and synced with your account.") : t("Settings are saved on this device.")}</span>
-          <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={TEXT_LINK}>
-            {t("Latest version and release notes")}
-          </a>
+          {!play && (
+            <a href={`https://github.com/${GITHUB_REPO}/releases/latest`} target="_blank" rel="noreferrer" className={TEXT_LINK}>
+              {t("Latest version and release notes")}
+            </a>
+          )}
           <Link href="/privacy" className={TEXT_LINK}>
             {t("Privacy policy")}
           </Link>
+          <span>
+            {t("Storm Central isn't a government app or an official warning system. Its US warnings come from the National Weather Service:")}{" "}
+            <a href="https://www.weather.gov" target="_blank" rel="noreferrer" className={TEXT_LINK}>
+              weather.gov
+            </a>
+          </span>
         </p>
       </Sections>
     </div>

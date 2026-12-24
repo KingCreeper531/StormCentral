@@ -103,6 +103,22 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   };
 
   const login = mode === "login";
+  // The sentence with its two links in place of the placeholders (fill leaves unknown ones as they are).
+  const agreement = t("I'm 13 or older, and I agree to the {guidelines} and the {privacy}.")
+    .split(/(\{guidelines\}|\{privacy\})/)
+    .map((part) =>
+      part === "{guidelines}" ? (
+        <Link key={part} href="/community/guidelines" target="_blank" className="text-accent underline-offset-2 hover:underline">
+          {t("community guidelines")}
+        </Link>
+      ) : part === "{privacy}" ? (
+        <Link key={part} href="/privacy" target="_blank" className="text-accent underline-offset-2 hover:underline">
+          {t("privacy policy")}
+        </Link>
+      ) : (
+        part
+      ),
+    );
 
   return (
     <div className="page-section mx-auto w-full max-w-[400px] pt-0 sm:mt-6">
@@ -150,6 +166,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                 className={INPUT}
               />
             </Field>
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-2">
+              <input type="checkbox" name="agree" value="yes" required className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />
+              <span className="min-w-0">{agreement}</span>
+            </label>
           </>
         ) : (
           <>

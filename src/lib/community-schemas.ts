@@ -17,6 +17,8 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).pipe(z.string().max(254)),
   password: z.string().min(10, "Use at least 10 characters").max(200, "Password is too long"),
   displayName: z.string().trim().max(40).optional(),
+  /** The box about age, the community guidelines and the privacy policy. */
+  agree: z.literal("yes", "Tick the box to accept the community guidelines first"),
 });
 
 const newPassword = z.string().min(10, "Use at least 10 characters").max(200, "Password is too long");

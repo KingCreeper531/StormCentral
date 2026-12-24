@@ -5,7 +5,8 @@
  *   node scripts/build-native.mjs desktop   standalone server, staged in build/desktop/server/
  *                                           for electron-builder (npm run desktop:dist)
  *   node scripts/build-native.mjs android   static export in out/, synced into android/
- *                                           (then ./gradlew assembleRelease in android/)
+ *                                           (then, in android/: ./gradlew assembleGithubRelease for the APK,
+ *                                           bundlePlayRelease for Google Play)
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -119,5 +120,5 @@ if (target === "desktop") {
   }
   await fetchGlyphSdk();
   npx(["cap", "sync", "android"]);
-  console.log("✓ static bundle synced to android/ (build it with: cd android && ./gradlew assembleRelease)");
+  console.log("✓ static bundle synced to android/ (build it with: cd android && ./gradlew assembleGithubRelease)");
 }

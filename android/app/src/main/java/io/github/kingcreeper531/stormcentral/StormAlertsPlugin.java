@@ -1,8 +1,10 @@
 package io.github.kingcreeper531.stormcentral;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -72,11 +74,20 @@ public class StormAlertsPlugin extends Plugin {
         call.resolve();
     }
 
-    /** Asks Android to stop battery optimization from delaying the checks. */
+    /**
+     * Asks Android to stop battery optimization from delaying the checks. The Google Play version doesn't have the
+     * permission to ask, and Android then shows nothing: it opens the app's page in the settings, where Battery is.
+     */
     @SuppressLint("BatteryLife")
     @PluginMethod
     public void requestBatteryExemption(PluginCall call) {
         Context ctx = getContext();
+        if (ctx.checkCallingOrSelfPermission(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ctx.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+            return;
+        }
         try {
             Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.getPackageName()))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -10,14 +10,14 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        // Native notifications (warnings, lightning, nearby reports, morning briefing), in-app updates, other sites' pages.
+        // Native notifications (warnings, lightning, nearby reports, morning briefing), updates, other sites' pages.
         registerPlugin(StormAlertsPlugin.class);
-        registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(Updates.PLUGIN);
         registerPlugin(OutsidePagePlugin.class);
         super.onCreate(savedInstanceState);
         Notifier.ensureChannels(this);
         AlertsScheduler.ensure(this);
-        UpdateScheduler.ensure(this);
+        Updates.ensure(this);
     }
 
     /** Coming back to the app: check right away instead of waiting for the next 15-minute run. */

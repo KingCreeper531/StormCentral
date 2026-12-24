@@ -13,7 +13,7 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
-import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
+import { COMMUNITY_ENABLED, isNativeApp, isPlayApp } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { formatters, MPH_TO_MS, type UnitPrefs } from "@/lib/weather/units";
 import { useNow } from "@/hooks/use-now";
@@ -115,6 +115,7 @@ function NativeStatus({ status }: { status: NativeAlertsStatus }) {
       {!status.batteryUnrestricted && (
         <p>
           {t("Battery optimization can delay checks by an hour or more on some phones. Allow Storm Central to run in the background so warnings arrive on time.")}
+          {isPlayApp() && ` ${t("The button opens the app's page in Android's settings: choose Battery, then Unrestricted.")}`}
         </p>
       )}
       <div className="flex flex-wrap gap-2 pt-0.5">

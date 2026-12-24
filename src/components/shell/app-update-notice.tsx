@@ -5,12 +5,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useT } from "@/lib/i18n/use-t";
 import { appUpdaterAvailable } from "@/lib/native/app-updater";
 import { checkForUpdate, dismissUpdate, type AvailableUpdate } from "@/lib/native/app-update";
-import { isNativeApp } from "@/lib/platform";
+import { isNativeApp, isPlayApp } from "@/lib/platform";
 import { buttonClass, IconButton } from "../ui/button";
 import { UpdateButton } from "./update-button";
 
 /**
- * Android app only: offers the newest release when it is newer than the
+ * Android app from GitHub only (Google Play updates its own): offers the newest release when it is newer than the
  * installed app. 0.4.3+ updates in the app (Update); older apps open the APK
  * in the browser, which hands it to the package installer.
  */
@@ -25,7 +25,7 @@ export function AppUpdateNotice() {
   );
 
   useEffect(() => {
-    if (!isNativeApp()) return;
+    if (!isNativeApp() || isPlayApp()) return;
     let live = true;
     checkForUpdate().then(
       (u) => live && setUpdate(u),

@@ -1,9 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, ChevronRight, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import { Camera, ChevronRight, Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { suspensionText, type BlockedUserDto } from "@/lib/community";
@@ -15,6 +14,7 @@ import { ChangePasswordPanel } from "../community/password-forms";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Avatar } from "../ui/misc";
 import { Section } from "../ui/section";
+import { DeleteAccountPanel, send } from "./delete-account";
 import { SyncPanel } from "./sync-panel";
 
 interface Profile {
@@ -42,13 +42,6 @@ async function squareAvatar(file: File): Promise<Blob> {
   const blob = webp?.type === "image/webp" ? webp : await encode("image/jpeg");
   if (!blob) throw new Error("Couldn't process that picture");
   return blob;
-}
-
-async function send(url: string, init: RequestInit): Promise<unknown> {
-  const res = await fetch(url, init);
-  const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong");
-  return data;
 }
 
 function ProfilePanel({ profile, hue }: { profile: Profile; hue: number }) {
@@ -234,63 +227,6 @@ function ModerationLink() {
         </span>
         <ChevronRight className="size-4 shrink-0 text-ink-2" aria-hidden />
       </Link>
-    </Section>
-  );
-}
-
-function DeleteAccountPanel() {
-  const uid = useId();
-  const router = useRouter();
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const t = useT();
-  return (
-    <Section title={t("Delete account")} subtitle={t("Removes your account, reports, photos and comments for good")}>
-      {!open ? (
-        <Button variant="danger" onClick={() => setOpen(true)}>
-          <Trash2 className="size-4" aria-hidden />
-          {t("Delete my account")}
-        </Button>
-      ) : (
-        <form
-          className="space-y-3"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            const password = String(new FormData(e.currentTarget).get("password") ?? "");
-            setError(null);
-            setBusy(true);
-            void send("/api/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) })
-              .then(async () => {
-                await qc.invalidateQueries({ queryKey: qk.session });
-                await qc.invalidateQueries({ queryKey: ["posts"] });
-                router.push("/");
-              })
-              .catch((err: Error) => setError(err.message))
-              .finally(() => setBusy(false));
-          }}
-        >
-          <Field id={`${uid}-pw`} label={t("Type your password to confirm")}>
-            <input id={`${uid}-pw`} name="password" type="password" required autoComplete="current-password" className={INPUT} />
-          </Field>
-          {error && (
-            <p role="alert" className="rounded-[var(--radius-control)] border border-nogo/30 bg-nogo/10 px-3 py-2 note">
-              {t(error)}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button type="submit" variant="danger" disabled={busy}>
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {t("Delete forever")}
-            </Button>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              {t("Cancel")}
-            </Button>
-          </div>
-        </form>
-      )}
     </Section>
   );
 }

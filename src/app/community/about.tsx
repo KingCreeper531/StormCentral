@@ -77,7 +77,7 @@ function Privacy() {
   );
 }
 
-function Guidelines() {
+export function Guidelines() {
   const t = useT();
   return (
     <div className="space-y-2">

@@ -426,7 +426,7 @@ export function Composer() {
 
                   <p className="label">
                     {rulesBefore}
-                    <Link href="/community" onClick={close} className="text-ink-2 underline underline-offset-2">
+                    <Link href="/community/guidelines" onClick={close} className="text-ink-2 underline underline-offset-2">
                       {t("community guidelines")}
                     </Link>
                     {rulesAfter}

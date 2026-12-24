@@ -32,6 +32,8 @@ export const ALERTS: Record<string, string> = {
     "Android está bloqueando las notificaciones de Storm Central. Actívalas en la configuración de notificaciones.",
   "Battery optimization can delay checks by an hour or more on some phones. Allow Storm Central to run in the background so warnings arrive on time.":
     "La optimización de batería puede retrasar las comprobaciones una hora o más en algunos teléfonos. Permite que Storm Central se ejecute en segundo plano para que los avisos lleguen a tiempo.",
+  "The button opens the app's page in Android's settings: choose Battery, then Unrestricted.":
+    "El botón abre la página de la app en los ajustes de Android: elige Batería y luego Sin restricciones.",
   "Allow background activity": "Permitir actividad en segundo plano",
   "Notification settings": "Configuración de notificaciones",
 

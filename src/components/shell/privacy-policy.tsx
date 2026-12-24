@@ -1,12 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useT } from "@/lib/i18n/use-t";
-import { GITHUB_REPO } from "@/lib/platform";
+import { CONTACT_EMAIL, GITHUB_REPO } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
-const EFFECTIVE = Date.UTC(2026, 11, 23);
-/** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
-const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
+const EFFECTIVE = Date.UTC(2026, 11, 24);
 
 const P = "text-[0.9375rem] leading-6 text-ink-2";
 const UL = "list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-6 text-ink-2 marker:text-ink-3";
@@ -168,7 +167,7 @@ export function PrivacyPolicy() {
       <Section title={t("App updates")}>
         <p className={P}>
           {t(
-            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies installed from the Microsoft Store may be updated by the Store instead.",
+            "The Windows, Mac and Android apps check GitHub Releases for new versions, and GitHub sees those requests under its own privacy policy. Copies from the Microsoft Store or Google Play are updated by that store instead.",
           )}
         </p>
       </Section>
@@ -176,8 +175,13 @@ export function PrivacyPolicy() {
       <Section title={t("Keeping and deleting your information")}>
         <p className={P}>
           {t(
-            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
+            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Encrypted backups of the database keep a copy for up to 30 days, then they are deleted too. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
           )}
+        </p>
+        <p className={P}>
+          <Link href="/delete-account" className={A}>
+            {t("How to delete your account, with or without the app")}
+          </Link>
         </p>
       </Section>
 
