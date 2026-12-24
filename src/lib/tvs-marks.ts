@@ -6,8 +6,9 @@
  */
 import { haversineKm, type LatLon } from "./geo";
 import { segmentHitsRect, type Pt, type Rect } from "./map-labels";
+import { triangle, TVS_SHAPE, type TvsKind } from "./tvs-shape";
 
-export type TvsKind = "TVS" | "ETVS";
+export * from "./tvs-shape";
 
 /** What a triangle needs to know of a storm cell. */
 export interface TvsDetection extends LatLon {
@@ -28,16 +29,6 @@ export const TVS_MEANING: Record<TvsKind, string> = {
 };
 export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
 
-/** In a key: what each triangle on the map is. */
-export const TVS_KEY: Record<TvsKind, string> = {
-  TVS: "Triangle: rotation the radar detected (TVS). Not a warning",
-  ETVS: "Open triangle: the rotation is higher up in the storm (ETVS)",
-};
-
-/** The usual colour for it, apart from the red of a tornado warning. The dark and the light line around it do the rest on a pink hail core. */
-export const TVS_PINK = "#ff2dd4";
-/** The triangle in the marks' own pixels: its size, and how far the two lines reach out around it. */
-export const TVS_SHAPE = { w: 20, h: 17.5, dark: 2.7, light: 4.3, ring: 3.2 } as const;
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
 /**
@@ -52,13 +43,6 @@ export const TVS_FAR_KM = 96.6;
 
 /** The storm cells a radar found a tight rotation in. */
 export const tvsCells = <T extends { tvs: TvsKind | null }>(cells: readonly T[]) => cells.filter((c): c is T & { tvs: TvsKind } => c.tvs != null);
-
-/** The triangle's corners around its middle: left, right, and the tip below. */
-export const triangle = (w: number = TVS_SHAPE.w, h: number = TVS_SHAPE.h): readonly [Pt, Pt, Pt] => [
-  { x: -w / 2, y: -h / 3 },
-  { x: w / 2, y: -h / 3 },
-  { x: 0, y: (2 * h) / 3 },
-];
 
 /** One detection where the map shows it, in pixels. */
 export interface TvsAsk {

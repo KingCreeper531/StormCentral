@@ -56,6 +56,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
   daily: [
     ...NOWHERE_AT_FIRST,
     /layers\/sign-key/,
+    /lib\/map-labels/,
     /lib\/map\/(style|presets)/,
     /lib\/report-changes/,
     /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
