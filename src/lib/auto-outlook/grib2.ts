@@ -16,7 +16,7 @@ const signed = (value: number, bits: number) => (value >= 2 ** (bits - 1) ? -(va
 
 const uint = (b: Uint8Array, at: number, bytes: number) => {
   let v = 0;
-  for (let i = 0; i < bytes; i++) v = v * 256 + b[at + i];
+  for (let i = 0; i < bytes; i++) v = v * 256 + b[at + i]!;
   return v;
 };
 
@@ -30,7 +30,7 @@ function readBits(b: Uint8Array, at: number, count: number, bits: number): Int32
   let held = 0;
   for (let i = 0; i < count; i++) {
     while (held < bits) {
-      buffer = ((buffer & 0xffffff) << 8) | b[at++];
+      buffer = ((buffer & 0xffffff) << 8) | b[at++]!;
       held += 8;
     }
     held -= bits;
@@ -45,12 +45,12 @@ type Inflate = (data: Uint8Array) => Uint8Array;
 function readPng(b: Uint8Array, inflate: Inflate): Int32Array {
   const width = uint(b, 16, 4);
   const height = uint(b, 20, 4);
-  const depth = b[24];
-  if ((depth !== 8 && depth !== 16) || b[25] !== 0 || b[28] !== 0) throw new Error("GRIB2: a PNG of another kind");
+  const depth = b[24]!;
+  if ((depth !== 8 && depth !== 16) || b[25]! !== 0 || b[28]! !== 0) throw new Error("GRIB2: a PNG of another kind");
   const parts: Uint8Array[] = [];
   for (let at = 8; at + 8 <= b.length; ) {
     const size = uint(b, at, 4);
-    const kind = String.fromCharCode(b[at + 4], b[at + 5], b[at + 6], b[at + 7]);
+    const kind = String.fromCharCode(b[at + 4]!, b[at + 5]!, b[at + 6]!, b[at + 7]!);
     if (kind === "IDAT") parts.push(b.subarray(at + 8, at + 8 + size));
     if (kind === "IEND") break;
     at += size + 12;
@@ -67,43 +67,43 @@ function readPng(b: Uint8Array, inflate: Inflate): Int32Array {
   if (raw.length < (line + 1) * height) throw new Error("GRIB2: a PNG cut short");
   const out = new Int32Array(width * height);
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (line + 1)];
+    const filter = raw[y * (line + 1)]!;
     const at = y * (line + 1) + 1;
     const up = at - line - 1;
-    if (filter === 1) for (let i = step; i < line; i++) raw[at + i] += raw[at + i - step];
-    else if (filter === 2 && y > 0) for (let i = 0; i < line; i++) raw[at + i] += raw[up + i];
+    if (filter === 1) for (let i = step; i < line; i++) raw[at + i]! += raw[at + i - step]!;
+    else if (filter === 2 && y > 0) for (let i = 0; i < line; i++) raw[at + i]! += raw[up + i]!;
     else if (filter === 3) {
-      for (let i = 0; i < line; i++) raw[at + i] += ((i >= step ? raw[at + i - step] : 0) + (y > 0 ? raw[up + i] : 0)) >> 1;
+      for (let i = 0; i < line; i++) raw[at + i]! += ((i >= step ? raw[at + i - step]! : 0) + (y > 0 ? raw[up + i]! : 0)) >> 1;
     } else if (filter === 4) {
       for (let i = 0; i < line; i++) {
-        const left = i >= step ? raw[at + i - step] : 0;
-        const above = y > 0 ? raw[up + i] : 0;
-        const corner = i >= step && y > 0 ? raw[up + i - step] : 0;
+        const left = i >= step ? raw[at + i - step]! : 0;
+        const above = y > 0 ? raw[up + i]! : 0;
+        const corner = i >= step && y > 0 ? raw[up + i - step]! : 0;
         const guess = left + above - corner;
         const dl = Math.abs(guess - left);
         const da = Math.abs(guess - above);
         const dc = Math.abs(guess - corner);
-        raw[at + i] += dl <= da && dl <= dc ? left : da <= dc ? above : corner;
+        raw[at + i]! += dl <= da && dl <= dc ? left : da <= dc ? above : corner;
       }
     }
-    if (step === 1) for (let x = 0; x < width; x++) out[y * width + x] = raw[at + x];
-    else for (let x = 0; x < width; x++) out[y * width + x] = (raw[at + 2 * x] << 8) | raw[at + 2 * x + 1];
+    if (step === 1) for (let x = 0; x < width; x++) out[y * width + x] = raw[at + x]!;
+    else for (let x = 0; x < width; x++) out[y * width + x] = (raw[at + 2 * x]! << 8) | raw[at + 2 * x + 1]!;
   }
   return out;
 }
 
 /** Undoes complex packing with first or second order spatial differencing (template 5.3). `s5` and `s7` are where the sections start. */
 function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits: number): Int32Array {
-  if (b[s5 + 22] !== 0) throw new Error("GRIB2: missing values inside the groups");
+  if (b[s5 + 22]! !== 0) throw new Error("GRIB2: missing values inside the groups");
   const groups = uint(b, s5 + 31, 4);
-  const widthBase = b[s5 + 35];
-  const widthBits = b[s5 + 36];
+  const widthBase = b[s5 + 35]!;
+  const widthBits = b[s5 + 36]!;
   const lengthBase = uint(b, s5 + 37, 4);
-  const lengthStep = b[s5 + 41];
+  const lengthStep = b[s5 + 41]!;
   const lastLength = uint(b, s5 + 42, 4);
-  const lengthBits = b[s5 + 46];
-  const order = b[s5 + 47];
-  const extra = b[s5 + 48];
+  const lengthBits = b[s5 + 46]!;
+  const order = b[s5 + 47]!;
+  const extra = b[s5 + 48]!;
   if (order !== 1 && order !== 2) throw new Error(`GRIB2: differencing of order ${order}`);
 
   let at = s7 + 5;
@@ -123,9 +123,9 @@ function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits:
   let buffer = 0;
   let held = 0;
   for (let g = 0; g < groups; g++) {
-    const width = widthBase + widths[g];
-    const length = g === groups - 1 ? lastLength : lengthBase + lengths[g] * lengthStep;
-    const base = refs[g] + least;
+    const width = widthBase + widths[g]!;
+    const length = g === groups - 1 ? lastLength : lengthBase + lengths[g]! * lengthStep;
+    const base = refs[g]! + least;
     if (n + length > count || width > 24) throw new Error("GRIB2: groups that don't fit");
     if (width === 0) {
       out.fill(base, n, n + length);
@@ -135,7 +135,7 @@ function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits:
     const mask = 2 ** width - 1;
     for (const end = n + length; n < end; n++) {
       while (held < width) {
-        buffer = ((buffer & 0xffffff) << 8) | b[at++];
+        buffer = ((buffer & 0xffffff) << 8) | b[at++]!;
         held += 8;
       }
       held -= width;
@@ -143,11 +143,11 @@ function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits:
     }
   }
   if (n !== count) throw new Error(`GRIB2: ${n} values instead of ${count}`);
-  out[0] = first[0];
-  if (order === 1) for (let i = 1; i < count; i++) out[i] += out[i - 1];
+  out[0] = first[0]!;
+  if (order === 1) for (let i = 1; i < count; i++) out[i]! += out[i - 1]!;
   else {
-    out[1] = first[1];
-    for (let i = 2; i < count; i++) out[i] += 2 * out[i - 1] - out[i - 2];
+    out[1] = first[1]!;
+    for (let i = 2; i < count; i++) out[i]! += 2 * out[i - 1]! - out[i - 2]!;
   }
   return out;
 }
@@ -155,16 +155,16 @@ function readComplex(b: Uint8Array, s5: number, s7: number, count: number, bits:
 /** The first field in `b`. `inflate` undoes zlib, needed for PNG packing only. */
 export function readGrib2(b: Uint8Array, inflate?: Inflate): GribField {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  if (b.length < 20 || view.getUint32(0) !== 0x47524942 || b[7] !== 2) throw new Error("Not GRIB2");
+  if (b.length < 20 || view.getUint32(0) !== 0x47524942 || b[7]! !== 2) throw new Error("Not GRIB2");
   if (view.getUint32(12) > b.length) throw new Error("GRIB2: cut short");
   const at: number[] = [];
-  for (let pos = 16; at[7] === undefined; ) {
+  for (let pos = 16; at[7]! === undefined; ) {
     const size = view.getUint32(pos);
-    if (size < 5 || b[pos + 4] > 7) throw new Error("GRIB2: sections out of order");
-    at[b[pos + 4]] = pos;
+    if (size < 5 || b[pos + 4]! > 7) throw new Error("GRIB2: sections out of order");
+    at[b[pos + 4]!] = pos;
     pos += size;
   }
-  const [, , , s3, , s5, s6, s7] = at;
+  const [, , , s3, , s5, s6, s7] = at as [number, number, number, number, number, number, number, number];
   const nx = view.getUint32(s3 + 30);
   const ny = view.getUint32(s3 + 34);
   const count = view.getUint32(s5 + 5);
@@ -172,7 +172,7 @@ export function readGrib2(b: Uint8Array, inflate?: Inflate): GribField {
   const base = view.getFloat32(s5 + 11);
   const binary = 2 ** signed(view.getUint16(s5 + 15), 16);
   const decimal = 10 ** -signed(view.getUint16(s5 + 17), 16);
-  const bits = b[s5 + 19];
+  const bits = b[s5 + 19]!;
 
   let packed: Int32Array;
   if (bits === 0) packed = new Int32Array(count);
@@ -182,13 +182,13 @@ export function readGrib2(b: Uint8Array, inflate?: Inflate): GribField {
   else throw new Error(`GRIB2: packing ${template}`);
 
   const values = new Float32Array(nx * ny);
-  if (b[s6 + 5] === 255) {
+  if (b[s6 + 5]! === 255) {
     if (count !== values.length) throw new Error("GRIB2: another number of points than the grid's");
-    for (let i = 0; i < count; i++) values[i] = (base + packed[i] * binary) * decimal;
-  } else if (b[s6 + 5] === 0) {
+    for (let i = 0; i < count; i++) values[i] = (base + packed[i]! * binary) * decimal;
+  } else if (b[s6 + 5]! === 0) {
     let n = 0;
     for (let i = 0; i < values.length; i++) {
-      values[i] = b[s6 + 6 + (i >> 3)] & (128 >> (i & 7)) ? (base + packed[n++] * binary) * decimal : NaN;
+      values[i] = b[s6 + 6 + (i >> 3)]! & (128 >> (i & 7)) ? (base + packed[n++]! * binary) * decimal : NaN;
     }
   } else throw new Error("GRIB2: a bitmap from elsewhere");
   return { nx, ny, values };

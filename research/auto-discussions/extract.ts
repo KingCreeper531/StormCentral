@@ -46,7 +46,7 @@ export const LAYERS = [
 
 const HRRR = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com";
 const RADAR = "https://noaa-mrms-pds.s3.amazonaws.com";
-const [, , daysFile, out, part, parts] = process.argv;
+const [, , daysFile, out, part, parts] = process.argv as [string, string, string, string, string, string];
 const size = COLS * ROWS;
 let bytes = 0;
 
@@ -75,9 +75,9 @@ async function fields(url: string, wanted: typeof AIR): Promise<Map<string, Floa
   if (!idx) return null;
   const lines = new TextDecoder().decode(idx).trim().split("\n").map((l) => l.split(":"));
   const found = wanted.map((w) => {
-    const i = lines.findIndex((l) => `${l[3]}:${l[4]}`.startsWith(w[0]) || `${l[3]}:${l[4]}` === OLD_NAMES[w[0]]);
+    const i = lines.findIndex((l) => `${l[3]!}:${l[4]!}`.startsWith(w[0]) || `${l[3]!}:${l[4]!}` === OLD_NAMES[w[0]]!);
     if (i < 0) throw new Error(`${w[0]} is not in ${url}`);
-    return { w, start: Number(lines[i][1]), end: i + 1 < lines.length ? Number(lines[i + 1][1]) - 1 : NaN };
+    return { w, start: Number(lines[i]![1]!), end: i + 1 < lines.length ? Number(lines[i + 1]![1]!) - 1 : NaN };
   }).sort((a, b) => a.start - b.start);
   const groups: (typeof found)[] = [];
   for (const f of found) {
@@ -87,11 +87,11 @@ async function fields(url: string, wanted: typeof AIR): Promise<Map<string, Floa
   }
   const result = new Map<string, Float32Array>();
   await Promise.all(groups.map(async (g) => {
-    const b = await get(url, `${g[0].start}-${g.at(-1)!.end || ""}`);
+    const b = await get(url, `${g[0]!.start}-${g.at(-1)!.end || ""}`);
     if (!b) throw new Error(`${url} went away`);
     for (const f of g) {
-      const v = toSquares(readGrib2(b.subarray(f.start - g[0].start)).values, f.w[4]);
-      if (f.w[3] !== 1) for (let i = 0; i < v.length; i++) v[i] *= f.w[3];
+      const v = toSquares(readGrib2(b.subarray(f.start - g[0]!.start)).values, f.w[4]);
+      if (f.w[3] !== 1) for (let i = 0; i < v.length; i++) v[i]! *= f.w[3];
       result.set(f.w[1], v);
     }
   }));
@@ -107,7 +107,7 @@ async function radar(product: string, time: Date): Promise<Float32Array | null> 
   const after = `${prefix}${pad(from.getUTCHours())}${pad(from.getUTCMinutes())}`;
   const list = await get(`${RADAR}/?list-type=2&max-keys=8&prefix=${prefix}&start-after=${after}`);
   const last = `${prefix}${pad(time.getUTCHours())}${pad(time.getUTCMinutes())}59`;
-  const key = [...new TextDecoder().decode(list!).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]).filter((k) => k <= last).at(-1);
+  const key = [...new TextDecoder().decode(list!).matchAll(/<Key>([^<]*)/g)].map((m) => m[1]!).filter((k) => k <= last).at(-1);
   if (!key) return null;
   const f = readGrib2(gunzipSync((await get(`${RADAR}/${key}`))!), inflateSync);
   if (f.nx !== 7000 || f.ny !== 3500) throw new Error("MRMS: another grid");
@@ -119,11 +119,11 @@ async function radar(product: string, time: Date): Promise<Float32Array | null> 
   const v = new Float32Array(size);
   for (let y = 0; y < 1750; y++) {
     for (let x = 0; x < 3500; x++) {
-      const s = squares[y * 3500 + x];
+      const s = squares[y * 3500 + x]!;
       if (s < 0) continue;
       const at = 2 * y * 7000 + 2 * x;
-      const top = Math.max(f.values[at], f.values[at + 1], f.values[at + 7000], f.values[at + 7001]);
-      if (top > v[s]) v[s] = top;
+      const top = Math.max(f.values[at]!, f.values[at + 1]!, f.values[at + 7000]!, f.values[at + 7001]!);
+      if (top > v[s]!) v[s] = top;
     }
   }
   return v;
@@ -142,13 +142,13 @@ async function run(day: string, hour: number) {
     Promise.all(MRMS.map(([p]) => radar(p, seenAt))),
   ]);
   if ([...storm, ...air].includes(null)) return void console.log(`MISSING ${name} HRRR`);
-  obs.forEach((o, i) => o ?? console.log(`MISSING ${name} ${MRMS[i][1]}`));
+  obs.forEach((o, i) => o ?? console.log(`MISSING ${name} ${MRMS[i]![1]}`));
   const data = new Int16Array(LAYERS.length * size);
   LAYERS.forEach(({ name: layer, step }, n) => {
-    const [field, h] = layer.split("_");
-    const v = h === undefined ? obs[MRMS.findIndex((m) => m[1] === layer)]
+    const [field, h] = layer.split("_") as [string, string | undefined];
+    const v = h === undefined ? obs[MRMS.findIndex((m) => m[1] === layer)]!
       : (storm[STORM_HOURS.indexOf(+h)]?.get(field) ?? air[AIR_HOURS.indexOf(+h)]?.get(field));
-    for (let i = 0; i < size; i++) data[n * size + i] = !v || Number.isNaN(v[i]) ? -32768 : Math.max(-32767, Math.min(32767, Math.round(v[i] / step)));
+    for (let i = 0; i < size; i++) data[n * size + i] = !v || Number.isNaN(v[i]!) ? -32768 : Math.max(-32767, Math.min(32767, Math.round(v[i]! / step)));
   });
   writeFileSync(`${file}.tmp`, gzipSync(new Uint8Array(data.buffer), { level: 1 }));
   renameSync(`${file}.tmp`, file);
@@ -160,7 +160,7 @@ let next = 0;
 let failed = 0;
 await Promise.all([0, 1, 2].map(async () => {
   while (next < jobs.length) {
-    const [d, h] = jobs[next++];
+    const [d, h] = jobs[next++]!;
     try {
       await run(d, h);
     } catch (e) {

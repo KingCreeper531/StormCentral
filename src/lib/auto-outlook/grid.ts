@@ -58,7 +58,7 @@ export function toSquares(values: Float32Array, how: "mean" | "max"): Float32Arr
       let top = -Infinity;
       for (let y = r * BLOCK; y < (r + 1) * BLOCK; y++) {
         for (let at = y * NX + c * BLOCK, end = at + BLOCK; at < end; at++) {
-          const v = values[at];
+          const v = values[at]!;
           if (v !== v) continue;
           sum += v;
           n++;

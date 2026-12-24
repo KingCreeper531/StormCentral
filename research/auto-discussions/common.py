@@ -156,7 +156,11 @@ def watches(year):
 
 def squares_in(poly):
     import shapely
-    c, r = np.meshgrid(np.arange(COLS), np.arange(ROWS)); return shapely.contains_xy(poly, c, r) & land()
+    out = np.zeros((ROWS, COLS), bool)
+    if poly.is_empty: return out
+    a, b, x, y = poly.bounds; a, b, x, y = max(0, int(a)), max(0, int(b)), min(COLS - 1, int(x) + 1), min(ROWS - 1, int(y) + 1)
+    if a > x or b > y: return out
+    c, r = np.meshgrid(np.arange(a, x + 1), np.arange(b, y + 1)); out[b:y + 1, a:x + 1] = shapely.contains_xy(poly, c, r); return out & land()
 
 def climatology():
     """Share of days a square is hit, by writing (12, 15, ... 9 UTC) and 5-day step of the year, from 2011 to 2020."""

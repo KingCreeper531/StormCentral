@@ -15,7 +15,10 @@ def derive(x, names):
 CORE = ["r_uh25_s4", "r_uh75_s4", "r_uh25_s7", "up_s5", "ltng_s5", "wind_s2", "wind_s5", "hail_s5", "ref_max2", "ref_s5", "ref40_hours"]
 AIRS = ["r_mucape", "r_mlcape", "cin", "shear", "cape_shear", "r_srh1", "lcl", "l_scp", "l_stp", "pwat", "lapse", "td2"]
 SEEN = ["mesh_moved", "seen50_moved", "mesh_s2", "mesh_s6", "seen50_s6", "seen_max2"]
+# In the order choose_fields.py added them.
+STEP = ["r_uh25_s4", "l_clim", "up_s2", "r_mucape", "uh02_s5", "cape_shear", "lcl", "lapse", "mesh_max2", "r_srh3", "ref_max2", "hail_s2", "l_stp", "td2_change", "wind_s2", "ref40_hours", "seen50_moved", "uh75_s4", "sbcin", "uh02_s2"]
 SETS = {
+    "step8": STEP[:8], "step14": STEP[:14], "step20": STEP,
     "all+": None,
     "core": CORE + AIRS + SEEN + ["l_clim"],
     "core-seen": CORE + AIRS + ["l_clim"],
@@ -38,15 +41,17 @@ def fold(year):
     for t, day, p in test:
         d = derive(np.load(p), names); r = reports_between(t + WINDOW[0], t + WINDOW[1]); h = hits(r)
         for k, (cols, m) in ms.items():
-            g = grid(m.predict_proba(np.stack([d[c] for c in cols], 1))[:, 1]); out[k].append([score_run(g >= q, r, h) for q in THR])
+            g = grid(m.predict_proba(np.stack([d[c] for c in cols], 1))[:, 1]); SAVE == k and np.save(f"{S}/choose-p-{k}/{t:%Y%m%d%H}.npy", g[land()]); out[k].append([score_run(g >= q, r, h) for q in THR])
     return out, [r[1] for r in test], {k: dict(zip(c, m[-1].coef_[0].round(3).tolist())) for k, (c, m) in ms.items()}
 
 if __name__ == "__main__":
-    os.environ["OMP_NUM_THREADS"] = "1"; WANT = sys.argv[1:] or list(SETS); land(); t0 = time.time()
+    os.environ["OMP_NUM_THREADS"] = "1"; SAVE = os.environ.get("SAVE"); SAVE and os.makedirs(f"{S}/choose-p-{SAVE}", exist_ok=True); WANT = sys.argv[1:] or list(SETS); land(); t0 = time.time()
     with ProcessPoolExecutor(4) as ex: parts = list(ex.map(fold, ("2021", "2022", "2023", "2024")))
     days = [d for p in parts for d in p[1]]
     for k in WANT:
         c = np.array([r for p in parts for r in p[0][k]]); s = summary(c.sum(0)); i = int(np.nanargmax(s["csi"])); lo, hi = interval(by_day(c, days)[:, i], lambda v: summary(v)["csi"])
         print(f"{k:12s} {len(parts[0][2][k]):3d} fields >= {THR[i]}: CSI {s['csi'][i]:.3f} ({lo:.3f}-{hi:.3f}) found {s['found'][i]:.2f} right {s['right'][i]:.2f} nothing {s['nothing'][i]:.2f} areas/writing {s['areas'][i] / len(days):.2f}")
+        o = np.load(f"{S}/choose-opponents.npz"); b = max(range(o["counts"].shape[1]), key=lambda j: np.nan_to_num(summary(o["counts"].sum(0))["csi"])[j]); pair = np.concatenate([by_day(c, days)[:, i], by_day(o["counts"], o["days"])[:, b]], 1)
+        print("   better than the best simple rule by {:.3f} to {:.3f}".format(*interval(pair, lambda v: summary(v[:7])["csi"] - summary(v[7:])["csi"])), {q: [round(float(s[n][j]), 2) for n in ("csi", "found", "right")] for j, q in enumerate(THR) if .08 <= q <= .2})
         if len(parts[0][2][k]) < 13: print("   weights", parts[0][2][k])
     print(f"[{time.time() - t0:.0f} s]")

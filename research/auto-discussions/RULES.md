@@ -75,3 +75,14 @@ All of these on the proof days, or the answer is no:
 3. At least half of the severe reports are found.
 4. On quiet days no more than one area every two days.
 5. Where the text states how sure it is, the stated chance is within 10 points of what happened.
+
+## The frozen version
+
+`model.json` and the code of this commit: a weighted sum (logistic regression) of 75 fields from the HRRR run, the radar
+mosaic and the climatology, squares marked from a chance of 13 % on, and a stated chance per area. Fitted on all choosing
+days. Frozen on 2026-12-24, before any file of a proof day was loaded for the test. The opponents keep the settings that
+were best on the choosing days.
+
+Notes on the rules: "discussions about severe storms" counts those on a watch in effect as well as those before one, and
+the two are scored apart. While looking at file formats, HRRR files of 18 UTC on 2025-05-15 (not a proof day), the field index of
+one 2025-06-15 file and the first lines of a few report files of 2025 and 2026 were opened; no forecast was held against them.
