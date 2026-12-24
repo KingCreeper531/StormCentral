@@ -6,7 +6,8 @@ const square = (paint: (x: number, y: number) => number) => Uint8Array.from({ le
 describe("packed squares", () => {
   it("come out as they went in, with long runs and single spots", () => {
     for (const zones of [square(() => ZONE.none), square((x, y) => (x * 7 + y * 13) % 5), square((x, y) => (y < 300 ? ZONE.high : x === 16 || x === 17 ? ZONE.levee : ZONE.other))]) {
-      expect(unpackZones(packZones(zones))).toEqual(zones);
+      // As bytes: toEqual looks at a million values one by one, which takes seconds.
+      expect(Buffer.from(unpackZones(packZones(zones))).equals(Buffer.from(zones))).toBe(true);
     }
     expect(packZones(square(() => ZONE.high)).length).toBeLessThan(5);
   });

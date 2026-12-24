@@ -33,6 +33,9 @@ export function frameTimeLabel(loop: RadarLoop, timeZone?: string, t: Translator
   return frame ? frameLabel(frame, timeZone, t) : null;
 }
 
+/** What stands in the time's place while there are no scans. */
+export const noTimeLabel = (loop: Pick<RadarLoop, "isLoading" | "unavailable">, t: Translator) => (loop.isLoading ? t("Loading scans") : loop.unavailable === "nowhere" ? t("No radar") : t("No scans"));
+
 /**
  * Loop transport: play/pause, step, scrubber with per-frame buffer state
  * (solid tick = tiles in GPU, hollow = still loading), and speed.
@@ -75,7 +78,7 @@ export function RadarTimeline({
   const frame = loop.frames[loop.index];
   const fmt = clock(timeZone, t.locale);
   const n = loop.frames.length;
-  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? (loop.isLoading ? t("Loading scans") : t("No scans"));
+  const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
   // Narrow bars: the clock time alone ("5:00 PM", "+15 min" for nowcast frames).
   const shortLabel = !frame
     ? timeLabel

@@ -274,7 +274,7 @@ export function DroneMode() {
         <Section title={t("Vertical profile")} subtitle={t("Low-level wind and shear, now")}>
           <ul aria-label={t("Wind by height")} className="divide-y divide-line">
             {cur.prof.map((p, k) => (
-              <li key={p.heightM} className="grid grid-cols-[minmax(3.5rem,max-content)_minmax(0,1fr)_minmax(4.5rem,max-content)_minmax(3.5rem,max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
+              <li key={p.heightM} className="grid grid-cols-[minmax(min(3.5rem,16vw),max-content)_minmax(0,1fr)_minmax(min(4.5rem,20vw),max-content)_minmax(min(3.5rem,16vw),max-content)] items-center gap-2.5 py-2.5 text-sm first:pt-0">
                 <span className="text-ink-2 tabular">{fmt.height(p.heightM)}</span>
                 <span className="relative h-2 rounded-[2px] bg-surface-3">
                   <span
@@ -305,7 +305,7 @@ export function DroneMode() {
               ) : (
                 <Figure label={t("Per 100 m")} value={fmt.wind(shear.per100m)} sub={sentence(t(shear.classification))} />
               )}
-              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={shear.veerDeg >= 0 ? t("Veering") : t("Backing")} />
+              <Figure label={t("Veer")} value={`${shear.veerDeg > 0 ? "+" : ""}${Math.round(shear.veerDeg)}°`} sub={Math.round(shear.veerDeg) === 0 ? t("Steady") : shear.veerDeg > 0 ? t("Veering") : t("Backing")} />
             </div>
           )}
         </Section>
