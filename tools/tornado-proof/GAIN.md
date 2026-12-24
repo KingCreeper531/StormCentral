@@ -19,6 +19,28 @@ Not a gain: fewer minutes late, a better score of the learning itself (AUC, log 
 8. **Times in a log are taken from the clock** (`date -u`). What shows that a rule was there before its result is the commit, so a rule is pushed before the count starts.
 9. **A bigger mark isn't a better forecast.** It catches more tornadoes even if it knows nothing more. So a mark of another size or form is compared at the same ground covered, and its opponent gets the same form. Marks along a line of storms were tried that way and didn't pay (WIDER.md): marks stay points with 10 km around them.
 
+## With more than ten sessions (since 2026-12-24 22:11 UTC)
+Four more sessions started tonight, all on path 1's storms. This holds for every deciding count whose rule wasn't pushed before that time.
+
+- **The bar is the 99.5% range.** With ten deciding counts, a useless idea passes by luck on one of forty such evenings.
+- **Choosing and gates:** the 140 days of `storms/chosen-140.txt` (tornado-tables).
+- **One count, once, of one named version, on all 280 other newer days.** Not on halves: a small change moves the right marks at 2.7 a day by about 13 up or down by chance on the 280 days. So a gain shows there from about 37 more right marks on (13 of 100), but on a half, with the same bar, only from about 26 of 143 on (18 of 100).
+- **What passes only at 90%** (and stays above zero without the three biggest days) is a lead. It isn't counted again by itself: it goes to the joining session, because several small gains together can show where each alone can't.
+- **The reserve: the 140 open days beside the exam.** They are for the joined version, once: with everything that passed, and as a second version with the leads as well. Nobody else counts there. The one exception is path 1's look at early marks, named before. Sessions whose idea goes on deliver their columns for these days without counting anything.
+- **Count with `gain.py`,** so that all do it the same way. It also says what kind the right marks are:
+
+| Right marks of net-line on the 280 days | 2.7 a day | 5 a day |
+|---|---|---|
+| a tornado still to come: a forecast | 139 | 184 |
+| tornado already on the ground | 116 | 151 |
+| tornado just over (at most 5 minutes) | 31 | 43 |
+| all | 286 | 378 |
+
+- **Only about half of the right marks are forecasts.** So every result shows the three kinds. A gain that lies only in the last two is told as "confirms better", not as "warns better".
+- **A new rule for when or where a mark begins** also has to keep the forecasts: the difference in "to come" isn't below zero, with and without the three biggest days. Otherwise waiting would be paid. And ProbTor gets the same rule before a lead over it is told.
+- **New numbers go into the second step beside path 1's own inputs** (first chance, ProbTor, the network's values), learned anew in the usual folds. Not on top of `second`: that chance already knows the judged days.
+- **Reports stay out of every candidate** (RULES.md). A report says that a tornado was seen, and the truth is made from the same reports, so a mark that follows one is right almost by itself. What reports would add may be measured, and is always shown apart.
+
 ## In the joined version
 - A part goes in only if it has passed the bar by itself **and** adds something on top of what is already in, by the same bar, on open days that aren't compare days.
 - **Same folds for every path:** `fold()` and `apart()` in `tornado-look/v2/train.py` (blocks of 14 days, five folds, 3 days apart). Both older paths already use them.
