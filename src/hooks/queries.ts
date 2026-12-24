@@ -45,6 +45,7 @@ import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
+import type { PastWarnings } from "@/lib/feeds/past-warnings-parse";
 import type { StormHistory } from "@/lib/feeds/storm-history";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
@@ -78,6 +79,7 @@ export const qk = {
   kp: ["kp"] as const,
   news: ["news"] as const,
   newsStory: (id: string) => ["news", "story", id] as const,
+  pastWarnings: (lat: number, lon: number) => ["past-warnings", lat.toFixed(2), lon.toFixed(2)] as const,
   stormHistory: (lat: number, lon: number, date: string) => ["storm-history", lat.toFixed(2), lon.toFixed(2), date] as const,
   rivers: (p: LatLon) => ["rivers", r2(p.lat), r2(p.lon)] as const,
   gnss: (p: LatLon) => ["gnss", q4(p.lat), q4(p.lon)] as const,
@@ -415,6 +417,17 @@ export function useStormHistory(q: { lat: number; lon: number; date: string } | 
     queryFn: ({ signal }) => getJson<StormHistory>(`/api/storm-history?lat=${q!.lat.toFixed(4)}&lon=${q!.lon.toFixed(4)}&date=${q!.date}`, { signal, timeoutMs: 45_000 }),
     enabled: q != null,
     staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+/** The days since 2008 with a storm warning that covered the place (/history). */
+export function usePastWarnings(place: { lat: number; lon: number } | null) {
+  return useQuery({
+    queryKey: place ? qk.pastWarnings(place.lat, place.lon) : ["past-warnings", "none"],
+    queryFn: ({ signal }) => getJson<PastWarnings>(`/api/past-warnings?lat=${place!.lat.toFixed(4)}&lon=${place!.lon.toFixed(4)}`, { signal, timeoutMs: 45_000 }),
+    enabled: place != null,
+    staleTime: 60 * 60_000,
     retry: 1,
   });
 }
