@@ -57,9 +57,24 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 - **Lost on the random days:** three marks, for one EF1 and two of unknown strength. For two of these tornadoes no right mark was left (EF1, unknown).
 - **Lost at the 800 tornadoes:** ten marks, for six EF0, three EF1 and one EF2 (Harper County, Kansas, 2024-05-26 UTC, 26 minutes before it began). Five tornadoes had no right mark left: two EF0, two EF1 and that EF2.
 - **What it would cost:** a network file of 19 MB, and the raw radar file, two KDP files and two velocity files for every scan with a TVS.
-- **Not tested:** whether ProbTor, which needs no network, could do the same.
+- **ProbTor instead of the network:** see the second look below.
 
 **When it was frozen.** This question came after the first one was frozen. The proof began on 2026-12-23 at 23:45 UTC. The question was read at 23:48, when 651 radar volumes of early 2023 had been through the network, and frozen on 2026-12-24 at 00:01 UTC, when 2,787 had been. No person and no script had read or counted any of those scores by then. The threshold comes from the choice days alone.
+
+## A second look: ProbTor instead of the network
+**Not as it stands.** This is not a proof, because the proof days were already open (`RULES-TVS-PROBTOR.md`). The threshold came from the choice days again: a TVS mark is lowered when ProbTor is 0% at the storm.
+
+| | network below 0.012 | ProbTor 0% |
+|---|---|---|
+| Marks a day, 60 random days (24.2 before) | 13.4 | 12.3 |
+| Right of 100 (5.1 before) | 8.9 [4.4 to 13.9] | 9.9 [4.9 to 15.5] |
+| Right marks lost, random days | 3 of 74 (4.1) | 1 of 74 (1.4) |
+| Right marks lost, 800 tornadoes | 10 of 260 (3.8) [2.1 to 5.8] | **20 of 260 (7.7) [4.9 to 10.9]** |
+
+- **It misses one limit:** at most 5 of 100 right marks may be lost, and at the 800 tornadoes it is 7.7. Lost there: five EF0, twelve EF1 and three EF2 marks. Sixteen tornadoes had no right mark left, three of them EF2.
+- **Why:** 17 of those 20 storms had no ProbSevere object within 5 km. For 11 of them the nearest one was 5 to 9 km away with a ProbTor of 12% to 86%. So the 5 km are the weak point, more than ProbTor itself.
+- **What could be tried:** also counting objects up to 10 km away. That idea comes from looking at these days, so it needs new ones. It needs no network and no radar files.
+- **For the first question** the same 5 km may have made ProbTor look a little worse than it is. That can only have helped the network, which failed anyway.
 
 ## How it was done
 - **Choice days:** 72 of the official test days of 2021 and 2022. Everything was chosen there and frozen (`frozen.json`, `frozen-tvs.json`, each with its hash) before any proof score was read.
@@ -91,11 +106,11 @@ A TVS mark is lowered (shown weaker or left out) when the network's score for th
 
 ## If someone goes on
 - Had it passed, the first thing to try would have been a wider storm list, because of the 43 of 100 tornadoes without a storm on it.
-- Any new version needs its own proof days. These have been used.
+- Any new version needs its own proof days. These have been used; `used-days.json` lists all choice days, proof days and drawn tornadoes.
 
 ## Files
 - Rules: `RULES.md`, `RULES-TVS.md`. Frozen: `frozen.json`, `frozen-tvs.json` and their `.sha256`.
-- Results: `choice-days.json`, `choice-days-tvs.json`, `proof.json`, `proof-tvs.json`, `proof-days.csv` (day by day), `proof-draw.json` (the drawn days and tornadoes), `input-check.json` (step B), `unfolding-samples.csv`.
+- Results: `choice-days.json`, `choice-days-tvs.json`, `proof.json`, `proof-tvs.json`, `proof-days.csv` (day by day), `proof-draw.json` (the drawn days and tornadoes), `choice-days-tvs-probtor.json`, `second-look-tvs-probtor.json`, `input-check.json` (step B), `unfolding-samples.csv`.
 - Scripts: `proof.py` and `tvs.py` show the order in which everything runs.
 
 Sources: TorNet network and data (MIT Lincoln Laboratory; MIT license, data CC BY 4.0), NOAA Storm Events, NEXRAD Level II and III and ProbSevere (NOAA), storm lists, warnings and reports (Iowa Environmental Mesonet).
