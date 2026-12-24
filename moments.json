@@ -372,5 +372,167 @@
   "2026-11-29T20:26:44Z",
   "2026-11-29T11:06:12Z",
   "2026-12-14T10:16:49Z"
+ ],
+ "present_second_2": [
+  {
+   "airport": "MSY",
+   "hour": "2024-05-14T02:00:00Z"
+  },
+  {
+   "airport": "TPA",
+   "hour": "2024-10-03T21:00:00Z"
+  },
+  {
+   "airport": "MKE",
+   "hour": "2024-08-06T12:00:00Z"
+  },
+  {
+   "airport": "MCI",
+   "hour": "2024-03-14T01:00:00Z"
+  },
+  {
+   "airport": "OKC",
+   "hour": "2024-04-28T03:00:00Z"
+  },
+  {
+   "airport": "PIT",
+   "hour": "2024-05-25T19:00:00Z"
+  },
+  {
+   "airport": "MDW",
+   "hour": "2024-06-05T07:00:00Z"
+  },
+  {
+   "airport": "FLL",
+   "hour": "2024-03-03T22:00:00Z"
+  },
+  {
+   "airport": "TUL",
+   "hour": "2024-08-30T21:00:00Z"
+  },
+  {
+   "airport": "FLL",
+   "hour": "2024-10-05T11:00:00Z"
+  },
+  {
+   "airport": "JFK",
+   "hour": "2024-08-03T23:00:00Z"
+  },
+  {
+   "airport": "MCI",
+   "hour": "2024-07-04T08:00:00Z"
+  },
+  {
+   "airport": "MSY",
+   "hour": "2024-07-23T02:00:00Z"
+  },
+  {
+   "airport": "MSY",
+   "hour": "2024-07-22T17:00:00Z"
+  },
+  {
+   "airport": "TUL",
+   "hour": "2024-07-17T06:00:00Z"
+  },
+  {
+   "airport": "IAD",
+   "hour": "2024-05-12T03:00:00Z"
+  },
+  {
+   "airport": "STL",
+   "hour": "2024-11-05T05:00:00Z"
+  },
+  {
+   "airport": "MCO",
+   "hour": "2024-09-05T05:00:00Z"
+  },
+  {
+   "airport": "DFW",
+   "hour": "2024-05-28T00:00:00Z"
+  },
+  {
+   "airport": "STL",
+   "hour": "2024-04-26T23:00:00Z"
+  },
+  {
+   "airport": "EWR",
+   "hour": "2024-07-05T23:00:00Z"
+  },
+  {
+   "airport": "BNA",
+   "hour": "2024-04-03T01:00:00Z"
+  },
+  {
+   "airport": "MSY",
+   "hour": "2024-03-08T22:00:00Z"
+  },
+  {
+   "airport": "MEM",
+   "hour": "2024-03-15T06:00:00Z"
+  },
+  {
+   "airport": "OKC",
+   "hour": "2024-11-18T11:00:00Z"
+  },
+  {
+   "airport": "ORD",
+   "hour": "2024-10-25T06:00:00Z"
+  },
+  {
+   "airport": "ICH",
+   "hour": "2024-08-13T10:00:00Z"
+  },
+  {
+   "airport": "MCO",
+   "hour": "2024-07-13T21:00:00Z"
+  },
+  {
+   "airport": "MDW",
+   "hour": "2024-07-15T04:00:00Z"
+  },
+  {
+   "airport": "DEN",
+   "hour": "2024-05-31T04:00:00Z"
+  },
+  {
+   "airport": "SDF",
+   "hour": "2024-04-02T16:00:00Z"
+  },
+  {
+   "airport": "SLC",
+   "hour": "2024-08-12T21:00:00Z"
+  },
+  {
+   "airport": "TPA",
+   "hour": "2024-08-01T18:00:00Z"
+  },
+  {
+   "airport": "FLL",
+   "hour": "2024-06-11T21:00:00Z"
+  },
+  {
+   "airport": "STL",
+   "hour": "2024-07-29T13:00:00Z"
+  },
+  {
+   "airport": "JFK",
+   "hour": "2024-06-30T21:00:00Z"
+  },
+  {
+   "airport": "TUL",
+   "hour": "2024-11-03T23:00:00Z"
+  },
+  {
+   "airport": "PIT",
+   "hour": "2024-08-31T00:00:00Z"
+  },
+  {
+   "airport": "FLL",
+   "hour": "2024-08-16T10:00:00Z"
+  },
+  {
+   "airport": "FLL",
+   "hour": "2024-06-10T18:00:00Z"
+  }
  ]
 }

@@ -52,3 +52,8 @@ Seen on the learning moments, not on the exam:
 1. **"All echo there is false" was wrong.** In places that count as dry and clear, all three maps sometimes show the same small storm between the stations. So a patch in the dry and clear places counts as false only when neither of the other two maps has 20 dBZ or more within 12 km. This holds for all three maps alike. The limits stay.
 2. **A storm in the right place looked like a false one.** Ours shows storms where they are now, and NOAA's maps have them where they were 3 to 5 minutes ago. At 27 m/s that is 5 to 10 km. So "with rain about", a patch counts as false when both NOAA maps stay under 20 dBZ within 3 km **and** under 40 dBZ within 12 km. For the same reason real storm cores are looked for within 6 km instead of 3.
 3. The limits themselves (no patch of 45 dBZ, none at always-echo places, 98% and 96% of the cores) are the same as before.
+
+## Added on December 24, 2026, after the first test of the present second
+The first test had 24 hours, but only 8 of them had enough strong rain to compare (60 km2 of 30 dBZ and more): the size of the files was a bad way to find rain. Moving was better by 3.5 points, range -0.4 to +7.7, so by the rule above it isn't sure. That result is reported as it is.
+
+**A second draw decides, by itself:** 40 other hours, March to November 2024, start number 100. Airport and hour are drawn from all hours in which the airport's own station reported a thunderstorm with moderate or heavy rain. One hour a day at most, none from the first draw's days. Everything else stays the same: the code, the measure, and the rule (moving stays only if it is surely better than standing still).
