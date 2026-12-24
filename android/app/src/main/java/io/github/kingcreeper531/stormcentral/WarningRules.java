@@ -56,6 +56,8 @@ final class WarningRules {
         final String place;
         final long ends;
         final double level;
+        /** From {@link #sinceTold}: it isn't over, only missing from this list. */
+        boolean gone;
 
         News(JSONObject props, String id, String event, String place, long ends, double level) {
             this.props = props;
@@ -276,7 +278,9 @@ final class WarningRules {
                 if (inEffect(props, now) && (latest == null || above(props, latest))) latest = props;
             }
             if (!listed && told.optLong(key, 0) > now && !LISTED_TO_THE_END.matcher(event).find()) continue;
-            out.add(new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0)));
+            News n = new News(latest, "", event, place, told.optLong(key, 0), levels.optDouble(key, 0));
+            n.gone = !listed && n.ends > now;
+            out.add(n);
         }
         return out;
     }

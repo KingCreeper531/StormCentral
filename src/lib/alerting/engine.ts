@@ -212,9 +212,11 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     const listed = alerts.get(place.id);
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
-    for (const { event, level, a } of sinceTold(told, listed, place.id, now)) {
+    for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
       const spot = spotTold(spots, event, place.id, spotOf(place));
       if (isAnothers(spots, event, place.id, spotOf(place))) continue;
+      // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+      if (gone && spot !== spotOf(place)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {

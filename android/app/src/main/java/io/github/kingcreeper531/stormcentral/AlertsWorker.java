@@ -423,6 +423,8 @@ public final class AlertsWorker extends Worker {
             for (WarningRules.News n : showing.isEmpty() ? new ArrayList<WarningRules.News>() : WarningRules.sinceTold(told, levels, all, p.id, now)) {
                 if (WarningRules.isAnothers(spots, n.event, p.id, spot(p))) continue;
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
+                // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+                if (n.gone && !spot.equals(spot(p))) continue;
                 for (double level : WarningRules.LEVELS) {
                     int id = warningId(n.event, spot, level);
                     Notifier.Showing shown = showing.get(id);
