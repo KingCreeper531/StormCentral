@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { GITHUB_REPO } from "@/lib/platform";
 import { PAGE_TITLE, SECTION_TITLE } from "../ui/section";
 
-const EFFECTIVE = Date.UTC(2026, 11, 23);
+const EFFECTIVE = Date.UTC(2026, 11, 24);
 /** Where privacy questions and requests go (GitHub issues are public, so not for personal requests). */
 const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
@@ -95,7 +95,7 @@ export function PrivacyPolicy() {
         </ul>
         <p className={P}>
           {t(
-            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly; no Storm Central server is involved.",
+            "On Android, Storm Central checks for weather warnings in the background so it can notify you and update widgets. These checks run on your phone and contact the same weather services directly. For storm arrival times, nearby spotter reports and replies to your own reports they ask Storm Central's server, which uses the place only to answer.",
           )}
         </p>
         <p className={P}>
@@ -181,7 +181,7 @@ export function PrivacyPolicy() {
       <Section title={t("Keeping and deleting your information")}>
         <p className={P}>
           {t(
-            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
+            "Your account and reports are kept until you delete them. You can delete your account at any time in Settings → Account, which permanently removes your profile, reports, photos, comments, blocks, the reports you sent and sign-in sessions from our servers. Encrypted backups of the database keep a copy for up to 30 days, then they are deleted too. Information stored on your device stays until you clear it, remove it in Settings or uninstall the app.",
           )}
         </p>
       </Section>
