@@ -61,7 +61,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     tap({ target: { closest: () => mode && { dataset: { mode } } } });
     return { address, opening: root.dataset.opening, ground: vars["--map-ground"], words: vars["--opening-words"] };
   };
-  return { taps, pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+  return { taps, red: vars["--red-h"], pro: "pro" in root.dataset, opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
     answers[STORM_CELLS_PATH]?.();
     await new Promise((ok) => setTimeout(ok));
     return asked.map((a) => a.url);
@@ -93,6 +93,18 @@ describe("the head's opening script", () => {
     // The app hears it itself from then on.
     expect(boot().taps("air", true).address).toBeUndefined();
     expect(boot().taps("nonsense").address).toBeUndefined();
+  });
+
+  it("keeps room for the red warning's bar on the pages that have one, as long as the warning lasts", () => {
+    vi.stubGlobal("innerWidth", 390);
+    const room = (o: object = {}, path = "/news") => boot({ path, state: { location: TULSA }, saved: { "stormcentral:red-room": JSON.stringify({ until: Date.now() + 60_000, px: 56, lat: TULSA.lat, lon: TULSA.lon, wide: 390, ...o }) } }).red;
+    expect(room()).toBe("56px");
+    expect(room({}, "/")).toBeUndefined();
+    expect(room({ until: Date.now() - 1 })).toBeUndefined();
+    expect(room({ lat: 30 })).toBeUndefined();
+    expect(room({ wide: 1366 })).toBeUndefined();
+    expect(boot({ path: "/news" }).red).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it("keeps room for Professional Mode's button on every page", () => {
