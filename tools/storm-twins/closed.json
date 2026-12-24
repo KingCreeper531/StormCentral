@@ -1,0 +1,13 @@
+{
+ "seed": 20261224,
+ "usable_spells": 744,
+ "wanted_closed": 496,
+ "clean_spells": 183,
+ "closed_spells": 183,
+ "closed_days": 496,
+ "open_spells": 561,
+ "open_days": 1860,
+ "early_open_because_looked_at": 298,
+ "closed_days_with_known_tornado_dates": 201,
+ "sha256_closed": "2d1c0e9d2c29a6fa5139472d77a30710bb7048e4f734126a5786d0d5a863482b"
+}
