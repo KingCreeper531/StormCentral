@@ -4,6 +4,7 @@ import { readEarlyStorms } from "@/hooks/queries";
 import { preloadPart } from "@/hooks/use-part";
 import { warmBrowserFeeds } from "@/lib/api/http";
 import type { Connection } from "@/lib/connection";
+import { askRest } from "@/lib/early";
 import { modesAhead, openingMode } from "@/modes/ahead";
 import type { ModeId } from "@/modes/registry";
 import { APP_STORE_KEY, useAppStore } from "@/store/app-store";
@@ -36,7 +37,7 @@ export function loadOpeningCode() {
     /* site data is blocked: the app starts with its defaults */
   }
   const mode = openingMode(window.location.search, saved);
-  void preloadPart(MODE_CODE[mode]);
+  void preloadPart(MODE_CODE[mode]).then(askRest);
   warmBrowserFeeds();
   if (mode !== "daily") loadFiguresFont();
 }

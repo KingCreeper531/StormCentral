@@ -19,7 +19,7 @@ import { BROWSER_FEED } from "./api/http";
 
 const TULSA = { lat: 36.154, lon: -95.9928, name: "Tulsa, OK", source: "search" };
 
-/** Runs the script as the page's head would, and lets the page load; `state` is what the app saved. */
+/** Runs the script as the page's head would, and says when the radar's code is in; `state` is what the app saved. */
 function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void } = {}) {
   const saved: Record<string, string> = {};
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
@@ -28,9 +28,10 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const root = { dataset: { theme: o.theme ?? "dark" } as Record<string, string>, style: { setProperty: (k: string, v: string) => (vars[k] = v) } };
   const links: { href?: string }[] = [];
   const document = { documentElement: root, head: { appendChild: (l: object) => links.push(l) }, createElement: () => ({}) };
-  const window: { __early?: Record<string, unknown> } = {};
+  const window: { __early?: Record<string, unknown>; __earlyRest?: () => void } = {};
   const asked: { url: string; init?: RequestInit }[] = [];
-  const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), Promise.resolve(new Response("{}")));
+  const answers: Record<string, () => void> = {};
+  const fetch = (url: string, init?: RequestInit) => (asked.push({ url, init }), new Promise<Response>((ok) => (answers[url] = () => ok(new Response("{}")))));
   const loaded: (() => void)[] = [];
   new Function("localStorage", "window", "document", "location", "navigator", "fetch", "matchMedia", "addEventListener", "performance", openingBootScript({ ask: o.ask ?? true, basemapKey: o.basemapKey }))(
     { getItem: (k: string) => saved[k] ?? null },
@@ -45,8 +46,16 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   );
   const first = asked.map((a) => a.url);
   o.meanwhile?.(window.__early!);
+  // The page can have loaded before the app has even asked for the radar's code: that says nothing.
+  const before = asked.length;
   for (const f of loaded) f();
-  return { opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), first, init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
+  expect(asked).toHaveLength(before);
+  window.__earlyRest?.();
+  return { opening: root.dataset.opening, words: vars["--opening-words"] && JSON.parse(vars["--opening-words"]), wordsIn: vars["--opening-words-in"], ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), /** Those and what it asks for once the storms have answered. */ all: async () => {
+    answers[STORM_CELLS_PATH]?.();
+    await new Promise((ok) => setTimeout(ok));
+    return asked.map((a) => a.url);
+  }, now: () => asked.map((a) => a.url), first, init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
 }
 
 describe("the head's opening script", () => {
@@ -96,7 +105,7 @@ describe("the head's opening script", () => {
     const early = boot({ search: "?mode=severe", state: { location: TULSA } });
     // The map's worker is only loaded ahead: the browser keeps it.
     const worker = mapWorkerUrl(getVersion());
-    expect([...early.early, worker].sort()).toEqual([...early.asked].sort());
+    expect([...early.early, worker].sort()).toEqual((await early.all()).sort());
 
     // The warnings of the country and of the place: what the feeds ask the NWS for.
     const upstream: { url: string; accept?: string }[] = [];
@@ -109,26 +118,35 @@ describe("the head's opening script", () => {
     await noaaTilesUsable();
     vi.unstubAllGlobals();
 
-    expect(new Set(early.asked)).toEqual(
+    expect(new Set(await early.all())).toEqual(
       new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
     );
     expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
   });
 
-  it("leaves the line to the app's code first: what's big is asked for once the page has loaded", () => {
+  it("leaves the line to the app's code first: what's big is asked for once that's in", async () => {
     const big = [mapWorkerUrl(getVersion()), "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
-    const { first, asked } = boot({ search: "?mode=severe", state: { location: TULSA } });
+    const { first, asked, all } = boot({ search: "?mode=severe", state: { location: TULSA } });
     expect(first.filter((u) => big.includes(u))).toEqual([]);
     expect(first.filter((u) => u.includes("api.weather.gov"))).toHaveLength(2);
-    expect(asked.slice(first.length).sort()).toEqual([...big].sort());
-
-    // One connection brings them in this order: the storms with rotation aren't to wait behind the country's long list.
-    expect(asked.slice(first.length)).toEqual([STORM_CELLS_PATH, stormReportsPath(LSR_HOURS), mapWorkerUrl(getVersion()), "/api/hazards?sources=nws"]);
+    // The storms with rotation aren't to wait behind the country's long list, which one connection may well bring first if both are asked for at once.
+    expect(asked.slice(first.length)).toEqual([STORM_CELLS_PATH, stormReportsPath(LSR_HOURS), mapWorkerUrl(getVersion())]);
+    expect((await all()).slice(first.length).sort()).toEqual([...big].sort());
+    // Someone who doesn't have them on the map waits for nothing.
+    expect(boot({ search: "?mode=severe", state: { radar: { showCells: false, showTvs: false } } }).asked).toContain("/api/hazards?sources=nws");
+    // And nobody waits long for a server that doesn't answer.
+    vi.useFakeTimers();
+    const hanging = boot({ search: "?mode=severe" });
+    await vi.advanceTimersByTimeAsync(900);
+    expect(hanging.now()).not.toContain("/api/hazards?sources=nws");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(hanging.now()).toContain("/api/hazards?sources=nws");
+    vi.useRealTimers();
 
     // An app that was quicker than that has asked for them itself.
     const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
-    expect(quicker.asked).not.toContain("/api/hazards?sources=nws");
+    expect(await quicker.all()).not.toContain("/api/hazards?sources=nws");
     expect(quicker.asked).toContain(STORM_CELLS_PATH);
   });
 
@@ -146,7 +164,7 @@ describe("the head's opening script", () => {
     expect(boot({ search, width: 1440, state: { radar: { showCells: false, showTvs: false } } }).asked).not.toContain(STORM_CELLS_PATH);
   });
 
-  it("goes by the settings: the loop's length, the basemap, what's switched off", () => {
+  it("goes by the settings: the loop's length, the basemap, what's switched off", async () => {
     const list = (o: Parameters<typeof boot>[0]) => boot({ search: "?mode=severe", ...o }).asked.find((u) => u.startsWith("/api/radar/noaa"));
     const mosaic = noaaLayerFor(null, "N0Q")!;
     for (const deviceMemory of [undefined, 2, 4, 8])
@@ -161,8 +179,8 @@ describe("the head's opening script", () => {
     expect(style({ theme: "light", map: { basemap: "dark" } })).toBe(basemapUrl("dark"));
     expect(style({ map: { basemap: "streets" } })).toBe(basemapUrl("streets"));
 
-    expect(boot({ search: "?mode=severe", state: { radar: { showWarnings: false } } }).asked.join()).not.toMatch(/hazards|&event=/);
-    expect(boot({ search: "?mode=severe", state: { radar: { alertKinds: [] } } }).asked.join()).not.toMatch(/hazards/);
+    expect(await boot({ search: "?mode=severe", state: { radar: { showWarnings: false } } }).all().then((a) => a.join())).not.toMatch(/hazards|&event=/);
+    expect(await boot({ search: "?mode=severe", state: { radar: { alertKinds: [] } } }).all().then((a) => a.join())).not.toMatch(/hazards/);
 
     // The storms' dots and the rotation triangles come from one list.
     const cells = (radar: Record<string, unknown>) => boot({ search: "?mode=severe", state: { radar } }).asked.includes(STORM_CELLS_PATH);

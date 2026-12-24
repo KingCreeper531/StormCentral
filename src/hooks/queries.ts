@@ -36,7 +36,7 @@ import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
-import { askedEarly, placeAlertsPath, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { askedEarly, placeAlertsPath, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { noaaTimesPath } from "@/lib/radar/noaa";
 import { hasNormals } from "@/lib/climate";
@@ -668,9 +668,9 @@ export function prefetchMode(qc: QueryClient, mode: ModeId, loc: LatLon) {
 }
 
 /**
- * Reads the reports and storms the page asks for itself (lib/opening-boot: at once on a wide screen, else when it has
- * loaded) while the radar's code is still on its way. They decide which tab its panel opens on: there when it's drawn
- * first, it doesn't change tabs a moment later.
+ * Reads the reports and storms the page asks for itself (lib/opening-boot: at once on a wide screen, while the radar's
+ * code is still on its way, else as soon as that's in). They decide which tab its panel opens on: there when it's
+ * drawn first, it doesn't change tabs a moment later.
  */
 export function readEarlyStorms(qc: QueryClient): () => void {
   const read = () => {
@@ -678,9 +678,7 @@ export function readEarlyStorms(qc: QueryClient): () => void {
     if (askedEarly(STORM_CELLS_PATH)) void qc.prefetchQuery(stormCellsQuery);
   };
   read();
-  if (document.readyState === "complete") return () => {};
-  window.addEventListener("load", read, { once: true });
-  return () => window.removeEventListener("load", read);
+  return whenRestAsked(read);
 }
 
 /** Strong radar storms heading for the selected location within the hour (every 2 minutes while the page shows). */

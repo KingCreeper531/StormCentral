@@ -1,7 +1,7 @@
 "use client";
 
-import { useIsFetching } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { usePageHidden } from "@/hooks/use-page-hidden";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { TILE_FADE_MS } from "@/lib/map/opening-picture";
@@ -54,7 +54,7 @@ export function RadarLayer({ frames, index, opacity, crisp, crossfadeMs, onStatu
   }, [map]);
 
   // The first time the country's warnings are on their way (hooks/queries: useHazards), a slow line is theirs.
-  const waiting = useIsFetching({ queryKey: ["hazards", "nws"], predicate: ({ state }) => state.data === undefined && !state.errorUpdateCount }) > 0;
+  const waiting = useFirstAnswerComing(["hazards", "nws"]);
   useEffect(() => mgr.current?.setWaiting(waiting), [waiting, map]);
 
   useEffect(() => {

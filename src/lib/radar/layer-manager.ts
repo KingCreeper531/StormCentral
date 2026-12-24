@@ -166,6 +166,8 @@ export class RadarLayerManager {
   private fading: string | null = null;
   /** The frames that may load tiles, and since when. The others are hidden: hidden layers request none. */
   private readonly buffering = new Map<string, number>();
+  /** Those let load since the map last drew: only then does it ask for their tiles, and until then it calls them loaded. */
+  private readonly undrawn = new Set<string>();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
   /** The frames with at least one tile in, and those with one that failed (MapLibre calls both loaded). */
   private readonly pictured = new Set<string>();
@@ -187,6 +189,7 @@ export class RadarLayerManager {
     map.on("error", this.onError);
     map.on("movestart", this.onMoveStart);
     map.on("moveend", this.onMoveEnd);
+    map.on("render", this.onRender);
     this.look();
   }
 
@@ -195,7 +198,7 @@ export class RadarLayerManager {
   }
 
   private waitsUntil: number | null = null;
-  /** Something more urgent is on its way: only the frame on screen loads meanwhile. */
+  /** Something more urgent is on its way: only the frame on screen loads meanwhile, and the one the loop starts with once that's in. */
   setWaiting(on: boolean) {
     if (on === (this.waitsUntil != null)) return;
     this.waitsUntil = on ? Date.now() + WAITING_MS : null;
@@ -298,6 +301,7 @@ export class RadarLayerManager {
     this.map.off("error", this.onError);
     this.map.off("movestart", this.onMoveStart);
     this.map.off("moveend", this.onMoveEnd);
+    this.map.off("render", this.onRender);
     if (this.resumeTimer) clearTimeout(this.resumeTimer);
     if (this.slowTimer) clearTimeout(this.slowTimer);
     this.destroyed = true;
@@ -361,6 +365,7 @@ export class RadarLayerManager {
   private allow(id: string) {
     if (this.buffering.has(id)) return;
     this.buffering.set(id, Date.now());
+    this.undrawn.add(id);
     this.setVisible(id, true);
   }
 
@@ -391,14 +396,18 @@ export class RadarLayerManager {
     if (this.moving || this.destroyed) return;
     const now = Date.now();
     let busy = 0;
-    for (const [id, since] of this.buffering) if (now - since < SLOW_FRAME_MS && !this.sourceLoaded(id)) busy++;
+    const isIn = (id: string) => !this.undrawn.has(id) && this.sourceLoaded(id);
+    for (const [id, since] of this.buffering) if (now - since < SLOW_FRAME_MS && !isIn(id)) busy++;
     const since = this.visibleId ? this.buffering.get(this.visibleId) : undefined;
-    const headStart = since === undefined || this.sourceLoaded(this.visibleId!) ? 0 : since + HEAD_START_MS - now;
+    const shown = since !== undefined && isIn(this.visibleId!);
+    const headStart = since === undefined || shown ? 0 : since + HEAD_START_MS - now;
     const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
     // Two frames make a loop: until they're in, the second one has the line to itself.
-    const starting = this.frames.filter((f) => this.frameLoaded(f)).length < 2;
-    let wait = Math.max(headStart, (this.waitsUntil ?? 0) - now);
-    if (starting) for (const [id, began] of this.buffering) if (id !== this.visibleId && !this.sourceLoaded(id)) wait = Math.max(wait, began + ALONE_MS - now);
+    const starting = this.frames.filter((f) => this.settled(f)).length < 2;
+    let wait = headStart;
+    // NOAA takes a while to draw the second one, and the line is free meanwhile.
+    if (this.waitsUntil != null && !(shown && this.buffering.size === 1)) wait = Math.max(wait, this.waitsUntil - now);
+    if (starting) for (const [id, began] of this.buffering) if (id !== this.visibleId && !isIn(id)) wait = Math.max(wait, began + ALONE_MS - now);
     const next = wait > 0 ? [] : waiting.slice(0, Math.max(0, Math.min(starting ? 1 : BUFFER_AT_ONCE, BUFFER_AT_ONCE - busy)));
     for (const f of next) this.allow(f.id);
     if (this.slowTimer) clearTimeout(this.slowTimer);
@@ -431,6 +440,11 @@ export class RadarLayerManager {
   private frameLoaded(f: RadarFrame) {
     // One that isn't loading yet has no tiles for this view (MapLibre calls a hidden layer's source loaded).
     return f.sweep ? true : this.buffering.has(f.id) && this.sourceLoaded(f.id) && (!f.image || this.reaches(f.image.coordinates));
+  }
+
+  /** The same, and the map has had the time to say otherwise. */
+  private settled(f: RadarFrame) {
+    return !this.undrawn.has(f.id) && this.frameLoaded(f);
   }
 
   /** Whether a picture reaches all sides of the map. */
@@ -561,6 +575,8 @@ export class RadarLayerManager {
     }, RESUME_MS);
   };
 
+  private readonly onRender = () => this.undrawn.clear();
+
   private readonly onData = (e: unknown) => {
     const { sourceId, tile } = (e ?? {}) as { sourceId?: string; tile?: unknown };
     if (tile && sourceId?.startsWith(SOURCE_PREFIX)) this.pictured.add(sourceId.slice(SOURCE_PREFIX.length));
@@ -605,7 +621,7 @@ export class RadarLayerManager {
 
   private report() {
     if (this.destroyed) return;
-    const loaded = this.frames.map((f) => this.frameLoaded(f));
+    const loaded = this.frames.map((f) => this.settled(f));
     const failed = this.frames.map((f, i) => loaded[i]! && this.onlyFailed(f.id));
     const ready = loaded.map((l, i) => l && !failed[i]);
     this.buffer();

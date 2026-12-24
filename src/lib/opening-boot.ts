@@ -13,6 +13,9 @@ import { MODE_IDS } from "@/modes/registry";
 /** Where the national radar is the lower 48's [w, s, e, n]: other places have a mosaic of their own, or none (lib/radar/areas), which needs more than a line to find out. */
 export const LOWER_48 = [-125, 24, -66, 50] as const;
 
+/** The country's warnings wait this long at most for the storms' answer to begin. */
+const STORMS_FIRST_MS = 1_000;
+
 /**
  * The page is the same file for everybody: Daily's, for a town in Oklahoma. Which mode and place it's really about to
  * show stands in the address and in the settings saved on the device, so a script in the <head> looks there before the
@@ -22,10 +25,12 @@ export const LOWER_48 = [-125, 24, -66, 50] as const;
  *   "Loading map" once it takes long (`--opening-words`), until the page has read its settings itself (app-shell).
  * - for the radar it asks right away for what the map needs first (lib/early hands the answers over), in place of one
  *   after the other once the page runs. The addresses have to be the very ones the app asks for: opening-boot.test.ts
- *   compares them. What's big (the country's warnings, the map's worker) waits until the page has loaded, the radar's
- *   code with it: on a slow line it held that code up, and with it the place's own warnings. The small lists of
+ *   compares them. What's big (the country's warnings, the map's worker) waits until the radar's code is in
+ *   (lib/early: askRest): on a slow line it held that code up, and with it the place's own warnings. The page's own
+ *   "load" is no sign of that: it can come before the app has asked for that code. The small lists of
  *   storms and reports wait too, except where the panel they pick the first tab of is open right away, and come before
- *   the big ones: behind those a tornado's rotation was seconds late on the map.
+ *   the country's warnings: behind those a tornado's rotation was seconds late on the map. Asked for in one moment the
+ *   server may well send the long list first, so that one waits for the storms' answer to begin, though not for long.
  *
  * It reads the same things as modes/ahead (openingMode), hooks/use-url-sync (urlLocation) and lib/i18n/lang (savedLang).
  */
@@ -46,12 +51,16 @@ if(R.showWarnings!==false)a(${JSON.stringify(nationalAlertsUrl())},N);
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});o(${JSON.stringify(stormReportsPath(LSR_HOURS))});
-var W=${JSON.stringify(mapWorkerUrl(maplibre.version))};L.push(W);
-if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l("/api/hazards?sources=nws");
-addEventListener("load",function(){
+var W=${JSON.stringify(mapWorkerUrl(maplibre.version))},H="/api/hazards?sources=nws";L.push(W);
+if(R.showWarnings!==false&&(!Array.isArray(R.alertKinds)||R.alertKinds.length))l(H);
+window.__earlyRest=function(){
 L.forEach(function(u){if(u===W)fetch(u,{priority:"low"}).catch(function(){}); // for the browser's cache
-else if(u in E)a(u)}); // not what the app has asked for by now
-});
+else if(u in E){ // not what the app has asked for by now
+var c=u===H&&E[${JSON.stringify(STORM_CELLS_PATH)}],n=function(){};
+if(!c)a(u);
+else{E[u]={answer:Promise.race([c.answer.catch(n),new Promise(function(k){setTimeout(k,${STORMS_FIRST_MS})})]).then(function(){return fetch(u)}),at:performance.now()};E[u].answer.catch(n)}
+}});
+};
 if(R.source!=="site"&&w.lon>${west}&&w.lon<${east}&&w.lat>${south}&&w.lat<${north}){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{
 if(location.pathname!=="/")return;

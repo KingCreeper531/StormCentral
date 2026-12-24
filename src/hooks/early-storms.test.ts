@@ -1,37 +1,42 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
+import { askRest, STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { LSR_HOURS } from "@/lib/nearby-reports";
 import { qk, readEarlyStorms } from "./queries";
 
 const early = (body: unknown) => ({ answer: Promise.resolve(Response.json(body)), at: performance.now() });
 
-/** A page that asked early for `asked`; `load` is what happens once it has loaded. */
-function page(asked: Record<string, unknown> | undefined, loaded = true) {
-  const waiting: (() => void)[] = [];
+/** A page that asked early for `asked`; `rest`: for what it asks once the radar's code is in. */
+function page(asked: Record<string, unknown> | undefined, rest?: () => void) {
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
-  vi.stubGlobal("window", { __early: asked, addEventListener: (_: string, f: () => void) => waiting.push(f), removeEventListener: (_: string, f: () => void) => waiting.splice(waiting.indexOf(f), 1) });
-  vi.stubGlobal("document", { readyState: loaded ? "complete" : "loading" });
-  return { fetch, waiting, load: () => waiting.splice(0).forEach((f) => f()) };
+  vi.stubGlobal("window", { __early: asked, __earlyRest: rest });
+  return { fetch };
 }
 
 describe("readEarlyStorms", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("reads what's asked for by now before the page has loaded, and the rest then", async () => {
+  it("reads what's asked for by now before the radar's code is in, and the rest then", async () => {
     const asked: Record<string, unknown> = { [stormReportsPath(LSR_HOURS)]: early({ reports: [1] }), [STORM_CELLS_PATH]: null };
-    const { fetch, waiting, load } = page(asked, false);
+    const { fetch } = page(asked, () => (asked[STORM_CELLS_PATH] = early({ cells: [2] })));
     const qc = new QueryClient();
-    const stop = readEarlyStorms(qc);
+    readEarlyStorms(qc);
     await vi.waitFor(() => expect(qc.getQueryData(qk.stormReports(LSR_HOURS))).toEqual({ reports: [1] }));
     expect(qc.getQueryState(qk.stormCells)).toBeUndefined();
-    asked[STORM_CELLS_PATH] = early({ cells: [2] });
-    load();
+    askRest();
     await vi.waitFor(() => expect(qc.getQueryData(qk.stormCells)).toEqual({ cells: [2] }));
     expect(fetch).not.toHaveBeenCalled();
-    stop();
-    expect(waiting).toEqual([]);
+    // Once: the head script has nothing more to ask for.
+    expect(window.__earlyRest).toBeUndefined();
+
+    // Somebody who has left meanwhile reads nothing.
+    const other: Record<string, unknown> = { [STORM_CELLS_PATH]: null };
+    page(other, () => (other[STORM_CELLS_PATH] = early({ cells: [3] })));
+    const gone = new QueryClient();
+    readEarlyStorms(gone)();
+    askRest();
+    expect(gone.getQueryCache().getAll()).toEqual([]);
   });
 
   it("has the reports and storms asked for with the page ready before the radar is drawn, without asking again", async () => {

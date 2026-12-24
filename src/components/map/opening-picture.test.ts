@@ -211,6 +211,30 @@ it("shows the scan once the tiles under the warnings are in, and those after tha
   expect(late()).toBe(1);
 });
 
+it("lets the storms' small list go before the land, which would keep a rotation off the map on a slow line, but not for good", async () => {
+  const land = () => asked.filter((a) => a.url.includes("land.test")).length;
+  const a = open();
+  a.p.setStorms(true);
+  a.p.setStyle(DRESSED);
+  a.p.setScan(SCAN, { opacity: 0.85, crisp: false, on: { id: "a", safe: false } });
+  // The scan doesn't wait.
+  expect(asked.length).toBeGreaterThan(0);
+  expect(land()).toBe(0);
+  a.p.setStorms(false);
+  expect(land()).toBeGreaterThan(0);
+  a.p.remove();
+
+  // Their server doesn't answer.
+  asked = [];
+  const b = open();
+  b.p.setStorms(true);
+  b.p.setStyle(DRESSED);
+  await pass(1_000);
+  expect(land()).toBe(0);
+  await pass(600);
+  expect(land()).toBeGreaterThan(0);
+});
+
 it("leaves the scan to the map when there's none to be had here, or the map is ahead of it", async () => {
   const a = open();
   a.p.setStyle(DRESSED);

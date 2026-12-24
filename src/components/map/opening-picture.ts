@@ -20,6 +20,9 @@ const TOGETHER_MS = 900;
 /** Rain without its warnings would say there are none: the scan waits this long for them. */
 const WARNINGS_FIRST_MS = 1_200;
 
+/** The land leaves the line to the list of storms for this long at most. */
+const STORMS_FIRST_MS = 1_500;
+
 type LayerOf = "land" | "scan" | "warnings";
 interface Loaded<T> {
   asked: number;
@@ -116,6 +119,14 @@ export class OpeningPicture {
     this.turned();
   }
 
+  private landFrom = 0;
+  /** Their list is still on its way (`coming`): it's small, and a rotation on the map matters more than the land under it. */
+  setStorms(coming: boolean) {
+    this.landFrom = coming ? performance.now() + STORMS_FIRST_MS : 0;
+    if (coming) this.later(STORMS_FIRST_MS, this.load);
+    else this.load();
+  }
+
   setStyle({ style, baseLayers, background }: DressedStyle) {
     this.background = background;
     const all = style.layers as unknown as BaseLayer[];
@@ -198,7 +209,7 @@ export class OpeningPicture {
   private readonly load = () => {
     if (this.turned() || this.map.isMoving()) return;
     const v = this.view();
-    if (this.style && !this.gone.has("land")) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, () => this.fetch(withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
+    if (this.style && !this.gone.has("land") && performance.now() >= this.landFrom) for (const t of tilesOn(v, landZoom(v.zoom, this.style.maxzoom))) void this.get(this.tiles.land, `${t.z}/${t.x}/${t.y}`, () => this.fetch(withBasemapKey(fill(this.style!.url, t), process.env.NEXT_PUBLIC_CARTO_KEY)).then((r) => r && this.land(r)), this.drawLand);
     // Those the scan can't show without first (`needed`): a slow line brings one after the other.
     if (this.frame && !this.gone.has("scan")) for (const t of (scanTiles(this.frame, v) ?? []).sort((a, b) => Number(this.needed(b, v)) - Number(this.needed(a, v)))) void this.get(this.tiles.scan, t.url, () => this.scanTile(t.url, this.asMap?.safe), this.drawScan);
     this.drawLand();

@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
+import { qk } from "@/hooks/queries";
+import { useFirstAnswerComing } from "@/hooks/use-first-answer";
 import { useFormat } from "@/hooks/use-format";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { useSafeLoop } from "@/hooks/use-safe-loop";
@@ -131,6 +133,8 @@ function Picture({ map, dressed, data, marks, rotations, onEnd }: OpeningProps &
       veil(false);
     };
   }, [map, hold, veil, onEnd]);
+  const stormsComing = useFirstAnswerComing(qk.stormCells);
+  useEffect(() => picture.current?.setStorms(stormsComing), [map, stormsComing]);
   useEffect(() => {
     if (dressed) picture.current?.setStyle(dressed);
   }, [map, dressed]);

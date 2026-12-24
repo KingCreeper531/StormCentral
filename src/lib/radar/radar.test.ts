@@ -376,6 +376,7 @@ function mockMap() {
     setLayoutProperty: (id, k, v) => {
       const l = layers.find((x) => x.id === id);
       if (l) l.paint[`layout:${k}`] = v;
+      map.emit("render"); // drawn at once
     },
     isSourceLoaded: (id) => loaded.has(id),
     on: (t, fn) => handlers.set(t, (handlers.get(t) ?? new Set()).add(fn)),
@@ -629,15 +630,21 @@ describe("RadarLayerManager", () => {
       return { map, mgr, loading: () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length };
     };
     const { map, mgr, loading } = start();
-    // The scan on screen doesn't wait, the rest of the loop does, also when that one is in.
+    // The scan on screen doesn't wait. Nor does the one that starts the loop, once that's in: NOAA takes a while to draw it, and the line is free meanwhile.
     expect(loading()).toBe(1);
-    map.loaded.add(`radar-src-${frame(25).id}`);
-    map.emit("sourcedata");
-    vi.advanceTimersByTime(20);
-    expect(loading()).toBe(1);
+    const comes = (m: number) => {
+      map.loaded.add(`radar-src-${frame(m).id}`);
+      map.emit("sourcedata");
+      vi.advanceTimersByTime(20);
+    };
+    comes(25);
+    expect(loading()).toBe(2);
+    comes(20);
+    vi.advanceTimersByTime(500);
+    expect(loading()).toBe(2);
     mgr.setWaiting(false);
     vi.advanceTimersByTime(20);
-    expect(loading()).toBe(2);
+    expect(loading()).toBe(5);
     mgr.destroy();
 
     // Their server doesn't answer.
@@ -648,6 +655,45 @@ describe("RadarLayerManager", () => {
     expect(hanging.loading()).toBe(2);
     hanging.mgr.destroy();
     vi.useRealTimers();
+  });
+
+  it("asks for the loop's second frame alone, also when it looks again before the map has drawn", () => {
+    const map = mockMap();
+    // As in a browser: what's to be done in the next frame, in the order it was asked for.
+    const queue: (() => void)[] = [];
+    const next = () => queue.splice(0).forEach((f) => f());
+    // MapLibre asks for a layer's tiles when it draws; until then the source of one that's just been shown passes for loaded.
+    const drawn = new Set<string>();
+    map.setLayoutProperty = (id, k, v) => {
+      map.layers.find((l) => l.id === id)!.paint[`layout:${k}`] = v;
+      queue.push(() => {
+        drawn.add(id.replace("lyr", "src"));
+        map.emit("render");
+      });
+    };
+    map.isSourceLoaded = (id) => !drawn.has(id) || map.loaded.has(id);
+    let ready: boolean[] = [];
+    const mgr = new RadarLayerManager(map, { schedule: (fn) => queue.push(fn), onStatus: (s) => (ready = s.ready) });
+    const loading = () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length;
+    mgr.setWaiting(true);
+    mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+    mgr.show(5);
+    for (let i = 0; i < 5; i++) {
+      map.emit("sourcedata");
+      next();
+      expect(ready.some(Boolean)).toBe(false);
+    }
+    expect(loading()).toBe(1);
+    map.loaded.add(`radar-src-${frame(25).id}`);
+    map.emit("sourcedata");
+    mgr.setWaiting(false);
+    for (let i = 0; i < 5; i++) {
+      next();
+      map.emit("sourcedata");
+      expect(ready.filter(Boolean).length).toBeLessThan(2); // or the loop would start with a scan that isn't there
+    }
+    expect(loading()).toBe(2);
+    mgr.destroy();
   });
 
   it("loads only the visible frame while the map moves, then resumes", async () => {
