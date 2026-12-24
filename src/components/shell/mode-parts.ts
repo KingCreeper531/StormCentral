@@ -77,6 +77,13 @@ const useQuiet = create(() => ({ quiet: false }));
 /** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
 export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
 
+/** Calls `begin` once the open mode's code is in, or can't be had; what's returned calls it off. On a slow line the others' code would share the line with it. */
+export function onceOpen(open: ModeId, begin: () => void): () => void {
+  let on = true;
+  void preloadPart(MODE_CODE[open]).then(() => on && begin());
+  return () => void (on = false);
+}
+
 /** Once the open mode has settled, the others' code comes in while nothing else goes on: the first switch to each is as quick as the next. */
 export function useModesAhead(mode: ModeId, ready: boolean) {
   const qc = useQueryClient();
@@ -104,9 +111,10 @@ export function useModesAhead(mode: ModeId, ready: boolean) {
         else void next();
       }, ms);
     };
-    wait(FIRST_SCREEN_MS);
+    const callOff = onceOpen(mode, () => wait(FIRST_SCREEN_MS));
     return () => {
       stopped = true;
+      callOff();
       clearTimeout(timer);
       if (idle != null) cancelIdleCallback(idle);
     };
