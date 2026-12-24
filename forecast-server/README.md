@@ -52,7 +52,7 @@ FORECAST_DIR=/var/lib/own-forecast node serve.mjs
 | an update, of the hours in between | 0.51 GB | about 1 min | 16 |
 | the GFS | about 0.25 GB | 15 s | 4 |
 
-That is about 22 GB a day, 670 GB a month, and 45 minutes of one core. (With one update instead of two it's 18 and 550; what that costs is in proof/README.md.) Loading takes up to 220 MB of memory and the server about as much. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
+That is about 22 GB a day, 670 GB a month, and 45 minutes of one core. (With one update instead of two it's 18 and 550; what that costs is in proof/README.md.) Loading takes up to 250 MB of memory, with the process that starts the loads beside it; both together went through under a hard limit of 300 MB, in the same time. On a third of a core a whole run took 9 minutes. The answering server takes up to about 210 MB. On disk it's 0.7 to 0.85 GB for each whole run and 4 GB at most. The first start also fetches 150 MB of terrain and the first hours of older runs, another ten minutes, while it already answers.
 
 An answer takes about 20 ms and is 8.6 KB; one core gives some 50 a second, four at a time, and up to 400 more wait their turn.
 
