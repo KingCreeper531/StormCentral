@@ -166,7 +166,11 @@ export const MODES: Record<string, string> = {
   "Roughly estimated from the last day's air: about half the time it's off by {off} or more.":
     "Estimación aproximada según el aire del último día: cerca de la mitad de las veces falla por {off} o más.",
   "No gauge nearby reports the water's temperature.": "Ningún medidor cercano informa la temperatura del agua.",
-  "Measured at {site}, {distance} away: the nearest gauge that has it.": "Medida en {site}, a {distance}: el medidor más cercano que la tiene.",
+  "Measured {distance} away at a river gauge: {site}.": "Medida a {distance}, en un medidor de río: {site}.",
+  "Measured {distance} away at a lake gauge: {site}.": "Medida a {distance}, en un medidor de lago: {site}.",
+  "Measured {distance} away at a gauge in a bay or the sea: {site}.": "Medida a {distance}, en un medidor de bahía o mar: {site}.",
+  "Measured {distance} away: {site}.": "Medida a {distance}: {site}.",
+  "Value from {ago}.": "Valor de {ago}.",
   "about {temp}": "unos {temp}",
   "Measured at {site}.": "Medida en {site}.",
   "Air temperature": "Temperatura del aire",

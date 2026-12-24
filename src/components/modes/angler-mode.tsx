@@ -3,9 +3,12 @@
 import { ArrowDown, ArrowUp, Minus, Sunrise, Zap } from "lucide-react";
 import { useMemo } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
+import type { RiverSite } from "@/lib/api/types";
 import { moonIllumination } from "@/lib/astro/moon";
 import type { SolunarForecast, SolunarPeriod } from "@/lib/astro/solunar";
-import { pickedGauge, waterTempGauge } from "@/lib/river-gauges";
+import { pickedGauge } from "@/lib/river-gauges";
+import type { WaterKind } from "@/lib/science/water-gauges";
+import { agoInText } from "@/lib/time";
 import { tendencyAt } from "@/lib/science/pressure";
 import type { BiteIndex } from "@/lib/science/scores";
 import { convertPressure } from "@/lib/weather/units";
@@ -17,6 +20,7 @@ import { useForecast, useRivers } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useWaterHere } from "@/hooks/use-water-here";
 import { useAppStore } from "@/store/app-store";
 import { Rivers } from "../angler/rivers-panel";
 import { TimeSeriesChart } from "../charts/time-series";
@@ -42,6 +46,15 @@ const EVENT_LABEL: Record<SolunarPeriod["event"], string> = {
   moonset: "Moonset",
 };
 
+const NO_SITES: RiverSite[] = [];
+
+const WATER_SAID: Record<WaterKind | "gauge", string> = {
+  river: "Measured {distance} away at a river gauge: {site}.",
+  lake: "Measured {distance} away at a lake gauge: {site}.",
+  salt: "Measured {distance} away at a gauge in a bay or the sea: {site}.",
+  gauge: "Measured {distance} away: {site}.",
+};
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
 /**
@@ -63,17 +76,18 @@ export function AnglerMode() {
   const siteId = pickedGauge(picks, loc);
   const f = forecast.data;
 
-  const sites = rivers.data?.sites ?? [];
+  const sites = rivers.data?.sites ?? NO_SITES;
   const site = sites.find((s) => s.id === siteId) ?? sites[0] ?? null;
 
-  const warm = waterTempGauge(sites, site);
+  const { water, asked } = useWaterHere(loc.name, sites, site?.id === siteId ? site : null, now);
+  const waterTempC = water?.tempC ?? null;
 
   const model = useMemo(
     () =>
       f
-        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: warm?.waterTemp.latest ?? null, flowChange24h: site?.discharge?.change24h ?? null, t })
+        ? anglerModel(f, now, loc.lat, loc.lon, { gaugeWaterTempC: waterTempC, flowChange24h: site?.discharge?.change24h ?? null, t })
         : null,
-    [f, now, loc.lat, loc.lon, site, warm, t],
+    [f, now, loc.lat, loc.lon, site, waterTempC, t],
   );
 
   if (failed) return <LoadFailed query={forecast} what="the forecast" />;
@@ -132,14 +146,17 @@ export function AnglerMode() {
           <p className="note">{t("Water temperature")}</p>
           <p className={cn(FIGURE_2, "mt-0.5")}>{model.waterTemp == null ? "—" : model.waterTempIsEstimate ? t("about {temp}", { temp: fmt.temp(model.waterTemp, true) }) : fmt.temp(model.waterTemp, true)}</p>
           <p className="note mt-1">
-            {model.waterTempIsEstimate
+            {water
               ? [
+                  water.km == null
+                    ? t("Measured at {site}.", { site: water.name })
+                    : t(WATER_SAID[water.kind ?? "gauge"], { site: water.name, distance: fmt.distanceKm(water.km) }),
+                  t("Value from {ago}.", { ago: agoInText(water.at, now, t) }),
+                ].join(" ")
+              : [
                   t("Roughly estimated from the last day's air: about half the time it's off by {off} or more.", { off: fmt.units.temp === "F" ? "5 °F" : "3 °C" }),
-                  rivers.data && t("No gauge nearby reports the water's temperature."),
-                ].filter(Boolean).join(" ")
-              : warm && warm !== site
-                ? t("Measured at {site}, {distance} away: the nearest gauge that has it.", { site: warm.name, distance: fmt.distanceKm(warm.distanceKm) })
-                : t("Measured at {site}.", { site: warm?.name ?? "" })}
+                  asked && t("No gauge nearby reports the water's temperature."),
+                ].filter(Boolean).join(" ")}
           </p>
           <div className="mt-3 divide-y divide-line border-t border-line">
             <Row label={t("Air temperature")} value={fmt.temp(f.current.temp, true)} />
