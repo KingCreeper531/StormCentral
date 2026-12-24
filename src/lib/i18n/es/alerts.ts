@@ -68,6 +68,10 @@ export const ALERTS: Record<string, string> = {
   "Add a place": "Agregar un lugar",
   "Search a city or town": "Busca una ciudad o pueblo",
   "No places match “{term}”.": "Ningún lugar coincide con “{term}”.",
+  "{n} place found": "{n} lugar encontrado",
+  "{n} places found": "{n} lugares encontrados",
+  "{name} is saved": "{name} se guardó",
+  "{name} was removed": "{name} se quitó",
 
   // ─── Custom alerts ─────────────────────────────────────────────────────────
   "Custom alerts": "Alertas personalizadas",
@@ -79,6 +83,8 @@ export const ALERTS: Record<string, string> = {
   "Removed place": "Lugar eliminado",
   "{place}, next {n} h": "{place}, próximas {n} h",
   "Delete alert": "Eliminar alerta",
+  "Added: {name}": "Agregada: {name}",
+  "Deleted: {name}": "Eliminada: {name}",
   When: "Cuando",
   Is: "Está",
   Above: "Por encima de",
