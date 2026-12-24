@@ -47,7 +47,7 @@ export function LocationFollower() {
         busy = true;
         last = now;
         // No signal for the name lookup: the old town's name is only right for a short hop.
-        const name = await reverseGeocode(lat, lon).catch(() => (km < KEEP_NAME_KM ? cur.name : "My location"));
+        const name = await reverseGeocode(lat, lon, undefined, true).catch(() => (km < KEEP_NAME_KM ? cur.name : "My location"));
         busy = false;
         // The user may have picked another place while the name was looked up.
         if (!live || useAppStore.getState().location.source !== "gps") return;

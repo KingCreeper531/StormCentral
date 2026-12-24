@@ -75,10 +75,19 @@ export function PrivacyPolicy() {
         <ul className={UL}>
           <li>
             {t(
-              "Weather data: the U.S. National Weather Service and other NOAA services (Storm Prediction Center, National Hurricane Center, nowCOAST and the National Water Prediction Service), Open-Meteo (forecasts, air quality and place search), the Iowa Environmental Mesonet (radar) and the U.S. Geological Survey (rivers and volcanoes). Marine conditions: NOAA's National Data Buoy Center (buoys) and Open-Meteo's marine forecast (waves).",
+              "Weather data: the U.S. National Weather Service and other NOAA services (Storm Prediction Center, National Hurricane Center, nowCOAST and the National Water Prediction Service), Open-Meteo (forecasts and air quality), the Iowa Environmental Mesonet (radar) and the U.S. Geological Survey (rivers and volcanoes). Marine conditions: NOAA's National Data Buoy Center (buoys) and Open-Meteo's marine forecast (waves).",
             )}
           </li>
-          <li>{t("Place names for your location: BigDataCloud.")}</li>
+          <li>
+            {t(
+              "Place search and the name of your location: our own server, from lists by GeoNames (CC BY 4.0), the U.S. Census Bureau and the U.S. Geological Survey. It gets what you type and roughly where you're looking (to about 30 miles), never your exact position. When it doesn't answer or doesn't know a place, Open-Meteo gets what you typed. When it can't give the name of your location, BigDataCloud gets the coordinates.",
+            )}
+          </li>
+          <li>
+            {t(
+              "When you post a report without a town name, our server finds it from the report's position in the same lists. Only if those can't be read does it ask OpenStreetMap's Nominatim, which gets the position but not who sent it.",
+            )}
+          </li>
           <li>
             {t(
               "Maps: CARTO (the base map), NASA GIBS (satellite imagery), EOX (the cloud-free satellite map), the U.S. Geological Survey (the satellite map close in, over the US), Terrain Tiles on Amazon Web Services (terrain shading), and MapTiler if you add your own MapTiler key.",

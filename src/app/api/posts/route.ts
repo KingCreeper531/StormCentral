@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { isGenericPlace, MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
+import { isGenericPlace, isMeasuredPlace, MAX_IMAGE_BYTES, type PostedDto } from "@/lib/community";
 import { conditionsSchema, firstIssue, postSchema } from "@/lib/community-schemas";
 import { mayAlert } from "@/lib/report-check";
 import { placeNameAt } from "@/lib/server/reverse-geocode";
@@ -85,7 +85,7 @@ export async function POST(req: Request) {
   const { mping, ...post } = parsed.data;
   const at = storedPosition(post.lat, post.lon, post.precise);
   // A GPS fix without a town name ("My location") gets one from the coordinates.
-  const given = isGenericPlace(post.place) ? undefined : cleanPlace(post.place);
+  const given = isGenericPlace(post.place) || isMeasuredPlace(post.place ?? "") ? undefined : cleanPlace(post.place);
   const [checked, place] = await Promise.all([
     review(user, { type: "post", body: post.body, category: post.category, ...at }),
     given ?? placeNameAt(post.lat, post.lon).then((name) => name ?? undefined),

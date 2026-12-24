@@ -76,6 +76,14 @@ beforeEach(() => vi.clearAllMocks());
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("a report", () => {
+  it("is named by the server, not in the kilometres and Spanish of the phone it came from", async () => {
+    for (const place of ["5 km al NO de Norman, OK", "3 mi N of Norman, OK", "My location"]) {
+      const r = await report(BEN, `Wall cloud to the southwest ${place.length}`, { place });
+      expect((await feed(null)).find((p) => p.id === r.id)?.place).toBe("Norman, OK");
+    }
+    const r = await report(BEN, "Rope funnel, no rotation now", { place: "Moore, OK" });
+    expect((await feed(null)).find((p) => p.id === r.id)?.place).toBe("Moore, OK");
+  });
   it("goes up as before when nothing is wrong with it", async () => {
     const r = await report(ANA, "Shelf cloud moving in, damn that's pretty");
     expect(r).toEqual({ status: 201, id: expect.any(String) });
