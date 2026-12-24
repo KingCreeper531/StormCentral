@@ -37,3 +37,22 @@ An experiment beside `../tornado-early` (path 2). It asks whether wind that was 
 
 ## The gate (57 days, 2026-12-24)
 Written down before the next count: the angle comes nearest (53.1 [49.8 to 56.7] at the same chance), so it alone is counted once more, unchanged, on the 34 days not looked at. It is worth going on only if its 90% range there lies above 50 as well, pairs from any day, matched on `blend`. The other three are out.
+
+**Is there a profile?** Yes. 93 of 100 places with a tornado ahead have a usable one (up to 150 km away, scan begun at most 30 minutes before) with a station's wind; 69 of 100 have one within 100 km and 20 minutes (61 of the other places). The middle one is 77 km away and 11 minutes old, nine of ten are under 15 minutes. The lowest height is about 95 m, and a file is there 4 to 9 minutes after its scan began. (Chances of 0.01 and more; every second file is read, so a few minutes younger is possible.)
+
+**Does it say something new?** Of 100 pairs at the same chance of path 2, how often the place with the tornado has the higher value. 1,919 places with a tornado 0 to 30 minutes ahead, on 50 days:
+
+| | Pairs from any day | From the same day | Any day, without the biggest day |
+|---|---|---|---|
+| Helicity 0-500 m | 51.4 [47.4 to 54.8] | 50.2 [47.0 to 52.7] | 50.2 [45.9 to 53.9] |
+| Helicity 0-1 km | 51.6 [47.3 to 55.2] | 50.8 [47.6 to 53.1] | 50.6 [46.0 to 54.4] |
+| Shear 0-500 m | 48.0 [44.2 to 50.8] | 48.1 [44.6 to 51.0] | 46.6 [43.2 to 49.1] |
+| Angle between inflow and shear | 53.1 [49.8 to 56.7] | 51.8 [49.6 to 54.6] | 53.3 [49.4 to 57.5] |
+
+**Not passed.** Matched on the trees' chance instead of the blend, the angle is just above 50 (54.2 [51.3 to 57.6]) and the others aren't: the pictures already hold some of what the angle says. A second random draw of path 2's trees isn't in the shared table, so that check wasn't made.
+
+**Is the column broken?** No.
+- Against HRRR at 724 radars on six days: helicity 0-1 km agrees with a correlation of 0.84, shear 0-1 km with 0.75.
+- Without matching, over all places with rotation, it points the right way: shear 0-500 m 60.9 [56.2 to 64.6], helicity 55.3 [51.3 to 59.7]. At the same chance that is gone: path 2 has it already, from the rotation itself and from HRRR.
+
+**Traps.** Only radars more than 30 km away (angle 52.6 [49.1 to 56.5]) and only tornadoes 10 to 30 minutes ahead (53.3 [49.8 to 57.1]) say the same. Late files are rare: 74 of 1.49 million came more than 30 minutes after the scan, and they count from when they came.
