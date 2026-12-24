@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -24,6 +24,7 @@ import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
+import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
@@ -127,7 +128,7 @@ export function Composer() {
       // Ground truth vs. model: snapshot what the forecast said right now.
       const f = elsewhere ? undefined : qc.getQueryData<Forecast>(qk.forecast(loc));
       if (f) {
-        const i = currentHourIndex(f, Date.now());
+        const i = currentHourIndex(f, trueNow());
         fd.set(
           "conditions",
           JSON.stringify({
@@ -143,7 +144,7 @@ export function Composer() {
       if (photo) fd.set("image", new File([photo.blob], photo.blob.type === "image/webp" ? "photo.webp" : "photo.jpg", { type: photo.blob.type }));
       const res = await fetch("/api/posts", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Couldn't post your report");
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? "Couldn't post your report. Try again.");
       return data as PostedDto;
     },
     onSuccess: (answer) => {

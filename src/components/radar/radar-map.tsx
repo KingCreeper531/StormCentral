@@ -59,6 +59,7 @@ import { MapView } from "../map/map-view";
 import { MeasureTool } from "../map/measure-tool";
 import { useLoop } from "./loop-context";
 import type { Selection, SelectionKind } from "./radar-selection";
+import { trueTime } from "@/lib/feeds/true-time";
 import { LSR_HOURS, type RadarData } from "./use-radar-data";
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
@@ -214,7 +215,7 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
         />
       )}
       {COMMUNITY_ENABLED && layers.showChasers && (
-        <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onSelect={(u) => onSelect("chaser", u)} />
+        <ChasersLayer chasers={d.chaserList} isLive={(c) => !!d.liveOf(c)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onSelect={(u) => onSelect("chaser", u)} />
       )}
       {!calm && radar.showRings && <RangeRingsLayer center={product.site ?? loc} step={radar.ringStep} unit={fmt.units.distance} spokes={radar.ringSpokes} />}
       {layers.showTvs && !broadcasting && <TvsLayer detections={rotations} marks={marks} place={loc} selectedId={picked("cell")} onSelect={(id) => onSelect("cell", id)} />}

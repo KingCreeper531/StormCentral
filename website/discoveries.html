@@ -586,6 +586,50 @@
           </details>
         </article>
 
+        <article class="find" id="damage-photo" aria-labelledby="damage-photo-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, judged once on 1,119 photos</span></p>
+            <h3 id="damage-photo-t">One photo of the damage wasn't enough to rate a tornado</h3>
+            <p>
+              A damaged building only shows the least a tornado must have been. So a small AI model looked at one photo and said &ldquo;at least
+              EF1&rdquo; or &ldquo;at least EF2&rdquo;. We wanted it to be right 95 times in 100. It was right 88 times for EF1, and it noticed only 11
+              of 100 cases of strong damage.
+            </p>
+            <p class="find-note">Storm Central doesn't rate tornadoes. The official ratings come from the National Weather Service.</p>
+          </div>
+          <figure class="fig">
+            <figcaption>How often &ldquo;at least EF1&rdquo; was true, of 100 times it was said</figcaption>
+            <ul class="bars whole">
+              <li class="hit"><span>The AI, from one photo</span> <b>88</b><i style="--w: 87.7%"></i></li>
+              <li><span>What we wanted</span> <b>95</b><i style="--w: 95%"></i></li>
+              <li><span>No AI: the damage picked from the surveyors' list, half of the picks one step too bad</span> <b>98</b><i style="--w: 97.7%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: damage photos</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                The photos and ratings are from the weather service's damage surveys, on storm days the model hadn't learned from. The surveyor's own
+                entry told it what kind of building or tree was hit; how badly, it had to see for itself. The marks were written down before the count.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                The 95% range of the 88 is 73 to 97. &ldquo;At least EF2&rdquo; was said only 22 times, too few to trust its 82 of 100. With the photos
+                turned, darkened and cropped it was 88 and 80. Strong damage means EF3 or more.
+              </dd>
+              <dt>What works better</dt>
+              <dd>
+                Picking what was hit, and how badly, from the list the surveyors use. It stays silent about most damage, and surveyors rate from that same
+                list, so the two agree partly by design. The wrong picks were made up by us: with half of them two steps too bad, 87 of 100 were
+                right.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>Nobody without training has tried the list yet. Bigger AI models, several photos at once, and fake pictures weren't tested here.</dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="also-failed" aria-labelledby="also-failed-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026</span></p>
@@ -677,6 +721,24 @@
               </dd>
             </dl>
           </details>
+        </article>
+
+        <article class="find" id="next-questions" aria-labelledby="next-questions-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark now"><svg aria-hidden="true"><use href="#m-now" /></svg>Testing now</span> <span>Started on December 24, 2026</span></p>
+            <h3 id="next-questions-t">Six more questions we've just started on</h3>
+            <p>
+              For each one we write down first what would count as a yes, and keep some days closed until the final check. A clear no goes on this page too.
+            </p>
+          </div>
+          <ul class="also">
+            <li><b>Do cities, rivers or hills protect a town from storms?</b> Many towns have a story like that.</li>
+            <li><b>Why does one storm drop giant hail and its neighbor doesn't?</b> Both on the same day, in the same air.</li>
+            <li><b>Does lightning jump before a tornado?</b> And does it say anything the radar doesn't?</li>
+            <li><b>Does wildfire smoke change storms?</b> It's hard to tell apart from the weather that brings the smoke.</li>
+            <li><b>Where does the first storm of the day form?</b> For example over wet or over dry ground.</li>
+            <li><b>Which swirl in a line of storms makes a tornado?</b> Many of them are weak, short and hard to see.</li>
+          </ul>
         </article>
       </section>
 

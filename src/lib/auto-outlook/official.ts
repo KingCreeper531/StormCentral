@@ -41,6 +41,28 @@ const shapeOf = (area: AutoArea): PolygonalGeometry => {
   return g;
 };
 
+/** Points spread over an area, `steps` each way across its box. */
+function spreadOver(area: AutoArea, steps: number): { lon: number; lat: number }[] {
+  const [west, south, east, north] = partsOf(shapeOf(area))[0]!.box;
+  return Array.from({ length: steps * steps }, (_, i) => ({ lon: west + ((east - west) * ((i % steps) + 0.5)) / steps, lat: south + ((north - south) * (Math.floor(i / steps) + 0.5)) / steps })).filter((p) => pointInRing(p.lon, p.lat, area.ring));
+}
+
+/** Less than this of the old area in any new one, and it isn't the same any more. */
+const SAME = 0.25;
+
+/** The new outlook's area that covers most of an old one: every hourly file names its areas anew. Null when none covers a good part. */
+export function successor(old: AutoArea, areas: readonly AutoArea[]): AutoArea | null {
+  const points = spreadOver(old, 14);
+  let best: AutoArea | null = null;
+  let most = 0;
+  for (const a of areas) {
+    const parts = partsOf(shapeOf(a));
+    const share = points.filter((p) => holds(parts, p.lon, p.lat)).length / (points.length || 1);
+    if (share > most) [best, most] = [a, share];
+  }
+  return most >= SAME ? best : null;
+}
+
 /** Whether two shapes share ground: a corner of one lies in the other. Enough for shapes with many corners. */
 export function overlap(area: AutoArea, g: PolygonalGeometry): boolean {
   const own = partsOf(shapeOf(area));
@@ -73,19 +95,12 @@ export const inForce = (official: readonly WeatherAlert[]) => official.some((a) 
 
 /** What the Storm Prediction Center's outlook for today has for an area, on points spread over it. */
 export function spcRisk(area: AutoArea, features: readonly OutlookFeature[]): SpcRisk {
-  const lons = area.ring.map((p) => p[0]);
-  const lats = area.ring.map((p) => p[1]);
-  const [west, east, south, north] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
-  const STEPS = 14;
   // "General thunderstorms" is rank 1: no severe risk.
   const severe = features.filter((f) => !f.properties.significant && f.properties.rank >= 2);
-  let points = 0;
+  const points = spreadOver(area, 14);
   let inRisk = 0;
   let best: OutlookFeature | null = null;
-  for (let i = 0; i < STEPS * STEPS; i++) {
-    const p = { lon: west + ((east - west) * ((i % STEPS) + 0.5)) / STEPS, lat: south + ((north - south) * (Math.floor(i / STEPS) + 0.5)) / STEPS };
-    if (!pointInRing(p.lon, p.lat, area.ring)) continue;
-    points++;
+  for (const p of points) {
     let any = false;
     for (const f of severe) {
       if (!holds(partsOf(f.geometry), p.lon, p.lat)) continue;
@@ -94,5 +109,5 @@ export function spcRisk(area: AutoArea, features: readonly OutlookFeature[]): Sp
     }
     if (any) inRisk++;
   }
-  return { name: best?.properties.name ?? null, level: best ? best.properties.rank - 1 : 0, share: points ? inRisk / points : 0 };
+  return { name: best?.properties.name ?? null, level: best ? best.properties.rank - 1 : 0, share: points.length ? inRisk / points.length : 0 };
 }

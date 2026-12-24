@@ -9,6 +9,7 @@ import { timeAgo } from "@/lib/time";
 import { disableSync, enableSync, forgetRemote, remoteDiffers, syncNow, syncOnFor, useSyncStatus } from "@/lib/sync/client";
 import { Button, TEXT_LINK } from "../ui/button";
 import { Toggle } from "../ui/misc";
+import { trueTime } from "@/lib/feeds/true-time";
 import { Section } from "../ui/section";
 
 /**
@@ -61,7 +62,7 @@ export function SyncPanel() {
     setChoosing(false);
   };
 
-  const ago = sync.at ? timeAgo(sync.at, now, t) : null;
+  const ago = sync.at ? timeAgo(trueTime(sync.at), now, t) : null;
   const statusText =
     sync.state === "syncing"
       ? t("Syncing…")

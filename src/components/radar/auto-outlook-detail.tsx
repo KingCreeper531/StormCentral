@@ -11,6 +11,7 @@ import { outlookWords } from "@/lib/auto-outlook/words";
 import { hazardsIncomplete } from "@/lib/alerts";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
+import type { PlaceZone } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import { issuedIn, untilIn } from "@/lib/weather/view";
 import { useLasting } from "@/hooks/use-lasting";
@@ -116,7 +117,7 @@ function Official({ area, alerts, alertsFailed, onAlert, now, timeZone }: Pick<D
   );
 }
 
-function Text({ area, outlook, now, timeZone }: { area: AutoArea; outlook: AutoOutlook; now: number; timeZone: string | undefined }) {
+function Text({ area, outlook, now, timeZone }: { area: AutoArea; outlook: AutoOutlook; now: number; timeZone: PlaceZone }) {
   const t = useT();
   const fmt = useFormat();
   const words = useMemo(() => outlookWords(area, outlook, { t, fmt, zone: timeZone, now }), [area, outlook, t, fmt, timeZone, now]);
@@ -146,8 +147,12 @@ function Text({ area, outlook, now, timeZone }: { area: AutoArea; outlook: AutoO
 }
 
 interface DetailProps {
-  /** Null once the area isn't drawn any more. */
+  /** What was picked: it stays the same while the area goes from one hourly file to the next. */
+  openId: string;
+  /** Null once nothing drawn covers it any more. */
   area: AutoArea | null;
+  /** As it was last drawn. */
+  last: AutoArea | null;
   state: AutoOutlookState;
   /** Every official product that can be opened here. */
   alerts: WeatherAlert[];
@@ -155,7 +160,7 @@ interface DetailProps {
   alertsFailed: boolean;
   onAlert?: (a: WeatherAlert) => void;
   now: number;
-  timeZone: string | undefined;
+  timeZone: PlaceZone;
   onClose?: () => void;
   hideTitle?: boolean;
   className?: string;
@@ -163,17 +168,16 @@ interface DetailProps {
 
 /**
  * One area of the automatic storm outlook in words. What's official about the same place stands above ours. An open text
- * whose area is gone, or whose data got too old, says so instead of vanishing. Unstyled container, like `AlertDetail`.
+ * follows its area from file to file; once it's gone or can't be had, it says so and keeps what's official. Unstyled container, like `AlertDetail`.
  */
-export function AutoOutlookDetail({ area, state, alerts, alertsFailed, onAlert, now, timeZone, onClose, hideTitle = false, className }: DetailProps) {
+export function AutoOutlookDetail({ openId, area, last, state, alerts, alertsFailed, onAlert, now, timeZone, onClose, hideTitle = false, className }: DetailProps) {
   const t = useT();
   // Opened from a list further down, a phone's sheet stays scrolled: who wrote this has to be read first.
   const box = useRef<HTMLDivElement>(null);
-  const id = area?.id;
   useEffect(() => {
     // Nothing is returned: newer browsers' scrollTo gives a promise, which React would take for a clean-up and call.
     box.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
-  }, [id]);
+  }, [openId]);
   return (
     <div ref={box} className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -188,22 +192,18 @@ export function AutoOutlookDetail({ area, state, alerts, alertsFailed, onAlert, 
         </div>
       )}
       <Author />
+      {/* What's official stays, whatever becomes of ours. */}
+      {last && <Official area={last} alerts={alerts} alertsFailed={alertsFailed} onAlert={onAlert} now={now} timeZone={timeZone} />}
       {area && state.status === "ready" ? (
-        // Whatever is wrong with ours, the official part above it stays.
-        <>
-          <Official area={area} alerts={alerts} alertsFailed={alertsFailed} onAlert={onAlert} now={now} timeZone={timeZone} />
-          <PanelBoundary name="auto-outlook-text" resetKey={area.id} fallback={() => <p className="text-sm leading-6 text-ink">{t("Not available right now.")}</p>}>
-            <Text area={area} outlook={state.outlook} now={now} timeZone={timeZone} />
-          </PanelBoundary>
-        </>
+        <PanelBoundary name="auto-outlook-text" resetKey={area.id} fallback={() => <p className="text-sm leading-6 text-ink">{t("Not available right now.")}</p>}>
+          <Text area={area} outlook={state.outlook} now={now} timeZone={timeZone} />
+        </PanelBoundary>
       ) : (
-        <>
-          <p role="status" className="text-sm leading-6 text-ink">
-            {t(state.status === "ready" ? "This area isn't drawn any more. The newest areas are listed in Layers. Severe storms can still happen." : "Not available right now.")}
-          </p>
-          <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>
-        </>
+        <p role="status" className="text-sm leading-6 text-ink">
+          {t(state.status === "ready" ? "The newest outlook draws no area here. That doesn't mean the danger is over: severe storms can still happen." : "Not available right now.")}
+        </p>
       )}
+      {!last && <OfficialLink href={SPC_DISCUSSIONS}>{t("Discussions of the Storm Prediction Center")}</OfficialLink>}
     </div>
   );
 }

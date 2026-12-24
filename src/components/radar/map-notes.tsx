@@ -85,10 +85,11 @@ function CoverageNote({ data: d }: { data: RadarData }) {
 }
 
 /** With the automatic outlook on and no area on the map: whether it has none or can't be had are two different things. */
-function AutoOutlookNote({ data: d }: { data: RadarData }) {
+function AutoOutlookNote({ data: d, led }: { data: RadarData; led: boolean }) {
   const t = useT();
   const { status, areas } = d.autoOutlook;
-  if (areas.length || (status !== "ready" && status !== "unavailable")) return null;
+  // Never over a warning: then only Layers says it, under the switch.
+  if (led || d.alerts.ranked.length > 0 || areas.length || (status !== "ready" && status !== "unavailable")) return null;
   return (
     <p role="status" className="overlay px-3 py-2 text-sm text-ink">
       {t(status === "ready" ? "Automatic storm outlook: no area drawn right now. Severe storms can still happen." : "Automatic storm outlook: not available right now.")}
@@ -150,7 +151,7 @@ function LoopNotes({ data: d }: { data: RadarData }) {
  * What belongs to layers that are on, stacked at the foot of the map: legends, the wave and model forecasts' own hour
  * sliders, the archive's date with its steps, and what couldn't be shown.
  */
-export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, className }: { data: RadarData; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
+export const MapNotes = memo(function MapNotes({ data: d, legends, led, onPickDate, className }: { data: RadarData; /** An official warning leads the page. */ led: boolean; /** The outlook's and snow's legends here (phones have them in the Key). */ legends: boolean; onPickDate: () => void; className?: string }) {
   const { layers, timeZone, waves, model } = d;
   return (
     <div
@@ -174,7 +175,7 @@ export const MapNotes = memo(function MapNotes({ data: d, legends, onPickDate, c
         </div>
       )}
       <LoopNotes data={d} />
-      <AutoOutlookNote data={d} />
+      <AutoOutlookNote data={d} led={led} />
       {layers.showWaves && <WaveLegend grid={waves.data} hour={d.waveHour} onHour={d.setWaveHour} pending={waves.isLoading} error={waves.error} timeZone={timeZone} />}
       {layers.modelField !== "off" && <ModelFieldBar field={layers.modelField} model={model} timeZone={timeZone} />}
       <ArchiveStrip timeZone={timeZone} onPick={onPickDate} className="w-full max-w-sm" />

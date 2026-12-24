@@ -127,6 +127,9 @@ export function SevereMode() {
   const mapped = radar.showTracks;
   const active = useActiveSelection(selection, data);
   if (cellGone(selection, data)) setSelection(null);
+  // The map marks the automatic outlook's area by its name in the newest file; the page goes on with the one picked.
+  const marked = active?.kind === "auto-outlook" ? active.area?.id : undefined;
+  const onMap = useMemo(() => (marked && selection ? { ...selection, id: marked } : selection), [marked, selection]);
   const { items, tab } = useRadarTabs(data, opening, picked);
   // Something picked in a list is shown on the whole map: what was picked may be among what's put away.
   const wanted = selection && selection.kind !== "alert";
@@ -306,7 +309,7 @@ export function SevereMode() {
             <RadarMap
               data={data}
               opening={opening}
-              selection={selection}
+              selection={onMap}
               onSelect={select}
               onReady={setMap}
               padding={padding}
@@ -354,7 +357,7 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
+              <MapNotes data={data} led={!!opening.lead} legends={desktop && !short} onPickDate={pickDate} className="flex-1" />
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}

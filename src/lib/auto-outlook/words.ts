@@ -50,7 +50,7 @@ export interface OutlookWords {
   size: string;
   /** What that means for one place, inside or just outside. */
   place: string;
-  /** What radar and balloon had, each with its time. */
+  /** What the radar had, with its time. */
   measured: string[];
   /** The numbers behind it, for who wants them. */
   details: string[];
@@ -81,19 +81,15 @@ export interface Reading {
 }
 
 /** "9:00 PM", or "las 9:00 p. m."; with the day when it isn't today. */
-const at = (iso: string, { t, zone, now }: Reading) => untilIn(zone ?? undefined, iso, now, t);
+const at = (iso: string, { t, zone, now }: Reading) => untilIn(zone, iso, now, t);
 /** The same for parentheses: "a las 9:00 p. m." in Spanish. */
-const when = (iso: string, { t, zone, now }: Reading) => issuedIn(zone ?? undefined, iso, now, t);
+const when = (iso: string, { t, zone, now }: Reading) => issuedIn(zone, iso, now, t);
 /** Spanish joins "de el" and "a el" ("del mar a las 12:10 a. m."), and a sentence that ends with "a. m." has its period already. */
-const tidy = (s: string) => s.replace(/\.\.$/, ".").replace(/\b([dD]e|[aA]) el /g, (_, w: string) => `${w[0]}${w.toLowerCase() === "de" ? "el" : "l"} `);
+const tidy = (s: string) => s.replace(/\.\.$/, ".").replace(/^A el /, "El ").replace(/\b([dD]e|[aA]) el /g, (_, w: string) => `${w[0]}${w.toLowerCase() === "de" ? "el" : "l"} `);
 const number = (v: number, t: Translator) => v.toLocaleString(t.locale);
 
 /** How long a radar picture without a strong storm is worth a word. */
 export const RADAR_FRESH_MS = 30 * 60_000;
-/** A balloon says something about now for this long, and for places this near. Later or farther it's in the details. */
-const BALLOON_FRESH_MS = 3 * 3_600_000;
-const BALLOON_NEAR_KM = 48;
-
 export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" | "from" | "to">, r: Reading): OutlookWords {
   const { t, fmt } = r;
   const range = (s: Spread, show: (v: number, unit?: boolean) => string) =>
@@ -123,7 +119,6 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   // Storms form within minutes: an older "none yet" would calm people about one that's there by now.
   else if (r.now - Date.parse(o.radar) <= RADAR_FRESH_MS) measured.push(t("At {time} no strong storm was on radar in the area yet.", seen));
   const b = a.balloon;
-  if (b && b.km <= BALLOON_NEAR_KM && r.now - Date.parse(b.time) <= BALLOON_FRESH_MS) measured.push(balloonWords(b, r));
 
   const { shear } = a.air;
   const details = [
@@ -141,6 +136,8 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   }
   if (a.radar.hail >= 25) details.push(t("The radar's estimate of the largest hail in the last hour ({time}): {size}.", { time: when(o.radar, r), size: fmt.precip(a.radar.hail) }));
   if (b) {
+    // Only here: whether a balloon's difference says anything about the storms isn't tested.
+    details.push(balloonWords(b, r));
     const { measured: m, model: s } = b;
     const hours = Math.max(0, Math.round((r.now - Date.parse(b.time)) / 3_600_000));
     details.push(

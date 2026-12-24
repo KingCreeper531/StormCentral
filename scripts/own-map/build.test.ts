@@ -4,7 +4,7 @@ import { readCurrent, tilePath, type Cell } from "../../src/lib/own-map/cells";
 import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
 import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { build, clean, goBack, KEEP_OLD_MS, readJson, steps, storedTile, type Known, type Order, type Progress, type Tools } from "./build";
-import { isTimeToTell, monthFor } from "./main";
+import { isTimeToTell, isWaiting, monthFor, monthOfRun } from "./main";
 import { pack } from "./pack";
 import { squaresOf, usSquares } from "./squares";
 import { inFolder, r2Store, signed, type Store } from "./store";
@@ -273,6 +273,30 @@ describe("the old month", () => {
 describe("which month a day works on", () => {
   it("is this one from the 18th, when the houses are out, else the last", () => {
     expect(["2026-12-18", "2026-12-17", "2027-01-05", "2027-03-31", "2027-03-01"].map((d) => monthFor(Date.parse(d)))).toEqual(["2026-12", "2026-11", "2026-12", "2027-03", "2027-02"]);
+  });
+});
+
+describe("a run by hand", () => {
+  const jan5 = Date.UTC(2027, 0, 5);
+  it("on January 5 finishes a December that waits for a yes, and only then begins January", async () => {
+    const { store, tools, order } = setup({ more: 2 });
+    await build({ ...order, month: "2026-11" }, tools);
+    const small = { ...setup().tools, store };
+    expect(await build(order, small)).toBe("not good");
+    const run = async () => monthOfRun(jan5, true, await isWaiting(store, monthFor(jan5)));
+    expect(await run()).toBe("2026-12");
+    expect(await build({ ...order, month: await run(), accept: true }, small)).toBe("in use");
+    expect(await run()).toBe("2027-01");
+  });
+  it("takes the calendar's month where nothing waits, and by itself the last one until the 18th", async () => {
+    const { store, tools, order } = setup();
+    expect(await isWaiting(store, "2026-12")).toBe(false);
+    expect([monthOfRun(jan5, true, false), monthOfRun(jan5, false, false), monthOfRun(jan5, false, true)]).toEqual(["2027-01", "2026-12", "2026-12"]);
+    // Turned down by hand: it doesn't wait either.
+    await build({ ...order, month: "2026-11" }, tools);
+    await build(order, tools);
+    await goBack("2026-11", tools);
+    expect(await isWaiting(store, "2026-12")).toBe(false);
   });
 });
 

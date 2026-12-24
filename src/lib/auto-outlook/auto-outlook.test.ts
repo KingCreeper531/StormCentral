@@ -3,7 +3,8 @@ import { deflateSync, inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import type { OutlookFeature, WeatherAlert } from "../api/types";
 import { MAX_AGE_MS, parseAutoOutlook, timeLeft } from "../feeds/auto-outlook";
-import { outlookState } from "@/hooks/use-auto-outlook";
+import { outlookState, type AutoOutlookState } from "@/hooks/use-auto-outlook";
+import { follow } from "@/hooks/use-followed-area";
 import { pointInRing } from "../geo";
 import "../i18n/all";
 import { translator } from "../i18n/core";
@@ -14,7 +15,7 @@ import { groups, MIN_SQUARES, outline } from "./areas";
 import { gauss, top } from "./fields";
 import { readGrib2 } from "./grib2";
 import { COLS, fromPoint, middleOf, NX, ROWS, squareOf, toPoint } from "./grid";
-import { inForce, officialFor, overlap, spcRisk } from "./official";
+import { inForce, officialFor, overlap, spcRisk, successor } from "./official";
 import type { AutoArea, AutoOutlook } from "./types";
 import { mainKinds, outlookWords, shareForSize, tenths } from "./words";
 
@@ -206,15 +207,16 @@ describe("the words", () => {
     expect(at(120, 3)[0]).toMatch(/^At 5:09 PM( CDT)? strong storms were on radar in the area already\.$/);
   });
 
-  it("tell of the balloon only while it's fresh and near; later it's in the details, with age and distance", () => {
+  it("tell of the balloon in the details only, with its age and distance", () => {
     const b = area().balloon!;
-    const at = (km: number, hoursOld: number) => read("en", area({ balloon: { ...b, km, time: new Date(RUN + (1.3 - hoursOld) * HOUR).toISOString() } }));
-    expect(at(0, 2.9).measured[1]).toContain("inside the area, found drier air near the ground and less energy for storms than the model");
-    expect(at(48, 1).measured).toHaveLength(2);
-    for (const w of [at(49, 1), at(0, 3.1)]) expect(w.measured).toHaveLength(1);
-    expect(at(63, 7).details.join(" ")).toMatch(/7 hours old, 39.mi outside the area/);
+    for (const [km, hoursOld] of [[0, 1], [63, 7]] as const) {
+      const w = read("en", area({ balloon: { ...b, km, time: new Date(RUN + (1.3 - hoursOld) * HOUR).toISOString() } }));
+      expect([w.lead, w.size, w.place, ...w.measured].join(" ")).not.toMatch(/balloon|energy/i);
+      expect(w.details.join(" ")).toMatch(km ? /7 hours old, 39.mi outside the area/ : /1 hour old, inside the area/);
+      expect(w.details.join(" ")).toContain("found drier air near the ground and less energy for storms than the model had for that hour.");
+    }
     // Our way of working out CAPE gives an eighth less than the model's: that alone is no difference to name.
-    expect(read("en", area({ balloon: { ...b, measured: { cape: 2650, dew: 20, shear: 19 } } })).measured[1]).toContain("about what the model had");
+    expect(read("en", area({ balloon: { ...b, measured: { cape: 2650, dew: 20, shear: 19 } } })).details.join(" ")).toContain("about what the model had");
   });
 
   it("say how areas of the same size did, and whether the test covered the hour", () => {
@@ -229,7 +231,8 @@ describe("the words", () => {
     const o = { ...outlook(), run: "2026-05-13T03:00:00Z", radar: "2026-05-13T04:10:00Z", from: "2026-05-13T05:00:00Z", to: "2026-05-13T10:00:00Z" };
     for (const now of ["2026-05-13T04:20:00Z", "2026-05-13T06:20:00Z"]) {
       const w = outlookWords(area({ radar: { strong: 3, hail: 0 } }), o, { t: translator("es"), fmt: { ...formatters(UNIT_PRESETS.imperial), units: UNIT_PRESETS.imperial }, zone: "America/Chicago", now: Date.parse(now) });
-      for (const s of all(w)) expect(s).not.toMatch(/\b[dD]e el |\b[aA] el |\.\./);
+      for (const s of all(w)) expect(s).not.toMatch(/\b[dD]e el |\b[aA] el |\.\.|^Al /);
+      expect(w.measured[0]).toMatch(now < "2026-05-13T05" ? /^A las 11:10/ : /^El mar a las 11:10/);
     }
   });
 
@@ -277,15 +280,15 @@ describe("showing it", () => {
     // From the future: broken.
     expect(() => timeLeft(outlook(), RUN - HOUR)).toThrow("out of date");
     const answer = { ...outlook(), leftMs: 20 * 60_000 };
-    expect(outlookState(true, answer, 19 * 60_000, false)).toMatchObject({ status: "ready", areas: [{ id: "2026-05-12T21-1" }] });
-    expect(outlookState(true, answer, 21 * 60_000, false)).toEqual({ status: "unavailable", outlook: null, areas: [] });
+    expect(outlookState(true, answer, false, false)).toMatchObject({ status: "ready", areas: [{ id: "2026-05-12T21-1" }] });
+    expect(outlookState(true, answer, true, false)).toEqual({ status: "unavailable", outlook: null, areas: [] });
   });
 
   it("tells apart having no area, not being available and still loading", () => {
-    expect(outlookState(true, { ...outlook([]), leftMs: 1000 }, 0, false).status).toBe("ready");
-    expect(outlookState(true, undefined, 0, true).status).toBe("unavailable");
-    expect(outlookState(true, undefined, 0, false).status).toBe("loading");
-    expect(outlookState(false, { ...outlook(), leftMs: 1000 }, 0, false).status).toBe("off");
+    expect(outlookState(true, { ...outlook([]), leftMs: 1000 }, false, false).status).toBe("ready");
+    expect(outlookState(true, undefined, false, true).status).toBe("unavailable");
+    expect(outlookState(true, undefined, false, false).status).toBe("loading");
+    expect(outlookState(false, { ...outlook(), leftMs: 1000 }, false, false).status).toBe("off");
   });
 
   it("takes whole areas only, and never throws anything but an error of its own", () => {
@@ -319,6 +322,27 @@ describe("showing it", () => {
     expect(tried).toBeGreaterThan(200);
     for (const [k, v] of [["states", [{ code: "AK", part: "n" }]], ["states", [{ code: "constructor", part: "n" }]], ["states", [{ code: "OK", part: "constructor" }]], ["balloon", { ...area().balloon!, name: "Click here, OK" }], ["id", "<b>"]] as const) expect(() => parse({ ...outlook(), areas: [{ ...good, [k]: v }] }), k).toThrow();
     expect(parse({ ...outlook(), areas: Array(60).fill(good) }).areas).toHaveLength(40);
+  });
+
+  it("keeps an open text with its area through the hourly files, and what's official when it's gone", () => {
+    const shift = (by: number, id: string, size = 9) => area({ id, ring: outline(square(size).map((x) => x + by)) });
+    const ready = (...areas: AutoArea[]): AutoOutlookState => ({ status: "ready", outlook: outlook(areas), areas });
+    const old = shift(0, "a-1");
+    const first = follow("a-1", null, ready(old));
+    expect(first).toEqual({ area: old, last: old });
+    // The same outline under a new name, beside a larger one farther off; then it moves on, a bit each hour.
+    const same = shift(0, "b-2");
+    expect(follow("a-1", first.last, ready(shift(30, "b-1", 14), same)).area).toBe(same);
+    const moved = shift(4, "c-1");
+    expect(follow("a-1", same, ready(moved))).toEqual({ area: moved, last: moved });
+    // A corner in common isn't the same area.
+    expect(successor(old, [shift(7 + 7 * COLS, "d-1")])).toBeNull();
+    // Gone, or not to be had: the last outline stays, and an area that comes back is found again.
+    const gone = follow("a-1", moved, ready(shift(60, "e-1")));
+    expect(gone).toEqual({ area: null, last: moved });
+    expect(follow("a-1", moved, { status: "unavailable", outlook: null, areas: [] })).toEqual({ area: null, last: moved });
+    expect(follow("a-1", gone.last, ready(shift(5, "f-1"))).area?.id).toBe("f-1");
+    expect(follow("a-1", null, ready())).toEqual({ area: null, last: null });
   });
 
   it("settles faraway shapes by their boxes", () => {

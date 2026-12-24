@@ -109,8 +109,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "No area drawn right now. Severe storms can still happen.": "Ahora mismo no hay ninguna área dibujada. Aun así puede haber tormentas severas.",
   "Automatic storm outlook: no area drawn right now. Severe storms can still happen.":
     "Perspectiva automática de tormentas: ahora mismo no hay ninguna área dibujada. Aun así puede haber tormentas severas.",
-  "This area isn't drawn any more. The newest areas are listed in Layers. Severe storms can still happen.":
-    "Esta área ya no está dibujada. Las más nuevas están en Capas. Aun así puede haber tormentas severas.",
   "Official products couldn't be loaded.": "No se pudieron cargar los productos oficiales.",
   "Loading official products": "Cargando productos oficiales",
   "Warnings on weather.gov": "Avisos en weather.gov",
@@ -118,4 +116,6 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "The Storm Prediction Center's outlook has no severe level here. Ours differs.":
     "La perspectiva del Centro de Predicción de Tormentas no tiene ningún nivel severo aquí. La nuestra es distinta.",
   "Automatic storm outlook areas are Storm Central's own, unofficial": "Las áreas de la perspectiva automática son de Storm Central, no oficiales",
+  "The newest outlook draws no area here. That doesn't mean the danger is over: severe storms can still happen.":
+    "La perspectiva más nueva no dibuja ninguna área aquí. Eso no significa que el peligro haya pasado: todavía puede haber tormentas severas.",
 };

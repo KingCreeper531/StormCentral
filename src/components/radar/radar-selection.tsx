@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useMemo } from "react";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
+import { useFollowedArea } from "@/hooks/use-followed-area";
 import type { AutoOutlookState } from "@/hooks/use-auto-outlook";
 import type { AutoArea } from "@/lib/auto-outlook/types";
 import type { ChaserDto } from "@/lib/chasers";
@@ -34,6 +35,7 @@ import { PlaceDetail } from "./place-detail";
 import { StormCellDetail, StormReportDetail } from "./storm-detail";
 import { TropicalDetail } from "./tropical-detail";
 import type { RadarData } from "./use-radar-data";
+import { trueTime } from "@/lib/feeds/true-time";
 import { WebcamDetail } from "./webcam-detail";
 
 /** What's selected on the map: a warning, a spotter post, an NWS storm report, a radar cell, a tropical cyclone, a storm chaser (by username), a camera, a buoy, an airport, an aviation advisory or an area of our automatic outlook. */
@@ -58,7 +60,7 @@ export type ActiveSelection =
   | { kind: "airport"; id: string }
   | { kind: "place"; id: string; place: StormPlace }
   | { kind: "advisory"; id: string; advisory: RadarData["advisoryList"][number] }
-  | { kind: "auto-outlook"; id: string; /** Null once it isn't drawn any more. */ area: AutoArea | null; state: AutoOutlookState };
+  | { kind: "auto-outlook"; id: string; /** As it's drawn now, null once it isn't. */ area: AutoArea | null; /** As it was last drawn. */ last: AutoArea | null; state: AutoOutlookState };
 
 /**
  * A storm cell that no radar lists any more, or that the map stopped showing: the page forgets it, so its details
@@ -69,6 +71,7 @@ export const cellGone = (sel: Selection | null, d: Pick<RadarData, "cells" | "al
 
 /** Null when it's gone (a warning that ended, an overlay that was switched off). */
 export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveSelection | null {
+  const followed = useFollowedArea(sel?.kind === "auto-outlook" ? sel.id : null, d.autoOutlook);
   return useMemo(() => {
     if (!sel) return null;
     const { kind, id } = sel;
@@ -121,10 +124,10 @@ export function useActiveSelection(sel: Selection | null, d: RadarData): ActiveS
       case "auto-outlook": {
         // An open text whose area is gone says so; only the switch takes it away.
         const state = d.autoOutlook;
-        return state.status !== "off" ? { kind, id, area: state.areas.find((a) => a.id === id) ?? null, state } : null;
+        return state.status !== "off" ? { kind, id, area: followed.area, last: followed.last, state } : null;
       }
     }
-  }, [sel, d]);
+  }, [sel, d, followed.area, followed.last]);
 }
 
 /** Its name, for the header it's shown under. */
@@ -236,7 +239,7 @@ export function SelectionDetail({
     case "storm":
       return <TropicalDetail storm={a.storm} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":
-      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={d.chasers.dataUpdatedAt} now={now} onClose={onClose} className={className} />;
+      return <ChaserDetail chaser={a.chaser} live={d.liveOf(a.chaser)} fetchedAt={trueTime(d.chasers.dataUpdatedAt)} now={now} onClose={onClose} className={className} />;
     case "cam":
       return <WebcamDetail cam={a.cam} location={loc} now={now} hideTitle={hideTitle} onClose={onClose} className={className} />;
     case "buoy":
@@ -251,7 +254,9 @@ export function SelectionDetail({
       return (
         <PanelBoundary name="auto-outlook-detail" resetKey={a.id} fallback={() => <p className={cn("text-sm leading-6 text-ink", className)}>{t("Not available right now.")}</p>}>
           <AutoOutlookDetail
+            openId={a.id}
             area={a.area}
+            last={a.last}
             state={a.state}
             alerts={d.alerts.all}
             alertsFailed={d.alerts.warningsFailed}
