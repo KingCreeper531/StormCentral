@@ -17,6 +17,7 @@ const MIN = 60_000;
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const HERE = useAppStore.getState().location;
 const AWAY = { ...HERE, lat: HERE.lat + 1 };
+const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
 afterEach(() => {
@@ -63,7 +64,7 @@ it("goes by what Radar has just read over the place, until it reads that nothing
   const read = async (weather: Weather) => {
     said.now = { text: weather, meaning: weather, weather };
     const root = createRoot(barePage());
-    await act(async () => root.render(createElement(Reading, { archived: false, warned: false })));
+    await act(async () => root.render(createElement(Reading, { archived: false, warned: false, model: NO_STORM })));
     await act(async () => root.unmount());
     const page = daily();
     const [soon, later] = [await page.at(1, []), await page.at(16, [])];
