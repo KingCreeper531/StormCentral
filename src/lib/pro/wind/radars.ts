@@ -20,6 +20,8 @@ export const FULL_KM = 120;
 export const COARSE_KM = 150;
 /** A radar without a volume within so many minutes of the echo on screen has stopped sending: a storm changes too much in more. */
 export const SILENT_MIN = 10;
+/** The two volumes may start this many minutes apart: a made-up storm with 8 between them, and a motion that's a bit off, came out as a clear picture of a storm that isn't there. */
+export const APART_MIN = 6;
 
 export interface WindRadar extends LatLon {
   icao: string;
@@ -70,14 +72,15 @@ export function windPairs(p: LatLon, sites: readonly (LatLon & { icao: string })
 }
 
 /**
- * The best pair whose radars both have a volume near enough in time; or why
- * there's none. `at` is when the echo on screen was scanned, and `nearest`
+ * The best pair whose radars both have a volume near enough in time, to the
+ * echo and to each other; or why there's none. `at` is when the echo on screen was scanned, and `nearest`
  * when a radar's volume nearest to that was, or null when it has none lately
  * (epoch ms).
  */
 export function choosePair(pairs: readonly WindPair[], at: number, nearest: (icao: string) => number | null): WindPair | NoWind {
   const minutes = (r: WindRadar) => Math.abs((nearest(r.icao) ?? Infinity) - at) / 60_000;
-  const ready = pairs.find((p) => p.radars.every((r) => minutes(r) <= SILENT_MIN));
+  const together = ([a, b]: WindPair["radars"]) => Math.abs(nearest(a.icao)! - nearest(b.icao)!) <= APART_MIN * 60_000;
+  const ready = pairs.find((p) => p.radars.every((r) => minutes(r) <= SILENT_MIN) && together(p.radars));
   if (ready) return ready;
   const { radars } = pairs[0]!;
   const silent = minutes(radars[0]) > minutes(radars[1]) ? radars[0] : radars[1];

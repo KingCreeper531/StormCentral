@@ -15,7 +15,7 @@ import { finishedVolumes, volumeName } from "@/lib/pro/nexrad/aws";
 import { decodeVolume } from "@/lib/pro/nexrad/client";
 import { modelPoint } from "@/lib/pro/model";
 import { paletteScale } from "@/lib/pro/palettes";
-import { meanCellMotion } from "@/lib/pro/storm-tools";
+import { meanCellMotion, type Motion } from "@/lib/pro/storm-tools";
 import { asStormMotion, type StormMotion } from "@/lib/pro/wind/motion";
 import { focusFromRadar, formatHeight, freezingLevels, groundLines, heightTicks, MAX_FILL_KM, topOf } from "@/lib/pro/volume3d";
 import { saveExport } from "@/lib/radar/export-loop";
@@ -86,7 +86,7 @@ const rgbCss = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)
  * wind inside the storm from two radars (volume-wind.tsx), in the side panel or
  * expanded over the panels.
  */
-export function VolumePanel({ point, site, until, marked = null, known = null, onPoint }: { point: LatLon | null; site: RadarSite; until: number | null; /** The storm's motion as the person drew it, and from cells or a warning (m/s). */ marked?: StormMotion | null; known?: StormMotion | null; onPoint: (p: LatLon) => void }) {
+export function VolumePanel({ point, site, until, marked = null, known = null, onPoint }: { point: LatLon | null; site: RadarSite; until: number | null; /** The storm's motion as the person drew it, and one from cells or a warning (m/s). */ marked?: Motion | null; known?: StormMotion | null; onPoint: (p: LatLon) => void }) {
   const t = useT();
   const fmt = useFormat();
   const imperial = fmt.units.height === "ft";

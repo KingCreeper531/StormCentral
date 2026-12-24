@@ -453,6 +453,17 @@ function messageAt(dv: DataView, p: number): { type: number; bytes: number } {
   return { type, bytes: Math.max(CTM + 16, bytes) };
 }
 
+/**
+ * Each radial's Nyquist velocity, times `k`. A few radials that don't give theirs have that of the one scanned before (or
+ * after) them: one damaged radial shouldn't leave a whole tilt folded. Null when most don't.
+ */
+function nyquistOf(radials: readonly Radial[], k: number): Float32Array | null {
+  const given = radials.filter((r) => r.nyquist > 0);
+  if (given.length <= radials.length / 2) return null;
+  let last = given[0]!.nyquist;
+  return Float32Array.from(radials, (r) => (last = r.nyquist > 0 ? r.nyquist : last) * k);
+}
+
 /** One cut's radials as a sweep. One gate geometry and scaling per sweep: a radial that disagrees with the first is damaged. */
 function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep; damaged: number } {
   const ref = cut.radials[0]!;
@@ -477,8 +488,8 @@ function buildSweep(d: Decoded, cut: CutRadials, moment: Moment): { sweep: Sweep
   const table = new Float32Array(levels).fill(NaN);
   const k = moment === "VEL" || moment === "SW" ? MS_TO_KT : 1;
   for (let i = 2; i < levels; i++) table[i] = ((i - ref.offset) / ref.scale) * k;
-  // Velocity: each radial's Nyquist velocity, for dealiasing (only when every radial gives one).
-  const nyquist = moment === "VEL" && radials.every((r) => r.nyquist > 0) ? Float32Array.from(radials, (r) => r.nyquist * k) : undefined;
+  // Velocity: each radial's Nyquist velocity, for dealiasing.
+  const nyquist = moment === "VEL" ? nyquistOf(radials, k) : null;
 
   return {
     damaged,

@@ -36,11 +36,11 @@ describe("why there's no wind from two radars", () => {
 
 describe("what the 3D panel says about the wind", () => {
   const time = Date.UTC(2019, 2, 3, 20, 1);
-  const wind: StormWind = { groundKm: 0.1, east: new Float32Array(), north: new Float32Array(), up: new Float32Array(), rising: { ms: 27.4, km: 2.6 }, sinking: { ms: 3, km: 7 }, fromKm: 1.1 };
+  const wind: StormWind = { groundKm: 0.1, east: new Float32Array(), north: new Float32Array(), strong: true, up: new Float32Array(), rising: { ms: 27.4, km: 2.6 }, sinking: { ms: 3, km: 7 }, fromKm: 1.1 };
   const ready = { state: "ready", wind, shells: null, radars: [{ icao: "KMXX", km: 39, time }, { icao: "KEOX", km: 114, time: time + 180_000 }], motion: { east: 25, north: 10 }, coarse: false } satisfies StormWindState;
+  const html = (state: StormWindState, on = true) => renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(VolumeWind, { wind: state, settings: { ...DEFAULT_VOLUME3D, wind: on }, ground: 0.1, at: time, onChange: () => {} })));
   const panel = (state: StormWindState, on = true) => {
-    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(VolumeWind, { wind: state, settings: { ...DEFAULT_VOLUME3D, wind: on }, ground: 0.1, at: time, onChange: () => {} })));
-    return html.replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ");
+    return html(state, on).replace(/<[^>]*>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ");
   };
 
   it("says how much it loads while it's off", () => {
@@ -55,14 +55,16 @@ describe("what the 3D panel says about the wind", () => {
   it("says a range that was worked out, from which radars, and from what height", () => {
     const words = panel(ready);
     expect(words).toContain("roughly 25 to 30 m/s");
-    expect(words).toContain("Worked out, not measured; the strongest part is usually stronger.");
+    // The note about the numbers is there once, for both; what's worked out are the arrows too.
+    expect(words.split("In a steady storm the real peak is usually stronger, but the number can also be too high.")).toHaveLength(2);
+    expect(words).toContain("Speeds, arrows and stripes are worked out, not measured.");
     expect(words).toMatch(/KMXX, .* away, 2001Z/);
     expect(words).toMatch(/KEOX, .* away, 2004Z/);
-    expect(words).toMatch(/Both see it from .* up/);
-    expect(words).toMatch(/Motion Moving ENE at \d/);
+    expect(words).toMatch(/Both see it from about .* up/);
+    expect(words).toMatch(/Motion Moving ENE at about \d/);
     expect(words).toContain("a tornado doesn't");
     // Shells farther out can be stronger than what's said.
-    expect(words).toMatch(/strongest within .* of the spot/);
+    expect(words).toMatch(/The strongest within .* of the spot/);
     // Weak air has no number.
     expect(words).toContain("Sinking air under 5 m/s");
     expect(words).not.toMatch(/at least|maximum|27/i);
@@ -71,7 +73,33 @@ describe("what the 3D panel says about the wind", () => {
   it("gives no rising or sinking air where a radar is too far for it", () => {
     const words = panel({ ...ready, coarse: true, radars: [ready.radars[0]!, { ...ready.radars[1]!, km: 140 }], wind: { ...wind, up: null, rising: null, sinking: null } });
     expect(words).toContain("Can't be told: KEOX is over");
-    expect(words).not.toMatch(/roughly|strongest/);
+    expect(words).not.toMatch(/roughly|strongest|real peak/);
     expect(words).not.toContain("Rising and sinking air from");
+  });
+
+  it("gives no rising or sinking air in rain and snow without a strong storm, and says so", () => {
+    const words = panel({ ...ready, wind: { ...wind, strong: false, up: null, rising: null, sinking: null } });
+    expect(words).toContain("Rising and sinking air Can't be told here: this is rain or snow without a strong storm.");
+    expect(words).not.toMatch(/roughly|under 5|real peak|Sinking air/);
+    expect(words).not.toContain("Rising and sinking air from");
+    expect(words).toContain("Arrows at");
+  });
+
+  it("leaves the note about too high numbers out when there's no number", () => {
+    const words = panel({ ...ready, wind: { ...wind, rising: { ms: 4, km: 5 }, sinking: null } });
+    expect(words).toMatch(/Rising air under .*Sinking air under/);
+    expect(words).not.toContain("real peak");
+  });
+
+  it("tells a screen reader how far it is, and the sliders' heights and speeds", () => {
+    const status = (state: StormWindState) => html(state).match(/<div role="status"[^>]*>(.*?)<\/div>/)![1]!.replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'");
+    expect(status({ state: "loading", bytes: null, radars: [] } as unknown as StormWindState)).toBe("Looking for two radars…");
+    expect(status({ state: "solving" } as unknown as StormWindState)).toBe("Working out the wind…");
+    expect(status({ state: "no", no: { why: "little-echo", radars } })).toContain("too little echo");
+    expect(status(ready)).toBe("The wind is ready.");
+    const sliders = [...html(ready).matchAll(/<input[^>]*type="range"[^>]*>/g)].map((m) => m[0].match(/aria-valuetext="([^"]*)"/)?.[1]);
+    expect(sliders).toHaveLength(2);
+    expect(sliders[0]).toMatch(/\d (kft|km)$/);
+    expect(sliders[1]).toMatch(/^\d.*(m\/s|kt|mph|km\/h)/);
   });
 });

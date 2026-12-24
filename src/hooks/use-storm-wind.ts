@@ -7,7 +7,8 @@ import { isMetered } from "@/lib/metered";
 import { finishedVolumes, volumeName, type Level2Volume, type VolumeFiles } from "@/lib/pro/nexrad/aws";
 import { decodeParts, decodeVolume } from "@/lib/pro/nexrad/client";
 import type { Sweep } from "@/lib/pro/nexrad/sweep";
-import { agreed, motionFromEcho, type StormMotion } from "@/lib/pro/wind/motion";
+import type { Motion } from "@/lib/pro/storm-tools";
+import { drawnFor, followed, motionFromEcho, type StormMotion } from "@/lib/pro/wind/motion";
 import { choosePair, isPair, windPairs, type NoWind, type WindPair } from "@/lib/pro/wind/radars";
 import type { StormWind, WindShells } from "@/lib/pro/wind/storm-wind";
 import { windOffThread, windShellsOffThread } from "@/lib/pro/wind/wind-client";
@@ -41,6 +42,8 @@ export type StormWindState =
 const PAIRS = 3;
 /** The storm's motion comes from the volume before, at least and at most so many minutes earlier. */
 const EARLIER = { least: 4, most: 20 };
+/** With more minutes between them, one radar's volumes only tell it together with the other's. */
+const LONE_MIN = 8;
 /** A radar's volumes are listed this far back (minutes), and after the time looked back at: its nearest one may have started a bit later. */
 const LISTED_MIN = 45;
 const AFTER_MIN = 4;
@@ -65,13 +68,14 @@ function middleOf(sweeps: readonly Sweep[]): number {
  * The wind inside the storm at `point`, from two radars. Nothing is loaded
  * while it's off. `known`: the storm's motion from elsewhere (cells, a
  * warning), for when its echo doesn't tell; `marked`: one the person drew,
- * which counts first.
+ * which counts first if it's from this storm.
  */
-export function useStormWind({ on, point, echo, until, ms, marked, known }: { on: boolean; point: LatLon | null; echo: ShownEcho | null; until: number | null; ms: number; marked: StormMotion | null; known: StormMotion | null }): StormWindState {
+export function useStormWind({ on, point, echo, until, ms, marked: drawn, known }: { on: boolean; point: LatLon | null; echo: ShownEcho | null; until: number | null; ms: number; marked: Motion | null; known: StormMotion | null }): StormWindState {
   const [allowed, setAllowed] = useState<string | null>(null);
   const pairs = useMemo(() => (on && point ? windPairs(point) : null), [on, point]);
   const found = useMemo(() => (Array.isArray(pairs) ? pairs.slice(0, PAIRS) : []), [pairs]);
   const at = echo?.sweeps.length ? middleOf(echo.sweeps) : null;
+  const marked = useMemo(() => (point && at != null ? drawnFor(drawn, point, at) : null), [drawn, point, at]);
 
   const icaos = useMemo(() => [...new Set(found.flatMap((p) => p.radars.map((r) => r.icao)))].sort(), [found]);
   const lists = useQueries({
@@ -109,8 +113,8 @@ export function useStormWind({ on, point, echo, until, ms, marked, known }: { on
 
   const use = chosen && !chosen.no ? chosen : null;
   const shown = echo ? volumeName(echo.files) : "";
-  // A motion that somebody marked needs no looking.
-  const earlier = use && !marked && use.earlier[0] && use.earlier[1] ? [use.earlier[0], use.earlier[1]] : [];
+  // Where the storm was before, from each radar that has a volume from then. A motion that somebody marked needs no looking.
+  const earlier = use && !marked ? use.earlier.flatMap((before, i) => (before ? [{ ...before, i }] : [])) : [];
   const bytes = use ? use.volumes.reduce((n, v) => n + (volumeName(v.files) === shown ? 0 : v.bytes), 0) + earlier.reduce((n, v) => n + v.bytes * LOWEST_TILT, 0) : 0;
   const names = use ? use.volumes.map((v) => volumeName(v.files)).join("|") : "";
   const wait = !!use && bytes > 0 && allowed !== names && isMetered();
@@ -127,7 +131,7 @@ export function useStormWind({ on, point, echo, until, ms, marked, known }: { on
     ),
   });
   const tracked = useQueries({
-    queries: (use && go ? earlier : []).map((before, i) => {
+    queries: (use && go ? earlier : []).map(({ i, ...before }) => {
       const lowest = parts[2 * i]?.data?.sweeps[0];
       return {
         queryKey: ["wind-motion", volumeName(use!.volumes[i]!.files), volumeName(before.files), point?.lat, point?.lon],
@@ -142,7 +146,9 @@ export function useStormWind({ on, point, echo, until, ms, marked, known }: { on
     }),
   });
   const motionKnown = !!marked || tracked.every((q) => q.isSuccess || q.isError);
-  const motion = marked ?? (motionKnown ? (agreed(tracked[0]?.data ?? null, tracked[1]?.data ?? null) ?? known) : null);
+  const own = earlier.map((before, k) => ({ i: before.i, motion: tracked[k]?.data ?? null, long: use!.volumes[before.i]!.time - before.time > LONE_MIN * 60_000 })).filter((x) => x.motion);
+  const by = (radar: number) => own.find((x) => x.i === radar && (own.length === 2 || !x.long))?.motion ?? null;
+  const motion = marked ?? (motionKnown ? followed(by(0), by(1), known) : null);
 
   const loaded = go && parts.length === 4 && parts.every((p) => p.data);
   const windKey = [names, point?.lat, point?.lon, at, motion && `${motion.east.toFixed(1)},${motion.north.toFixed(1)}`];
@@ -175,6 +181,9 @@ export function useStormWind({ on, point, echo, until, ms, marked, known }: { on
 
   if (!on || !point) return { state: "off" };
   if (pairs && !Array.isArray(pairs)) return { state: "no", no: pairs };
+  // A list that couldn't be loaded isn't an empty one: that radar may well have a volume.
+  const unlisted = lists.filter((l) => l.isError && !l.data);
+  if (chosen?.no && unlisted.length) return { state: "failed", again: () => unlisted.forEach((l) => void l.refetch()) };
   if (chosen?.no) return { state: "no", no: chosen.no };
   if (!use) return { state: "loading", bytes: null, radars: [] };
   if (wait) return { state: "ask", bytes, load: () => setAllowed(names) };

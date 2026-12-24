@@ -72,10 +72,39 @@ describe("the wind inside a storm from two radars", () => {
     expect(client.getQueryCache().findAll({ queryKey: ["wind-motion"] }).map((q) => q.queryKey.slice(1, 3)).slice(-2)).toEqual([["KMXX@0", "KMXX@-6"], ["KEOX@-2", "KEOX@-7"]]);
   });
 
-  it("needs no earlier volume when somebody marked the storm's motion", () => {
+  const drawn = { headingDeg: 65, speedKt: 45, origin: { ...point, t: start } };
+  it("needs no earlier volume when somebody drew the storm's motion", () => {
     lists({ KMXX: [volume("KMXX", -6), volume("KMXX", 0)], KEOX: [volume("KEOX", -3), volume("KEOX", 3)] });
-    expect(run({ marked: { east: 20, north: 10 } })).toMatchObject({ state: "loading", bytes: 8e6 });
+    expect(run({ marked: drawn })).toMatchObject({ state: "loading", bytes: 8e6 });
     expect(wanted().some((q) => q.startsWith("wind-motion"))).toBe(false);
+  });
+
+  it("follows the echo when the motion was drawn for another day, another storm or by a slip of the hand", () => {
+    lists({ KMXX: [volume("KMXX", -6), volume("KMXX", 0)], KEOX: [volume("KEOX", -7), volume("KEOX", -2)] });
+    const others = [{ ...drawn, origin: { ...point, t: start + 7 * 365 * 24 * 60 * minute } }, { ...drawn, origin: { lat: 34, lon: -85.4, t: start } }, { ...drawn, speedKt: 262 }];
+    for (const marked of others) expect(run({ marked })).toMatchObject({ state: "loading", bytes: 8e6 + 2e6 });
+  });
+
+  it("follows the echo with one radar when the other has no volume from before", () => {
+    lists({ KMXX: [volume("KMXX", 0)], KEOX: [volume("KEOX", -7), volume("KEOX", -2)] });
+    for (const name of ["KEOX@-2", "KMXX@0"]) client.setQueryData(["vol3d", name], { sweeps: [sweep], complete: true });
+    run();
+    expect(client.getQueryCache().findAll({ queryKey: ["wind-motion"] }).map((q) => q.queryKey.slice(1, 3)).slice(-1)).toEqual([["KEOX@-2", "KEOX@-7"]]);
+  });
+
+  it("can be tried again when a radar's list couldn't be loaded, instead of calling that radar silent", async () => {
+    // It isn't asked again by itself in here.
+    client.setDefaultOptions({ queries: { retryOnMount: false } });
+    const refused = async (others: Record<string, Level2Volume[]>) => {
+      lists(others);
+      client.removeQueries({ queryKey: ["wind-list", "KEOX"] });
+      await client.prefetchQuery({ queryKey: ["wind-list", "KEOX", until], retry: false, queryFn: () => Promise.reject(new Error("403")) });
+    };
+    await refused({ KMXX: [volume("KMXX", 0)] });
+    expect(run()).toMatchObject({ state: "failed" });
+    // With another pair there's no need for it.
+    await refused({ KMXX: [volume("KMXX", 0)], KFFC: [volume("KFFC", 1)] });
+    expect(run()).toMatchObject({ state: "loading", radars: [{ icao: "KMXX" }, { icao: "KFFC" }] });
   });
 
   it("asks first on a connection that may cost money, and loads nothing until then", () => {

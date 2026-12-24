@@ -9,7 +9,7 @@ import { surfaces } from "@/lib/stormy/kernels/surfaces";
 import { holdGrid, meshBuffers, shellOf, type Mesh } from "../isosurface";
 import type { KeepingReply, KeptVolume } from "../keeping-worker";
 import type { Sweep } from "../nexrad/sweep";
-import { ACROSS, HALF_KM, LEVELS, measuredWinds, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type WindFrame } from "./solve";
+import { ACROSS, echoAbove, HALF_KM, LEVELS, measuredWinds, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type WindFrame } from "./solve";
 import { STORM_KM } from "./wind-look";
 
 export interface WindRequest {
@@ -38,7 +38,9 @@ export interface StormWind {
   /** m/s at every node (solve.ts), NaN where not both radars saw. */
   east: Float32Array;
   north: Float32Array;
-  /** Null when a radar is too far for it. */
+  /** There's a strong storm at the spot (`STRONG`). */
+  strong: boolean;
+  /** Null without one, and when a radar is too far for it. */
   up: Float32Array | null;
   rising: Strongest | null;
   sinking: Strongest | null;
@@ -54,6 +56,13 @@ export interface WindShells {
 
 /** Rotation is shown from this on (1/s): what's called a mesocyclone. */
 export const ROTATION = 0.01;
+/**
+ * Rising and sinking air is only given in a strong storm: with echo of so many dBZ this high above the ground (km) within
+ * STORM_KM of the spot, over a few km² so that a plane doesn't count. In plain rain and snow the air rises and sinks by a
+ * meter or two a second, but the fit found up to 22 there: a beam is over a kilometer deep far out and tells the wind of
+ * its strongest echo, so where the wind changes fast with height, streaks of snow look like air that comes together.
+ */
+export const STRONG = { dbz: 40, km: 4, area: 2 };
 /** At least so much of it, from 1 to 8 km up, has to be seen by both radars. */
 const ENOUGH_SEEN = 0.1;
 
@@ -88,9 +97,11 @@ export function stormWind(request: WindRequest, volume: (key: string) => readonl
   if (both < ENOUGH_SEEN * storm || !lowest.length) return null;
   lowest.sort((p, q) => p - q);
 
-  const wind = solveWind(together(a.winds, b.winds), coarse);
+  const strong = request.radars.some((r) => echoAbove(volume(r.ref), frame, STRONG.dbz, STRONG.km, STORM_KM) >= STRONG.area);
+  const flat = coarse || !strong;
+  const wind = solveWind(together(a.winds, b.winds), flat);
   const only = (v: Float64Array) => Float32Array.from(v, (x, n) => (seen[n] ? x : NaN));
-  const up = coarse ? null : only(wind.up);
+  const up = flat ? null : only(wind.up);
   let rising: Strongest | null = null;
   let sinking: Strongest | null = null;
   if (up)
@@ -101,7 +112,7 @@ export function stormWind(request: WindRequest, volume: (key: string) => readonl
       if (w > (rising?.ms ?? 0)) rising = { ms: w, km };
       if (-w > (sinking?.ms ?? 0)) sinking = { ms: -w, km };
     }
-  return { groundKm: frame.groundKm, east: only(wind.east), north: only(wind.north), up, rising, sinking, fromKm: frame.groundKm + lowest[lowest.length >> 1]! };
+  return { groundKm: frame.groundKm, east: only(wind.east), north: only(wind.north), strong, up, rising, sinking, fromKm: frame.groundKm + lowest[lowest.length >> 1]! };
 }
 
 interface Seen {

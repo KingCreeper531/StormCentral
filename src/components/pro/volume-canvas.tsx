@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { Mesh } from "@/lib/pro/isosurface";
 import type { Rgb } from "@/lib/pro/surface-look";
-import type { VolumePoints } from "@/lib/pro/volume3d";
+import { captionLines, type VolumePoints } from "@/lib/pro/volume3d";
 import { cn } from "@/lib/utils";
 
 /** Column-major 4×4 matrices, just what an orbit camera needs. */
@@ -214,7 +214,7 @@ export interface VolumeCanvasHandle {
   reset: () => void;
   /** Closer (under 1) or further. */
   zoom: (f: number) => void;
-  /** The view as a PNG, with `caption` in a corner. */
+  /** The view as a PNG, with `caption` in a corner, on as many lines as it needs. */
   snapshot: (caption: string) => Promise<Blob | null>;
 }
 
@@ -735,8 +735,12 @@ export const VolumeCanvas = forwardRef<VolumeCanvasHandle, { scene: VolumeScene;
       const dark = sceneRef.current.dark;
       g2.strokeStyle = dark ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.85)";
       g2.fillStyle = dark ? "#cbd5e1" : "#334155";
-      g2.strokeText(caption, out.width - 8 * dpr, out.height - 6 * dpr);
-      g2.fillText(caption, out.width - 8 * dpr, out.height - 6 * dpr);
+      const lines = captionLines(caption, out.width - 16 * dpr, (s) => g2.measureText(s).width);
+      lines.forEach((text, i) => {
+        const y = out.height - 6 * dpr - (lines.length - 1 - i) * 14 * dpr;
+        g2.strokeText(text, out.width - 8 * dpr, y);
+        g2.fillText(text, out.width - 8 * dpr, y);
+      });
       return new Promise((resolve) => out.toBlob(resolve, "image/png"));
     },
   }));

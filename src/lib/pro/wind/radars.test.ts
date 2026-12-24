@@ -91,6 +91,9 @@ describe("two radars for the wind inside a storm", () => {
     };
     expect(choose({ KMXX: 1, KEOX: 4, KFFC: 7 })).toBe("KMXX-KEOX");
     expect(choose({ KMXX: 1, KEOX: 40, KFFC: 7 })).toBe("KMXX-KFFC");
+    // Both are near enough to the echo in time, but 9 minutes from each other: a storm changes too much in between.
+    expect(choose({ KMXX: 1, KEOX: 10, KFFC: 7 })).toBe("KMXX-KFFC");
+    expect(choose({ KMXX: 1, KEOX: 10 })).toMatchObject({ why: "silent", icao: "KEOX", last: from(10) });
     expect(choose({ KMXX: 41, KEOX: 4, KFFC: 7 })).toBe("KEOX-KFFC");
     expect(choose({ KMXX: 41, KEOX: 4 })).toMatchObject({ why: "silent", icao: "KMXX", last: from(41) });
     expect(choose({ KMXX: 1 })).toMatchObject({ why: "silent", icao: "KEOX", last: null });

@@ -10,7 +10,7 @@ function windOf(at: (x: number, y: number, z: number) => [number, number] | null
     const got = at((n % ACROSS) * STEP_KM - HALF_KM, (Math.floor(n / ACROSS) % ACROSS) * STEP_KM - HALF_KM, Math.floor(n / (ACROSS * ACROSS)) * RISE_KM);
     if (got) [east[n], north[n]] = got;
   }
-  return { groundKm: 0.2, east, north, up: null, rising: null, sinking: null, fromKm: 1 };
+  return { groundKm: 0.2, east, north, strong: false, up: null, rising: null, sinking: null, fromKm: 1 };
 }
 /** The corners' spread along one of the axes (0 east, 1 north, 2 up). */
 const spread = (positions: Float32Array, axis: number) => {

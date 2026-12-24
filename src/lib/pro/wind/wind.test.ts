@@ -2,10 +2,13 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { destination } from "@/lib/geo";
 import { same } from "@/lib/stormy/kernels/reference/sweeps";
 import { useEngine as run } from "@/lib/stormy/runtime";
+import type { Sweep } from "../nexrad/sweep";
 import { polarSweep, xyOf } from "../nexrad/test-sweeps";
+import { readVolume } from "../nexrad/test-volumes";
+import { stormMotion } from "../storm-tools";
 import { scanStorm, windAt, type Scan } from "./made-storm";
-import { agreed, motionFromEcho } from "./motion";
-import { ACROSS, HALF_KM, LEVELS, measuredWinds, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type Wind, type WindFrame } from "./solve";
+import { agreed, drawnFor, followed, motionFromEcho } from "./motion";
+import { ACROSS, echoAbove, HALF_KM, LEVELS, measuredWinds, type Measured, NODES, RISE_KM, seenBy, seenByBoth, solveWind, STEP_KM, together, type Wind, type WindFrame } from "./solve";
 import { rotationOf, stormWind, windShells, type WindRequest } from "./storm-wind";
 
 const center = { lat: 32.5, lon: -85.3 };
@@ -76,7 +79,7 @@ describe("the wind inside a storm from two radars", () => {
     expect(low.north).toBeGreaterThan(0.99);
     expect(low.up).toBeGreaterThanOrEqual(0.95);
     expect(low.apart).toBeLessThanOrEqual(1);
-    // Too weak rather than too strong: that's why the panel says the strongest part is usually stronger.
+    // Too weak: that's why the panel says that in a steady storm the real peak is usually stronger.
     for (const km of [3, 5, 7]) {
       const c = compare(wind, seenOf(), km);
       expect(c.found.w / c.most.w).toBeGreaterThan(0.75);
@@ -118,6 +121,52 @@ describe("the wind inside a storm from two radars", () => {
     const line = seenByBoth({ seen: everything, radar: destination(center, 270, 60) }, { seen: everything, radar: destination(center, 90, 60) }, center);
     expect(line[Math.floor(NODES / 2)]).toBe(0);
     expect(line.reduce((a, b) => a + b, 0)).toBeLessThan(NODES * 0.35);
+  });
+
+  it("gives no rising or sinking air in snow, where the fit makes up a lot", { timeout: 60_000 }, () => {
+    // December 17, 2020, 02:58 UTC, New York: KOKX and KDIX, 100 km away each.
+    const spot = { lat: 40.81, lon: -74.05 };
+    const tilts = readVolume("snow");
+    const volumes = new Map<string, Sweep[]>();
+    const radars = [...new Set(tilts.map((s) => s.lat))].map((lat, i) => {
+      const own = tilts.filter((s) => s.lat === lat);
+      volumes.set(`vel${i}`, own.filter((s) => s.nyquist)).set(`ref${i}`, own.filter((s) => !s.nyquist));
+      return { lat, lon: own[0]!.lon, km: 100, vel: `vel${i}`, ref: `ref${i}` };
+    }) as unknown as WindRequest["radars"];
+    const snow: WindFrame = { center: spot, groundKm: 0, at: 1608173913562, motion: { east: 16.8, north: 22.2 } };
+    const measured = radars.map((r) => measuredWinds(volumes.get(r.vel)!, volumes.get(r.ref)!, snow)) as [Measured, Measured];
+    expect(Math.min(...solveWind(together(...measured)).up)).toBeLessThan(-15);
+
+    const found = stormWind({ frame: snow, coarse: false, radars }, (k) => volumes.get(k)!)!;
+    expect([found.strong, found.up, found.rising, found.sinking]).toEqual([false, null, null, null]);
+    expect([windShells(found, 5).rising, windShells(found, 5).sinking]).toEqual([null, null]);
+    // The wind across stays, and how fast it changes with height: from the east with 28 m/s 1.5 km up, and 16 at 2.5.
+    const east = (level: number) => found.east[20 + ACROSS * (20 + ACROSS * level)]!;
+    expect(east(3)).toBeCloseTo(-28, 0);
+    expect(east(5)).toBeCloseTo(-16, 0);
+  });
+
+  it("only takes strong echo high above the ground and near the spot for a storm", () => {
+    // One tilt at 4 degrees, 60 km from the radar: 4.4 km up there. 45 dBZ in a square of 4 km, `x` km east of the spot.
+    const radar = { lat: 35.333, lon: -97.278 };
+    const spot = destination(radar, 90, 60);
+    const area = (x: number, dbz = 40, up = 4, seconds = 0) => {
+      const tilt = polarSweep((az, km) => (([e, n]) => (Math.abs(e - 60 - x) <= 2 && Math.abs(n) <= 2 ? 45 : 20))(xyOf(az, km)), 0, 75, 0.5, { gates: 400, elevation: 4 });
+      return echoAbove([tilt], { center: spot, groundKm: 0.4, at: seconds * 1000, motion }, dbz, up, 10);
+    };
+    expect(area(0)).toBeGreaterThan(13);
+    expect(area(0)).toBeLessThan(19);
+    expect([area(0, 50), area(0, 40, 6), area(20)]).toEqual([0, 0, 0]);
+    // Scanned before the grid's time, it has moved on until then: 20 m/s to the east for 1000 seconds.
+    expect([area(0, 40, 2, 1000), area(-20, 40, 2, 1000) > 13]).toEqual([0, true]);
+  });
+
+  it("leaves out tilts whose winds couldn't be unfolded", () => {
+    const bare = { ...west, vel: west.vel.map((s, i) => (i === 3 ? { ...s, nyquist: undefined } : s)) };
+    const [all, fewer] = [winds(west), winds(bare)];
+    expect(fewer.along.length).toBeGreaterThan(0);
+    expect(fewer.along.length).toBeLessThan(all.along.length);
+    expect(winds({ ...west, vel: west.vel.filter((_, i) => i !== 3) }).along).toEqual(fewer.along);
   });
 
   it("draws rising, sinking and turning air, and says how strong and from where", { timeout: 60_000 }, () => {
@@ -182,10 +231,36 @@ describe("a storm's motion from its echo", () => {
     expect(motionFromEcho(storm(0, 0, later), storm(0, 0, later - 60_000), spot)).toBeNull();
   });
 
-  it("only counts when both radars find the same", () => {
+  it("counts both radars together only when they find the same", () => {
     expect(agreed({ east: 20, north: 10 }, { east: 24, north: 8 })).toEqual({ east: 22, north: 9 });
     // Widespread rain on December 23, 2026: one radar's echo fitted in a wrong place.
     expect(agreed({ east: 15.1, north: -8.3 }, { east: 11.9, north: 19.8 })).toBeNull();
     expect(agreed({ east: 20, north: 10 }, null)).toBeNull();
+  });
+
+  it("takes one radar's motion before the cells' mean, which decides when the radars contradict each other", () => {
+    const [a, b, cells] = [{ east: 20, north: 10 }, { east: 24, north: 8 }, { east: 5, north: 25 }];
+    expect(followed(a, b, cells)).toEqual({ east: 22, north: 9 });
+    expect([followed(a, null, cells), followed(null, b, cells), followed(null, null, cells), followed(null, null, null)]).toEqual([a, b, cells, null]);
+    // Contradicting: the one that the cells back, else the cells, else nothing.
+    const wrong = { east: -20, north: -15 };
+    expect([followed(a, wrong, { east: 15, north: 14 }), followed(wrong, a, { east: 15, north: 14 }), followed(a, wrong, cells), followed(a, wrong, null)]).toEqual([a, a, cells, null]);
+  });
+
+  it("only takes a motion that was drawn for this storm", () => {
+    // 20 m/s to the east, drawn at `later`.
+    const place = { lat: 35, lon: -97 };
+    const drawn = stormMotion({ ...place, t: later - 900_000 }, { ...destination(place, 90, 18), t: later })!;
+    const there = destination(place, 90, 18);
+    const m = drawnFor(drawn, there, later)!;
+    expect(m.east).toBeCloseTo(20, 0);
+    expect(Math.abs(m.north)).toBeLessThan(0.5);
+    // Half an hour on, the storm has gone 36 km; the same place then, or another storm 60 km away, isn't it.
+    expect(drawnFor(drawn, destination(there, 90, 36), later + 1_800_000)).not.toBeNull();
+    expect([drawnFor(drawn, there, later + 1_800_000), drawnFor(drawn, destination(there, 0, 60), later)]).toEqual([null, null]);
+    // Another day, and a slip of the hand: 100 m/s.
+    expect(drawnFor(drawn, there, later - 7 * 365 * 86_400_000)).toBeNull();
+    const slip = stormMotion({ ...place, t: later - 180_000 }, { ...there, t: later })!;
+    expect([slip.speedKt > 180, drawnFor(slip, there, later), drawnFor(null, there, later)]).toEqual([true, null, null]);
   });
 });
