@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../api/http";
 import { haversineKm } from "../geo";
+import "../i18n/all";
+import { translator } from "../i18n/core";
 import { getSite } from "../radar/site-utils";
 import { stormCellsFeed, type StormCell } from "./storm-cells";
 import {
@@ -416,10 +418,14 @@ describe("report presentation", () => {
   });
 
   it("names the waters of a marine report, which has a code where others have the state", () => {
-    expect(reportRegion("GM")).toBe("Gulf waters");
-    expect(reportRegion("LM")).toBe("Lake Michigan");
-    expect(reportRegion("LA")).toBe("LA");
-    expect(reportRegion(null)).toBeNull();
+    const [en, es] = [translator("en"), translator("es")];
+    expect(reportRegion("GM", en)).toBe("Gulf waters");
+    expect(reportRegion("LM", en)).toBe("Lake Michigan");
+    expect(reportRegion("LA", en)).toBe("LA");
+    expect(reportRegion(null, en)).toBeNull();
+    // "OK" is also a word on buttons: "Alva, Aceptar".
+    expect(reportRegion("OK", es)).toBe("OK");
+    expect(reportRegion("GM", es)).not.toBe("Gulf waters");
     expect(reportCounty("GMZ634")).toBeNull();
     expect(reportCounty("SANTA ROSA")).toBe("Santa Rosa");
   });

@@ -93,7 +93,7 @@ export function StormReportDetail({
   const t = useT();
   const magnitude = useMagnitude()(r);
   const county = reportCounty(r.county);
-  const where = [placeName(r.place), county && t("{county} County", { county }), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ");
+  const where = [placeName(r.place), county && t("{county} County", { county }), reportRegion(r.state, t)].filter(Boolean).join(", ");
   return (
     <div className={cn("min-w-0 space-y-4", className)}>
       {!hideTitle && (
@@ -337,7 +337,7 @@ export function StormReportsList({
                   </span>
                   <span className="block truncate text-xs text-ink-3">
                     {km <= NEAR_CELL_KM && `${sentence(t("{distance} away", { distance: fmt.distanceKm(km) }))} · `}
-                    {[placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ")}
+                    {[placeName(r.place), reportRegion(r.state, t)].filter(Boolean).join(", ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-ink-3 tabular" title={clockIn(timeZone, r.time, t.locale)}>

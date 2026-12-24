@@ -566,8 +566,8 @@ const WATERS: Readonly<Record<string, string>> = {
   LC: "Lake St. Clair", LE: "Lake Erie", LH: "Lake Huron", LM: "Lake Michigan", LO: "Lake Ontario", LS: "Lake Superior", SL: "St. Lawrence River",
 };
 
-/** The state a report is from, or the waters by their name (to be translated): "GM" is "Gulf waters". */
-export const reportRegion = (state: string | null | undefined): string | null => (state ? (WATERS[state] ?? state) : null);
+/** The state a report is from, or the waters by their name: "GM" is "Gulf waters". Only the waters are translated: "OK" is Oklahoma here, not the word on a button. */
+export const reportRegion = (state: string | null | undefined, t: (words: string) => string): string | null => (!state ? null : WATERS[state] ? t(WATERS[state]) : state);
 
 /** A report's county. Marine reports have the forecast zone's code there ("GMZ634"), which says nothing. */
 export const reportCounty = (county: string | null | undefined): string | null => (county && !/^[A-Z]{2}Z\d{3}$/.test(county) ? placeName(county) : null);
