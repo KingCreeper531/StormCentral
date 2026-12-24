@@ -137,9 +137,22 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
   return { id: job.id, ok: true, frames, without };
 }
 
+/** The small pictures readings were made from, by address. NOAA lets a browser keep them two minutes, and the newest one is the older one a quarter of an hour later. */
+const small = new Map<string, Scan>();
+const KEEP = 8;
+
+async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
+  const key = `${src.template}|${g.west}|${g.north}`;
+  const scan = small.get(key) ?? (await draw(src, g, signal));
+  if (!scan) return null;
+  small.set(key, scan);
+  if (small.size > KEEP) small.delete(small.keys().next().value!);
+  return scan;
+}
+
 async function read(job: ReadingJob, signal: AbortSignal): Promise<ReadingResponse> {
   const g = readingGrid(job.lat, job.lon);
-  const [older, newer] = await Promise.all([draw(job.older, g, signal), draw(job.newer, g, signal)]);
+  const [older, newer] = await Promise.all([readable(job.older, g, signal), readable(job.newer, g, signal)]);
   if (!older || !newer) return { id: job.id, reading: null };
   const m = motionField(older.echoes, newer.echoes, g.width, g.height, motionFactor(g), { pixelKm: kmPerPixel(g) });
   const perMin = m && { ...m, u: m.u.map((x) => x / job.gapMin), v: m.v.map((x) => x / job.gapMin) };
