@@ -38,8 +38,8 @@ class Stops(unittest.TestCase):
         self.assertRegex(str(stop.exception), saying)
 
 
-def school(name, metres_north, street, rank=0, pupils=300, source="nces-public"):
-    row = dict(id=name, name=name, lat=39 + metres_north / 111_195, lon=-94, rank=rank, pupils=pupils, source=source)
+def school(name, metres_north, street, rank=0, pupils=300, source="nces-public", year=2025):
+    row = dict(id=f"{name}, {year}", name=name, year=year, lat=39 + metres_north / 111_195, lon=-94, rank=rank, pupils=pupils, source=source)
     return {**row, "address": address_key(street), "plain": names.plain(name)}
 
 
@@ -64,6 +64,22 @@ class Schools(Stops):
         there = "1 Main St"
         house = [school("Big Elementary", 0, there), school("Little Prekindergarten", 200, there, rank=0.5), school("Annex Middle", 90, there, pupils=20), school("Upstairs High", 20, "2 Side St", pupils=30)]
         self.assertEqual([one["name"] for one in schools.one_each(house)], ["Big Elementary"])
+
+    def test_a_private_school_with_a_new_number_is_one(self):
+        def kept(*rows):
+            return [one["name"] for one in schools.one_each([school(*row[:3], rank=0.2, pupils=row[4], source="nces-private", year=row[3]) for row in rows])]
+
+        there = "4650 Bissonnet St"
+        self.assertEqual(kept(("EPISCOPAL HIGH SCHOOL BELLAIRE", 0, there, 2023, 821), ("EPISCOPAL HIGH SCHOOL", 117, there, 2021, 797)), ["EPISCOPAL HIGH SCHOOL BELLAIRE"])
+        for one, other in [
+            # Two schools of one parish, and one of them didn't answer this time.
+            (("SAN GABRIEL MISSION ELEMENTARY SCHOOL", 0, "416 S Mission Dr", 2023, 193), ("SAN GABRIEL MISSION HIGH SCHOOL", 204, "254 S Santa Anita St", 2021, 134)),
+            # Perhaps one that moved, perhaps two: nobody can tell.
+            (("MIDDLE RUN PAROCHIAL SCHOOL", 0, "1892 Mainsville Rd", 2021, 40), ("MIDDLE RUN SCHOOL", 268, "901 Means Hollow Rd", 2019, 36)),
+            # Both answered the same survey.
+            (("OAK HILL LOWER SCHOOL", 0, there, 2023, 300), ("OAK HILL UPPER SCHOOL", 200, there, 2023, 200)),
+        ]:
+            self.assertEqual(kept(one, other), [one[0], other[0]])
 
     def test_names_that_mean_no_school(self):
         for name, why in {
@@ -190,6 +206,61 @@ class CareHomes(unittest.TestCase):
             (archived("CASA BELLA", "NOT AVAILABLE", "FL", 5), True),
         ]:
             self.assertEqual(care.not_a_home(row) is None, stays, row)
+
+    def test_a_nursing_home_without_an_address_to_look_up(self):
+        """South Mountain Restoration Center, Pennsylvania: 159 beds, and Medicare's address for it is "BUILDING #1"."""
+        row = {
+            "Provider Name": "SOUTH MOUNTAIN RESTORATION CEN", "Provider Address": "BUILDING #1", "City/Town": "SOUTH MOUNTAIN", "State": "PA",
+            "ZIP Code": "17261", "Telephone Number": "7177493121",
+        }  # fmt: skip
+
+        def old(**more):
+            one = {
+                "NAME": "SOUTH MOUNTAIN RESTORATION CENTER", "ADDRESS": "10058 SOUTH MOUNTAIN ROAD", "TELEPHONE": "(717) 749-3121", "STATUS": "OPEN",
+                "VAL_METHOD": "IMAGERY/OTHER", "state": "PA", "zip": "17261", "town": "SOUTHMOUNTAIN", "lon": -77.49, "lat": 39.84, **more,
+            }  # fmt: skip
+            return {**one, "at": street(one["ADDRESS"])}
+
+        def found(row, *homes):
+            home = care.by_phone(row, care.with_phone(homes), {"17261": ((-77.49, 39.85), 3000)})
+            return home and (home["lon"], home["lat"])
+
+        there = (-77.49, 39.84)
+        self.assertEqual(found(row, old()), there)
+        for why, homes in {
+            "another phone": [old(TELEPHONE="717-749-0000")],
+            "another state": [old(state="MD")],
+            "another town": [old(zip="17268", town="WAYNESBORO")],
+            "another home with this phone": [old(NAME="WAYNE HEIGHTS MANOR")],
+            "a point nobody has looked at": [old(VAL_METHOD="GEOCODE")],
+            "far outside the ZIP code": [old(lat=39.95)],
+            "two places": [old(), old(ADDRESS="1 OTHER ROAD", lat=39.85)],
+            "the middle of a town": [old(), old(ADDRESS="1 A ST", TELEPHONE=""), old(ADDRESS="2 B ST", TELEPHONE="")],
+        }.items():
+            self.assertIsNone(found(row, *homes), why)
+        # A new name at the address as it was written before, and a typing mistake.
+        self.assertEqual(found({**row, "Provider Address": "FIRST & EMMERT STREET"}, old(NAME="TALIHINA MANOR", ADDRESS="First & Emmert Street")), there)
+        self.assertEqual(found({**row, "Provider Address": "10058 S MOUNTAIN RD"}, old()), there)
+        # It has moved since.
+        self.assertIsNone(found({**row, "Provider Address": "400 NEW DRIVE"}, old()))
+
+    def test_a_name_that_was_cut(self):
+        self.assertEqual(care.uncut("SOUTH MOUNTAIN RESTORATION CEN", "SOUTH MOUNTAIN RESTORATION CENTER"), "SOUTH MOUNTAIN RESTORATION CENTER")
+        # Oklahoma's rows have the county behind the name.
+        self.assertEqual(care.uncut("EASTWOOD MANOR", "EASTWOOD MANOR OTTAWA"), "EASTWOOD MANOR")
+        self.assertEqual(care.uncut("Kendal At Longwood", "KENDAL AT LONGWOOD"), "Kendal At Longwood")
+
+    def test_house_numbers_in_queens(self):
+        for code, listed, said in [
+            ("11375", "71 44 Yellowstone Boulevard", "71-44 Yellowstone Boulevard"),
+            ("11354", "119 - 19 Graham Court", "119-19 Graham Court"),
+            ("11369", "100 17  23rd Avenue", "100-17  23rd Avenue"),
+            ("11692", "350 Beach 54th Street", "350 Beach 54th Street"),
+            ("11354", "36-17 Parsons Boulevard", "36-17 Parsons Boulevard"),
+            # A range, in Brooklyn.
+            ("11213", "810 20 St. Marks Avenue", "810 20 St. Marks Avenue"),
+        ]:
+            self.assertEqual(care.address_of({"State": "NY", "ZIP Code": code, "Provider Address": listed}), said)
 
     def test_a_home_is_there_once(self):
         def kept(*homes):
