@@ -162,7 +162,31 @@ static bool hit(V o, V d, F far, F &t, F &bh, F &th) { // first thing the line m
 static inline F through(V p, F reach) { // how much sunlight gets to p
   F s = 0, a = reach * .12f, last = 0; for (int i = 0; i < 5; i++) { V q = p + SUN * ((a + last) * .5f); s += (deck(q, false) * .5f + funnel(q, i < 2) + dust(q, i < 2)) * (a - last); last = a; a *= 1.9f; } return expf(-s * .8f); }
 static V air(F far, V d) { V e = norm(V(d.x, d.y, max(d.z, .012f))); return sky(e) * mix(.80f, .34f, step(.03f, .16f, d.z)); }
-static V render(V o, V d, F jit) {
+static V behind(V o, V d, bool g, F t, F bh, F th) { // ground, or sky
+  V back;
+  if (g) {
+    V p = o + d * t; F m = max(fabsf(p.x), fabsf(p.y)); V c = m < 4050 ? pNear.at(p.x, p.y) : pFar.at(p.x, p.y); c = c * c; F l = (c.x + c.y + c.z) / 3; c = mix(V(l), c, .8f) * .72f; { F w = 1 - step(150, 1300, t); F v = tex(SOFT, p.x / 210, p.y / 210, .4f); c = mix(c, mix(V(.060f, .075f, .028f), V(.115f, .108f, .052f), step(.35f, .65f, v)), w * .92f); }
+    F e = 3 + t * .002f; V n = norm(V(bare(p.x - e, p.y) - bare(p.x + e, p.y), bare(p.x, p.y - e) - bare(p.x, p.y + e), 2 * e)); F ao = 1, lit = 1; int kd = 0;
+    if (th > .3f) { if (m < 4050) { int a = min(max((int)((p.x + 4096) / 2), 0), 4095), b = min(max((int)((4096 - p.y) / 2), 0), 4095); kd = kind[b * 4096 + a]; } else kd = 1;
+      F q = m < 4050 ? 2.f : 40.f; V w = norm(V(things(p.x - q, p.y) - things(p.x + q, p.y), things(p.x, p.y - q) - things(p.x, p.y + q), 2 * q)); n = w; F up = p.z - bh;
+      if (kd == 2) { c = up > 2.7f ? mix(V(.070f, .064f, .062f), V(.150f, .128f, .108f), rnd((int)floorf(p.x / 26) * 71 + (int)floorf(p.y / 26) * 7)) * (.85f + .3f * tex(SOFT, p.x / 9, p.y / 9, .5f)) : V(.115f, .105f, .095f) * (.6f + .5f * rnd((int)(p.x / 24) * 31 + (int)(p.y / 24))); }
+      else { F lf = leaf(p.x, p.y, p.z); c = mix(V(.012f, .016f, .009f), V(.036f, .044f, .022f), lf) * (.8f + .5f * tex(SOFT, p.x / 90, p.y / 90, .1f)); ao = .35f + .65f * sat(up / max(th, 1.f)); ao *= .55f + .9f * lf; } }
+    else if (th < 0) { F up = sat((p.z - bh) / -th); c = mix(V(.030f, .040f, .014f), V(.105f, .120f, .050f), up * up) * (.7f + .7f * tex(SOFT, p.x * .5f, p.y * .5f, .2f)); ao = .3f + .7f * up; }
+    else { if (m < 4050) { F q = 0; for (int k = 0; k < 4; k++) q += max(0.f, things(p.x + (k == 0) * 5 - (k == 1) * 5, p.y + (k == 2) * 5 - (k == 3) * 5) - 1); ao = 1 / (1 + q * .055f); } F near = expf(-t / 260); c = c * (1 + near * (tex(CLOUD, p.x / 5, p.y / 5, .3f) - .5f) * 1.6f) * (1 + (tex(CLOUD, p.x / 61, p.y / 61, .3f) - .5f) * .5f); }
+    // the low sun: is anything in its way?
+    { F q = 6; V S = norm(V(SUN.x, SUN.y, .055f)); for (int i = 0; i < 9 && lit > 0; i++, q *= 1.75f) { V e = p + S * q; if (things(e.x, e.y) + bare(e.x, e.y) > e.z + .4f) lit -= .5f; } lit = max(lit, 0.f); }
+    V up = V(.30f, .32f, .37f), hor = sky(norm(V(n.x + SUN.x * .3f, n.y + SUN.y * .3f, .10f))); F w = 1 - sat(n.z); F dk = expf(-dot(p, p) / 5e6f);
+    V L = up * (.62f * ao * (1 - .25f * dk)) + hor * ((.16f + .42f * w) * ao) + SUNLIGHT * (lit * sat(dot(n, norm(V(SUN.x, SUN.y, .10f)))) * .50f);
+    back = c * L * 1.35f; F hz = expf(-t * HAZE * 1.25f - powf(t / 17000, 2.5f)); back = back * hz + air(t, d) * (1 - hz);
+  } else {
+    back = sky(d); // rain far behind: grey curtains hanging from the cloud
+    F az = atan2f(d.x, d.y); if (az < 0) az += 6.2831853f; F e = d.z; F c1 = step(3.98f, 4.30f, az) * (1 - step(4.62f, 4.95f, az)), c2 = step(2.75f, 2.95f, az) * (1 - step(3.02f, 3.25f, az)) * .55f;
+    F sway = tex(SOFT, az * 1.3f + e * .5f, .5f, .3f), st = tex(SOFT, az * 5 + e * 1.4f, e * .35f + T * .010f, .8f) * .6f + tex(SOFT, az * 9.7f + e * 4, e * .9f + T * .03f, .1f) * .4f;
+    F fringe = step(.012f, .095f, e) * step(.36f, .66f, tex(SOFT, az * 2.1f, .2f, .6f) * .6f + tex(SOFT, az * 6.1f + e * 2.f, e * .5f, .9f) * .4f) * .42f; F r = (c1 + c2) * step(.22f, .62f, sway * .5f + st * .5f) * .72f + fringe; if (e < .5f) back = mix(back, V(.40f, .415f, .47f), sat(r));
+  }
+  return back;
+}
+static V render(V o, V d, F jit, const V *more, int nm) {
   F t, bh = 0, th = 0; bool g = hit(o, d, 23000, t, bh, th); F end = g ? t : 1e9f; V col(0); F tr = 1;
   // funnel and dust: a fine walk through the box round them; cloud: a coarser one through its layer
   F a0 = 1e9f, a1 = -1; { F q0 = 0, q1 = end; for (int k = 0; k < 3; k++) { F O = k == 0 ? o.x : k == 1 ? o.y : o.z, D = k == 0 ? d.x : k == 1 ? d.y : d.z, l = k == 2 ? -30 : -330, h = k == 2 ? 1250 : 330; if (k == 0 && 0) l = 0; if (fabsf(D) < 1e-6f) D = 1e-6f; F u = (l - O) / D, v = (h - O) / D; if (u > v) swap(u, v); q0 = max(q0, u); q1 = min(q1, v); } if (q1 > q0) { a0 = q0; a1 = q1; } }
@@ -185,27 +209,9 @@ static V render(V o, V d, F jit) {
     }
     s += st;
   }
-  V back;
-  if (g) {
-    V p = o + d * t; F m = max(fabsf(p.x), fabsf(p.y)); V c = m < 4050 ? pNear.at(p.x, p.y) : pFar.at(p.x, p.y); c = c * c; F l = (c.x + c.y + c.z) / 3; c = mix(V(l), c, .8f) * .72f; { F w = 1 - step(150, 1300, t); F v = tex(SOFT, p.x / 210, p.y / 210, .4f); c = mix(c, mix(V(.060f, .075f, .028f), V(.115f, .108f, .052f), step(.35f, .65f, v)), w * .92f); }
-    F e = 3 + t * .002f; V n = norm(V(bare(p.x - e, p.y) - bare(p.x + e, p.y), bare(p.x, p.y - e) - bare(p.x, p.y + e), 2 * e)); F ao = 1, lit = 1; int kd = 0;
-    if (th > .3f) { if (m < 4050) { int a = min(max((int)((p.x + 4096) / 2), 0), 4095), b = min(max((int)((4096 - p.y) / 2), 0), 4095); kd = kind[b * 4096 + a]; } else kd = 1;
-      F q = m < 4050 ? 2.f : 40.f; V w = norm(V(things(p.x - q, p.y) - things(p.x + q, p.y), things(p.x, p.y - q) - things(p.x, p.y + q), 2 * q)); n = w; F up = p.z - bh;
-      if (kd == 2) { c = up > 2.7f ? mix(V(.070f, .064f, .062f), V(.150f, .128f, .108f), rnd((int)floorf(p.x / 26) * 71 + (int)floorf(p.y / 26) * 7)) * (.85f + .3f * tex(SOFT, p.x / 9, p.y / 9, .5f)) : V(.115f, .105f, .095f) * (.6f + .5f * rnd((int)(p.x / 24) * 31 + (int)(p.y / 24))); }
-      else { F lf = leaf(p.x, p.y, p.z); c = mix(V(.012f, .016f, .009f), V(.036f, .044f, .022f), lf) * (.8f + .5f * tex(SOFT, p.x / 90, p.y / 90, .1f)); ao = .35f + .65f * sat(up / max(th, 1.f)); ao *= .55f + .9f * lf; } }
-    else if (th < 0) { F up = sat((p.z - bh) / -th); c = mix(V(.030f, .040f, .014f), V(.105f, .120f, .050f), up * up) * (.7f + .7f * tex(SOFT, p.x * .5f, p.y * .5f, .2f)); ao = .3f + .7f * up; }
-    else { if (m < 4050) { F q = 0; for (int k = 0; k < 4; k++) q += max(0.f, things(p.x + (k == 0) * 5 - (k == 1) * 5, p.y + (k == 2) * 5 - (k == 3) * 5) - 1); ao = 1 / (1 + q * .055f); } F near = expf(-t / 260); c = c * (1 + near * (tex(CLOUD, p.x / 5, p.y / 5, .3f) - .5f) * 1.6f) * (1 + (tex(CLOUD, p.x / 61, p.y / 61, .3f) - .5f) * .5f); }
-    // the low sun: is anything in its way?
-    { F q = 6; V S = norm(V(SUN.x, SUN.y, .055f)); for (int i = 0; i < 9 && lit > 0; i++, q *= 1.75f) { V e = p + S * q; if (things(e.x, e.y) + bare(e.x, e.y) > e.z + .4f) lit -= .5f; } lit = max(lit, 0.f); }
-    V up = V(.30f, .32f, .37f), hor = sky(norm(V(n.x + SUN.x * .3f, n.y + SUN.y * .3f, .10f))); F w = 1 - sat(n.z); F dk = expf(-dot(p, p) / 5e6f);
-    V L = up * (.62f * ao * (1 - .25f * dk)) + hor * ((.16f + .42f * w) * ao) + SUNLIGHT * (lit * sat(dot(n, norm(V(SUN.x, SUN.y, .10f)))) * .50f);
-    back = c * L * 1.35f; F hz = expf(-t * HAZE * 1.25f - powf(t / 17000, 2.5f)); back = back * hz + air(t, d) * (1 - hz);
-  } else {
-    back = sky(d); // rain far behind: grey curtains hanging from the cloud
-    F az = atan2f(d.x, d.y); if (az < 0) az += 6.2831853f; F e = d.z; F c1 = step(3.98f, 4.30f, az) * (1 - step(4.62f, 4.95f, az)), c2 = step(2.75f, 2.95f, az) * (1 - step(3.02f, 3.25f, az)) * .55f;
-    F sway = tex(SOFT, az * 1.3f + e * .5f, .5f, .3f), st = tex(SOFT, az * 5 + e * 1.4f, e * .35f + T * .010f, .8f) * .6f + tex(SOFT, az * 9.7f + e * 4, e * .9f + T * .03f, .1f) * .4f;
-    F fringe = step(.012f, .095f, e) * step(.36f, .66f, tex(SOFT, az * 2.1f, .2f, .6f) * .6f + tex(SOFT, az * 6.1f + e * 2.f, e * .5f, .9f) * .4f) * .42f; F r = (c1 + c2) * step(.22f, .62f, sway * .5f + st * .5f) * .72f + fringe; if (e < .5f) back = mix(back, V(.40f, .415f, .47f), sat(r));
-  }
+  if (tr <= .012f) return col;
+  V back = behind(o, d, g, t, bh, th);
+  if (g || d.z < .07f) { for (int i = 0; i < nm; i++) { F a = 0, b = 0, c = 0; bool q = hit(o, more[i], 23000, a, b, c); back = back + behind(o, more[i], q, a, b, c); } back = back * (1.f / (nm + 1)); }
   return col + back * tr;
 }
 
@@ -223,13 +229,15 @@ static void true_size() {
     if (i == 4) for (size_t k = 1; k < SR.size(); k++) fprintf(stderr, "height %4.0f m: measured %4.0f m wide, drawn %4.0f m\n", SZ[k], want[k] * 2, now[k]); }
 }
 
-struct Shot { F t, cx, cy, cz, tx, ty, tz, fov; int seed; };
+struct Shot { F t, cx, cy, cz, tx, ty, tz, fov; int seed; F mx, my, mz; }; // mx, my, mz: how far the camera moves while the shutter is open
 static void frame(const Shot &s, int W, int H, vector<F> &out) {
-  CAM = V(s.cx, s.cy, s.cz); GRASS = s.cz - bare(s.cx, s.cy) < 4 ? .55f : 0; V f = norm(V(s.tx, s.ty, s.tz) - CAM), r = norm(cross(f, V(0, 0, 1))), u = cross(r, f); F k = tanf(s.fov * .5f * 3.14159265f / 180); out.assign(W * H * 3, 0);
+  CAM = V(s.cx, s.cy, s.cz); GRASS = s.cz - bare(s.cx, s.cy) < 4 ? .55f : 0; F k = tanf(s.fov * .5f * 3.14159265f / 180); out.assign(W * H * 3, 0);
 #pragma omp parallel for schedule(dynamic, 4)
-  for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { T = s.t; uint32_t q = (j * W + i) * 3 + s.seed * 7001; F a = (i + rnd(q)) / W * 2 - 1, b = (1 - (j + rnd(q + 1)) / H * 2) * H / W; V c = render(CAM, norm(f + r * (a * k) + u * (b * k)), rnd(q + 2)); F *o = &out[(j * W + i) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; }
+  for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { T = s.t; uint32_t q = (j * W + i) * 3 + s.seed * 7001; F a = (i + rnd(q)) / W * 2 - 1, b = (1 - (j + rnd(q + 1)) / H * 2) * H / W; V O = CAM + V(s.mx, s.my, s.mz) * (rnd(q + 9) - .5f), g = norm(V(s.tx, s.ty, s.tz) - O), h = norm(cross(g, V(0, 0, 1))), w = cross(h, g), D[4]; auto ray = [&](F a, F b) { return norm(g + h * (a * k) + w * (b * k)); };
+    for (int m = 0; m < 4; m++) { F a = (i + ((m & 1) + rnd(q + 11 + m * 2)) * .5f) / W * 2 - 1, b = (1 - (j + ((m >> 1) + rnd(q + 12 + m * 2)) * .5f) / H * 2) * H / W; D[m] = ray(a, b); }
+    V c = render(O, ray(a, b), rnd(q + 2), D, 4); F *o = &out[(j * W + i) * 3]; o[0] = c.x; o[1] = c.y; o[2] = c.z; }
 }
-int main(int n, char **a) { // film data shape sunaz sunel W H < lines "file t cx cy cz tx ty tz fov seed"; writes raw float pictures
+int main(int n, char **a) { // film data shape sunaz sunel W H < lines "file t cx cy cz tx ty tz fov seed mx my mz"; writes raw float pictures
   if (n < 7) return 1; make_noise(); load_ground(a[1]); load_shape(a[2]); true_size(); F z = atof(a[3]) * .01745329f, e = atof(a[4]) * .01745329f; SUN = V(sinf(z) * cosf(e), cosf(z) * cosf(e), sinf(e)); int W = atoi(a[5]), H = atoi(a[6]); char f[512]; Shot s; vector<F> o;
-  while (scanf("%500s %f %f %f %f %f %f %f %f %d", f, &s.t, &s.cx, &s.cy, &s.cz, &s.tx, &s.ty, &s.tz, &s.fov, &s.seed) == 10) { frame(s, W, H, o); FILE *h = fopen(f, "wb"); fwrite(o.data(), 4, o.size(), h); fclose(h); printf("%s\n", f); fflush(stdout); }
+  while (scanf("%500s %f %f %f %f %f %f %f %f %d %f %f %f", f, &s.t, &s.cx, &s.cy, &s.cz, &s.tx, &s.ty, &s.tz, &s.fov, &s.seed, &s.mx, &s.my, &s.mz) == 13) { frame(s, W, H, o); FILE *h = fopen(f, "wb"); fwrite(o.data(), 4, o.size(), h); fclose(h); printf("%s\n", f); fflush(stdout); }
 }
