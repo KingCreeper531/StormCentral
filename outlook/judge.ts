@@ -9,19 +9,21 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { FIRST_DAY, type OutlookRecord } from "../src/lib/auto-outlook/record-file";
-import { countDay, DAY, endOf, HOUR, noCount, readKept, readReports, recordOf, startOf, type DayCount, type Report } from "./count";
+import { countDay, DAY, endOf, HOUR, noCount, noTally, readKept, readReports, recordOf, startOf, type DayCount, type Report } from "./count";
 import { get } from "./load";
 import { fileFor, type Kept } from "./record";
 
 /** Reports are read from this long after a day's last hours, and for the last time after the second. */
 const FIRST = 3 * DAY;
 const LAST = 10 * DAY;
-/** A day this long overdue isn't a source that's down for a moment: the run fails, which mails. */
+/** A day this long overdue isn't a source that's down for a moment: the run fails, which mails, once for all the days of one outage. */
 const LATE = 3 * DAY;
-/** Then nobody is mailed any more: a day still without reports is named as not counted, one that was counted stays as it is. */
+/** Then a day still without reports is named as not counted, and one that was counted stays as it is. One with a damaged file is tried until it works. */
 const GIVE_UP = 14 * DAY;
 
 const read = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
+
+const dayBefore = (day: string) => new Date(startOf(day) - DAY).toISOString().slice(0, 10);
 
 /** Which days are to be counted now: every one that's due and not fixed yet. A saved one that can't be read is counted again. */
 export function due(saved: ReadonlyMap<string, DayCount>, now: number): string[] {
@@ -53,15 +55,21 @@ export function keptOf(folder: string, day: string): { outlooks: Kept[]; missing
   return { outlooks, missingData };
 }
 
-export function savedDays(folder: string): Map<string, DayCount> {
+/** Has every number of a tally, so that the sums can't trip over it. */
+const SHAPE = JSON.stringify(noTally()).replace(/\d+/g, "0");
+const whole = (t: unknown) => (JSON.stringify(t) ?? "").replace(/\d+(\.\d+)?/g, "0") === SHAPE;
+
+/** The counted days. `damaged` gets those that have a file which can't be used: they were counted once, so they're never given up. */
+export function savedDays(folder: string, damaged = new Set<string>()): Map<string, DayCount> {
   const out = new Map<string, DayCount>();
   if (!existsSync(join(folder, "counts"))) return out;
   for (const name of readdirSync(join(folder, "counts"))) {
     try {
       const d = read(join(folder, "counts", name)) as DayCount;
-      if (d.v !== 1 || `${d.day}.json` !== name || !Array.isArray(d.counts)) throw new Error("not a day's count");
+      if (d.v !== 1 || `${d.day}.json` !== name || !Array.isArray(d.counts) || !d.counts.every((c) => [c?.ours, c?.simple].every((x) => whole(x?.tested) && whole(x?.between)))) throw new Error("not a day's count");
       out.set(d.day, d);
     } catch (err) {
+      damaged.add(name.slice(0, 10));
       console.log(`::warning::counts/${name} is made again: ${err instanceof Error ? err.message : err}`);
     }
   }
@@ -78,9 +86,10 @@ async function reportsOf(day: string): Promise<Report[]> {
 
 /** Loads through `load`, so that a test can stand in for IEM. Returns the files to save and what someone should look at. */
 export async function judge(folder: string, land: Uint8Array, now: number, load: (day: string) => Promise<Report[]>): Promise<{ files: Map<string, string>; look: string | null }> {
-  const saved = savedDays(folder);
+  const damaged = new Set<string>();
+  const saved = savedDays(folder, damaged);
   const files = new Map<string, string>();
-  let look: string | null = null;
+  let late: string | null = null;
   for (const day of due(saved, now)) {
     try {
       const { outlooks, missingData } = keptOf(folder, day);
@@ -93,11 +102,11 @@ export async function judge(folder: string, land: Uint8Array, now: number, load:
       const why = err instanceof Error ? err.message : String(err);
       console.log(`::warning::${day} isn't counted this time: ${why}`);
       const old = saved.get(day);
-      if (now >= endOf(day) + GIVE_UP) {
+      if (now >= endOf(day) + GIVE_UP && !damaged.has(day)) {
         const last = old ? { ...old, fixed: true } : noCount(day, why.slice(0, 200));
         saved.set(day, last);
         files.set(`counts/${day}.json`, `${JSON.stringify(last)}\n`);
-      } else if (!old && now > endOf(day) + FIRST + LATE) look ??= `${day} still isn't counted`;
+      } else if (!old && now > endOf(day) + FIRST + LATE) late ??= day;
     }
   }
   const landSquares = land.reduce((n, s) => n + (s ? 1 : 0), 0);
@@ -107,11 +116,17 @@ export async function judge(folder: string, land: Uint8Array, now: number, load:
   } catch {
     // The first time there's none.
   }
+  // The days without reports before the late one belong to the same outage. Once one of them was mailed, that's enough.
+  let since = late;
+  const without = (day: string) => day >= FIRST_DAY && (!saved.has(day) || !!saved.get(day)!.failed);
+  for (let d = late && dayBefore(late); d && without(d); d = dayBefore(d)) since = d;
+  const told = since ?? undefined;
+  let look = since && before?.told !== since ? `${late} still isn't counted` : null;
   const record = recordOf([...saved.values()], landSquares, new Date(now).toISOString(), before);
   // Said once: from then on the last record has it.
   const failed = record.versions[0];
   if (failed?.stop && !before?.versions?.some((v) => v.formula === failed.formula && v.stop)) look = "By its rules the storm outlook has failed in real use: switch it off (outlook/RECORD.md)";
-  files.set("record.json", `${JSON.stringify(record)}\n`);
+  files.set("record.json", `${JSON.stringify({ ...record, told })}\n`);
   return { files, look };
 }
 

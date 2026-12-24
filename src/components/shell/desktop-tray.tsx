@@ -14,6 +14,7 @@ import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
 import { convertTemp, type TempUnit } from "@/lib/weather/units";
 import { describeCode } from "@/lib/weather/wmo";
 import { hasEnded } from "@/lib/alerts";
+import { isTornadoNow } from "@/lib/warning-advice";
 import { useAppStore } from "@/store/app-store";
 
 /** Drawn at 32 px: the 2x form of a 16 px tray icon. */
@@ -35,11 +36,11 @@ const iconCache = new Map<string, string>();
 const BADGE = { red: "#ff3b30", orange: "#ff9f0a" } as const;
 type Badge = keyof typeof BADGE;
 
-/** The most serious active warning at the location, if any (tornado and emergencies first). */
+/** The most serious active warning at the location, if any (a tornado that is there first, then emergencies). */
 export function topWarning(alerts: readonly WeatherAlert[] | undefined, now: number): { alert: WeatherAlert; badge: Badge } | null {
   const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !hasEnded(a, now));
   if (!active.length) return null;
-  const rank = (a: WeatherAlert) => (a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
+  const rank = (a: WeatherAlert) => (isTornadoNow(a) ? 4 : a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
   const alert = [...active].sort((a, b) => rank(b) - rank(a) || b.rank - a.rank || begunFirst(now)(a, b))[0]!;
   return { alert, badge: rank(alert) >= 2 ? "red" : "orange" };
 }
