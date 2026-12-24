@@ -451,6 +451,8 @@ export interface OpeningInput {
   national?: readonly WeatherAlert[];
   /** `alertsUnknown(localAlerts, now)`. */
   unknown: boolean;
+  /** False when `local` isn't the place's own word, or a newer answer took back a warning of it: only asking again can say there are none. */
+  answered?: boolean;
   /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
   checkedAt: number;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
@@ -572,10 +574,10 @@ function leadingStorm(input: OpeningInput, alerts: readonly WeatherAlert[], say:
 /** Decides what the page opens with, and words it. */
 export function openingState(input: OpeningInput, say: Speaking): Opening {
   const { t, now } = say;
-  const { place, checkedAt, covered = true } = input;
+  const { place, checkedAt, answered = true, covered = true } = input;
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
   const level = alerts[0] ? slabLevel(alerts[0]) : null;
-  const fresh = !input.unknown && checkedAt > 0 && now - checkedAt <= FRESH_MS;
+  const fresh = !input.unknown && answered && checkedAt > 0 && now - checkedAt <= FRESH_MS;
   const storm = leadingStorm(input, alerts, say);
   const name = placeInSentence(place.name);
 

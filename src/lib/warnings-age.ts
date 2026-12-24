@@ -18,6 +18,17 @@ export const oldSince = ({ data, dataUpdatedAt }: Asked): number | null => (data
 /** Until when the list is known to be right: when it got here, or for an old one, when it was made. */
 export const knownAt = (asked: Asked): number => oldSince(asked) ?? asked.dataUpdatedAt;
 
+/**
+ * The answer to show: this one, unless it's a list standing in that is older than what the page has (its own from the
+ * weather service, say, before that stopped answering). Then the page keeps that, with its age: an older list would
+ * bring back warnings that are over and lose new ones. `old` counts in half minutes, so a little older is the same one.
+ */
+export function newest<T extends { old?: number }>(answer: T, before: { data?: T; dataUpdatedAt: number } | undefined, now: number): T {
+  if (!answer.old || !before?.data || !before.dataUpdatedAt) return answer;
+  const at = knownAt(before);
+  return at - knownAt({ data: answer, dataUpdatedAt: now }) > 60_000 ? { ...before.data, old: Math.round((now - at) / 1000) } : answer;
+}
+
 /** The oldest of the lists on the screen. One left from an earlier look at the radar isn't on it. */
 export function oldestSince(lists: readonly Asked[], now: number): number | null {
   const since = lists.filter((l) => now - l.dataUpdatedAt < LEFT_MS).map(oldSince).filter((at) => at !== null);

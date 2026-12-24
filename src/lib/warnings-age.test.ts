@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addWords, translator } from "./i18n/core";
 import { ES } from "./i18n/es";
-import { knownAt, oldestSince, oldSince } from "./warnings-age";
+import { knownAt, newest, oldestSince, oldSince } from "./warnings-age";
 
 const HERE = Date.UTC(2026, 11, 24, 2, 45);
 const list = (minutesOld: number) => ({ data: { updated: "whatever", ...(minutesOld && { old: minutesOld * 60 }) }, dataUpdatedAt: HERE });
@@ -16,6 +16,16 @@ describe("how old the warnings are", () => {
     for (const min of [-240, -5, 5, 240]) expect(oldSince({ data: { updated: new Date(HERE + min * 60_000).toISOString() } as object, dataUpdatedAt: HERE }), `${min}`).toBeNull();
     expect(oldSince({ dataUpdatedAt: 0 })).toBeNull();
     expect(knownAt({ dataUpdatedAt: 0 })).toBe(0);
+  });
+
+  it("never puts an older list in the place of a newer one, and says how old that has become", () => {
+    const mine = { alerts: ["new"] as string[] };
+    const before = { data: mine as typeof mine & { old?: number }, dataUpdatedAt: HERE - 90_000 };
+    expect(newest({ alerts: ["over"], old: 240 }, before, HERE)).toEqual({ alerts: ["new"], old: 90 });
+    // Again a minute later, going by when it was made and not by when it was kept.
+    expect(newest({ alerts: ["over"], old: 300 }, { data: { ...mine, old: 90 }, dataUpdatedAt: HERE }, HERE + 60_000)).toEqual({ alerts: ["new"], old: 150 });
+    // The same list again, a new one, and the first one there is.
+    for (const [answer, was] of [[{ alerts: ["a"], old: 120 }, before], [{ alerts: ["a"] }, before], [{ alerts: ["a"], old: 240 }, undefined]] as const) expect(newest({ ...answer, alerts: ["a"] }, was, HERE)).toMatchObject({ alerts: ["a"] });
   });
 
   it("goes by the oldest list on the screen, not by one left from earlier", () => {

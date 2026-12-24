@@ -540,6 +540,12 @@ https://$APP_DOMAIN {
 	}
 	# 6. What asks our database.
 	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /api/live-drawing /u/* /moderation /moderation/*
+	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
+	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
+	@place {
+		path /api/alerts
+		query lat=*
+	}
 	reverse_proxy @pages 127.0.0.1:3000 {
 		import app 96
 	}
@@ -561,9 +567,12 @@ https://$APP_DOMAIN {
 	reverse_proxy @own 127.0.0.1:3000 {
 		import app 96
 	}
-	# 7. All the rest waits for other services: a place's own warnings, forecasters' notes, rivers...
+	reverse_proxy @place 127.0.0.1:3000 {
+		import app 224
+	}
+	# 8. All the rest waits for other services: forecasters' notes, rivers, one warning's text...
 	reverse_proxy 127.0.0.1:3000 {
-		import app 256
+		import app 160
 	}
 }
 EOF

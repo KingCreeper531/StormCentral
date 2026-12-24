@@ -58,6 +58,7 @@ const ask = (url: string, ms: number) =>
 const ALWAYS = ["/", "/?mode=severe", "/settings", "/news?_rsc=x", "/_next/static/chunks/a.js", "/icon.svg", "/sw.js", "/api/health"];
 const NATIONAL = "/api/alerts?scope=national";
 const [MAP, STORMS] = ["/api/hazards?sources=nws", "/api/storm-cells"];
+const PLACE = "/api/alerts?lat=35.221&lon=-97.44";
 const OWN = ["/api/posts?sort=nearby", "/api/auth/me", "/u/somebody", "POST /api/posts"];
 
 describe.skipIf(!has)("Caddy's lanes", () => {
@@ -86,7 +87,8 @@ describe.skipIf(!has)("Caddy's lanes", () => {
 
   it.each([
     ["a place's own warnings", (i: number) => `/api/alerts?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS]],
-    ["forecasters' notes and the like", (i: number) => `/api/forecaster-notes?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS]],
+    ["forecasters' notes and the like", (i: number) => `/api/forecaster-notes?lat=${i / 100}&lon=-97`, [NATIONAL, MAP, STORMS, PLACE]],
+    ["single warnings' texts", (i: number) => `/api/alerts?id=urn:oid:${i}`, [NATIONAL, MAP, STORMS, PLACE]],
     ["the storm cells", (i: number) => `/api/storm-eta?lat=${i / 100}&lon=-97`, [NATIONAL, MAP]],
     ["the database", (i: number) => (i % 2 ? `/api/posts?cursor=${i}` : `/u/somebody${i}`), [NATIONAL, MAP, STORMS]],
     ["passwords", (i: number) => `POST /api/auth/${i % 2 ? "login" : "register"}?x=${i}`, [NATIONAL, MAP, STORMS, ...OWN]],
