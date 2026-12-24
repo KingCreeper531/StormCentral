@@ -1,0 +1,168 @@
+proof_3 31 issue times, 177 airports
+
+HIGH, average miss °F
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+today     2591     1.88     1.92     2.13     1.99     1.95   mix +0.0351 (-0.152 to +0.194)  best +0.249 (+0.0902 to +0.387)  blend +0.103 (-0.0155 to +0.218)  nws +0.0607 (-0.0816 to +0.185)
+1         5291     2.02     2.06     2.63     2.52     2.21   mix +0.0345 (+0.0012 to +0.0642)  best +0.612 (+0.514 to +0.714)  blend +0.501 (+0.43 to +0.572)  nws +0.192 (+0.128 to +0.25)
+2         5298     2.41     2.42     3.31     2.87     2.55   mix +0.00997 (-0.0222 to +0.0424)  best +0.907 (+0.785 to +1.03)  blend +0.467 (+0.386 to +0.552)  nws +0.146 (+0.094 to +0.201)
+3         5148     2.69     2.73     3.89      3.2     2.93   mix +0.0351 (-0.000234 to +0.0696)  best +1.2 (+1.01 to +1.39)  blend +0.501 (+0.405 to +0.606)  nws +0.232 (+0.161 to +0.3)
+4-5      10564     3.29     3.31     4.41     3.77     3.54   mix +0.0195 (-0.027 to +0.0643)  best +1.12 (+0.89 to +1.35)  blend +0.475 (+0.398 to +0.561)  nws +0.247 (+0.185 to +0.316)
+6-7      10329     4.36     4.43      5.8      4.9     4.41   mix +0.0751 (+0.0159 to +0.133)  best +1.45 (+1.15 to +1.76)  blend +0.542 (+0.404 to +0.688)  nws +0.267 (+0.165 to +0.379)
+8-9      10429     5.69      5.8     7.44     6.12      nan   mix +0.116 (+0.00315 to +0.213)  best +1.75 (+1.4 to +2.12)  blend +0.434 (+0.162 to +0.679)  nws -
+
+LOW °F
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1         5221     2.45     2.43     3.07     2.78     2.68   mix -0.0134 (-0.0368 to +0.00983)  best +0.627 (+0.523 to +0.729)  blend +0.333 (+0.267 to +0.401)  nws +0.234 (+0.122 to +0.353)
+2         5245     2.58     2.56     3.42     2.93     2.87   mix -0.014 (-0.0374 to +0.00836)  best +0.844 (+0.705 to +0.978)  blend +0.348 (+0.276 to +0.426)  nws +0.289 (+0.164 to +0.426)
+3         5094     2.84     2.85     4.72     3.14     3.16   mix +0.0109 (-0.0177 to +0.0388)  best +1.89 (+1.6 to +2.19)  blend +0.304 (+0.225 to +0.379)  nws +0.323 (+0.203 to +0.442)
+4-5      10454     3.18     3.17     5.08     3.53      3.4   mix -0.0131 (-0.0359 to +0.0103)  best +1.9 (+1.59 to +2.22)  blend +0.348 (+0.266 to +0.425)  nws +0.216 (+0.102 to +0.349)
+6-7      10179     3.94     3.96     5.85     4.36     3.89   mix +0.0193 (-0.0258 to +0.0687)  best +1.91 (+1.67 to +2.17)  blend +0.424 (+0.331 to +0.517)  nws +0.118 (+0.0345 to +0.201)
+8-9      10314     5.09     5.08     7.25     5.62      nan   mix -0.0103 (-0.0986 to +0.0678)  best +2.16 (+1.72 to +2.63)  blend +0.533 (+0.381 to +0.68)  nws -
+
+DAY'S STRONGEST WIND (official) mph
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+today     2611     3.05     4.62     6.44     7.93     7.28   mix +1.57 (+1.46 to +1.69)  best +3.39 (+3.26 to +3.53)  blend +4.88 (+4.66 to +5.1)  nws +4.23 (+3.98 to +4.48)
+1         5387     3.03     4.19     5.92     7.46     6.95   mix +1.17 (+1.05 to +1.28)  best +2.89 (+2.75 to +3.05)  blend +4.44 (+4.22 to +4.66)  nws +3.92 (+3.71 to +4.14)
+2         5387      3.3     4.11     5.74     7.49     7.08   mix +0.814 (+0.711 to +0.918)  best +2.44 (+2.28 to +2.62)  blend +4.19 (+3.99 to +4.38)  nws +3.79 (+3.59 to +3.97)
+3         5389     3.58     4.28     6.49     7.62     7.57   mix +0.701 (+0.594 to +0.805)  best +2.91 (+2.73 to +3.1)  blend +4.04 (+3.85 to +4.21)  nws +3.99 (+3.79 to +4.18)
+4-5      10770      3.9      4.7     7.07     8.09     8.57   mix +0.797 (+0.685 to +0.914)  best +3.17 (+2.96 to +3.38)  blend +4.18 (+3.98 to +4.39)  nws +4.67 (+4.43 to +4.89)
+6-7      10774     4.39     5.18     7.65     8.51     8.41   mix +0.788 (+0.682 to +0.897)  best +3.26 (+3.05 to +3.46)  blend +4.12 (+3.89 to +4.35)  nws +4.34 (+3.93 to +4.74)
+8-9      10769     4.87     5.65      8.2     8.96      nan   mix +0.779 (+0.633 to +0.914)  best +3.33 (+2.97 to +3.68)  blend +4.09 (+3.8 to +4.33)  nws -
+
+…against the largest hourly report
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1         5212     3.06     2.45     3.54     4.39     4.02   mix -0.605 (-0.687 to -0.517)  best +0.481 (+0.34 to +0.626)  blend +1.33 (+1.14 to +1.51)  nws +0.957 (+0.8 to +1.12)
+2         5211     3.27     2.62     3.62      4.5      4.2   mix -0.651 (-0.767 to -0.549)  best +0.351 (+0.181 to +0.509)  blend +1.22 (+0.955 to +1.46)  nws +0.928 (+0.67 to +1.15)
+3         5066      3.5     2.84     4.13     4.57     4.57   mix -0.661 (-0.781 to -0.55)  best +0.625 (+0.397 to +0.843)  blend +1.07 (+0.797 to +1.32)  nws +1.07 (+0.805 to +1.32)
+4-5      10385     3.66     3.13     4.66     5.11     5.57   mix -0.527 (-0.623 to -0.431)  best +1 (+0.801 to +1.19)  blend +1.45 (+1.23 to +1.67)  nws +1.9 (+1.69 to +2.1)
+6-7      10167     4.04     3.64     5.32     5.57     5.61   mix -0.4 (-0.5 to -0.298)  best +1.28 (+1.07 to +1.48)  blend +1.53 (+1.29 to +1.78)  nws +1.6 (+1.24 to +2.01)
+8-9      10273     4.37     4.05     5.93     6.02      nan   mix -0.318 (-0.475 to -0.161)  best +1.56 (+1.21 to +1.91)  blend +1.65 (+1.32 to +1.97)  nws -
+
+STRONGEST GUST mph
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+today     2611     4.14     6.29     6.77     9.21     8.55   mix +2.15 (+1.88 to +2.4)  best +2.63 (+2.28 to +3.01)  blend +5.07 (+4.63 to +5.5)  nws +4.41 (+4.04 to +4.79)
+1         5387     4.14     5.34     5.78     8.42     8.01   mix +1.21 (+1.01 to +1.39)  best +1.64 (+1.46 to +1.83)  blend +4.28 (+3.94 to +4.62)  nws +3.88 (+3.53 to +4.23)
+2         5387     4.76     5.59     6.34     8.52     8.36   mix +0.833 (+0.647 to +1.01)  best +1.58 (+1.38 to +1.78)  blend +3.76 (+3.4 to +4.1)  nws +3.6 (+3.23 to +3.94)
+3         5389     5.16      5.9      7.8     8.81     8.94   mix +0.736 (+0.572 to +0.882)  best +2.64 (+2.4 to +2.86)  blend +3.65 (+3.31 to +3.96)  nws +3.78 (+3.4 to +4.11)
+4-5      10770     5.63     6.61     8.58     9.65     10.1   mix +0.982 (+0.793 to +1.17)  best +2.95 (+2.74 to +3.15)  blend +4.02 (+3.7 to +4.32)  nws +4.48 (+4.11 to +4.84)
+6-7      10774     6.27     7.03     9.49     10.3     9.99   mix +0.756 (+0.552 to +0.956)  best +3.22 (+2.92 to +3.51)  blend +4.05 (+3.67 to +4.45)  nws +3.96 (+3.34 to +4.61)
+8-9      10769     6.99     7.94     10.5     11.1      nan   mix +0.944 (+0.745 to +1.14)  best +3.53 (+3.12 to +3.9)  blend +4.1 (+3.63 to +4.52)  nws -
+
+CHANCE OF RAIN, Brier score
+day      cases      own      mix     best      nws   own better than: mix  best  nws
+today     2555   0.0582   0.0582   0.0742   0.0698   mix +0 (+0 to +0)  best +0.016 (+0.0116 to +0.0204)  nws +0.0116 (+0.00635 to +0.0175)
+1         5390   0.0893   0.0892    0.118    0.109   mix -0.000131 (-0.000298 to +2.43e-05)  best +0.029 (+0.0226 to +0.0354)  nws +0.0194 (+0.0147 to +0.024)
+2         5390    0.103    0.103    0.115    0.116   mix -0.000258 (-0.00106 to +0.000538)  best +0.0116 (+0.00896 to +0.0146)  nws +0.0126 (+0.00865 to +0.0167)
+3         5387    0.113    0.113    0.122    0.121   mix +0 (+0 to +0)  best +0.0088 (+0.00645 to +0.0114)  nws +0.00747 (+0.0049 to +0.0101)
+4-5      10756     0.12     0.12    0.129    0.125   mix +0 (+0 to +0)  best +0.00955 (+0.00683 to +0.0121)  nws +0.00559 (+0.00344 to +0.00784)
+6-7      10758    0.145    0.145    0.154    0.146   mix +0 (+0 to +0)  best +0.00919 (+0.00562 to +0.0129)  nws +0.00488 (+0.00207 to +0.00794)
+8-9      10770    0.174    0.174    0.185      nan   mix +0 (+0 to +0)  best +0.0105 (+0.00467 to +0.0161)  nws -
+
+RAIN AMOUNT mm
+day      cases      own     best    blend      nws   own better than: best  blend  nws
+1         5390     1.78     2.08     1.68      1.7   best +0.298 (+0.191 to +0.407)  blend -0.11 (-0.173 to -0.0543)  nws -0.0798 (-0.158 to -0.00791)
+2         5390     2.09      2.4      2.1     2.15   best +0.311 (+0.186 to +0.434)  blend +0.00455 (-0.0182 to +0.0291)  nws +0.0563 (-0.0176 to +0.14)
+3         5387     1.96     2.21     1.96     2.64   best +0.255 (+0.121 to +0.379)  blend -1.08e-06 (-5.23e-06 to +3.09e-06)  nws -0.169 (-0.265 to -0.0706)
+4-5      10756     2.39     2.66     2.39      nan   best +0.265 (+0.121 to +0.412)  blend +7.97e-07 (-1.96e-06 to +3.45e-06)  nws -
+6-7      10758     2.65     3.03     2.65      nan   best +0.378 (+0.184 to +0.585)  blend +1.79e-06 (-6.28e-07 to +4.24e-06)  nws -
+8-9      10770     2.73        3     2.75      nan   best +0.265 (-0.0126 to +0.541)  blend +0.0217 (+0.0158 to +0.0284)  nws -
+
+how often it rained when we said (days 1-3): 0-10%: 3 of 100 (7692) 10-20%: 16 of 100 (1650) 20-30%: 27 of 100 (1148) 30-40%: 38 of 100 (863) 40-50%: 46 of 100 (737) 50-60%: 52 of 100 (659) 60-70%: 66 of 100 (625) 70-80%: 72 of 100 (631) 80-90%: 81 of 100 (709) 90-100%: 94 of 100 (1453)
+
+HOURS, average miss
+temp
+  0-6 h: own 2.03  mix 2.07  best 2.25  blend 2.13  nws 2.23   own better by: mix +0.02 to +0.06; best +0.18 to +0.26; nws +0.17 to +0.23
+  6-24 h: own 2.37  mix 2.43  best 2.67  blend 2.38  nws 2.50   own better by: mix +0.05 to +0.08; best +0.24 to +0.37; nws +0.11 to +0.16
+  24-48 h: own 2.56  mix 2.60  best 3.13  blend 2.55  nws 2.71   own better by: mix +0.03 to +0.05; best +0.50 to +0.65; nws +0.12 to +0.18
+  48-96 h: own 2.98  mix 3.02  best 4.04  blend 2.95  nws 3.27   own better by: mix +0.02 to +0.04; best +0.95 to +1.16; nws +0.25 to +0.32
+  96-168 h: own 3.96  mix 4.00  best 5.05  blend 3.94  nws 4.23   own better by: mix +0.02 to +0.05; best +0.91 to +1.27; nws +0.20 to +0.33
+  168-235 h: own 5.55  mix 5.57  best 6.90  blend 5.52   own better by: mix -0.01 to +0.04; best +1.03 to +1.67
+wind
+  0-6 h: own 2.57  mix 2.65  best 2.83  blend 2.71  nws 2.76   own better by: mix +0.07 to +0.10; best +0.24 to +0.29; nws +0.16 to +0.23
+  6-24 h: own 2.66  mix 2.71  best 3.01  blend 2.75  nws 2.84   own better by: mix +0.04 to +0.07; best +0.33 to +0.38; nws +0.16 to +0.21
+  24-48 h: own 2.80  mix 2.87  best 3.25  blend 2.85  nws 2.95   own better by: mix +0.05 to +0.08; best +0.42 to +0.48; nws +0.12 to +0.16
+  48-96 h: own 3.01  mix 3.11  best 3.49  blend 3.03  nws 3.19   own better by: mix +0.08 to +0.12; best +0.43 to +0.54; nws +0.16 to +0.20
+  96-168 h: own 3.41  mix 3.51  best 4.01  blend 3.44  nws 3.59   own better by: mix +0.08 to +0.11; best +0.53 to +0.65; nws +0.15 to +0.22
+  168-235 h: own 3.77  mix 3.87  best 4.55  blend 3.79   own better by: mix +0.07 to +0.13; best +0.67 to +0.90
+sky
+  0-6 h: own 23.46  best 26.64  blend 23.46  nws 23.47   own better by: best +2.36 to +3.91; nws -0.23 to +0.23
+  6-24 h: own 24.10  best 28.99  blend 24.10  nws 24.22   own better by: best +3.94 to +5.82; nws -0.05 to +0.31
+  24-48 h: own 25.02  best 31.12  blend 25.02  nws 25.07   own better by: best +5.15 to +7.02; nws -0.11 to +0.21
+  48-96 h: own 25.89  best 32.81  blend 25.90  nws 26.49   own better by: best +6.11 to +7.75; nws +0.49 to +0.71
+  96-168 h: own 29.17  best 36.70  blend 29.10  nws 29.45   own better by: best +6.55 to +8.54; nws -0.00 to +0.57
+  168-235 h: own 32.64  best 40.30  blend 32.53   own better by: best +6.54 to +8.88
+
+=== EXTREMES (picked by what was observed: every forecast looks worse there)
+
+high of 20 °F or less: high
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3        323     2.34     2.34     2.39     2.15     2.26   mix +0.000164 (-0.134 to +0.0778)  best +0.0505 (-0.0957 to +0.255)  blend -0.197 (-0.559 to +0.0669)  nws -0.0837 (-0.354 to +0.11)
+4-7        250     4.71     4.86     5.62     3.94     3.24   mix +0.155 (-0.244 to +0.361)  best +0.912 (-0.272 to +1.59)  blend -0.767 (-1.35 to -0.422)  nws -0.214 (-0.489 to +0.362)
+
+high of 20 °F or less: low
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3        319     2.86     2.92     4.37      3.5     3.13   mix +0.0632 (-0.181 to +0.142)  best +1.51 (+1.04 to +2.21)  blend +0.648 (+0.185 to +1.44)  nws +0.27 (+0.0273 to +1.31)
+4-7        246     5.39      5.3     7.17     6.81     4.45   mix -0.0837 (-0.394 to +0.0194)  best +1.78 (+0.561 to +2.35)  blend +1.42 (+1.2 to +1.65)  nws +0.498 (+0.157 to +1.3)
+
+low of 0 °F or less: low
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3        290     3.53     3.27      5.7     4.71     4.06   mix -0.256 (-0.37 to -0.137)  best +2.17 (+2.05 to +2.73)  blend +1.18 (+0.888 to +1.78)  nws +0.531 (+0.22 to +2.03)
+4-7        258     7.18     6.59     9.24     9.21     6.62   mix -0.583 (-0.93 to -0.399)  best +2.06 (+0.161 to +3.05)  blend +2.04 (+1.69 to +2.3)  nws +0.722 (+0.321 to +1.45)
+
+high of 95 °F or more: high
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3       1270     1.79     1.83     2.57      2.6      1.8   mix +0.0342 (-0.0389 to +0.102)  best +0.779 (+0.606 to +0.901)  blend +0.81 (+0.653 to +1)  nws +0.0138 (-0.037 to +0.0939)
+4-7       1562     2.56      2.5     3.83     3.33     2.46   mix -0.0594 (-0.182 to +0.0571)  best +1.27 (+0.857 to +1.68)  blend +0.772 (+0.637 to +0.961)  nws +0.0521 (-0.0535 to +0.193)
+
+gust of 58 mph or more: gust
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+today       31     19.4     19.6     21.6     31.1     26.7   mix +0.228 (-2.43 to +3.86)  best +2.19 (+0.775 to +6.01)  blend +11.7 (+10.1 to +14)  nws +7.34 (+3.39 to +13.7)
+1-3        139     21.6     22.1     24.4     31.1     30.6   mix +0.47 (-0.407 to +1.37)  best +2.76 (+0.937 to +4.13)  blend +9.51 (+8.84 to +10.1)  nws +8.98 (+7.72 to +10.1)
+4-7        164     31.4     32.3       35     40.7     41.9   mix +0.951 (-0.17 to +2.03)  best +3.58 (+0.43 to +7.12)  blend +9.35 (+9.13 to +9.57)  nws +9.85 (+9.26 to +10.6)
+
+1 inch of rain or more: amount mm
+day      cases      own     best    blend      nws   own better than: best  blend  nws
+1-3        332       23     24.3     22.9     23.7   best +1.31 (+0.0102 to +2.66)  blend -0.103 (-0.35 to +0.126)  nws +0.616 (-0.0342 to +1.23)
+4-7        512     29.8     32.7     29.8      nan   best +2.97 (+1.33 to +4.63)  blend +1.01e-05 (-9.52e-06 to +2.98e-05)  nws -
+
+snow of 1 inch or more: amount in
+day      cases      own      nws   own better than: nws
+1-2         47     1.43     1.43   nws -0.00456 (-0.21 to +0.244)
+
+snow of 6 inches or more: amount in
+day      cases      own      nws   own better than: nws
+
+bias (forecast minus observed), days 1-3:
+  high <=20: high (323, 9 days): own +0.7  mix +1.1  best +0.4  blend +0.1  nws +0.4
+  high <=20: low (323, 9 days): own +0.5  mix -0.1  best +0.7  blend +2.6  nws +1.4
+  high >=95: high (1270, 17 days): own -0.6  mix -0.1  best -0.1  blend -2.1  nws -0.7
+  own high <=25: high (532, 11 days): own -0.1  mix +0.3  best -0.5  blend -0.8  nws -0.6
+  own high <=25: low (532, 11 days): own -0.1  mix -0.6  best +0.1  blend +2.0  nws +1.1
+  gust >=58 (139, 26 days): own -21.3  mix -21.6  best -24.2  blend -31.1  nws -30.5
+gusts of 58+ on days 1-2: said at least 50 / false alarms (said 50, was under 45): {'own': (42, 13), 'mix': (41, 16), 'best': (23, 13), 'blend': (11, 1), 'nws': (13, 4)} of 99
+
+COASTAL AIRPORTS (21): high
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+today      305     1.68     1.68     2.28     2.11     1.91   mix -0.000523 (-0.117 to +0.114)  best +0.599 (+0.475 to +0.718)  blend +0.423 (+0.29 to +0.56)  nws +0.226 (+0.0517 to +0.395)
+1-3       1849     2.24     2.23     3.38     2.86     2.35   mix -0.00893 (-0.0525 to +0.0337)  best +1.14 (+0.979 to +1.29)  blend +0.615 (+0.52 to +0.715)  nws +0.109 (+0.0442 to +0.18)
+4-7       2465     3.14     3.18      4.6     3.73     3.13   mix +0.0478 (+0.00551 to +0.0868)  best +1.47 (+1.24 to +1.7)  blend +0.593 (+0.46 to +0.714)  nws +0.183 (+0.118 to +0.246)
+
+COASTAL: low
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3       1842     2.28     2.27     2.92     2.49     2.43   mix -0.00848 (-0.0341 to +0.0184)  best +0.638 (+0.453 to +0.837)  blend +0.209 (+0.129 to +0.286)  nws +0.155 (+0.0263 to +0.308)
+4-7       2454      2.9     2.91     4.18     3.15     2.98   mix +0.011 (-0.0229 to +0.0457)  best +1.28 (+0.977 to +1.6)  blend +0.251 (+0.176 to +0.319)  nws +0.2 (+0.122 to +0.283)
+
+COASTAL: gust
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3       1935     4.08     5.22     6.45     7.92     7.42   mix +1.14 (+0.892 to +1.37)  best +2.37 (+2.04 to +2.68)  blend +3.84 (+3.45 to +4.2)  nws +3.34 (+2.99 to +3.67)
+4-7       2583     5.17     6.08     8.52      9.2     9.29   mix +0.906 (+0.672 to +1.13)  best +3.35 (+2.99 to +3.71)  blend +4.03 (+3.67 to +4.39)  nws +4.33 (+3.93 to +4.7)
+
+AIRPORTS 50 m OR MORE FROM THE GRID'S HEIGHT (5): high
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3        451      2.4     2.64     2.87     2.73     2.56   mix +0.233 (+0.152 to +0.308)  best +0.463 (+0.257 to +0.667)  blend +0.322 (+0.207 to +0.434)  nws +0.157 (+0.00868 to +0.3)
+4-7        592     3.38     3.58     4.02     3.87     3.54   mix +0.208 (+0.101 to +0.306)  best +0.639 (+0.296 to +1)  blend +0.494 (+0.324 to +0.666)  nws +0.272 (+0.0952 to +0.454)
+
+…low
+day      cases      own      mix     best    blend      nws   own better than: mix  best  blend  nws
+1-3        446     3.26     3.44     6.24     4.13     3.29   mix +0.186 (+0.0652 to +0.3)  best +2.99 (+2.5 to +3.44)  blend +0.877 (+0.686 to +1.05)  nws +0.0344 (-0.211 to +0.283)
+4-7        586     3.73        4      8.5     4.91     3.43   mix +0.263 (+0.147 to +0.382)  best +4.76 (+4.1 to +5.44)  blend +1.18 (+0.947 to +1.4)  nws -0.241 (-0.457 to -0.0499)

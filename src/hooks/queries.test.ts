@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useRadarData, type RadarData } from "@/components/radar/use-radar-data";
 import { getJson } from "@/lib/api/http";
 import type { AlertsResponse, WeatherAlert } from "@/lib/api/types";
-import { withOthers } from "@/lib/alerts";
+import { newestHazards, sameHazards, withOthers } from "@/lib/alerts";
 import { isAnswered } from "@/lib/opening";
 import { destination, geometryContains, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { MODE_IDS, type ModeId } from "@/modes/registry";
@@ -483,5 +483,25 @@ describe("what the page asks for again by itself", () => {
     expect(await asked(() => useAlertText(lean), { alert: lean, text: null, replaced: true }, 3)).toBe(1);
     const discussion = { ...lean, source: "spc" as const, url: "https://mesonet.agron.iastate.edu/api/1/nwstext/202612240040-KWNS-ACUS11-SWOMCD" };
     expect(await asked(() => useAlertText(discussion), { alert: null, text: "MD" }, 3)).toBe(1);
+  });
+});
+
+describe("the hazard lists", () => {
+  it("count as checked just now when the server says that nothing has changed", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      // The very same answer, as a browser gives it for a 304: the time in it is that of the last change.
+      const same = { alerts: [], updated: new Date(NOW - 3_600_000).toISOString(), failed: [], made: { run: "a", n: 1 } };
+      const client = new QueryClient();
+      const load = () => client.fetchQuery({ queryKey: ["hazards", "eccc"], queryFn: async () => newestHazards(structuredClone(same), client.getQueryData(["hazards", "eccc"])), structuralSharing: sameHazards });
+      await load();
+      const first = client.getQueryData(["hazards", "eccc"]);
+      vi.setSystemTime(NOW + 60_000);
+      await load();
+      expect(client.getQueryData(["hazards", "eccc"])).toBe(first);
+      expect(client.getQueryState(["hazards", "eccc"])!.dataUpdatedAt).toBe(NOW + 60_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

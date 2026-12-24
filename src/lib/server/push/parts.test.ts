@@ -202,7 +202,7 @@ it("a warning that is cancelled in part before it could be sent is still told of
 });
 
 describe("what a warning has gained is told, while an earlier message about it still waits", () => {
-  const LONG = Array<number>(400).fill(30);
+  const LONG = Array<number>(1000).fill(30);
   const V = "KFFC.TO.W.0060";
   const at = (id: string, lon: number) => browser(id, [{ id: "p", name: id, lat: 34.02, lon }]);
   async function look(...seconds: number[]) {

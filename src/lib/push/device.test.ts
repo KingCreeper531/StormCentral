@@ -27,6 +27,32 @@ describe("pushDevice", () => {
   it("knows where Safari has its Share button", () => expect([shareIsInMenu(NEW), shareIsInMenu(SAFARI)]).toEqual([true, false]));
 });
 
+describe("where it isn't offered", () => {
+  const phone = { userAgent: SAFARI, maxTouchPoints: 5 };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+  /** With the pages built for a server that offers it or not, in a browser that had it switched on before or not. */
+  async function concerned(offered: boolean, before: boolean) {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_PUSH_WEB", offered ? "on" : "");
+    const localStorage = { getItem: (k: string) => (before && k === "stormcentral:push" ? "1" : null) };
+    vi.stubGlobal("localStorage", localStorage);
+    vi.stubGlobal("window", { localStorage, matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("navigator", phone);
+    const [{ thisDevice }, { pushConcerns }] = [await import("./device"), await import("../../components/alerts/push-keeper")];
+    return [thisDevice() !== "no", pushConcerns()];
+  }
+  it("concerns nobody but those who have it on", async () => {
+    expect(await concerned(false, false)).toEqual([false, false]);
+    expect(await concerned(false, true)).toEqual([true, true]);
+    expect(await concerned(true, false)).toEqual([true, true]);
+  });
+});
+
 describe("the hint", () => {
   const storage = () => {
     const all = new Map<string, string>();

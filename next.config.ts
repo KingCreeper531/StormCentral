@@ -183,6 +183,9 @@ const nextConfig: NextConfig = {
   env: {
     // Always defined, so client code can branch on it and dead branches are dropped.
     NEXT_PUBLIC_BUILD_TARGET: isStaticExport ? "mobile" : "web",
+    // Whether the website offers warnings while it's closed (lib/server/push/keys.ts). Built in, so that where it's off no page
+    // loads or asks anything for it: once it's switched on, the next version of the app has it. Off again is off at once.
+    NEXT_PUBLIC_PUSH_WEB: !isStaticExport && process.env.PUSH_WEB === "on" && process.env.PUSH_WATCH === "send" ? "on" : "",
     NEXT_PUBLIC_GITHUB_REPO: process.env.GITHUB_REPOSITORY ?? "",
   },
   // Vercel always talks to a remote (Turso) database through the web client

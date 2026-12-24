@@ -316,14 +316,24 @@ final class WarningRules {
     /**
      * Whether a warning has really left the place, now that the list of {@code listAt} lacks it (goneForGood in told.ts):
      * cancelled for a part and continued for the rest, it can be missing between the two messages. {@code missing}: the
-     * time of the first list without it, by the NWS's clock.
+     * time of the first list without it, by the NWS's clock. Below zero: none has been yet, and those from before that
+     * time don't count, since our server told this phone of the warning then ({@link #pushed}).
      */
     static boolean goneForGood(JSONObject missing, String event, String place, long listAt) throws JSONException {
         String key = event + "@" + place;
         if (listAt == IsoTime.NONE) return false;
-        if (missing.has(key)) return listAt - missing.optLong(key) >= 60_000L;
+        if (missing.has(key)) {
+            long since = missing.optLong(key);
+            if (since >= 0) return listAt - since >= 60_000L;
+            if (listAt <= -since) return false;
+        }
         missing.put(key, listAt);
         return false;
+    }
+
+    /** Notes that our server told of this at {@code now}: the NWS's lists from before that can't know of it. */
+    static void pushed(JSONObject missing, News n, long now) throws JSONException {
+        missing.put(n.event + "@" + n.place, -now);
     }
 
     /** Drops the spots, and the times in {@link #goneForGood}, of what {@link #forget} dropped. */

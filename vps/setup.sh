@@ -3,6 +3,7 @@
 # asks which parts this server gets; an empty answer skips that part:
 #   • the Pro data server (MESH, rotation tracks, VIL, GOES RGBs for Professional mode), behind HTTPS
 #   • the web app itself, behind Cloudflare, updating itself from main (app-deploy.sh)
+#   • with the web app, our own US forecast (forecast-server/), while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR
 #   • the failover watcher: on another server, points the app's address at a backup copy if the app server stops
 #     answering (failover.sh)
 #
@@ -441,7 +442,8 @@ EOF
     node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
   fi
   grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=off" >>"$APP_ENV"
-  # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then.
+  # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then: from the
+  # next version of the app that is built after this was set. Set back to "off", it ends with the next start.
   grep -q '^PUSH_WEB=' "$APP_ENV" || echo "PUSH_WEB=off" >>"$APP_ENV"
   # How many phones and browsers there is room for. One address can add twenty a day, and made-up ones are gone after two
   # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.
@@ -530,6 +532,93 @@ EOF
   choom -n 800 -- /usr/local/bin/stormcentral-app-deploy --force || warn "The first build failed (journalctl -u stormcentral-app-deploy); it tries again every 5 minutes."
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
+fi
+
+# ── Our own forecast ────────────────────────────────────────────────────────
+# Only for the web app on this server, and only while app.env has NEXT_PUBLIC_OWN_FORECAST_FOR (stand-in or all; .env.example).
+# Without that line, running this again takes everything of it away.
+FC=/usr/local/lib/stormcentral-forecast
+FC_DATA=/var/lib/stormcentral-forecast
+FC_USER=stormcentral-forecast
+FC_FOR=""
+[ -n "$APP_DOMAIN" ] && FC_FOR=$(setting NEXT_PUBLIC_OWN_FORECAST_FOR "$APP_ENV")
+case $FC_FOR in
+"" | stand-in | all) ;;
+*)
+  warn "NEXT_PUBLIC_OWN_FORECAST_FOR in $APP_ENV is \"$FC_FOR\"; it can be stand-in or all. The forecast server stays off."
+  FC_FOR=""
+  ;;
+esac
+if [ -n "$FC_FOR" ]; then
+  say "Our own forecast, for the app on this server ($FC_FOR)"
+  [ "$(df --output=avail -BG /var/lib | tail -1 | tr -dc 0-9)" -ge 8 ] || warn "Less than 8 GB of disk is free; the forecast takes up to 4."
+  # OWN_FORECAST_UPDATES=1 in app.env: one update between two whole runs instead of two, for 120 GB a month less.
+  FC_UPDATES=$(setting OWN_FORECAST_UPDATES "$APP_ENV")
+  [ "$FC_UPDATES" = 1 ] || FC_UPDATES=2
+  # A user of its own, which can read none of the app's settings.
+  id "$FC_USER" >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$FC_DATA" --shell /usr/sbin/nologin "$FC_USER"
+  mkdir -p "$FC"
+  npm install --prefix "$FC" --no-audit --no-fund --silent @photostructure/tz-lookup@11.8.0
+  (cd "$SRC" && NODE_PATH=$FC/node_modules npx --yes esbuild@0.28.2 forecast-server/serve.ts --bundle --platform=node --format=esm --target=node22 --outfile="$FC/serve.mjs" --log-level=warning)
+  forecast_unit() { # forecast_unit NAME "Description" "arguments" < what else goes under [Service]
+    {
+      cat <<EOF
+[Unit]
+Description=$2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$FC_USER
+# Not without its line in the app's settings, also after a restart of the server. (+: read as root.)
+ExecCondition=+/bin/grep -qE "^NEXT_PUBLIC_OWN_FORECAST_FOR=[\"']?(stand-in|all)" $APP_ENV
+ExecStart=$(command -v node) $FC/serve.mjs$3
+Environment=NODE_ENV=production FORECAST_DIR=$FC_DATA
+StateDirectory=stormcentral-forecast
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+EOF
+      cat
+      printf '\n[Install]\nWantedBy=multi-user.target\n'
+    } >"/etc/systemd/system/$1.service"
+  }
+  # On this machine only (127.0.0.1): the app asks it and hands the answer on.
+  forecast_unit stormcentral-forecast "Storm Central's own forecast (answers)" "" <<EOF
+Environment=FORECAST_HOST=127.0.0.1 FORECAST_PORT=8090
+Nice=5
+CPUWeight=50
+MemoryMax=350M
+OOMScoreAdjust=500
+EOF
+  # Loading comes after everything else here: it gets what nobody wants of the processor and the disk, one core at most,
+  # goes first when memory runs out, and stops while a new version of the app is built.
+  forecast_unit stormcentral-forecast-loader "Storm Central's own forecast (loads NOAA's runs)" " loader" <<EOF
+Environment=FORECAST_YIELD_TO=/usr/local/bin/stormcentral-app-deploy FORECAST_UPDATES=$FC_UPDATES
+Nice=19
+CPUWeight=idle
+CPUQuota=100%
+IOWeight=1
+IOSchedulingClass=idle
+MemoryMax=450M
+# The most there is. Linux counts size too, so a build over about 1 GB still goes before it; by then loading has stopped for the build.
+OOMScoreAdjust=1000
+# A load stopped for its memory has failed, but the loader goes on: it notes that, and waits before the next try.
+OOMPolicy=continue
+EOF
+  systemctl daemon-reload
+  systemctl enable stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1
+  systemctl restart stormcentral-forecast stormcentral-forecast-loader
+elif [ -d "$FC" ] || [ -f /etc/systemd/system/stormcentral-forecast.service ]; then
+  say "Taking the forecast server away"
+  systemctl disable --now stormcentral-forecast-loader stormcentral-forecast >/dev/null 2>&1 || true
+  rm -rf /etc/systemd/system/stormcentral-forecast.service /etc/systemd/system/stormcentral-forecast-loader.service "$FC" "$FC_DATA"
+  systemctl daemon-reload
+  systemctl reset-failed stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1 || true
+  if id "$FC_USER" >/dev/null 2>&1; then userdel "$FC_USER"; fi
 fi
 
 # ── Failover watcher ────────────────────────────────────────────────────────
@@ -643,6 +732,15 @@ if [ -n "$APP_DOMAIN" ]; then
 Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
+EOF
+fi
+if [ -n "$FC_FOR" ]; then
+  cat <<EOF
+Own forecast ($FC_FOR):  the first run takes some 15 minutes to load, and longer while the app is being built.
+  How it is:  curl -s http://127.0.0.1:8090/status
+  Logs:       journalctl -u stormcentral-forecast-loader -f
+  In the app: from its next version on; one built before the line was there doesn't ask for it.
+  Off:        take NEXT_PUBLIC_OWN_FORECAST_FOR out of $APP_ENV and run this again.
 EOF
 fi
 if [ -n "$WATCH_DOMAIN" ]; then

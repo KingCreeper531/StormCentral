@@ -12,7 +12,7 @@ import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
-import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
@@ -177,7 +177,7 @@ export function AppShell() {
   const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
   // Only an iPhone has something to be told there, and only once its page is there.
   const quiet = useQuiet();
-  const { Part: PushHint } = usePart(loadPushHint, quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
+  const { Part: PushHint } = usePart(loadPushHint, PUSH_OFFERED && quiet && !!f && !asks && /iPhone|iPad|Macintosh/.test(navigator.userAgent));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
