@@ -1,6 +1,7 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import type { LatLon } from "../geo";
+import { inTime } from "../in-time";
 import type { HazardsResponse } from "./hazards";
 import type { Feed } from "./types";
 
@@ -24,12 +25,21 @@ import type { Feed } from "./types";
  * source that turns out not to allow it still works, at the old cost.
  */
 const HAZARDS = "/api/hazards";
+/** A feed whose code comes when it's asked for. Without it, or while its file hangs, the server is asked. */
+function later(load: () => Promise<unknown>): () => Promise<Feed> {
+  const code = inTime(load as () => Promise<Feed>);
+  return async () => {
+    const feed = await code();
+    if (!feed) throw new Error("The feed's code isn't coming in");
+    return feed;
+  };
+}
 const BROWSER_FEEDS: ReadonlyMap<string, () => Feed | Promise<Feed>> = new Map<string, () => Feed | Promise<Feed>>([
   ["/api/alerts", () => alertsFeed as Feed],
-  [HAZARDS, () => import("./hazards").then((m) => m.hazardsFeed as Feed)],
-  ["/api/forecaster-notes", () => import("./forecaster-notes").then((m) => m.forecasterNotesFeed as Feed)],
-  ["/api/storm-history", () => import("./storm-history").then((m) => m.stormHistoryFeed as Feed)],
-  ["/api/past-warnings", () => import("./past-warnings").then((m) => m.pastWarningsFeed as Feed)],
+  [HAZARDS, later(() => import("./hazards").then((m) => m.hazardsFeed))],
+  ["/api/forecaster-notes", later(() => import("./forecaster-notes").then((m) => m.forecasterNotesFeed))],
+  ["/api/storm-history", later(() => import("./storm-history").then((m) => m.stormHistoryFeed))],
+  ["/api/past-warnings", later(() => import("./past-warnings").then((m) => m.pastWarningsFeed))],
 ]);
 
 /** The paths of the feeds the browser runs itself (api/http.ts matches them with BROWSER_FEED before loading this module). */
@@ -74,8 +84,9 @@ export async function browserFeed<T>(url: string, server: Server<T>, signal?: Ab
       // The list is asked for while the code that puts it together comes in (packsUrl in lib/hazard-packs.ts).
       const list = whole(`${HAZARDS}?sources=${source}&as=packs`, begun);
       list.catch(() => {}); // it's waited for there
-      const { hazardsFromPacks } = await packsCode();
-      return hazardsFromPacks(source, () => list, helpings);
+      const code = await packsCode();
+      if (!code) throw new Error("The code for the packs isn't coming in");
+      return code.hazardsFromPacks(source, () => list, helpings);
     };
     if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), here, signal)) as T;
     if (!source.includes(",")) return (await otherMap(here, () => packed(url).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(url))), whole, signal)) as T;
@@ -156,38 +167,25 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
   signal?.throwIfAborted(); // nobody waits for it anymore: don't start loading it here
   const here = load();
   if (began) return here;
-  const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
+  const late = ask.answer.then((l) => l ?? here);
+  // When it can't be loaded here (its code hangs too), what's still to come from the server is all there is.
+  const first = await Promise.race([here.catch(() => late), late]);
   // It isn't known here what's out either: then the server gets its 5 seconds after all.
   return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
 }
 
 /** The code for the packs gets this long to come in: then the whole map is asked for, and each later look asks for that at once until the code is there. */
-const CODE_MS = 10_000;
-let codeIsLate = false;
-async function packsCode() {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, no) => {
-    timer = setTimeout(
-      () => {
-        codeIsLate = true;
-        no(new Error("The code for the packs isn't coming in"));
-      },
-      codeIsLate ? 0 : CODE_MS,
-    );
-  });
-  const code = import("./hazard-packs-client").then((m) => {
-    codeIsLate = false;
-    return m;
-  });
-  return Promise.race([code, late]).finally(() => clearTimeout(timer));
-}
+const packsCode = inTime(() => import("./hazard-packs-client"), 10_000);
 
 /** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
 async function otherMap(load: () => Promise<HazardsResponse>, packed: () => Promise<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
   const held = await packed().catch(() => null);
   if (held && !held.failed.length) return held;
   signal?.throwIfAborted();
-  const here = await load();
+  const here = await load().catch((err) => {
+    if (!held || signal?.aborted) throw err;
+    return held;
+  });
   if (!here.failed.length) return here;
   return held ?? withServerSources(here, whole);
 }
