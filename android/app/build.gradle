@@ -52,7 +52,7 @@ android {
     }
     // Two versions of one app (same applicationId, version and code). "github" is the APK on GitHub Releases, which
     // updates itself; "play" is the bundle for Google Play, which updates it (src/github, src/play).
-    flavorDimensions = ["store"]
+    flavorDimensions "store"
     productFlavors {
         github {
             dimension "store"
