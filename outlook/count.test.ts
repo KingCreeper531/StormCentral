@@ -78,8 +78,14 @@ describe("a day's count", () => {
     const day = countDay("2026-12-24", [kept(run), kept("2026-12-24T19:00:00.000Z"), kept("2026-12-24T20:00:00.000Z", [], { formula: "2-b", simple: [packSquares(block())] })], 2, [at("2026-12-24T22:30:00Z")], land, false);
     expect(day.counts.map((c) => [c.formula, c.ours.tested.outlooks, c.ours.between.outlooks])).toEqual([["1-a", 1, 1], ["2-b", 0, 1]]);
     expect(day.counts[1]!.simple.between).toMatchObject({ areas: [1, 1], reports: [1, 1] });
-    expect(day.gaps).toEqual({ data: 2, ours: 19 });
+    expect(day.gaps).toEqual({ data: 2, ours: 19, late: 0 });
     expect(day.reports).toEqual([[630, 2, expect.any(Number), expect.any(Number)]]);
+  });
+
+  it("doesn't count an outlook that went out after its hours began", () => {
+    const written = (made: string) => countDay("2026-12-24", [kept(run, [block()], { made })], 1, [at("2026-12-24T20:20:00Z")], land, false);
+    expect(written("2026-12-24T20:00:00.000Z")).toMatchObject({ gaps: { data: 1, ours: 22, late: 0 }, counts: [{ ours: { tested: { areas: [1, 1] } } }] });
+    expect(written("2026-12-24T21:10:00.000Z")).toMatchObject({ gaps: { data: 1, ours: 22, late: 1 }, counts: [] });
   });
 
   it("goes over New Year", () => {
@@ -92,7 +98,7 @@ describe("a day's count", () => {
   it("refuses a kept file that's broken", () => {
     const good = kept(run);
     expect(readKept(JSON.parse(JSON.stringify(good)))).toEqual(good);
-    for (const bad of [null, {}, { ...good, v: 2 }, { ...good, areas: [{ ...good.areas[0]!, chances: "A" }] }, { ...good, areas: [{ ...good.areas[0]!, squares: "zzzz.1", chances: "A" }] }, { ...good, simple: ["-"] }, { ...good, run: "yesterday" }]) expect(() => readKept(bad)).toThrow();
+    for (const bad of [null, {}, { ...good, v: 2 }, { ...good, areas: [{ ...good.areas[0]!, chances: "A" }] }, { ...good, areas: [{ ...good.areas[0]!, squares: "zzzz.1", chances: "A" }] }, { ...good, simple: ["-"] }, { ...good, run: "yesterday" }, { ...good, made: "2026-12-24T17:00:00.000Z" }, { ...good, made: undefined }]) expect(() => readKept(bad)).toThrow();
   });
 });
 
@@ -100,7 +106,7 @@ describe("the sums", () => {
   const tally = (outlooks: number, areas: [number, number], reports: [number, number]): Tally => ({ ...noTally(), outlooks, areas, reports, ground: [areas[0] * 100, areas[1] * 30] });
   const days = (n: number, of: (i: number) => Tally, formula = "1-a", from = "2026-12-24"): DayCount[] =>
     Array.from({ length: n }, (_, i) => ({
-      v: 1, day: new Date(startOf(from) + i * DAY).toISOString().slice(0, 10), fixed: true, gaps: { data: 1, ours: 0 }, reports: [],
+      v: 1, day: new Date(startOf(from) + i * DAY).toISOString().slice(0, 10), fixed: true, gaps: { data: 1, ours: 0, late: 0 }, reports: [],
       counts: [{ formula, ours: { tested: of(i), between: noTally() }, simple: { tested: noTally(), between: noTally() } }],
     }));
 
@@ -112,6 +118,15 @@ describe("the sums", () => {
     expect(has(days(14, (i) => tally(12, [i < 2 ? 3 : 2, 1], [10, 6])))).toBe(true);
     expect(recordOf([], 24_000, "x").versions).toEqual([]);
     expect(recordOf(days(1, () => tally(0, [0, 0], [0, 0])).map((d) => ({ ...d, counts: [] })), 24_000, "x").versions).toEqual([]);
+  });
+
+  it("has none from a few stormy days either, nor for a part with too few of its own", () => {
+    const storm = (n: number) => days(20, (i) => (i < n ? tally(24, [33, 33], [100, 97]) : tally(24, [0, 0], [2, 0])));
+    expect(recordOf(storm(1), 24_000, "x").versions[0]!.shares).toBeNull();
+    expect(recordOf(storm(9), 24_000, "x").versions[0]!.shares).toBeNull();
+    const s = recordOf(storm(10), 24_000, "x").versions[0]!.shares!;
+    expect(s.ours).toMatchObject({ all: { right: { is: 1 } }, tested: { right: { is: 1 } }, between: null });
+    expect(s.simple).toEqual({ all: null, tested: null, between: null });
   });
 
   it("draws whole days again for the ranges, the same every time", () => {
@@ -135,11 +150,11 @@ describe("the sums", () => {
   it("starts anew with another version, keeps the old one, and has silent days in the gaps", () => {
     const old = days(3, () => tally(24, [1, 1], [2, 1]));
     const now = days(2, () => tally(20, [2, 1], [4, 1]), "2-b", "2026-12-27");
-    const silent: DayCount = { v: 1, day: "2026-12-29", fixed: false, gaps: { data: 0, ours: 24 }, counts: [], reports: [] };
+    const silent: DayCount = { v: 1, day: "2026-12-29", fixed: false, gaps: { data: 0, ours: 24, late: 0 }, counts: [], reports: [] };
     const { versions } = recordOf([silent, ...now, ...old], 24_000, "x");
     expect(versions.map((v) => [v.formula, v.since, v.until, v.gaps, v.ours.all.areas])).toEqual([
-      ["2-b", "2026-12-27", "2026-12-29", { data: 2, ours: 24 }, [4, 2]],
-      ["1-a", "2026-12-24", "2026-12-26", { data: 3, ours: 0 }, [3, 3]],
+      ["2-b", "2026-12-27", "2026-12-29", { data: 2, ours: 24, late: 0 }, [4, 2]],
+      ["1-a", "2026-12-24", "2026-12-26", { data: 3, ours: 0, late: 0 }, [3, 3]],
     ]);
     expect(versions[0]!.list[0]).toEqual(["2026-12-27", 20, 2, 1, 4, 1]);
     expect(add(tally(1, [1, 0], [2, 1]), tally(2, [1, 1], [0, 0]))).toMatchObject({ outlooks: 3, areas: [2, 1], reports: [2, 1] });
