@@ -25,7 +25,7 @@ export interface AutoArea {
   km2: number;
   /** The states it covers, most first. */
   states: { code: string; part: StatePart }[];
-  /** Tested chance of at least one such report inside the area in the window, 0 to 1. */
+  /** Chance of at least one such report inside the area in the window, 0 to 1. Only `any` is good enough to show as a number; the kinds are for their order. */
   chance: { any: number; tornado: number; hail: number; wind: number };
   /** The same for one place in it, within 40 km (25 miles): the middle square's and the likeliest one's. */
   place: { middle: number; most: number };

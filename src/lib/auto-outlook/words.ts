@@ -31,9 +31,11 @@ export const shortPlace = (a: AutoArea) => a.states.slice(0, 3).map((s) => s.cod
 
 const KIND = { wind: "damaging wind", hail: "large hail", tornado: "tornadoes" } as const;
 
+const byChance = (a: AutoArea) => (Object.keys(KIND) as (keyof typeof KIND)[]).sort((x, y) => a.chance[y] - a.chance[x]);
+
 /** What to name: every kind with a chance of at least 3 in 10, the likeliest first, or else the likeliest. */
 export function mainKinds(a: AutoArea): (keyof typeof KIND)[] {
-  const kinds = (Object.keys(KIND) as (keyof typeof KIND)[]).sort((x, y) => a.chance[y] - a.chance[x]);
+  const kinds = byChance(a);
   const named = kinds.filter((k) => a.chance[k] >= 0.3);
   return named.length ? named : kinds.slice(0, 1);
 }
@@ -114,7 +116,8 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
   if (!against.length) against.push(t("Nothing in the numbers stands out against it. The model can still be wrong about where and when."));
 
   const details = [
-    t("Chance of at least one report somewhere in the area: damaging wind {wind}, large hail {hail}, a tornado {tornado}.", { wind: tenths(a.chance.wind, t), hail: tenths(a.chance.hail, t), tornado: tenths(a.chance.tornado, t) }),
+    // Only in this order: on the proof days the chances of hail and of tornadoes missed what happened by up to 15 points.
+    t("Kinds of severe weather, likeliest first: {kinds}. Their single chances weren't reliable enough in the test to give as numbers.", { kinds: byChance(a).map((k) => t(KIND[k])).join(", ") }),
     t("Energy for storms (CAPE): {range} J/kg. The lid on it (CIN): {cin} J/kg in the middle.", { range: range(a.air.cape, plain), cin: plain(a.air.cin[1]) }),
     t(shear >= 15 ? "Wind change between the ground and 6 km up (shear): {range}, enough to keep storms organized." : "Wind change between the ground and 6 km up (shear): {range}.", { range: range(a.air.shear, wind) }),
     t("Turning of the wind in the lowest kilometer (helicity): {range} m²/s². Cloud base: {base}.", { range: range(a.air.spin, plain), base: range(a.air.base, height) }),
@@ -153,6 +156,9 @@ export function outlookWords(a: AutoArea, o: Pick<AutoOutlook, "run" | "radar" |
       }),
     );
   }
+
+  // The frozen version on the proof days (outlook/README.md).
+  details.push(t("In a test on 180 days of 2025 and 2026, 7 in 10 areas had a severe report in their hours, and almost 4 in 10 severe reports fell outside every area."));
 
   return { doubt, lead, place, now, against, details, source: ended(t("The numbers are from the HRRR weather model's run of {time}, the national radar mosaic, weather balloons and airport stations.", { time: at(o.run, r) })) };
 }

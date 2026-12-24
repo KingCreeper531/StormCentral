@@ -193,6 +193,9 @@ describe("the words", () => {
     expect(w.against[0]).toContain("warm air above");
     // The units of the trade are in the details only.
     expect([w.lead, w.place, ...w.now, ...w.against].join(" ")).not.toMatch(/J\/kg|m²/);
+    // The chances of single kinds failed the proof: no numbers for them.
+    expect(w.details[0]).toMatch(/likeliest first: damaging wind, large hail, tornadoes\./);
+    expect(w.details[0]).not.toMatch(/\d in 10/);
     expect(w.details.join(" ")).toContain("1,500 to 3,150 J/kg");
     expect(w.details.join(" ")).toContain("CAPE 1,400 and 3,000 J/kg");
     expect(w.details.join(" ")).toContain("3° warmer, dew points 3° lower (drier)");

@@ -28,7 +28,22 @@ opponents and proof days that stayed closed until one version was frozen. The ru
 `auto-discussions-research` branch (`research/auto-discussions/`). A change to `src/lib/auto-outlook/fields.ts` or
 `data/formula.json` is another version and needs a test of its own.
 
-RESULTS
+On 180 whole days of 2025 and 2026 (every fourth by the calendar, 1,440 writings, scored once with the frozen version):
+
+| | This outlook | Best simple rule (the model's smoothed updraft swaths) |
+|---|---|---|
+| Overlap of drawn and hit squares (CSI) | 0.227 (90 % range 0.210 to 0.243) | 0.174 |
+| Severe reports inside an area | 63 % (59 to 66) | 49 % |
+| Areas with a report | 70 % (68 to 72) | 65 % |
+| Drawn area that wasn't hit | 71 % | 76 % |
+
+Better by 0.053 (0.043 to 0.062). It covered a quarter or more of 92 % of SPC's watches, in the middle case 2.2 hours
+before they were issued, and 59 % of the discussions before a watch. Different areas a day: 2.5 in spring, 5.6 in
+summer, 0.9 in autumn, 0.2 in winter; one on 58 quiet days. Weakest in autumn (38 % of the reports found) and from the
+12 UTC run (31 %).
+
+The chance for an area and for one place in it held within 10 points. **The chances for hail and for tornadoes alone did
+not** (hail: said 71 %, was 56 %; tornado: said 49 %, was 38 %), so the text gives only the order of the kinds.
 
 Balloons and stations are only compared and named. They don't change an area or a chance, and it isn't tested whether
 that would help.

@@ -74,14 +74,12 @@ export function writeAreas(run: Date, layers: Layers, fixed: Fixed): Written {
     const [mu, mv] = [middle(own.map((s) => raw("mu_2")[s]!)), middle(own.map((s) => raw("mv_2")[s]!))];
     const east = mu * Math.cos(turn) + mv * Math.sin(turn);
     const north = mv * Math.cos(turn) - mu * Math.sin(turn);
-    // Each kind has a formula of its own; any kind can't be less likely than one of them.
-    const stated = Object.fromEntries(KINDS.map((k) => [k, Math.round(areaChance(own, chance[k], fixed.formula, k) * 100) / 100])) as AutoArea["chance"];
     return {
       id: `${iso(run.getTime()).slice(0, 13)}-${n + 1}`,
       ring: outline(own),
       km2: Math.round(own.length * CELL_KM ** 2),
       states: states.slice(0, 5).map((x) => ({ code: fixed.codes[x.code]!, part: partOf(x.mine, x.all) })),
-      chance: { ...stated, any: Math.max(...KINDS.map((k) => stated[k])) },
+      chance: Object.fromEntries(KINDS.map((k) => [k, Math.round(areaChance(own, chance[k], fixed.formula, k) * 100) / 100])) as AutoArea["chance"],
       place: {
         middle: Math.round(placeChance(middle(own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,
         most: Math.round(placeChance(Math.max(...own.map((s) => chance.any[s]!)), fixed.formula) * 100) / 100,

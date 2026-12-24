@@ -76,8 +76,10 @@ export const AUTO_OUTLOOK: Record<string, string> = {
   "A layer of warm air above can hold storms back.": "Una capa de aire cálido en altura puede frenar las tormentas.",
   "Nothing in the numbers stands out against it. The model can still be wrong about where and when.":
     "Nada en los números habla claramente en contra. Aun así, el modelo puede equivocarse de lugar y de hora.",
-  "Chance of at least one report somewhere in the area: damaging wind {wind}, large hail {hail}, a tornado {tornado}.":
-    "Probabilidad de al menos un reporte en algún punto del área: viento dañino {wind}, granizo grande {hail}, un tornado {tornado}.",
+  "Kinds of severe weather, likeliest first: {kinds}. Their single chances weren't reliable enough in the test to give as numbers.":
+    "Tipos de tiempo severo, del más probable al menos: {kinds}. En la prueba sus probabilidades por separado no fueron lo bastante fiables para darlas en números.",
+  "In a test on 180 days of 2025 and 2026, 7 in 10 areas had a severe report in their hours, and almost 4 in 10 severe reports fell outside every area.":
+    "En una prueba con 180 días de 2025 y 2026, 7 de 10 áreas tuvieron un reporte severo en sus horas, y casi 4 de 10 reportes severos quedaron fuera de todas las áreas.",
   "Energy for storms (CAPE): {range} J/kg. The lid on it (CIN): {cin} J/kg in the middle.":
     "Energía para tormentas (CAPE): {range} J/kg. La tapa que la frena (CIN): {cin} J/kg en el valor medio.",
   "Wind change between the ground and 6 km up (shear): {range}, enough to keep storms organized.":
