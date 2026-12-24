@@ -1,0 +1,11 @@
+old: level 0.1275, 5.00 marks a day, right 370 (26.4 of 100): to come 195, on ground 133, over 42; before a warning or without one 82; tornadoes found 377 of 1080
+new: level 0.1281, 5.00 marks a day, right 363 (25.9 of 100): to come 191, on ground 134, over 38; before a warning or without one 72; tornadoes found 378 of 1080
+
+280 days, 1080 tornadoes; the three biggest: 2025-04-02, 2024-04-02, 2024-05-26
+new minus old, in all [99.5%] [99%] [90%]; without the three biggest days [90%]
+  right         -7 [-35 to +17] [-32 to +15] [-23 to +7];    -3 [-14 to +8]
+  to come       -4 [-27 to +17] [-25 to +16] [-17 to +8];    -2 [-14 to +10]
+  on ground     +1 [-11 to +13] [-11 to +12] [-6 to +8];    +0 [-7 to +6]
+  over          -4 [-19 to +8] [-18 to +7] [-12 to +4];    -1 [-7 to +5]
+  early        -10 [-38 to +10] [-36 to +8] [-25 to +2];    -1 [-9 to +7]
+  found         +1 [-24 to +28] [-22 to +26] [-14 to +16];    +3 [-10 to +17]

@@ -94,3 +94,29 @@ Debris isn't worse than plain, so by the rule it is counted.
 - **The number:** right marks at 2.7 a day on the 280 days of `count-days.txt`, minus those of "net-line" (`second`), both moved, by `gain.py`. A gain: 99.5% range above zero, and above zero without the three biggest days. At 90% only: a lead.
 - **Shown, deciding nothing:** the same against plain (what debris alone does), the kinds of right marks, early ones, found, 5 marks a day, and `report-debris` as research.
 - The gain expected from the 140 days (+7) is far smaller than what 280 days can prove (about 37). So a no here means "no large gain".
+
+## The one count: no gain (2026-12-24 22:56 UTC, `results/280-*.txt`)
+280 days, 1,080 tornadoes, 2.7 marks a day, everything moved:
+
+| | right | of 100 | to come | on the ground | over | early | found |
+|---|---|---|---|---|---|---|---|
+| "net-line" | 286 | 37.9 | 139 | 116 | 31 | 42 | 297 |
+| plain: its inputs that are in the table, learned anew | 278 | 36.8 | 142 | 105 | 31 | 45 | 294 |
+| **debris** | 278 | 36.8 | 141 | 106 | 31 | 43 | 299 |
+| report and debris (research) | 273 | 36.1 | 140 | 108 | 25 | 45 | 296 |
+
+- **The number: debris minus "net-line" -8 right marks (99.5% -41 to 15; 90% -26 to 7), without the three biggest days -1.** Not a gain and not a lead.
+- **What debris alone does** (against plain): 0 (99.5% -15 to 15; 90% -9 to 9), without the three biggest days -1. The 8 fewer come from the two inputs that aren't in the table (`n_wide`, `n_chip`), not from debris. With this range more than about 15 extra right marks (5 of 100) from debris are unlikely.
+- To come -1 (90% -8 to 6), on the ground +1 (-5 to 7), early -2 (-5 to 1). At 5 marks a day -7 (-23 to 7).
+- **With reports as well** -5 against plain (90% -16 to 5), to come -2 (-11 to 7). The +13 of the 140 days (90% 2 to 25) didn't repeat. So keeping reports out costs nothing measurable.
+
+**Why so little.** Reports come too late: 12 of 100 tornadoes have one within 15 minutes. Debris shows only once a tornado is on the ground, mostly close to the radar, and there the rotation has already put the storm over the level. What the storm did before is in its present chance.
+
+## Not tried
+- Debris from the second tilt, from other radars, or read by a network; other bounds than 0.80 and 30 dBZ; reports of funnel clouds or damage; anything from before 12 UTC of the storm day.
+- Trees instead of a regression, and the numbers that missed the gate narrowly (B2, 90% 0.523 to 0.576).
+- The day's activity with wide ranges in the gate (A4, C5): 140 days are too few to rule out a middling effect. A3 and A4 hold reports and can't be used anyway.
+- The idea was tried only on path 1's storms with "net-line", not on path 2.
+- ProbSevere's version since August 2025 has only few of these days.
+
+**Tries: 2 of 10.** The idea stops here.
