@@ -50,6 +50,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
 // Request URLs use the same rounding as their query keys, so nearby users share the CDN's cached response.
@@ -188,7 +189,7 @@ export function useLocalAlerts() {
     queryFn: async ({ signal }) => {
       const answer = await getJson<AlertsResponse>(`/api/alerts?lat=${r3(loc.lat)}&lon=${r3(loc.lon)}`, { signal }).catch((err): AlertsResponse => {
         // The NWS answers 400 for places outside the area it covers: nothing failed, but it can't say there are no warnings there.
-        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date().toISOString(), covered: false };
+        if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
       lastAnswers.set(client, { ...answer, asked: loc, at: Date.now() });

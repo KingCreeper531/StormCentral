@@ -9,6 +9,7 @@ import { ARCHIVE_EVENTS, ARCHIVE_START, archiveTime, fromWallTime, toWallTime, t
 import { fmtIn } from "@/lib/weather/view";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/app-store";
+import { trueNow } from "@/lib/feeds/true-time";
 import { Button, IconButton } from "../ui/button";
 
 const INPUT =
@@ -29,7 +30,7 @@ function shiftArchive(ms: number) {
   const { archiveAt, setArchiveAt } = useAppStore.getState();
   if (archiveAt == null) return;
   const next = archiveAt + ms;
-  setArchiveAt(next >= Date.now() ? null : Math.max(ARCHIVE_START, next));
+  setArchiveAt(next >= trueNow() ? null : Math.max(ARCHIVE_START, next));
 }
 
 /**

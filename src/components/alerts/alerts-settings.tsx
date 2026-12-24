@@ -26,6 +26,7 @@ import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
+import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
 
 const INPUT =
@@ -100,7 +101,7 @@ function useNativeStatus() {
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const now = useNow(15_000);
   const t = useT();
-  const ago = status.lastRun ? timeAgo(status.lastRun, now, t) : "";
+  const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>

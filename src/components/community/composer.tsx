@@ -24,6 +24,7 @@ import { Skeleton } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
 import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
+import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
@@ -127,7 +128,7 @@ export function Composer() {
       // Ground truth vs. model: snapshot what the forecast said right now.
       const f = elsewhere ? undefined : qc.getQueryData<Forecast>(qk.forecast(loc));
       if (f) {
-        const i = currentHourIndex(f, Date.now());
+        const i = currentHourIndex(f, trueNow());
         fd.set(
           "conditions",
           JSON.stringify({

@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hasEnded } from "./alerts";
+import { cached } from "./feeds/cache";
+import { clockOffset, setClock, trueNow, trueTime } from "./feeds/true-time";
+
+const H = 3_600_000;
+const NOW = Date.UTC(2026, 11, 24, 4);
+let even = 0;
+let device = NOW;
+/** Real time passes, on both of the device's clocks. */
+const pass = (ms: number) => ((even += ms), vi.setSystemTime((device += ms)));
+/** Somebody sets the clock, or (asleep) only the clock on the wall went on. */
+const set = (by: number) => void vi.setSystemTime((device += by));
+/** An answer our server wrote at `at`, with these headers. */
+const answer = (at: number, headers: Record<string, string> = {}) => ({ headers: new Headers({ "cache-control": "private, no-store", date: new Date(at).toUTCString(), ...headers }) });
+
+let clock: typeof import("./device-clock");
+beforeEach(async () => {
+  even = 0;
+  vi.useFakeTimers({ now: (device = NOW), toFake: ["Date"] });
+  vi.spyOn(performance, "now").mockImplementation(() => even);
+  vi.stubGlobal("window", {});
+  setClock(0, false);
+  vi.resetModules();
+  clock = await import("./device-clock");
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  setClock(0, false);
+});
+
+describe("a device whose clock is wrong", () => {
+  it.each([["2 hours fast", 2 * H], ["2 hours slow", -2 * H], ["a day ahead", 24 * H], ["three minutes fast", 180_000]])("goes by the server's time: %s", (_, wrong) => {
+    set(wrong);
+    clock.hearServer(answer(NOW), clock.moment());
+    expect(Math.abs(trueNow() - NOW)).toBeLessThanOrEqual(1_000);
+    expect(Math.abs(trueTime(Date.now() - 60_000) - (NOW - 60_000))).toBeLessThanOrEqual(1_000);
+    expect(trueTime(0)).toBe(0);
+  });
+
+  it("isn't found where it's right, whatever the way takes, or on an answer kept on the way", () => {
+    const sent = clock.moment();
+    pass(20_000);
+    clock.hearServer(answer(NOW + 3_000), sent);
+    expect(clockOffset()).toBe(0);
+    for (const headers of [{ "cache-control": "public, max-age=60" }, { age: "50" }]) clock.hearServer(answer(NOW - 2 * H, headers as unknown as Record<string, string>), clock.moment());
+    clock.hearServer({ headers: new Headers({ "cache-control": "no-store" }) }, clock.moment());
+    expect(clockOffset()).toBe(0);
+  });
+
+  it("learns it from the weather service's list until our server has spoken", () => {
+    set(2 * H);
+    clock.hearList(new Date(NOW - 60_000).toISOString());
+    expect(Math.abs(trueNow() - NOW)).toBeLessThan(120_000);
+    clock.hearServer(answer(NOW), clock.moment());
+    clock.hearList(new Date(NOW - 5 * H).toISOString());
+    expect(Math.abs(trueNow() - NOW)).toBeLessThanOrEqual(1_000);
+  });
+
+  it("hides no warning as long as nobody has told it the time", () => {
+    const warning = { ends: new Date(NOW + 20 * 60_000).toISOString(), expires: "" };
+    set(2 * H);
+    expect(hasEnded(warning, trueNow())).toBe(false);
+    clock.hearServer(answer(NOW), clock.moment());
+    expect(hasEnded(warning, trueNow())).toBe(false);
+    pass(21 * 60_000);
+    expect(hasEnded(warning, trueNow())).toBe(true);
+  });
+});
+
+describe("a clock that is set while the page is open", () => {
+  it.each([["put back", 2 * H], ["put forward", -2 * H]])("tells everybody at once, without a connection too: %s", (_, wrong) => {
+    set(wrong);
+    clock.hearServer(answer(NOW), clock.moment());
+    const told = vi.fn();
+    clock.onClockChange(told);
+    pass(60_000);
+    expect(clock.clockWasSet()).toBe(false);
+    set(-wrong);
+    expect(clock.clockWasSet()).toBe(true);
+    expect(told).toHaveBeenCalledTimes(1);
+    expect([clockOffset(), trueNow()]).toEqual([0, NOW + 60_000]);
+  });
+
+  it("keeps the right time when a right clock is set back", () => {
+    clock.hearServer(answer(NOW), clock.moment());
+    set(-3 * H);
+    clock.clockWasSet();
+    expect(trueNow()).toBe(NOW);
+  });
+
+  it("doesn't take a night's sleep for it", () => {
+    clock.hearServer(answer(NOW), clock.moment());
+    set(8 * H);
+    expect(clock.clockWasSet()).toBe(true); // the server is asked
+    expect(trueNow()).toBe(NOW + 8 * H);
+  });
+
+  it("doesn't keep the last warnings until the old time comes round again", async () => {
+    const load = vi.fn(async () => "list");
+    await cached("clock-test", 60_000, load);
+    pass(30_000);
+    await cached("clock-test", 60_000, load);
+    expect(load).toHaveBeenCalledTimes(1);
+    set(-2 * H);
+    await cached("clock-test", 60_000, load);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

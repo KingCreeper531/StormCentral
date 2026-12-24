@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setTimePrefs } from "@/lib/clock";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { setClock } from "@/lib/feeds/true-time";
 import { qk } from "./queries";
 import { useOpening } from "./use-opening";
 
@@ -16,14 +17,15 @@ const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({
 });
 
 /** When the warning on the page ends and was sent, on a device in this zone; without the forecast unless one is given. */
-function open(device: string, { alert = warning(), forecast, now = NOW, mine = false }: { alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
+function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, wrong = 0 }: { /** How far the device's clock is ahead. */ wrong?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
   // What a page rendered on the server starts with.
   useAppStore.getInitialState().location = { ...DEFAULT_LOCATION, source: mine ? "gps" : "default" };
   vi.stubEnv("TZ", device);
   // Formatters are kept until a time setting changes: the last test's were made in its zone.
   setTimePrefs({ clock: "24" });
   setTimePrefs({ clock: "auto" });
-  vi.useFakeTimers({ now, toFake: ["Date"] });
+  vi.useFakeTimers({ now: now + wrong, toFake: ["Date"] });
+  setClock(-wrong, true);
   const client = new QueryClient();
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [alert], updated: new Date(now).toISOString() });
   if (forecast) client.setQueryData(qk.forecast(DEFAULT_LOCATION), { timezone: forecast });
@@ -48,6 +50,11 @@ describe("a warning's times before the forecast has loaded", () => {
     const there = "until 8:00 PM CDT / Issued 7:21 PM CDT, 25 min left.";
     expect(open("America/New_York")).toBe(there);
     expect(open("America/New_York", { forecast: "America/Chicago" })).toBe(there);
+  });
+
+  it("are the same, and there, on a device whose clock is hours or a day off", () => {
+    for (const hours of [2, -2, 24, -24]) expect(open("America/Chicago", { wrong: hours * 3_600_000 }), `${hours} h`).toBe("until 8:00 PM / Issued 7:21 PM, 25 min left.");
+    setClock(0, false);
   });
 
   it("need no zone's name for somebody whose clock reads the same", () => {

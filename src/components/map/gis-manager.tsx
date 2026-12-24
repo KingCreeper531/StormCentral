@@ -13,6 +13,7 @@ import { timeAgo } from "@/lib/time";
 import { MAX_GIS_LAYERS, useGisStore, type GisLayerConfig } from "@/store/gis-store";
 import { Button, IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useGisData } from "./layers/gis-layers";
 
 /** Files are kept in the browser's storage, which holds a few megabytes in all. */
@@ -55,7 +56,7 @@ function LayerRow({ layer }: { layer: GisLayerConfig }) {
     : q.isLoading
       ? t("Loading")
       : layer.url
-        ? t("{n} items, updated {ago}", { n: count, ago: timeAgo(q.dataUpdatedAt, now, t) })
+        ? t("{n} items, updated {ago}", { n: count, ago: timeAgo(trueTime(q.dataUpdatedAt), now, t) })
         : t("{n} items, from a file", { n: count });
   return (
     <li className="space-y-1.5 py-2.5">

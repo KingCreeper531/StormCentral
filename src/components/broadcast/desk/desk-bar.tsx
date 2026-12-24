@@ -11,6 +11,7 @@ import { Tabs } from "../../ui/tabs";
 import { KeyCap } from "../control-bits";
 import { keysToPage, toggleHeld, useDeskUi } from "../desk-ui";
 import { canOpenPicture, fullScreenPicture, isThere, showPictureWindow, usePicture } from "../picture-window";
+import { trueTime } from "@/lib/feeds/true-time";
 import { useGoOnAir } from "./go-on-air";
 
 /** One of the buttons along the top. */
@@ -43,7 +44,7 @@ function GoButton() {
   );
 }
 
-const minutes = (since: number, now: number) => Math.max(0, Math.floor((now - since) / 60_000));
+const minutes = (since: number, now: number) => Math.max(0, Math.floor((now - trueTime(since)) / 60_000));
 
 /** "18 min", "1 h 05 min". */
 export function howLong(since: number, now: number, t: ReturnType<typeof useT>): string {

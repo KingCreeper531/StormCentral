@@ -3,6 +3,8 @@ import type { PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { cached } from "./cache";
+import { hearList } from "../device-clock";
+import { trueNow } from "./true-time";
 import type { Feed } from "./types";
 import { badParams, featuresOf, parseLatLon, upstreamJson, upstreamText } from "./upstream";
 
@@ -55,9 +57,10 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     if (sp.get("scope") === "national") {
       return cached("alerts:national", 45_000, async () => {
         const url = `${NWS}?status=actual&message_type=alert,update&event=${POLYGON_EVENTS.map(encodeURIComponent).join(",")}`;
-        const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+        const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(url, { headers: HEADERS, timeoutMs: 20_000 });
+        hearList(raw.updated);
         const alerts = normalizeAlerts(featuresOf(raw)).filter((a) => a.geometry);
-        return { alerts, updated: new Date().toISOString() };
+        return { alerts, updated: new Date(trueNow()).toISOString() };
       }, STALE);
     }
 
@@ -66,8 +69,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     return cached(`alerts:${point}`, 60_000, async () => {
       const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-      const now = Date.now();
-      return { alerts: normalizeAlerts(featuresOf(raw), now + clockOff(raw.updated, now)), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) };
+      hearList(raw.updated);
+      const now = trueNow();
+      return { alerts: normalizeAlerts(featuresOf(raw), typeof window === "undefined" ? now + clockOff(raw.updated, now) : now), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) };
     }, STALE);
   },
 };
