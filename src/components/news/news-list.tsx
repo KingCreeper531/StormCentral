@@ -109,7 +109,7 @@ function NewsCard({ item, now }: { item: NewsItem; now: number }) {
     <li>
       <Link href={newsHref(item)} className="group flex items-start gap-4 rounded-[var(--radius-control)] py-4">
         <div className="min-w-0 flex-1">
-          <p className="note flex items-center gap-2.5">
+          <p className="note flex items-center gap-x-2.5 max-[17rem]:flex-wrap">
             <span className="truncate font-semibold">{item.publisher}</span>
             <time dateTime={item.published} className="shrink-0 tabular">
               {timeAgo(when, now, t)}
