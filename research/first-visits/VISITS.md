@@ -67,3 +67,5 @@ The warning's line now says "Are you there? See what to do". Question B for thre
 
 ## A small phone with two warnings, first-look c7b260aa: rule before the visits came back
 360 x 740, a made-up tornado and flash flood warning in Norman; the question covers "Example: Norman, OK". Three fresh readers who live in Denver, `ask-e.txt`. **Good enough** when all three know on the first screen that this is Norman's weather, not theirs, and that the warning isn't for them.
+
+**What came out:** good enough, 3 of 3. "Norman, OK" at the top, before each warning and in "This is the weather in Norman, OK." told them, and "If you're there:". "Take cover now" startled all three for a moment. None knew why the app starts with Norman. Picture: `small-phone.png`.
