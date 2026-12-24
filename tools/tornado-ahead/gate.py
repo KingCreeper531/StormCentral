@@ -65,6 +65,10 @@ def power():
 
 def count(folder):
     a = pd.read_parquet(f"{folder}/scores.parquet")
+    if "y" not in a:  # scored without the truth: it is put beside the scores only here
+        n = len(a)
+        a = a.merge(pd.read_parquet(f"{folder}/moments.parquet")[["day", "storm", "t", "y", "who", "ahead", "had", "base", "vrot_place"]], on=["day", "storm", "t"], validate="one_to_one")
+        assert len(a) == n
     q = a[a.y != -1].reset_index(drop=True)
     print(f"{len(q)} rows, {(q.y == 1).sum()} with a tornado to come: {q[q.y == 1].who.nunique()} tornadoes on {q[q.y == 1].day.nunique()} days")
     small, big = without_big(q)
