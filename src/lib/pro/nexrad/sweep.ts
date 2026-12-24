@@ -26,6 +26,8 @@ export interface Sweep {
   /** Start azimuth and width of each radial, degrees clockwise from north. */
   azStart: Float32Array;
   azWidth: Float32Array;
+  /** Level II: when each radial was measured, seconds after `time`. */
+  seconds?: Float32Array;
   /** Raw levels, radial-major (nRadials × nGates). */
   data: Uint8Array | Uint16Array;
   /** Raw level → physical value; NaN where there's no data. */

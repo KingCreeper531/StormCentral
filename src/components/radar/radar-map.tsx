@@ -11,6 +11,7 @@ import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import type { StormMark } from "@/lib/map-marks";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
+import { SHOWN_KINDS } from "@/lib/places/places";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
 import { FAMILIES } from "@/lib/radar/products";
 import { satelliteTimes } from "@/lib/radar/satellite";
@@ -21,22 +22,26 @@ import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
+import { FloodLayer } from "../map/layers/flood-layer";
 import { GisLayers } from "../map/layers/gis-layers";
 import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
+import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
 import { RangeRingsLayer } from "../map/layers/range-rings-layer";
 import { ReportsLayer } from "../map/layers/reports-layer";
 import { SatelliteLayer } from "../map/layers/satellite-layer";
 import { SatelliteMapLayer } from "../map/layers/satellite-map-layer";
+import { SignsLayer } from "../map/layers/signs-layer";
 import { SitesLayer } from "../map/layers/sites-layer";
 import { SnowLayer } from "../map/layers/snow-layer";
 import { StormCellsLayer } from "../map/layers/storm-cells-layer";
 import { StormMarksLayer } from "../map/layers/storm-marks-layer";
 import { StormPathLayer } from "../map/layers/storm-path-layer";
 import { StormReportsLayer } from "../map/layers/storm-reports-layer";
+import { StreetLinesLayer } from "../map/layers/street-lines-layer";
 import { TropicalLayer } from "../map/layers/tropical-layer";
 import { TvsLayer } from "../map/layers/tvs-layer";
 import { UserMarker } from "../map/layers/user-marker";
@@ -69,6 +74,7 @@ function LoopRadar({ data }: { data: RadarData }) {
   return (
     <>
       {layers.intlRadar && <IntlRadarLayers view={view} loopTimes={loopTimes} index={index} opacity={radar.opacity} crossfadeMs={loop.crossfadeMs} />}
+      <BesideRadarLayers loop={loop} opacity={radar.opacity} />
       <RadarLayer
         frames={frames}
         index={index}
@@ -134,6 +140,10 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
   return (
     <MapView center={loc} zoom={zoom ?? openingZoom(d)} allow3d controls={false} restyle={broadcasting ? airMapStyle : undefined} onViewChange={d.setBbox} onReady={onReady}>
       {radar.satelliteMap && <SatelliteMapLayer />}
+      <StreetLinesLayer onAir={broadcasting} />
+      {/* Neither is for a small video, where their words would be missing. */}
+      {!broadcasting && layers.showFlood && <FloodLayer />}
+      {!broadcasting && SHOWN_KINDS.length > 0 && layers.signs.length > 0 && <SignsLayer kinds={layers.signs} selectedId={picked("place")} onSelect={(id) => onSelect("place", id)} />}
       <LoopSatellite data={d} />
       {/* Live forecasts and analyses only: nothing to show for an archived moment. */}
       {!archived && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}

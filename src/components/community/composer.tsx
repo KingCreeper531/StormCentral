@@ -26,7 +26,7 @@ import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
 import { errorText } from "./moderation";
 
-const FIELD_LABEL = "mb-2 block text-[13px] font-medium text-ink-2";
+const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const SELECT =
   "h-9 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 text-sm text-ink outline-none focus:border-accent pointer-coarse:h-11 pointer-coarse:text-base";
 
@@ -189,7 +189,7 @@ export function Composer() {
         </Button>
       </div>
       <div className="min-w-0 text-center md:text-left">
-        <h2 id="composer-title" className="truncate text-[15px] font-semibold text-ink">
+        <h2 id="composer-title" className="truncate text-[0.9375rem] font-semibold text-ink">
           {t("Report weather")}
         </h2>
         <p className="hidden truncate text-xs text-ink-3 md:block">{t("Shown in the spotter feed and on the radar map.")}</p>
@@ -299,7 +299,7 @@ export function Composer() {
                             }}
                             aria-pressed={active}
                             className={cn(
-                              "flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors md:flex-col md:justify-center md:gap-1 md:px-1 md:py-2 md:text-center md:text-[11px] md:leading-tight",
+                              "flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-left text-[0.8125rem] font-medium transition-colors md:flex-col md:justify-center md:gap-1 md:px-1 md:py-2 md:text-center md:text-[0.6875rem] md:leading-tight",
                               active ? "border-accent bg-surface-3 text-ink" : "border-line text-ink-2 hover:bg-surface-2 hover:text-ink",
                             )}
                           >
@@ -381,7 +381,7 @@ export function Composer() {
                       className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]"
                     />
                     <span className="min-w-0">
-                      <span className="block text-[13px] font-medium text-ink">
+                      <span className="block text-[0.8125rem] font-medium text-ink">
                         {t("Share precise GPS position (about {distance})", { distance: imperial ? "300 ft" : "100 m" })}
                       </span>
                       <span className="label mt-0.5 block">
@@ -405,7 +405,7 @@ export function Composer() {
                           className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]"
                         />
                         <span className="min-w-0">
-                          <span className="block text-[13px] font-medium text-ink">{t("Also send to NOAA's mPING")}</span>
+                          <span className="block text-[0.8125rem] font-medium text-ink">{t("Also send to NOAA's mPING")}</span>
                           <span className="label mt-0.5 block">{t("Helps NWS forecasters and researchers. mPING gets the report type, time and location, not your name.")}</span>
                         </span>
                       </label>

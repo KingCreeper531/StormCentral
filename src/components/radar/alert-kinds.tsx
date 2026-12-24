@@ -53,7 +53,7 @@ export function AlertKindsPicker({
       aria-checked={checked}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 text-[12px] transition-colors pointer-coarse:h-9",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] transition-colors pointer-coarse:h-9",
         compact ? "h-6" : "h-7",
         checked ? "border-line-strong bg-surface-3 text-ink" : "border-line bg-transparent text-ink-3 hover:text-ink",
       )}

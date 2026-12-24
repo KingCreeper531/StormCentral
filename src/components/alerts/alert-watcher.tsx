@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { qk, useSession } from "@/hooks/queries";
+import { knownAlerts, qk, useSession } from "@/hooks/queries";
 import { getJson } from "@/lib/api/http";
 import { fetchAirQuality, fetchForecast, fetchNowcast, type Forecast } from "@/lib/api/open-meteo";
 import type { AlertsResponse } from "@/lib/api/types";
@@ -90,7 +90,7 @@ export function useWatchConfig(): WatchConfig | null {
 export function buildWidget(qc: QueryClient, loc: AppLocation, unit: "F" | "C", lang: Lang = "en") {
   const now = Date.now();
   const f = qc.getQueryData<Forecast>(qk.forecast(loc)) ?? null;
-  const local = qc.getQueryData<AlertsResponse>(qk.localAlerts(loc))?.alerts ?? null;
+  const local = qc.getQueryData<AlertsResponse>(qk.localAlerts(loc))?.alerts ?? knownAlerts(qc, loc).here;
   const climate = qc.getQueryData<ClimateResponse>(qk.climate(loc)) ?? null;
   const notes = qc.getQueryData<ForecasterNotesResponse>(qk.forecasterNotes(loc)) ?? null;
   const note = widgetNote(f, climate, notes, unit, now, translator(lang));
@@ -247,13 +247,13 @@ export function AlertWatcher() {
     }).catch(() => {});
   }, [widgetTheme, clock, widgetBg, source, googleKey, hydrated]);
 
-  // Refresh the widget whenever a new forecast, climate table or forecaster discussion lands for the selected location.
+  // Refresh the widget whenever new warnings, a new forecast, climate table or forecaster discussion land for the selected location.
   useEffect(() => {
     if (!isNativeApp()) return;
     return qc.getQueryCache().subscribe((e) => {
       const kind = e.query.queryKey[0];
       if (e.type !== "updated" || e.action.type !== "success" || !cfgRef.current) return;
-      if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes") return;
+      if (kind !== "forecast" && kind !== "climate" && kind !== "forecasterNotes" && !(kind === "alerts" && e.query.queryKey[1] === "local")) return;
       const loc = useAppStore.getState().location;
       if (!qc.getQueryData<Forecast>(qk.forecast(loc))) return;
       void syncRunner(cfgRef.current, buildWidget(qc, loc, useAppStore.getState().units.temp, cfgRef.current.lang ?? "en")).catch(() => {});

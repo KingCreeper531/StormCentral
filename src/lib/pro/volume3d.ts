@@ -160,3 +160,14 @@ export function heightTicks(topKm: number, imperial: boolean): { km: number; lab
 
 /** A height for people to read: kft (one decimal) or km. */
 export const formatHeight = (km: number, imperial: boolean) => (imperial ? `${(km * 3.28084).toFixed(1)} kft` : `${km.toFixed(1)} km`);
+
+/** A text broken into lines no wider than `width`, each as full as it gets; a single word that's wider stays whole. */
+export function captionLines(text: string, width: number, measure: (s: string) => number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const longer = lines.length ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length && measure(longer) <= width) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}

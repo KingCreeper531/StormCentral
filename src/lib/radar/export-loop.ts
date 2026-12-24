@@ -53,7 +53,7 @@ export interface ExportLoopOptions {
   title: string;
   /** e.g. the location name. */
   subtitle?: string;
-  /** A line of its own under the caption, asked for as the export starts: what the picture can't say by itself. */
+  /** Lines of their own under the caption, asked for as the export starts: what the picture can't say by itself. */
   note?: () => string | undefined;
   /** IANA zone the caption times read in (the selected location's). */
   timeZone?: string;
@@ -394,11 +394,12 @@ function dateLabel(time: number, timeZone: string | undefined, locale: string | 
   }
 }
 
-/** Bottom caption bar: time and date, product title, place, the data credit, and the note if there is one. */
+/** Bottom caption bar: time and date, product title, place, the data credit, and the notes if there are any, a line each. */
 export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number, c: Caption) {
   const s = Math.min(2, Math.max(0.75, w / 480));
   const px = (n: number) => Math.round(n * s);
-  const barH = px(c.note ? 62 : 46);
+  const notes = c.note?.split("\n") ?? [];
+  const barH = px(46 + 16 * notes.length);
   const y0 = h - barH;
   const pad = px(12);
   const gap = px(10);
@@ -457,11 +458,11 @@ export function drawCaption(ctx: CanvasRenderingContext2D, w: number, h: number,
     }
   }
 
-  if (c.note) {
+  if (notes.length) {
     ctx.font = font(400, 11);
     ctx.textAlign = "left";
     ctx.fillStyle = INK_2;
-    ctx.fillText(truncateToWidth(c.note, inner, measure), pad, y0 + px(54));
+    notes.forEach((line, i) => ctx.fillText(truncateToWidth(line, inner, measure), pad, y0 + px(54 + 16 * i)));
   }
   ctx.restore();
 }
