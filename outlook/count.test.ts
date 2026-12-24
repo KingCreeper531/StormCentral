@@ -248,6 +248,32 @@ describe("the daily job", () => {
     expect(savedDays(folder).get("2026-12-24")).toMatchObject({ gaps: { data: 1, ours: 22 }, counts: [{ ours: { tested: { outlooks: 1 } } }] });
   });
 
+  it("mails once for one outage, and again for the next", async () => {
+    const down = async () => { throw new Error("down"); };
+    let up = false;
+    const mails: number[] = [];
+    for (let n = 3; n <= 60; n++) {
+      up = n >= 40 && n < 44;
+      const { files, look } = await judge(folder, land, end + n * DAY + HOUR, up ? some : down);
+      save(files);
+      if (look) mails.push(n);
+    }
+    // The first late day after three days of trying; what was given up stays so, and after the source was back it's another outage.
+    expect(mails).toEqual([6, 47]);
+    expect(savedDays(folder).get("2026-12-24")!.failed).toBe("down");
+  });
+
+  it("counts a day again whose saved count isn't whole", async () => {
+    putRun("2026-12-24T18:00:00.000Z");
+    const good = (await judge(folder, land, end + 3 * DAY, some)).files.get("counts/2026-12-24.json")!;
+    const bad = JSON.parse(good);
+    delete bad.counts[0].simple.between.kinds;
+    for (const counts of [[{}], bad.counts, [null]]) {
+      put("counts/2026-12-24.json", JSON.stringify({ ...bad, counts }));
+      expect((await judge(folder, land, end + 3 * DAY, some)).files.get("counts/2026-12-24.json")).toBe(good);
+    }
+  });
+
   it("gives a day up after two weeks, without a mail, and keeps one that was counted", async () => {
     putRun("2026-12-24T18:00:00.000Z");
     putRun("2026-12-25T18:00:00.000Z");
