@@ -154,7 +154,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           </div>
           <ul className="mt-1.5 grid gap-x-12 @min-[44rem]:grid-cols-2">
             {nearby.slice(0, 4).map((w) => (
-              <li key={`${w.name}-${w.lat}-${w.lon}`} className="flex items-baseline justify-between gap-3 border-t border-line py-2">
+              <li key={`${w.name}-${w.lat}-${w.lon}`} className="flex items-baseline justify-between gap-x-3 border-t border-line py-2 max-[17rem]:flex-wrap">
                 <span className="flex min-w-0 items-baseline gap-2">
                   <Flame className="size-4 shrink-0 translate-y-0.5 text-nogo" aria-hidden />
                   <span className="min-w-0">

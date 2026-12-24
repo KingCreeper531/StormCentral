@@ -71,7 +71,9 @@ function Cell({ line: l }: { line: TrackLine }) {
   return (
     <li className="min-w-0 grow basis-[8.5rem] border-l border-line pl-[14px]">
       <Eta line={l} compact />
-      <span className="block text-sm leading-[1.125rem] font-semibold break-words">{l.shortTitle}</span>
+      <span className="block text-sm leading-[1.125rem] font-semibold break-words">{l.plain.head}</span>
+      {/* The time stands above. Of a storm that turns, also how far off it passes, and what that means. */}
+      <span className="block text-[0.8125rem] leading-[1.0625rem] break-words text-ink-2">{"closestKm" in l.storm ? l.plain.rest : l.plain.risk}</span>
       <span className="sr-only">{l.detail}</span>
     </li>
   );

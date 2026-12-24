@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
@@ -8,6 +8,7 @@ import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, pla
 import { useNowcast, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
+import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
@@ -275,11 +276,17 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
+  const page = useContext(PageMode);
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
   useEffect(() => {
     if (!playing || frames.length < 2) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      // Someone is on their way to another page: a new picture now would only hold that up.
+      if (leaving(page)) {
+        timer = setTimeout(tick, 50);
+        return;
+      }
       // Hidden (a background tab, the desktop app in the tray): hold the frame, nobody's watching.
       if (typeof document !== "undefined" && document.hidden) {
         timer = setTimeout(tick, 1000);
@@ -292,7 +299,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     };
     timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
     return () => clearTimeout(timer);
-  }, [playing, speed, frames.length, setIndex]);
+  }, [playing, speed, frames.length, setIndex, page]);
 
   const step = useCallback(
     (delta: number) => {
