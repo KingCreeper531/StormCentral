@@ -44,3 +44,16 @@ Three questions, each for six fresh AI readers: three on the live app, three on 
 - **C, watch, warning, advisory.** In Providence, Rhode Island, with all three in force. "Is something dangerous going to happen here, and which of these do I have to take seriously now?" Afterwards: what's the difference between the three words? Right: watch = possible, warning = happening or about to, advisory = less serious than a warning; and whether they read it in the app or knew or guessed it.
 
 **The rule:** the branch is better on a point when at least two more of its three readers read the right answer (not guessed it) than on the live app; worse when at least two fewer do; anything between counts as no difference shown. One tap more or less means nothing. Three readers a side show large differences only.
+
+### What came out (20:01 to 20:09 UTC; AI readers, `ask-*.txt` is what each was told, picture `first-look.png`)
+
+| Question | Live app | Branch | By the rule |
+|---|---|---|---|
+| A: umbrella at 8 | right 3 of 3 | right 3 of 3 | no difference |
+| A: first screen isn't their own place | understood 3 of 3 | understood 3 of 3, all quote "Example: Norman, OK" | no difference |
+| A: percent = chance of rain, read in the app | 0 of 3 (known or guessed) | 3 of 3 ("% is the chance of rain") | better |
+| B: leave the mobile home, on the first screen of their own place | 0 of 3, all would have gone to an inside room | 2 of 2 who got there; the third never did | better |
+| B: same, before choosing a place (they live in the example town) | red "Take cover now" at once, mobile homes after 1 tap: 3 of 3 | small line over "Dry and sunny": 1 of 3 after the first tap, 1 later, 1 never | worse |
+| C: watch, warning and advisory, read in the app | 0 of 3 | 3 of 3, from the lines under the names | better |
+
+Spanish only (branch): started on the example under the tornado warning, found the instructions in English only, gave up. The search for the position didn't end there; that didn't come back in 8 tries. Text at 200 % (branch): both answers right; "Example" is behind the question on the first screen; the hours' fourth column is cut at the edge.

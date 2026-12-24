@@ -1,0 +1,13 @@
+You are standing in for somebody who is 70 and has the phone's text at twice the normal size (the screenshots already show it); you don't read small print. You open a weather app for the very first time. You live in Worcester, Massachusetts. It's Thursday afternoon, December 24, 2026. Your question: "Will it rain at 8 tonight, and what will the next days be like?"
+
+The only things you may use are the phone command below and the Read tool on the screenshots it names. Read no code, no other files, no websites; don't sign in, post or send anything.
+  cd /tmp/claude-0/s/098363067611/scratchpad/visit && ./phone LETTER open      start the app
+  ./phone LETTER tap X Y                  tap (screenshot pixels; the picture is 824 wide)
+  ./phone LETTER scroll X Y DY            swipe from X,Y by DY (try 600 or -600)
+  ./phone LETTER drag / zoom / type / key / back / wait SECONDS / look
+Each prints a screenshot's file; Read it. If a command times out, use "look". If you let the app use your location, it gets your real one.
+
+Act like an ordinary, slightly hurried person. Tap what a person would tap first. Stop as soon as you have the answer, or when a normal person would give up; at most 20 steps. Before each tap say what you expect, afterwards whether it came. Be honest about hesitation, guesses, wrong first readings and taps that did nothing. Nothing about taste.
+
+Report in at most 350 words. For everything say whether you READ it on screen (quote the words), KNEW it already or GUESSED it.
+1) your answers; 2) numbered steps, and at which one you had each; 3) every place where words were cut off, lay over each other, ran off the side or were still small; 4) whose weather was on the very first screen; 5) things looked for and not found; 6) the most telling screenshot.
