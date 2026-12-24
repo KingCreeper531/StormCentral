@@ -122,6 +122,7 @@ class Loop:
         self.feed, self.model, self.book, self.folder = feed, model, book, folder
         self.size = []
         self.now_, self.storms = W.Now(folder), Storms(first)
+        self.since = {}  # storm → when it was first worth a look
         self.on, self.was, self.looks, self.done, self.waits = {}, {}, [], set(), []
         self.count = {"files": 0, "scans": 0, "looks": 0, "lines": 0, "broken": 0}
         self.spent, self.trouble = {}, []
@@ -131,42 +132,43 @@ class Loop:
 
     def scans(self, now, until=None):
         """Looks at every scan whose files are there by now, for storms that were worth a look by then. until: live, the next file waits then."""
-        jobs = {}
+        there, jobs = {}, {}
         for s, w in self.on.items():
-            if w[-1] < now - WAIT_S - 240:
+            w = np.array(w)
+            if w[-1] < now - WAIT_S - scan.AFTER_S:
                 continue
-            y, x, _ = scan.known(self.was[s], now)
-            d = km(scan.SLAT, scan.SLON, y, x)
-            for i in np.argsort(d)[:3]:
-                if d[i] > scan.MOST_KM:
+            # As scan.py does it: every 5 minutes, counted from when the storm was first worth a look, the nearest working radar at its place
+            # then; a scan is for this storm if it was worth a look from 4 minutes before the scan's start until its two lowest tilts were done.
+            begin = self.since[s] - scan.SCAN_S
+            for start in begin + 300 * np.arange(max(0, (now - WAIT_S - begin) // 300), max(0, (now - begin) // 300) + 1):
+                y, x, _ = scan.known(self.was[s], start)
+                d = km(scan.SLAT, scan.SLON, y, x)
+                for i in np.argsort(d)[:3]:
+                    if d[i] > scan.MOST_KM:
+                        break
+                    site = scan.SITES[i]
+                    if site not in there:
+                        there[site] = np.array(self.feed.scans(site, now), float)
+                    t = there[site]
+                    if not len(t) or np.abs(t - start).min() > 1200:
+                        continue  # not working then: the next nearest
+                    for q in t[(t >= start) & (t < start + 300)]:
+                        if ((w >= q - scan.AFTER_S) & (w <= q + scan.SCAN_S)).any():
+                            jobs.setdefault((int(q), site, i), []).append(s)
                     break
-                site = scan.SITES[i]
-                if site not in jobs:
-                    jobs[site] = (self.feed.scans(site, now), i, [])
-                if jobs[site][0] and now - jobs[site][0][-1] <= 1200:  # working: this one; if not, the next nearest
-                    jobs[site][2].append(s)
-                    break
-        for site, (starts, i, who) in jobs.items():
-            for q in starts:
-                if (site, q) in self.done or not who or now < q + scan.SCAN_S:
-                    continue
-                if now > q + WAIT_S:
-                    self.done.add((site, q))
-                    continue
-                w = {s: np.array(self.on[s]) for s in who}
-                want = [s for s in who if ((w[s] >= q - scan.AFTER_S) & (w[s] <= now)).any()]
-                if not want:
-                    continue
-                f = self.feed.level3(site, q, now)
-                if f is None or not (f[3] or now >= q + KDP_S):
-                    continue
-                kdp, vel, up, _ = f
-                want = [s for s in want if ((w[s] >= q - scan.AFTER_S) & (w[s] <= up)).any()]
-                if until and time.time() > until:
-                    return
+        for (q, site, i), want in sorted(jobs.items()):
+            if (site, q) in self.done or now < q + scan.SCAN_S:
+                continue
+            if now > q + WAIT_S:
                 self.done.add((site, q))
-                if want:
-                    self.look(site, i, q, want, kdp, vel, up)
+                continue
+            f = self.feed.level3(site, q, now)
+            if f is None or not (f[3] or now >= q + KDP_S):
+                continue
+            if until and time.time() > until:
+                return
+            self.done.add((site, q))
+            self.look(site, i, q, want, *f[:3])
         self.done = {k for k in self.done if k[1] > now - 7200}
 
     def look(self, site, i, q, want, kdp, vel, up):
@@ -238,8 +240,10 @@ class Loop:
             self.was[s] = {k: np.append(h[k][-60:], v) for k, v in new.items()}
             if c >= self.model.look_from:
                 self.on.setdefault(s, []).append(now)
+                self.since.setdefault(s, now)
         self.on = {s: w[-60:] for s, w in self.on.items() if w[-1] > now - 3600}
         self.was = {s: h for s, h in self.was.items() if h["up"][-1] > now - 3600}
+        self.since = {s: t for s, t in self.since.items() if s in self.was}
         # The second step by the batch's own functions, which read a day's files.
         f = self.folder
         for d in ("table", "first", "nets"):

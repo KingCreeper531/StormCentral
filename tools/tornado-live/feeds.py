@@ -97,11 +97,11 @@ class Replay:
 
     def scans(self, site, now):
         out = {}
-        for d in sorted({at(now - 1500).date(), at(now).date()}):
+        for d in sorted({at(now - 2700).date(), at(now).date()}):
             if (site, d) not in self.l2:
                 self.l2[(site, d)] = radar.volumes("K" + site, d)
             out |= self.l2[(site, d)]
-        return sorted(t for t in out if now - 1500 <= t <= now)
+        return sorted(t for t in out if now - 2700 <= t <= now)
 
     def level3(self, site, start, now):
         files = {}
@@ -221,7 +221,7 @@ class Live:
             s = self.newest[site] = (n, x[0])
             self.found[(site, x[0])] = n
         self.found = {k: v for k, v in self.found.items() if k[1] > now - 3600}
-        return sorted(t for r, t in self.found if r == site and now - 1500 <= t <= now)
+        return sorted(t for r, t in self.found if r == site and now - 2700 <= t <= now)
 
     def level3(self, site, start, now):
         files = {}
