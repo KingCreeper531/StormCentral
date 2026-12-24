@@ -16,6 +16,7 @@ public class PackageReplacedReceiver extends BroadcastReceiver {
         AlertsScheduler.ensure(ctx);
         AlertsScheduler.scheduleBriefing(ctx, true);
         UpdateScheduler.ensure(ctx);
+        PushRegistration.changed(ctx);
         boolean ours = "installing".equals(AppUpdater.prefs(ctx).getString(AppUpdater.PREF_STATE, ""))
                 || "confirm".equals(AppUpdater.prefs(ctx).getString(AppUpdater.PREF_STATE, ""));
         AppUpdater.prefs(ctx).edit().putString(AppUpdater.PREF_STATE, "installed").apply();

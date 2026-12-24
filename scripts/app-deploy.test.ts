@@ -10,15 +10,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  */
 const dir = mkdtempSync(path.join(tmpdir(), "app-deploy-"));
 const [app, repo, bin] = ["app", "repo", "bin"].map((d) => path.join(dir, d)) as [string, string, string];
-const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
+const env = { ...process.env, NODE_OPTIONS: "", PATH: `${bin}:${process.env.PATH}`, STORMCENTRAL_REPO: repo, APP: app };
 
 const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
 /**
- * A new commit on main. `extra` names a file: "broken" doesn't build, "sick" doesn't come up, "mapless" has no radar map
- * that builds. `places`: a new list.
+ * A new commit on main. `extra` names a file: "broken" doesn't build, "mistyped" has a type error, "sick" doesn't come
+ * up, "mapless" has no radar map that builds. `places`: a new list.
  */
-function commit(version: string, extra?: "broken" | "sick" | "mapless", places?: string) {
-  for (const f of ["broken", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
+function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless", places?: string) {
+  for (const f of ["broken", "mistyped", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   if (places) {
@@ -50,7 +50,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
 
   beforeAll(() => {
     for (const d of [repo, bin]) mkdirSync(d);
-    writeFileSync(path.join(dir, "app.env"), "");
+    writeFileSync(path.join(dir, "app.env"), 'DATABASE_AUTH_TOKEN="a secret"\nPUSH_PRIVATE_KEY=another\nNEXT_PUBLIC_X=1\n');
     let script = readFileSync(path.resolve(import.meta.dirname, "../vps/app-deploy.sh"), "utf8");
     for (const [from, to] of [
       ["APP=/opt/stormcentral/app", `APP=${app}`],
@@ -64,8 +64,8 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
-      npm: "exit 0",
-      npx: 'if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
         'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
@@ -84,6 +84,14 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("takes in the version an older script left running", () => {
     sha.v1 = commit("v1");
     expect(deploy().status).toBe(0);
+    // Outside packages run nothing and see no keys; the build has the settings, but for the key it has no use for.
+    expect(readFileSync(path.join(dir, "ran"), "utf8").trim().split("\n")).toEqual([
+      "npm ci --ignore-scripts --include=dev --no-audit --no-fund --loglevel=error []",
+      "npm run --silent postinstall []",
+      `npx next typegen [a secret||1|production|${sha.v1}]`,
+      "npx tsc -p tsconfig.build.json --noEmit --incremental false [|||production|]",
+      `npx next build [a secret||1|production|${sha.v1}]`,
+    ]);
     rmSync(path.join(app, "static"), { recursive: true });
     rmSync(path.join(app, "releases", sha.v1, ".kept"));
 
@@ -104,6 +112,40 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(running()).toBe(sha.v2);
     expect(served()).toEqual(["v1", "v2"]);
     expect(existsSync(path.join(app, "static", broken))).toBe(false);
+  });
+
+  /** What was started to build, in order, since the last look. */
+  const steps = () => {
+    const file = path.join(dir, "npx");
+    const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+    rmSync(file, { force: true });
+    return lines;
+  };
+
+  it("checks the types before the build, not in it, and doesn't build a version with a type error", () => {
+    const before = running();
+    steps();
+    const mistyped = commit("v3b", "mistyped");
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Build of ${mistyped} failed`) as string });
+    expect(steps().map((l) => l.split(" ", 2).join(" "))).toEqual(["next typegen", "tsc -p"]);
+    expect(running()).toBe(before);
+    expect(existsSync(path.join(app, "releases", mistyped))).toBe(false);
+
+    commit("v3c", "broken");
+    expect(deploy().status).toBe(1);
+    const [types, check, build] = steps();
+    expect(types).toContain("next typegen types=0");
+    expect(check).toContain("tsc -p tsconfig.build.json --noEmit");
+    // Its limit is for the check alone.
+    expect(check).toContain("--max-old-space-size=");
+    expect(build!.trim()).toBe("next build types=1");
+  });
+
+  it("only leaves the types out of a build when they were checked", () => {
+    const config = readFileSync(path.resolve(import.meta.dirname, "../next.config.ts"), "utf8");
+    expect(config.match(/ignoreBuildErrors/g)).toHaveLength(1);
+    expect(config).toContain('process.env.TYPES_CHECKED === "1" && { typescript: { ignoreBuildErrors: true } }');
+    expect(existsSync(path.resolve(import.meta.dirname, "../tsconfig.build.json"))).toBe(true);
   });
 
   it("tries a commit that wouldn't build once more, an hour later", () => {

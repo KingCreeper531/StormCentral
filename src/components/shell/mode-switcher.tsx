@@ -37,6 +37,7 @@ export function ModeSwitcher({ className }: { className?: string }) {
         return (
           <button
             key={id}
+            data-mode={id}
             ref={on ? currentRef : undefined}
             type="button"
             onClick={() => select(id)}

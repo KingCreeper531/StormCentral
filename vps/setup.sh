@@ -382,7 +382,7 @@ https://$APP_DOMAIN {
 		path /api/auth/login /api/auth/register /api/auth/reset /api/auth/password /api/account
 	}
 	# 6. What asks our database.
-	@own path /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
+	@own path /api/push/* /api/auth/* /api/account /api/account/* /api/posts /api/posts/* /api/comments/* /api/settings /api/activity /api/flags /api/blocks /api/moderation /api/moderation/* /api/community/* /api/chasers /api/spotter-warnings /api/spotter-warnings/* /api/media/* /u/* /moderation /moderation/*
 	# 7. A place's own warnings: each is a question to the weather service, so they can't be with the national ones. Those
 	# whom it refuses ask here, all for a spot of their own. A few more than questions it gets at a time (PLACE_SLOTS).
 	@place {
@@ -438,6 +438,20 @@ EOF
   choom -p "$(systemctl show -p MainPID --value caddy)" -n -700 >/dev/null 2>&1 || true
   systemctl reload caddy 2>/dev/null || systemctl restart caddy
 
+  # Warnings for closed phones: the keys push services know this server by, made once and never shown. Phones register
+  # with them, so with new ones every phone has to do that again. Nothing starts by itself:
+  # PUSH_WATCH=send sends warnings, and "record" only writes down how late they come.
+  if ! grep -q '^PUSH_PRIVATE_KEY=' "$APP_ENV"; then
+    node -e 'const pair = require("node:crypto").createECDH("prime256v1"); pair.generateKeys(); console.log(`PUSH_PUBLIC_KEY=${pair.getPublicKey("base64url")}\nPUSH_PRIVATE_KEY=${pair.getPrivateKey("base64url")}`)' >>"$APP_ENV"
+  fi
+  grep -q '^PUSH_WATCH=' "$APP_ENV" || echo "PUSH_WATCH=off" >>"$APP_ENV"
+  # Browsers (an iPhone's Home Screen, too) may register only with "on", and the website offers it only then: from the
+  # next version of the app that is built after this was set. Set back to "off", it ends with the next start.
+  grep -q '^PUSH_WEB=' "$APP_ENV" || echo "PUSH_WEB=off" >>"$APP_ENV"
+  # How many phones and browsers there is room for. One address can add twenty a day, and made-up ones are gone after two
+  # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.
+  grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=50" >>"$APP_ENV"
+
   mkdir -p "$BASE/app"
   chown "$SVC_USER:" "$BASE/app"
   install -m 755 "$SRC/vps/app-deploy.sh" /usr/local/bin/stormcentral-app-deploy
@@ -453,6 +467,9 @@ WorkingDirectory=$BASE/app/current
 EnvironmentFile=$APP_ENV
 EnvironmentFile=-$BASE/app/current/.deploy.env
 Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# /var/lib/stormcentral-push: which warnings phones were told about, kept from one version of the app to the next.
+StateDirectory=stormcentral-push
+StateDirectoryMode=0700
 ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
@@ -476,6 +493,8 @@ ExecStart=/usr/local/bin/stormcentral-app-deploy
 CPUWeight=10
 IOWeight=10
 OOMScoreAdjust=800
+# An update takes about 2.2 GB. From here on it moves its own memory to the swap file, instead of the app's.
+MemoryMax=2400M
 # A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
 OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the

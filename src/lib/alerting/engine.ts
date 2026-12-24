@@ -42,6 +42,11 @@ export interface EngineIO {
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
    */
   replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
+  /**
+   * What reads and writes the warnings told about, and shows them, runs in here where something else on this device may
+   * be telling too: one at a time, each with what the other has just told (lib/push/told-here.ts).
+   */
+  turn?<T>(tell: () => Promise<T>): Promise<T>;
   /** When the place's list last changed, by the NWS's time; NaN when that isn't known, or it isn't the whole list. */
   listAt?(place: SavedPlace): number;
   log?(message: string): void;
@@ -83,11 +88,14 @@ export function alertMatchesLevel(a: WeatherAlert, level: WatchConfig["settings"
   return /warning|emergency|evacuation/i.test(a.event) || a.tags.some((t) => /EMERGENCY/.test(t));
 }
 
+/** Of a kind, and of a level, that notifications are switched on for. */
+export const isWanted = (a: WeatherAlert, settings: WatchConfig["settings"]) => alertMatchesLevel(a, settings.level) && settings.categories?.[alertCategory(a.event)] !== false;
+
 /** "… 4:45 p. m.." → "… 4:45 p. m.": Spanish clock times already end in a period. */
 const oneStop = (s: string) => s.replace(/\.\.$/, ".");
 
 /** One per warning, place and danger: a warning that got worse is a new notification, which makes itself heard. */
-const idOf = ({ event, level }: Pick<News, "event" | "level">, spot: string) => `${event}@${spot}:${level}`;
+export const idOf = ({ event, level }: Pick<News, "event" | "level">, spot: string) => `${event}@${spot}:${level}`;
 
 /**
  * For a tornado warning and a flash flood warning that are both on: what the other one is, and what goes for both. "Go to
@@ -106,7 +114,7 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
   return `${translate(lang, "{event} also in effect.", { event: eventName(lang, event) })} ${translate(lang, kind === "tornado" ? BOTH_ADVICE.tornadoShort : BOTH_ADVICE.floodShort)}`;
 }
 
-function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
+export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
   const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
@@ -185,7 +193,12 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     }
   }
   if (!cfg.settings.enabled) return { sent, alerts };
+  await (io.turn ?? ((tell) => tell()))(() => tellWarnings(cfg, io, alerts, sent));
+  return { sent, alerts };
+}
 
+/** The second half of the check: what of these is news. `sent` gets what was shown. */
+async function tellWarnings(cfg: WatchConfig, io: EngineIO, alerts: ReadonlyMap<string, WeatherAlert[]>, sent: AppNotification[]): Promise<void> {
   // Both after the downloads: they can tell what time it is, and another check may have told about some meanwhile.
   const now = io.now();
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
@@ -197,7 +210,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     io.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
     io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
-  const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event)] !== false;
+  const wanted = (a: WeatherAlert) => isWanted(a, cfg.settings);
   const fresh = watchedPlaces(cfg)
     .flatMap((place) => newsFor(told, (alerts.get(place.id) ?? []).filter(wanted), place.id, now).map((news) => ({ news, place })))
     .sort((x, y) => y.news.a.rank - x.news.a.rank);
@@ -238,7 +251,6 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   }
   forget(told, now, spots, missing);
   save();
-  return { sent, alerts };
 }
 
 export interface ForecastCache {
@@ -266,6 +278,16 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
     body,
     kind: "custom",
   };
+}
+
+/** Until when Android's alarm for tornado warnings rings, by the phone's own clock (NightAlarm.java). */
+export const ALARM_KEY = "night-until";
+/** It rings for five minutes at most; more than that is an old note and another clock. */
+const ALARM_MAX_MS = 6 * 60_000;
+
+function alarmRings(io: EngineIO): boolean {
+  const left = Number(io.kvGet(ALARM_KEY) ?? 0) - Date.now();
+  return left > 0 && left < ALARM_MAX_MS;
 }
 
 /**
@@ -300,6 +322,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
       if (fired[rule.id] === day) continue;
+      // On Android any notification with a sound ends the alarm's. The next check tells it.
+      if (alarmRings(io)) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now);
       await io.notify(n);

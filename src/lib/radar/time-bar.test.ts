@@ -33,6 +33,10 @@ describe("layoutBar", () => {
     const bar = layoutBar(scans(6), { hour: true });
     expect(bar.hour).toMatchObject({ from: T0, to: T0 + 60 * MIN });
     expect(bar.cells).toHaveLength(6);
+    // Drawn while its frames are on their way, everything else stands where it stays.
+    const [before, after] = [layoutBar([...scans(12), ...hrrr], { hour: true }), layoutBar([...scans(12), ...nowcast, ...hrrr])];
+    expect(before.parts).toEqual(after.parts);
+    expect(before.cells.map((c) => c.x0)).toEqual(after.cells.filter((c) => c.kind !== "estimate").map((c) => c.x0));
     // The model's first frames may lie in that hour: it ends before them, and the clock never runs backwards.
     const model = layoutBar([...scans(6), { time: T0 + 30 * MIN, forecast: true }, { time: T0 + 60 * MIN, forecast: true }], { hour: true });
     expect(model.hour!.to).toBeLessThan(T0 + 30 * MIN);

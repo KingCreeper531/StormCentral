@@ -86,14 +86,16 @@ describe("replaceWebNotification", () => {
   });
 
   it("asks the service worker for those it showed", async () => {
-    const showing = { title: n.title, body: n.body, close: vi.fn() };
+    const showing = { title: n.title, body: n.body, tag: "stormcentral-7", close: vi.fn() };
+    const other = { title: "Another", body: "", tag: "stormcentral-8", close: vi.fn() };
     const showNotification = vi.fn(async () => {});
-    const getNotifications = vi.fn(async () => [showing]);
+    const getNotifications = vi.fn(async () => [showing, other]);
     browser("granted", false, { showNotification, getNotifications });
     await replaceWebNotification(7, later, NaN);
-    expect(getNotifications).toHaveBeenCalledWith({ tag: "stormcentral-7" });
     expect(showNotification).toHaveBeenCalledWith(n.title, expect.objectContaining({ body: later.body, silent: true }));
     await replaceWebNotification(7, null, Date.now() + 1);
-    expect(showing.close).toHaveBeenCalledOnce();
+    // Before it was shown anew, since Safari would keep both, and when it's over.
+    expect(showing.close).toHaveBeenCalledTimes(2);
+    expect(other.close).not.toHaveBeenCalled();
   });
 });
