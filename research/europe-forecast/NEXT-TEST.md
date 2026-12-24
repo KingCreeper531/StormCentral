@@ -30,4 +30,4 @@ If only 5 fails, the mix stays off in that region. If anything else fails, it st
 
 ## Not covered by it
 
-Heat, spring and summer. The rule for 38 °C can't be tested before June.
+Heat, spring and summer. The rule for 38 °C was chosen on the days it was measured on (June to 6 October 2026). It is to be counted again, unchanged, on the days of June to August 2027: the error, hits, misses and false alarms for highs of 38 and 40 °C or more, for tomorrow to day 4, against best match.

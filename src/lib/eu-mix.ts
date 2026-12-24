@@ -74,7 +74,8 @@ const HIGH_UP = { from: 750, to: 1250, days: 2 };
 
 /**
  * A mix pulls towards the middle. From 36 °C in the best match that fades out, and from 38 °C a high is never shown lower
- * than the best match's, so a day of 40 °C isn't hidden. Measured from June to 6 October 2026 (research/europe-forecast).
+ * than the best match's, so a day of 40 °C isn't hidden. Chosen on the
+ * same days it was measured on (June to 6 October 2026, research/europe-forecast): count it again on summer 2027's.
  */
 const HEAT = { from: 36, whole: 38 };
 
