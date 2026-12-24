@@ -82,3 +82,5 @@ The complete evaluation ran on the 53 learning moments from October to April.
 
 ## The draw, December 24, 2026
 95 moments fit. **Only 4 with ice or mixed rain could be found, not 10**: hours in which 10 stations report it are that rare. 20 with snow, 71 of any kind. All files were there, none was left out. The list is `moments-winter.json`, published before any map was made.
+
+**Before any number was seen** the program stopped at one of NOAA's base maps: the file for October 4, 2023, 23:04:12 UTC is cut off in NOAA's own archive (186 KB instead of 800). The one before it counts instead, 3.5 minutes old at the moment. A server would have done the same, and it is within the 15 minutes of the rule. The other 189 maps can be read. The evaluation was then started again from the beginning. In the first winter New Orleans still had its old radar (KLIX), for which there is no table: NOAA's map shows in its area.

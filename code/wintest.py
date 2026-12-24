@@ -25,7 +25,10 @@ def around(f):
                 if abs((a-T).total_seconds())<=300:
                     n="maps/near/"+x[0].split("/")[-1]
                     if not os.path.exists(n): keep(n,get(MR+"/"+x[0]),10000)
-                    g=noaa.read(n); m=g if m is None else np.maximum(m,g)
+                    
+                    try: g=noaa.read(n)
+                    except Exception: print("broken in NOAA's archive, left aside:",n); continue
+                    m=g if m is None else np.maximum(m,g)
     return m
 for f in F:
     o=noaa.lev(np.fromfile(f"{D}/{f['id']}.v2.grid",np.uint8).reshape(3500,7000)); big=np.nan_to_num(o,nan=-99)>=45
