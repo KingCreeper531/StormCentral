@@ -89,7 +89,7 @@ describe("the sentences", () => {
     expect(say(came([report(46, "TORNADO")]))).toContain("A tornado was reported 1 minute after its end.");
     for (const far of [-16, 61]) expect(say(came([report(far, "TORNADO")]))).toBe(`There's no report from inside it. ${LONG}`);
     // Of two, the one no other warning held.
-    expect(came([report(-2, "TORNADO", { id: "held" }), report(-9, "TORNADO")], "TO", (r) => r.id === "held").before).toEqual({ minutes: 9, warned: false, strong: false });
+    expect(came([report(-2, "TORNADO", { id: "held" }), report(-9, "TORNADO")], "TO", (r) => r.id === "held").before).toEqual({ minutes: 9, warned: false, strong: false, deaths: 0 });
   });
 
   it("says that a tornado may have crossed, for a tornado warning with none reported", () => {
@@ -113,7 +113,7 @@ describe("the sentences", () => {
   });
 
   it("gives deaths only from the Weather Service's own mark for them", () => {
-    expect(["*** 9 FATAL_ 100 INJ *** THIS TORNADO", "*** 1 FATAL *** EF3", "*** 3 INJ ***", "NO INJURIES OR FATALITIES", "Fatalities: 0", "POSSIBLE ONE DEATH", null].map(deathsIn)).toEqual([9, 1, 0, 0, 0, 0, 0]);
+    expect(["DELAYED REPORT *** 1 FATAL *** VEHICLE SWEPT AWAY. *** 2 FATAL ***", "*** 9 FATAL_ 100 INJ *** THIS TORNADO", "*** 1 FATAL *** EF3", "*** 3 INJ ***", "NO INJURIES OR FATALITIES", "Fatalities: 0", "POSSIBLE ONE DEATH", null].map(deathsIn)).toEqual([2, 9, 1, 0, 0, 0, 0, 0]);
     // Reports of one storm repeat its dead: the most a single one says, never their sum.
     const c = came([report(5, "TORNADO", { remark: "*** 9 FATAL *** EF4" }), report(9, "TORNADO", { remark: "*** 7 FATAL ***" }), report(12, "TSTM WND DMG", { remark: "*** 1 FATAL *** TREE ON CAR" })]);
     expect(say(c)).toMatch(/^Inside it: 2 tornado reports and 1 report of wind damage\. Reports from inside it say that at least 9 people died\./);
@@ -147,22 +147,52 @@ describe("the sentences", () => {
     expect(say(came([report(5, "FLASH FLOOD", { remark: "3 FATALITIES REPORTED." })], "FF"))).toBe("Inside it: 1 report of flooding. Reports from inside it speak of people who died.");
   });
 
-  it("doesn't pass over a deadly tornado whose one report stands just outside, where it began", () => {
-    // Beauregard, March 3, 2019: 23 people died inside the warning, and the report was 3.8 km west of it.
-    const start = destination({ lat: 35.25, lon: -98 }, 270, 3.8);
-    const deadly = report(2, "TORNADO", { ...start, remark: "*** 23 FATAL, 90 INJ *** TO AN EF4" });
-    expect(say(came([deadly, report(5, "TORNADO")]))).toContain("Inside it: a tornado. By the reports, the first tornado inside it came 5 minutes after the warning. A strong or deadly tornado was reported near this area, before or during the warning.");
-    expect(say(came([deadly]))).not.toContain("23");
-    for (const other of [{ ...deadly, remark: "EF1" }, { ...deadly, time: ENDED.replace("22:45", "22:46") }, { ...deadly, ...destination({ lat: 35.25, lon: -98 }, 270, 40) }]) expect(say(came([other]))).not.toContain("deadly");
-    // At the very edge, four minutes before: one tornado, told once.
-    const edge = say(came([report(-4, "TORNADO", { remark: "*** 23 FATAL *** EF4" })]));
-    expect(edge).toBe("There's no report from inside it. A tornado was reported 4 minutes before it. That one was strong or deadly. A report often names only where a tornado began, so it may have come through here too.");
-    // Joplin's second warning: an EF2 inside, and the EF5 at its edge just before.
-    const joplin = say(came([report(-2, "TORNADO", { remark: "*** 122 FATAL *** EF5" }), report(14, "TORNADO", { remark: "EF2" })], "TO", (r) => r.time < ISSUED));
-    expect(joplin).toMatch(/^Inside it: a tornado\. Its report rates it EF2\. .* 2 minutes before it, when another tornado warning was in effect there\. That one was strong or deadly\./);
-    expect(joplin).not.toContain("near this area");
-    // Mayfield, farther on: nothing inside, and no talk of night and few people.
-    expect(say(came([deadly]))).toMatch(/^There's no report from inside it\. A strong or deadly tornado was reported near this area.* here too\.$/);
+  describe("a strong or deadly tornado whose one report stands outside", () => {
+    const HERE = "A report often names only where a tornado began, so it may have come through here too.";
+    const west = (km: number) => destination({ lat: 35.25, lon: -98 }, 270, km);
+    const outside = (km: number, minute: number, remark: string) => report(minute, "TORNADO", { ...west(km), remark });
+
+    it("gives its dead, and not a smaller number from inside", () => {
+      // Beauregard, March 3, 2019: the report was 3.8 km west of the warning.
+      const beauregard = say(came([outside(3.8, 2, "*** 23 FATAL, 90 INJ *** TO AN EF4"), report(5, "TORNADO"), report(9, "TSTM WND DMG")]));
+      expect(beauregard).toBe(`Inside it: a tornado and 1 report of wind damage. A tornado reported near this area, before or during the warning, killed at least 23 people by its report. ${HERE} By the reports, the first tornado inside it came 5 minutes after the warning.`);
+      // Rolling Fork, March 24, 2023: 16 by the report outside, 1 by one inside.
+      const rollingFork = came([outside(5, 4, "*** 16 FATAL *** EF4"), report(12, "TORNADO", { remark: "*** 1 FATAL ***" })]);
+      expect(say(rollingFork)).toContain("killed at least 16 people by its report.");
+      expect(say(rollingFork)).not.toContain("1 person");
+      expect(say(rollingFork, es)).toContain("mató al menos a 16 personas según su reporte.");
+      // The other way round both are said, the larger first.
+      expect(say(came([outside(5, 4, "*** 1 FATAL ***"), report(12, "TORNADO", { remark: "*** 3 FATAL ***" })]))).toMatch(/at least 3 people died\. A tornado reported near this area.* killed at least 1 person by its report/);
+    });
+
+    it("tells one at the edge just before only once", () => {
+      // Joplin's second warning: an EF2 inside, and the EF5 at its edge seven minutes before.
+      const joplin = say(came([report(-7, "TORNADO", { remark: "*** 122 FATAL *** EF5" }), report(-2, "TORNADO"), report(14, "TORNADO", { remark: "EF2" })], "TO", (r) => r.time < ISSUED));
+      expect(joplin).toBe(`Inside it: a tornado. By the reports, the first tornado inside it came 14 minutes after the warning. A tornado was reported 7 minutes before it, when another tornado warning was in effect there. By its report, that one killed at least 122 people. ${HERE}`);
+      expect(say(came([report(-5, "TORNADO", { remark: "AT LEAST EF4" })]))).toContain(`A tornado was reported 5 minutes before it. That one was strong. ${HERE}`);
+    });
+
+    it("says it without a number when there's none, and only of strong ones close by", () => {
+      expect(say(came([outside(4, 2, "EF3 DAMAGE")]))).toMatch(/^There's no report from inside it\. A strong tornado was reported near this area, before or during the warning\./);
+      for (const r of [outside(4, 2, "EF1"), outside(4, 46, "EF4"), outside(4, -46, "EF4"), outside(40, 2, "*** 23 FATAL ***")]) expect(say(came([r]))).toBe(`There's no report from inside it. ${LONG}`);
+    });
+
+    it("gives no rating that would pass for the deadly one's", () => {
+      // Picher, May 10, 2008: the EF0 was another tornado, and the deadly one's report has no rating.
+      const picher = say(came([report(10, "TORNADO", { remark: "*** 5 FATAL *** TOWN DESTROYED" }), report(30, "TORNADO", { remark: "EF0_ PATH LENGTH 2 MILES" })]));
+      expect(picher).toBe("Inside it: 2 tornado reports. Reports from inside it say that at least 5 people died. By the reports, the first tornado inside it came 10 minutes after the warning.");
+      const rated = (outer: string, inner: string) => say(came([outside(4, 2, outer), report(9, "TORNADO", { remark: inner })]));
+      for (const outer of ["EF4", "*** 2 FATAL ***"]) expect(rated(outer, "EF2"), outer).not.toContain("EF2");
+      expect(rated("EF3", "EF3")).toContain("Its report rates it EF3.");
+      expect(say(came([report(9, "TORNADO", { remark: "*** 2 FATAL *** EF4" }), report(12, "TORNADO", { remark: "EF1" })]))).toContain("The strongest rating in these reports is EF4.");
+    });
+  });
+
+  it("says of flood reports that they often leave out the worst", () => {
+    const flood = (remark: string | null) => say(came([report(5, "FLASH FLOOD", { remark })], "FF"));
+    // Kerr County, July 4, 2025: six reports, and none says that anybody died.
+    expect(flood("GUADALUPE RIVER AT HUNT RISING FAST")).toBe("Inside it: 1 report of flooding. Flood reports often don't say how bad it was, or whether people died.");
+    expect(flood("Corrects time of previous flash flood report from 4 NW Schley. *** 1 FATAL *** The vehicle was submerged.")).toBe("Inside it: 1 report of flooding. Reports from inside it say that at least 1 person died.");
   });
 
   it("judges nobody", () => {
