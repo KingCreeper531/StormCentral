@@ -114,6 +114,7 @@ export const RADAR: Record<string, string> = {
   "No scans": "Sin escaneos",
   "No radar": "Sin radar",
   Offline: "Sin red",
+  "No connection, last radar from {time}. Elsewhere the map may stay empty.": "Sin conexión, último radar de {time}. En otras partes el mapa puede quedar vacío.",
   "No connection for the radar": "Sin conexión para el radar",
   Canada: "Canadá",
   Germany: "Alemania",

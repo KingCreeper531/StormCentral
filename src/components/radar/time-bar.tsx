@@ -322,7 +322,7 @@ export function TimeScale({ size, now, timeZone, arrivals, warning, className }:
   const bar = useMemo(() => layoutBar(frames, { hour }), [frames, hour]);
   const frame = frames[index];
   const timeLabel = frameTimeLabel(loop, timeZone, t) ?? noTimeLabel(loop, t);
-  const loading = n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
+  const loading = !loop.offline && n > 0 && loop.buffered < n ? t("Buffering {done}/{total}", { done: loop.buffered, total: n }) : null;
 
   /** `press`: also onto the frame that's showing, which stops the loop there. */
   const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
