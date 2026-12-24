@@ -232,5 +232,6 @@ export const DAILY: Record<string, string> = {
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; adaptados por Storm Central.",
   "{openMeteo}, {licence}, with NOAA's National Blend; adjusted by Storm Central.":
     "{openMeteo}, {licence}, con la Combinación Nacional de la NOAA; ajustados por Storm Central.",
+  "Google's forecast, with gaps filled from {name}, {licence}": "Pronóstico de Google, completado con datos de {name}, {licence}",
   "{openMeteo}, {licence}": "{openMeteo}, {licence}",
 };

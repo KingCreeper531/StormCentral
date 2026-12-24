@@ -11,8 +11,10 @@ describe("the credit under the forecast", () => {
     expect(at({ source: "ecmwf" })).toBe("{openMeteo}, {licence}");
     expect(at({ us: false, lat: 48.9, lon: 2.4 })).toBe("{openMeteo}, {licence}");
   });
-  it("isn't there for Google's forecast or the National Weather Service's own", () => {
-    expect(at({ source: "google" })).toBeNull();
+  it("says that it fills the gaps in Google's forecast", () => {
+    expect(at({ source: "google" })).toBe("Google's forecast, with gaps filled from {name}, {licence}");
+  });
+  it("isn't there for the National Weather Service's own", () => {
     expect(at({ source: "nws" })).toBeNull();
   });
 });
