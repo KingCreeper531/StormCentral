@@ -57,3 +57,7 @@ Three questions, each for six fresh AI readers: three on the live app, three on 
 | C: watch, warning and advisory, read in the app | 0 of 3 | 3 of 3, from the lines under the names | better |
 
 Spanish only (branch): started on the example under the tornado warning, found the instructions in English only, gave up. The search for the position didn't end there; that didn't come back in 8 tries. Text at 200 % (branch): both answers right; "Example" is behind the question on the first screen; the hours' fourth column is cut at the edge.
+
+## The example place again, first-look 58ea1a60: written down before the visits
+The warning's line now says "Are you there? See what to do". Question B for three fresh English readers who live in Norman, and for one who reads only Spanish; and one who lives in Denver (`ask-e.txt`).
+**Good enough** when all four in Norman read that they have to leave the mobile home after the first tap, and the one in Denver doesn't take the warning for their own. Noted too: whether they'd have known it from the first screen alone, without a tap.
