@@ -1,0 +1,6 @@
+#!/bin/bash
+# phone <id> look | tap X Y | scroll X Y DY | drag X Y X2 Y2 | zoom X Y FACTOR | type TEXT | key Enter | back | wait SECONDS
+python3 -I - "$@" <<'P'
+import sys,json,urllib.request as u
+print(u.build_opener(u.ProxyHandler({})).open(u.Request("http://127.0.0.1:4777/",data=json.dumps(sys.argv[1:]).encode()),timeout=100).read().decode())
+P
