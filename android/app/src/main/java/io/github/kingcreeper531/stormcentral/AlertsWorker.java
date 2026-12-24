@@ -405,7 +405,8 @@ public final class AlertsWorker extends Worker {
                         Notifier.takeDown(ctx, id);
                     } else if (n.props != null) {
                         String body = warningBody(ctx, cfg, n.props, now);
-                        if (!body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, warningTitle(cfg, n.props, p), body);
+                        String title = warningTitle(cfg, n.props, p);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
                     }
                 }
             }
@@ -420,7 +421,7 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
-        return Lang.event(Lang.spanish(cfg), str(props, "event")) + ": " + p.name;
+        return Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
     }
 
     private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, long now) {
