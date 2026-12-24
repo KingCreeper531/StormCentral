@@ -111,8 +111,19 @@ beforeEach(() => {
   asked = [];
   vi.stubGlobal("window", { devicePixelRatio: 1 });
   vi.stubGlobal("document", { createElement: canvas });
-  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, blob: async () => ({ name: url }), arrayBuffer: async () => new ArrayBuffer(0) }) })));
-  vi.stubGlobal("createImageBitmap", async (b: { name: string }) => ({ name: b.name.split("/").slice(3).join("/"), close: () => {} }));
+  vi.stubGlobal("fetch", (url: string) => new Promise((ok) => asked.push({ url, come: (good = true) => ok({ ok: good, arrayBuffer: async () => new ArrayBuffer(0) }) })));
+  vi.stubGlobal(
+    "Image",
+    class {
+      name = "";
+      onload = () => {};
+      onerror = () => {};
+      set src(url: string) {
+        this.name = url.split("/").slice(3).join("/");
+        if (url) asked.push({ url, come: (good = true) => (good ? this.onload() : this.onerror()) });
+      }
+    },
+  );
 });
 afterEach(() => {
   vi.useRealTimers();
