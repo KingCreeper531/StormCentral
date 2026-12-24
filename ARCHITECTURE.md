@@ -68,7 +68,16 @@ All modes read the same normalised forecast (a columnar struct-of-arrays, stored
 
 **Open-Meteo's credit** (`daily/forecast-credit.tsx`): its data is CC BY 4.0, so Daily ends with a link to it, one to the licence and what was changed (the mix, the day's chance of rain), and the meteogram has the same links. With Google's forecast it says that Open-Meteo fills the gaps. The National Weather Service's own has no credit.
 
-**What the start loads.** The order is the words, the warnings, the temperature and the hours, then the map: Daily asks for the map's code (the largest part of the app) once the warnings have answered. Every page loads what `providers.tsx` and `app-shell.tsx` import, so three things are kept out of it: the validation library (request schemas live in `community-schemas.ts` and `chasers-schema.ts`, for route handlers only), the Spanish words (`lib/i18n/words.ts` loads them for a page in Spanish, which waits for them before it draws or fetches anything; what isn't a page imports `lib/i18n/all.ts`) and the monospaced font.
+**What the start loads.** The order is the words, the warnings, the temperature and the hours, then the map: Daily asks for the map's code (the largest part of the app) once the warnings have answered. Every page loads what `providers.tsx` and `app-shell.tsx` import, so these are kept out of it: the validation library (request schemas live in `community-schemas.ts` and `chasers-schema.ts`, for route handlers only), the Spanish words (`lib/i18n/words.ts` loads them for a page in Spanish, which waits for them before it draws or fetches anything; what isn't a page imports `lib/i18n/all.ts`) and the monospaced font. Neither is what only some people or a tap need:
+
+- **Dialogs** (what the place search lists, the report form, a warning's full text, Customize) and Settings' other tabs come through `hooks/use-dialog-part.ts` and `hooks/use-part.ts`: once the page has been quiet for a while (`hooks/use-soon.ts`), with the first press, or when they open. The search's box is in the page, so no letter is lost, and so are the steps of "What to do now": they never wait for a file. When the server no longer has a file (a page left open since an older version), the page says so and offers to reload (`lib/file-gone.ts`).
+- **Settings sync** (`lib/sync/client.ts`) brings all nine synced stores with it, so it loads where sync is on; `lib/sync/on.ts` says whether it is.
+- **The notification checks** (`alerts/alert-checks.tsx`) load where notifications are on, with the page's own code, and everywhere else once the page is quiet. A file that doesn't come is asked for again until it's there (`lib/until-there.ts`). `alerts/alert-watcher.tsx` is on every page either way: it keeps the place's warnings up to date each minute.
+- **What one kind of app needs** (the Windows tray, the Android update notice) goes through `usePartOnlyIn`.
+- **Other pages** are fetched ahead by `ui/link.tsx` when the page is quiet or the pointer is on the link, not while the page starts.
+- **The motion library** is only for Radar's sheet and cards and the live sky. A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).
+
+`scripts/first-load.test.ts` builds each page's first load from the source and fails when it grows past its limit or when one of these is back in it.
 
 **Modes.** Mode changes are a short opacity cross-fade. The UI uses one constant accent (see `docs/DESIGN.md`); colour is reserved for data and status, not per-mode theming. On phones, modes switch from a bottom tab bar, and Severe mode's controls live in a draggable bottom sheet.
 
@@ -95,7 +104,7 @@ There are four cache tiers, from the user outward:
 - **Signing in** (`auth/password.ts`): two passwords are checked at a time and 128 wait. Somebody who gave up waiting still uses their turn.
 - **An old list of warnings** says how old it is (`old`, feeds/alerts.ts), and the screen says so too (`warnings-age.tsx`). The page never swaps a newer list for it (`newest`).
 - **Trouble is told** (`vps/trouble-tells.sh`, on the watcher, through ntfy.sh when a topic is set): the weather service silent or refusing and a wrong clock (from `/api/health`), and memory, disk and failed builds (from `/trouble`, which `vps/trouble.sh` writes on the app server and Caddy gives only to the watcher). Once when it starts, once when it's over, in a few messages a day.
-- **Links** (`components/ui/link.tsx`) get a page ready when somebody reaches for them, not when they come into view; the main screens right away, which the server repeats from memory (`pages.ts`).
+- **Links** (`components/ui/link.tsx`) get a page ready when somebody reaches for them, not when they come into view; the main screens once the page is quiet, which the server repeats from memory (`pages.ts`).
 
 On Vercel, only `main` deploys (`vercel.json` `git.deploymentEnabled`), and a commit that only touches the Shorts, server setup, website, docs, workflows or native-app folders skips the app's build (`scripts/vercel-ignore.sh`).
 

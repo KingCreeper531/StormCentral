@@ -6,7 +6,8 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { TVS_MEANING } from "@/lib/tvs-marks";
-import { StormCellDetail, StormCellList } from "./storm-detail";
+import type { StormReport } from "@/lib/feeds/storm-reports";
+import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 
 const CULBERTSON = { name: "Culbertson, NE", lat: 40.229, lon: -100.838 };
 const NOW = Date.parse("2019-05-17T22:40:00Z");
@@ -46,12 +47,32 @@ describe("the list of storms", () => {
     expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).toContain("Radar");
     expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).not.toContain("Show the list");
     expect(say([near, far], false)).not.toContain("Show the list");
+    // Guam: a weak storm nearby isn't in the list, which began with one over Hawaii.
+    const weak = { ...far, ...destination(bermuda, 270, 60), id: "GUA-A1", tvs: null, meso: null, severeHailProb: 0, maxHailIn: null } as StormCell;
+    expect(say([near, weak], true)).toBe("Only weak storms near Bermuda; they are on the map. The list covers US radars. Show the list (1)");
   });
   it("reads the minutes as when the storm gets there", () => {
     const html = list(CULBERTSON);
     const [, shown] = /<span aria-hidden="true">(\d+) min<\/span>/.exec(html)!;
     expect(html).toContain(`<span class="sr-only">arrives in about ${shown} min</span>`);
     expect(html.match(/ min</g)).toHaveLength(2);
+  });
+});
+
+describe("the list of storm reports", () => {
+  const report = (id: string, km: number, minutesAgo: number) => ({ id, kind: "hail", typeText: "HAIL", ...destination(CULBERTSON, 90, km), time: new Date(NOW - minutesAgo * 60_000).toISOString(), place: `1 N ${id}`, state: "NE" }) as unknown as StormReport;
+  const say = (reports: StormReport[]) => words(renderToString(createElement(StormReportsList, { reports, hours: 6, now: NOW, timeZone: "America/Chicago", location: CULBERTSON, selectedId: null, onSelect: () => {} })));
+  it("starts with the nearest, and says how far away it is", () => {
+    const text = say([report("Newest", 400, 1), report("Nearest", 16, 90), report("Farthest", 2_000, 5)]);
+    expect(text.indexOf("Nearest,")).toBeGreaterThan(0);
+    expect(text.indexOf("Nearest,")).toBeLessThan(text.indexOf("Newest,"));
+    expect(text.indexOf("Newest,")).toBeLessThan(text.indexOf("Farthest,"));
+    expect(text).toContain("10 mi away · 1 N Nearest");
+    expect(text).not.toMatch(/away · 1 N Farthest/);
+  });
+  it("with none within 300 miles says so, with the list behind a button", () => {
+    expect(say([report("A", 700, 1), report("B", 900, 2)])).toBe("No storm reports near Culbertson. The list covers the whole US. Show the list (2)");
+    expect(say([])).toContain("No storm reports");
   });
 });
 

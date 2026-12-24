@@ -1,7 +1,6 @@
 import { HttpError, withTimeout } from "./api/http";
 import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/open-meteo";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
-import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
@@ -190,14 +189,17 @@ export async function loadForecast(
   const base = id === "auto" ? await fetchMixed(lat, lon, signal, t) : await steady();
   if (id !== "google") return base;
   if (!googleKey) return { ...base, notice: t("Add your Google Weather API key to see Google's forecast.") };
+  // Few people have a key of their own: this code only loads for them.
+  const google = await import("./google-weather").catch(() => null);
   try {
-    return await fetchGoogleForecast(googleKey, base, withTimeout(signal, 20_000));
+    if (!google) throw new Error("no connection");
+    return await google.fetchGoogleForecast(googleKey, base, withTimeout(signal, 20_000));
   } catch (err) {
     if (signal?.aborted) throw err;
     return {
       ...base,
       notice:
-        err instanceof GoogleKeyError
+        google && err instanceof google.GoogleKeyError
           ? err.quoted
             ? t("Google: {message}", { message: err.message })
             : t(err.message)

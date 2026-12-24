@@ -2,11 +2,11 @@
 
 import type { PlaceZone } from "@/lib/clock";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import { useMagnitude } from "@/hooks/use-magnitude";
 import { useT } from "@/lib/i18n/use-t";
-import { compassWord } from "@/lib/alerting/extras";
+import { compassWord } from "@/lib/geo";
 import type { StormCell } from "@/lib/feeds/storm-cells";
 import {
   cellEta,
@@ -252,12 +252,15 @@ export function StormCellDetail({
   );
 }
 
-/** Report counts by kind and the newest reports. */
+const REPORTS_SHOWN = 40;
+
+/** Report counts by kind, and the reports: the nearest first, or the newest in the whole country. With none near, a sentence and the list behind a button. */
 export function StormReportsList({
   reports,
   hours,
   now,
   timeZone,
+  location,
   selectedId,
   onSelect,
 }: {
@@ -265,17 +268,30 @@ export function StormReportsList({
   hours: number;
   now: number;
   timeZone: PlaceZone;
+  location: LatLon & { name: string };
   selectedId: string | null;
   onSelect: (r: StormReport) => void;
 }) {
   const t = useT();
+  const fmt = useFormat();
   const magnitude = useMagnitude();
+  const [shown, setShown] = useState(false);
+  const [order, setOrder] = useState<"nearest" | "newest">("nearest");
+  const { lat, lon } = location;
+  const byDistance = useMemo(() => reports.map((r) => ({ r, km: haversineKm({ lat, lon }, r) })).sort((a, b) => a.km - b.km || Date.parse(b.r.time) - Date.parse(a.r.time)), [reports, lat, lon]);
   if (!reports.length) {
     return <EmptyState title={t("No storm reports")}>{t.plural(hours, "No NWS local storm reports in the last hour.", "No NWS local storm reports in the last {n} hours.")}</EmptyState>;
   }
+  if (byDistance[0]!.km > NEAR_CELL_KM && !shown) {
+    return (
+      <Folded onShow={() => setShown(true)} n={Math.min(REPORTS_SHOWN, reports.length)}>
+        {t("No storm reports near {place}. The list covers the whole US.", { place: placeInSentence(location.name) ?? t("your place") })}
+      </Folded>
+    );
+  }
   const counts = new Map<ReportGroup, number>();
   for (const r of reports) counts.set(reportGroup(r.kind), (counts.get(reportGroup(r.kind)) ?? 0) + 1);
-  const newest = [...reports].sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, 40);
+  const listed = (order === "nearest" ? byDistance : [...byDistance].sort((a, b) => Date.parse(b.r.time) - Date.parse(a.r.time))).slice(0, REPORTS_SHOWN);
   return (
     <div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3">
@@ -286,8 +302,21 @@ export function StormReportsList({
           </span>
         ))}
       </div>
+      {reports.length > 1 && (
+        <Segmented
+          ariaLabel={t("Order of the reports")}
+          size="sm"
+          value={order}
+          onChange={setOrder}
+          className="mx-4 mb-3 w-fit"
+          options={[
+            { value: "nearest", label: t("Nearest first") },
+            { value: "newest", label: t("Newest first") },
+          ]}
+        />
+      )}
       <ul className="divide-y divide-line border-t border-line">
-        {newest.map((r) => {
+        {listed.map(({ r, km }) => {
           const m = magnitude(r);
           return (
             <li key={r.id}>
@@ -304,6 +333,7 @@ export function StormReportsList({
                     {m && <span className="text-ink-2"> · {m}</span>}
                   </span>
                   <span className="block truncate text-xs text-ink-3">
+                    {km <= NEAR_CELL_KM && `${sentence(t("{distance} away", { distance: fmt.distanceKm(km) }))} · `}
                     {[placeName(r.place), t(reportRegion(r.state) ?? "")].filter(Boolean).join(", ")}
                   </span>
                 </span>
@@ -315,8 +345,8 @@ export function StormReportsList({
           );
         })}
       </ul>
-      {reports.length > newest.length && (
-        <p className="label border-t border-line px-4 py-3">{t("Newest {n} of {total}; all are on the map.", { n: newest.length, total: reports.length })}</p>
+      {reports.length > listed.length && (
+        <p className="label border-t border-line px-4 py-3">{t(order === "nearest" ? "Nearest {n} of {total}; all are on the map." : "Newest {n} of {total}; all are on the map.", { n: listed.length, total: reports.length })}</p>
       )}
     </div>
   );
@@ -324,6 +354,21 @@ export function StormReportsList({
 
 /** Beyond this, some 300 miles, a storm isn't near anybody. */
 const NEAR_CELL_KM = 480;
+
+/** Instead of a list with nothing near: that there's nothing, and the button to the rest. */
+function Folded({ n, onShow, children }: { n: number; onShow: () => void; children: React.ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 text-xs leading-[1.125rem] text-ink-2">
+      <p>{children}</p>
+      {n > 0 && (
+        <Button size="sm" onClick={onShow}>
+          {t("Show the list ({n})", { n })}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /** The severe radar cells near the place first (lib/storm-list), and every radar-detected rotation. */
 export function StormCellList({
@@ -354,17 +399,14 @@ export function StormCellList({
   const [order, setOrder] = useState<StormOrder>("nearest");
   const where = useWhere(location, timeZone, now);
   const top = listedCells(cells, location, now, order);
-  const far = abroad && cells.every((c) => haversineKm(location, c) > NEAR_CELL_KM);
+  // Of those the list has: a weak storm nearby is on the map only.
+  const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
+  const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
   if (far && !shown) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 text-xs leading-[1.125rem] text-ink-2">
-        <p>{t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}</p>
-        {top.length > 0 && (
-          <Button size="sm" onClick={() => setShown(true)}>
-            {t("Show the list ({n})", { n: top.length })}
-          </Button>
-        )}
-      </div>
+      <Folded onShow={() => setShown(true)} n={top.length}>
+        {t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : weak ? "Only weak storms near {place}; they are on the map. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}
+      </Folded>
     );
   }
   if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;

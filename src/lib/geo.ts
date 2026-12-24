@@ -127,3 +127,7 @@ export interface BBox {
   east: number;
   north: number;
 }
+
+const WORDS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"] as const;
+/** The nearest of the eight directions, as a word (English; the caller translates). */
+export const compassWord = (deg: number) => WORDS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;

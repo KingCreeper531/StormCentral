@@ -1,4 +1,5 @@
 import type { RecentPrecip } from "./api/open-meteo";
+import { dateFormat } from "./intl";
 import type { Translator } from "./i18n/core";
 import { convertPrecip, type PrecipUnit } from "./weather/units";
 
@@ -50,7 +51,7 @@ function dayIndex(r: RecentPrecip, nowMs: number): number {
 /** "YYYY-MM" of an epoch in the forecast's zone. */
 function monthKey(ms: number, timeZone: string): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(ms).slice(0, 7);
+    return dateFormat("en-CA", { timeZone, year: "numeric", month: "2-digit" }).format(ms).slice(0, 7);
   } catch {
     return new Date(ms).toISOString().slice(0, 7);
   }
