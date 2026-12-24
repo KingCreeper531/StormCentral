@@ -13,6 +13,7 @@ One process follows the weather as it comes. For every storm it writes what path
 | `marks.py` | The book. Each line is sealed with the one before, so one published seal fixes everything up to it |
 | `same.py` | Check: the moving window against path 1's whole-day tables |
 | `compare.py` | Check: a replay against path 1's published rows |
+| `again.py` | Check: a start in the middle of the day against a run that went on |
 | `test_live.py` | Tests of the book, of the lock on closed days, and of the live feed on made-up stores |
 
 The learned files aren't in here. `config.json` names them with their SHA-256; the loop stops if one differs.
@@ -39,6 +40,15 @@ Measured on replays with stand-in models (the network's real shape with random n
 So one core is enough, and about 1.2 GB of memory at the very most. The lists of files that a live run asks for aren't in there. The first 5.6 MB of every scan are read; stopping when both tilts are there would save part of that.
 
 **The window against the whole-day tables** (`same.py`): the same rows on all three days. 2023-12-23: no difference. 2023-01-22: 4 of 1,557 rows differ in one column. 2025-04-02: up to 60 of about 4,000 in a few columns; that check pairs some storms twice, so part of it may not be real.
+
+## When it stops or falls behind
+- **Started again in the middle of a storm day** (measured, `COLD=1` and `again.py`, stand-in models, 2025-04-02 from 22 UTC, the busiest hours): it reads the last two hours once more, which took 72 seconds, and goes on. From the first file the storms, the first chance and the network's newest word were the same as in a run that hadn't stopped (1,629 rows). The second chance, which also looks at the network's last half hour, was the same for 86 of 100 rows in the first 5 minutes, 92 after 10 to 20 minutes, all after 30. No line is made up for the time it was off: that stays a gap in the book, and the start is written down.
+- **Falling behind** (built so, not measured): the storms go first. After every file it looks at scans for at most 45 seconds, then the next file has its turn; a scan older than 15 minutes is left out. If several files wait, only the newest one gets lines.
+- **A failure of a source** is written into the book, and the loop tries again. Nothing starts it again yet after a crash of the machine; that belongs to the server it will run on.
+
+**The seal** goes to a public branch of its own, `tornado-live-seals`: one line an hour, the last seal and the number of lines, nothing else. Not built before there is a server.
+
+**Disk:** the book grew by 0.2 MB in the biggest hour. Nothing else is kept.
 
 ## Not known yet
 - Whether a replay gives path 1's own chances: that needs its learned files (`compare.py`).

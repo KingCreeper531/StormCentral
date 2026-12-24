@@ -139,10 +139,10 @@ class Live:
 
     def probsevere(self, now):
         self._allowed()
-        out = []
-        for d in sorted({at(now - 900).date(), at(now).date()}):
+        out, back = [], 900 if self.seen else W.PS_S  # the first time all that the features look back over
+        for d in sorted({at(now - back).date(), at(now).date()}):
             p = f"ProbSevere/{d:%Y%m%d}/"
-            for k, up in self._keys(BUCKET, p, f"{p}MRMS_PROBSEVERE_{at(now - 900):%Y%m%d_%H%M%S}.json"):
+            for k, up in self._keys(BUCKET, p, f"{p}MRMS_PROBSEVERE_{at(now - back):%Y%m%d_%H%M%S}.json"):
                 m = re.search(r"PROBSEVERE_(\d{8}_\d{6})\.json$", k)
                 if m and k not in self.seen:
                     r = self.get(f"{BUCKET}/{k}")

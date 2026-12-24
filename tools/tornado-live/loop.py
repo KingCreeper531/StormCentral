@@ -74,8 +74,8 @@ class Model:
 class Storms:
     """Gives a storm the same number from file to file, though the window links them anew each time."""
 
-    def __init__(self):
-        self.cell, self.n = {}, 0
+    def __init__(self, first=0):
+        self.cell, self.n = {}, first
         real = W.chains.storms.link
 
         def link(e):
@@ -101,9 +101,10 @@ class Storms:
 
 
 class Loop:
-    def __init__(self, feed, model, book, folder):
+    def __init__(self, feed, model, book, folder, first=0):
+        """first: numbers of storms count from here, so that a second start never uses one again."""
         self.feed, self.model, self.book, self.folder = feed, model, book, folder
-        self.now_, self.storms = W.Now(folder), Storms()
+        self.now_, self.storms = W.Now(folder), Storms(first)
         self.on, self.was, self.looks, self.done, self.waits = {}, {}, [], set(), []
         self.count = {"files": 0, "scans": 0, "looks": 0, "lines": 0, "broken": 0}
         self.spent = {}
@@ -232,6 +233,16 @@ class Loop:
         said = q[["_lat", "_lon", "_east", "_north", "_ptor10"]].assign(storm=ids, first=p, second=z, net=x["n_here"], up=up)
         return said
 
+    def catch_up(self, now):
+        """After a start in the middle of the day: the last two hours' files once more, in order and without a word in the book. That brings
+        back the storms, their history and which of them were worth a look; then the scans of the last 15 minutes are looked at."""
+        files = sorted(((up, t, raw) for t, up, raw in self.feed.probsevere(now)), key=lambda f: f[:2])
+        for up, t, raw in files:
+            self.now_.ps[t] = (up, W.probsevere(raw, t, up))
+            if up > now - 3000:  # earlier ones are only history
+                self.file(up)
+        self.scans(now)
+
     def say(self, said, now, wrote):
         """Lines for every storm above the floor, at the list's place; the judge moves them. wrote: when the line is written."""
         for r in said[said.second >= self.model.floor].itertuples():
@@ -263,6 +274,10 @@ def main():
         L = Loop(feed, model, marks.Book(path), f"/dev/shm/live-{os.getpid()}")
         t0, out = time.time(), []
         warm = max(lo * 3600 - 5400, -W.PS_S)
+        if os.environ.get("COLD"):  # as if started again at that hour
+            warm = lo * 3600
+            L.catch_up(b + warm - 1)
+            print("caught up in", round(time.time() - t0), "s", flush=True)
         for now in feed.ticks(b + warm, b + hi * 3600):
             a = time.time()
             for t, up, raw in feed.probsevere(now):
@@ -279,7 +294,10 @@ def main():
         return
     path, = a
     feed = feeds.Live(c.get("from"))
-    L = Loop(feed, model, marks.Book(path), f"/dev/shm/live-{os.getpid()}")
+    L = Loop(feed, model, marks.Book(path), f"/dev/shm/live-{os.getpid()}", int(time.time()))
+    L.book.write({"t": round(time.time(), 1), "started": True})
+    L.book.done()
+    L.catch_up(time.time())
     while True:
         now = time.time()
         try:
