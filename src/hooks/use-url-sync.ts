@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { isModeId, type ModeId } from "@/modes/registry";
+import { isModeId, MODES_WITH_ARCHIVE, type ModeId } from "@/modes/registry";
 import { archiveTime, isoMinute } from "@/lib/radar/archive";
-import { MODES_WITH_ARCHIVE, useAppStore, type AppLocation } from "@/store/app-store";
+import { useAppStore, type AppLocation } from "@/store/app-store";
 
 /** Rounded as the query string holds it (-0 and 0 alike). */
 const at4 = (v: number) => Number(v.toFixed(4));
