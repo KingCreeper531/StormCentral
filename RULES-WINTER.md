@@ -104,9 +104,9 @@ Opened once, on December 24, 2026. 95 moments of two winters, 17,424 stations wi
 | **(f)** Shown too strong | 1.4%, NOAA's lowest beam against the base map 5.3%. **Against the base map alone ours has 7.6%** | holds |
 
 ## The false storms
-- **28 patches: a radar that was sick a moment before.** Holloman, New Mexico, March 31, 2023 (`winter-false-hdx.png`). Its filter against the ground had failed in the scan of 02:09 UTC. In the next one, at 02:16, it worked again. The check for sick radars asks only the newest lowest beam, and found it healthy. Behind the mountains the map uses a higher beam, and the newest of those was still from the sick scan. Hills showed as storms of up to 67 dBZ.
+- **29 patches: a radar that was sick a moment before.** Holloman, New Mexico, March 31, 2023 (`winter-false-hdx.png`). Its filter against the ground had failed in the scan of 02:09 UTC. In the next one, at 02:16, it worked again. The check for sick radars asks only the newest lowest beam, and found it healthy. Behind the mountains the map uses a higher beam, and the newest of those was still from the sick scan. Hills showed as storms of up to 67 dBZ.
 - **3 patches: what's left of wind farms** in Texas on two humid mornings, up to 57.5 dBZ (`winter-false-maf.png`, `winter-false-fdr.png`). Most of each farm was taken out.
-- **12 patches: too strong**, up to 47.5 dBZ where NOAA has under 30 within 10 km: one in North Dakota, 11 over the Gulf at 145 to 200 km from the radar. In 8 of them the correlation proves rain, but NOAA has echo there, so by the rule nothing is excused. In 4 the correlation is just under 0.97.
+- **11 patches: too strong**, up to 47.5 dBZ where NOAA has under 30 within 10 km: one in North Dakota, 10 over the Gulf at 145 to 201 km from the radar. In 7 of them the correlation proves rain, but NOAA has echo there, so by the rule nothing is excused. In 4 the correlation is just under 0.97.
 - The exception was never used.
 
 ## What else it showed
