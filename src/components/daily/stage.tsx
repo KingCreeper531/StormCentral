@@ -52,10 +52,13 @@ export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
 
-/** Whether the page can be arranged for this place, and whether it was for any: then its map is there already. */
-function useSettled(checking: boolean, place: LatLon): { settled: boolean; before: boolean } {
+/**
+ * Whether the page can be arranged for this place, and whether it was for any: then its map is there already.
+ * `leadFirst`: what leads isn't on the screen yet. The page's first arrangement waits for it; what's there later stays.
+ */
+function useSettled(checking: boolean, place: LatLon, leadFirst: boolean): { settled: boolean; before: boolean } {
   const [arranged, setArranged] = useState<LatLon | null>(null);
-  const settled = !checking || staysArranged(arranged, place);
+  const settled = (!checking && !(leadFirst && arranged == null)) || staysArranged(arranged, place);
   if (settled && arranged !== place) setArranged(place);
   useEffect(() => {
     if (settled) return;
@@ -131,14 +134,10 @@ export interface StageProps {
 /** The opening and the band under it, as pictured: the map leads beside a warning, the hours on a quiet day. */
 export function Stage({ model: m, f, air, airFailed, now, width, top, failed: query, spotters, details, resetKey }: StageProps) {
   const storm = leads(m);
-  const { settled: arranged, before: arrangedBefore } = useSettled(m.opening.kind === "checking", m.place);
   // A warning can be known before anything is drawn (hooks/queries: readWarningsFirst). It comes first then, on its own,
-  // and doesn't wait for the hours, the rain and the map to be drawn with it. Only once: what's there stays there.
+  // and doesn't wait for the hours, the rain and the map to be drawn with it.
   const drawn = useDrawn(storm);
-  const [shown, setShown] = useState(false);
-  const settled = arranged && (shown || !storm || drawn);
-  if (settled && !shown) setShown(true);
-  const before = shown && arrangedBefore;
+  const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
   const rain = f && top.has("nowcast") ? rainAhead(f, now) : { known: false, wet: false };
