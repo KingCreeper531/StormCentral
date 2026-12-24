@@ -1,7 +1,7 @@
 """
 NOAA's national radar pictures (MRMS, highest echo over each place), one every 6 minutes where a storm is worth a look.
 
-  python pictures.py <newer-days.parquet> <list of days> <out> [processes]
+  python pictures.py <newer-days.parquet> <list of days> <out> [processes] [lowest chance, 0.01] [steps before, 6]
 
 Taken: every 6-minute step in which a storm has a "net-line" chance of 0.01 or more, and the 36 minutes before.
 Kept: echoes of 20 dBZ and more, whole dBZ, highest of 2 x 2 points (about 2 km). index.csv: step, time of the picture, real upload.
@@ -85,11 +85,12 @@ if __name__ == "__main__":
     import pandas as pd
 
     table, days, out = sys.argv[1:4]
+    low, back = float(sys.argv[5]) if len(sys.argv) > 5 else 0.01, int(sys.argv[6]) if len(sys.argv) > 6 else BACK
     os.makedirs(out, exist_ok=True)
     n = pd.read_parquet(table, columns=["day", "known", "second"])
-    n = n[n.day.isin(set(open(days).read().split())) & (n.second >= 0.01)]
+    n = n[n.day.isin(set(open(days).read().split())) & (n.second >= low)]
     s = np.unique(n.known.astype("int64").to_numpy() // 1000 // STEP)
-    steps = np.unique((s[:, None] - np.arange(BACK + 1)).ravel())
+    steps = np.unique((s[:, None] - np.arange(back + 1)).ravel())
     dates = sorted({dt.datetime.fromtimestamp(x * STEP, UTC).strftime("%Y%m%d") for x in steps})
     with ThreadPoolExecutor(8) as ex:
         files = sorted(f for x in ex.map(listing, dates) for f in x)

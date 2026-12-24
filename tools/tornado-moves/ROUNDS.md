@@ -50,3 +50,9 @@ So a storm with strong echo to its left and little to its right (seen along the 
 - **The one number:** right marks at 2.7 a day on the 280 days that chose nothing, new minus old, both moved by `at_tornado`, with `gain.py` of the keeper. **It counts** if the 99.5% range (10,000 draws of 5-day blocks) lies above zero and the middle value stays above zero without the three biggest days. Above zero only at 90%, and without the three biggest days: a lead for the joining session.
 - **Shown beside it, deciding nothing:** the kinds of right marks, early ones, tornadoes found, 5 marks a day.
 - `inflow` and `crowd` didn't pass and aren't used.
+
+## What is behind `end`? (rule, 23:11 UTC, before its result and before the count; asked by the parent session)
+Only explains, on the 140 days, same rows and truth as the gate. The version named above doesn't change, whatever comes out.
+- **One more number, `near_right`:** km to the nearest strong echo (45 dBZ and more, at least 32 km2 in one piece) in the quarter to the storm's right, 15 to 100 km away; none: 100.
+- Three fits: `near_right` alone, and `end` and `near_right` together. **It is the place itself** if `end` stays clear of 1 (95%) beside `near_right`; **it is only the distance** if `end` isn't clear any more and `near_right` is. Anything else: can't be told apart.
+- Shown beside it: the amount of strong echo on the right and on the left as two numbers.
