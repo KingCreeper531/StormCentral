@@ -48,3 +48,6 @@ Decided 2026-12-24, 19:00 UTC, before the exam was used. The 55 exam days have 1
 
 ## Inputs that people steer
 Some data exists or looks different *because* a forecaster expected a tornado: the satellite's one-minute sectors that are pointed at dangerous storms, extra weather balloons, and how the radar scans (pattern, extra low scans). They are there in time, so they aren't a leak in time, but they carry a person's forecast, like a warning does. Such a thing is not an input by itself ("a one-minute sector is there", "an extra balloon went up", the scan pattern). If measurements from it are used, also count once without them, and say so.
+
+## If marks are ever drawn on a live map
+The judge moves every mark on with its storm, minute by minute. Its numbers only hold for a map that does the same, or that says the time of the mark beside it. The app's live storm list is about 8 minutes old in the middle (measured by the session that builds the app, not here): a mark that stands still is soon behind its storm.
