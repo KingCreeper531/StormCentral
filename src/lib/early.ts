@@ -10,6 +10,10 @@ declare global {
   }
 }
 
+/** Two of them the radar's list of reports and storms waits for. */
+export const stormReportsPath = (hours: number, end: number | null = null) => `/api/storm-reports?hours=${hours}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`;
+export const STORM_CELLS_PATH = "/api/storm-cells";
+
 /** Older than this it's asked for anew: a radar or a warnings list is only worth it fresh. */
 const FRESH_MS = 20_000;
 

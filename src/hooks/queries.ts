@@ -35,6 +35,7 @@ import { MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
+import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { noaaTimesPath } from "@/lib/radar/noaa";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
@@ -421,7 +422,7 @@ export function useStormReports(enabled: boolean, hours = 6, end: number | null 
   const { enabled: polling, refetchInterval } = usePoll("stormReports");
   return useQuery({
     queryKey: qk.stormReports(hours, end),
-    queryFn: ({ signal }) => getJson<StormReportsResponse>(`/api/storm-reports?hours=${hours}${end != null ? `&end=${new Date(end).toISOString()}` : ""}`, { signal, timeoutMs: 25_000 }),
+    queryFn: ({ signal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
     enabled: enabled && (polling || end != null),
     refetchInterval: end != null ? false : refetchInterval,
     staleTime: end != null ? Infinity : 60_000,
@@ -434,7 +435,7 @@ export function useStormCells(enabled: boolean) {
   const { enabled: polling, refetchInterval } = usePoll("stormCells");
   return useQuery({
     queryKey: qk.stormCells,
-    queryFn: ({ signal }) => getJson<StormCellsResponse>("/api/storm-cells", { signal, timeoutMs: 25_000 }),
+    queryFn: ({ signal }) => getJson<StormCellsResponse>(STORM_CELLS_PATH, { signal, timeoutMs: 25_000 }),
     enabled: enabled && polling,
     refetchInterval,
     staleTime: 60_000,

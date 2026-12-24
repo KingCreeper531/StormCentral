@@ -10,6 +10,8 @@ export type NearbyReport =
   | { kind: "lsr"; id: string; at: number; km: number; report: StormReport }
   | { kind: "post"; id: string; at: number; km: number; post: PostDto };
 
+/** Hours of storm reports on the radar's map and in its lists. */
+export const LSR_HOURS = 6;
 const HOUR_MS = 3_600_000;
 
 /** The reports of the last `hours` within `radiusKm`, newest first. A report's clock can run a little ahead of ours. */

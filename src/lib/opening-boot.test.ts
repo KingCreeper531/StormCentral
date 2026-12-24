@@ -1,8 +1,10 @@
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
+import { STORM_CELLS_PATH, stormReportsPath } from "./early";
 import { alertsFeed } from "./feeds/alerts";
 import { setUpstreamTransport } from "./feeds/upstream";
-import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap } from "./map/style";
+import { basemapUrl, DEFAULT_MAP_STYLE, GROUNDS, groundOf, mapWorkerUrl, resolveBasemap, TERRAIN_SOURCE } from "./map/style";
+import { LSR_HOURS } from "./nearby-reports";
 import { openingBootScript } from "./opening-boot";
 import { frameBudget, listMinutes } from "./radar/frames";
 import { noaaLayerFor, noaaTilesUsable, noaaTimesPath } from "./radar/noaa";
@@ -31,7 +33,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     { deviceMemory: o.deviceMemory },
     fetch,
   );
-  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}) };
+  return { opening: root.dataset.opening, ground: vars["--map-ground"], place: vars["--opening-place"] && JSON.parse(vars["--opening-place"]), asked: asked.map((a) => a.url), init: (url: string) => asked.find((a) => a.url === url)?.init, early: Object.keys(window.__early ?? {}), links: links.map((l) => l.href) };
 }
 
 describe("the head's opening script", () => {
@@ -84,7 +86,7 @@ describe("the head's opening script", () => {
     vi.unstubAllGlobals();
 
     expect(new Set(early.asked)).toEqual(
-      new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
+      new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
     );
     expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
@@ -107,6 +109,17 @@ describe("the head's opening script", () => {
 
     expect(boot({ search: "?mode=severe", state: { radar: { showWarnings: false } } }).asked.join()).not.toMatch(/hazards|&event=/);
     expect(boot({ search: "?mode=severe", state: { radar: { alertKinds: [] } } }).asked.join()).not.toMatch(/hazards/);
+
+    // The storms' dots and the rotation triangles come from one list.
+    const cells = (radar: Record<string, unknown>) => boot({ search: "?mode=severe", state: { radar } }).asked.includes(STORM_CELLS_PATH);
+    expect([cells({}), cells({ showCells: false }), cells({ showTvs: false }), cells({ showCells: false, showTvs: false })]).toEqual([true, true, true, false]);
+  });
+
+  it("opens the way to the terrain's server for someone who has terrain on", () => {
+    const hosts = (map?: Record<string, unknown>) => boot({ search: "?mode=severe", map }).links;
+    expect(hosts()).toEqual(["https://tiles.basemaps.cartocdn.com"]);
+    expect(hosts({ hillshade: 0 })).toEqual(["https://tiles.basemaps.cartocdn.com"]);
+    expect(hosts({ hillshade: 0.6 })).toEqual(["https://tiles.basemaps.cartocdn.com", new URL(TERRAIN_SOURCE.tiles[0]).origin]);
   });
 
   it("asks for nothing where it isn't live radar, or the app has no server", () => {

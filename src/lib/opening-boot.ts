@@ -1,6 +1,8 @@
 import maplibre from "maplibre-gl/package.json";
+import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
-import { basemapUrl, GROUNDS, mapWorkerUrl } from "@/lib/map/style";
+import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE } from "@/lib/map/style";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { IS_STATIC_BUNDLE } from "@/lib/platform";
 import { noaaCheckUrl, noaaLayerFor, noaaTimesPath } from "@/lib/radar/noaa";
 import { MODE_IDS } from "@/modes/registry";
@@ -26,11 +28,13 @@ var R=s.radar||{},E=window.__early={},N={headers:{Accept:"application/geo+json"}
 var r=function(v){return(Math.round(v*100)/100).toFixed(3)};
 var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
 var U=${JSON.stringify({ light: basemapUrl("light", o.maptilerKey), dark: basemapUrl("dark", o.maptilerKey), streets: basemapUrl("streets", o.maptilerKey) })};
-var l=document.createElement("link");l.rel="preconnect";l.href="https://tiles.basemaps.cartocdn.com";l.crossOrigin="anonymous";document.head.appendChild(l);
+var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
+p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 fetch(${JSON.stringify(mapWorkerUrl(maplibre.version))},{priority:"low"}).catch(function(){}); // for the browser's cache
 a(U[b]);
 if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)a("/api/hazards?sources=nws")}
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
+a(${JSON.stringify(stormReportsPath(LSR_HOURS))},{priority:"low"});if(R.showCells!==false||R.showTvs!==false)a(${JSON.stringify(STORM_CELLS_PATH)},{priority:"low"}); // which tab the page opens on
 if(R.source!=="site"){a(${JSON.stringify(noaaCheckUrl())},{mode:"cors",credentials:"omit"});var g=navigator.deviceMemory,h=R.history==="4h"?250:R.history==="2h"?130:Math.min(R.frames||12,!g?15:g<=2?8:g<=4?12:20)*6+15;a(${JSON.stringify(noaaTimesPath(mosaic, 0))}.replace(/0$/,Math.min(240,h)))}`;
   return `(function(){try{
 if(location.pathname!=="/")return;

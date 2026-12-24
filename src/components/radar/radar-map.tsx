@@ -11,6 +11,7 @@ import { cellSeverity } from "@/lib/feeds/storm-parse";
 import type { Insets } from "@/lib/map-labels";
 import { placeLabel, type StormMark } from "@/lib/map-marks";
 import type { DressedStyle } from "@/lib/map/dress";
+import { LSR_HOURS } from "@/lib/nearby-reports";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { tvsCells, type TvsDetection } from "@/lib/tvs-marks";
 import { FAMILIES } from "@/lib/radar/products";
@@ -50,7 +51,7 @@ import { OpeningPicture } from "../map/opening-picture";
 import { MeasureTool } from "../map/measure-tool";
 import { useLoop } from "./loop-context";
 import type { Selection, SelectionKind } from "./radar-selection";
-import { LSR_HOURS, type RadarData } from "./use-radar-data";
+import type { RadarData } from "./use-radar-data";
 
 /* ---------- the layers that follow the loop: only these are drawn again with each frame ---------- */
 
