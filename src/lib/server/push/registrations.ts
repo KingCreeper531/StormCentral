@@ -146,6 +146,8 @@ export class Registrations {
         }
         last = rows.at(-1)?.id ?? "";
         more = rows.length === PAGE;
+        // The website in between: a database in a file answers without giving it a turn.
+        await new Promise((r) => setImmediate(r));
       }
       const old = all.filter((r) => r.seenDay < dayOf(now) - KEEP_DAYS);
       for (const r of old) this.leaving.add(r.id);

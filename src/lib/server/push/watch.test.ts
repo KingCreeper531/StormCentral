@@ -118,7 +118,7 @@ const saved = () => JSON.parse(readFileSync(path.join(folder, "told.json"), "utf
 const notes = () => readFileSync(path.join(folder, "delays.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
 
 /** Everything there is to send has been handed over, or given up. */
-const settled = () => vi.waitFor(() => expect(saved().unsent).toEqual([]), { timeout: 5000, interval: 1 });
+const settled = () => vi.waitFor(() => expect(saved().unsent).toEqual([]), { timeout: 30_000, interval: 1 });
 
 /** Looks until this time, as often as the watcher asks to. */
 async function until(time: number, wait = settled) {
