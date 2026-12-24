@@ -36,6 +36,8 @@ Right marks a day more than NOAA's version 3, 147 days, range 99%; in brackets b
 | 4 | 1: trees on the days read here, version 2's inputs | -0.51 [-0.88 to -0.10] (-0.45) | +0.19 [-0.29 to 0.70] (+0.06) | -0.18 [-0.34 to -0.01] (-0.19) | no; worse for hail |
 | 5 | 2: the same, learned only where people live | -0.86 [-1.30 to -0.45] (-0.82) | +0.01 [-0.51 to 0.57] (-0.09) | -0.12 [-0.30 to 0.05] (-0.15) | no; worse for hail |
 | 6 | 6: NOAA's chance, idea 4's and idea 1's, one curve | +0.08 [-0.18 to 0.38] (+0.11) | **+0.54 [0.07 to 1.08] (+0.43 [0.01 to 0.90])** | +0.06 [-0.06 to 0.18] (+0.05) | **wind: yes, a lead**; hail: no |
+| 7 | 7: idea 5 with the wind the radar measures | – | **+0.58 [0.12 to 1.09] (+0.47 [0.03 to 0.98])** | – | **wind: yes, a lead** |
+| 8 | 8: idea 6 with the trees of 5 and 7 | – | **+0.75 [0.19 to 1.37] (+0.62 [0.11 to 1.22])** | – | over NOAA yes, over idea 6 no |
 
 - **Idea 4** learned from 1,052 days and does as well as NOAA, not better. Right of 100: hail 38.3 to 38.6, wind 37.2 to 35.4, 2 inches 18.6 to 19.3. On the live days all three are a little below NOAA (-0.10, -0.11, -0.06, none clear). What a storm did over the last half hour is mostly in what it is now.
 
@@ -73,3 +75,9 @@ Before ideas 7 and 8 were counted, and before anything was counted on the check 
   3. for measured gusts of 58 mph and more it isn't worse: middle value zero or more.
 - **What to expect:** 53 days are few. Even if the gain is as large as on the 147 days, the first point is missed about every second time. A miss means "not shown", and it ends there all the same: no second count, no final test for it.
 - **How it is said, whatever comes:** "NOAA's own chance, improved". Never "better than NOAA" on its own: NOAA's number is one of its parts.
+
+## Ideas 7 and 8, and which version goes to the check days (23:22 UTC)
+- **Idea 7:** the wind the radar measures says something new. Against the same trees without it (idea 5) +0.24 [0.03 to 0.47], without the three biggest days +0.22 [0.02 to 0.44]. Measured gusts: +0.23 [0.02 to 0.43] over NOAA.
+- **Idea 8** has the best numbers, 42.5 of 100 right to NOAA's 35.4. Over idea 6 it is +0.20 [-0.02 to 0.47], 90% range [0.06 to 0.37]: not through the bar set for it beforehand.
+- **So idea 6 goes to the check days,** as the rule says, though idea 8 looks better. Taking the best-looking row is just what the rule is there to prevent. The measured wind stays a lead for later work, on other days.
+- Live days alone: idea 7 +0.31 [-0.15 to 0.95], idea 8 +0.26 [-0.23 to 0.97], idea 6 +0.18 [-0.17 to 0.62], none clear.

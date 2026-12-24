@@ -69,7 +69,7 @@ def main(tables, scores, listed, what="", speed=""):
                 b[now] = start[now] + g.predict(x[now], raw_score=True)
                 if f == 0:
                     i = g.feature_importance("gain")
-                    print("\n", " ".join(f"{see[j]}:{100 * i[j] / i.sum():.0f}" for j in np.argsort(-i)[:14]))
+                    print("\n", k, " ".join(f"{see[j]}:{100 * i[j] / i.sum():.0f}" for j in np.argsort(-i)[:14]))
             print(k, "fold", f, "weights NOAA, mine:", lr.coef_[0].round(2), end=" | " if f < 4 else "\n")
         for name, v in {"both": a, "shape": b, "three": a, "wind": b, "last": b}.items():
             if name in out:
