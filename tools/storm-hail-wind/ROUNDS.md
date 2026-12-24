@@ -99,3 +99,15 @@ Idea 6, wind, next 60 minutes, 53 days with 3,683 wind reports, 8.9 marks a day.
 `final/`: idea 6 for wind, its rule for the final test, its hashes. Waits for a yes before the keeper runs it.
 
 **A mistake on the way:** while the scripts were tried out, the closed day 2025-09-04 was typed in as a free one. Its files were loaded and deleted again; the script had stopped before any chance or count. The keeper knows. Both scripts now refuse closed days.
+
+## Can the final test answer the question? (after the freeze, before any final day)
+Chance that a real gain is shown (90% range above zero), drawn from the 147 days:
+
+| Days | Gain as large as seen | Two thirds of it | Half of it |
+|---|---|---|---|
+| The 56 final days, 30 of them March to September | 49 to 52 of 100 | – | – |
+| 60 days of March to June | 99 | 77 | 52 |
+| 120 days of March to June | 100 | 96 | 81 |
+| 120 days of March to September | 99 | 79 | 54 |
+
+So the 56 days would miss a real gain about every second time. Better, and proposed: keep them for a stronger version, and count the frozen one once on all days of March 1 to June 30, 2027. It can't know those days, and the scripts read the public archive afterwards, by real upload times. The gain in spring is an average of 46 days only (+1.2 a day), so it may well be smaller.
