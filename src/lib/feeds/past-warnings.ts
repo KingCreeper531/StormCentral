@@ -18,7 +18,7 @@ export const pastWarningsFeed: Feed<PastWarnings> = {
     return cached(`past-warnings:${place.lat},${place.lon}`, 3_600_000, async () => {
       // The end date isn't included: tomorrow, so that today's are in.
       const until = new Date(Date.now() + 2 * DAY_MS).toISOString().slice(0, 10);
-      const raw = await upstreamJson<unknown>(`https://mesonet.agron.iastate.edu/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${FIRST_DATE}&edate=${until}`, { timeoutMs: 30_000 });
+      const raw = await upstreamJson<unknown>(`https://mesonet.agron.iastate.edu/json/sbw_by_point.py?lat=${place.lat}&lon=${place.lon}&sdate=${FIRST_DATE}&edate=${until}`, { picked: true, timeoutMs: 30_000 });
       return { place, days: parsePastWarnings(raw) };
     });
   },
