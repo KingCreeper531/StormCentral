@@ -51,10 +51,11 @@ export interface Trace {
   at: number;
 }
 
-/** How fast the finger went at the end, px a second downwards. `trace`: where it was in each frame, where it was put down first. */
-export function fingerSpeed(trace: readonly Trace[]): number {
-  if (trace.length < 2) return 0;
+/** How fast the finger went at the end, px a second downwards. `trace`: where it was in each frame, where it was put down first. `lifted`: when it let go, ms. */
+export function fingerSpeed(trace: readonly Trace[], lifted: number): number {
   const last = trace.at(-1)!;
+  // One that has stopped before it lets go leaves the sheet where it is.
+  if (trace.length < 2 || lifted - last.at > SPEED_MS) return 0;
   let from = trace.findLast((p) => last.at - p.at > SPEED_MS) ?? trace[0]!;
   let least = 0;
   // It rested where it was put down: that isn't part of how it went. What's left may be a few pixels in one moment.
