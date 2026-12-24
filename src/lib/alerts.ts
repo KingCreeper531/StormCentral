@@ -397,12 +397,15 @@ export function normalizeAlert(f: RawAlertFeature): WeatherAlert {
 const LIST_PAUSE_MS = 20 * 60_000;
 
 /**
- * How far this device's clock is off, in ms, by when the NWS's list of alerts last changed; 0 while that can't be told
- * from a pause. A device whose clock is ahead takes a warning that's in effect for one that has ended.
+ * How far this device's clock is ahead, in ms (below 0), by when the NWS's list of alerts last changed; 0 while that
+ * can't be told from a pause. Such a device takes a warning that's in effect for one that has ended.
+ *
+ * Never the other way: a time from the NWS that's wrong would then end warnings that are in effect, and a device whose
+ * clock is behind needs no help, for the NWS lists none that has ended.
  */
 export function clockOff(listChanged: string | undefined, now: number): number {
   const off = Date.parse(listChanged ?? "") - now;
-  return Math.abs(off) > LIST_PAUSE_MS ? off : 0;
+  return off < -LIST_PAUSE_MS ? off : 0;
 }
 
 export function normalizeAlerts(features: RawAlertFeature[], now = Date.now()): WeatherAlert[] {

@@ -344,8 +344,9 @@ public final class AlertsWorker extends Worker {
         JSONArray features = answer.optJSONArray("features");
         // Without a list it says nothing about warnings, and none is over because of it.
         if (features == null) throw new IOException("no list of alerts");
-        // By the clock of the NWS: with the phone's an hour ahead, a warning that has just begun would be over.
-        long off = answered[0] > 0 ? answered[0] - now : 0;
+        // With the phone's clock an hour ahead, a warning that has just begun would be over: then by the clock of the NWS.
+        // Never the other way, or a wrong time from there would end warnings that are in effect (clockOff in alerts.ts).
+        long off = answered[0] > 0 ? Math.min(0, answered[0] - now) : 0;
         now += off;
         List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();

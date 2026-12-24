@@ -215,8 +215,12 @@ describe("clockOff", () => {
 
   it("takes a list that hasn't changed for a while for a quiet evening, and only more than that for a wrong clock", () => {
     expect([0, 7, 19, -19].map(at)).toEqual([0, 0, 0, 0]);
-    expect([60, 24 * 60, -60].map(at)).toEqual([-60, -24 * 60, 60]);
+    expect([60, 24 * 60].map(at)).toEqual([-60, -24 * 60]);
     expect(clockOff(undefined, 1)).toBe(0);
     expect(clockOff("soon", 1)).toBe(0);
+  });
+
+  it("never ends a warning because of a time from the NWS that's ahead", () => {
+    expect([-60, -24 * 60].map(at)).toEqual([0, 0]);
   });
 });
