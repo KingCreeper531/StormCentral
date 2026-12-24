@@ -1,3 +1,4 @@
+import type { RiverSite } from "@/lib/api/types";
 import { haversineKm, type LatLon } from "@/lib/geo";
 import type { HeightUnit } from "@/lib/weather/units";
 
@@ -48,4 +49,16 @@ export function flowText(cfs: number, unit: HeightUnit, locale?: string): string
 export function stageText(feet: number, unit: HeightUnit, locale?: string, change = false): string {
   const v = unit === "m" ? feet * 0.3048 : feet;
   return `${change ? sign(v) : ""}${number(change ? Math.abs(v) : v, 2, locale)}\u00a0${unit}`;
+}
+
+/** Another river's water this far off is still closer to this one's than an estimate from the air (research/water-temperature). */
+const SAME_WATER_KM = 65;
+/** °C. What is outside comes from a sensor that's broken or out of the water. */
+const isWater = (c: number) => c >= -1 && c <= 40;
+
+/** The gauge to take the water's temperature from: the chosen one, else the nearest that measures it. */
+export function waterTempGauge(sites: readonly RiverSite[], chosen: RiverSite | null): (RiverSite & { waterTemp: NonNullable<RiverSite["waterTemp"]> }) | null {
+  const has = (s: RiverSite | null): s is RiverSite & { waterTemp: NonNullable<RiverSite["waterTemp"]> } => !!s?.waterTemp && isWater(s.waterTemp.latest);
+  if (has(chosen)) return chosen;
+  return [...sites].sort((a, b) => a.distanceKm - b.distanceKm).filter((s) => s.distanceKm <= SAME_WATER_KM).find(has) ?? null;
 }

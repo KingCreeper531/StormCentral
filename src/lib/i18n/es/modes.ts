@@ -163,8 +163,11 @@ export const MODES: Record<string, string> = {
   Water: "Agua",
   "Gauge reading": "Lectura del medidor",
   "Water temperature": "Temperatura del agua",
-  "Estimated from the 24 h mean air temperature. No nearby gauge reports water temperature.":
-    "Estimada a partir de la temperatura media del aire de 24 h. Ningún medidor cercano reporta la temperatura del agua.",
+  "Roughly estimated from the last day's air: about half the time it's off by {off} or more.":
+    "Estimación aproximada según el aire del último día: cerca de la mitad de las veces falla por {off} o más.",
+  "No gauge nearby reports the water's temperature.": "Ningún medidor cercano informa la temperatura del agua.",
+  "Measured at {site}, {distance} away: the nearest gauge that has it.": "Medida en {site}, a {distance}: el medidor más cercano que la tiene.",
+  "about {temp}": "unos {temp}",
   "Measured at {site}.": "Medida en {site}.",
   "Air temperature": "Temperatura del aire",
   "Main factors": "Factores principales",
