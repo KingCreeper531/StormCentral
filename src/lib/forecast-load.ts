@@ -5,43 +5,83 @@ import { fetchGoogleForecast, GoogleKeyError } from "./google-weather";
 import { translator, type Translator } from "./i18n/core";
 import { fetchNwsForecast } from "./nws-forecast";
 
-/** How long Open-Meteo may take before the National Weather Service is asked as well. */
-export const HEDGE_MS = 6_000;
+/** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
+export const AGAIN_MS = 2_000;
+/** …and by now the National Weather Service is asked as well. */
+export const OTHER_MS = 4_000;
+
+interface Try<T> {
+  /** Start after this long without an answer, or as soon as every earlier one has failed. */
+  after: number;
+  run: (signal: AbortSignal) => Promise<T>;
+  /** Only against a slow answer: after a refusal it would be refused too. */
+  onlyIfSlow?: boolean;
+}
+
+/**
+ * The first of several requests to answer; each starts only when the ones before it are slow or have failed, and the
+ * rest are cancelled. When none answers, the error is the first one's.
+ */
+export function firstAnswer<T>(tries: readonly Try<T>[], signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = new AbortController();
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let started = 0;
+    let failed = 0;
+    let first: { err: unknown } | undefined;
+    const finish = (done: () => void) => {
+      timers.forEach(clearTimeout);
+      signal?.removeEventListener("abort", cancel);
+      done();
+      stop.abort();
+    };
+    const cancel = () => finish(() => reject(signal!.reason));
+    const start = (k: number) => {
+      if (k !== started || stop.signal.aborted) return;
+      started++;
+      tries[k]!.run(stop.signal).then(
+        (v) => finish(() => resolve(v)),
+        (err) => {
+          failed++;
+          if (k === 0 || !first) first = { err };
+          if (failed < started || stop.signal.aborted) return;
+          while (tries[started]?.onlyIfSlow) {
+            started++;
+            failed++;
+          }
+          if (started < tries.length) start(started);
+          else finish(() => reject(first!.err));
+        },
+      );
+    };
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    tries.forEach((t, k) => k > 0 && timers.push(setTimeout(() => start(k), t.after)));
+    start(0);
+  });
+}
+
+/** Open-Meteo, asked a second time when the first request is slow. */
+const askOpenMeteo = (lat: number, lon: number, model: string | null): Try<Forecast>[] => [
+  { after: 0, run: (s) => fetchForecast(lat, lon, s, model) },
+  // Not from the browser's cache: there, the same request would wait for the first one.
+  { after: AGAIN_MS, run: (s) => fetchForecast(lat, lon, s, model, "no-store"), onlyIfSlow: true },
+];
 
 /**
  * Open-Meteo's best match, or, where that refuses, fails or takes too long, the National Weather Service's own
- * forecast with a notice, so a US place always has one. Whichever answers first is shown. When neither can, the
- * error is Open-Meteo's: it says why (used up, no connection), and outside the US it's the only source.
+ * forecast with a notice, so a US place always has one. When neither can, the error is Open-Meteo's: it says why (used
+ * up, no connection), and outside the US it's the only source.
  */
-export async function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
-  const stop = new AbortController();
-  const cancel = () => stop.abort(signal?.reason);
-  if (signal?.aborted) cancel();
-  signal?.addEventListener("abort", cancel, { once: true });
-  let hedge: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const main = fetchForecast(lat, lon, stop.signal);
-    // Settles once it's time for the other source: Open-Meteo failed, or it's late.
-    const late = new Promise<void>((resolve) => {
-      hedge = setTimeout(resolve, HEDGE_MS);
-      main.catch(() => resolve());
-    });
-    const other = late.then(async () => {
-      if (stop.signal.aborted) throw stop.signal.reason;
-      const f = await fetchNwsForecast(lat, lon, stop.signal);
-      return { ...f, notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast.") };
-    });
-    other.catch(() => {}); // reported by `main` below
-    try {
-      return await Promise.any([main, other]);
-    } catch {
-      return await main;
-    }
-  } finally {
-    clearTimeout(hedge);
-    signal?.removeEventListener("abort", cancel);
-    stop.abort();
-  }
+export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
+  const nws: Try<Forecast> = {
+    after: OTHER_MS,
+    run: async (s) => ({
+      ...(await fetchNwsForecast(lat, lon, s)),
+      notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
+    }),
+  };
+  return firstAnswer([...askOpenMeteo(lat, lon, null), nws], signal);
 }
 
 /**
@@ -69,7 +109,7 @@ export async function loadForecast(
 
   if (src.model) {
     try {
-      const f = await fetchForecast(lat, lon, signal, src.model);
+      const f = await firstAnswer(askOpenMeteo(lat, lon, src.model), withTimeout(signal, 8_000));
       if (hasForecastData(f.hourly, Date.now())) return { ...f, source: id };
       return nothingHere();
     } catch (err) {

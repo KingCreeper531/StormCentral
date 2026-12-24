@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HEDGE_MS, keyTag, loadForecast } from "./forecast-load";
+import { AGAIN_MS, firstAnswer, keyTag, loadForecast, OTHER_MS } from "./forecast-load";
 
 /** An Open-Meteo forecast body with 48 hourly temperatures (or nulls). */
 function body(withTemps: boolean) {
@@ -63,7 +63,7 @@ describe("when Open-Meteo doesn't answer", () => {
       ),
     );
     const f = loadForecast(35.2, -97.4, "auto", "");
-    await vi.advanceTimersByTimeAsync(HEDGE_MS + 10);
+    await vi.advanceTimersByTimeAsync(OTHER_MS + 10);
     expect((await f).source).toBe("nws");
     vi.useRealTimers();
   });
@@ -88,6 +88,48 @@ describe("when Open-Meteo doesn't answer", () => {
     stop.abort();
     await expect(f).rejects.toThrow();
     expect(urls.some((u) => u.includes("weather.gov"))).toBe(false);
+  });
+});
+
+describe("a request that hangs", () => {
+  const hang = (s: AbortSignal) => new Promise<string>((_, no) => s.addEventListener("abort", () => no(s.reason)));
+
+  it("is asked again after two seconds, not before, and then the second answer counts", async () => {
+    vi.useFakeTimers();
+    const again = vi.fn(async () => "second");
+    const got = firstAnswer([{ after: 0, run: hang }, { after: AGAIN_MS, run: again, onlyIfSlow: true }]);
+    await vi.advanceTimersByTimeAsync(AGAIN_MS - 10);
+    expect(again).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(await got).toBe("second");
+    vi.useRealTimers();
+  });
+
+  it("a quick answer asks once", async () => {
+    vi.useFakeTimers();
+    const again = vi.fn(async () => "second");
+    expect(await firstAnswer([{ after: 0, run: async () => "first" }, { after: AGAIN_MS, run: again }])).toBe("first");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(again).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("after a refusal the same service isn't asked again, but the next one at once", async () => {
+    const again = vi.fn(async () => "same");
+    const no = async () => Promise.reject(new Error("used up"));
+    expect(await firstAnswer([{ after: 0, run: no }, { after: AGAIN_MS, run: again, onlyIfSlow: true }, { after: OTHER_MS, run: async () => "other" }])).toBe("other");
+    expect(again).not.toHaveBeenCalled();
+    await expect(firstAnswer([{ after: 0, run: no }, { after: AGAIN_MS, run: again, onlyIfSlow: true }])).rejects.toThrow("used up");
+  });
+
+  it("the slow ones are cancelled once one has answered", async () => {
+    vi.useFakeTimers();
+    let first: AbortSignal | undefined;
+    const got = firstAnswer([{ after: 0, run: (s) => ((first = s), hang(s)) }, { after: AGAIN_MS, run: async () => "second" }]);
+    await vi.advanceTimersByTimeAsync(AGAIN_MS);
+    await got;
+    expect(first?.aborted).toBe(true);
+    vi.useRealTimers();
   });
 });
 
