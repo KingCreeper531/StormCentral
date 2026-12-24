@@ -1,5 +1,5 @@
 """
-Idea 1: marks moved back along their motion.  python place.py <work> choose|test <table> <days> [s f]
+Idea 1: marks moved back along their motion.  python back.py <work> choose|test <table> <days> [s f]
 
 choose: right marks at 2.7 a day for each s (seconds back) and f (how much of the motion counts).
 test: one s and f against the places as they are.
@@ -20,7 +20,7 @@ def moved(q, s, f):
 
 def main(work, what, table, listed, *sf):
     days = rows.allowed(open(listed).read().split())
-    q, truth, w = rows.load(table, days), C.Truth(work), rows.day_weights(days, work)
+    q, truth, w = rows.load(table, days, at_tornado=False), C.Truth(work), rows.day_weights(days, work)
     if what == "choose":
         W = np.array([w[d] for d in days])[:, None]
         q = q[q.score >= np.sort(q.score)[::-1][min(len(q) - 1, 60 * len(days))]]  # enough for well over 2.7 marks a day

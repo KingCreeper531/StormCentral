@@ -22,6 +22,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, x) for x in ("../tornado-early", "../tornado-proof", "../tornado-look/v2", "../tornado-look")]
+import judge as J  # noqa: E402
 
 NEAR_KM, OLD_S, KM = 10, 600, 111.195
 NEED = ["day", "t", "lat", "lon", "east", "north", "score", "id"]
@@ -42,7 +43,7 @@ def allowed(days):
     return sorted(d for d in set(days) if d in free and d not in shut)
 
 
-def load(path, only=None):
+def load(path, only=None, at_tornado=True):
     """A source's rows on allowed days only. Rows of closed days are dropped here, before anything is counted."""
     path, _, column = path.partition("#")  # "table.parquet#first": another column as the chance
     files = sorted(glob.glob(f"{path}/*.parquet") + glob.glob(f"{path}/*.csv*")) if os.path.isdir(path) else [path]
@@ -50,7 +51,8 @@ def load(path, only=None):
     q = pd.concat(parts, ignore_index=True)
     if "known" in q:
         q["t"] = (q.known - pd.Timestamp(0, tz="UTC")).dt.total_seconds()
-        # Its places are those of 40 seconds earlier. They stay so: this is how path 1 itself puts its marks and was judged.
+        if at_tornado:
+            q = J.at_tornado(q)  # its places are the storm list's; the tornado is usually behind and to the right (../tornado-proof/place.py)
     if column:
         q = q.assign(score=q[column])
     q = q.rename(columns={a: b for a, b in OTHER_NAMES.items() if a in q and b not in q})

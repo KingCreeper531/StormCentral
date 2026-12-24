@@ -88,7 +88,7 @@ The one test, path 1 with its network on the 140 newer days, against its places 
 
 **To keep in mind:** ProbTor at the listed storms, which every candidate is measured against, stands at the same cells and would gain from the same move. A lead over it that comes from the place alone has to be called that.
 
-**A second look at it without any tornado** (`distance.py`, 19:45 UTC). How far is path 1's place from the nearest rotation that path 2 sees (chance of 0.05 or more, within 20 km), when it is moved back? No truth is needed for this, so no luck with tornadoes can make it:
+**A second look at it without any tornado** (`distance.py`). How far is path 1's place from the nearest rotation that path 2 sees (chance of 0.05 or more, within 20 km), when it is moved back? No truth is needed for this, so no luck with tornadoes can make it:
 
 | Moved back by | 0 s | 120 s | 240 s | 360 s | 480 s | 600 s |
 |---|---|---|---|---|---|---|
@@ -113,3 +113,10 @@ Counted once there are at least 60 shared open days with the network's looks; if
 - **Look 1 at the compare days** was counted twice in one occasion: the first time with path 1's places wrongly moved on by 40 seconds.
 - **Before the join, on open days only and only to understand:** what tells the two paths apart at the same storm? Distance to the radar, age of path 1's last look, a line or a storm of its own, how many storms around. Any column that comes out of it is an idea of its own, written here before it is counted.
 - **A candidate means learning both paths twice** (`GAIN.md`, "Days beside the exam days"): once without the exam days and the 3 days around them, once with those neighbors. The joining step too.
+
+## Idea 1 closed: the cause is the place, not the time (2026-12-24, 19:25 UTC)
+The keeper looked for the cause (`../tornado-proof/place.py`): whatever the storm's speed, a tornado on the ground is about 5 km behind the listed place and 3.7 km to the right of the motion. That is a fixed distance, so my 240 seconds only came near it. The common judge (version 4) now puts ProbTor at listed storms, TVS and warnings there too.
+- **Checked here without any tornado,** on the 59 open days up to 2022 (rows of path 1 with rotation seen by path 2 within 5 km; middle distance): as listed 10.2 of 100 and 7.8 km, 240 s back 16.8 and 6.4 km, 5 km behind 17.6 and 6.3 km, **5 km behind and 3.7 to the right 18.8 and 6.0 km**, 3.7 to the left instead 9.1 and 8.0 km.
+- **Counted here:** path 1 moved that way has 179 right marks at 2.8 a day on its 140 newer days (the keeper: 178; as listed 158 and 159).
+- **From now on** `rows.load` puts path 1's places there, with the judge's own function, before anything is matched. Path 2's places stay. The second test of the 240 seconds is dropped: it would test a cruder form of what is now the rule.
+- **This is a gain of the place, not of the forecast.** So the join's base is path 1 *moved*, or path 2, whichever is better, and ProbTor stands at the better place as well.
