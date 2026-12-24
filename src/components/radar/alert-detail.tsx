@@ -9,7 +9,7 @@ import type { PlaceZone } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { stormEta } from "@/lib/science/storm-motion";
-import { haversineKm } from "@/lib/geo";
+import { compassPoint, haversineKm } from "@/lib/geo";
 import { windMs, type Place } from "@/lib/opening";
 import { PATH_EVENTS, PATH_MINUTES, type PathTown } from "@/lib/storm-path";
 import { cn } from "@/lib/utils";
@@ -163,7 +163,7 @@ export function AlertDetail({
             <Fact label={t("Tornado")}>{sentence(t(a.hazards.tornado.toLowerCase()))}</Fact>
           )}
           {a.motion && (
-            <Fact label={t("Storm motion")}>{t("{deg}° at {speed}", { deg: Math.round(a.motion.headingDeg), speed: fmt.wind(a.motion.speedKt * KT_TO_MS) })}</Fact>
+            <Fact label={t("Storm motion")}>{a.motion.speedKt > 0 ? t("{dir} at {speed}", { dir: t(compassPoint(a.motion.headingDeg)), speed: fmt.wind(a.motion.speedKt * KT_TO_MS) }) : t("Stationary")}</Fact>
           )}
         </dl>
       )}

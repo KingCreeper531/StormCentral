@@ -568,6 +568,32 @@ export function placeNamesOfOurOwn(layers: readonly BaseLayer[], s: MapStyle, ct
   };
 }
 
+/** A main street's names: not the highways', which are named farther out already, nor the small streets'. */
+function namesMainStreets(layer: BaseLayer): boolean {
+  if (layer.type !== "symbol" || layerGroup(layer) !== "roadLabels") return false;
+  const kinds = [...filterValues(layer.filter, "kind_detail"), ...filterValues(layer.filter, "class")];
+  return (kinds.includes("primary") || kinds.includes("secondary")) && !kinds.includes("residential") && !kinds.includes("minor");
+}
+
+/**
+ * The names of main streets for the one zoom step before the basemap has them: people look for theirs under the storm.
+ * Layers of their own, under all other names: the basemap's come before the names of districts, and this much farther
+ * out they would push those off the map.
+ */
+export function earlyStreetNames(layers: readonly BaseLayer[], s: MapStyle, ctx: OpsContext): { before: string | undefined; layers: Record<string, unknown>[] } {
+  const main = layers.filter((l) => l.minzoom && l.source && namesMainStreets(l));
+  const looks = new Map(basemapOps(main, s, ctx).map((op) => [op.id, op]));
+  const known = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
+  return {
+    before: layers.find((l) => l.type === "symbol")?.id,
+    layers: main.flatMap((l) => {
+      const look = looks.get(l.id);
+      if (!look || look.layout.visibility === "none") return [];
+      return [{ ...l, id: `early-${l.id}`, minzoom: l.minzoom! - 1, maxzoom: l.minzoom, layout: known({ ...l.layout, ...look.layout }), paint: known({ ...l.paint, ...look.paint }) }];
+    }),
+  };
+}
+
 /** The basemap draws its own county lines from this zoom on. */
 export const COUNTY_ZOOM = 9;
 

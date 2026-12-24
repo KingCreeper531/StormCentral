@@ -66,7 +66,7 @@ export function Rivers({
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
+                      <span className="block text-sm font-semibold break-words text-ink">{s.name}</span>
                       <span className="note block tabular">{t("{distance} away", { distance: fmt.distanceKm(s.distanceKm) })}</span>
                     </span>
                     <span className="text-right">

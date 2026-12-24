@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BROWSER_FEED, HttpError } from "../api/http";
 import { BROWSER_FEED_PATHS, browserFeed } from "./browser";
+import type { AlertsResponse } from "../api/types";
 import type { HazardsResponse } from "./hazards";
 import { setUpstreamTransport } from "./upstream";
 
@@ -26,6 +27,25 @@ describe("browserFeed", () => {
     const res = await browserFeed<{ alerts: unknown[] }>("/api/alerts?lat=35.1&lon=-97.4", server);
     expect(res.alerts).toEqual([]);
     expect(server).not.toHaveBeenCalled();
+  });
+
+  it("keeps a warning that's in effect when this device's clock is far ahead, by when the NWS's list last changed", async () => {
+    const at = Date.now();
+    const iso = (min: number) => new Date(at + min * 60_000).toISOString();
+    const listed = (id: string, ends: string) => ({ geometry: null, properties: { id, event: "Tornado Warning", messageType: "Alert", sent: iso(-1), ends, expires: ends } });
+    setUpstreamTransport(async () => ({ features: [listed("now", iso(45)), listed("over", iso(-10))], updated: iso(-2) }));
+    vi.useFakeTimers({ toFake: ["Date"], now: at });
+    try {
+      // Another point each time: an answer is kept for a minute.
+      for (const [i, ahead] of [0, 60, 24 * 60].entries()) {
+        vi.setSystemTime(at + ahead * 60_000);
+        const res = await browserFeed<AlertsResponse>(`/api/alerts?lat=36.${i + 1}&lon=-97.4`, vi.fn());
+        expect(res.alerts.map((a) => a.id), `${ahead} minutes ahead`).toEqual(["now"]);
+        expect(res.listChanged).toBe(iso(-2));
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("falls back to the server when the browser can't read a source", async () => {

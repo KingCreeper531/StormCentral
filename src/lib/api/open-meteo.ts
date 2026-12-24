@@ -18,8 +18,8 @@ export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-/** What picking a new place talks to first: the place search, then its forecast. */
-export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => new URL(u).origin);
+/** What picking a new place talks to first: the place search, then its forecast. Not with URL, which Android's background runner lacks. */
+export const PLACE_HOSTS = [GEOCODE_URL, FORECAST_URL].map((u) => u.split("/", 3).join("/"));
 
 /** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {

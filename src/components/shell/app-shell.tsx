@@ -207,7 +207,7 @@ export function AppShell() {
           </motion.div>
         </AnimatePresence>
         {/* At the page's end: over a page or a map it lay on their buttons. */}
-        {!immersive && <OpenInApp className={cn("pt-6 pb-4", full && GUTTER)} />}
+        {!immersive && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>
 
       <TabBar />
