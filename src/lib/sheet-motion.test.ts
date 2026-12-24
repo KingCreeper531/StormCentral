@@ -29,15 +29,23 @@ it("gives a little past its two ends", () => {
 });
 
 describe("the finger's speed when it lets go", () => {
-  const trace = (...p: [number, number][]) => p.map(([at, y]) => ({ x: 0, y, at }));
+  const speed = (rested: number, ...p: [number, number][]) =>
+    fingerSpeed(
+      p.map(([at, y]) => ({ x: 0, y, at })),
+      p.at(-1)![0] + rested,
+    );
   it("counts over the last tenth of a second", () => {
-    expect(fingerSpeed(trace([0, 0], [50, -10], [150, -100], [200, -200]))).toBeCloseTo(-1266.67, 1);
-    expect(fingerSpeed(trace([0, 0]))).toBe(0);
-    expect(fingerSpeed(trace([0, 0], [16, 40]))).toBeCloseTo(2500);
+    expect(speed(8, [0, 0], [50, -10], [150, -100], [200, -200])).toBeCloseTo(-1266.67, 1);
+    expect(speed(8, [0, 0])).toBe(0);
+    expect(speed(8, [0, 0], [16, 40])).toBeCloseTo(2500);
+  });
+  it("is none once it has stopped, however fast it was before", () => {
+    expect(speed(90, [0, 0], [50, -100], [100, -200])).toBeCloseTo(-2000);
+    expect(speed(200, [0, 0], [50, -100], [100, -200])).toBe(0);
   });
   it("leaves out the time the finger rested before it moved", () => {
-    expect(fingerSpeed(trace([0, 0], [900, 5], [940, 45]))).toBeCloseTo(1000);
+    expect(speed(8, [0, 0], [900, 5], [940, 45])).toBeCloseTo(1000);
     // Nor are a few pixels that all come in one moment, as a busy phone hands them over, a flick.
-    expect(Math.abs(fingerSpeed(trace([0, 0], [286, -7], [290, -20])))).toBeLessThan(400);
+    expect(Math.abs(speed(8, [0, 0], [286, -7], [290, -20]))).toBeLessThan(400);
   });
 });
