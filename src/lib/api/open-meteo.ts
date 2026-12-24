@@ -114,7 +114,7 @@ export interface Forecast {
   hourly: Record<HourlyKey, Series> & { time: number[] };
   daily: Record<DailyKey, Series> & { time: number[] };
   minutely15: { time: number[]; precip: Series } | null;
-  /** Where it came from (lib/forecast-sources); absent means Open-Meteo's best match. */
+  /** Where it came from (lib/forecast-sources), or "nws" where that stands in for Open-Meteo; absent means Open-Meteo's best match. */
   source?: string;
   /** Why the chosen source couldn't be used, when it fell back to the best match. */
   notice?: string;
@@ -198,16 +198,16 @@ export function parseForecast(input: unknown, fetchedAt = Date.now()): Forecast 
   };
 }
 
-/** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. */
-export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null): Promise<Forecast> {
+/** `model`: one Open-Meteo model ("ecmwf_ifs025") instead of the best-match blend. `cache`: as in fetch(). */
+export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal, model: string | null = null, cache?: RequestCache): Promise<Forecast> {
   let raw: RawForecast;
   try {
-    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal });
+    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "full", model), { signal, cache });
   } catch (err) {
     // A 400 means a variable/parameter isn't supported for this point —
     // degrade to the universally available core set instead of failing.
     if (!(err instanceof HttpError) || err.status !== 400) throw err;
-    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal });
+    raw = await getJson<RawForecast>(forecastUrl(lat, lon, "core", model), { signal, cache });
   }
   return parseForecast(raw);
 }
