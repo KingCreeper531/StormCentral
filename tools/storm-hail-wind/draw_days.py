@@ -4,6 +4,8 @@ Which free days are read, and in what order → days.txt.  python draw_days.py
 By chance within each half of a year, without a look at what happened on them: two days of April to September for every
 one of October to March, because hail and wind come mostly then. A day's weight (how many free days it stands for) makes up for it.
 All days of ProbSevere 3 come first, then the days of 2023 for which NOAA's makers published version 3's inputs (v3-days-2023.txt).
+
+check-days.txt: a part of the first 440 set aside before any result, as my own check: no idea, setting or level is chosen by them.
 """
 import collections
 import os
@@ -31,7 +33,7 @@ if __name__ == "__main__":
     for d in usable():
         groups[kind(d)].append(d)
     first = groups.pop("new") + groups.pop("published")
-    last = [str(d) for k in ("2023cold", "2023warm") for d in rng.permutation(groups.pop(k))]
+    last = [str(d) for k in ("2023cold", "2023warm") for d in rng.permutation(groups.pop(k, []))]
     order = {k: list(rng.permutation(v)) for k, v in sorted(groups.items())}
     out = []
     while any(order.values()):
@@ -41,4 +43,10 @@ if __name__ == "__main__":
             order[k] = order[k][n:]
     with open(os.path.join(R.HERE, "days.txt"), "w") as f:
         f.write("\n".join(map(str, [*first, *out, *last])) + "\n")
+    out = [str(d) for d in (*first, *out, *last)]
+    pick = lambda x, n: sorted(map(str, np.random.default_rng(7).choice(x, n, replace=False)))
+    seen = {"2025-08-08", "2025-08-09"}  # used to try out the code
+    check = pick([d for d in out[:440] if kind(d) == "new" and d not in seen], 24) + pick(OLD[:-1], 30) + pick([d for d in out[:440] if kind(d) not in ("new", "published")], 40)
+    with open(os.path.join(R.HERE, "check-days.txt"), "w") as f:
+        f.write("\n".join(sorted(check)) + "\n")
     print(len(first), len(out), len(last), {k: len(v) for k, v in groups.items()})

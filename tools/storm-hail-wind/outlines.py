@@ -8,6 +8,7 @@ well: what a storm did just before, and where it was when a report came.
 """
 import datetime as dt
 import os
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -20,10 +21,25 @@ import pyarrow.parquet as pq
 
 import reports as R
 import fetch as F  # noqa: E402
-from probsevere import files  # noqa: E402
+import probsevere as P  # noqa: E402
+import radar  # noqa: E402
 
 O = R.O
 BEFORE_S, AFTER_S = 35 * 60, 60 * 60
+
+
+COPIED_UNTIL = dt.datetime(2023, 3, 22, tzinfo=O.UTC).timestamp()  # older files were copied later, their upload time is lost
+
+
+def files(day):
+    """[(valid time, upload time, key)] of a UTC day. A file that came an hour late counts from then (tornado-proof/prepare.py)."""
+    out = []
+    for k, up, _ in radar.listing(P.BUCKET, f"ProbSevere/{day:%Y%m%d}/"):
+        m = re.search(r"PROBSEVERE_(\d{8}_\d{6})\.json$", k)
+        if m:
+            t = dt.datetime.strptime(m[1], "%Y%m%d_%H%M%S").replace(tzinfo=O.UTC).timestamp()
+            out.append((t, up if t < up < t + (P.REAL_WITHIN if t < COPIED_UNTIL else 86400) else t + P.USUAL_DELAY, k))
+    return out
 
 
 def read(a):
