@@ -11,7 +11,6 @@ import { ALERT_CATEGORIES, CURRENT_PLACE_ID, DEFAULT_BRIEFING, DEFAULT_LIGHTNING
 import { homePlace, watchedPlaces } from "@/lib/alerting/watch";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
-import { lastCheckText } from "@/lib/native/last-check";
 import { nativeAlerts, nativeAlertsAvailable, type NativeAlertsStatus } from "@/lib/native/storm-alerts";
 import { runnerPermission } from "@/lib/native/runner-bridge";
 import { COMMUNITY_ENABLED, isNativeApp } from "@/lib/platform";
@@ -86,11 +85,17 @@ function usePermission() {
   return { native, perm, request };
 }
 
+type LastCheckText = typeof import("@/lib/native/last-check").lastCheckText;
+
 /** Android 0.4.3+: what the native checker last did, and whether anything is in its way. */
 function useNativeStatus() {
   const available = useSyncExternalStore(noSubscribe, nativeAlertsAvailable, () => false);
-  const [status, setStatus] = useState<NativeAlertsStatus | null>(null);
-  const read = useCallback(() => void nativeAlerts.status().then(setStatus, () => {}), []);
+  const [status, setStatus] = useState<(NativeAlertsStatus & { say?: LastCheckText }) | null>(null);
+  const read = useCallback(() => {
+    // Its words only here, where the app is: without them (no connection) it says when it ran, not what it found.
+    const words = import("@/lib/native/last-check").then((m) => m.lastCheckText, () => undefined);
+    void Promise.all([nativeAlerts.status(), words]).then(([now, say]) => setStatus({ ...now, say }), () => {});
+  }, []);
   useEffect(() => {
     if (!available) return;
     read();
@@ -104,10 +109,10 @@ function useNativeStatus() {
   return { available, status, read };
 }
 
-function NativeStatus({ status }: { status: NativeAlertsStatus }) {
+export function NativeStatus({ status }: { status: NativeAlertsStatus & { say?: LastCheckText } }) {
   const now = useNow(15_000);
   const t = useT();
-  const result = lastCheckText(status, t);
+  const result = status.say?.(status, t);
   const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
