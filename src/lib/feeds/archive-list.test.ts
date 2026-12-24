@@ -1,0 +1,115 @@
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { HttpError } from "../api/http-error";
+import type { AlertsResponse } from "../api/types";
+import { newest } from "../warnings-age";
+import { newsFor, remember, type Told } from "../alerting/told";
+import { alertsFeed } from "./alerts";
+import { setUpstreamTransport } from "./upstream";
+
+vi.mock("./hazards", () => ({ loadNws: vi.fn(async () => ({ alerts: [], missing: [] })) }));
+
+const MIN = 60_000;
+let start = 0;
+const iso = (min: number) => new Date(start + min * MIN).toISOString();
+const square = { type: "Polygon", coordinates: [[[-98, 34], [-96, 34], [-96, 36], [-98, 36], [-98, 34]]] };
+/** As the weather service has it. */
+const nws = (n: number, sent: number, ends: number, over: object = {}) => ({
+  geometry: square,
+  properties: { id: `nws-${n}-${sent}`, event: "Tornado Warning", sent: iso(sent), expires: iso(ends), ends: iso(ends), description: "Take cover.", parameters: { VTEC: [`/O.NEW.KOUN.TO.W.${String(n).padStart(4, "0")}.261224T0000Z-261224T0100Z/`] }, ...over },
+});
+/** As the archive has it. */
+const iem = (n: number, sent: number, ends: number, over: object = {}) => ({
+  id: `OUN.TO.W.${n}.${sent}`,
+  geometry: square,
+  properties: { ps: "Tornado Warning", wfo: "OUN", phenomena: "TO", significance: "W", eventid: n, year: 2026, issue: iso(sent), polygon_begin: iso(sent), polygon_end: iso(ends), expire_utc: iso(ends), product_id: "202612240000-KOUN-WFUS54-TOROUN", ...over },
+});
+const river = { ...iem(9, -60, 9_000), properties: { ...iem(9, -60, 9_000).properties, ps: "Flood Warning", phenomena: "FL" } };
+
+let hour = 0;
+let service: object[] | null;
+let archive: object | null;
+let asked: string[];
+beforeAll(async () => void (await Promise.all([import("./archive-list"), import("./everything")])));
+beforeEach(() => {
+  start = Date.UTC(2026, 11, 24, 2 * hour++);
+  vi.useFakeTimers({ now: start });
+  asked = [];
+  setUpstreamTransport(async (url) => {
+    asked.push(url);
+    if (url.includes("mesonet")) {
+      if (!archive) throw new HttpError("no", 503, url);
+      return archive;
+    }
+    if (!service || !url.includes("event=")) throw new HttpError("no", 503, url);
+    return { features: service, updated: iso(0) };
+  });
+});
+afterEach(() => void vi.useRealTimers());
+const at = async (min: number, query = "scope=national") => {
+  vi.setSystemTime(start + min * MIN);
+  const p = alertsFeed.load(new URLSearchParams(query)) as Promise<AlertsResponse>;
+  p.catch(() => {});
+  await vi.advanceTimersByTimeAsync(8_000);
+  return p;
+};
+const list = (min: number, ...features: object[]) => (archive = { generated_at: iso(min), features: [...features, river] });
+const ids = (r: AlertsResponse) => r.alerts.map((a) => a.id).sort();
+
+it("asks the archive only once the weather service's list is over 2 minutes old, and is gone with its first answer", async () => {
+  service = [nws(1, -5, 40)];
+  expect(await at(0)).not.toHaveProperty("from");
+  service = null;
+  list(1.5, iem(1, -5, 40), iem(2, 1, 45));
+  expect(await at(1.5)).not.toHaveProperty("from");
+  expect(asked.some((u) => u.includes("mesonet"))).toBe(false);
+  list(2.6, iem(1, -5, 40), iem(2, 1, 45));
+  const got = await at(2.6);
+  expect(got).toMatchObject({ from: "iem", listChanged: iso(0) });
+  // The weather service's own words where nothing newer was sent.
+  expect(ids(got)).toEqual(["iem-OUN.TO.W.2.1", "nws-1--5"]);
+  expect(await at(2.8)).toBe(got);
+  expect(asked.filter((u) => u.includes("mesonet"))).toHaveLength(1);
+  // Long after, too.
+  list(30, iem(1, -5, 40), iem(2, 1, 45));
+  expect((await at(30)).from).toBe("iem");
+  service = [nws(2, 1, 45)];
+  const back = await at(31);
+  expect(back).not.toHaveProperty("from");
+  expect(newest(back, { data: got, dataUpdatedAt: Date.now() - MIN }, Date.now())).toBe(back);
+});
+
+it("knows a warning by the weather service's number: a new end is told, one that's gone is over, and nothing is told twice", async () => {
+  service = [nws(1, -20, 40), nws(3, -20, 40), nws(4, 0, 40), nws(5, -5, 40, { event: "Special Weather Statement", parameters: {} })];
+  const own = await at(0);
+  service = null;
+  list(2.6, iem(1, 2, 70, { is_emergency: true }));
+  const got = await at(2.6);
+  // 3 is over; 4 had only just come and may be missing from the archive; it has no statements at all.
+  expect(ids(got)).toEqual(["iem-OUN.TO.W.1.2", "nws-4-0", "nws-5--5"]);
+  const first = got.alerts.find((a) => a.id.startsWith("iem"))!;
+  expect(first).toMatchObject({ ends: iso(70), references: ["nws-1--20"], tags: ["TORNADO EMERGENCY"], issued: iso(-20) });
+  const told: Told = { ends: {}, levels: {} };
+  for (const n of newsFor(told, own.alerts, "home", Date.now())) remember(told, n);
+  expect(newsFor(told, [{ ...first, tags: [] }], "home", Date.now())).toEqual([]);
+  expect(newsFor(told, [first], "home", Date.now())).toHaveLength(1);
+});
+
+it("is some of a place's warnings only, never none", async () => {
+  service = [];
+  await at(0);
+  service = null;
+  list(5, iem(1, 4, 40));
+  expect(await at(5, "lat=35&lon=-97")).toMatchObject({ partial: true, from: "iem", alerts: [{ id: "iem-OUN.TO.W.1.4" }] });
+  expect(await at(5, "lat=40&lon=-90")).toMatchObject({ partial: true, from: "iem", alerts: [] });
+});
+
+it("isn't used when it's empty, old or silent itself: then the list is the last one, with its age, or there's an error", async () => {
+  service = [nws(1, -5, 40)];
+  await at(0);
+  service = null;
+  for (const [min, answer] of [[2.6, { generated_at: iso(2.6), features: [] }], [2.7, { generated_at: iso(-10), features: [river] }], [2.8, null]] as const) {
+    archive = answer;
+    expect(await at(min)).toMatchObject({ old: 150, alerts: [{ id: "nws-1--5" }] });
+  }
+  await expect(at(30)).rejects.toBeInstanceOf(HttpError);
+});

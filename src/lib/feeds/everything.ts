@@ -146,14 +146,14 @@ export async function placeList(p: LatLon): Promise<AlertsResponse> {
   const whole = rest && withAge(rest.list);
   if (whole && zones && rest.placed && !whole.old) {
     // The storm-based warnings by the newer of the two lists: that of everything can be 90 seconds behind.
-    const storms = all && !(Date.parse(all.listChanged ?? "") < Date.parse(whole.listChanged ?? "")) ? all.alerts : whole.alerts.filter(inNationalList);
+    const storms = all && !all.from && !(Date.parse(all.listChanged ?? "") < Date.parse(whole.listChanged ?? "")) ? all.alerts : whole.alerts.filter(inNationalList);
     const drawn = [...storms, ...whole.alerts.filter((a) => !inNationalList(a))].filter((a) => a.geometry && geometryContains(a.geometry, p));
     const here = [...new Set([...drawn, ...zones.flatMap((z) => rest.byZone.get(z) ?? [])])];
     return { ...whole, alerts: here.sort((a, b) => b.rank - a.rank) };
   }
   if (!all || (mine && (all.old ?? 0) >= mine.old!)) return own;
-  const { alerts, updated, listChanged, old } = all;
-  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), partial: true };
+  const { alerts, updated, listChanged, old, from } = all;
+  const storm: AlertsResponse = { alerts: alerts.filter((a) => geometryContains(a.geometry, p)), updated, ...(listChanged && { listChanged }), ...(old && { old }), ...(from && { from }), partial: true };
   const more = mine ? mine.alerts.filter((a) => !inNationalList(a)) : ((whole && !whole.old && (await within(restMs, surelyHere(whole.alerts, p)))) || []);
   return more.length ? { ...storm, alerts: [...storm.alerts, ...more].sort((a, b) => b.rank - a.rank) } : storm;
 }
