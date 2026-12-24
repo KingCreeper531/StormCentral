@@ -89,7 +89,7 @@ All modes read the same normalised forecast (a columnar struct-of-arrays, stored
 - **The notification checks** (`alerts/alert-checks.tsx`) load where notifications are on, with the page's own code, and everywhere else once the page is quiet. A file that doesn't come is asked for again until it's there (`lib/until-there.ts`). `alerts/alert-watcher.tsx` is on every page either way: it keeps the place's warnings up to date each minute.
 - **What one kind of app needs** (the Windows tray, the Android update notice) goes through `usePartOnlyIn`.
 - **Other pages** are fetched ahead by `ui/link.tsx` when the page is quiet or the pointer is on the link, not while the page starts.
-- **The motion library** is only for Radar's sheet and cards and the live sky. A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).
+- **The motion library** is only for the live sky, the loop's export and the fade of Radar's detail card, whose code comes later. The phone's sheet moves by two rules of its own (`lib/sheet-motion.ts`, `hooks/use-sheet-drag.ts`). A dialog's or mode's fade is CSS (`ui/fade.tsx`, `ui/swap-fade.tsx`).
 
 `scripts/first-load.test.ts` builds each page's first load from the source and fails when it grows past its limit or when one of these is back in it.
 
