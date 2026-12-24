@@ -282,3 +282,19 @@ The change over three scans (idea 4) waits. **How the extra storms are picked**,
 So size and echo top hardly help: any rotation at all (rank 1) reaches 14 more tornadoes of 100, everything beyond that at most 5 more for 3 to 5 times the cells. Taken: rank 1. A quarter of all tornadoes has no cell in the lists beforehand at all.
 
 **The test.** Storms are linked anew from cells of rank 1 or more; first step learned anew on 2020 to 2022; the network looks where its chance is 0.01 or above, the same bound as now; second step as now. Judged on the same 140 days of 2023 to 2025, in folds, all marks of whole days counted, at the same number of marks a day as now (0.7, 1.4, 2.7, 5, 8). Kept only if at 2.7 marks a day the right marks don't fall, and either right marks or early right marks rise with the whole range above zero there or at 5 a day. Reported with it: scans and looks per hour on the busiest hour of a middle and of the biggest day, and processor time.
+
+**The answer: not kept.** 140 days, 768 tornadoes, right marks / early right marks at the same number of marks a day:
+
+| | 0.7 | 1.4 | 2.7 | 5 | 8 |
+|---|---|---|---|---|---|
+| ProbTor, listed storms | 20 / 1 | 44 / 4 | 85 / 12 | 122 / 26 | 151 / 30 |
+| now (second step "net-line") | 70 / 0 | 112 / 3 | 158 / 13 | 218 / 24 | 259 / 44 |
+| more storms | 69 / 2 | 112 / 4 | 166 / 13 | 225 / 21 | 267 / 49 |
+| difference, right | -1 (-12 to 10) | +1 (-11 to 14) | +8 (-2 to 20) | +8 (-7 to 25) | +7 (-13 to 28) |
+| difference, early | +2 (0 to 6) | +1 (0 to 3) | 0 (-4 to 5) | -3 (-10 to 4) | +5 (-3 to 13) |
+
+The right marks don't fall, but neither right nor early right marks rise with the whole range above zero at 2.7 or 5 a day, so by the rule it goes. Tornadoes found at 2.7 a day: 169 instead of 165 (counted by missed.py). With trees instead of lines ("net") it is the same at 2.7 and 5 a day: right +6 (-4 to 18) and 0 (-12 to 11), early +2 (-3 to 7) and -3 (-10 to 4). There the early marks at 1.4 a day (+6, 2 to 11) and 8 a day (+8, 1 to 17) are above zero, but those places weren't named beforehand, and two of twenty such ranges come out above zero easily by chance. Not used.
+
+The cost would have been small: 21,252 scans instead of 19,251 and 48,151 looks instead of 38,871 on the 140 days; busiest hour of a middle day 18 scans and 35 looks (now 18 and 33), of the worst day 113 and 370 (now 113 and 278); about 2 seconds of one processor core for a scan, roughly read off the run, downloads not counted. That is because the first step still says where to look: the wider list reaches 70 instead of 56 of 100 tornadoes, but the looks grow by only a quarter. Whether a lower bound for looking would do more wasn't tried.
+
+The storms stay as they are (rank 3 or more), and the other newer days are looked at with those.
