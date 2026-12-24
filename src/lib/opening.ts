@@ -227,8 +227,8 @@ export interface WarningWords {
   coverage: Coverage;
   /** "Norman is inside the warning area."; null when there's no telling. */
   inside: string | null;
-  /** With a tornado warning and a flash flood warning at once: what to do about both, and the other one's name. Our words, which stand in place of `instruction`. */
-  both: string | null;
+  /** With a tornado warning and a flash flood warning at once: what to do about both, in place of `instruction`, and on one line for the bar. Our words. The other one has a row of its own. */
+  both: { text: string; short: string } | null;
   /** "Radar indicated tornado.", "Hail to 1.75 in and 60 mph wind." */
   threat: string | null;
   /** The short instruction, and whose words it is. */
@@ -244,11 +244,11 @@ export interface WarningWords {
 }
 
 /** What to do about both a tornado warning and a flash flood warning, for one of the two; null when the place doesn't have both, or for any other alert. */
-export function bothAdvice(a: WeatherAlert, alerts: readonly WeatherAlert[], t: Translator): { other: WeatherAlert; text: string } | null {
+export function bothAdvice(a: WeatherAlert, alerts: readonly WeatherAlert[], t: Translator): { other: WeatherAlert; text: string; short: string } | null {
   const both = bothDangers(alerts);
   const kind = warningKind(a);
   if (!both || !slabLevel(a) || (kind !== "tornado" && kind !== "flashFlood")) return null;
-  return kind === "tornado" ? { other: both.flood, text: t(BOTH_ADVICE.tornadoLeads) } : { other: both.tornado, text: t(BOTH_ADVICE.floodLeads) };
+  return kind === "tornado" ? { other: both.flood, text: t(BOTH_ADVICE.tornadoLeads), short: t(BOTH_ADVICE.tornadoShort) } : { other: both.tornado, text: t(BOTH_ADVICE.floodLeads), short: t(BOTH_ADVICE.floodShort) };
 }
 
 /** One warning in words. `applies`: it's one of the place's own alerts (see `coverageOf`); leave it out for one picked on the map. `alerts`: all of the place's own. */
@@ -267,7 +267,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     action: actionFor(a, t),
     coverage: coverageOf(a, place, applies),
     inside: insideLine(a, place, t, applies),
-    both: both && `${both.text} ${t("Also in effect: {name}.", { name: warningName(both.other, t) })}`,
+    both: both && { text: both.text, short: both.short },
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),

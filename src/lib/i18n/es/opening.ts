@@ -172,6 +172,8 @@ export const OPENING: Record<string, string> = {
   "{name}, in the words of {agency}": "{name}, en palabras de {agency}",
   "Shelter in an inside room on the lowest floor that stays dry, not in a basement that can flood.":
     "Refúgiate en un cuarto interior del piso más bajo que siga seco, no en un sótano que pueda inundarse.",
+  "Lowest floor that stays dry, away from windows.": "Piso más bajo que siga seco, lejos de ventanas.",
+  "Shelter on the lowest floor that stays dry.": "Refúgiate en el piso más bajo que siga seco.",
   "Go to the lowest floor that stays dry, and shelter in an inside room away from windows.":
     "Ve al piso más bajo que siga seco y refúgiate en un cuarto interior, lejos de las ventanas.",
   "Go to an inside room, away from windows. Large open rooms such as gyms are not safe.":

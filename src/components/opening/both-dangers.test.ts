@@ -36,7 +36,11 @@ describe("with a flash flood warning or emergency on, no advice of ours sends an
         for (const size of ["full", "bar"] as const) {
           const html = renderToStaticMarkup(createElement(WarningSlab, { warning: openingState({ place, local, unknown: false, checkedAt: now }, { ...say }).warning!, place, size }));
           expect(advised(html)).not.toMatch(BASEMENT);
-          if (/Tornado/.test(other.event)) expect(html).toContain(o.warning!.both);
+          if (!/Tornado/.test(other.event)) continue;
+          // One line in the bar, one sentence on Daily, and the other warning's name only in its own row.
+          expect(html).toContain(size === "bar" ? o.warning!.both!.short : o.warning!.both!.text);
+          expect(html).not.toMatch(/Also in effect|También vigente/);
+          if (size === "bar") expect(html).not.toMatch(/National Weather Service|inside it/);
         }
         for (const a of local) {
           const w = whatToDo(a, o.alerts, say);

@@ -53,10 +53,12 @@ const BODY_ROOMY = "[@container_(min-height:36rem)]:min-h-0 [@container_(min-hei
 function WhatToDoBody({ alert, model: m }: { alert: WeatherAlert; model: OpeningModel }) {
   const t = useT();
   const w = whatToDo(alert, m.opening.alerts, m.say);
+  // What the slab leaves out with two dangers at once.
+  const lead = m.opening.warning?.alert.id === alert.id && m.opening.warning;
   const credited = w.steps.some((s) => s.credit);
   return (
     <>
-      {w.both && <p className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem] font-semibold">{w.both.line}</p>}
+      {w.both && <p className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem] font-semibold">{[lead && [lead.inside, lead.threat], w.both.line].flat().filter(Boolean).join(" ")}</p>}
       <ol>
         {w.steps.map((s) => (
           <li key={s.title} className="border-t border-line pt-[11px] pb-3 text-[0.9375rem] leading-[1.3125rem] text-pretty">
