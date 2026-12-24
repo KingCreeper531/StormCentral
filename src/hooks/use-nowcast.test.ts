@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RadarFrame } from "@/lib/radar/frames";
 import type { NowcastResponse } from "@/lib/radar/nowcast-view";
 import { barePage } from "./test-page";
-import { healthyScans, useNowcast, type NowcastMap, type NowcastResult } from "./use-nowcast";
+import { healthyScans, useNowcast, type NowcastBeside, type NowcastMap, type NowcastResult } from "./use-nowcast";
 
 // The estimate on a map that goes to another place, with the worker's answers given by hand.
 
@@ -32,13 +32,13 @@ const map = {
 let root: Root;
 let now: NowcastResult;
 const seen = (r: NowcastResult) => void (now = r);
-type Sick = { live: RadarFrame[]; on?: boolean; sick?: ReadonlySet<number> };
-function Estimate({ live, on = true, sick }: Sick) {
-  const r = useNowcast(live, map, on, NONE, SEES, sick);
+type Shown = { live: RadarFrame[]; on?: boolean; sick?: ReadonlySet<number>; beside?: readonly NowcastBeside[] };
+function Estimate({ live, on = true, sick, beside = NONE }: Shown) {
+  const r = useNowcast(live, map, on, beside, SEES, sick);
   useEffect(() => seen(r));
   return null;
 }
-const draw = (live = OLD, more: Omit<Sick, "live"> = {}) => act(async () => root.render(createElement(Estimate, { live, ...more })));
+const draw = (live = OLD, more: Omit<Shown, "live"> = {}) => act(async () => root.render(createElement(Estimate, { live, ...more })));
 const times = (...min: number[]) => new Set(min.map((m) => scan(m).time));
 const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const answer = (r: Partial<NowcastResponse> = { ok: true, frames: [{ lead: 10, image: new Blob(), unknown: 0 }], without: [] }) => act(async () => answers.pop()!(r));
@@ -142,4 +142,63 @@ it("takes away one whose older scan turns out to show the ground", async () => {
   expect(now).toMatchObject({ frames: [], coming: true });
   await answer();
   expect(now.frames).toHaveLength(1);
+});
+
+it("tries again before the next scan when it couldn't be worked out, and leaves a dry one alone", async () => {
+  await answer({ ok: false, gap: "failed" });
+  expect(now.gap).toBe("failed");
+  expect(answers).toHaveLength(0);
+  await pass(21_000);
+  // It still says so until there's something better.
+  expect(now.gap).toBe("failed");
+  expect(answers).toHaveLength(1);
+  // The second time only after twice as long.
+  await answer({ ok: false, gap: "failed" });
+  await pass(21_000);
+  expect(answers).toHaveLength(0);
+  await pass(20_000);
+  expect(answers).toHaveLength(1);
+  await answer({ ok: false, gap: "dry" });
+  expect(now.gap).toBe("dry");
+  await pass(300_000);
+  expect(answers).toHaveLength(0);
+});
+
+it("doesn't call it dry while another radar on the map is missing or still asked for", async () => {
+  await draw(OLD, { beside: [{ id: "eccc", frames: null }] });
+  await answer({ ok: false, gap: "dry" });
+  expect(now).toMatchObject({ gap: null, coming: true });
+  await draw(OLD, { beside: [{ id: "eccc", frames: [] }] });
+  expect(now).toMatchObject({ gap: "failed", coming: false, without: ["eccc"] });
+  // Trying the others again wouldn't bring it.
+  answers.length = 0;
+  await pass(300_000);
+  expect(answers).toHaveLength(0);
+});
+
+it("starts anew with its tries at another place and with another scan", async () => {
+  for (const s of [20, 40]) {
+    await answer({ ok: false, gap: "failed" });
+    await pass(s * 1000 + 100);
+  }
+  await answer({ ok: false, gap: "failed" });
+  await go(around(42.36, -71.06));
+  await answer({ ok: false, gap: "failed" });
+  await pass(20_100);
+  expect(answers).toHaveLength(1);
+  await answer({ ok: false, gap: "failed" });
+  await draw([...OLD, scan(2)]);
+  await answer({ ok: false, gap: "failed" });
+  await pass(20_100);
+  expect(answers).toHaveLength(1);
+});
+
+it("says nothing of dry ground after a sick scan while another radar is missing, and still forgets the spoiled one", async () => {
+  await answer();
+  expect(now.frames).toHaveLength(1);
+  const list = [...OLD, scan(5), scan(15)];
+  await draw(list, { sick: times(5), beside: [{ id: "eccc", frames: [] }] });
+  expect(now).toMatchObject({ frames: [], gap: null, coming: true });
+  await answer({ ok: false, gap: "dry" });
+  expect(now).toMatchObject({ frames: [], gap: "failed", without: ["eccc"], coming: false });
 });

@@ -65,6 +65,9 @@ export interface NowcastResult {
   coming: boolean;
 }
 
+/** An estimate that couldn't be worked out is tried again after this long: the next scan can be minutes away. Each time it takes twice as long, so that nobody presses a server in trouble. */
+const AGAIN_MS = 20_000;
+
 /** Older than this beside the loop's newest scan, another radar's rain is anyone's guess. */
 const MAX_BEHIND_MS = 25 * 60_000;
 
@@ -154,25 +157,35 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
   const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, sees), [on, live, beside, sees]);
   const newest = live.at(-1);
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
-  const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  const of = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  // How often these scans have been tried again for this view: others start anew.
+  const [again, setAgain] = useState<{ of: string | null; n: number }>({ of: null, n: 0 });
+  const tries = again.of === of ? again.n : 0;
+  const key = of && `${of}|${tries}`;
+  const failed = result?.gap === "failed" && result.key === key;
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(() => setAgain({ of, n: tries + 1 }), AGAIN_MS * 2 ** tries);
+    return () => clearTimeout(timer);
+  }, [failed, of, tries]);
 
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
     const grid = viewGrid(view.bounds);
     const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
-    const of = [...layers.filter((l) => l.id === "loop").map((l) => newest.time - l.gapMin * 60_000), newest.time];
+    const scans = [...layers.filter((l) => l.id === "loop").map((l) => newest.time - l.gapMin * 60_000), newest.time];
     let alive = true;
     void job.promise.then((res) => {
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, of, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
+        setResult({ key, of: scans, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);
       setResult({
         key,
-        of,
+        of: scans,
         bounds: view.bounds,
         gap: null,
         without: res.without,
@@ -214,6 +227,10 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
     if (!on || !live.length) return NOTHING;
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
-    return result && !elsewhere && !spoiled ? { frames: result.frames, gap: result.gap, without: [...without, ...result.without], coming: false } : COMING;
+    if (!result || elsewhere || spoiled) return COMING;
+    // The worker has only heard of the radars it was given. While another is missing nobody knows that it's dry.
+    const unsure = result.gap === "dry" || result.gap === "few";
+    if (unsure && beside.some((b) => !b.frames)) return COMING;
+    return { frames: result.frames, gap: unsure && without.length ? "failed" : result.gap, without: [...without, ...result.without], coming: false };
   }, [wanted, on, live, beside, layers, without, result, elsewhere, spoiled]);
 }
