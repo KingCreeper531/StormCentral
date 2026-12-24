@@ -2,7 +2,7 @@
 Storms by their rotation: cells of the radars' storm lists with rotation rank 3 or more (or a TVS), linked by movement as in
 version 1, and at each ProbSevere file what was known then of the cell and of the outline it sits in.
 
-  python chains.py <work folder> <out> <list of days> [processes]     needs lists/ and ps/ in the work folder
+  python chains.py <work folder> <out> <list of days> [processes] [lowest rank]     needs lists/ and ps/ in the work folder
 
 A list counts from 7.5 minutes after its listed minute (the scan's start without its seconds), a ProbSevere file from its upload. The storm's
 place now is its newest known cell, moved on with its own motion. The truth is the common judge's (../../tornado-proof).
@@ -38,7 +38,7 @@ def path(tor):
     return p[:, 0], p[:, 1], p[:, 2], p[:, 3].astype(int)
 
 
-RANK = 3
+RANK = int(sys.argv[5]) if __name__ == "__main__" and len(sys.argv) > 5 else 3  # idea 5 of round 4: 1
 NEAR_KM = 10  # an outline this near counts as the storm's
 AFTER_S = 600
 LIST_S = 7.5 * 60

@@ -266,3 +266,19 @@ Of the 63 missed EF2 and stronger, at 10: 23 far, 10 nothing, 29 something (46 o
 - "Something" doesn't mean it could have been marked: one in ten half hours of storms without a tornado shows as much, and there are far more of those. Nor is every far one invisible: 40 of the found ones were farther than 100 km.
 - Reading at the tornado's own place helps: of the 199 missed ones that had been looked at, 146 show something there, but only 102 at the place our tables gave the storm. The reported place is known only afterwards; so this is an upper end.
 - **A gap of our own:** 73 of the 148 scanned tornadoes without a storm in our tables did show something. The rule that a storm needs a cell of rank 3 leaves them out before the network can say anything. Worth an idea of its own: let other storms be looked at too, and count what it costs in wrong marks.
+
+### Idea 5: let the network look at more storms (rules, written before the result)
+The change over three scans (idea 4) waits. **How the extra storms are picked**, chosen on every fifth of the 2020 to 2022 days outside the count (133 days, 481 tornadoes), by reach and cost only. A tornado is reached when a cell of the list, known by then, could have been marked rightly in the 30 minutes before touchdown:
+
+| cells taken from the radars' storm lists | cells a day | busiest hour, middle day / worst day | tornadoes reached, of 100 |
+|---|---|---|---|
+| rotation rank 3 or more, or a TVS (now) | 1,864 | 145 / 537 | 56 |
+| rank 2 or more | 4,218 | 312 / 858 | 66 |
+| **rank 1 or more** | 7,308 | 576 / 1,280 | 70 |
+| rank 1, or VIL 20 and 50 dBZ | 9,021 | 643 / 2,060 | 71 |
+| rank 1, or 45 dBZ | 24,781 | 1,338 / 7,308 | 75 |
+| every cell | 39,911 | 2,392 / 8,679 | 75 |
+
+So size and echo top hardly help: any rotation at all (rank 1) reaches 14 more tornadoes of 100, everything beyond that at most 5 more for 3 to 5 times the cells. Taken: rank 1. A quarter of all tornadoes has no cell in the lists beforehand at all.
+
+**The test.** Storms are linked anew from cells of rank 1 or more; first step learned anew on 2020 to 2022; the network looks where its chance is 0.01 or above, the same bound as now; second step as now. Judged on the same 140 days of 2023 to 2025, in folds, all marks of whole days counted, at the same number of marks a day as now (0.7, 1.4, 2.7, 5, 8). Kept only if at 2.7 marks a day the right marks don't fall, and either right marks or early right marks rise with the whole range above zero there or at 5 a day. Reported with it: scans and looks per hour on the busiest hour of a middle and of the biggest day, and processor time.
