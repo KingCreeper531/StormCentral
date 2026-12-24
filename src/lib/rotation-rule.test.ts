@@ -5,7 +5,7 @@ import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import { openingState, trackingRows, type Speaking } from "./opening";
 import { saidByLead, trackLines } from "./opening-tracks";
-import { stormWarned, type StormWarned } from "./rotation-rule";
+import { stormWarned, withCanada, type StormWarned } from "./rotation-rule";
 import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -62,6 +62,24 @@ describe("which rotation leads the page", () => {
     expect(at("Tornado Watch", now)).toBe("nothing");
     expect(at("Spotter Tornado Warning", now, { source: "spotter" })).toBe("nothing");
     expect(at("Tornado Warning", now, { ends: "2026-12-24T20:01:00Z" })).toBe("nothing");
+  });
+  it("has at least its line, however weak, while the warnings that may hold there are late", () => {
+    expect(told({}, stormWarned([], NOW, false))).toBe("line");
+    expect(told({ meso: 3 }, stormWarned([], NOW, false))).toBe("nothing");
+    // On its way for the first time isn't late: every weak one would flash by.
+    expect(told({}, stormWarned([], NOW, false, false))).toBe("nothing");
+  });
+  it("is one inside a Canadian warning near the border too, and Canada's list being late counts only up there", () => {
+    const detroit = { lat: 42.4, lon: -83 };
+    const there = box(detroit, 0.05);
+    const us = stormWarned([], NOW, true);
+    const both = withCanada(us, stormWarned([alert("Tornado Warning", there, { source: "eccc" })], NOW, true));
+    expect(both.inside(detroit)).toBe(true);
+    expect(both.clear(detroit)).toBe(false);
+    expect(both.clear({ lat: 43.5, lon: -83 })).toBe(true);
+    const late = withCanada(us, stormWarned([], NOW, false));
+    expect([late.late!(detroit), late.clear(detroit)]).toEqual([true, false]);
+    expect([late.late!({ lat: 35, lon: -97 }), late.clear({ lat: 35, lon: -97 })]).toEqual([false, true]);
   });
   it("goes for one that passes nearby too", () => {
     const abeam = destination(destination(PROVIDENCE, 135, 13), 225, 40);
