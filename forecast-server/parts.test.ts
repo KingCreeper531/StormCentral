@@ -2,7 +2,7 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { feelsLike, humidity, pressureAt, uvIndex, windAt } from "./air";
 import { FIELDS, lineFor } from "./fields";
-import { in48States } from "../src/lib/us-outline";
+import { insideOutline } from "../src/lib/us-outline-exact";
 import { fromPoint, keptSquares, NX, NY, POINTS, toPoint } from "./grid";
 import { readIndex } from "./index-file";
 import { fileOf, hoursOf, NONE, packSquare } from "./load";
@@ -29,7 +29,7 @@ describe("the grid", () => {
     expect(keptSquares().length).toBeLessThan(23_000);
     // All over the country, coasts and borders too.
     let places = 0;
-    for (let lat = 24.4; lat < 49.5; lat += 0.41) for (let lon = -124.9; lon < -66.8; lon += 0.53) if (in48States(lat, lon) && ++places && !around(lat, lon)) expect([lat, lon]).toBeNull();
+    for (let lat = 24.4; lat < 49.5; lat += 0.41) for (let lon = -124.9; lon < -66.8; lon += 0.53) if (insideOutline(lat, lon) && ++places && !around(lat, lon)) expect([lat, lon]).toBeNull();
     expect(places).toBeGreaterThan(3000);
     for (const [lat, lon] of [[47.6, -122.33], [25.77, -80.19], [44.8, -66.98], [32.7, -117.16], [48.99, -95.15]] as const) {
       const near = around(lat, lon)!;

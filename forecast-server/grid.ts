@@ -1,5 +1,6 @@
 /** The National Blend's grid for the 48 states (Lambert conformal, 2.54 km), and the squares of it that are kept. */
-import { outline } from "../src/lib/us-outline";
+import { US_OUTLINE } from "../src/lib/us-outline-data";
+import { ALSO, unpack } from "../src/lib/us-outline-exact";
 
 export const NX = 2345;
 export const NY = 1597;
@@ -68,7 +69,7 @@ let kept: Int32Array | null = null;
 /**
  * The squares with land of the 48 states in them or within three points of it, so every place there has all four of its
  * neighbours: about 21,000 of 58,800. Found by walking along the outline and filling in between, row by row: asking
- * `in48States` for every point takes 15 seconds.
+ * `insideOutline` for every point takes 15 seconds.
  */
 export function keptSquares(): Int32Array {
   if (kept) return kept;
@@ -81,10 +82,9 @@ export function keptSquares(): Int32Array {
       if (c >= 0 && r >= 0 && c < COLS && r < ROWS) near.add(r * COLS + c);
     }
   };
-  const { rings, also } = outline();
   /** Where the outline crosses the middle of each row of squares. */
   const crossings: number[][] = Array.from({ length: ROWS }, () => []);
-  for (const { x, y } of rings) {
+  for (const { x, y } of US_OUTLINE.map(unpack)) {
     let from = toPoint(y.at(-1)!, x.at(-1)!);
     x.forEach((lon, k) => {
       const [lat0, lon0] = [y.at(k - 1)!, x.at(k - 1)!];
@@ -105,6 +105,6 @@ export function keptSquares(): Int32Array {
     at.sort((a, b) => a - b);
     for (let k = 0; k + 1 < at.length; k += 2) for (let c = Math.ceil(at[k]! / SIDE - 0.5); (c + 0.5) * SIDE <= at[k + 1]!; c++) near.add(r * COLS + c);
   });
-  for (const [lat, lon] of also) mark(...toPoint(lat, lon));
+  for (const [lat, lon] of ALSO) mark(...toPoint(lat, lon));
   return (kept = Int32Array.from(near).sort());
 }

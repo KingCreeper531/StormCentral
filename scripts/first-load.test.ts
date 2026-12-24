@@ -17,10 +17,9 @@ const EVERY_PAGE = ["src/app/providers.tsx"];
 /** The home page asks for the open mode's code, and the warnings feed's, with its first script (shell/mode-parts). */
 const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feeds/browser.ts"];
 const PAGES = {
-  // News 113 and daily 191 since our own forecast can stand in for Open-Meteo (under 1 KB): it's needed just when something doesn't answer, so it can't wait to be fetched.
-  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 113 },
+  news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 112 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 134 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 191 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 190 },
   radar: { files: [...HOME, "src/components/modes/severe.tsx"], limit: 580 },
 } as const;
 type Page = keyof typeof PAGES;
@@ -28,10 +27,10 @@ const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of a page's first load on purpose; with what they would bring along. */
 const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
-  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
-  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
-  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  news: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
+  settings: [/node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
+  daily: [/community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  radar: [/community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
 };
 
 const root = path.resolve(import.meta.dirname, "..");

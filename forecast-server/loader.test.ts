@@ -19,7 +19,8 @@ it("sees that the app is being built by its script running", async () => {
   const gone = new Promise((r) => build.once("exit", r));
   process.kill(-build.pid!, "SIGKILL");
   await gone;
-  expect(isRunning(script)).toBe(false);
+  // What it had started (`sleep`) may take a moment longer to go.
+  await expect.poll(() => isRunning(script)).toBe(false);
 });
 
 it("starts over only when the layout or the squares change", async () => {

@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import { gzipSync } from "node:zlib";
 import zoneOf from "@photostructure/tz-lookup";
-import { in48States } from "../src/lib/us-outline";
+import { haveOutline } from "../src/lib/us-outline";
+import { insideOutline } from "../src/lib/us-outline-exact";
 import airports from "../record/airports.json";
 import { Heights } from "./heights";
 import { FIRST, runsIn } from "./load";
@@ -33,6 +34,9 @@ const HOUR = 3_600_000;
 const OLDEST = 14 * HOUR;
 /** How often it looks for something new. */
 const LOOK_EVERY = 10_000;
+
+// Everything that asks whether a place is in the 48 states knows it from the start.
+haveOutline(insideOutline);
 
 const self = fileURLToPath(import.meta.url);
 const heights = new Heights(heightsIn(DIR));
@@ -141,7 +145,7 @@ async function keepLog(at = Date.now()) {
     const said: Record<string, unknown> = {};
     for (const { id, lat, lon } of airports) {
       // In the same line as everybody, one at a time: nobody waits longer for it.
-      if (in48States(lat, lon) && around(lat, lon)) said[id] = saidOf(await inLine(() => answerFor(lat, lon, from, at)), at);
+      if (insideOutline(lat, lon) && around(lat, lon)) said[id] = saidOf(await inLine(() => answerFor(lat, lon, from, at)), at);
     }
     await saveSaid(DIR, file, { at: new Date(at).toISOString(), run: new Date(from.newest.info.began).toISOString(), update: from.update && new Date(from.update.info.began).toISOString(), said });
   } finally {
@@ -158,7 +162,7 @@ async function start() {
     const [lat, lon] = ["lat", "lon"].map((k) => Number(url.searchParams.get(k) || NaN)) as [number, number];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(res, 400, { error: "lat and lon are needed" });
     const outside = { error: "Only for the 48 contiguous states" };
-    if (!in48States(lat, lon)) return send(res, 404, outside);
+    if (!insideOutline(lat, lon)) return send(res, 404, outside);
     const from = now;
     if (!from || Date.now() - from.newest.info.began > OLDEST) return send(res, 503, { error: "No recent run" });
     if (!around(lat, lon)) return send(res, 404, outside);

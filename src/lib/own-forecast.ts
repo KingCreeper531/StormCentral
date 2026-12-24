@@ -10,7 +10,7 @@
  * a browser.
  */
 import type { Forecast } from "./api/forecast-shape";
-import { in48States } from "./us-outline";
+import { in48 } from "./us-outline";
 
 /** A build setting, spelled out in full where it's read, because the build puts the value in its place. Android's background runner has no `process`. */
 const setting = (read: () => string | undefined) => {
@@ -33,12 +33,12 @@ export const OWN_OLDEST_MS = 7 * 3_600_000;
 /** Until this one it is still nearer than the National Weather Service's, for which it stands in. */
 export const STAND_IN_OLDEST_MS = 14 * 3_600_000;
 
-/** Whether a forecast from `source` may be ours at this place. */
+/** Whether a forecast from `source` may be ours at this place. One on the border may be, until the outline is here: the server says no to what isn't in the US. */
 export const ownServes = (source: string | null, lat: number, lon: number, url = OWN_URL, forAll = OWN_FOR_ALL) =>
-  url !== "" && (source === "own" || (forAll && (source ?? "auto") === "auto")) && in48States(lat, lon);
+  url !== "" && (source === "own" || (forAll && (source ?? "auto") === "auto")) && in48(lat, lon) !== false;
 
 /** Whether it comes before the National Weather Service's when Open-Meteo has nothing. */
-export const ownStandsIn = (lat: number, lon: number, stands = OWN_STANDS_IN) => stands && in48States(lat, lon);
+export const ownStandsIn = (lat: number, lon: number, stands = OWN_STANDS_IN) => stands && in48(lat, lon) !== false;
 
 export const ownUrl = (lat: number, lon: number, url = OWN_URL) => `${url}?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`;
 

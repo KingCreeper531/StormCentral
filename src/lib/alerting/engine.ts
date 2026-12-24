@@ -21,7 +21,7 @@ import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { dangerLevel, floodLevel, forget, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type News, type Spots, type Told } from "./told";
+import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
 import { spotOf, watchedPlaces } from "./watch";
 
 export interface EngineIO {
@@ -40,11 +40,13 @@ export interface EngineIO {
    * It goes only by a list for the `place` that changed after it was shown: one of the NWS's servers can be behind.
    */
   replace?(id: number, n: AppNotification | null, place: SavedPlace): void | Promise<void>;
+  /** When the place's list last changed, by the NWS's time; NaN when that isn't known, or it isn't the whole list. */
+  listAt?(place: SavedPlace): number;
   log?(message: string): void;
 }
 
-/** The warnings told about (told.ts): when they end, how dangerous they were, and the spots their notifications go by. */
-export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels", "seen-alert-spots"] as const;
+/** The warnings told about (told.ts): when they end, how dangerous they were, the spots their notifications go by, and since when they are missing from the list. */
+export const TOLD_KEYS = ["seen-alerts", "seen-alert-levels", "seen-alert-spots", "seen-alert-missing"] as const;
 const FIRED_KEY = "fired-rules";
 /** At most this many warning notifications per check; one more names the rest. */
 const MAX_PER_CHECK = 5;
@@ -186,10 +188,12 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
   const now = io.now();
   const told: Told = { ends: readJson(io, TOLD_KEYS[0], {}), levels: readJson(io, TOLD_KEYS[1], {}) };
   const spots: Spots = readJson(io, TOLD_KEYS[2], {});
+  const missing: Missing = readJson(io, TOLD_KEYS[3], {});
   const save = () => {
     io.kvSet(TOLD_KEYS[0], JSON.stringify(told.ends));
     io.kvSet(TOLD_KEYS[1], JSON.stringify(told.levels));
     io.kvSet(TOLD_KEYS[2], JSON.stringify(spots));
+    io.kvSet(TOLD_KEYS[3], JSON.stringify(missing));
   };
   const wanted = (a: WeatherAlert) => alertMatchesLevel(a, cfg.settings.level) && cfg.settings.categories?.[alertCategory(a.event)] !== false;
   const fresh = watchedPlaces(cfg)
@@ -212,9 +216,13 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
     const listed = alerts.get(place.id);
     // Only by a list that came: a warning isn't over because it couldn't be asked about.
     if (!io.replace || !listed) continue;
-    for (const { event, level, a } of sinceTold(told, listed, place.id, now)) {
+    for (const { event, level, a, gone } of sinceTold(told, listed, place.id, now)) {
+      if (!gone) delete missing[`${event}@${place.id}`];
+      else if (!goneForGood(missing, event, place.id, io.listAt?.(place) ?? NaN)) continue;
       const spot = spotTold(spots, event, place.id, spotOf(place));
       if (isAnothers(spots, event, place.id, spotOf(place))) continue;
+      // The place has moved out of it: back in, nothing would be said again, so it stays until its end.
+      if (gone && spot !== spotOf(place)) continue;
       const latest = a && warningNotification({ a, event, level }, listed, place, spot, now, cfg);
       for (const l of LEVELS.filter((l) => l <= level)) {
         try {
@@ -225,7 +233,7 @@ export async function checkWarnings(cfg: WatchConfig, io: EngineIO): Promise<War
       }
     }
   }
-  forget(told, now, spots);
+  forget(told, now, spots, missing);
   save();
   return { sent, alerts };
 }
@@ -283,7 +291,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));
         cache.air.set(place.id, air);
       }
-      const series = metricSeries(rule.metric, { forecast: f, air, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours);
+      const series = metricSeries(rule.metric, { forecast: f, air, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       const hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
@@ -308,7 +316,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
 export interface WidgetSnapshot {
   place: { name: string; lat: number; lon: number };
   unit: "F" | "C";
-  now: { tempC: number; code: number; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
+  now: { tempC: number; code: number | null; text: string; hiC: number | null; loC: number | null; isDay: boolean; time: string } | null;
   /** `from`: when it begins, for one sent ahead of time. `fast`: how far the phone's clock was ahead, in ms, if it was: the widget goes by that clock. */
   alert: { event: string; from?: string; until: string; fast?: number } | null;
   /** Next days for the 5-day widget: the place's local date ("2026-10-07"). */
@@ -356,11 +364,11 @@ export function widgetSnapshot(
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
-    const code = f.current.code ?? f.hourly.code[currentHourIndex(f, now)] ?? 0;
+    const code = f.current.code ?? f.hourly.code[currentHourIndex(f, now)] ?? null;
     current = {
       tempC: f.current.temp,
       code,
-      text: translate(lang, describeCode(code).label),
+      text: translate(lang, code == null ? "No data" : describeCode(code).label),
       hiC: f.daily.tMax[di] ?? null,
       loC: f.daily.tMin[di] ?? null,
       isDay: (f.current.isDay ?? 1) === 1,

@@ -6,8 +6,11 @@ import { blendUrl, BLEND_RUN_URL, forecastUrl, parseBlendRun, parseForecast, typ
 import { withDayChances } from "../src/lib/day-chance";
 import { LEADS, type Airport, type Said } from "../src/lib/forecast-record";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
-import { in48States } from "../src/lib/us-outline";
+import { haveOutline, in48 } from "../src/lib/us-outline";
+import { insideOutline } from "../src/lib/us-outline-exact";
 import { cToF } from "../src/lib/weather/units";
+
+haveOutline(insideOutline);
 
 /** What of the app's requests goes into the figures. ours.test.ts finds out when the mix comes to need more. */
 export const BASE_NEEDS = { hourly: ["temperature_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation_probability"], daily: ["temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"], current: ["temperature_2m"] };
@@ -34,7 +37,7 @@ export const nbmUrl = (places: readonly Pick<Airport, "lat" | "lon">[]) => lean(
 
 /** The forecast as the app makes it (lib/api/open-meteo `fetchForecast`, lib/forecast-load `fetchMixed`). */
 export function ourForecast(place: Pick<Airport, "lat" | "lon">, base: unknown, blend: unknown, blendBegan: number | null, now: number): Forecast {
-  const f = withDayChances({ ...parseForecast(base, now), us: in48States(place.lat, place.lon) });
+  const f = withDayChances({ ...parseForecast(base, now), us: in48(place.lat, place.lon) === true });
   return runTooOld(blendBegan, now) ? f : mixUs(f, parseForecast(blend, now));
 }
 

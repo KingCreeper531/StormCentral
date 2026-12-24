@@ -19,7 +19,8 @@ const WHAT: Record<PrecipKind, Record<RainIntensity, string>> = {
 
 /** The next three hours in one sentence: what it's doing now, and what changes when. For when there's no heading with clock times (`rainHeading`). */
 function sentence(o: RainOutlook | null, temp: number | null, t: Translator): string {
-  if (!o || o.state === "dry") return t("No precipitation expected in the next 3 hours");
+  if (!o) return t("No data on rain for the next 3 hours");
+  if (o.state === "dry") return o.horizonMin >= 165 ? t("No precipitation expected in the next 3 hours") : t("Dry for the next {n} min, no data after that", { n: roundMinutes(o.horizonMin) });
   const say = (i: RainIntensity) => t(WHAT[precipKind(temp)][i]);
   if (o.state === "starting") {
     const what = say(o.intensity);
@@ -44,7 +45,7 @@ function sentence(o: RainOutlook | null, temp: number | null, t: Translator): st
 /** Whether there are figures for the next hours at all, and whether anything falls in them. */
 export function rainAhead(f: Forecast, now: number): { known: boolean; wet: boolean } {
   const slots = rainSlots(f, now);
-  return { known: slots.length > 0, wet: slots.some((s) => (s.mm ?? 0) >= WET_MM) };
+  return { known: slots.some((s) => s.mm != null), wet: slots.some((s) => (s.mm ?? 0) >= WET_MM) };
 }
 
 /** Rain in the next three hours: when, how hard, and until when, over the bars. Nothing where the forecast has no 15-minute figures. */

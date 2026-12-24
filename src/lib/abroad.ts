@@ -6,11 +6,14 @@
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
-import { in48States } from "./us-outline";
+import { in48, knownIn48 } from "./us-outline";
 import { isTornadoNow } from "./warning-advice";
 
+/** Not known to be in the US: also while only the outline can tell and it isn't here yet. A neighbour is asked too then, and no list is called empty too soon. */
+const maybeAbroad = ({ lat, lon }: LatLon) => in48(lat, lon) !== true;
 /** Land south of the US. Not the Gulf's or the Pacific's water, where the NWS warns ships. */
-const inMexico = ({ lat, lon }: LatLon) => lat > 14 && lat < 32.72 && lon > -117.13 && lon < -97.15 && !(lat > 25.9 && lon > -97.4) && !in48States(lat, lon);
+const southOfUs = ({ lat, lon }: LatLon) => lat > 14 && lat < 32.72 && lon > -117.13 && lon < -97.15 && !(lat > 25.9 && lon > -97.4);
+const inMexico = (p: LatLon) => southOfUs(p) && maybeAbroad(p);
 /** [south, west, north, east] of islands with weather services of their own: the Bahamas, Cuba, the Dominican Republic, the British Virgin Islands and on. The sea between them counts too: it only makes the words more careful. */
 const ISLANDS = [
   [20.8, -79.5, 27.3, -72.6],
@@ -25,12 +28,18 @@ const silent = (p: LatLon) => inMexico(p) || inIslands(p);
 /** Alaska's panhandle with its water, roughly along the border: Juneau, Sitka and Ketchikan are in, Whitehorse, Atlin and Prince Rupert aren't. */
 const PANHANDLE = {
   type: "Polygon" as const,
-  coordinates: [[[-141.1, 60.3], [-139.1, 60.3], [-137.5, 59], [-136.5, 59.5], [-135.5, 59.8], [-135, 59.7], [-134.95, 59.3], [-133.8, 58.8], [-133.4, 58.4], [-132, 57], [-131.8, 56.6], [-130.1, 56.1], [-130, 55.3], [-130.6, 54.7], [-134, 54.6], [-139, 58], [-141.1, 59.4], [-141.1, 60.3]]],
+  coordinates: [[[-141.1, 60.3], [-139.1, 60.3], [-137.5, 59], [-136.5, 59.5], [-135.5, 59.8], [-135, 59.7], [-134.95, 59.3], [-133.8, 58.8], [-133.4, 58.4], [-132, 57], [-131.8, 56.6], [-130.1, 56.1], [-130.01, 55.93], [-130, 55.3], [-130.6, 54.7], [-134, 54.6], [-139, 58], [-141.1, 59.4], [-141.1, 60.3]]],
 };
-const inCanada = (p: LatLon) => warnedByCanada(p, null) && !in48States(p.lat, p.lon) && !geometryContains(PANHANDLE, p);
+const inCanada = (p: LatLon) => warnedByCanada(p, null) && !geometryContains(PANHANDLE, p) && maybeAbroad(p);
 
-/** Whether a place is where a neighbour warns, not the NWS. */
-export const isAbroad = (p: LatLon): boolean => inCanada(p) || silent(p);
+/**
+ * Whether a place is where a neighbour warns, not the NWS. One at a border whose outline doesn't come isn't: a tornado
+ * warning we have for it must get there, on the storm day when the file won't load too.
+ */
+export async function knownAbroad(p: LatLon): Promise<boolean> {
+  if (in48(p.lat, p.lon) === null && (await knownIn48(p.lat, p.lon))) return inIslands(p);
+  return inCanada(p) || silent(p);
+}
 
 /** Which neighbours are within `radiusKm` of a place, looked for at points around it, some 40 km apart at 100 miles. */
 export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boolean; others: boolean } {

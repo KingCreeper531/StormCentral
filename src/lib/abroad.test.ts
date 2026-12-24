@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { allAsked, isAbroad, nearAlerts, neighboursInReach } from "./abroad";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { allAsked, knownAbroad, nearAlerts, neighboursInReach } from "./abroad";
 import type { WeatherAlert } from "./api/types";
+import { loadOutline } from "./us-outline";
+
+beforeAll(loadOutline);
 
 const MILES_100 = 160.9;
 const P = {
@@ -59,13 +62,16 @@ describe("the warnings nearby, on both sides of the border", () => {
   });
 });
 
-describe("isAbroad", () => {
-  it("knows Alaska's panhandle from the Canada behind it", () => {
-    const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], anchorage: [61.22, -149.9] };
+describe("knownAbroad", () => {
+  it("knows Alaska's panhandle from the Canada behind it", async () => {
+    const alaska = { juneau: [58.3, -134.42], sitka: [57.05, -135.33], ketchikan: [55.34, -131.65], skagway: [59.46, -135.31], haines: [59.24, -135.44], yakutat: [59.55, -139.73], wrangell: [56.47, -132.38], petersburg: [56.81, -132.96], craig: [55.48, -133.15], gustavus: [58.41, -135.74], metlakatla: [55.13, -131.57], hoonah: [58.11, -135.44], hyder: [55.92, -130.03], anchorage: [61.22, -149.9] };
     const canada = { whitehorse: [60.72, -135.06], atlin: [59.58, -133.7], hainesJunction: [60.75, -137.51], princeRupert: [54.32, -130.32], stewart: [55.94, -129.99], vancouver: [49.28, -123.12] };
-    const abroad = (towns: Record<string, number[]>) => Object.entries(towns).filter(([, [lat, lon]]) => isAbroad({ lat: lat!, lon: lon! })).map(([k]) => k);
-    expect(abroad(alaska)).toEqual([]);
-    expect(abroad(canada)).toEqual(Object.keys(canada));
+    const abroad = async (towns: Record<string, number[]>) => {
+      const all = await Promise.all(Object.entries(towns).map(async ([k, [lat, lon]]) => ((await knownAbroad({ lat: lat!, lon: lon! })) ? [k] : [])));
+      return all.flat();
+    };
+    expect(await abroad(alaska)).toEqual([]);
+    expect(await abroad(canada)).toEqual(Object.keys(canada));
   });
 });
 
@@ -79,5 +85,23 @@ describe("allAsked", () => {
     // Nobody reads Mexico's.
     for (const p of [P.tijuana, P.juarez, P.matamoros, P.sanDiego]) expect(says(p, true)).toBe(false);
     expect(says(P.norman, false)).toBe(true);
+  });
+});
+
+describe("before the outline of the states is here", () => {
+  it("counts every neighbour that may be in reach, so none goes unasked and no list is called empty", async () => {
+    const known = Object.values(P).map((p) => neighboursInReach(p, MILES_100));
+    vi.resetModules();
+    const fresh = await import("./abroad");
+    const early = Object.values(P).map((p) => fresh.neighboursInReach(p, MILES_100));
+    known.forEach((k, i) => {
+      if (k.canada) expect(early[i]!.canada).toBe(true);
+      if (k.others) expect(early[i]!.others).toBe(true);
+    });
+  });
+  it("never decides on a guess whether the weather service warns there", async () => {
+    vi.resetModules();
+    const fresh = await import("./abroad");
+    expect(await Promise.all([P.windsor, P.detroit, P.juarez, P.elPaso, P.buffalo].map(fresh.knownAbroad))).toEqual([true, false, true, false, false]);
   });
 });

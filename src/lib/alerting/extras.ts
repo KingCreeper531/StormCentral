@@ -198,8 +198,9 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number): string
   if (hi != null && lo != null) parts.push(tr(cfg, "High {hi}, low {lo}.", { hi: t(hi), lo: t(lo) }));
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
-  const pop = d.precipProbMax[i] ?? 0;
-  if (pop >= 20) {
+  const pop = d.precipProbMax[i];
+  if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
+  else if (pop >= 20) {
     // The likeliest hour still ahead today.
     const end = (d.time[i + 1] ?? d.time[i]! + 86_400) * 1000;
     let best = -1;

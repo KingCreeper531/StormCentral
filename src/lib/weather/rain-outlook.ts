@@ -31,7 +31,7 @@ export interface RainOutlook {
   heavierInMin: number | null;
   /** `wet`, and it only gets lighter: minutes until it does, before it stops. */
   easesInMin: number | null;
-  /** Minutes of forecast ahead of now. */
+  /** Minutes ahead of now the figures go without a gap: from the start of the rain, when it isn't dry. */
   horizonMin: number;
 }
 
@@ -50,17 +50,24 @@ export function rainOutlook(times: readonly number[], precip: readonly (number |
   if (first < 0) return null;
   const end = Math.min(times.length, precip.length);
   const wet = (i: number) => (precip[i] ?? 0) >= WET_MM;
-  const horizonMin = Math.max(0, Math.round((times[end - 1]! * 1000 - now) / 60_000));
   const minsTo = (ms: number) => Math.max(0, Math.round((ms - now) / 60_000));
+  const known = (i: number) => i < end && precip[i] != null && Number.isFinite(precip[i]);
+  /** Minutes from now up to the first unknown 15 minutes from this one on. */
+  const knownFrom = (i: number) => {
+    while (known(i)) i++;
+    return minsTo(times[i - 1]! * 1000);
+  };
 
   let start = first;
   while (start < end && !wet(start)) start++;
-  if (start >= end) return { state: "dry", startsInMin: null, endsInMin: null, peakMm: 0, intensity: "light", current: null, heavierInMin: null, easesInMin: null, horizonMin };
+  // Dry only as far as the figures go; without one for now there's nothing to say.
+  if (start >= end && !known(first)) return null;
+  if (start >= end) return { state: "dry", startsInMin: null, endsInMin: null, peakMm: 0, intensity: "light", current: null, heavierInMin: null, easesInMin: null, horizonMin: knownFrom(first) };
 
   let stop = start;
   let peak = 0;
   while (stop < end && wet(stop)) peak = Math.max(peak, precip[stop++] ?? 0);
-  const endsInMin = stop < end ? minsTo(times[stop - 1]! * 1000) : null;
+  const endsInMin = known(stop) ? minsTo(times[stop - 1]! * 1000) : null;
   const raining = start === first;
   const force = (i: number) => FORCE.indexOf(intensityOf(precip[i] ?? 0));
   const changes = (is: (i: number) => boolean) => {
@@ -77,7 +84,7 @@ export function rainOutlook(times: readonly number[], precip: readonly (number |
     current: raining ? intensityOf(precip[start] ?? 0) : null,
     heavierInMin,
     easesInMin: heavierInMin == null ? changes((i) => force(i) < force(start)) : null,
-    horizonMin,
+    horizonMin: knownFrom(start),
   };
 }
 

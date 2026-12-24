@@ -255,6 +255,7 @@ export const LIB: Record<string, string> = {
   "Enterprise (IP55, Matrice class)": "Empresarial (IP55, clase Matrice)",
   "FPV / racing quad": "FPV / cuadricóptero de carreras",
   "Wind at altitude": "Viento en altitud",
+  "About {pct}% of airframe limit, estimated from the wind near the ground": "Aprox. {pct} % del límite de la aeronave, estimado a partir del viento cerca del suelo",
   Gusts: "Ráfagas",
   Precipitation: "Precipitación",
   Visibility: "Visibilidad",

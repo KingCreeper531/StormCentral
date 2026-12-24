@@ -107,6 +107,25 @@ describe("hazardsFromPacks", () => {
     }
   });
 
+  it("gives a silent pack up after 10 seconds, whatever happens to the device's clock meanwhile", async () => {
+    vi.useFakeTimers();
+    try {
+      fetched.mockImplementation((_: string, { signal }: RequestInit) => new Promise((_, no) => signal!.addEventListener("abort", () => no(signal!.reason))));
+      for (const hours of [-1, 1]) {
+        let failed: unknown;
+        void load("nws", async () => list([[ok, OKLAHOMA]])).catch((err) => (failed = err));
+        await vi.advanceTimersByTimeAsync(3_000);
+        vi.setSystemTime(Date.now() + hours * 3_600_000);
+        await vi.advanceTimersByTimeAsync(6_500);
+        expect(failed, `${hours} h, after 9.5 s`).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(failed, `${hours} h, after 10.5 s`).toMatchObject({ name: "TimeoutError" });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("takes the alerts as they are from a server that has no packs", async () => {
     const whole = { alerts: [alert("w")], updated: "", failed: [] };
     expect(await load("nws", async () => whole)).toBe(whole);

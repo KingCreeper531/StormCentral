@@ -79,6 +79,32 @@ final class StoredForecast {
     }
 
     /**
+     * The temperature of a refresh is the best match's alone, the app's has the National Blend in it: halfway between it
+     * and the stored hours, as the app mixes its own for now. On 262 runs that was as near to the thermometer as the fresh
+     * one for six hours; the stored hours alone were 0.1 to 0.4 °F farther off. Before {@link #seen} and {@link #fill}, so
+     * today's high isn't raised by the best match alone. Other forecasts stay as they are.
+     */
+    static void blend(JSONObject conditions, JSONObject f, long now) throws JSONException {
+        double fresh = number(conditions, "tempC");
+        if (!f.optBoolean("mixed") || Double.isNaN(fresh)) return;
+        long at = IsoTime.parse(conditions.optString("time"));
+        if (at == IsoTime.NONE) at = now;
+        JSONArray hours = f.optJSONArray("hours");
+        for (int i = 0; hours != null && i + 1 < hours.length(); i++) {
+            JSONObject hour = hours.optJSONObject(i);
+            JSONObject next = hours.optJSONObject(i + 1);
+            long from = hour == null ? IsoTime.NONE : IsoTime.parse(hour.optString("time"));
+            if (from == IsoTime.NONE || at < from || at >= from + HOUR) continue;
+            double a = number(hour, "tempC");
+            double b = number(next, "tempC");
+            if (Double.isNaN(a) || Double.isNaN(b)) return;
+            double stored = a + (b - a) * (at - from) / HOUR;
+            conditions.put("tempC", Math.round((fresh + stored) / 2 * 10) / 10.0);
+            return;
+        }
+    }
+
+    /**
      * Puts the stored days and hours, from now on, into a refresh of the widget
      * ({now, days, hours} as WeatherWidgetData stores them), whose own request
      * then only told the conditions right now. {@code seen}: today's readings so
@@ -167,7 +193,8 @@ final class StoredForecast {
         double loC = Double.NaN;
         double gustKmh = Double.NaN;
         double uv = Double.NaN;
-        int pop = 0;
+        /** %, or -1 when unknown. */
+        int pop = -1;
         /** The place's clock hour rain is likeliest, of those still ahead today; -1 when unknown. */
         int rainHour = -1;
     }
@@ -182,7 +209,7 @@ final class StoredForecast {
         t.gustKmh = number(d, "gust") * 3.6;
         t.uv = number(d, "uv");
         double pop = number(d, "pop");
-        t.pop = Double.isNaN(pop) ? 0 : (int) Math.round(pop);
+        t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);
         double best = -1;
         double rest = Double.NaN;

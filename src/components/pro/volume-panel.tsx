@@ -27,6 +27,7 @@ import { useProStore, VOLUME_RADII } from "@/store/pro-store";
 import { IconButton } from "../ui/button";
 import { Toggle } from "../ui/misc";
 import { Segmented } from "../ui/segmented";
+import { Told } from "../ui/told";
 import { usePro } from "./pro-context";
 import { useWindSurfaces, VolumeWind } from "./volume-wind";
 import { VolumeCanvas, type SceneSurface, type VolumeCanvasHandle, type VolumeScene } from "./volume-canvas";
@@ -237,7 +238,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
 
   const noShells = surfacesView && shellSet && sceneSurfaces.every((s) => !s.mesh.indices.length);
   const status = !point
-    ? t("Click a storm on any panel.")
+    ? t("Click a storm on any panel, or use “Center on the map's middle” below.")
     : list.isError || volume.isError
       ? t("The radar's newest volume couldn't be loaded.")
       : list.isSuccess && !file
@@ -262,6 +263,13 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                   ? t("No echo of {dbz} dBZ or more here. Lower the threshold or pick another storm.", { dbz: threshold })
                   : null;
 
+  const shown = !!volume.data && !!(points || shellSet);
+  const above = coreTop != null && levels.minus20 != null ? ` (${coreTop > levels.minus20 ? t("{h} above −20 °C", { h: formatHeight(coreTop - levels.minus20, imperial) }) : t("below −20 °C")})` : "";
+  /** The storm in words, for who can't see it: the same heights as in the list under the view. */
+  const tops =
+    shown && !status
+      ? [echoTop != null && `${t("Highest echo shown")}: ${formatHeight(echoTop, imperial)}`, coreTop != null && `${t("Top of the 50 dBZ core")}: ${formatHeight(coreTop, imperial)}${above}`].filter(Boolean).join(". ")
+      : "";
   const shownLevels = settings.shells.filter((s) => s.on).map((s) => s.dbz);
   const label = !point
     ? t("3D radar view")
@@ -280,8 +288,9 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
 
   const viewer = (
     <div className={cn("relative overflow-hidden rounded-[var(--radius-control)] border border-line", expanded ? "min-h-0 flex-1" : "h-[320px]")}>
-      <VolumeCanvas ref={view} scene={scene} label={label} unsupported={t("This device can't draw the 3D view (it needs WebGL 2).")} className="absolute inset-0" />
-      {status && <p className="pointer-events-none absolute inset-x-3 top-11 rounded-[4px] bg-surface-1/90 px-2 py-1.5 text-[12px] text-ink-2">{status}</p>}
+      <VolumeCanvas ref={view} scene={scene} label={tops ? `${label}. ${tops}` : label} unsupported={t("This device can't draw the 3D view (it needs WebGL 2).")} className="absolute inset-0" />
+      <Told>{status ?? (tops || null)}</Told>
+      {status && <p aria-hidden className="pointer-events-none absolute inset-x-3 top-11 rounded-[4px] bg-surface-1/90 px-2 py-1.5 text-[12px] text-ink-2">{status}</p>}
       {surfacesView && shellSet && (surfaces.isFetching || wind.state === "solving") && <p className="pointer-events-none absolute bottom-2 left-14 text-[11px] text-ink-2">{surfaces.isFetching ? t("Building the surfaces…") : t("Working out the wind…")}</p>}
       <div className="absolute top-1.5 right-1.5 flex gap-1">
         <IconButton size="sm" variant="secondary" label={t("Zoom in")} onClick={() => view.current?.zoom(0.8)}>
@@ -339,6 +348,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                   step={5}
                   value={sh.dbz}
                   aria-label={t("Surface {n} threshold", { n: i + 1 })}
+                  aria-valuetext={`${sh.dbz} dBZ`}
                   onChange={(e) => patch({ dbz: Number(e.target.value) })}
                   className={range}
                 />
@@ -349,6 +359,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
                   step={0.05}
                   value={sh.opacity}
                   aria-label={t("Surface {n} opacity", { n: i + 1 })}
+                  aria-valuetext={`${Math.round(sh.opacity * 100)}%`}
                   title={`${Math.round(sh.opacity * 100)}%`}
                   onChange={(e) => patch({ opacity: Number(e.target.value) })}
                   className={range}
@@ -431,6 +442,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
             step={0.01}
             value={cut.at}
             aria-label={t("Where to cut")}
+            aria-valuetext={`${Math.round(cut.at * 100)}%`}
             onChange={(e) => setCut((c) => ({ ...c, at: Number(e.target.value) }))}
             className={range}
           />
@@ -461,7 +473,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
     </div>
   );
 
-  const facts = volume.data && (points || shellSet) && (
+  const facts = volume.data && shown && (
     <dl className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1 text-[12px]">
       <dt className="text-ink-2">{t("Volume")}</dt>
       <dd className="text-ink tabular">
@@ -478,8 +490,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
           <dt className="text-ink-2">{t("Top of the 50 dBZ core")}</dt>
           <dd className="text-ink tabular">
             {formatHeight(coreTop, imperial)}
-            {levels.minus20 != null &&
-              ` (${coreTop > levels.minus20 ? t("{h} above −20 °C", { h: formatHeight(coreTop - levels.minus20, imperial) }) : t("below −20 °C")})`}
+            {above}
           </dd>
         </>
       )}
