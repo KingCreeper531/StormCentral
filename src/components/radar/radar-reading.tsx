@@ -10,9 +10,19 @@ import { setReading } from "./reading-line";
 /** Long enough to be read out; then it's gone, so nobody comes across the words a second time. */
 const CLEAR_MS = 15_000;
 
-/** What was told once isn't told again for this long. Ice and strong storms are, whenever they are back. */
+/** What was told once isn't told again for this long. Freezing rain and strong storms are, whenever they are back or nearer. */
 const AGAIN_MS = 30 * 60_000;
-const URGENT: readonly Weather[] = ["ice", "storm"];
+/** The further on, the nearer. */
+const URGENT: readonly (readonly Weather[])[] = [["ice-near", "ice-here"], ["storm-coming", "storm-soon", "storm-here"]];
+
+/** How long to wait, at `now`, until this kind of weather is told, by what was told last and when each was. */
+function waitFor(weather: Weather, last: Weather | null, at: ReadonlyMap<Weather, number>, now: number): number {
+  const kind = URGENT.find((k) => k.includes(weather));
+  // Of the same, but further off again: that can wait.
+  const back = !!kind && !!last && kind.indexOf(last) > kind.indexOf(weather);
+  const before = back ? at.get(last) : kind ? undefined : at.get(weather);
+  return before === undefined ? 0 : before + AGAIN_MS - now;
+}
 
 /**
  * Works out what the radar shows around the place, once for the page, and tells a screen reader when the kind of
@@ -39,8 +49,7 @@ export function Reading({ archived, warned }: { archived: boolean; warned: boole
     if (told.current.place !== place) told.current = { place, last: null, at: new Map() };
     const { last, at } = told.current;
     if (!el || !weather || weather === last) return;
-    const before = at.get(weather);
-    const wait = before === undefined || URGENT.includes(weather) ? 0 : before + AGAIN_MS - Date.now();
+    const wait = waitFor(weather, last, at, Date.now());
     // After the empty region is on the page: text that comes with its region isn't read out.
     let timer = setTimeout(() => {
       el.textContent = words.current;

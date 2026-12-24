@@ -11,7 +11,7 @@ import { latToY, lonToX, type Grid } from "./nowcast-view";
 
 /** dBZ from which it rains or snows on the ground, about 0.6 mm an hour; fainter echoes often dry up on the way down. */
 export const WET_DBZ = 20;
-/** The faintest NOAA's picture shows. */
+/** Fainter than this counts as nothing, though NOAA's picture has color for echoes down to about -27 dBZ. */
 const FAINT_DBZ = 5;
 /** Where the legend's words begin: moderate, heavy, hail likely. */
 const STEPS = [35, 50, 65] as const;

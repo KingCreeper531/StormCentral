@@ -55,12 +55,23 @@ it("tells of weather that comes and goes once in half an hour, but always of ice
   // Still raining half an hour after it was told of: then it's said, so nobody goes on believing it's dry.
   await say("rain 3", "rain", { minutes: 20 });
   expect(told).toEqual(["rain 1", "dry 1", "rain 3"]);
-  for (const text of ["ice 1", "snow 1", "ice 2"]) await say(text, text.startsWith("ice") ? "ice" : "snow");
+  for (const text of ["ice 1", "snow 1", "ice 2"]) await say(text, text.startsWith("ice") ? "ice-near" : "snow");
   expect(told.slice(3)).toEqual(["ice 1", "snow 1", "ice 2"]);
-  await say("storm", "storm", { warned: true });
+  await say("storm", "storm-here", { warned: true });
   expect(told).toHaveLength(6);
   await act(async () => useAppStore.setState({ location: { ...useAppStore.getState().location, lat: 12.34 } }));
-  await say("ice there", "ice");
+  await say("ice there", "ice-near");
   expect(told.at(-1)).toBe("ice there");
+  await close();
+});
+
+it("tells of each step a strong storm or freezing rain gets nearer, and not each one it goes back", async () => {
+  const { told, say, close } = open();
+  for (const weather of ["storm-coming", "storm-soon", "storm-coming", "storm-soon", "storm-here", "storm-soon", "storm-here"] as const) await say(weather, weather);
+  expect(told).toEqual(["storm-coming", "storm-soon", "storm-here"]);
+  await say("the next one", "storm-coming", { minutes: 31 });
+  expect(told.at(-1)).toBe("the next one");
+  for (const weather of ["dry", "ice-near", "ice-here", "ice-near", "ice-here"] as const) await say(weather, weather);
+  expect(told.slice(4)).toEqual(["dry", "ice-near", "ice-here"]);
   await close();
 });

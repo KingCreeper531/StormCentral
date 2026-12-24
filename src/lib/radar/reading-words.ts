@@ -21,8 +21,11 @@ export function radarToMiss(p: LatLon): string | null {
   return km <= FAR_KM || (km <= SEES_WELL_KM && !canadaInView([p.lon, p.lat, p.lon, p.lat])) ? site!.icao : null;
 }
 
-/** "storm": strong, here or on its way; "soon": weaker, here within a quarter of an hour; "unknown": the picture can't tell. */
-export type Weather = "ice" | "storm" | PrecipKind | "soon" | "dry" | "unknown";
+/**
+ * Of freezing rain and of a strong storm also how close they are, as each step nearer is worth telling. "soon": weaker
+ * rain, here within a quarter of an hour; "unknown": the picture can't tell.
+ */
+export type Weather = "ice-near" | "ice-here" | "storm-coming" | "storm-soon" | "storm-here" | PrecipKind | "soon" | "dry" | "unknown";
 
 export interface ReadingSaid {
   text: string;
@@ -147,16 +150,22 @@ function iceWords(how: Around, unseen = false): Part | null {
   if (airports?.ice) return { text: airportWords(airports.ice, unseen, how), meaning: `airport-${airports.ice.falls!.code}` };
   if (fallsNow(code) !== "ice") return null;
   const weather = lower(t(describeCode(code).label));
-  // An airport nearby that measures something else: both are said, and not that the ice is here.
+  // An airport nearby that measures something else, or nothing falling: then it isn't said that the ice is here.
   const other = airports?.nearest;
-  if (other?.falls) return { text: `${t("The forecast has {weather}.", { weather })} ${airportWords(other, false, how)}`, meaning: `forecast-ice-airport-${other.falls.code}` };
+  if (other) return { text: `${t("The forecast has {weather}.", { weather })}${other.falls ? ` ${airportWords(other, false, how)}` : ""}`, meaning: `forecast-ice${other.falls ? `-airport-${other.falls.code}` : ""}` };
   return { text: t("The forecast has {weather} here now.", { weather }), meaning: "forecast-ice" };
+}
+
+/** What is known of freezing rain, where there's no picture to tell of. */
+export function iceAlone(around: Around): ReadingSaid | null {
+  const ice = iceWords(around);
+  return ice && { ...ice, weather: "ice-near" };
 }
 
 /** A sentence that says why the picture doesn't tell, behind what else is known of freezing rain. */
 export function withIce(said: ReadingSaid, around: Around): ReadingSaid {
-  const ice = iceWords(around);
-  return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: "ice" } : said;
+  const ice = iceAlone(around);
+  return ice ? { ...said, text: `${ice.text} ${said.text}`, meaning: `${ice.meaning}-${said.meaning}`, weather: ice.weather } : said;
 }
 
 /** What falls at the place by what's known besides the picture. */
@@ -177,9 +186,9 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const reported = nearest?.falls ?? null;
   const kind = kindAt(how);
   const parts: Part[] = [];
-  let bare = false;
+  let saysFar = false;
   const own = (names = WHAT) => {
-    bare = !parts.length && !r.here && !r.coming && !r.nearest;
+    saysFar = !r.here && !r.coming && !r.nearest;
     parts.push(first(r, how, kind, names));
     if (r.heavier) parts.push({ text: t({ snow: "Heavier snow follows.", rain: "Heavier rain follows.", mix: "Heavier rain or snow follows." }[kind]), meaning: "heavier" });
   };
@@ -191,8 +200,8 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
   const nothing = !r.here && !r.over && !silent && !storm;
   const ice = iceWords(how, nothing);
   if (ice) parts.push(ice);
-  /** What falls here is that, as far as anybody knows; not where only an airport behind the nearest has it. */
-  const same = ice && (!airports?.ice || !nearest || airports.ice.airport.id === nearest.airport.id) && !(reported && !isIce(reported));
+  /** What falls here is that, as far as anybody knows; not where it's warm, or only an airport behind the nearest has it. */
+  const same = ice && !(how.temp != null && precipKind(how.temp) === "rain") && (!airports?.ice || !nearest || airports.ice.airport.id === nearest.airport.id) && !(reported && !isIce(reported));
   let light: Sure | null = null;
   if (same) {
     if (r.here && strong) own();
@@ -213,9 +222,9 @@ export function readingWords(r: Reading, about: Omit<How, "falls">): ReadingSaid
     else if (!parts.length || (ice && !airports?.ice && !r.over)) own();
   } else if (same && r.here && !strong && r.heavier) parts.push({ text: t("It gets heavier."), meaning: "heavier" });
   // With nothing to show, the sentence itself has it.
-  if (far && !bare) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
+  if (far && !saysFar) parts.push({ text: t("The nearest radar is far away, so there can be more."), meaning: "far" });
 
-  const weather: Weather = strong ? "storm" : ice ? "ice" : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
+  const weather: Weather = strong ? (r.here ? "storm-here" : r.coming && r.coming.minutes <= TIMED_MIN ? "storm-soon" : "storm-coming") : ice ? (same && (r.here || r.over) ? "ice-here" : "ice-near") : r.here || (light && light !== "maybe") || reported ? kind : silent ? "unknown" : r.coming && r.coming.minutes <= TIMED_MIN ? "soon" : "dry";
   return { text: parts.map((x) => x.text).join(" "), meaning: parts.map((x) => x.meaning).join("-"), weather };
 }
 
