@@ -20,8 +20,10 @@ import type { OutsideProps } from "./outside-when-needed";
  * loosely, and at least this long after the forecast's (then 9 of the 47): too late is the harmless side.
  */
 const LONGER_S = 2 * 3600;
+/** A weekday further ahead than this would be taken for this week's: in Utqiagvik "until Thursday night", said on a Thursday, for the next one. */
+const NAMED_DAYS = 5;
 
-/** " this morning", ", until around noon", ", from 6 PM until tomorrow morning", ", until Friday evening". */
+/** " this morning", ", until around noon", ", from 6 PM until tomorrow morning", ", until Friday evening", ", for days to come"; or "" when the forecast ends before the cold, too soon to say so. */
 export function coldWhen(f: Forecast, now: number, { from, to }: { from: number; to: number }, t: Translator): string {
   const end = to / 1000 + LONGER_S;
   const today = todayIndex(f, now);
@@ -31,7 +33,11 @@ export function coldWhen(f: Forecast, now: number, { from, to }: { from: number;
   const hour = (end - days[day]!) / 3600;
   const later = from > now;
   let until: string;
-  if (day === today) {
+  const next = f.hourly.time.indexOf(to / 1000);
+  const open = next < 0 || f.hourly.temp[next] == null || f.hourly.wind10[next] == null;
+  if (day - today > NAMED_DAYS || (open && day - today >= 2)) until = t("for days to come");
+  else if (open) return later ? `, ${t("from {time}", { time: atHour(f.timezone, from, t) })}` : "";
+  else if (day === today) {
     if (hour <= 11 && !later) return ` ${t("this morning")}`;
     until = hour <= 12 ? t("until around noon") : hour <= 18 ? t("until this evening") : t("until around midnight");
   } else if (day === today + 1) until = hour <= 9 ? t("until tomorrow morning") : hour <= 12 ? t("until around noon tomorrow") : hour <= 18 ? t("until tomorrow evening") : t("until tomorrow night");

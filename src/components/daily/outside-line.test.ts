@@ -42,7 +42,7 @@ describe("cold", () => {
   };
   const ends = (...of: Parameters<typeof thursday>) => {
     const [f, now] = thursday(...of);
-    return say({ ...f, daily: { ...f.daily, time: [-1, 0, 1, 2, 3, 4].map((d) => NOW / 1000 - 7 * 3600 + d * 86_400) } } as Forecast, now, [], en, imperial)?.replace("Bare skin can freeze in 30 minutes", "");
+    return say({ ...f, daily: { ...f.daily, time: [-1, 0, 1, 2, 3, 4, 5, 6].map((d) => NOW / 1000 - 7 * 3600 + d * 86_400) } } as Forecast, now, [], en, imperial)?.replace("Bare skin can freeze in 30 minutes", "");
   };
   it("how fast bare skin can freeze", () => {
     expect(say(forecast(NOW, [-25, 12, 12, 12], 15), NOW, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes this morning.");
@@ -64,9 +64,27 @@ describe("cold", () => {
     expect(ends(7, 38)).toBe(", until tomorrow night.");
     expect(ends(7, 48)).toBe(", until Saturday morning.");
     expect(ends(7, 56)).toBe(", until Saturday evening.");
+    expect(ends(7, 5 * 24)).toBe(", until Tuesday morning.");
     // Of what is still to come.
     expect(ends(12, 13, 6)).toBe(", from 6 PM until tomorrow morning.");
     expect(ends(7, 2, 1)).toBe(", from 8 AM until around noon.");
+  });
+  it("no weekday of next week, which reads as this week's", () => {
+    // Utqiagvik, Thursday 4 AM: the cold ends on Thursday in a week, late.
+    const now = Date.parse("2026-12-24T13:00:00Z");
+    const midnight = now / 1000 - 4 * 3600;
+    const f = (cold: number, then: (number | null)[]) => {
+      const x = forecast(now, [...Array(cold).fill(-20), ...then.map((v) => v ?? 0)], 15);
+      const temp = x.hourly.temp.map((v, i) => (i < cold || then[i - cold] != null ? v : null));
+      return { ...x, timezone: "America/Anchorage", hourly: { ...x.hourly, temp }, daily: { time: Array.from({ length: 10 }, (_, d) => midnight + d * 86_400) } } as unknown as Forecast;
+    };
+    expect(say(f(7 * 24 + 15, [20, 20, 20]), now, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, for days to come.");
+    expect(outsideText(f(7 * 24 + 15, [20, 20, 20]), now, [], es, metric)!.title).toBe("La piel descubierta puede congelarse en 10 minutos, durante los próximos días.");
+    // Still cold where the forecast ends, or its numbers do.
+    expect(say(f(9 * 24, []), now, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, for days to come.");
+    expect(say(f(60, [null, null, null]), now, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes, for days to come.");
+    // A model for a day or two only: nobody knows the end.
+    expect(say(f(20, [null, null, null]), now, [], en, imperial)).toBe("Bare skin can freeze in 10 minutes.");
   });
   it("in Spanish", () => {
     expect(say(forecast(NOW, MORNING, 15), NOW, [], es, metric)).toMatch(/^La piel descubierta puede congelarse en tan solo 10 minutos, hasta esta tarde\.$/);

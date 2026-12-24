@@ -266,6 +266,8 @@ export const DAILY: Record<string, string> = {
   "Drink, rest in the shade, start early or late.": "Bebe, descansa a la sombra, empieza temprano o tarde.",
   "Military black flag: wet-bulb globe temperature up to {sun} in the sun, {shade} in the shade.": "Bandera negra militar: índice WBGT (bulbo húmedo y globo) de hasta {sun} al sol y {shade} a la sombra.",
   "this morning": "esta mañana",
+  "for days to come": "durante los próximos días",
+  "from {time}": "desde {time}",
   "until around noon": "hasta alrededor del mediodía",
   "until this evening": "hasta esta tarde",
   "until around midnight": "hasta alrededor de la medianoche",
