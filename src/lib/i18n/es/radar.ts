@@ -763,6 +763,11 @@ export const RADAR: Record<string, string> = {
   "{what} {distance} {side}, hardly moving.": "{what} a {distance} {side}, casi no se mueve.",
   "{what} {distance} {side}.": "{what} a {distance} {side}.",
   "Radar shows only faint echoes within {distance}. They may not reach the ground.": "El radar solo muestra ecos débiles a menos de {distance}. Puede que no lleguen al suelo.",
+  "Radar shows nothing within {distance}, but the nearest radar is far away: rain and snow can be missing.":
+    "El radar no muestra nada a menos de {distance}, pero el radar más cercano está lejos: puede faltar lluvia o nieve.",
+  "Radar shows only faint echoes within {distance}, but the nearest radar is far away: rain and snow can be missing.":
+    "El radar solo muestra ecos débiles a menos de {distance}, pero el radar más cercano está lejos: puede faltar lluvia o nieve.",
+  "The nearest radar is far away, so there can be more.": "El radar más cercano está lejos, así que puede haber más.",
   "Radar shows nothing within {distance}.": "El radar no muestra nada a menos de {distance}.",
   "No radar is near enough to tell what falls here.": "Ningún radar está lo bastante cerca para saber qué cae aquí.",
   "No radar here that can be told in words.": "Aquí no hay un radar que se pueda contar con palabras.",

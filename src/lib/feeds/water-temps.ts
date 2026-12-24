@@ -30,6 +30,12 @@ export function parseWaterTemps(raw: Raw, known: ReadonlyMap<string, { name: str
   });
 }
 
+/** Where the gauges are that send something `parseWaterTemps` leaves out: USGS's list may have the same ones, and doesn't say so. */
+export const leftOut = (raw: Raw, used: readonly Gauge[]): LatLon[] => {
+  const ids = new Set(used.map((g) => g.id));
+  return (raw.data ?? []).flatMap(({ station, lat, lon }) => (!ids.has(station ?? "") && typeof lat === "number" && typeof lon === "number" ? [{ lat, lon }] : []));
+};
+
 /** The nearest three, and the nearest of each kind. */
 export function gaugesNear(all: readonly Gauge[], p: LatLon): WaterGauge[] {
   const near = all
@@ -57,7 +63,11 @@ export const waterTempsFeed: Feed<WaterTempsResponse> = {
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
     // Each value has its own time, and the page leaves out the old ones.
-    const all = await cached("water-temps", 40 * 60_000, async () => parseWaterTemps(await upstreamJson<Raw>(NOW, { timeoutMs: 20_000 }), await knownGauges()), { staleMs: 2 * 3_600_000 });
-    return { gauges: gaugesNear(all, p) };
+    const all = await cached("water-temps", 40 * 60_000, async () => {
+      const raw = await upstreamJson<Raw>(NOW, { timeoutMs: 20_000 });
+      const gauges = parseWaterTemps(raw, await knownGauges());
+      return { gauges, out: leftOut(raw, gauges) };
+    }, { staleMs: 2 * 3_600_000 });
+    return { gauges: gaugesNear(all.gauges, p), leftOut: all.out.filter((g) => Math.abs(g.lat - p.lat) < 0.6 && haversineKm(p, g) <= WATER_KM + 1).map((g) => [g.lat, g.lon]) };
   },
 };

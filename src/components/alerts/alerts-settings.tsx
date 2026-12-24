@@ -689,6 +689,9 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
       )}
 
       {alsoText && <p className="note mt-2 text-ink">{alsoText}</p>}
+      {notifications.native && (metric === "bite" || rules.some((r) => r.metric === "bite")) && (
+        <p className="note mt-2">{t("While the app is closed, the water's temperature is estimated and the river's flow isn't known, so a bite index alert can differ from the Angler page.")}</p>
+      )}
 
       {rules.length < MAX_RULES && (
         <form

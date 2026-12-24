@@ -30,8 +30,8 @@ export interface EngineIO {
   fetchAlerts(lat: number, lon: number): Promise<WeatherAlert[]>;
   fetchForecast(lat: number, lon: number): Promise<Forecast>;
   fetchAir(lat: number, lon: number): Promise<AirQuality>;
-  /** The water's temperature (°C) at a gauge near the place, for the bite index; null when there is none. */
-  fetchWater?(place: SavedPlace): Promise<number | null>;
+  /** What gauges near the place say, for the bite index: the water's temperature (°C) and how the river's flow changed in a day. Not in Android's check while the app is closed. */
+  fetchWater?(place: SavedPlace): Promise<{ tempC: number | null; flowChange24h: number | null }>;
   /** Small persistent key-value store (localStorage, or the runner's KV). */
   kvGet(key: string): string | null;
   kvSet(key: string, value: string): void;
@@ -259,7 +259,7 @@ export interface ForecastCache {
   air: Map<string, AirQuality>;
 }
 
-function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number): AppNotification {
+function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; v: number }, f: Forecast, cfg: WatchConfig, now: number, waterEstimated: boolean): AppNotification {
   const lang = cfg.lang ?? "en";
   const t = translator(lang);
   const def = metricDef(rule.metric);
@@ -276,7 +276,7 @@ function ruleNotification(rule: AlertRule, place: SavedPlace, hit: { t: number; 
   return {
     id: hashId(`rule:${rule.id}:${day}`),
     title: t("{place}: {rule}", { place: place.name, rule: describeRule(rule.metric, rule.op, rule.value, cfg.units, t) }),
-    body,
+    body: waterEstimated ? `${body} ${t("The water's temperature is estimated.")}` : body,
     kind: "custom",
   };
 }
@@ -317,8 +317,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
         air = cache.air.get(place.id) ?? (await io.fetchAir(place.lat, place.lon));
         cache.air.set(place.id, air);
       }
-      const waterTempC = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
-      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
+      const water = rule.metric === "bite" ? await io.fetchWater?.(place).catch(() => null) : null;
+      const series = metricSeries(rule.metric, { forecast: f, air, waterTempC: water?.tempC, flowChange24h: water?.flowChange24h, now, lat: place.lat, lon: place.lon, drone: cfg.drone }, rule.hours, rule.op === "above");
       const hit = firstHit(series, rule.op, rule.value);
       if (!hit) continue;
       const day = dayKeyAt(hit.t, f.utcOffsetSeconds);
@@ -326,7 +326,7 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
       fired[rule.id] = day;
-      const n = ruleNotification(rule, place, hit, f, cfg, now);
+      const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
       sent.push(n);
     } catch (err) {

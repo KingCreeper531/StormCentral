@@ -504,7 +504,7 @@ export function useSpaceWeather() {
 }
 
 /** One key and request for the gauges, shared by the hook and the angler mode's prefetch. */
-function riversQuery(loc: LatLon, radius: number) {
+export function riversQuery(loc: LatLon, radius: number) {
   const radiusKm = Math.round(Math.min(MAX_GAUGE_RADIUS_KM, radius));
   return {
     queryKey: [...qk.rivers(loc), radiusKm],
@@ -526,13 +526,17 @@ export function useRivers() {
   });
 }
 
+export const waterTempsQuery = (loc: LatLon) => ({
+  queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
+  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+});
+
 /** What gauges near the place say of the water's temperature. */
 export function useWaterTemps() {
   const loc = useAppStore((s) => s.location);
   const { enabled, refetchInterval } = usePoll("rivers");
   return useQuery({
-    queryKey: ["waterTemps", r2(loc.lat), r2(loc.lon)] as const,
-    queryFn: ({ signal }) => getJson<WaterTempsResponse>(`/api/water-temps?lat=${r2(loc.lat)}&lon=${r2(loc.lon)}`, { signal, timeoutMs: 25_000 }),
+    ...waterTempsQuery(loc),
     enabled,
     refetchInterval: refetchInterval && 30 * 60_000,
     staleTime: 15 * 60_000,

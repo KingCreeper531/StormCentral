@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/use-t";
-import { areaAt } from "@/lib/radar/areas";
+import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, type NowcastSource } from "@/lib/radar/nowcast-view";
 import type { Reading } from "@/lib/radar/reading";
-import { NEAR_RADAR_KM, OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
+import { OLD_MIN, radarToMiss, readingWords, SILENT_MIN, type ReadingSaid } from "@/lib/radar/reading-words";
 import { atHour, oneStop } from "@/lib/weather/say-time";
 import { precipKind } from "@/lib/weather/rain-outlook";
 import { convertDistanceKm } from "@/lib/weather/units";
@@ -34,7 +34,9 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
   const { lat, lon } = useAppStore((s) => s.location);
   const temp = useForecast().data?.current.temp;
   const area = useMemo(() => areaAt({ lat, lon }), [lat, lon]);
-  const near = useMemo(() => areaAt({ lat, lon }, NEAR_RADAR_KM) != null, [lat, lon]);
+  // Further away there's no sentence about the picture; from 200 km on it says what can be missing (`far`).
+  const near = useMemo(() => areaAt({ lat, lon }, SEES_WELL_KM) !== null, [lat, lon]);
+  const far = useMemo(() => farFromRadar({ lat, lon }), [lat, lon]);
   const on = !archived && near && nowcastSupported();
 
   // The loop's own scans when it runs on this mosaic, else the same list asked for once more.
@@ -99,6 +101,6 @@ export function useRadarReading(loop: RadarLoop, archived: boolean): ReadingSaid
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return { text: oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), meaning: "old" };
     const km = (d: number) => `${Math.max(1, Math.round(convertDistanceKm(d, units.distance)))}\u00a0${units.distance}`;
-    return readingWords(last.reading, { ageMin, kind: precipKind(temp), km, silent, t });
-  }, [archived, near, area, read, place, loop.unavailable, now, timeZone, units.distance, temp, silent, t]);
+    return readingWords(last.reading, { ageMin, kind: precipKind(temp), km, silent, far, t });
+  }, [archived, near, far, area, read, place, loop.unavailable, now, timeZone, units.distance, temp, silent, t]);
 }

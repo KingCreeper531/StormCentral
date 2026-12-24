@@ -184,6 +184,46 @@ describe("a place the weather service gives no answer for", () => {
       expect(asked).toBeGreaterThan(first);
     });
 
+    it("isn't asked about each of a crowd while it only has errors, and then about one until it answers again", async () => {
+      let asked = { zones: 0, list: 0 };
+      zones = () => (asked.zones++, 503);
+      everything = () => (asked.list++, 503);
+      const spots = (n: number) => Promise.all(Array.from({ length: n }, () => ((lat += 0.01), load())));
+      for (let i = 0; i < 4; i++) for (const r of await after(5_000, spots(5))) expect(ids(r)).toEqual(["tornado"]);
+      // Five at once before the first error was here, each tried twice; then one spot of each five.
+      expect(asked.zones).toBeLessThanOrEqual(16);
+      expect(asked.list).toBeLessThanOrEqual(8);
+      zones = () => miami;
+      everything = list;
+      asked = { zones: 0, list: 0 };
+      vi.setSystemTime(Date.now() + 20_000);
+      await after(5_000, spots(1));
+      expect((await after(5_000, spots(3))).map((r) => r.partial)).toEqual([undefined, undefined, undefined]);
+    });
+
+    it("still gets its hurricane warning while nine questions in ten fail: others' errors don't keep its own from being asked", async () => {
+      let n = 0;
+      zones = () => (n++ % 10 === 9 ? miami : 503);
+      // Everybody asks again every 30 seconds, a hundred places at a hundred different moments.
+      const places = Array.from({ length: 100 }, (_, i) => ({ at: lat + i / 100, sees: false }));
+      const query = (at: number) => `lat=${at}&lon=-97`;
+      for (let round = 0; round < 30; round++)
+        for (const p of places) {
+          if (!p.sees) void load(query(p.at)).then((r) => (p.sees = ids(r).includes("hurricane")), () => {});
+          await vi.advanceTimersByTimeAsync(300);
+        }
+      expect(places.filter((p) => p.sees).length).toBeGreaterThan(80);
+    });
+
+    it("is still asked for the others' zones after an error about one place: a hurricane warning there isn't missed", async () => {
+      zones = () => 503;
+      expect((await after(5_000, load())).partial).toBe(true);
+      zones = () => miami;
+      lat += 0.1;
+      const got = await after(5_000, load());
+      expect([ids(got).includes("hurricane"), got.partial]).toEqual([true, undefined]);
+    });
+
     it("still hears that something may be missing while its zones aren't known, or not all of them", async () => {
       const got = await after(5_000, load());
       expect([ids(got), got.partial]).toEqual([["tornado"], true]);

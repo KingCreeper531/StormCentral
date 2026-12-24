@@ -77,6 +77,8 @@ export const ALERTS: Record<string, string> = {
   "Custom alerts": "Alertas personalizadas",
   "Get notified when a forecast crosses your threshold, once a day per alert":
     "Recibe una notificación cuando el pronóstico cruce tu umbral, una vez al día por alerta",
+  "While the app is closed, the water's temperature is estimated and the river's flow isn't known, so a bite index alert can differ from the Angler page.":
+    "Mientras la app está cerrada, la temperatura del agua se estima y no se conoce el caudal del río, así que una alerta del índice de picada puede diferir de la página de Pesca.",
   "For example: wind at flight altitude below {speed}, or bite index above 70.":
     "Por ejemplo: viento a altitud de vuelo por debajo de {speed}, o índice de picada por encima de 70.",
   "Selected location ({name})": "Ubicación seleccionada ({name})",
