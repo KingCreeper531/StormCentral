@@ -58,7 +58,7 @@ window.__ownMap=O==="on"||O!=="off"&&${ownMap.forAll};`;
   const askWarnings = `
 var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
 var r=function(v){return(Math.round(v*1000)/1000).toFixed(3)}; // lib/early: placeAlertsPath
-var a=function(u,i){E[u]={answer:fetch(u,i),at:performance.now()};E[u].answer.catch(function(){})};
+var a=function(u,i){var c=new AbortController();E[u]={answer:fetch(u,Object.assign({signal:c.signal},i)),at:performance.now(),clock:Date.now(),stop:function(y){c.abort(y)}};E[u].answer.catch(function(){})};
 if(!q.get("at"))a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 `;
   const ask = `
