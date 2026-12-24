@@ -27,13 +27,62 @@ const PAGES = {
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
 
-/** Left out of a page's first load on purpose; with what they would bring along. */
-const NOT_AT_FIRST: Partial<Record<Page, RegExp[]>> = {
-  news: [/lib\/map\/(style|presets)/, /store\/(map-style|broadcast)-store/, /own-map\/switch/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /report-form/, /place-results/],
-  settings: [/own-map\/switch/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /community\/chaser-beacon\.tsx/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /account-panel/, /addons-panel/],
-  daily: [/lib\/map\/(style|presets)/, /store\/(map-style|broadcast)-store/, /own-map\/switch/, /community\/chaser-beacon\.tsx/, /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+/** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
+const NOWHERE_AT_FIRST = [
+  /community\/chaser-beacon\.tsx/,
+  /lib\/alerting\/(engine|extras)/,
+  /lib\/i18n\/es\//,
+  /lib\/sync\/client/,
+  /us-outline-(data|exact)/,
+];
+/** And out of these pages'. */
+const NOT_AT_FIRST: Record<Page, RegExp[]> = {
+  news: [
+    ...NOWHERE_AT_FIRST,
+    /lib\/map\/(style|presets)/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-results/,
+    /report-form/,
+    /store\/(map-style|broadcast)-store/,
+  ],
+  settings: [
+    ...NOWHERE_AT_FIRST,
+    /account-panel/,
+    /addons-panel/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+  ],
+  daily: [
+    ...NOWHERE_AT_FIRST,
+    /layers\/sign-key/,
+    /lib\/map\/(style|presets)/,
+    /lib\/report-changes/,
+    /node_modules\/(motion|framer-motion|maplibre-gl|@capacitor)\//,
+    /own-map\/switch/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/alert-detail/,
+    /signs-(layer|style)/,
+    /store\/(map-style|broadcast)-store/,
+  ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
-  radar: [/lib\/own-map\/(style|tiles|pmtiles)/, /own-map-protocol/, /lib\/gis\//, /layers\/gis-layers/, /community\/chaser-beacon\.tsx/, /node_modules\/@capacitor\//, /radar\/storms-tab/, /auto-outlook\/(check|balloons|words)/, /lib\/sync\/client/, /us-outline-(data|exact)/, /lib\/alerting\/(engine|extras)/, /lib\/i18n\/es\//, /radar\/alert-detail/, /place-credits-dialog/, /signs-(layer|style)/, /layers\/sign-key/, /places\/(credits|answer|squares|load|format|gaps)/],
+  radar: [
+    ...NOWHERE_AT_FIRST,
+    /auto-outlook\/(check|balloons|words)/,
+    /layers\/gis-layers/,
+    /layers\/sign-key/,
+    /lib\/gis\//,
+    /lib\/own-map\/(style|tiles|pmtiles)/,
+    /lib\/report-changes/,
+    /node_modules\/@capacitor\//,
+    /own-map-protocol/,
+    /place-credits-dialog/,
+    /places\/(credits|answer|squares|load|format|gaps)/,
+    /radar\/alert-detail/,
+    /radar\/storms-tab/,
+    /signs-(layer|style)/,
+  ],
 };
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -90,6 +139,6 @@ describe("a page's first load", () => {
 
   it.each(NAMES)("%s starts without what only a tap or a setting needs", (page) => {
     const names = loads.get(page)!.modules.map(([name]) => name);
-    expect(names.filter((name) => NOT_AT_FIRST[page]?.some((x) => x.test(name)))).toEqual([]);
+    expect(names.filter((name) => NOT_AT_FIRST[page].some((x) => x.test(name)))).toEqual([]);
   });
 });

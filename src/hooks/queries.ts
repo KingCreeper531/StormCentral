@@ -570,7 +570,13 @@ export function useOutlook(enabled: boolean, kind: OutlookKind = "categorical") 
 
 const stormReportsQuery = (hours: number, end: number | null) => ({
   queryKey: qk.stormReports(hours, end),
-  queryFn: ({ signal }: { signal: AbortSignal }) => getJson<StormReportsResponse>(stormReportsPath(hours, end), { signal, timeoutMs: 25_000 }),
+  queryFn: async ({ signal, client }: { signal: AbortSignal; client: QueryClient }) => {
+    const [path, get] = [stormReportsPath(hours, end), <T>(p: string) => getJson<T>(p, { signal, timeoutMs: 25_000 })];
+    const before = end != null ? undefined : client.getQueryData<StormReportsResponse>(qk.stormReports(hours, end));
+    // Asked again, only what's new comes over the line. The code for that comes with the first such question; without it, or when it takes too long, the whole list does.
+    const changes = before?.version ? await Promise.race([import("@/lib/report-changes").catch(() => null), new Promise<null>((ok) => setTimeout(ok, 5_000, null))]) : null;
+    return changes ? changes.newestReports(path, before, get) : get<StormReportsResponse>(path);
+  },
   staleTime: end != null ? Infinity : 60_000,
 });
 
