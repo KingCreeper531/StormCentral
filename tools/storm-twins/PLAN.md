@@ -165,3 +165,6 @@ Verdicts written and pushed (51e206b6) before the key was read:
 | No usable scan | 2 | 4 |
 
 False rotation is 32 points more common among quiet storms, far above the 10 at which the study stops. So the storms have to be cleaned first. A rule chosen on the verdicts alone, not on the outcome: measured rotation of at least 10 m/s keeps 57 of the 60 storms with rotation or a line, and 4 of the 33 without. It is not used until it has been checked on 100 new pictures, again with the outcome hidden.
+
+## The error of the rotation, measured
+From 1,434 storms of the open days, scan to scan, no outcome read: rotation 0.22 to 0.33 SD, its 30-minute trend at most 0.52 SD. An error that all scans of a storm share can't be seen this way. The test on made-up data with 0.33 and 0.52, 1,000 rounds: a sign that does nothing reaches p below 0.0125 in 1.9 of 100 rounds (3 allowed), a true 1.4 comes back as 1.42. So the correction can be trusted **for the storms before cleaning.** Cleaning makes the storms more alike, and the same error becomes a larger share. The test is repeated with the cleaned sets, and only that one counts.

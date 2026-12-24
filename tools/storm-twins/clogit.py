@@ -4,7 +4,8 @@ made-up data (PLAN.md).
 
   python clogit.py test <sets.parquet> <spells.txt> [rounds]      made-up signs on the real sets' sizes and spells
   python clogit.py correction <sets.parquet> <spells.txt> [rounds]      the same for the correction of the rotation's error
-  python clogit.py measured <sets.parquet> <spells.txt> <rounds> <error of rotation> <error of trend>      with the sizes found
+  python clogit.py measured <sets.parquet> <spells.txt> <rounds> <error of rotation> <error of trend> [times as many sets] [odds, …] [share of wrong tornadoes, share near enough]
+      with the sizes found
 """
 import sys
 from multiprocessing import Pool
@@ -162,9 +163,13 @@ if __name__ == "__main__":
     with Pool(4) as p:
         if sys.argv[1] == "measured":  # the plan's rule: the sizes found, each as a share of the SD between storms as measured
             n = (float(sys.argv[5]), float(sys.argv[6]))
-            for true in (1.0, 1.4):
-                r = np.array(p.map(made_up, [(m, np.log(true), k, 215 / m.set.nunique(), n, 0, 1, 1.0) for k in range(rounds)], chunksize=5))
-                print(f"errors {n}, true {true}: {np.exp(np.median(r[:, 0]) / np.median(r[:, 5])):.2f}, p<.05 {100 * ((r[:, 2] < .05) & (r[:, 0] > 0)).mean():.1f}%, p<.0125 {100 * ((r[:, 2] < .0125) & (r[:, 0] > 0)).mean():.1f}%", flush=True)
+            grow = float(sys.argv[7]) if len(sys.argv) > 7 else 215 / m.set.nunique()  # closed days against open ones
+            trues = [float(v) for v in sys.argv[8].split(",")] if len(sys.argv) > 8 else (1.0, 1.4)
+            wrong, seen = (float(v) for v in sys.argv[9].split(",")) if len(sys.argv) > 9 else (0.0, 1.0)
+            print("sets", round(m.set.nunique() * grow), "wrong", wrong, "seen", seen)
+            for true in trues:
+                r = np.array(p.map(made_up, [(m, np.log(true), k, grow, n, wrong, seen, 1.0) for k in range(rounds)], chunksize=5))
+                print(f"errors {n}, true {true}: {np.exp(np.median(r[:, 0]) / np.median(r[:, 5])):.2f}, p<.05 {100 * ((r[:, 2] < .05) & (r[:, 0] > 0)).mean():.1f}%, p<.0125 {100 * ((r[:, 2] < .0125) & (r[:, 0] > 0)).mean():.1f}%, middle error {np.median(r[:, 1]):.3f}, odds per SD of the sign {np.exp(np.median(r[:, 0])):.2f}", flush=True)
             sys.exit()
         if sys.argv[1] == "correction":
             correction(p, m, rounds)
