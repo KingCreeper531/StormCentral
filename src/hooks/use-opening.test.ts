@@ -7,7 +7,7 @@ import { setTimePrefs } from "@/lib/clock";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { setClock } from "@/lib/feeds/true-time";
 import { qk } from "./queries";
-import { useOpening } from "./use-opening";
+import { listed, useOpening } from "./use-opening";
 
 /** Wednesday 19 April 2023, 7:35 PM in Norman, the place the app starts with. */
 const NOW = Date.parse("2023-04-20T00:35:00Z");
@@ -102,5 +102,29 @@ describe("a warning's times before the forecast has loaded", () => {
   it("stay in the device's zone, without a name, for somebody who chose that", () => {
     setTimePrefs({ zone: "device" });
     expect(open("America/New_York")).toBe("until 9:00 PM / Issued 8:21 PM, 25 min left.");
+  });
+});
+
+describe("a country's warnings, for a rotating storm", () => {
+  const MIN = 60_000;
+  const q = { data: { alerts: [] as WeatherAlert[], failed: [] as string[] }, dataUpdatedAt: NOW - 12 * MIN, isError: false, failureCount: 0, fetchStatus: "fetching" };
+  const state = (more: Partial<typeof q> & { data?: typeof q.data }, at = more.dataUpdatedAt ?? q.dataUpdatedAt) => {
+    const { known, late } = listed({ ...q, ...more }, at, NOW);
+    return known ? "known" : late ? "late" : "on its way";
+  };
+  it("aren't late while the new list is on its way after a pause, nor when nobody asks for them any more", () => {
+    expect(state({})).toBe("on its way");
+    expect(state({ failureCount: 1 })).toBe("on its way");
+    expect(state({ fetchStatus: "idle" })).toBe("on its way");
+    expect(state({ data: undefined })).toBe("on its way");
+    expect(state({ dataUpdatedAt: NOW - MIN })).toBe("known");
+  });
+  it("are late once they're refused, without a connection, and when what comes is old or not whole", () => {
+    expect(state({ failureCount: 2 })).toBe("late");
+    expect(state({ isError: true, fetchStatus: "idle" })).toBe("late");
+    expect(state({ data: undefined, isError: true })).toBe("late");
+    expect(state({ fetchStatus: "paused" })).toBe("late");
+    expect(state({ dataUpdatedAt: NOW - MIN }, NOW - 12 * MIN)).toBe("late");
+    expect(state({ dataUpdatedAt: NOW - MIN, data: { alerts: [], failed: ["eccc"] } })).toBe("late");
   });
 });

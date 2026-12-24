@@ -711,7 +711,7 @@ MemoryMax=2400M
 # A build stopped for its memory has failed, but the script goes on: it notes the commit, so it isn't built again and again.
 OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
-# map goes on.
+# map goes on, unless somebody switched it off (disable).
 ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
 EOF
   install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
@@ -1040,7 +1040,9 @@ EOF
   if [ "$OWN_RADAR" = yes ]; then
     cat <<EOF
 Our own radar map:  every scan of 144 radars, in /var/lib/stormcentral/mosaic; "joined" at https://$APP_DOMAIN/api/health says how new it is.
-  Logs:     journalctl -u stormcentral-mosaic -f     Stop: sudo systemctl stop stormcentral-mosaic (the app then shows NOAA's map)
+  Logs:     journalctl -u stormcentral-mosaic -f
+  Stop:     sudo systemctl disable --now stormcentral-mosaic (the app then shows NOAA's map; a plain "stop" ends at the next look for updates)
+  Go on:    sudo systemctl enable --now stormcentral-mosaic (running this setup does it too, unless you answer no to the map)
 EOF
   fi
 fi

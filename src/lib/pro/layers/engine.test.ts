@@ -7,6 +7,7 @@ import { LAYER_COLORS, LIMITS } from "./model";
 import type { PaintRequest } from "./protocol";
 import { isAllowed, seal, waysOut } from "./seal";
 import { goodland } from "./testing";
+import { workedMs } from "@/lib/test-speed";
 
 const rule = (where: string) => `layer "x"\n  color pink where ${where}\n`;
 const wrong = (code: string) => {
@@ -43,9 +44,9 @@ describe("mistakes in a layer", () => {
     expect(m[0]!.line).toBeLessThanOrEqual(line);
   });
   it("refuses code that's too long before looking at it", () => {
-    const t = performance.now();
+    const t = workedMs();
     expect(wrong(`${rule("rain > 5 dBZ")}#${"x".repeat(5_000_000)}`)).toMatchObject([{ from: LIMITS.code, text: expect.stringContaining("too long") }]);
-    expect(performance.now() - t).toBeLessThan(200);
+    expect(workedMs() - t).toBeLessThan(200);
   });
   it("refuses characters nobody can see, and names that would pass for a warning", () => {
     expect(wrong(`${rule("rain > 5 dBZ")}# \u202e`)).toMatchObject([{ line: 3, text: "There's a character here that nobody can see." }]);
@@ -115,15 +116,15 @@ describe("the engine", () => {
     expect(e.handle({ id: 1, kind: "read", code })).toMatchObject({ mistakes: [] });
     const around = { before: "b", place: { lat: 35.5, lon: -97 }, motion: { towardDeg: 45, speedKt: 30 } };
     e.handle(paint(code, around));
-    const t = performance.now();
+    const t = workedMs();
     expect(e.handle(paint(code, around))).toMatchObject({ kind: "paint" });
-    const took = performance.now() - t;
+    const took = workedMs() - t;
     expect(took).toBeLessThan(3000);
 
     const endless = `${rule("f(rain) > 1")}fn f(x: dBZ) -> f64 {\n  var n = 1.0\n  while n > 0.0 { n = n * 0.5 + 1.0 }\n  return n\n}`;
-    const t2 = performance.now();
+    const t2 = workedMs();
     expect(e.handle(paint(endless))).toMatchObject({ kind: "no", why: "slow" });
-    expect(performance.now() - t2).toBeLessThan(6000);
+    expect(workedMs() - t2).toBeLessThan(6000);
     // And everything goes on.
     expect(e.handle(paint(rule("rain > 40 dBZ")))).toMatchObject({ kind: "paint" });
   });

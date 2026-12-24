@@ -94,12 +94,25 @@ export async function readTables(db: Pick<Client, "execute">): Promise<{ tables:
   return { tables, indexes };
 }
 
+/** `run`, up to three times: the next backup is a day away. */
+export async function again<T>(run: () => Promise<T>, waits: readonly number[] = [15_000, 60_000]): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await run();
+    } catch (err) {
+      if (waits[i] === undefined) throw err;
+      console.log(`The database didn't answer (${err instanceof Error ? err.message : err}). Trying again in ${waits[i]! / 1000} seconds.`);
+      await new Promise((r) => setTimeout(r, waits[i]));
+    }
+  }
+}
+
 async function backup(env: Record<string, string | undefined>) {
   const url = env.DATABASE_URL || env.TURSO_DATABASE_URL;
   const pass = env.BACKUP_PASSPHRASE;
   if (!url || !pass) throw new Error("Set the DATABASE_URL (+ DATABASE_AUTH_TOKEN) and BACKUP_PASSPHRASE secrets.");
   const { createClient } = await import("@libsql/client/web");
-  const { tables, indexes } = await readTables(createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined }));
+  const { tables, indexes } = await again(() => readTables(createClient({ url, authToken: env.DATABASE_AUTH_TOKEN || env.TURSO_AUTH_TOKEN || undefined })));
   const sql = dumpSql(tables, indexes);
   const out = env.BACKUP_OUT || "backup.sql.gz.enc";
   writeFileSync(out, encrypt(Buffer.from(sql), pass));

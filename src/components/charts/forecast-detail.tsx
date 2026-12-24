@@ -9,6 +9,8 @@ import type { DetailProps } from "./detail-slot";
 
 /** The tap the page has scrolled for. */
 let scrolledFor = 0;
+/** Words this soon after a tap are its answer. */
+const SOON_MS = 1000;
 
 /** What the tapped hour or day has to say. */
 export default function ForecastDetail({ f, now, of, i, live, tap, stern, warned }: DetailProps) {
@@ -17,10 +19,12 @@ export default function ForecastDetail({ f, now, of, i, live, tap, stern, warned
   const { title, lines } = (of === "hour" ? hourDetail : dayDetail)(f, i, { t, units, now, stern, warned });
   const top = useRef<HTMLParagraphElement>(null);
   // Below the edge of the screen or behind the tabs it would seem that nothing had happened: only as far as needed, and
-  // once for each tap. A new forecast, a new hour or a warning that comes in doesn't move somebody who reads elsewhere.
+  // once for each tap. A new forecast, a new hour or a warning that comes in doesn't move somebody who reads elsewhere,
+  // nor do words that come late on a slow line: by then somebody may be back at a warning on top.
   useEffect(() => {
     if (scrolledFor === tap) return;
     scrolledFor = tap;
+    if (performance.now() - tap > SOON_MS) return;
     top.current?.parentElement?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [tap]);
   return (

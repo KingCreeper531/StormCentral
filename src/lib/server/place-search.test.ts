@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as names } from "@/app/api/places/names/route";
 import { GET as places } from "@/app/api/places/route";
 import { haversineKm } from "../geo";
+import { FLIGHTS } from "../place-search/flights";
 import { KIND } from "../place-search/format";
 import { offShoreKm } from "../place-search/naming";
 import { squareOf } from "../place-search/squares";
@@ -88,6 +89,56 @@ describe("our own place search", () => {
     // But a town, however small, before the lake and the islands called like it elsewhere in the state.
     expect((await all("Mormon Lake, AZ"))[0]!.at(34.909, -111.463)).toBe(true);
     expect((await all("Pine Island, FL"))[0]!.at(28.576, -82.653)).toBe(true);
+  });
+
+  describe("a code of an airport with scheduled flights", () => {
+    // Written down before it was built: such an airport counts as much as a town of 10,000 people by its code.
+    const names = async (q: string, near: typeof NORMAN | null) => (await findPlaces(q, near)).map((p) => `${p.name}, ${p.region}`);
+    const OHARE = "Chicago O'Hare International Airport, Illinois";
+
+    it.each([
+      ["ORD", OHARE],
+      ["ord", OHARE],
+      ["KORD", OHARE],
+      ["LAX", "Los Angeles International Airport, California"],
+      ["BNA", "Nashville International Airport, Tennessee"],
+      ["OMA", "Eppley Airfield, Nebraska"],
+      ["MIA", "Miami International Airport, Florida"],
+      ["DEN", "Denver International Airport, Colorado"],
+      ["DAY", "James M Cox Dayton International Airport, Ohio"],
+      ["ITO", "Hilo International Airport, Hawaii"],
+      ["PANC", "Anchorage International Airport, Alaska"],
+      // Three the list of places doesn't have, has without a code, or has beside another.
+      ["BOI", "Boise Airport, Idaho"],
+      ["PIE", "St Petersburg-Clearwater International Airport, Florida"],
+      ["PHL", "Philadelphia International Airport, Pennsylvania"],
+    ])("%s puts it first", async (code, airport) => {
+      for (const near of [NORMAN, { lat: 40.7, lon: -74 }]) expect((await names(code, near))[0]).toBe(airport);
+    });
+
+    it("stays behind a town of that name next door, or a bigger one, and right behind it", async () => {
+      expect(await names("ORD", { lat: 41.5, lon: -99 })).toEqual(expect.arrayContaining(["Ord, Nebraska"]));
+      expect((await names("ORD", { lat: 41.5, lon: -99 })).slice(0, 2)).toEqual(["Ord, Nebraska", OHARE]);
+      expect((await names("ORD", NORMAN)).slice(0, 2)).toEqual([OHARE, "Ord, Nebraska"]);
+      expect((await names("Katy", NORMAN)).slice(0, 2)).toEqual(["Katy, Texas", "Watertown Municipal Airport, South Dakota"]);
+      expect((await names("OKC", NORMAN)).slice(0, 2)).toEqual(["Oklahoma City, Oklahoma", "Will Rogers World Airport, Oklahoma"]);
+    });
+
+    it("leaves names alone that are no such code: Ely and Lee have airfields, but nobody flies there", async () => {
+      for (const [q, town] of [["Ada", "Ada, Oklahoma"], ["Ely", "Ely, Nevada"], ["Rye", "Rye, New York"], ["Opp", "Opp, Alabama"], ["Iva", "Iva, South Carolina"], ["Ord NE", "Ord, Nebraska"], ["Ord Nebraska", "Ord, Nebraska"]] as const) expect((await names(q, NORMAN))[0], q).toBe(town);
+      for (const q of ["Lee", "Mar", "Ely"]) expect((await names(q, NORMAN)).slice(0, 2).join(), q).not.toMatch(/International|Regional/);
+    });
+
+    it("finds each of them where the FAA has it, first or second, and nothing twice", async () => {
+      expect(FLIGHTS.size).toBeGreaterThan(800);
+      for (const [code, airport] of FLIGHTS) {
+        const found = await findPlaces(code, NORMAN);
+        const at = found.findIndex((p) => haversineKm(p, airport) < 12 && /Airport|Airfield|Field|Jetport|Terminal|Airpark|Base/.test(p.name));
+        expect([0, 1], `${code}: ${found[0]?.name}`).toContain(at);
+        expect(new Set(found.map((p) => p.id)).size).toBe(found.length);
+        expect(found.length).toBeLessThanOrEqual(8);
+      }
+    });
   });
 
   it("puts the one next door first, and a big city far away not behind a hamlet", async () => {

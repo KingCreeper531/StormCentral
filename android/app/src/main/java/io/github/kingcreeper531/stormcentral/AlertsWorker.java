@@ -870,8 +870,8 @@ public final class AlertsWorker extends Worker {
     }
 
     /**
-     * The storm to tell a place about: the soonest, or once that's been announced, only a more dangerous one than
-     * what was announced (stormToAnnounce in lib/alerting/extras.ts).
+     * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
+     * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
      */
     private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
         int most = -1;
@@ -879,16 +879,18 @@ public final class AlertsWorker extends Worker {
             JSONObject s = storms.optJSONObject(i);
             if (s != null) most = Math.max(most, stormTold(seen, placeId + ":" + str(s, "id"), s, now));
         }
+        JSONObject worst = null;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
             if (s == null) continue;
             int told = stormTold(seen, placeId + ":" + str(s, "id"), s, now);
-            if (told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most) return s;
+            boolean news = told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most;
+            if (news && (worst == null || stormDanger(s) > stormDanger(worst))) worst = s;
         }
-        return null;
+        return worst;
     }
 
-    /** For each place, the soonest strong storm due within the hour (from our server), announced once. */
+    /** For each place, a strong storm due within the hour (from our server; see stormToAnnounce), announced once. */
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
         boolean es = Lang.spanish(cfg);

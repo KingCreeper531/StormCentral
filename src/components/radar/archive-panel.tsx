@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
 import type { PlaceZone } from "@/lib/clock";
 import { useT } from "@/lib/i18n/use-t";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { IconButton } from "../ui/button";

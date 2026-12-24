@@ -13,6 +13,7 @@ import type { Sweep } from "./sweep";
 import { KT, polarSweep, random, rankine, xyOf } from "./test-sweeps";
 import { bzip2 } from "./testing";
 import { RadarVolume, VolumeShelf } from "./volume";
+import { workedMs } from "@/lib/test-speed";
 
 const DEG = Math.PI / 180;
 
@@ -85,9 +86,9 @@ describe("debris signatures, end to end", () => {
     run();
     const times: number[] = [];
     for (let k = 0; k < 5; k++) {
-      const t0 = performance.now();
+      const t0 = workedMs();
       run();
-      times.push(performance.now() - t0);
+      times.push(workedMs() - t0);
     }
     times.sort((a, b) => a - b);
     console.log(`NROT + PTDS + TDS, 720 radials: median ${times[2]!.toFixed(0)} ms`);
