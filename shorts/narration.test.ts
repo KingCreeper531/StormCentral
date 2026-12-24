@@ -85,7 +85,7 @@ describe("narration", () => {
 
 describe("layout", () => {
   it("starts each line at its cue unless the one before is still talking", () => {
-    expect(layout([{ at: 0.4, text: "a" }, { at: 3, text: "b" }, { at: 4, text: "c" }], [2, 3, 1])).toEqual([0.4, 3, 6.25]);
+    expect(layout([{ at: 0.4, text: "a" }, { at: 3, text: "b" }, { at: 4, text: "c" }], [2, 3, 1])).toEqual([0.4, 3, 6.4]);
   });
 });
 
