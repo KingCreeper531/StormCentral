@@ -217,8 +217,8 @@ export const SETTINGS: Record<string, string> = {
   "saved, but reading it back returned nothing": "se guardó, pero al volver a leerlo no devolvió nada",
   "Couldn't save widget data: {error}": "No se pudieron guardar los datos del widget: {error}",
   "Weather data by Open-Meteo.com": "Datos de Open-Meteo.com",
-  "The widgets' forecast: {openMeteo}, {licence}. In the US adjusted by Storm Central.":
-    "El pronóstico de los widgets: {openMeteo}, {licence}. En EE. UU., ajustado por Storm Central.",
+  "The widgets' forecast: {openMeteo}, {licence}. In the US combined and adjusted by Storm Central.":
+    "El pronóstico de los widgets: {openMeteo}, {licence}. En EE. UU., combinado y adaptado por Storm Central.",
   "Six styles: Weather, Clock and weather, Temperature, Hourly forecast, 5-day forecast and Dot (dot-matrix type, in the style of Nothing OS). Long-press your home screen, tap Widgets, then Storm Central. They follow your theme and clock settings and update when you leave the app.":
     "Seis estilos: Tiempo, Reloj y tiempo, Temperatura, Pronóstico por hora, Pronóstico de 5 días y Puntos (texto en puntos, al estilo de Nothing OS). Mantén presionada la pantalla de inicio, toca Widgets y luego Storm Central. Siguen tu tema y tu configuración de reloj, y se actualizan cuando sales de la app.",
   "Nothing phones: on Phone (3), pick Storm Central weather in Settings → Glyph Interface → Glyph Toys to show the weather on the back. On other Nothing phones the Glyph lights flash for a warning while the app is open; for warnings while it's closed, turn on Glyph notifications for Storm Central there.":

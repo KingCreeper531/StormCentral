@@ -29,7 +29,7 @@ async function fontFile(pattern: string) {
 
 /** Under the broadcast's own description: what Open-Meteo's licence (CC BY 4.0) asks for beside the forecasts shown when the chat asks. */
 export const DESCRIPTION_CREDIT =
-  "Forecasts asked for in the chat: weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), adjusted by Storm Central.";
+  "Forecasts asked for in the chat: weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), combined and adjusted by Storm Central.";
 
 /** How much of a budget is used on its quota day, saved across restarts. */
 export interface BudgetState {
