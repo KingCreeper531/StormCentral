@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
@@ -8,12 +8,14 @@ import { crossfadeFor, frameDelayMs, LEFT_MS, newestIsIn, nextPlayableIndex, pla
 import { useNowcast, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
 import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
+import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
 import type { MosaicAreaId } from "@/lib/radar/areas";
 import { INTL_RADARS, intlFrame, intlMinutes, type IntlRadarId } from "@/lib/radar/intl";
 import type { NowcastGap } from "@/lib/radar/nowcast-view";
 import { keepLoop, keptLoop } from "@/lib/radar/last-loop";
+import { trueNow, trueTime } from "@/lib/feeds/true-time";
 import { NOAA_KEEPS_MIN, noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 
 export type RadarSource = "noaa" | "iem";
@@ -54,6 +56,10 @@ export interface RadarLoop {
   area: MosaicAreaId | null;
   /** The loop only gives other countries' radar on the map its times: no NOAA radar sees any of it. */
   foreign: boolean;
+  /** Canada's radars are in the picture too. */
+  canada: boolean;
+  /** Part of the map has Canada's own radar, past the edge of NOAA's picture. */
+  pastNoaa: boolean;
   /** Other areas on the map, to draw under the loop, and those whose scans can't be had. */
   beside: BesideFrames[];
   missing: MosaicAreaId[];
@@ -185,7 +191,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // The feed may answer with a related code (N0U for N0G) when the preferred one has no scans.
     if (scanList?.length) return framesFromScans(scanList, iemSite, scans.data?.product ?? iemProduct, count, historyMinutes * 60_000);
     // Rolling-offset mosaic needs no index — a fallback for as long as there's a connection.
-    if (usingFallback && online) return mosaicOffsetFrames(rolled ? new Date(rolled * 300_000) : new Date(), Math.min(count, 12));
+    if (usingFallback && online) return mosaicOffsetFrames(new Date(trueNow() - (rolled ? trueNow() % 300_000 : 0)), Math.min(count, 12));
     return [];
   }, [useIem, noaaOk, noaaLayer, noaaList, spanMs, scanList, iemSite, iemProduct, count, usingFallback, online, rolled, scans.data?.product, historyMinutes]);
   const source: RadarSource = !useIem && live.length ? "noaa" : "iem";
@@ -234,7 +240,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
     const waits = ready.length > 0;
     const next = waits ? withScanOnScreen(list, place.frames, place.index) : list;
-    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - touchedAt > LEFT_MS, stays }) };
+    at = { list, frames: next, ...placeAfterUpdate(keysOf(place.frames), place, keysOf(next), { playing, left: next !== list || now - trueTime(touchedAt) > LEFT_MS, stays }) };
     if (at.next && !waits) at = { ...at, index: keysOf(list).live - 1, next: false };
     setPlace(at);
   }
@@ -270,11 +276,17 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     [setIndex],
   );
 
+  const page = useContext(PageMode);
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell).
   useEffect(() => {
     if (!playing || frames.length < 2) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
+      // Someone is on their way to another page: a new picture now would only hold that up.
+      if (leaving(page)) {
+        timer = setTimeout(tick, 50);
+        return;
+      }
       // Hidden (a background tab, the desktop app in the tray): hold the frame, nobody's watching.
       if (typeof document !== "undefined" && document.hidden) {
         timer = setTimeout(tick, 1000);
@@ -287,7 +299,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     };
     timer = setTimeout(tick, frameDelayMs(placeRef.current.index, frames.length, speed));
     return () => clearTimeout(timer);
-  }, [playing, speed, frames.length, setIndex]);
+  }, [playing, speed, frames.length, setIndex, page]);
 
   const step = useCallback(
     (delta: number) => {
@@ -312,6 +324,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     unavailable,
     area: isMosaic ? areas.area : null,
     foreign: isMosaic && !!areas.area && !areas.seen,
+    canada: isMosaic && areas.canada,
+    pastNoaa: isMosaic && areas.seen && areas.abroad.includes("eccc"),
     beside,
     missing,
     gap: named && live.length && !ahead.length ? gap : null,

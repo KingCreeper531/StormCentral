@@ -7,6 +7,7 @@
  * The NWS sends every update of a warning as a new message, which often doesn't name the earlier ones. What stays the
  * same is the event's number, so a warning is remembered by that, and by the message's id.
  */
+import { isPast } from "../feeds/true-time";
 import type { WeatherAlert } from "../api/types";
 
 /** Kept this long past the last end known: the message that extends a warning can be missed or late. */
@@ -69,7 +70,7 @@ export function endOf(a: WeatherAlert, now: number): number {
 }
 
 /** Whether it warns of nothing real, or no longer does. */
-export const isOver = (a: WeatherAlert, now: number) => endOf(a, now) <= now || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
+export const isOver = (a: WeatherAlert, now: number) => isPast(endOf(a, now), now) || OVER.test(a.vtec ?? "") || /test message/i.test(a.event);
 
 /**
  * What a message's event goes by: year and number ("2026.KTAE.FF.W.0062"), or the message's id where it has no number.
@@ -128,7 +129,7 @@ export function sinceTold(told: Told, alerts: readonly WeatherAlert[], place: st
       const event = k.slice(0, -here.length);
       const its = listed.filter((l) => l.names.includes(event)).map((l) => l.a);
       const on = its.filter((a) => !isOver(a, now));
-      if (!its.length && told.ends[k]! > now && !LISTED_TO_THE_END.test(event)) return [];
+      if (!its.length && !isPast(told.ends[k]!, now) && !LISTED_TO_THE_END.test(event)) return [];
       return [{ event, level: told.levels[k] ?? 0, a: on.length ? on.reduce((a, b) => (above(b, a, dangerLevel) > 0 ? b : a)) : null }];
     });
 }

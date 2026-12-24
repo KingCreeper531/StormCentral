@@ -3,6 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
 import { whenLine } from "@/lib/alert-when";
+import type { NearAlert } from "@/lib/abroad";
 import { tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
 import type { PlaceZone } from "@/lib/clock";
@@ -12,11 +13,8 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "../ui/misc";
 import { sentenceCase } from "./radar-legend";
 
-export interface RankedAlert {
-  alert: WeatherAlert;
-  distanceKm: number;
-  inside: boolean;
-}
+/** A warning in the list of those nearby. */
+export type RankedAlert = NearAlert;
 
 /** Hazard colour as the 8 px square swatch (the one hazard-colour encoding in lists, peek and details). */
 export function HazardSwatch({ color, className }: { color: string; className?: string }) {

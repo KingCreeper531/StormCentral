@@ -87,6 +87,9 @@ function baseShare(hoursAhead: number): number {
 /** …and in its wind, which HRRR and GFS help with all the way. */
 const baseWindShare = (hoursAhead: number) => (hoursAhead <= 48 ? 0.3 : 0.15);
 
+/** …and in the snow, tomorrow and the day after: a little nearer than the Blend alone (lib/snow). */
+const BASE_SNOW = 0.3;
+
 /** Hours on either side of a day's top or bottom that are bent towards it. */
 const BEND = 3;
 
@@ -156,7 +159,7 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000): 
     feelsLike: mixed("feelsLike", baseShare),
     precipProb: taken("precipProb"),
     precip: taken("precip"),
-    snowfall: taken("snowfall"),
+    snowfall: mixed("snowfall", () => BASE_SNOW),
     code: taken("code"),
     wind10: mixed("wind10", baseWindShare, nWind),
     gust10: mixed("gust10", baseWindShare, nGust),

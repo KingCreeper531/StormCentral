@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { Layers } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useFormat } from "@/hooks/use-format";
@@ -30,7 +31,7 @@ import type { PanelTab, PanelTabItem } from "./use-radar-tabs";
  * It has one width for "8:12 PM" and "Forecast 11:30 PM" (on two lines), or the tabs would shift with every loop.
  * With large text the row is short of room for both, and the tabs have it.
  */
-function HeaderTransport({ timeZone, brief = false }: { timeZone?: string; brief?: boolean }) {
+function HeaderTransport({ timeZone, brief = false }: { timeZone?: PlaceZone; brief?: boolean }) {
   const t = useT();
   const { loop } = useLoop();
   const still = !loop.playing && loop.index === loop.liveCount - 1;
@@ -136,7 +137,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
           <StormTracking model={opening} size="minutes" mapped={mapped && "keyed"} className="border-b border-line" />
         )}
         <CheckLine model={opening} className="border-t-0 border-b px-4" />
-        <TabBody tab={tab} data={d} uncovered={opening.opening.notice?.about === "uncovered"} selection={selection} actions={actions} />
+        <TabBody tab={tab} data={d} selection={selection} actions={actions} />
       </div>
     </Sheet>
   );
@@ -184,7 +185,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if (notice?.about === "uncovered") line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
-  else line = { title: t("No warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
+  else line = { title: d.alerts.allAsked ? t("No storm warnings nearby") : t("No US storm warnings nearby"), sub: t("Within {distance} of {place}", { distance: fmt.distanceKm(d.radiusKm), place: d.placeName }), press: () => onOpen() };
   return (
     <button type="button" onClick={line.press} className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 pl-4 text-left">
       {line.color && <HazardSwatch color={line.color} className="mt-4 self-start" />}

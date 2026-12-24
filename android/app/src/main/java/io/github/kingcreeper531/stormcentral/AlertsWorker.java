@@ -259,12 +259,17 @@ public final class AlertsWorker extends Worker {
 
         int sent = 0;
         int warnings = 0;
+        int known = 0;
         StringBuilder problems = new StringBuilder();
         for (Place p : warningPlaces) {
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
                 sent += r[1];
+                known++;
+            } catch (NotCovered e) {
+                // Asking again won't help, and its silence is no "no warnings".
+                problems.append(" the NWS doesn't cover ").append(p.name).append(";");
             } catch (Exception e) {
                 missed[0] = true;
                 problems.append(" warnings for ").append(p.name).append(" failed;");
@@ -335,20 +340,32 @@ public final class AlertsWorker extends Worker {
 
         String summary = warningPlaces.isEmpty()
                 ? "no places to watch"
+                : known == 0 ? "no warnings could be checked"
                 : (warnings == 0 ? "no active warnings" : warnings + " active warning" + (warnings == 1 ? "" : "s"))
-                        + " for " + warningPlaces.size() + " place" + (warningPlaces.size() == 1 ? "" : "s");
+                        + " for " + known + " place" + (known == 1 ? "" : "s");
         if (sent > 0) summary += ", " + sent + " notification" + (sent == 1 ? "" : "s") + " sent";
         return problems.length() > 0 ? summary + "." + problems : summary;
     }
 
     // ---- Warnings -----------------------------------------------------------
 
+    /** The NWS doesn't warn for the place. */
+    private static final class NotCovered extends IOException {}
+
     /** Returns {active matching warnings, notifications sent}. */
     static int[] checkWarnings(Context ctx, JSONObject cfg, JSONObject settings, Place p, long now) throws Exception {
         // Not cancellations: they carry the warning's event but end it.
         String url = "https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=" + fmt(p.lat) + "," + fmt(p.lon);
         long[] answered = {0};
-        JSONObject answer = new JSONObject(new String(getBytes(url, "application/geo+json", null, answered), "UTF-8"));
+        byte[] bytes;
+        try {
+            bytes = getBytes(url, "application/geo+json", null, answered);
+        } catch (IOException e) {
+            // Its answer for a place outside the area it warns for.
+            if ("HTTP 400".equals(e.getMessage())) throw new NotCovered();
+            throw e;
+        }
+        JSONObject answer = new JSONObject(new String(bytes, "UTF-8"));
         JSONArray features = answer.optJSONArray("features");
         // Without a list it says nothing about warnings, and none is over because of it.
         if (features == null) throw new IOException("no list of alerts");

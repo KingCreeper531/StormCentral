@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clientNetwork, memoryRateLimit, rateLimit, redisKey, upstashRateLimit } from "./rate-limit";
+import { clientIp, memoryRateLimit, rateLimit, redisKey, uncount, upstashRateLimit } from "./rate-limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -22,6 +22,16 @@ describe("rate limit (in memory, no shared store configured)", () => {
     for (let i = 1; i <= 50; i++) expect((await rateLimit("t-refused:a", 1, 60_000, t + i * 1000)).ok).toBe(false);
     // Free again a window after the one request that counted, not after the last refused one.
     expect((await rateLimit("t-refused:a", 1, 60_000, t + 60_000)).ok).toBe(true);
+  });
+
+  it("forgets the newest request when it turns out not to count", async () => {
+    const t = Date.now();
+    for (let i = 0; i < 10; i++) {
+      expect((await rateLimit("t-uncount:a", 2, 60_000, t + i)).ok).toBe(true);
+      await uncount("t-uncount:a");
+    }
+    expect(await rateLimit("t-uncount:a", 2, 60_000, t + 20)).toEqual({ ok: true, remaining: 1 });
+    await uncount("t-uncount:nobody");
   });
 
   it("keeps each kind of limit apart, so flooding one can't reset another", () => {
@@ -102,6 +112,15 @@ describe("rateLimit picks the store from the environment", () => {
     expect(up.calls[0]?.auth).toBe("Bearer env-token");
   });
 
+  it("forgets one there too", async () => {
+    const up = fakeUpstash();
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://env.upstash.test/");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "env-token");
+    vi.stubGlobal("fetch", up.fetchImpl);
+    await uncount("e-uncount:a");
+    expect(up.calls).toMatchObject([{ url: "https://env.upstash.test", command: ["ZPOPMAX", redisKey("e-uncount:a")] }]);
+  });
+
   it("accepts Vercel's KV_REST_API_* names too", async () => {
     const up = fakeUpstash();
     vi.stubEnv("KV_REST_API_URL", "https://kv.upstash.test");
@@ -130,13 +149,19 @@ describe("rateLimit picks the store from the environment", () => {
   });
 });
 
-describe("where a request comes from", () => {
-  const network = (ip: string) => clientNetwork(new Request("https://app.test", { headers: { "x-forwarded-for": ip } }));
+describe("who a request counts for", () => {
+  const from = (ip: string) => clientIp(new Request("https://x", { headers: { "x-forwarded-for": ip } }));
 
-  it("is an address, or with IPv6 the first half of one, however it is written", () => {
-    for (const ip of ["2001:db8:0:7::1", "2001:DB8:0:7:1:2:3:4", "2001:0db8:0000:0007:ffff::", "2001:db8:0:7:0:0:0:9", "2001:db8::7:0:0:0:1"]) expect(network(ip), ip).toBe("2001:db8:0:7::/64");
-    expect(network("::1")).toBe("0:0:0:0::/64");
-    expect([network("192.0.2.1, 198.51.100.7"), network("::ffff:192.0.2.1"), network("nonsense")]).toEqual(["192.0.2.1", "192.0.2.1", "nonsense"]);
-    expect(clientNetwork(new Request("https://app.test"))).toBe("local");
+  it("is one visitor, whichever of their IPv6 addresses they use", () => {
+    expect(from("2600:1700:12:8::1")).toBe("2600:1700:12:8::/64");
+    expect(from("2600:1700:0012:0008:abcd:1:2:3")).toBe("2600:1700:12:8::/64");
+    expect(from("2600::5")).toBe("2600:0:0:0::/64");
+    expect(from("2600:1700:12:9::1")).not.toBe(from("2600:1700:12:8::1"));
+  });
+
+  it("is the address itself for IPv4", () => {
+    expect(from("203.0.113.9, 10.0.0.1")).toBe("203.0.113.9");
+    expect(from("::ffff:203.0.113.9")).toBe("::ffff:203.0.113.9");
+    expect(clientIp(new Request("https://x"))).toBe("local");
   });
 });

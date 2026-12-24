@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isIPv6 } from "node:net";
+import { isIP } from "node:net";
 import { LruCache } from "../lru";
 
 /**
@@ -99,11 +99,17 @@ export function upstashRateLimit(url: string, token: string, fetchImpl: typeof f
 type Shared = ReturnType<typeof upstashRateLimit>;
 let shared: { config: string; limiter: Shared } | null = null;
 
-/** The shared limiter when Upstash is configured, else null. */
-function sharedLimiter(): Shared | null {
+function redisConfig(): { url: string; token: string } | null {
   const url = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").trim();
   const token = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "").trim();
-  if (!url || !token) return null;
+  return url && token ? { url, token } : null;
+}
+
+/** The shared limiter when Upstash is configured, else null. */
+function sharedLimiter(): Shared | null {
+  const redis = redisConfig();
+  if (!redis) return null;
+  const { url, token } = redis;
   const config = `${url}\n${token}`;
   if (shared?.config !== config) shared = { config, limiter: upstashRateLimit(url, token) };
   return shared.limiter;
@@ -130,18 +136,33 @@ export async function rateLimit(key: string, limit: number, windowMs: number, no
   return memoryRateLimit(key, limit, windowMs, now);
 }
 
-export function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+/** Takes back the newest request counted for `key`: it turned out to be one the limit isn't meant for. */
+export async function uncount(key: string): Promise<void> {
+  storeFor(key).get(key)?.pop();
+  const redis = redisConfig();
+  if (!redis) return;
+  // Best effort: at worst it stays counted.
+  await fetch(redis.url.replace(/\/+$/, ""), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${redis.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(["ZPOPMAX", redisKey(key)]),
+    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    cache: "no-store",
+  }).catch(() => {});
 }
 
-/** The same, but an IPv6 address by its first half ("2001:db8:1:2::/64"): one home has all of the addresses in the other. */
-export function clientNetwork(req: Request): string {
-  const ip = clientIp(req).toLowerCase();
-  // An IPv4 address, or one written as IPv6 ("::ffff:192.0.2.1").
-  if (!isIPv6(ip) || ip.includes(".")) return ip.replace(/^::ffff:(?=\d+\.)/, "");
-  const [front = "", back] = ip.split("::");
-  const [start, end] = [front, back ?? ""].map((part) => (part ? part.split(":") : [])) as [string[], string[]];
-  const all = back == null ? start : [...start, ...Array<string>(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end];
-  return `${all.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(":")}::/64`;
+/**
+ * Who a request counts for: the visitor's address, and of an IPv6 one the first half. A home or a phone has all the
+ * addresses of the second half to itself and may take a new one for every request.
+ */
+export function clientIp(req: Request): string {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  if (isIP(ip) !== 6 || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const groups = head.split(":").filter(Boolean);
+  if (tail !== undefined) {
+    const rest = tail.split(":").filter(Boolean);
+    groups.push(...Array<string>(8 - groups.length - rest.length).fill("0"), ...rest);
+  }
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }

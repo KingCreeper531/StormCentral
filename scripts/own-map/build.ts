@@ -81,7 +81,7 @@ const monthOf = (path: string) => path.split("/")[0]!;
 type Retired = Record<string, number>;
 
 const json = (path: string, value: unknown): Put => ({ path, type: "json", data: new TextEncoder().encode(JSON.stringify(value)) });
-export async function readJson<T>(store: Store, path: string): Promise<T | null> {
+export async function readJson<T>(store: Pick<Store, "get">, path: string): Promise<T | null> {
   const bytes = await store.get(path);
   return bytes ? (JSON.parse(new TextDecoder().decode(bytes)) as T) : null;
 }

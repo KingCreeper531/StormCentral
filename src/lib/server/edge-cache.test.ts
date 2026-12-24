@@ -67,6 +67,10 @@ describe("feeds shown past their lifetime", () => {
   });
 });
 
+/** Whether a request with these headers gets a rule's headers, as Next.js decides it: a value has to match in full. */
+const applies = (rule: { has?: readonly { key?: string; value?: string }[]; missing?: readonly { key?: string }[] }, sent: Record<string, string>) =>
+  (rule.has ?? []).every((h) => h.key! in sent && (h.value === undefined || new RegExp(`^${h.value}$`).test(sent[h.key!]!))) && (rule.missing ?? []).every((m) => !(m.key! in sent));
+
 describe("the page", () => {
   const rules = async () => (await nextConfig.headers!()).filter((r) => r.source === "/");
   const valueOf = (rule: Awaited<ReturnType<typeof rules>>[number], key: string) => rule.headers.find((h) => h.key === key)?.value;
@@ -97,6 +101,22 @@ describe("the page", () => {
       expect(valueOf(data, "Cache-Control")).toMatch(/^private,/);
       expect(valueOf(data, EDGE_HEADER)).toBeUndefined();
     }
+  });
+});
+
+describe("a main screen asked for ahead", () => {
+  it("may be kept only when its data is properly asked for, at the front page too", async () => {
+    const all = (await nextConfig.headers!()).filter((r) => r.source === "/" || r.source.startsWith("/:screen("));
+    const kept = (sent: Record<string, string>) => {
+      const got = all.filter((r) => applies(r, sent)).flatMap((r) => r.headers);
+      return [got.some((h) => h.key === EDGE_HEADER), got.findLast((h) => h.key === "Cache-Control")?.value.startsWith("private")];
+    };
+    expect(kept({ rsc: "1", "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree", "next-url": "/" })).toEqual([true, true]);
+    // Sent twice, `rsc` arrives as one value, which Next.js doesn't take for a question about data.
+    for (const rsc of ["1, x", "x, 1", "1, 1", "0"]) expect(kept({ rsc, "next-router-prefetch": "1" }), rsc).toEqual([false, true]);
+    expect(kept({ "next-router-prefetch": "1" })).toEqual([false, true]);
+    expect(kept({ rsc: "1" })).toEqual([false, true]);
+    expect(kept({})).toEqual([true, false]); // the page itself
   });
 });
 
@@ -135,6 +155,7 @@ describe("neverKeepErrors", () => {
       const stray = await headersOf("/piece/200", { "next-router-prefetch": "1", "next-router-segment-prefetch": "/_tree" });
       expect(stray).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
       expect(stray["cache-control"]).toBe("private, no-store");
+      expect(await headersOf("/piece/200", { rsc: "1, x" })).not.toHaveProperty([EDGE_HEADER.toLowerCase()]);
       expect(await headersOf("/piece/200", { rsc: "1" })).toHaveProperty([EDGE_HEADER.toLowerCase()], "public, max-age=60");
     } finally {
       server.close();

@@ -54,7 +54,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     }
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
-      runuser: 'shift 3; exec "$@"',
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; exec "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
       npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]" >>${dir}/ran; ` + 'if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"',
       systemctl: "exit 0",
@@ -101,11 +101,37 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(existsSync(path.join(app, "static", broken))).toBe(false);
   });
 
+  it("tries a commit that wouldn't build once more, an hour later", () => {
+    const failed = path.join(app, "failed");
+    const hourAgo = () => utimesSync(failed, Date.now() / 1000 - 3_700, Date.now() / 1000 - 3_700);
+    const broken = git("rev-parse", "HEAD");
+    const before = running();
+    expect(readFileSync(failed, "utf8").trim()).toBe(broken);
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining("failed") as string });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(before);
+  });
+
   it("has the files of a version that didn't come up after going back", () => {
     commit("v4", "sick");
     expect(deploy().status).toBe(1);
     expect(running()).toBe(sha.v2);
     expect(served()).toEqual(["v1", "v2", "v4"]);
+  });
+
+  it("gets a commit the next time when it couldn't be fetched, and says when --force finds another update running", () => {
+    const next = commit("v4b");
+    writeFileSync(path.join(dir, "no-clone"), "");
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining(`Couldn't get ${next}`) as string });
+    expect(existsSync(path.join(app, "releases", next))).toBe(false);
+    rmSync(path.join(dir, "no-clone"));
+    const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env, encoding: "utf8" });
+    expect(locked("--force")).toMatchObject({ status: 0, stdout: expect.stringContaining("already") as string });
+    expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
   });
 
   it("gives the older versions the new one's files, for going back by hand", () => {

@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge, type TrayStatus } from "@/lib/native/desktop";
 import { convertTemp, type TempUnit } from "@/lib/weather/units";
 import { describeCode } from "@/lib/weather/wmo";
+import { hasEnded } from "@/lib/alerts";
 import { useAppStore } from "@/store/app-store";
 
 /** Drawn at 32 px: the 2x form of a 16 px tray icon. */
@@ -36,7 +37,7 @@ type Badge = keyof typeof BADGE;
 
 /** The most serious active warning at the location, if any (tornado and emergencies first). */
 export function topWarning(alerts: readonly WeatherAlert[] | undefined, now: number): { alert: WeatherAlert; badge: Badge } | null {
-  const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && Date.parse(a.ends ?? a.expires) > now);
+  const active = (alerts ?? []).filter((a) => alertMatchesLevel(a, "warnings") && !hasEnded(a, now));
   if (!active.length) return null;
   const rank = (a: WeatherAlert) => (a.tags.some((t) => /EMERGENCY/.test(t)) ? 3 : alertCategory(a.event) === "tornado" ? 2 : 1);
   const alert = [...active].sort((a, b) => rank(b) - rank(a) || b.rank - a.rank || begunFirst(now)(a, b))[0]!;

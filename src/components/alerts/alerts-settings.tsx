@@ -26,6 +26,7 @@ import { EmptyState, Skeleton, Toggle } from "../ui/misc";
 import { Section, Sections } from "../ui/section";
 import { Segmented } from "../ui/segmented";
 import { SignInNote } from "../ui/sign-in-note";
+import { trueTime } from "@/lib/feeds/true-time";
 import { usePlaceName } from "../shell/place-header";
 import { ClosedWarnings } from "./closed-warnings";
 import { FastWarnings } from "./fast-warnings";
@@ -100,7 +101,7 @@ function useNativeStatus() {
 function NativeStatus({ status }: { status: NativeAlertsStatus }) {
   const now = useNow(15_000);
   const t = useT();
-  const ago = status.lastRun ? timeAgo(status.lastRun, now, t) : "";
+  const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
@@ -202,6 +203,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           )}
         </div>
       </div>
+      <p className="note mt-2">{t("Notifications go by the U.S. National Weather Service. For places outside the U.S. and its territories none come: no notification doesn't mean no warning there.")}</p>
       <div className="mt-3">
         <p className="note mb-1.5">{t("Which alerts: warnings only, or warnings plus watches and advisories")}</p>
         <Segmented

@@ -6,11 +6,11 @@ import { changePasswordSchema, firstIssue } from "@/lib/community-schemas";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { readJson } from "@/lib/server/body";
-import { forbidden, sameOrigin, tooMany, unauthorized } from "@/lib/server/guard";
+import { forbidden, sameOrigin, tooMany, unauthorized, unlessBusy } from "@/lib/server/guard";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 /** Change password while signed in. Other devices are signed out. */
-export async function POST(req: Request) {
+export const POST = unlessBusy(async (req) => {
   if (!sameOrigin(req)) return forbidden();
   const me = await getSessionUser();
   if (!me) return unauthorized();
@@ -30,4 +30,4 @@ export async function POST(req: Request) {
   await endAllSessions(me.id);
   await createSession(me.id);
   return Response.json({ ok: true });
-}
+});

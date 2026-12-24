@@ -1,7 +1,7 @@
 /** The phones' side of the push routes (app/api/push): who asks, and whether what it registers can be used. */
 import { createHash } from "node:crypto";
 import { forbidden, sameOrigin, tooMany, unauthorized } from "../guard";
-import { clientNetwork, memoryRateLimit } from "../rate-limit";
+import { clientIp, memoryRateLimit } from "../rate-limit";
 import { validPhoneKeys } from "./crypto";
 import { pushTest } from "./keys";
 import { ALL_KINDS } from "./news";
@@ -23,7 +23,7 @@ export const notNow = () => Response.json({ error: "Try again later" }, { status
  */
 export function phoneOf(req: Request): string | Response {
   if (req.headers.has("origin") && !sameOrigin(req)) return forbidden();
-  const limit = memoryRateLimit(`push:${clientNetwork(req)}`, 120, 3_600_000);
+  const limit = memoryRateLimit(`push:${clientIp(req)}`, 120, 3_600_000);
   if (!limit.ok) return tooMany(limit.retryAfterSec);
   const token = /^Bearer ([\w-]{43})$/.exec(req.headers.get("authorization") ?? "")?.[1];
   return token ? createHash("sha256").update(token).digest("base64url") : unauthorized();

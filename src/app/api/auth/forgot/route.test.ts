@@ -54,7 +54,7 @@ describe("/api/auth/forgot", () => {
 
   it("throttles per IP before reading the body", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    for (let i = 0; i < 5; i++) await forgot("198.51.100.2", JSON.stringify({ email: `p${i}@example.com` }));
+    for (let i = 0; i < 20; i++) await forgot("198.51.100.2", JSON.stringify({ email: `p${i}@example.com` }));
     expect((await forgot("198.51.100.2", "x".repeat(100_000))).status).toBe(429);
     expect((await forgot("198.51.100.3", "x".repeat(100_000))).status).toBe(413);
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlaceZone } from "@/lib/clock";
 import { AttributionControl, type Map as MlMap } from "maplibre-gl";
 import { Info, X } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
@@ -131,15 +132,16 @@ export const ProductSwitch = memo(function ProductSwitch({ product, archived, on
 });
 
 /** The radar a frame came from, by its real name. */
-export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign">, t: Translator): string {
+export function radarSource(product: RadarData["product"], loop: Pick<RadarLoop, "sourceLabel" | "usingFallback" | "foreign" | "canada">, t: Translator): string {
   if (product.site) return `${product.site.icao}, ${product.site.place}`;
   if (loop.foreign) return t("Other countries' radar");
+  if (loop.sourceLabel && loop.canada) return t("NOAA {source} mosaic, with Environment and Climate Change Canada's radars", { source: loop.sourceLabel });
   if (loop.sourceLabel) return t("NOAA {source} mosaic", { source: loop.sourceLabel });
   return loop.usingFallback ? t("National mosaic, rolling") : t("National mosaic");
 }
 
 /** One line under the scale: which radar, and when it looked. Changes with the frame. */
-function useCaption(product: RadarData["product"], now: number, timeZone: string | undefined): string {
+function useCaption(product: RadarData["product"], now: number, timeZone: PlaceZone): string {
   const t = useT();
   const { loop } = useLoop();
   const f = loop.frames[loop.index];

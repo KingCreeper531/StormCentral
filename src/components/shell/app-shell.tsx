@@ -1,10 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
+import { memo, useDeferredValue, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
+import { PageMode } from "@/hooks/poll-as";
 import { useLayerLink, useSharedLayer } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { usePart } from "@/hooks/use-part";
@@ -72,8 +73,11 @@ const LOADING: Record<ModeId, React.ComponentType> = {
 
 if (typeof window !== "undefined") loadOpeningCode();
 
-/** A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's place. */
-function Mode({ id }: { id: ModeId }) {
+/**
+ * A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's
+ * place. What changes around it (the forecast behind the page, the next mode pressed) doesn't draw it again.
+ */
+const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const t = useT();
   const { Part, failed, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
@@ -98,7 +102,7 @@ function Mode({ id }: { id: ModeId }) {
       <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} onRetry={again} className="min-h-64" />
     </div>
   );
-}
+});
 
 const loadLayerLink = () => import("./layer-link-notice").then((m) => m.default);
 
@@ -142,7 +146,13 @@ export function AppShell() {
   const storeMode = useAppStore((s) => s.mode);
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
-  const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
+  const wanted = storeMode === "professional" && !professional ? "severe" : storeMode;
+  // The button that was pressed lights up at once. The page behind it takes a phone a few hundred milliseconds to put
+  // together: that happens in pieces, between which the screen goes on answering. Not when the app opens: there the
+  // saved mode comes with the settings, and the default one mustn't show for a moment first.
+  const opened = useDeferredValue(hydrated, false);
+  const next = useDeferredValue(wanted);
+  const mode = opened ? next : wanted;
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
@@ -210,7 +220,11 @@ export function AppShell() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
           >
-            {hydrated ? <Mode id={mode} /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
+            {hydrated ? (
+              <PageMode value={mode}>
+                <Mode id={mode} />
+              </PageMode>
+            ) : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
           </motion.div>
         </AnimatePresence>
         {/* At the page's end: over a page or a map it lay on their buttons. */}

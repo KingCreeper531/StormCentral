@@ -1,7 +1,7 @@
 /**
  * Once an hour (.github/workflows/youtube-retry.yml): makes again the videos
- * that weren't posted because no voice could read them (voice.ts) or YouTube
- * didn't take them, until they are up or their news is old. A run that ends
+ * that weren't posted because their data couldn't be loaded, no voice could read
+ * them (voice.ts) or YouTube didn't take them, until they are up or their news is old. A run that ends
  * that way leaves a marker in the Actions cache
  * (shorts-retry-<kind>-<its day>-<run>); this finds the markers and starts the
  * kind again the way its schedule does, so everything else about a scheduled
