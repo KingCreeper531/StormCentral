@@ -2,7 +2,9 @@
 
 The same steps as methods.py, net.py and learned.py, but without torch and
 pySTEPS and in pieces. It needs numpy, scipy, opencv and onnxruntime.
-Scans are kept in the folder, so a run fetches only what's new.
+Scans are kept in the folder, so a run fetches only what's new (an empty
+folder works too). It ends by itself after MOST_SECONDS or above MOST_MB, with
+exit code 3, and never leaves half a picture behind.
 """
 import os, sys, time
 import cv2, numpy as np
@@ -11,6 +13,21 @@ H, W, SQUARE = 1750, 3500, 8
 LEADS, LEVELS = (10, 20, 30, 44, 60), 7
 KEPT = {20: 1, 35: 3}  # rain and storms: their place among the network's thresholds
 PH, PW, PIECE, ROOM = 1792, 3584, 256, 64  # a grid of whole pieces, and what the network sees around each
+
+def guard():
+    """Ends the run, from a thread of its own, when it takes too long or too much memory."""
+    import threading
+    seconds, most, start = float(os.environ.get("MOST_SECONDS", 180)), float(os.environ.get("MOST_MB", 500)), time.time()
+    def watch():
+        while True:
+            used = int(open("/proc/self/statm").read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2 ** 20
+            why = f"{used:.0f} MB in use" if used > most else f"{seconds:.0f} seconds are over" if time.time() - start > seconds else None
+            if why: print("stopped:", why, file=sys.stderr, flush=True); os._exit(3)
+            time.sleep(0.05)
+    threading.Thread(target=watch, daemon=True).start()
+
+def write(path, img):
+    cv2.imwrite(path + ".part.png", img); os.replace(path + ".part.png", path)
 
 def to_bytes(q):
     """A scan as pySTEPS prepares it: lone cells away, then 0 to 255."""
@@ -140,7 +157,7 @@ def newest(at, folder):
         if abs(s - last + back) > 90: raise SystemExit(f"no scan {back // 60} minutes before the newest")
         p = f"{folder}/{int(s)}.png"
         if not os.path.exists(p):
-            cv2.imwrite(p + ".part.png", shrink(*mrms.packed(mrms.get(mrms.S3 + have[s])))); os.replace(p + ".part.png", p)
+            write(p, shrink(*mrms.packed(mrms.get(mrms.S3 + have[s]))))
         out.append(p)
     for f in os.listdir(folder):  # older scans aren't needed again
         if f.endswith(".png") and f[:-4].isdigit() and int(f[:-4]) < last - 2400: os.remove(f"{folder}/{f}")
@@ -148,7 +165,7 @@ def newest(at, folder):
 
 if __name__ == "__main__":
     import calendar, resource
-    cv2.setNumThreads(1); clock = time.time()
+    cv2.setNumThreads(1); guard(); clock = time.time()
     when, folder, path = sys.argv[1:4]
     os.makedirs(folder, exist_ok=True)
     last, scans = newest(None if when == "now" else calendar.timegm(time.strptime(when, "%Y%m%d%H%M")), folder)
@@ -157,5 +174,5 @@ if __name__ == "__main__":
     print(f"scans {time.time() - clock:.1f} s", flush=True)
     best = {t: np.zeros((H, W), np.uint16) for t in KEPT}  # the highest chance of any lead; reach.py turns it into "within the hour"
     for _, t, p in chances(load(path), scans, time.gmtime(last)): np.maximum(best[t], p, out=best[t])
-    for t, p in best.items(): p[~known] = 65535; cv2.imwrite(f"{folder}/chance_{t}.png", p)
+    for t, p in best.items(): p[~known] = 65535; write(f"{folder}/chance_{t}.png", p)
     print(f"done {time.time() - clock:.1f} s, picture {time.time() - last:.0f} s after its scan, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
