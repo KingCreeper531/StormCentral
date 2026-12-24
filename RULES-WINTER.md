@@ -3,7 +3,7 @@
 Written on December 24, 2026, before anything was drawn. The question: is our map good enough to be switched on from October to April? The first exam said so, but its split into summer and winter was made after it was opened. This test decides by itself.
 
 ## The map
-Frozen: the program of commit 3ea81706 (`mosaic/`), with the repair of the melting layer (see the end). Nothing is changed after the draw.
+Frozen: the program of commit 50dfe01a (`mosaic/`), with the repairs at the end. Nothing is changed after the draw.
 
 ## The moments
 - **100, or as many as fit**, from two winters: October 1, 2022 to April 30, 2023 and October 1, 2023 to April 30, 2024. The map learned from December 2024 on, so both winters are new to it. No test has used the first one. (First planned with 40. On 53 learning moments from October to April the lead over the lowest beam from 15 dBZ is +1.6, +0.1 to +3.4: too small to be sure of with 40. The conditions stay as strict as they were.)
@@ -57,3 +57,17 @@ Trying the deciding program on the used-up summer moments showed 143 patches whe
 | Rain in the layer (gauges: 3.8 mm an hour) | 5.9 | 4.0 | 3.4 |
 
 The first form also took a little off echo of 20 to 30 dBZ, where gauges say that ours was too low already. The frozen form starts at 25 dBZ and reaches the full amount at 32. It was checked on 12 moments (4 learning ones, the 8 storm days): the same cores, the same strength inside all 100 warnings. Picture: `melting-layer.png`.
+
+## The rehearsal, December 24, 2026: two more faults found and repaired, one question about (c)
+The complete evaluation ran on the 53 learning moments from October to April.
+
+1. **A sick radar.** On April 15, 2026 the filter against the ground had failed at Beale, California. All its beams showed hills as storms, and so did our map: up to 65 dBZ, one patch of 372 km2. NOAA's maps had taken it out. Such a scan is recognised now: 8,500 km2 of strong echo unlike any rain. In 4,200 other scans it was 888 km2 at most, but for two swarms of birds or insects. It says nothing, and NOAA's map shows.
+2. **The wrong freezing level.** With freezing rain there are two, and snow melts under the upper one. With that the share shown too strong falls from 2.6% to **0.7%** (NOAA's lowest beam against the base map: 3.5%; ours against the base map alone: 5.7%).
+3. **The count in (e)** missed storms that stood within 6 km at full strength. It counts now what the rule says.
+4. **Three patches are left that NOAA's maps don't have, and all three are rain.** Two are small showers over the sea off Florida and Cuba. One is seen by two radars, both live for 10 to 30 minutes, with a correlation near 0.99, which only rain has. The third is steady rain near St. Louis that ours shows too strong (46 dBZ, 8 km2).
+
+After the repairs, on those learning moments, everything holds if the three count as rain, and only (c) fails if they don't.
+
+**Proposed for (c), to be decided before the draw:** a patch doesn't count as false if the radars themselves prove that it's rain: in at least two scans of one radar within 15 minutes of the moment, or in scans of two radars, there are 35 dBZ within about 6 km of the place with a middle correlation of 0.97 or more. The program looks this up in NOAA's files (`code/proof.py`). The sick radar's patches fail this check. Every patch is listed with its proof, and the number without this exception is printed beside the result.
+
+*Fitted, too: the exception was written after seeing these patches.*

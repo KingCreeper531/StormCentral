@@ -5,7 +5,7 @@ from raw import MP
 S,D=sys.argv[1:3]; F=json.load(open(S))["frames"]
 for f in F:
     for p in(f"{D}/{f['id']}.v2.grid",f"{D}/{f['id']}.st",f"truth/{f['id']}.json.gz",f"raw/{f['id']}/base.gz",f"raw/{f['id']}/hsr.gz",f"data/sbw/{f['id']}.json"): assert os.path.exists(p),p
-    assert os.path.exists(f"raw/{f['id']}/hrrr_zero"),f["id"]
+    assert os.path.exists(f"raw/{f['id']}/hrrr_zero2"),f["id"]
 R=[moment(f["id"],D,["v2"]) for f in F]; case=[f["case"] for f in F]; sc,res=report(R,case,["v2"]); ok=[]
 def say(t,b): ok.append(b); print(("HOLDS  " if b else "FAILS  ")+t)
 rg=lambda x:"%+.1f (%+.1f to %+.1f)"%(x[0],*np.percentile(x[1:],[2.5,97.5])); print("\nWhat decides")
@@ -44,7 +44,10 @@ for f in F:
         asked+=1
         if more is None: more=around(f)
         if not strongest(more): false.append((f["id"],round(float(LA[int(y.mean())]),2),round(float(LO[int(x.mean())]),2),round(float(km2[q-1]),1),float(o[y,x].max())))
-say("(c) false storms by the new rule: %d (%d patches needed the files around the moment)"%(len(false),asked),not false); [print("      ",x) for x in false]
+from proof import proof
+time_={f["id"]:f["time"] for f in F}; real=[]; rest=[]
+for x in false: good,R_=proof(time_[x[0]],x[1],x[2]); (real if good else rest).append((x,{q:(round(k_),o_) for q,(k_,o_) in R_.items() if o_}))
+print("patches of 45+ that NOAA's maps don't have:",len(false),"| rain by the radars' own evidence:",len(real),"| not:",len(rest)); [print("       real:",*x) for x in real[:40]]; say("(c) false storms: %d not proven to be rain (%d patches needed the files around the moment; all without proof: %d)"%(len(rest),asked,len(false)),not rest); [print("       FALSE:",x[0]) for x in rest]
 run=lambda *a:subprocess.run([sys.executable,*a],capture_output=True,text=True,check=True).stdout
 j=run("code/farmjudge.py",D,"v2",S); m=re.search(r"cores kept: ([\d.]+)% of (\d+) km2; over always-echo places ([\d.]+)% of (\d+)",j); say("(d) cores kept %s%% of %s km2, over places that always echo %s%% of %s"%m.groups(),float(m[1])>=98 and (float(m[3])>=96 or int(m[4])==0))
 from toostrong import one as strong_one

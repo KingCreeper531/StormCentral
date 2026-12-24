@@ -21,7 +21,7 @@ import { ownArea } from "../../mosaic-link/area";
 const [, , dir, tab, modelFile, out, pts, vars, grids] = process.argv as string[];
 const L = JSON.parse(readFileSync(dir + "/list.json", "utf8")), T = Date.parse(L.time);
 const model = JSON.parse(readFileSync(modelFile!, "utf8")) as Model;
-const field = (q: number) => Object.fromEntries(["rain", "column", "low", "zero"].map((k) => [k, readGrib(readFileSync(k === "zero" ? `${dir}/hrrr_zero` : `${dir}/hrrr_${k}${q}`)).values])) as any;
+const field = (q: number) => Object.fromEntries(["rain", "column", "low", "zero"].map((k) => [k, readGrib(readFileSync(k === "zero" ? `${dir}/hrrr_zero2` : `${dir}/hrrr_${k}${q}`)).values])) as any;
 const planes = L.hrrr ? ((a, b) => planesOf((k) => a[k], (k) => b[k], L.hrrr.w))(field(0), field(1)) : null;
 const V = vars!.split(","), base = [...new Set(V.map((v) => v.split("+")[0]!))];
 const S = NEXRAD_SITES.filter(([i]) => L.radars[i]).map(([id, , , lat, lon, h]) => ({ id: id.slice(1), lat, lon, heightM: h }));
