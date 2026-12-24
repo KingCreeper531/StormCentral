@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Newspaper } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useMemo, useState } from "react";
 import { useNews } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";

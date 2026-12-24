@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, Play, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { LiveChaserStream } from "@/lib/chaser-streams";

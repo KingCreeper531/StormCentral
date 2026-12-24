@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, ChevronRight, Loader2, ShieldCheck, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { getJson } from "@/lib/api/http";

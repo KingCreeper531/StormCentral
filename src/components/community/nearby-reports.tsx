@@ -1,7 +1,7 @@
 "use client";
 
 import { BadgeCheck, EyeOff } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useFeed } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { badgeFor, CATEGORIES, isGenericPlace, SEVERITY_LABELS, type PostDto } from "@/lib/community";

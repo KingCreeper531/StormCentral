@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, EyeOff, Loader2, MessageSquare, ShieldCheck, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useState } from "react";
 import { getJson } from "@/lib/api/http";
 import { soundsLikeDanger } from "@/lib/automod/danger";

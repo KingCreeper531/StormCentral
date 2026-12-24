@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useSearchParams } from "next/navigation";
 import { useNews, useNewsStory } from "@/hooks/queries";
 import { useNow } from "@/hooks/use-now";
