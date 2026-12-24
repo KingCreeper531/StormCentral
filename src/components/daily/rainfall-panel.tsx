@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
 import { rainToCome } from "@/lib/weather/rain-to-come";
-import { dayFmtIn } from "@/lib/weather/view";
+import { dayFmtIn, middayOf } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
 
@@ -117,7 +117,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const dayFmt = dayFmtIn(f.timezone, { weekday: "narrow" }, t.locale);
   const dateFmt = dayFmtIn(f.timezone, { weekday: "short", month: "short", day: "numeric" }, t.locale);
   const barText = (time: number, mm: number, future: boolean) =>
-    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(time), amount: fmt.precip(mm) });
+    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: fmt.precip(mm) });
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
@@ -185,7 +185,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
                     <span className={cn("w-full rounded-t-[2px] bg-(--rain)", b.future && "opacity-50")} style={{ height: b.mm > 0 ? `${Math.max(4, (b.mm / maxBar) * 100)}%` : "2px" }} />
                   </span>
                   <span aria-hidden className={cn("pt-1 text-[0.8125rem] leading-[1.125rem]", b.today ? "font-bold text-ink" : "text-ink-2")}>
-                    {dayFmt.format(b.time)}
+                    {dayFmt.format(middayOf(b.time / 1000))}
                   </span>
                   <span className="sr-only">{barText(b.time, b.mm, b.future)}</span>
                 </li>

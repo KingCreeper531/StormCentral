@@ -10,12 +10,13 @@ import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { usePart } from "@/hooks/use-part";
 import { useSettingsSync } from "@/hooks/use-settings-sync";
 import { useUrlSync } from "@/hooks/use-url-sync";
+import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
-import { useAppStore } from "@/store/app-store";
+import { APP_STORE_KEY, DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { WeatherBackground } from "../background/weather-background";
 import { Composer } from "../community/composer";
 import { OpeningHost } from "../opening/opening-host";
@@ -106,6 +107,27 @@ function LayerLink() {
   return wanted && Part ? <Part /> : null;
 }
 
+const loadPlaceQuestion = () => import("./place-question").then((m) => m.PlaceQuestion);
+
+/** Whether this visit began at a link to a place. Read before the app writes into the address and the storage itself. */
+const LINKED = (() => {
+  if (typeof window === "undefined") return false;
+  let beenHere = false;
+  try {
+    beenHere = window.localStorage.getItem(APP_STORE_KEY) != null;
+  } catch {
+    /* site data is blocked: every visit is the first */
+  }
+  return linkedPlace(window.location.search, DEFAULT_LOCATION, beenHere);
+})();
+
+/** Someone who hasn't said where they live is asked once. Its code comes after the weather's, and only for them. */
+function useAsksPlace(): boolean {
+  // Links to a layer or the Pro workspace have something of their own to say, in the same corner.
+  const busy = useSharedLayer((s) => !!s.layer);
+  return useAppStore((s) => s.hydrated && !s.proAsked && askForPlace({ location: s.location, asked: s.placeAsked, linked: LINKED })) && !busy;
+}
+
 export function AppShell() {
   // First: a layer's link is behind the #, which the next one doesn't keep.
   useLayerLink();
@@ -122,11 +144,14 @@ export function AppShell() {
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
   const now = useNow(60_000);
+  const asks = useAsksPlace();
   const def = MODES[mode];
   const immersive = def.immersiveMap;
   const full = !immersive && !!def.fullWidth;
 
   const f = forecast.data;
+  // The weather comes first: the question's code would be in its way. Not when there's none to wait for.
+  const { Part: PlaceQuestion } = usePart(loadPlaceQuestion, asks && (!!f || forecast.failureCount > 0 || forecast.fetchStatus === "paused"));
   const i = f ? currentHourIndex(f, now) : 0;
 
   return (
@@ -143,10 +168,10 @@ export function AppShell() {
       />
       <Rail />
       <TopBar ownPlace={def.ownPlaceHeader} line={!full} />
+      {asks && PlaceQuestion && <PlaceQuestion />}
       <CommandPalette />
       {COMMUNITY_ENABLED && <Composer />}
       <AppUpdateNotice />
-      <OpenInApp />
       <LayerLink />
       <ProOffNotice />
       {/* The warning sheets any page opens, and the words for screen readers. It loads the place's warnings on every page. */}
@@ -181,6 +206,8 @@ export function AppShell() {
             {hydrated ? <Mode id={mode} /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
           </motion.div>
         </AnimatePresence>
+        {/* At the page's end: over a page or a map it lay on their buttons. */}
+        {!immersive && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>
 
       <TabBar />

@@ -34,7 +34,7 @@ export function frameTimeLabel(loop: RadarLoop, timeZone?: string, t: Translator
 }
 
 /** What stands in the time's place while there are no scans. */
-export const noTimeLabel = (loop: Pick<RadarLoop, "isLoading" | "unavailable">, t: Translator) => (loop.isLoading ? t("Loading scans") : loop.unavailable === "nowhere" ? t("No radar") : t("No scans"));
+export const noTimeLabel = (loop: Pick<RadarLoop, "isLoading" | "unavailable">, t: Translator) => (loop.isLoading ? t("Loading scans") : loop.unavailable === "nowhere" ? t("No radar") : loop.unavailable === "offline" ? t("Offline") : t("No scans"));
 
 /**
  * Loop transport: play/pause, step, scrubber with per-frame buffer state
@@ -87,11 +87,12 @@ export function RadarTimeline({
       : `${frame.approximate && !frame.forecast ? "~" : ""}${fmt.format(frame.time)}`;
   const nextSpeed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
 
-  const scrubTo = (e: React.PointerEvent<HTMLDivElement>) => {
+  /** `press`: also onto the frame that's showing, which stops the loop there. */
+  const scrubTo = (e: React.PointerEvent<HTMLDivElement>, press = false) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width <= 0) return;
     const i = Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * n)));
-    if (i !== loop.index) loop.setIndex(i);
+    if (press || i !== loop.index) loop.setIndex(i);
   };
 
   return (
@@ -162,7 +163,7 @@ export function RadarTimeline({
               onPointerDown={(e) => {
                 if (n === 0 || e.button !== 0) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
-                scrubTo(e);
+                scrubTo(e, true);
               }}
               onPointerMove={(e) => {
                 if (n > 0 && e.currentTarget.hasPointerCapture(e.pointerId)) scrubTo(e);
@@ -175,17 +176,13 @@ export function RadarTimeline({
                 // Frames after "now" read as distinct, dimmer runs: future radar (green), then the HRRR model (orange).
                 const forecast = f.forecast;
                 return (
-                  <button
+                  <span
                     key={f.id}
-                    type="button"
-                    onClick={() => loop.setIndex(i)}
                     className={cn(
                       "group relative h-full min-w-0 flex-1",
                       forecast && i === loop.liveCount && "ml-1.5",
                       forecast && !f.nowcast && loop.frames[i - 1]?.nowcast && "ml-1",
                     )}
-                    aria-label={t("Frame {time}", { time: fmt.format(f.time) })}
-                    tabIndex={-1}
                   >
                     {/* The playhead snaps: no colour/size transition, so a tick is never tall-but-grey or short-but-blue. */}
                     <span
@@ -202,7 +199,7 @@ export function RadarTimeline({
                             : "h-1.5 border border-line-strong transition-[border-color] duration-100 group-hover:border-ink-3",
                       )}
                     />
-                  </button>
+                  </span>
                 );
               })}
             </div>

@@ -14,10 +14,11 @@
  * which is also what the widget (WeatherWidgetProvider.java) reads.
  */
 import "../../lib/i18n/all";
-import { normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
+import { clockOff, normalizeAlerts, type RawAlertFeature } from "../../lib/alerts";
 import { airQualityUrl, forecastUrl, parseAirQuality, parseForecast } from "../../lib/api/open-meteo";
 import { checkRules, checkWarnings, widgetSnapshot, carryNote, keepLastGood, type EngineIO, type WidgetSnapshot } from "../../lib/alerting/engine";
 import { CURRENT_PLACE_ID, type AppNotification, type WatchConfig } from "../../lib/alerting/types";
+import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
@@ -60,13 +61,19 @@ function notify(n: AppNotification) {
   ]);
 }
 
+/** How far the phone's clock was off by the last list of warnings. */
+let off = 0;
+
 const io: EngineIO = {
-  now: () => Date.now(),
+  now: () => Date.now() + off,
   fetchAlerts: async (lat, lon) => {
     const raw = (await getJson(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&point=${lat.toFixed(3)},${lon.toFixed(3)}`, {
       Accept: "application/geo+json",
-    })) as { features?: RawAlertFeature[] };
-    return normalizeAlerts(raw.features ?? []);
+    })) as { features?: RawAlertFeature[]; updated?: string };
+    // Without a list it says nothing about warnings, and none is over because of it.
+    if (!Array.isArray(raw?.features)) throw new Error("no list of alerts");
+    off = clockOff(raw.updated, Date.now());
+    return normalizeAlerts(raw.features, io.now());
   },
   fetchForecast: (lat, lon) => fetchChosen(lat, lon),
   fetchAir: async (lat, lon) => parseAirQuality(await getJson(airQualityUrl(lat, lon))),
@@ -78,9 +85,9 @@ const io: EngineIO = {
 
 async function fetchBest(lat: number, lon: number, model: string | null = null) {
   try {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "full", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "full", model))), model);
   } catch {
-    return parseForecast(await getJson(forecastUrl(lat, lon, "core", model)));
+    return withDayChances(parseForecast(await getJson(forecastUrl(lat, lon, "core", model))), model);
   }
 }
 
@@ -89,7 +96,7 @@ async function fetchSteady(lat: number, lon: number) {
   try {
     return await fetchBest(lat, lon);
   } catch (err) {
-    return fetchNwsForecast(lat, lon, undefined, (url) => getJson(url)).catch(() => {
+    return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
       throw err;
     });
   }

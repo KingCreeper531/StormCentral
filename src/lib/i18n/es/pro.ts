@@ -424,6 +424,10 @@ export const PRO: Record<string, string> = {
     "Aquí no es posible: {a} ({km}) y {b} ({km2}) ven la tormenta desde el mismo lado, así que ambos miden la misma parte del viento.",
   "Not possible: {site} has no volume from this time.": "No es posible: {site} no tiene ningún volumen de esta hora.",
   "Not possible right now: {site} has sent nothing for {n} minutes.": "Ahora no es posible: {site} no ha enviado nada desde hace {n} minutos.",
+  "Not possible: {site} was scanning slowly then, for snow and clear air. The wind needs its faster storm scans.":
+    "No es posible: {site} escaneaba entonces despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
+  "Not possible right now: {site} is scanning slowly, for snow and clear air. The wind needs its faster storm scans.":
+    "Ahora no es posible: {site} escanea despacio, para nieve y aire claro. El viento necesita sus escaneos rápidos, los de tormenta.",
   "Not possible here: {a} and {b} both see too little echo in this storm.": "Aquí no es posible: {a} y {b} ven muy poco eco a la vez en esta tormenta.",
   "Not possible: the storm's motion isn't known. Mark it with the Storm vector tool.": "No es posible: no se conoce el movimiento de la tormenta. Márcalo con la herramienta Vector de tormenta.",
   "{site}, {km} away, {time}": "{site}, a {km}, {time}",

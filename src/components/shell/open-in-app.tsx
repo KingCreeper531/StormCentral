@@ -1,7 +1,9 @@
 "use client";
 
+import { useIsFetching } from "@tanstack/react-query";
 import { Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useForecast } from "@/hooks/queries";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { GITHUB_REPO, inAppWebView, isNativeApp } from "@/lib/platform";
@@ -19,7 +21,7 @@ type Target = "android" | "windows";
  * straight from links via App Links (assetlinks.json); this covers typing the
  * address. Dismissing hides it for 30 days.
  */
-export function OpenInApp() {
+export function OpenInApp({ className }: { className?: string }) {
   const t = useT();
   const [target, setTarget] = useState<Target | null>(null);
 
@@ -38,7 +40,17 @@ export function OpenInApp() {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  if (!target) return null;
+  // Not before the page is whole: until then it stood in the middle, and moved down as the rest came in.
+  const loaded = !!useForecast().data;
+  const quiet = useIsFetching() === 0;
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    if (whole || !loaded || !quiet) return;
+    const id = setTimeout(() => setWhole(true), 500);
+    return () => clearTimeout(id);
+  }, [whole, loaded, quiet]);
+
+  if (!target || !whole) return null;
   const dismiss = () => {
     try {
       localStorage.setItem(KEY, String(Date.now() + 30 * 86_400_000));
@@ -54,35 +66,36 @@ export function OpenInApp() {
       : "stormcentral://open";
 
   return (
-    <div
-      role="region"
-      aria-label={t("Storm Central app")}
-      data-chrome
-      className="surface fixed right-4 left-[calc(var(--rail-w)_+_16px)] bottom-[calc(var(--tabbar-h)_+_12px)] z-50 flex items-center gap-3 py-2 pr-2 pl-3 md:left-auto md:right-6 md:bottom-6 md:w-[420px]"
-    >
-      <Smartphone className="size-4 shrink-0 text-ink-3" aria-hidden />
-      <p className="min-w-0 flex-1 text-[0.8125rem] text-ink-2">
-        {t(target === "android" ? "{app} adds warning notifications and a widget." : "{app} adds warning notifications and a tray icon.")
-          .split(/(\{app\})/)
-          .map((part, i) =>
-            part === "{app}" ? (
-              <span key={i} className="font-medium text-ink">
-                {t("Storm Central app")}
-              </span>
-            ) : (
-              part
-            ),
-          )}
-      </p>
-      <a href={open} className={buttonClass("primary", "sm")}>
-        {t("Open")}
-      </a>
-      <a href={RELEASES} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
-        {t("Get it")}
-      </a>
-      <IconButton label={t("Dismiss")} size="sm" onClick={dismiss}>
-        <X className="size-4" aria-hidden />
-      </IconButton>
+    <div data-chrome className={className}>
+      <div
+        role="region"
+        aria-label={t("Storm Central app")}
+        className="surface flex max-w-[420px] items-center gap-3 py-2 pr-2 pl-3"
+      >
+        <Smartphone className="size-4 shrink-0 text-ink-3" aria-hidden />
+        <p className="min-w-0 flex-1 text-[0.8125rem] text-ink-2">
+          {t(target === "android" ? "{app} adds warning notifications and a widget." : "{app} adds warning notifications and a tray icon.")
+            .split(/(\{app\})/)
+            .map((part, i) =>
+              part === "{app}" ? (
+                <span key={i} className="font-medium text-ink">
+                  {t("Storm Central app")}
+                </span>
+              ) : (
+                part
+              ),
+            )}
+        </p>
+        <a href={open} className={buttonClass("primary", "sm")}>
+          {t("Open")}
+        </a>
+        <a href={RELEASES} target="_blank" rel="noreferrer" className={buttonClass("secondary", "sm")}>
+          {t("Get it")}
+        </a>
+        <IconButton label={t("Dismiss")} size="sm" onClick={dismiss}>
+          <X className="size-4" aria-hidden />
+        </IconButton>
+      </div>
     </div>
   );
 }

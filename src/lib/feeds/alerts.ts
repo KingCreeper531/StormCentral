@@ -1,4 +1,4 @@
-import { baseRank, hazardColor, impactTags, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
+import { baseRank, clockOff, hazardColor, impactTags, normalizeAlert, normalizeAlerts, POLYGON_EVENTS, type RawAlertFeature } from "../alerts";
 import type { PolygonalGeometry } from "../geo";
 import { archiveMaxAge, archiveTime, isoMinute } from "../radar/archive";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
@@ -65,8 +65,9 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
     if (!p) throw badParams("lat/lon required");
     const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
     return cached(`alerts:${point}`, 60_000, async () => {
-      const raw = await upstreamJson<{ features?: RawAlertFeature[] }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
-      return { alerts: normalizeAlerts(featuresOf(raw)), updated: new Date().toISOString() };
+      const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(`${NWS}?status=actual&message_type=alert,update&point=${point}`, { headers: HEADERS });
+      const now = Date.now();
+      return { alerts: normalizeAlerts(featuresOf(raw), now + clockOff(raw.updated, now)), updated: new Date(now).toISOString(), ...(raw.updated && { listChanged: raw.updated }) };
     }, STALE);
   },
 };

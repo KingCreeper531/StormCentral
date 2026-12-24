@@ -25,6 +25,11 @@ export const RADAR: Record<string, string> = {
   "Longer histories spread the same number of frames over more time, to see how storms evolved.":
     "Los historiales más largos reparten la misma cantidad de cuadros en más tiempo, para ver cómo evolucionaron las tormentas.",
   "Smoothed radar": "Radar suavizado",
+  "Color-blind safe colors": "Colores para daltonismo",
+  "Viewers see the usual colors.": "La audiencia ve los colores habituales.",
+  "This browser doesn't let the app change the colors.": "Este navegador no permite que la app cambie los colores.",
+  "Reflectivity from dark blue to light yellow, so rain and warnings can be told apart without red and green. Other countries' radar keeps its own colors.":
+    "Reflectividad de azul oscuro a amarillo claro, para distinguir la lluvia y los avisos sin el rojo y el verde. El radar de otros países mantiene sus propios colores.",
   "Blends pixels when zoomed in for a cleaner picture. Velocity and dual-pol stay sharp.":
     "Mezcla los píxeles al acercar el mapa para una imagen más limpia. La velocidad y la polarización dual se mantienen nítidas.",
   "Smooth cross-fade": "Transición suave",
@@ -113,6 +118,9 @@ export const RADAR: Record<string, string> = {
   "Loading scans": "Cargando escaneos",
   "No scans": "Sin escaneos",
   "No radar": "Sin radar",
+  Offline: "Sin red",
+  "No connection, last radar from {time}. Elsewhere the map may stay empty.": "Sin conexión, último radar de {time}. En otras partes el mapa puede quedar vacío.",
+  "No connection for the radar": "Sin conexión para el radar",
   Canada: "Canadá",
   Germany: "Alemania",
   Finland: "Finlandia",
@@ -136,7 +144,6 @@ export const RADAR: Record<string, string> = {
   "Play radar loop": "Reproducir la animación del radar",
   "Buffering {done}/{total}": "Cargando {done}/{total}",
   "Radar frame": "Cuadro del radar",
-  "Frame {time}": "Cuadro {time}",
   "Loop speed": "Velocidad de la animación",
   "Loop speed {speed}×, change to {next}×": "Velocidad de la animación {speed}×, cambiar a {next}×",
 
@@ -190,7 +197,6 @@ export const RADAR: Record<string, string> = {
   "Max hail": "Granizo máximo",
   "Max wind": "Viento máximo",
   "Storm motion": "Movimiento de la tormenta",
-  "{deg}° at {speed}": "{deg}° a {speed}",
   "{deg}° at {speed} kt": "{deg}° a {speed} kt",
   "Safety instructions": "Instrucciones de seguridad",
   "Full text and safety instructions": "Texto completo e instrucciones de seguridad",

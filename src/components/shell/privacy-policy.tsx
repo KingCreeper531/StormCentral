@@ -10,7 +10,7 @@ const CONTACT_EMAIL = "stormcentralwxofficial@gmail.com";
 
 const P = "text-[0.9375rem] leading-6 text-ink-2";
 const UL = "list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-6 text-ink-2 marker:text-ink-3";
-const A = "text-accent underline-offset-2 hover:underline";
+const A = "text-accent underline underline-offset-2";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
