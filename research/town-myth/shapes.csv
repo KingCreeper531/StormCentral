@@ -1,0 +1,3110 @@
+radar,shape,kind,name,range_km,area_km2,fakes
+KABR,KABR-0,hill,,87.1,27.5,18
+KABR,KABR-1,hill,,92.8,844.7,8
+KABR,KABR-2,hill,,70.8,100.9,16
+KABX,KABX-3,city,"Los Lunas, NM",44.6,174.6,23
+KABX,KABX-4,city,"Santa Fe, NM",93.3,148.7,23
+KABX,KABX-5,hill,,109.1,16.8,0
+KABX,KABX-6,hill,,101.1,789.2,0
+KABX,KABX-7,hill,,84.1,103.2,0
+KABX,KABX-8,hill,,97.5,1237.3,0
+KABX,KABX-9,hill,,49.5,1944.1,0
+KABX,KABX-10,hill,,61.2,390.7,0
+KABX,KABX-11,hill,,104.0,789.7,0
+KABX,KABX-12,hill,,106.8,122.8,0
+KABX,KABX-13,hill,,34.3,21.0,1
+KABX,KABX-14,hill,,62.5,1390.0,0
+KABX,KABX-15,hill,,41.8,65.9,0
+KABX,KABX-16,hill,,91.1,95.3,0
+KABX,KABX-17,hill,,88.4,2472.2,0
+KABX,KABX-18,hill,,100.6,163.3,0
+KADW,KADW-19,city,"Lexington Park--California--Chesapeake Ranch Estates, MD",55.3,175.0,0
+KADW,KADW-20,city,"Frederick, MD",91.1,292.3,10
+KADW,KADW-21,city,"Baltimore, MD",62.4,2052.6,0
+KADW,KADW-22,city,"Fredericksburg, VA",73.4,297.2,5
+KADW,KADW-23,city,"Bel Air--Aberdeen, MD",102.2,378.3,11
+KADW,KADW-24,city,"Washington--Arlington, DC--VA--MD",37.1,3771.4,0
+KADW,KADW-25,lake,Lake Anna,107.8,42.6,18
+KADW,KADW-26,hill,,102.4,256.5,7
+KADW,KADW-27,hill,,77.3,29.3,15
+KADW,KADW-28,hill,,106.0,24.5,12
+KAKQ,KAKQ-29,city,"Williamsburg, VA",41.2,229.2,12
+KAKQ,KAKQ-30,city,"Virginia Beach--Norfolk, VA",63.6,1554.0,9
+KAKQ,KAKQ-31,city,"Richmond, VA",69.2,1562.7,8
+KAKQ,KAKQ-32,lake,Lake Gaston,96.6,174.2,8
+KAMA,KAMA-33,river,Canadian,35.0,92.5,15
+KAMA,KAMA-34,river,Canadian,50.1,92.5,18
+KAMA,KAMA-35,river,Canadian,32.7,92.5,14
+KAMA,KAMA-36,river,Canadian,48.6,92.5,17
+KAMA,KAMA-37,river,Canadian,66.4,92.4,20
+KAMA,KAMA-38,river,Canadian,83.0,92.5,20
+KAMA,KAMA-39,river,Canadian,99.4,92.4,23
+KAMA,KAMA-40,river,Canadian,63.5,92.5,21
+KAMA,KAMA-41,river,Canadian,79.4,92.5,20
+KAMA,KAMA-42,river,Canadian,98.1,92.5,21
+KAMA,KAMA-43,lake,Lake Meredith,43.9,103.2,15
+KAMA,KAMA-44,hill,,94.5,309.4,8
+KAMA,KAMA-45,hill,,100.7,33.3,10
+KAMA,KAMA-46,hill,,53.8,79.2,5
+KAMA,KAMA-47,hill,,97.7,28.7,10
+KAMX,KAMX-48,city,"Miami--Fort Lauderdale, FL",67.5,3653.1,2
+KAPX,KAPX-49,city,"Traverse City--Garfield, MI",73.2,244.5,13
+KAPX,KAPX-50,lake,Lake Charlevoix,52.6,58.4,18
+KAPX,KAPX-51,lake,Elk Lake,51.0,45.4,19
+KAPX,KAPX-52,lake,Mullett Lake,68.8,59.4,14
+KAPX,KAPX-53,lake,Burt Lake,62.4,57.7,16
+KAPX,KAPX-54,lake,Torch Lake,46.5,67.6,18
+KAPX,KAPX-55,lake,Houghton Lake,63.4,73.3,14
+KAPX,KAPX-56,hill,,98.3,18.0,8
+KAPX,KAPX-57,hill,,97.6,141.1,6
+KAPX,KAPX-58,hill,,72.8,33.7,8
+KAPX,KAPX-59,hill,,71.0,27.3,12
+KAPX,KAPX-60,hill,,73.2,21.0,10
+KAPX,KAPX-61,hill,,31.5,26.1,9
+KAPX,KAPX-62,hill,,67.0,22.5,11
+KAPX,KAPX-63,hill,,75.1,84.6,7
+KARX,KARX-64,city,"Rochester, MN",105.1,178.2,23
+KARX,KARX-65,river,Wisconsin,106.0,92.5,18
+KARX,KARX-66,river,Wisconsin,98.5,92.5,20
+KARX,KARX-67,river,Wisconsin,105.4,92.5,20
+KARX,KARX-68,river,Wisconsin,98.2,92.5,19
+KARX,KARX-69,river,Wisconsin,84.8,92.5,19
+KARX,KARX-70,river,Wisconsin,83.8,92.5,19
+KARX,KARX-71,river,Wisconsin,87.7,92.5,18
+KARX,KARX-72,river,Mississippi,107.3,92.5,18
+KARX,KARX-73,river,Mississippi,88.3,92.5,19
+KARX,KARX-74,river,Mississippi,69.2,92.5,22
+KARX,KARX-75,river,Mississippi,50.0,92.5,21
+KARX,KARX-76,river,Mississippi,32.1,92.5,21
+KARX,KARX-77,river,Mississippi,46.6,92.5,21
+KARX,KARX-78,river,Mississippi,61.7,92.4,22
+KARX,KARX-79,river,Mississippi,79.9,92.5,19
+KARX,KARX-80,river,Mississippi,99.4,92.5,19
+KARX,KARX-81,lake,Petenwell Lake,101.1,168.6,20
+KARX,KARX-82,hill,,52.5,30.6,1
+KARX,KARX-83,hill,,31.3,69.8,0
+KATL,KATL-84,city,"Rome, GA",109.7,172.4,17
+KATL,KATL-85,city,"Athens-Clarke County, GA",86.9,337.7,18
+KATL,KATL-86,city,"Winder, GA",61.0,191.2,10
+KATL,KATL-87,city,"Cartersville, GA",80.1,168.4,15
+KATL,KATL-88,city,"Gainesville, GA",74.9,529.0,11
+KATL,KATL-89,city,"Macon-Bibb County, GA",105.2,318.2,18
+KATL,KATL-90,river,Chattahoochee,82.0,92.5,17
+KATL,KATL-91,river,Chattahoochee,66.5,73.1,21
+KATL,KATL-92,river,Chattahoochee,98.0,92.5,18
+KATL,KATL-93,river,Chattahoochee,51.4,92.3,21
+KATL,KATL-94,river,Chattahoochee,39.3,91.5,18
+KATL,KATL-95,river,Chattahoochee,35.2,92.1,17
+KATL,KATL-96,river,Chattahoochee,37.9,92.3,19
+KATL,KATL-97,river,Chattahoochee,52.4,92.5,22
+KATL,KATL-98,river,Chattahoochee,68.8,92.1,20
+KATL,KATL-99,river,Chattahoochee,83.8,92.5,18
+KATL,KATL-100,river,Chattahoochee,93.1,91.9,19
+KATL,KATL-101,river,Chattahoochee,109.2,92.5,20
+KATL,KATL-102,lake,Lake Sidney Lanier,78.5,264.2,20
+KATL,KATL-103,lake,Lake Sinclair,99.7,101.7,19
+KATL,KATL-104,hill,,98.0,60.5,10
+KATL,KATL-105,hill,,105.0,104.0,9
+KATL,KATL-106,hill,,107.3,23.1,12
+KATL,KATL-107,hill,,75.2,35.5,12
+KATL,KATL-108,hill,,81.4,45.9,11
+KATL,KATL-109,hill,,89.5,24.4,13
+KATL,KATL-110,hill,,101.9,271.1,9
+KATX,KATX-111,city,"Marysville, WA",30.5,224.5,2
+KATX,KATX-112,city,"Bremerton, WA",64.8,527.5,9
+KATX,KATX-113,city,"Bellingham, WA",65.0,188.7,9
+KATX,KATX-114,city,"Seattle--Tacoma, WA",84.4,2990.1,4
+KATX,KATX-115,lake,Lake Washington,67.2,106.3,12
+KATX,KATX-116,hill,,88.7,3693.2,0
+KATX,KATX-117,hill,,107.3,1294.6,0
+KATX,KATX-118,hill,,91.4,81.4,0
+KATX,KATX-119,hill,,79.6,18.1,0
+KATX,KATX-120,hill,,74.1,31.4,0
+KATX,KATX-121,hill,,91.1,1210.9,0
+KATX,KATX-122,hill,,91.3,89.5,0
+KATX,KATX-123,hill,,37.8,36.0,0
+KATX,KATX-124,hill,,58.0,427.3,0
+KATX,KATX-125,hill,,99.8,802.6,0
+KATX,KATX-126,hill,,33.3,26.4,0
+KATX,KATX-127,hill,,50.0,575.4,0
+KATX,KATX-128,hill,,90.3,200.0,0
+KATX,KATX-129,hill,,109.9,625.6,0
+KATX,KATX-130,hill,,60.7,30.8,0
+KATX,KATX-131,hill,,98.6,2609.8,0
+KATX,KATX-132,hill,,51.3,64.1,0
+KATX,KATX-133,hill,,59.3,36.5,0
+KATX,KATX-134,hill,,50.9,41.1,0
+KATX,KATX-135,hill,,51.5,21.5,1
+KATX,KATX-136,hill,,58.0,54.6,0
+KATX,KATX-137,hill,,56.5,36.4,0
+KATX,KATX-138,hill,,64.0,67.3,0
+KATX,KATX-139,hill,,99.6,59.0,0
+KATX,KATX-140,hill,,81.5,23.3,0
+KATX,KATX-141,hill,,80.5,53.5,0
+KBBX,KBBX-142,city,"Sacramento, CA",99.0,1397.5,20
+KBBX,KBBX-143,lake,Lake Almanor,94.1,105.4,20
+KBBX,KBBX-144,hill,,95.8,669.3,0
+KBBX,KBBX-145,hill,,84.4,69.1,1
+KBBX,KBBX-146,hill,,96.6,2708.9,0
+KBBX,KBBX-147,hill,,102.7,264.7,0
+KBBX,KBBX-148,hill,,59.9,76.9,0
+KBBX,KBBX-149,hill,,34.4,63.1,0
+KBBX,KBBX-150,hill,,73.8,22.9,0
+KBBX,KBBX-151,hill,,76.0,2447.4,0
+KBBX,KBBX-152,hill,,76.1,39.2,1
+KBBX,KBBX-153,hill,,55.5,537.8,0
+KBBX,KBBX-154,hill,,63.0,944.7,0
+KBBX,KBBX-155,hill,,55.2,115.1,0
+KBBX,KBBX-156,hill,,85.6,38.6,0
+KBBX,KBBX-157,hill,,98.9,74.6,0
+KBBX,KBBX-158,hill,,98.9,1038.4,0
+KBGM,KBGM-159,city,"Syracuse, NY",101.5,639.8,16
+KBGM,KBGM-160,city,"Scranton, PA",94.4,553.9,18
+KBGM,KBGM-161,river,Delaware,107.3,92.5,14
+KBGM,KBGM-162,river,Delaware,89.5,92.5,16
+KBGM,KBGM-163,river,Delaware,75.2,92.2,17
+KBGM,KBGM-164,river,Delaware,61.4,92.2,17
+KBGM,KBGM-165,river,Delaware,52.4,91.1,17
+KBGM,KBGM-166,river,Delaware,65.7,92.1,16
+KBGM,KBGM-167,river,Delaware,81.3,90.2,17
+KBGM,KBGM-168,river,Delaware,93.7,92.4,18
+KBGM,KBGM-169,river,Delaware,108.6,92.5,15
+KBGM,KBGM-170,river,Susquehanna,105.4,92.5,15
+KBGM,KBGM-171,river,Susquehanna,93.7,92.5,18
+KBGM,KBGM-172,river,Susquehanna,78.3,92.5,18
+KBGM,KBGM-173,river,Susquehanna,59.6,92.4,16
+KBGM,KBGM-174,river,Susquehanna,42.1,92.0,19
+KBGM,KBGM-175,river,Susquehanna,31.1,92.0,16
+KBGM,KBGM-176,river,Susquehanna,36.6,92.4,17
+KBGM,KBGM-177,river,Susquehanna,32.1,92.5,17
+KBGM,KBGM-178,river,Susquehanna,48.4,92.5,18
+KBGM,KBGM-179,river,Susquehanna,57.7,91.9,16
+KBGM,KBGM-180,river,Susquehanna,59.5,91.7,15
+KBGM,KBGM-181,river,Susquehanna,63.3,90.5,16
+KBGM,KBGM-182,river,Susquehanna,70.7,89.3,20
+KBGM,KBGM-183,river,Susquehanna,83.1,92.2,18
+KBGM,KBGM-184,river,Susquehanna,99.0,92.2,18
+KBGM,KBGM-185,river,Susquehanna,109.2,92.5,16
+KBGM,KBGM-186,lake,Keuka Lake,101.5,66.4,16
+KBGM,KBGM-187,lake,Seneca Lake,90.9,161.9,15
+KBGM,KBGM-188,lake,Cayuga Lake,81.5,144.6,19
+KBGM,KBGM-189,lake,Skaneateles Lake,81.7,45.5,18
+KBGM,KBGM-190,hill,,91.9,937.3,0
+KBGM,KBGM-191,hill,,68.4,450.5,0
+KBGM,KBGM-192,hill,,91.3,347.0,0
+KBGM,KBGM-193,hill,,99.3,269.2,0
+KBGM,KBGM-194,hill,,101.7,409.6,0
+KBGM,KBGM-195,hill,,90.8,36.1,0
+KBGM,KBGM-196,hill,,31.8,53.0,0
+KBGM,KBGM-197,hill,,75.5,15.1,0
+KBGM,KBGM-198,hill,,72.2,54.2,0
+KBGM,KBGM-199,hill,,105.7,91.9,0
+KBGM,KBGM-200,hill,,49.0,34.2,0
+KBGM,KBGM-201,hill,,58.9,33.2,0
+KBGM,KBGM-202,hill,,86.7,159.9,0
+KBGM,KBGM-203,hill,,51.7,77.0,0
+KBGM,KBGM-204,hill,,85.2,88.6,0
+KBGM,KBGM-205,hill,,68.6,230.3,0
+KBGM,KBGM-206,hill,,33.9,84.8,0
+KBGM,KBGM-207,hill,,36.2,66.9,0
+KBGM,KBGM-208,hill,,49.4,111.0,0
+KBGM,KBGM-209,hill,,48.7,15.2,0
+KBGM,KBGM-210,hill,,65.8,257.8,0
+KBGM,KBGM-211,hill,,55.2,16.1,1
+KBGM,KBGM-212,hill,,76.2,376.5,0
+KBGM,KBGM-213,hill,,75.7,40.4,0
+KBGM,KBGM-214,hill,,62.9,77.3,0
+KBGM,KBGM-215,hill,,99.2,105.1,0
+KBGM,KBGM-216,hill,,93.8,143.4,0
+KBGM,KBGM-217,hill,,108.4,19.8,0
+KBGM,KBGM-218,hill,,74.4,34.4,0
+KBGM,KBGM-219,hill,,78.3,43.1,0
+KBGM,KBGM-220,hill,,109.0,16.6,0
+KBHX,KBHX-221,river,Trinity,103.3,92.5,6
+KBHX,KBHX-222,river,Trinity,88.0,92.3,6
+KBHX,KBHX-223,river,Trinity,78.6,92.3,6
+KBHX,KBHX-224,river,Trinity,78.7,92.4,6
+KBHX,KBHX-225,river,Trinity,87.8,70.1,6
+KBHX,KBHX-226,hill,,107.4,483.6,0
+KBHX,KBHX-227,hill,,108.2,76.9,0
+KBHX,KBHX-228,hill,,89.7,336.9,0
+KBHX,KBHX-229,hill,,74.4,2259.0,0
+KBHX,KBHX-230,hill,,47.5,450.9,0
+KBHX,KBHX-231,hill,,90.2,39.7,0
+KBHX,KBHX-232,hill,,65.0,65.8,0
+KBHX,KBHX-233,hill,,58.9,680.0,0
+KBHX,KBHX-234,hill,,81.8,212.8,0
+KBHX,KBHX-235,hill,,89.3,309.7,0
+KBHX,KBHX-236,hill,,37.3,120.4,0
+KBHX,KBHX-237,hill,,70.6,167.0,0
+KBIS,KBIS-238,river,Missouri,31.9,92.5,22
+KBIS,KBIS-239,river,Missouri,50.5,92.5,22
+KBIS,KBIS-240,river,Missouri,67.9,92.5,21
+KBIS,KBIS-241,river,Missouri,86.3,92.5,22
+KBIS,KBIS-242,river,Missouri,104.6,92.5,21
+KBIS,KBIS-243,river,Missouri,102.0,92.4,21
+KBIS,KBIS-244,river,Missouri,38.5,92.5,21
+KBIS,KBIS-245,river,Missouri,56.7,92.4,21
+KBIS,KBIS-246,river,Missouri,65.3,91.9,21
+KBIS,KBIS-247,river,Missouri,77.6,92.4,22
+KBIS,KBIS-248,river,Missouri,91.7,56.2,22
+KBLX,KBLX-249,river,Yellowstone,108.6,92.5,22
+KBLX,KBLX-250,river,Yellowstone,92.4,92.4,18
+KBLX,KBLX-251,river,Yellowstone,77.1,92.5,16
+KBLX,KBLX-252,river,Yellowstone,60.9,92.5,22
+KBLX,KBLX-253,river,Yellowstone,47.6,92.5,22
+KBLX,KBLX-254,river,Yellowstone,32.9,92.5,21
+KBLX,KBLX-255,river,Yellowstone,44.9,92.5,22
+KBLX,KBLX-256,river,Yellowstone,64.2,92.5,22
+KBLX,KBLX-257,river,Yellowstone,83.8,92.5,16
+KBLX,KBLX-258,river,Yellowstone,101.8,92.3,23
+KBLX,KBLX-259,hill,,108.7,41.0,0
+KBLX,KBLX-260,hill,,70.3,1005.3,0
+KBLX,KBLX-261,hill,,57.4,28.2,0
+KBLX,KBLX-262,hill,,44.8,19.5,0
+KBLX,KBLX-263,hill,,33.3,123.7,0
+KBLX,KBLX-264,hill,,36.5,183.5,0
+KBLX,KBLX-265,hill,,50.2,155.8,0
+KBLX,KBLX-266,hill,,77.8,485.5,0
+KBLX,KBLX-267,hill,,63.9,216.2,0
+KBLX,KBLX-268,hill,,91.7,16.2,1
+KBLX,KBLX-269,hill,,108.0,111.3,0
+KBLX,KBLX-270,hill,,54.4,116.7,0
+KBLX,KBLX-271,hill,,51.0,490.3,0
+KBLX,KBLX-272,hill,,103.1,46.5,0
+KBMX,KBMX-273,city,"Birmingham, AL",33.7,1794.8,12
+KBMX,KBMX-274,city,"Tuscaloosa, AL",71.7,297.0,17
+KBMX,KBMX-275,city,"Anniston--Oxford, AL",103.3,321.6,19
+KBMX,KBMX-276,city,"Montgomery, AL",97.6,472.1,20
+KBMX,KBMX-277,river,Alabama,60.3,92.4,22
+KBMX,KBMX-278,river,Alabama,35.5,92.5,19
+KBMX,KBMX-279,river,Alabama,109.9,88.7,23
+KBMX,KBMX-280,river,Alabama,95.9,91.8,17
+KBMX,KBMX-281,river,Alabama,81.0,87.9,19
+KBMX,KBMX-282,river,Alabama,31.2,91.6,17
+KBMX,KBMX-283,river,Alabama,44.1,90.9,21
+KBMX,KBMX-284,river,Alabama,59.8,92.5,22
+KBMX,KBMX-285,river,Alabama,79.1,92.4,18
+KBMX,KBMX-286,river,Alabama,89.4,89.1,18
+KBMX,KBMX-287,river,Alabama,92.5,77.9,18
+KBMX,KBMX-288,river,Alabama,91.6,92.2,17
+KBMX,KBMX-289,river,Alabama,87.9,91.5,18
+KBMX,KBMX-290,river,Alabama,90.2,88.9,18
+KBMX,KBMX-291,river,Alabama,85.9,88.6,17
+KBMX,KBMX-292,river,Alabama,90.2,91.5,18
+KBMX,KBMX-293,river,Alabama,96.7,86.6,17
+KBMX,KBMX-294,river,Alabama,107.6,90.1,23
+KBMX,KBMX-295,lake,Logan Martin Lake,61.2,69.2,22
+KBMX,KBMX-296,lake,Mitchell Lake,38.7,49.6,21
+KBMX,KBMX-297,lake,Lewis Smith Lake,102.3,107.0,18
+KBMX,KBMX-298,lake,Martin Lake,90.7,139.3,18
+KBMX,KBMX-299,hill,,54.2,21.4,10
+KBMX,KBMX-300,hill,,66.3,58.4,10
+KBMX,KBMX-301,hill,,86.8,323.2,4
+KBMX,KBMX-302,hill,,31.5,28.9,12
+KBMX,KBMX-303,hill,,65.1,137.8,8
+KBMX,KBMX-304,hill,,89.5,179.7,8
+KBNA,KBNA-305,city,"Cookeville, TN",104.4,189.2,19
+KBNA,KBNA-306,city,"Clarksville, TN--KY",90.2,376.6,21
+KBNA,KBNA-307,river,Cumberland,108.9,92.1,21
+KBNA,KBNA-308,river,Cumberland,92.9,92.0,22
+KBNA,KBNA-309,river,Cumberland,79.7,87.8,22
+KBNA,KBNA-310,river,Cumberland,70.8,85.5,22
+KBNA,KBNA-311,river,Cumberland,63.6,91.1,21
+KBNA,KBNA-312,river,Cumberland,56.5,85.8,20
+KBNA,KBNA-313,river,Cumberland,48.6,90.0,21
+KBNA,KBNA-314,river,Cumberland,39.2,91.0,19
+KBNA,KBNA-315,river,Cumberland,31.3,90.8,18
+KBNA,KBNA-316,river,Cumberland,34.2,91.3,18
+KBNA,KBNA-317,river,Cumberland,51.7,92.5,20
+KBNA,KBNA-318,river,Cumberland,71.1,92.3,21
+KBNA,KBNA-319,river,Cumberland,86.2,91.1,22
+KBNA,KBNA-320,river,Cumberland,93.9,92.5,22
+KBNA,KBNA-321,river,Cumberland,108.8,92.5,20
+KBNA,KBNA-322,lake,Center Hill Lake,85.7,76.7,19
+KBNA,KBNA-323,hill,,64.3,25.2,8
+KBOS,KBOS-324,city,"New Bedford, MA",54.7,235.4,0
+KBOS,KBOS-325,city,"Barnstable Town, MA",63.8,1226.0,0
+KBOS,KBOS-326,city,"Manchester, NH",103.9,257.2,6
+KBOS,KBOS-327,city,"Nashua, NH--MA",84.6,712.4,0
+KBOS,KBOS-328,city,"Leominster--Fitchburg, MA",86.6,208.9,0
+KBOS,KBOS-329,city,"Portsmouth, NH--ME",110.0,439.6,2
+KBOS,KBOS-330,city,"Providence, RI--MA",55.3,1952.8,0
+KBOS,KBOS-331,city,"Worcester, MA--CT",67.5,1005.7,0
+KBOS,KBOS-332,hill,,106.6,158.2,1
+KBOS,KBOS-333,hill,,94.1,518.6,0
+KBOX,KBOX-334,city,"New Bedford, MA",36.7,235.8,0
+KBOX,KBOX-335,city,"Barnstable Town, MA",64.7,1229.8,0
+KBOX,KBOX-336,city,"Nashua, NH--MA",99.3,714.6,1
+KBOX,KBOX-337,city,"Norwich--New London, CT",99.5,465.1,2
+KBOX,KBOX-338,city,"Leominster--Fitchburg, MA",88.3,209.5,3
+KBOX,KBOX-339,city,"Worcester, MA--CT",58.9,1008.6,0
+KBOX,KBOX-340,city,"Boston, MA--NH",46.3,5584.6,0
+KBOX,KBOX-341,lake,Quabbin Reservoir,108.7,106.9,8
+KBOX,KBOX-342,hill,,103.3,88.8,2
+KBOX,KBOX-343,hill,,89.6,175.6,1
+KBOX,KBOX-344,hill,,95.3,518.3,1
+KBOX,KBOX-345,hill,,107.6,17.5,2
+KBRO,KBRO-346,city,"Harlingen, TX",42.0,203.7,1
+KBRO,KBRO-347,city,"McAllen, TX",83.6,1108.7,1
+KBUF,KBUF-348,city,"Rochester, NY",96.8,899.5,7
+KBUF,KBUF-349,hill,,108.6,33.0,1
+KBUF,KBUF-350,hill,,104.0,56.6,0
+KBUF,KBUF-351,hill,,84.2,44.4,1
+KBUF,KBUF-352,hill,,93.0,108.0,1
+KBUF,KBUF-353,hill,,77.5,287.3,1
+KBUF,KBUF-354,hill,,100.9,120.3,0
+KBUF,KBUF-355,hill,,75.6,42.3,2
+KBUF,KBUF-356,hill,,74.5,31.1,2
+KBUF,KBUF-357,hill,,83.3,34.6,1
+KBUF,KBUF-358,hill,,66.1,44.7,3
+KBUF,KBUF-359,hill,,58.2,27.9,3
+KBUF,KBUF-360,hill,,51.5,445.6,0
+KBUF,KBUF-361,hill,,107.8,77.9,1
+KBUF,KBUF-362,hill,,83.8,56.5,1
+KBUF,KBUF-363,hill,,85.3,48.9,1
+KBUF,KBUF-364,hill,,38.3,65.4,4
+KBUF,KBUF-365,hill,,103.9,99.5,0
+KBUF,KBUF-366,hill,,94.2,59.5,1
+KBUF,KBUF-367,hill,,108.9,125.1,0
+KBUF,KBUF-368,hill,,59.5,37.8,2
+KBWI,KBWI-369,city,"Dover, DE",93.8,252.3,6
+KBWI,KBWI-370,city,"Waldorf, MD",58.2,185.9,6
+KBWI,KBWI-371,city,"Lexington Park--California--Chesapeake Ranch Estates, MD",89.3,174.1,8
+KBWI,KBWI-372,city,"Frederick, MD",72.6,290.8,6
+KBWI,KBWI-373,city,"Bel Air--Aberdeen, MD",54.9,376.4,2
+KBWI,KBWI-374,city,"Washington--Arlington, DC--VA--MD",52.8,3751.2,0
+KBWI,KBWI-375,city,"York, PA",98.5,392.5,5
+KBWI,KBWI-376,river,Susquehanna,103.4,91.6,16
+KBWI,KBWI-377,river,Susquehanna,90.6,92.4,16
+KBWI,KBWI-378,river,Susquehanna,80.4,92.5,17
+KBWI,KBWI-379,river,Susquehanna,72.5,77.2,17
+KBWI,KBWI-380,hill,,95.1,25.8,13
+KBWI,KBWI-381,hill,,103.7,96.7,4
+KBWI,KBWI-382,hill,,105.6,916.5,1
+KBWI,KBWI-383,hill,,66.0,24.7,14
+KBWI,KBWI-384,hill,,73.8,20.1,13
+KBWI,KBWI-385,hill,,77.6,74.7,10
+KBWI,KBWI-386,hill,,93.5,17.3,10
+KCAE,KCAE-387,city,"Sumter, SC",66.8,223.1,18
+KCAE,KCAE-388,city,"Augusta-Richmond County, GA--SC",95.2,927.9,17
+KCAE,KCAE-389,river,Savannah,106.1,65.2,20
+KCAE,KCAE-390,river,Savannah,101.0,92.5,18
+KCAE,KCAE-391,river,Savannah,93.7,92.3,20
+KCAE,KCAE-392,river,Savannah,97.7,88.0,20
+KCAE,KCAE-393,river,Savannah,100.7,88.4,17
+KCAE,KCAE-394,river,Savannah,105.3,92.5,19
+KCAE,KCAE-395,river,Savannah,108.6,92.5,20
+KCAE,KCAE-396,lake,Lake Marion,92.5,232.5,19
+KCBW,KCBW-397,lake,Chiputneticook Lakes,43.2,174.3,9
+KCBW,KCBW-398,lake,Big Lake,92.8,71.8,10
+KCBW,KCBW-399,lake,West Grand Lake,89.3,57.0,10
+KCBW,KCBW-400,lake,Pemadumcook Lake,93.3,76.7,10
+KCBW,KCBW-401,hill,,110.0,23.4,2
+KCBW,KCBW-402,hill,,72.8,30.6,1
+KCBW,KCBW-403,hill,,104.0,29.3,2
+KCBW,KCBW-404,hill,,39.9,18.9,4
+KCBW,KCBW-405,hill,,32.6,41.3,3
+KCBW,KCBW-406,hill,,88.5,493.1,0
+KCBW,KCBW-407,hill,,51.8,35.6,2
+KCBW,KCBW-408,hill,,78.1,23.6,1
+KCBW,KCBW-409,hill,,54.2,19.8,4
+KCBW,KCBW-410,hill,,69.6,50.2,1
+KCBW,KCBW-411,hill,,57.2,42.8,4
+KCBW,KCBW-412,hill,,51.6,24.1,3
+KCBW,KCBW-413,hill,,59.5,157.7,1
+KCBW,KCBW-414,hill,,45.1,59.1,3
+KCBW,KCBW-415,hill,,96.5,49.9,2
+KCBW,KCBW-416,hill,,109.0,30.0,5
+KCBW,KCBW-417,hill,,101.8,30.0,4
+KCBW,KCBW-418,hill,,74.1,387.6,0
+KCBW,KCBW-419,hill,,95.4,16.5,3
+KCBW,KCBW-420,hill,,96.9,86.2,2
+KCBW,KCBW-421,hill,,108.2,41.7,1
+KCBW,KCBW-422,hill,,107.4,25.0,5
+KCBX,KCBX-423,city,"Nampa, ID",32.0,219.0,19
+KCBX,KCBX-424,lake,Owyhee Reservoir,89.1,136.0,19
+KCBX,KCBX-425,hill,,93.9,1626.4,0
+KCBX,KCBX-426,hill,,105.1,24.8,0
+KCBX,KCBX-427,hill,,101.8,45.9,0
+KCBX,KCBX-428,hill,,60.3,1510.8,0
+KCBX,KCBX-429,hill,,90.0,436.7,0
+KCBX,KCBX-430,hill,,79.0,1097.0,0
+KCBX,KCBX-431,hill,,107.5,119.6,0
+KCBX,KCBX-432,hill,,91.8,1795.7,0
+KCBX,KCBX-433,hill,,97.3,373.0,0
+KCBX,KCBX-434,hill,,79.7,197.2,0
+KCBX,KCBX-435,hill,,105.7,250.2,0
+KCBX,KCBX-436,hill,,39.0,680.5,0
+KCBX,KCBX-437,hill,,91.5,38.6,0
+KCBX,KCBX-438,hill,,33.8,38.3,0
+KCBX,KCBX-439,hill,,47.9,143.9,0
+KCBX,KCBX-440,hill,,91.0,57.1,0
+KCBX,KCBX-441,hill,,66.5,260.4,0
+KCBX,KCBX-442,hill,,87.8,35.5,0
+KCBX,KCBX-443,hill,,94.4,220.7,0
+KCBX,KCBX-444,hill,,67.9,163.6,0
+KCBX,KCBX-445,hill,,89.0,619.3,0
+KCBX,KCBX-446,hill,,97.6,337.4,0
+KCBX,KCBX-447,hill,,79.7,130.3,0
+KCBX,KCBX-448,hill,,109.6,434.5,0
+KCBX,KCBX-449,hill,,92.5,62.8,0
+KCBX,KCBX-450,hill,,104.1,37.6,0
+KCBX,KCBX-451,hill,,106.7,61.4,0
+KCCX,KCCX-452,river,Susquehanna,109.6,92.2,20
+KCCX,KCCX-453,river,Susquehanna,99.7,90.7,18
+KCCX,KCCX-454,river,Susquehanna,97.0,92.5,17
+KCCX,KCCX-455,river,Susquehanna,99.6,92.3,18
+KCCX,KCCX-456,river,Susquehanna,107.7,92.2,21
+KCCX,KCCX-457,hill,,69.0,1556.2,0
+KCCX,KCCX-458,hill,,90.1,283.9,0
+KCCX,KCCX-459,hill,,107.2,29.6,2
+KCCX,KCCX-460,hill,,88.3,383.3,0
+KCCX,KCCX-461,hill,,84.2,15.9,0
+KCCX,KCCX-462,hill,,70.6,32.5,0
+KCCX,KCCX-463,hill,,60.1,129.8,0
+KCCX,KCCX-464,hill,,72.1,82.6,0
+KCCX,KCCX-465,hill,,93.6,38.0,1
+KCCX,KCCX-466,hill,,84.5,22.0,0
+KCCX,KCCX-467,hill,,72.4,134.5,0
+KCCX,KCCX-468,hill,,52.2,22.6,0
+KCCX,KCCX-469,hill,,70.9,116.0,0
+KCCX,KCCX-470,hill,,41.6,427.4,0
+KCCX,KCCX-471,hill,,65.0,711.0,0
+KCCX,KCCX-472,hill,,64.6,72.1,0
+KCCX,KCCX-473,hill,,44.5,332.8,0
+KCCX,KCCX-474,hill,,35.1,248.2,0
+KCCX,KCCX-475,hill,,37.1,117.6,0
+KCCX,KCCX-476,hill,,65.4,29.4,0
+KCCX,KCCX-477,hill,,61.3,65.5,0
+KCCX,KCCX-478,hill,,75.5,29.3,0
+KCCX,KCCX-479,hill,,61.9,56.2,0
+KCCX,KCCX-480,hill,,77.9,26.4,0
+KCCX,KCCX-481,hill,,89.6,36.5,2
+KCCX,KCCX-482,hill,,68.3,19.8,0
+KCCX,KCCX-483,hill,,100.7,59.3,1
+KCCX,KCCX-484,hill,,84.1,45.5,0
+KCCX,KCCX-485,hill,,87.4,65.2,0
+KCCX,KCCX-486,hill,,99.7,258.9,0
+KCCX,KCCX-487,hill,,109.6,60.9,2
+KCLE,KCLE-488,city,"Akron, OH",48.2,940.9,3
+KCLE,KCLE-489,city,"Sandusky--Port Clinton, OH",74.9,221.0,7
+KCLE,KCLE-490,city,"Canton, OH",73.0,580.4,5
+KCLE,KCLE-491,city,"Youngstown, OH",100.8,648.6,9
+KCLE,KCLE-492,city,"Mansfield, OH",91.9,167.5,9
+KCLE,KCLE-493,hill,,63.5,236.7,5
+KCLT,KCLT-494,city,"Concord, NC",31.4,665.9,0
+KCLT,KCLT-495,city,"High Point, NC",103.6,334.4,18
+KCLT,KCLT-496,city,"Hickory, NC",66.5,813.5,11
+KCLT,KCLT-497,city,"Spartanburg, SC",109.9,590.0,18
+KCLT,KCLT-498,city,"Rock Hill, SC",40.7,460.8,1
+KCLT,KCLT-499,city,"Winston-Salem, NC",98.3,1022.9,13
+KCLT,KCLT-500,lake,High Rock Lake,64.3,41.9,16
+KCLT,KCLT-501,hill,,78.9,195.7,8
+KCLT,KCLT-502,hill,,82.8,101.2,11
+KCLX,KCLX-503,city,"Beaufort--Port Royal, SC",39.6,181.5,18
+KCLX,KCLX-504,city,"Savannah, GA",68.9,705.8,13
+KCLX,KCLX-505,city,"Bluffton East--Hilton Head Island, SC",53.6,193.0,17
+KCLX,KCLX-506,city,"Charleston, SC",100.6,1219.8,12
+KCLX,KCLX-507,river,Savannah,97.5,90.2,15
+KCLX,KCLX-508,river,Savannah,80.4,92.5,17
+KCLX,KCLX-509,river,Savannah,61.6,92.5,16
+KCLX,KCLX-510,river,Savannah,45.8,92.4,20
+KCLX,KCLX-511,river,Savannah,34.7,92.2,17
+KCLX,KCLX-512,river,Savannah,42.3,92.3,21
+KCLX,KCLX-513,river,Savannah,58.6,92.4,17
+KCLX,KCLX-514,river,Savannah,66.2,73.6,17
+KCMH,KCMH-515,city,"Springfield, OH",93.5,162.3,20
+KCMH,KCMH-516,city,"Mansfield, OH",84.9,170.8,20
+KCMH,KCMH-517,hill,,93.8,64.8,17
+KCRP,KCRP-518,lake,Lake Corpus Christi,56.5,82.7,12
+KCVG,KCVG-519,city,"Dayton, OH",100.2,1027.9,14
+KCVG,KCVG-520,city,"Lexington-Fayette, KY",96.9,238.5,17
+KCVG,KCVG-521,city,"Cincinnati, OH--KY",33.3,2266.6,8
+KCVG,KCVG-522,city,"Middletown, OH",67.6,171.4,19
+KCVG,KCVG-523,river,Ohio,95.9,92.5,21
+KCVG,KCVG-524,river,Ohio,81.5,92.4,20
+KCVG,KCVG-525,river,Ohio,64.5,92.5,20
+KCVG,KCVG-526,river,Ohio,45.9,92.5,20
+KCVG,KCVG-527,river,Ohio,30.1,92.5,7
+KCVG,KCVG-528,river,Ohio,43.2,92.5,19
+KCVG,KCVG-529,river,Ohio,63.7,92.5,19
+KCVG,KCVG-530,river,Ohio,77.6,92.3,21
+KCVG,KCVG-531,river,Ohio,86.6,92.4,21
+KCVG,KCVG-532,river,Ohio,104.0,92.5,20
+KCXX,KCXX-533,river,Connecticut,107.1,92.5,10
+KCXX,KCXX-534,river,Connecticut,94.5,92.5,12
+KCXX,KCXX-535,river,Connecticut,97.7,92.5,12
+KCXX,KCXX-536,river,Connecticut,102.5,92.3,11
+KCXX,KCXX-537,river,Connecticut,108.9,92.5,11
+KCXX,KCXX-538,river,Hudson,90.3,91.6,14
+KCXX,KCXX-539,river,Hudson,104.7,92.3,9
+KCXX,KCXX-540,river,Hudson,108.1,92.3,9
+KCXX,KCXX-541,lake,Lac Memphremagog,97.0,78.6,11
+KCXX,KCXX-542,lake,Lake George,105.9,94.5,8
+KCXX,KCXX-543,hill,,107.9,76.5,0
+KCXX,KCXX-544,hill,,106.6,38.3,0
+KCXX,KCXX-545,hill,,69.3,1583.8,0
+KCXX,KCXX-546,hill,,87.8,207.7,0
+KCXX,KCXX-547,hill,,79.2,439.0,0
+KCXX,KCXX-548,hill,,86.5,72.1,0
+KCXX,KCXX-549,hill,,68.1,1206.4,0
+KCXX,KCXX-550,hill,,65.6,28.4,0
+KCXX,KCXX-551,hill,,53.4,66.8,0
+KCXX,KCXX-552,hill,,109.6,16.0,1
+KCXX,KCXX-553,hill,,76.1,265.0,0
+KCXX,KCXX-554,hill,,44.8,93.4,0
+KCXX,KCXX-555,hill,,30.7,30.5,0
+KCXX,KCXX-556,hill,,106.1,169.0,0
+KCXX,KCXX-557,hill,,40.4,39.5,0
+KCXX,KCXX-558,hill,,108.1,30.2,0
+KCXX,KCXX-559,hill,,80.6,91.5,0
+KCXX,KCXX-560,hill,,67.0,1066.2,0
+KCXX,KCXX-561,hill,,72.8,66.0,0
+KCXX,KCXX-562,hill,,109.1,23.9,1
+KCXX,KCXX-563,hill,,85.3,35.2,0
+KCXX,KCXX-564,hill,,97.2,170.4,0
+KCXX,KCXX-565,hill,,59.6,521.5,0
+KCXX,KCXX-566,hill,,96.2,108.2,0
+KCXX,KCXX-567,hill,,31.3,18.2,0
+KCXX,KCXX-568,hill,,33.3,26.3,0
+KCXX,KCXX-569,hill,,107.6,53.9,0
+KCXX,KCXX-570,hill,,68.9,26.3,0
+KCXX,KCXX-571,hill,,89.8,186.3,0
+KCXX,KCXX-572,hill,,104.9,15.6,1
+KCYS,KCYS-573,city,"Fort Collins, CO",76.5,470.4,20
+KCYS,KCYS-574,river,South Platte,106.1,92.5,21
+KCYS,KCYS-575,river,South Platte,90.2,92.5,22
+KCYS,KCYS-576,river,South Platte,84.8,92.4,22
+KCYS,KCYS-577,river,South Platte,96.3,92.5,21
+KCYS,KCYS-578,river,South Platte,106.7,92.5,21
+KCYS,KCYS-579,hill,,108.2,2364.7,0
+KCYS,KCYS-580,hill,,73.1,40.0,1
+KCYS,KCYS-581,hill,,82.6,681.2,0
+KCYS,KCYS-582,hill,,70.3,185.4,1
+KCYS,KCYS-583,hill,,85.0,43.7,3
+KCYS,KCYS-584,hill,,49.8,1756.6,0
+KCYS,KCYS-585,hill,,108.7,49.0,1
+KCYS,KCYS-586,hill,,102.7,41.8,3
+KCYS,KCYS-587,hill,,75.6,147.4,1
+KCYS,KCYS-588,hill,,99.4,56.9,0
+KCYS,KCYS-589,hill,,73.3,112.0,1
+KCYS,KCYS-590,hill,,91.4,101.9,0
+KCYS,KCYS-591,hill,,104.5,62.0,2
+KCYS,KCYS-592,hill,,71.8,55.1,4
+KCYS,KCYS-593,hill,,100.2,73.0,3
+KDAL,KDAL-594,city,"McKinney--Frisco, TX",34.3,505.4,0
+KDAL,KDAL-595,city,"Weatherford, TX",73.2,133.0,18
+KDAL,KDAL-596,river,Sabine,61.3,92.5,19
+KDAL,KDAL-597,river,Sabine,70.8,92.5,22
+KDAL,KDAL-598,river,Sabine,89.1,92.4,20
+KDAL,KDAL-599,river,Sabine,107.5,92.5,15
+KDAL,KDAL-600,river,Red,106.0,92.5,13
+KDAL,KDAL-601,river,Red,108.9,91.2,14
+KDAL,KDAL-602,river,Red,104.5,92.2,16
+KDAL,KDAL-603,river,Red,93.8,92.3,17
+KDAL,KDAL-604,river,Red,103.8,81.9,15
+KDAL,KDAL-605,river,Red,107.3,92.3,16
+KDAL,KDAL-606,river,Red,109.3,91.7,15
+KDAL,KDAL-607,river,Brazos,106.1,90.7,16
+KDAL,KDAL-608,river,Brazos,94.8,92.4,17
+KDAL,KDAL-609,river,Brazos,89.8,88.3,20
+KDAL,KDAL-610,river,Brazos,88.1,91.0,20
+KDAL,KDAL-611,river,Brazos,93.9,92.4,17
+KDAL,KDAL-612,river,Brazos,99.9,92.5,17
+KDAL,KDAL-613,river,Brazos,98.8,83.6,17
+KDAL,KDAL-614,river,Brazos,109.1,92.3,16
+KDAL,KDAL-615,lake,Ray Roberts Lake,55.9,135.2,18
+KDAL,KDAL-616,lake,Lavon Lake,48.4,80.0,20
+KDAL,KDAL-617,lake,Lake Ray Hubbard,43.0,94.5,18
+KDAL,KDAL-618,lake,Lake Tawakoni,90.5,157.0,19
+KDAL,KDAL-619,lake,Cedar Creek Reservoir,104.2,122.9,14
+KDAX,KDAX-620,city,"Livermore--Pleasanton--Dublin, CA",91.6,194.9,15
+KDAX,KDAX-621,city,"Vallejo, CA",63.8,122.6,12
+KDAX,KDAX-622,city,"Stockton, CA",69.8,280.7,11
+KDAX,KDAX-623,city,"Sacramento, CA",34.5,1416.7,6
+KDAX,KDAX-624,city,"Santa Rosa, CA",91.6,256.3,13
+KDAX,KDAX-625,city,"Concord--Walnut Creek, CA",74.7,493.0,10
+KDAX,KDAX-626,city,"Antioch, CA",57.9,235.5,13
+KDAX,KDAX-627,city,"San Francisco--Oakland, CA",99.1,1546.8,12
+KDAX,KDAX-628,city,"Fairfield, CA",41.1,124.2,15
+KDAX,KDAX-629,lake,Lake Berryessa,49.7,56.6,19
+KDAX,KDAX-630,hill,,103.6,465.7,0
+KDAX,KDAX-631,hill,,84.3,455.0,0
+KDAX,KDAX-632,hill,,72.4,343.9,0
+KDAX,KDAX-633,hill,,102.7,556.5,0
+KDAX,KDAX-634,hill,,98.0,109.8,0
+KDAX,KDAX-635,hill,,57.8,16.2,3
+KDAX,KDAX-636,hill,,68.6,1947.7,0
+KDAX,KDAX-637,hill,,80.5,75.4,0
+KDAX,KDAX-638,hill,,73.0,242.3,1
+KDAX,KDAX-639,hill,,106.8,27.0,0
+KDAX,KDAX-640,hill,,107.9,82.6,0
+KDAX,KDAX-641,hill,,56.7,69.5,3
+KDAX,KDAX-642,hill,,104.8,153.3,0
+KDAX,KDAX-643,hill,,97.0,74.3,0
+KDAX,KDAX-644,hill,,80.8,58.9,0
+KDAX,KDAX-645,hill,,106.0,22.8,0
+KDAY,KDAY-646,city,"Lima, OH",79.3,166.0,16
+KDAY,KDAY-647,city,"Dayton, OH",31.5,1012.2,11
+KDAY,KDAY-648,city,"Columbus, OH",99.0,1633.8,14
+KDAY,KDAY-649,city,"Cincinnati, OH--KY",97.6,2231.5,17
+KDAY,KDAY-650,city,"Middletown, OH",63.4,169.0,18
+KDAY,KDAY-651,river,Wabash,59.3,92.3,21
+KDAY,KDAY-652,river,Wabash,68.5,90.4,20
+KDAY,KDAY-653,river,Wabash,79.6,92.3,21
+KDAY,KDAY-654,river,Wabash,95.6,92.3,19
+KDAY,KDAY-655,river,Ohio,109.1,92.4,20
+KDAY,KDAY-656,lake,Grand Lake-Saint Marys,64.1,44.2,21
+KDAY,KDAY-657,hill,,53.7,63.5,15
+KDCA,KDCA-658,city,"Lexington Park--California--Chesapeake Ranch Estates, MD",67.2,174.8,4
+KDCA,KDCA-659,city,"Frederick, MD",80.0,292.1,5
+KDCA,KDCA-660,city,"Baltimore, MD",59.6,2050.8,0
+KDCA,KDCA-661,city,"Fredericksburg, VA",71.0,297.0,4
+KDCA,KDCA-662,city,"Bel Air--Aberdeen, MD",101.6,378.0,12
+KDCA,KDCA-663,lake,Lake Anna,105.4,42.5,19
+KDCA,KDCA-664,hill,,94.7,391.9,4
+KDCA,KDCA-665,hill,,65.7,29.5,11
+KDCA,KDCA-666,hill,,105.5,391.9,7
+KDCA,KDCA-667,hill,,99.2,22.7,9
+KDCA,KDCA-668,hill,,106.5,16.3,10
+KDDC,KDDC-669,river,Arkansas,108.4,92.5,22
+KDDC,KDDC-670,river,Arkansas,91.0,92.5,22
+KDDC,KDDC-671,river,Arkansas,71.4,92.5,22
+KDDC,KDDC-672,river,Arkansas,51.8,92.5,20
+KDDC,KDDC-673,river,Arkansas,32.1,92.5,20
+KDDC,KDDC-674,river,Arkansas,40.2,92.5,19
+KDDC,KDDC-675,river,Arkansas,54.7,92.5,22
+KDDC,KDDC-676,river,Arkansas,72.6,92.5,22
+KDDC,KDDC-677,river,Arkansas,91.8,92.5,22
+KDEN,KDEN-678,city,"Colorado Springs, CO",97.2,606.6,21
+KDEN,KDEN-679,city,"Fort Collins, CO",95.5,480.1,20
+KDEN,KDEN-680,city,"Denver--Aurora, CO",36.7,1970.1,13
+KDEN,KDEN-681,river,South Platte,94.1,92.5,21
+KDEN,KDEN-682,river,South Platte,75.8,92.5,19
+KDEN,KDEN-683,river,South Platte,60.0,92.4,21
+KDEN,KDEN-684,river,South Platte,46.6,92.3,20
+KDEN,KDEN-685,river,South Platte,41.1,92.5,19
+KDEN,KDEN-686,river,South Platte,37.8,92.4,19
+KDEN,KDEN-687,river,South Platte,48.4,92.5,20
+KDEN,KDEN-688,river,South Platte,65.5,92.5,19
+KDEN,KDEN-689,river,South Platte,74.1,92.5,18
+KDEN,KDEN-690,river,South Platte,74.8,92.5,17
+KDEN,KDEN-691,river,South Platte,69.3,92.5,17
+KDEN,KDEN-692,river,South Platte,77.9,92.5,17
+KDEN,KDEN-693,river,South Platte,85.4,92.5,20
+KDEN,KDEN-694,river,South Platte,98.7,92.5,22
+KDEN,KDEN-695,hill,,95.8,1329.1,0
+KDEN,KDEN-696,hill,,87.9,450.5,0
+KDEN,KDEN-697,hill,,69.6,549.1,0
+KDEN,KDEN-698,hill,,97.1,561.9,0
+KDEN,KDEN-699,hill,,82.2,142.9,0
+KDEN,KDEN-700,hill,,99.0,3585.0,0
+KDFW,KDFW-701,city,"Weatherford, TX",82.8,132.8,20
+KDFW,KDFW-702,river,Sabine,55.7,92.5,22
+KDFW,KDFW-703,river,Sabine,68.5,92.5,23
+KDFW,KDFW-704,river,Sabine,87.2,92.4,19
+KDFW,KDFW-705,river,Sabine,106.2,92.5,18
+KDFW,KDFW-706,river,Red,96.3,92.4,16
+KDFW,KDFW-707,river,Red,90.1,92.5,18
+KDFW,KDFW-708,river,Red,95.0,92.3,15
+KDFW,KDFW-709,river,Red,99.1,92.4,15
+KDFW,KDFW-710,river,Red,96.1,90.9,15
+KDFW,KDFW-711,river,Red,86.5,92.5,17
+KDFW,KDFW-712,river,Red,80.9,92.0,20
+KDFW,KDFW-713,river,Red,90.1,63.6,18
+KDFW,KDFW-714,river,Red,91.4,92.3,18
+KDFW,KDFW-715,river,Red,94.0,91.7,16
+KDFW,KDFW-716,river,Red,108.7,92.5,15
+KDFW,KDFW-717,river,Brazos,101.9,92.3,16
+KDFW,KDFW-718,river,Brazos,103.5,88.5,16
+KDFW,KDFW-719,river,Brazos,103.1,90.0,15
+KDFW,KDFW-720,lake,Lake Texoma,97.6,393.4,14
+KDFW,KDFW-721,lake,Ray Roberts Lake,41.3,135.0,16
+KDFW,KDFW-722,lake,Lavon Lake,40.0,79.8,17
+KDFW,KDFW-723,lake,Lake Ray Hubbard,42.9,94.4,17
+KDFW,KDFW-724,lake,Lake Tawakoni,87.9,156.8,18
+KDFX,KDFX-725,lake,Amistad Reservoir,87.5,251.6,16
+KDFX,KDFX-726,hill,,72.3,16.7,8
+KDFX,KDFX-727,hill,,65.6,91.9,7
+KDFX,KDFX-728,hill,,51.1,45.3,10
+KDFX,KDFX-729,hill,,97.0,240.4,6
+KDFX,KDFX-730,hill,,102.1,31.0,9
+KDFX,KDFX-731,hill,,70.8,116.1,7
+KDGX,KDGX-732,river,Mississippi,110.0,92.5,22
+KDGX,KDGX-733,river,Mississippi,98.2,92.4,21
+KDGX,KDGX-734,river,Mississippi,90.7,91.9,21
+KDGX,KDGX-735,river,Mississippi,101.2,92.1,19
+KDGX,KDGX-736,river,Mississippi,109.4,92.4,20
+KDIX,KDIX-737,city,"Vineland, NJ",74.5,185.5,1
+KDIX,KDIX-738,city,"Atlantic City--Ocean City--Villas, NJ",77.6,658.1,0
+KDIX,KDIX-739,city,"Trenton, NJ",39.8,458.2,0
+KDIX,KDIX-740,city,"New York--Jersey City--Newark, NY--NJ",93.3,10418.3,0
+KDIX,KDIX-741,city,"Philadelphia, PA--NJ--DE--MD",75.7,6046.2,0
+KDIX,KDIX-742,river,Delaware,97.6,92.2,11
+KDIX,KDIX-743,river,Delaware,81.1,92.4,10
+KDIX,KDIX-744,river,Delaware,64.4,91.9,11
+KDIX,KDIX-745,river,Delaware,45.2,92.4,11
+KDIX,KDIX-746,river,Delaware,40.2,92.5,12
+KDIX,KDIX-747,river,Delaware,49.3,52.9,13
+KDIX,KDIX-748,hill,,103.4,162.6,0
+KDIX,KDIX-749,hill,,106.7,21.5,2
+KDIX,KDIX-750,hill,,100.0,51.6,3
+KDLH,KDLH-751,river,Mississippi,99.8,92.5,13
+KDLH,KDLH-752,river,Mississippi,87.3,92.2,16
+KDLH,KDLH-753,river,Mississippi,88.2,92.5,16
+KDLH,KDLH-754,river,Mississippi,98.8,92.5,15
+KDLH,KDLH-755,hill,,86.3,439.3,8
+KDLH,KDLH-756,hill,,51.9,181.0,10
+KDLH,KDLH-757,hill,,99.6,834.8,8
+KDMX,KDMX-758,river,Des Moines,94.0,91.5,22
+KDMX,KDMX-759,river,Des Moines,76.7,91.9,23
+KDMX,KDMX-760,river,Des Moines,60.7,92.4,21
+KDMX,KDMX-761,river,Des Moines,44.0,90.1,21
+KDMX,KDMX-762,river,Des Moines,47.5,92.5,21
+KDMX,KDMX-763,river,Des Moines,66.9,92.5,21
+KDMX,KDMX-764,river,Des Moines,85.2,91.9,22
+KDMX,KDMX-765,river,Des Moines,103.9,92.5,22
+KDOX,KDOX-766,city,"Vineland, NJ",79.9,188.3,3
+KDOX,KDOX-767,city,"Dover, DE",36.3,253.2,9
+KDOX,KDOX-768,city,"Lexington Park--California--Chesapeake Ranch Estates, MD",106.2,174.7,1
+KDOX,KDOX-769,city,"Salisbury, MD--DE",52.3,177.0,6
+KDOX,KDOX-770,city,"Atlantic City--Ocean City--Villas, NJ",84.0,667.7,0
+KDOX,KDOX-771,city,"Bel Air--Aberdeen, MD",104.8,377.7,0
+KDOX,KDOX-772,river,Susquehanna,107.1,83.8,8
+KDTW,KDTW-773,city,"Lansing, MI",108.7,507.1,13
+KDTW,KDTW-774,city,"South Lyon--Hamburg--Genoa, MI",51.0,483.5,3
+KDTW,KDTW-775,city,"Jackson, MI",74.4,190.4,9
+KDTW,KDTW-776,city,"Flint, MI",102.2,668.3,11
+KDTW,KDTW-777,city,"Sandusky--Port Clinton, OH",94.6,218.9,10
+KDTW,KDTW-778,city,"Detroit, MI",48.5,3800.5,1
+KDTW,KDTW-779,city,"Toledo, OH--MI",53.3,758.0,5
+KDTX,KDTX-780,city,"Ann Arbor, MI",54.3,491.5,8
+KDTX,KDTX-781,city,"Lansing, MI",87.6,502.6,7
+KDTX,KDTX-782,city,"South Lyon--Hamburg--Genoa, MI",32.8,479.3,0
+KDTX,KDTX-783,city,"Saginaw, MI",91.6,207.9,7
+KDTX,KDTX-784,city,"Bay City, MI",106.9,143.7,8
+KDTX,KDTX-785,city,"Jackson, MI",91.5,188.8,9
+KDTX,KDTX-786,city,"Flint, MI",39.8,662.3,3
+KDTX,KDTX-787,city,"Detroit, MI",30.4,3765.6,0
+KDTX,KDTX-788,city,"Port Huron, MI",85.1,170.1,8
+KDVN,KDVN-789,city,"Iowa City, IA",82.2,173.4,22
+KDVN,KDVN-790,city,"Cedar Rapids, IA",99.7,298.3,21
+KDVN,KDVN-791,river,Mississippi,102.3,92.3,21
+KDVN,KDVN-792,river,Mississippi,88.1,92.5,21
+KDVN,KDVN-793,river,Mississippi,74.7,86.7,18
+KDVN,KDVN-794,river,Mississippi,66.7,92.4,18
+KDVN,KDVN-795,river,Mississippi,56.4,92.5,17
+KDVN,KDVN-796,river,Mississippi,40.2,92.5,20
+KDVN,KDVN-797,river,Mississippi,30.5,92.5,20
+KDVN,KDVN-798,river,Mississippi,48.0,92.5,20
+KDVN,KDVN-799,river,Mississippi,60.5,92.5,17
+KDVN,KDVN-800,river,Mississippi,69.3,92.5,16
+KDVN,KDVN-801,river,Mississippi,87.7,92.5,20
+KDVN,KDVN-802,river,Mississippi,107.1,92.5,20
+KDYX,KDYX-803,city,"Abilene, TX",48.2,215.4,21
+KDYX,KDYX-804,river,Brazos,105.5,92.2,19
+KDYX,KDYX-805,river,Brazos,93.5,92.5,16
+KDYX,KDYX-806,river,Brazos,98.2,92.5,18
+KDYX,KDYX-807,river,Brazos,101.4,92.3,19
+KDYX,KDYX-808,river,Brazos,93.5,90.8,19
+KDYX,KDYX-809,river,Brazos,85.8,92.5,19
+KDYX,KDYX-810,river,Brazos,82.7,92.0,19
+KDYX,KDYX-811,river,Brazos,77.7,92.2,22
+KDYX,KDYX-812,river,Brazos,85.4,92.0,19
+KDYX,KDYX-813,river,Brazos,89.4,89.8,19
+KDYX,KDYX-814,river,Brazos,90.2,91.8,17
+KDYX,KDYX-815,river,Brazos,102.9,92.3,20
+KDYX,KDYX-816,river,Brazos,101.2,89.3,19
+KDYX,KDYX-817,hill,,81.8,93.7,11
+KDYX,KDYX-818,hill,,91.7,21.2,14
+KDYX,KDYX-819,hill,,76.5,36.5,13
+KDYX,KDYX-820,hill,,91.7,496.8,5
+KDYX,KDYX-821,hill,,51.3,31.2,15
+KDYX,KDYX-822,hill,,33.6,31.4,8
+KDYX,KDYX-823,hill,,83.7,38.5,13
+KEAX,KEAX-824,city,"Kansas City, MO--KS",39.9,2341.6,13
+KEAX,KEAX-825,river,Kansas,106.8,92.5,18
+KEAX,KEAX-826,river,Kansas,88.0,92.5,16
+KEAX,KEAX-827,river,Kansas,70.0,92.5,16
+KEAX,KEAX-828,river,Kansas,55.9,92.5,18
+KEAX,KEAX-829,river,Kansas,47.1,67.9,17
+KEAX,KEAX-830,river,Missouri,98.0,92.5,16
+KEAX,KEAX-831,river,Missouri,80.4,91.2,15
+KEAX,KEAX-832,river,Missouri,62.8,92.4,18
+KEAX,KEAX-833,river,Missouri,47.8,89.8,17
+KEAX,KEAX-834,river,Missouri,40.9,92.3,18
+KEAX,KEAX-835,river,Missouri,43.8,92.4,17
+KEAX,KEAX-836,river,Missouri,42.3,92.5,18
+KEAX,KEAX-837,river,Missouri,56.1,92.5,18
+KEAX,KEAX-838,river,Missouri,71.2,91.5,16
+KEAX,KEAX-839,river,Missouri,84.2,90.4,17
+KEAX,KEAX-840,river,Missouri,94.0,92.1,16
+KEAX,KEAX-841,river,Missouri,109.3,91.0,21
+KEAX,KEAX-842,lake,Harry S. Truman Reservoir,91.1,284.8,14
+KEMX,KEMX-843,city,"Tucson, AZ",50.8,1113.1,14
+KEMX,KEMX-844,hill,,83.5,1244.7,0
+KEMX,KEMX-845,hill,,92.9,401.8,0
+KEMX,KEMX-846,hill,,108.9,22.0,0
+KEMX,KEMX-847,hill,,102.4,283.7,0
+KEMX,KEMX-848,hill,,78.1,205.6,0
+KEMX,KEMX-849,hill,,96.2,184.1,0
+KEMX,KEMX-850,hill,,109.5,25.8,0
+KEMX,KEMX-851,hill,,58.2,267.0,0
+KEMX,KEMX-852,hill,,50.7,737.3,0
+KEMX,KEMX-853,hill,,81.2,323.6,0
+KEMX,KEMX-854,hill,,91.7,837.7,0
+KEMX,KEMX-855,hill,,107.4,85.8,0
+KEMX,KEMX-856,hill,,62.0,22.4,0
+KEMX,KEMX-857,hill,,64.3,491.1,0
+KEMX,KEMX-858,hill,,53.4,423.9,0
+KEMX,KEMX-859,hill,,54.9,148.5,0
+KEMX,KEMX-860,hill,,32.2,430.3,0
+KEMX,KEMX-861,hill,,104.8,332.1,0
+KEMX,KEMX-862,hill,,63.0,42.1,0
+KEMX,KEMX-863,hill,,79.5,1134.8,0
+KEMX,KEMX-864,hill,,80.2,1277.7,0
+KEMX,KEMX-865,hill,,100.3,115.4,0
+KEMX,KEMX-866,hill,,108.1,995.3,0
+KEMX,KEMX-867,hill,,82.5,197.4,0
+KENX,KENX-868,city,"Saratoga Springs, NY",55.6,235.1,19
+KENX,KENX-869,city,"Glens Falls, NY",92.5,225.3,22
+KENX,KENX-870,city,"Poughkeepsie--Newburgh, NY",109.9,814.4,14
+KENX,KENX-871,river,Delaware,57.3,92.5,18
+KENX,KENX-872,river,Delaware,76.5,92.5,15
+KENX,KENX-873,river,Delaware,94.3,92.2,20
+KENX,KENX-874,river,Susquehanna,73.0,92.5,15
+KENX,KENX-875,river,Susquehanna,73.6,92.5,16
+KENX,KENX-876,river,Susquehanna,85.8,92.5,17
+KENX,KENX-877,river,Susquehanna,103.9,92.4,19
+KENX,KENX-878,river,Hudson,97.7,92.5,19
+KENX,KENX-879,river,Hudson,81.2,92.1,16
+KENX,KENX-880,river,Hudson,84.2,91.8,18
+KENX,KENX-881,river,Hudson,75.5,92.5,16
+KENX,KENX-882,river,Hudson,58.1,92.5,18
+KENX,KENX-883,river,Hudson,41.3,92.5,15
+KENX,KENX-884,river,Hudson,36.8,92.5,13
+KENX,KENX-885,river,Hudson,49.1,92.5,17
+KENX,KENX-886,river,Hudson,67.2,92.5,17
+KENX,KENX-887,river,Hudson,86.7,92.5,18
+KENX,KENX-888,river,Hudson,106.2,92.5,20
+KENX,KENX-889,lake,Great Sacandaga Lake,65.3,105.1,16
+KENX,KENX-890,hill,,108.6,26.3,0
+KENX,KENX-891,hill,,100.3,94.0,0
+KENX,KENX-892,hill,,86.3,3534.9,0
+KENX,KENX-893,hill,,97.9,48.7,0
+KENX,KENX-894,hill,,99.1,42.3,0
+KENX,KENX-895,hill,,80.9,1063.5,0
+KENX,KENX-896,hill,,75.0,132.3,0
+KENX,KENX-897,hill,,102.1,54.5,0
+KENX,KENX-898,hill,,40.6,914.0,0
+KENX,KENX-899,hill,,56.0,196.4,0
+KENX,KENX-900,hill,,100.2,15.9,0
+KENX,KENX-901,hill,,57.2,127.8,0
+KENX,KENX-902,hill,,78.7,89.8,0
+KENX,KENX-903,hill,,57.3,558.3,0
+KENX,KENX-904,hill,,46.8,393.5,0
+KENX,KENX-905,hill,,88.4,106.9,0
+KENX,KENX-906,hill,,64.6,53.9,0
+KENX,KENX-907,hill,,108.9,142.2,0
+KENX,KENX-908,hill,,76.6,19.4,0
+KENX,KENX-909,hill,,81.1,92.5,0
+KENX,KENX-910,hill,,100.8,17.8,0
+KENX,KENX-911,hill,,85.2,40.3,0
+KENX,KENX-912,hill,,79.0,377.8,0
+KENX,KENX-913,hill,,66.2,255.7,0
+KENX,KENX-914,hill,,65.5,73.7,0
+KENX,KENX-915,hill,,100.6,145.0,0
+KENX,KENX-916,hill,,96.8,196.0,0
+KENX,KENX-917,hill,,95.3,318.3,0
+KENX,KENX-918,hill,,87.7,17.4,0
+KENX,KENX-919,hill,,95.5,39.9,0
+KENX,KENX-920,hill,,96.4,43.5,0
+KENX,KENX-921,hill,,95.7,20.6,0
+KENX,KENX-922,hill,,108.2,33.6,0
+KEOX,KEOX-923,river,Chattahoochee,66.6,92.5,22
+KEOX,KEOX-924,river,Chattahoochee,49.0,92.5,21
+KEOX,KEOX-925,river,Chattahoochee,41.9,50.9,17
+KEOX,KEOX-926,river,Chattahoochee,84.9,92.5,22
+KEOX,KEOX-927,river,Chattahoochee,109.3,92.0,22
+KEOX,KEOX-928,river,Chattahoochee,99.3,85.0,21
+KEOX,KEOX-929,river,Chattahoochee,84.5,87.8,22
+KEOX,KEOX-930,river,Chattahoochee,67.3,92.4,22
+KEOX,KEOX-931,river,Chattahoochee,50.1,92.5,21
+KEOX,KEOX-932,river,Chattahoochee,38.0,92.5,18
+KEOX,KEOX-933,river,Chattahoochee,38.1,92.3,18
+KEOX,KEOX-934,river,Chattahoochee,103.6,69.7,22
+KEOX,KEOX-935,lake,Lake Seminole,94.4,141.6,22
+KEOX,KEOX-936,lake,Walter F. George Reservoir,51.5,190.7,20
+KEPZ,KEPZ-937,city,"Las Cruces, NM",52.0,223.0,9
+KEPZ,KEPZ-938,city,"El Paso, TX--NM",30.8,786.5,4
+KEPZ,KEPZ-939,lake,Laguna Santa María,99.7,65.5,14
+KEPZ,KEPZ-940,hill,,92.0,768.4,0
+KEPZ,KEPZ-941,hill,,101.2,125.2,0
+KEPZ,KEPZ-942,hill,,98.6,96.8,0
+KEPZ,KEPZ-943,hill,,98.5,47.7,0
+KEPZ,KEPZ-944,hill,,106.8,23.0,0
+KEPZ,KEPZ-945,hill,,91.6,23.8,0
+KEPZ,KEPZ-946,hill,,84.8,48.8,0
+KEPZ,KEPZ-947,hill,,85.9,2317.0,0
+KEPZ,KEPZ-948,hill,,45.6,334.8,0
+KEPZ,KEPZ-949,hill,,98.4,69.3,0
+KEPZ,KEPZ-950,hill,,90.9,142.1,0
+KEPZ,KEPZ-951,hill,,74.5,1006.5,0
+KEPZ,KEPZ-952,hill,,83.7,336.4,0
+KEPZ,KEPZ-953,hill,,64.0,24.2,0
+KESX,KESX-954,city,"Las Vegas--Henderson--Paradise, NV",53.8,1191.1,19
+KESX,KESX-955,lake,Lake Mohave,34.5,80.7,21
+KESX,KESX-956,lake,Lake Mead,71.6,791.3,21
+KESX,KESX-957,hill,,68.2,6060.1,0
+KESX,KESX-958,hill,,104.7,140.5,0
+KESX,KESX-959,hill,,105.1,119.0,0
+KESX,KESX-960,hill,,95.2,43.5,0
+KESX,KESX-961,hill,,60.8,2157.2,0
+KESX,KESX-962,hill,,75.8,18.2,0
+KESX,KESX-963,hill,,53.5,271.6,0
+KESX,KESX-964,hill,,93.1,1240.5,0
+KESX,KESX-965,hill,,88.1,2341.3,0
+KESX,KESX-966,hill,,42.6,208.9,0
+KESX,KESX-967,hill,,34.7,50.7,0
+KESX,KESX-968,hill,,88.3,456.2,0
+KESX,KESX-969,hill,,74.5,421.1,0
+KESX,KESX-970,hill,,96.9,942.9,0
+KESX,KESX-971,hill,,105.2,37.4,0
+KEVX,KEVX-972,city,"Dothan, AL",87.3,206.5,13
+KEVX,KEVX-973,city,"Crestview, FL",65.3,132.7,15
+KEVX,KEVX-974,city,"Navarre--Miramar Beach--Destin, FL",72.0,377.3,12
+KEVX,KEVX-975,city,"Panama City--Panama City Beach, FL",40.4,467.0,14
+KEVX,KEVX-976,river,Chattahoochee,99.1,92.5,13
+KEVX,KEVX-977,river,Chattahoochee,101.2,92.4,13
+KEVX,KEVX-978,river,Chattahoochee,105.2,92.5,12
+KEVX,KEVX-979,river,Chattahoochee,107.5,92.5,12
+KEVX,KEVX-980,river,Chattahoochee,91.0,92.5,12
+KEVX,KEVX-981,river,Chattahoochee,86.9,92.5,12
+KEVX,KEVX-982,river,Chattahoochee,87.3,91.7,14
+KEVX,KEVX-983,river,Chattahoochee,93.2,92.5,10
+KEVX,KEVX-984,lake,Lake Seminole,105.7,142.9,12
+KEWR,KEWR-985,city,"East Stroudsburg--Stroudsburg, PA",94.0,155.8,4
+KEWR,KEWR-986,city,"Bridgeport--Stamford, CT--NY",107.2,1219.4,3
+KEWR,KEWR-987,city,"Trenton, NJ",51.9,454.3,0
+KEWR,KEWR-988,city,"Allentown--Bethlehem, PA--NJ",96.9,903.0,2
+KEWR,KEWR-989,river,Delaware,108.4,92.3,14
+KEWR,KEWR-990,river,Delaware,95.4,91.8,14
+KEWR,KEWR-991,river,Delaware,87.6,92.5,11
+KEWR,KEWR-992,river,Delaware,82.0,92.2,11
+KEWR,KEWR-993,river,Delaware,82.3,91.7,10
+KEWR,KEWR-994,river,Delaware,75.0,92.3,12
+KEWR,KEWR-995,river,Delaware,78.5,91.6,11
+KEWR,KEWR-996,river,Delaware,73.2,92.1,11
+KEWR,KEWR-997,river,Delaware,66.4,91.8,10
+KEWR,KEWR-998,river,Delaware,61.0,92.5,13
+KEWR,KEWR-999,river,Delaware,62.1,92.4,14
+KEWR,KEWR-1000,river,Delaware,77.3,92.5,10
+KEWR,KEWR-1001,river,Hudson,105.9,92.5,13
+KEWR,KEWR-1002,river,Hudson,90.2,72.7,13
+KEWR,KEWR-1003,hill,,57.4,939.9,0
+KEWR,KEWR-1004,hill,,69.9,20.4,6
+KEWR,KEWR-1005,hill,,38.1,50.6,9
+KEWR,KEWR-1006,hill,,89.6,20.0,5
+KEWR,KEWR-1007,hill,,98.7,50.9,4
+KEWR,KEWR-1008,hill,,85.7,39.7,5
+KEWR,KEWR-1009,hill,,100.2,32.3,4
+KEWR,KEWR-1010,hill,,88.3,21.1,6
+KEWR,KEWR-1011,hill,,107.4,176.6,3
+KEWR,KEWR-1012,hill,,110.0,112.2,2
+KEWX,KEWX-1013,city,"San Antonio, TX",52.2,1785.9,12
+KEWX,KEWX-1014,city,"Austin, TX",79.1,2056.7,16
+KEWX,KEWX-1015,lake,Lake Travis,81.9,59.3,23
+KEWX,KEWX-1016,hill,,78.0,292.7,8
+KEWX,KEWX-1017,hill,,69.2,151.2,8
+KEWX,KEWX-1018,hill,,52.7,43.8,16
+KEWX,KEWX-1019,hill,,68.1,56.7,13
+KEWX,KEWX-1020,hill,,88.9,34.3,15
+KEWX,KEWX-1021,hill,,107.3,34.1,15
+KEYX,KEYX-1022,city,"Palmdale--Lancaster, CA",73.9,275.4,19
+KEYX,KEYX-1023,city,"Victorville--Hesperia--Apple Valley, CA",71.9,494.4,19
+KEYX,KEYX-1024,lake,Isabella Lake,100.9,44.9,23
+KEYX,KEYX-1025,hill,,84.5,4747.2,0
+KEYX,KEYX-1026,hill,,86.6,1178.6,0
+KEYX,KEYX-1027,hill,,56.1,35.0,0
+KEYX,KEYX-1028,hill,,41.9,73.3,0
+KEYX,KEYX-1029,hill,,82.0,4586.5,0
+KEYX,KEYX-1030,hill,,108.2,142.4,0
+KEYX,KEYX-1031,hill,,79.9,2113.4,0
+KEYX,KEYX-1032,hill,,89.6,77.6,0
+KEYX,KEYX-1033,hill,,34.5,55.2,0
+KEYX,KEYX-1034,hill,,43.8,730.8,0
+KEYX,KEYX-1035,hill,,33.7,510.1,0
+KEYX,KEYX-1036,hill,,94.4,38.3,0
+KEYX,KEYX-1037,hill,,47.5,94.9,0
+KEYX,KEYX-1038,hill,,80.1,40.9,0
+KEYX,KEYX-1039,hill,,73.8,196.0,0
+KEYX,KEYX-1040,hill,,104.1,17.7,0
+KEYX,KEYX-1041,hill,,106.6,94.1,0
+KEYX,KEYX-1042,hill,,96.0,684.4,0
+KEYX,KEYX-1043,hill,,106.4,602.7,0
+KFCX,KFCX-1044,city,"Lynchburg, VA",103.4,315.1,20
+KFCX,KFCX-1045,city,"Martinsville, VA",50.3,131.1,18
+KFCX,KFCX-1046,city,"Roanoke, VA",40.9,392.1,16
+KFCX,KFCX-1047,city,"Bluefield, WV--VA",87.3,144.5,18
+KFCX,KFCX-1048,city,"Winston-Salem, NC",107.4,1002.1,16
+KFCX,KFCX-1049,lake,Smith Mountain Lake,57.3,152.5,18
+KFCX,KFCX-1050,hill,,49.7,2881.5,0
+KFCX,KFCX-1051,hill,,70.5,21.2,4
+KFCX,KFCX-1052,hill,,98.7,449.7,2
+KFCX,KFCX-1053,hill,,37.3,25.2,1
+KFCX,KFCX-1054,hill,,55.6,20.8,0
+KFCX,KFCX-1055,hill,,100.1,43.1,6
+KFCX,KFCX-1056,hill,,77.6,128.1,0
+KFCX,KFCX-1057,hill,,98.1,443.4,2
+KFCX,KFCX-1058,hill,,57.2,113.0,0
+KFCX,KFCX-1059,hill,,70.3,30.0,4
+KFCX,KFCX-1060,hill,,34.0,15.9,0
+KFCX,KFCX-1061,hill,,55.8,42.6,0
+KFCX,KFCX-1062,hill,,56.5,660.8,0
+KFCX,KFCX-1063,hill,,44.6,121.0,0
+KFCX,KFCX-1064,hill,,100.8,611.3,2
+KFCX,KFCX-1065,hill,,82.7,256.8,1
+KFCX,KFCX-1066,hill,,60.6,36.2,1
+KFCX,KFCX-1067,hill,,94.8,22.2,8
+KFCX,KFCX-1068,hill,,66.1,287.5,0
+KFCX,KFCX-1069,hill,,70.9,17.0,3
+KFCX,KFCX-1070,hill,,100.1,323.2,2
+KFCX,KFCX-1071,hill,,76.3,39.7,1
+KFCX,KFCX-1072,hill,,91.8,88.1,4
+KFCX,KFCX-1073,hill,,92.0,52.4,5
+KFCX,KFCX-1074,hill,,105.1,173.9,4
+KFCX,KFCX-1075,hill,,108.2,20.0,6
+KFDR,KFDR-1076,city,"Wichita Falls, TX",65.8,161.6,21
+KFDR,KFDR-1077,city,"Lawton, OK",58.1,146.6,21
+KFDR,KFDR-1078,river,Red,105.3,92.5,19
+KFDR,KFDR-1079,river,Red,86.2,92.5,23
+KFDR,KFDR-1080,river,Red,69.1,92.5,22
+KFDR,KFDR-1081,river,Red,52.0,92.5,22
+KFDR,KFDR-1082,river,Red,37.7,92.1,18
+KFDR,KFDR-1083,river,Red,30.2,92.4,16
+KFDR,KFDR-1084,river,Red,45.3,92.5,21
+KFDR,KFDR-1085,river,Red,60.0,92.3,21
+KFDR,KFDR-1086,river,Red,75.0,92.4,22
+KFDR,KFDR-1087,river,Red,88.7,92.2,22
+KFDR,KFDR-1088,river,Red,103.0,91.8,20
+KFDR,KFDR-1089,river,Brazos,105.3,92.2,20
+KFDR,KFDR-1090,river,Brazos,95.4,92.5,21
+KFDR,KFDR-1091,river,Brazos,95.7,92.0,20
+KFDR,KFDR-1092,river,Brazos,103.5,92.3,22
+KFDR,KFDR-1093,hill,,56.8,371.2,16
+KFDX,KFDX-1094,river,Canadian,82.3,79.7,18
+KFDX,KFDX-1095,river,Canadian,108.2,73.7,19
+KFDX,KFDX-1096,river,Canadian,79.3,87.5,17
+KFDX,KFDX-1097,river,Canadian,80.9,92.4,18
+KFDX,KFDX-1098,river,Canadian,91.5,91.3,19
+KFDX,KFDX-1099,river,Canadian,98.8,92.3,18
+KFDX,KFDX-1100,river,Canadian,90.7,92.5,18
+KFDX,KFDX-1101,lake,Ute Reservoir,82.8,41.1,19
+KFDX,KFDX-1102,lake,Conchas Lake,105.7,92.1,20
+KFDX,KFDX-1103,hill,,83.1,155.1,6
+KFDX,KFDX-1104,hill,,49.0,38.9,5
+KFDX,KFDX-1105,hill,,45.0,839.5,0
+KFDX,KFDX-1106,hill,,41.6,282.0,2
+KFDX,KFDX-1107,hill,,82.8,31.6,7
+KFDX,KFDX-1108,hill,,79.4,272.1,4
+KFDX,KFDX-1109,hill,,99.4,30.7,10
+KFDX,KFDX-1110,hill,,103.0,23.3,10
+KFFC,KFFC-1111,city,"Atlanta, GA",55.7,7544.9,3
+KFFC,KFFC-1112,city,"Columbus, GA--AL",104.6,453.2,13
+KFFC,KFFC-1113,city,"Winder, GA",102.9,191.8,15
+KFFC,KFFC-1114,city,"Cartersville, GA",95.6,169.0,15
+KFFC,KFFC-1115,city,"Macon-Bibb County, GA",101.6,319.3,14
+KFFC,KFFC-1116,river,Chattahoochee,107.1,73.3,22
+KFFC,KFFC-1117,river,Chattahoochee,91.2,92.3,20
+KFFC,KFFC-1118,river,Chattahoochee,76.2,91.5,21
+KFFC,KFFC-1119,river,Chattahoochee,65.5,92.1,22
+KFFC,KFFC-1120,river,Chattahoochee,48.1,92.5,20
+KFFC,KFFC-1121,river,Chattahoochee,35.5,92.3,18
+KFFC,KFFC-1122,river,Chattahoochee,31.8,92.5,19
+KFFC,KFFC-1123,river,Chattahoochee,38.2,92.1,16
+KFFC,KFFC-1124,river,Chattahoochee,47.4,92.5,19
+KFFC,KFFC-1125,river,Chattahoochee,52.7,91.9,21
+KFFC,KFFC-1126,river,Chattahoochee,67.6,92.5,21
+KFFC,KFFC-1127,river,Chattahoochee,79.8,92.2,21
+KFFC,KFFC-1128,river,Chattahoochee,90.0,91.9,23
+KFFC,KFFC-1129,river,Chattahoochee,101.2,92.5,22
+KFFC,KFFC-1130,hill,,58.4,59.3,15
+KFFC,KFFC-1131,hill,,70.5,106.6,12
+KFFC,KFFC-1132,hill,,86.4,22.1,20
+KFFC,KFFC-1133,hill,,103.1,80.1,12
+KFFC,KFFC-1134,hill,,96.5,19.2,14
+KFFC,KFFC-1135,hill,,74.3,32.7,16
+KFFC,KFFC-1136,hill,,105.1,40.9,13
+KFLL,KFLL-1137,lake,Lake Okeechobee,101.2,1598.3,3
+KFSD,KFSD-1138,river,Des Moines,98.1,91.9,17
+KFSD,KFSD-1139,river,Des Moines,101.8,92.5,18
+KFSD,KFSD-1140,river,Des Moines,104.7,92.5,18
+KFSD,KFSD-1141,river,Missouri,98.3,92.5,16
+KFSD,KFSD-1142,river,Missouri,91.7,92.5,19
+KFSD,KFSD-1143,river,Missouri,93.9,92.5,18
+KFSD,KFSD-1144,river,Missouri,98.4,92.5,17
+KFSD,KFSD-1145,hill,,63.7,28.8,18
+KFSX,KFSX-1146,lake,Theodore Roosevelt Lake,98.8,61.2,23
+KFSX,KFSX-1147,hill,,82.8,1286.5,0
+KFSX,KFSX-1148,hill,,77.1,957.0,0
+KFSX,KFSX-1149,hill,,74.2,757.3,0
+KFSX,KFSX-1150,hill,,83.2,117.7,0
+KFSX,KFSX-1151,hill,,90.5,24.4,1
+KFSX,KFSX-1152,hill,,105.1,24.3,0
+KFSX,KFSX-1153,hill,,91.1,24.4,1
+KFSX,KFSX-1154,hill,,95.7,18.9,1
+KFSX,KFSX-1155,hill,,108.4,684.4,0
+KFSX,KFSX-1156,hill,,87.4,473.4,0
+KFSX,KFSX-1157,hill,,99.9,3029.2,0
+KFSX,KFSX-1158,hill,,92.7,19.7,1
+KFTG,KFTG-1159,city,"Colorado Springs, CO",103.1,606.1,21
+KFTG,KFTG-1160,city,"Fort Collins, CO",89.0,479.7,20
+KFTG,KFTG-1161,city,"Denver--Aurora, CO",35.4,1968.5,13
+KFTG,KFTG-1162,river,South Platte,92.4,92.5,22
+KFTG,KFTG-1163,river,South Platte,73.8,92.5,18
+KFTG,KFTG-1164,river,South Platte,57.6,92.4,18
+KFTG,KFTG-1165,river,South Platte,44.5,92.3,20
+KFTG,KFTG-1166,river,South Platte,36.5,92.5,19
+KFTG,KFTG-1167,river,South Platte,33.8,92.4,19
+KFTG,KFTG-1168,river,South Platte,46.8,92.5,20
+KFTG,KFTG-1169,river,South Platte,62.3,92.5,19
+KFTG,KFTG-1170,river,South Platte,69.0,92.4,18
+KFTG,KFTG-1171,river,South Platte,66.3,92.5,18
+KFTG,KFTG-1172,river,South Platte,64.8,92.5,18
+KFTG,KFTG-1173,river,South Platte,76.5,92.5,21
+KFTG,KFTG-1174,river,South Platte,84.4,92.5,22
+KFTG,KFTG-1175,river,South Platte,101.3,92.5,22
+KFTG,KFTG-1176,hill,,97.1,1135.8,0
+KFTG,KFTG-1177,hill,,94.3,446.2,1
+KFTG,KFTG-1178,hill,,76.0,548.8,0
+KFTG,KFTG-1179,hill,,98.9,564.6,0
+KFTG,KFTG-1180,hill,,86.6,143.2,1
+KFTG,KFTG-1181,hill,,38.7,17.5,10
+KFTG,KFTG-1182,hill,,95.6,3714.5,0
+KFWS,KFWS-1183,city,"Denton--Lewisville, TX",63.3,486.9,12
+KFWS,KFWS-1184,city,"McKinney--Frisco, TX",84.1,507.1,19
+KFWS,KFWS-1185,city,"Dallas--Fort Worth--Arlington, TX",40.2,5331.8,0
+KFWS,KFWS-1186,city,"Weatherford, TX",44.1,133.5,10
+KFWS,KFWS-1187,river,Sabine,104.9,92.5,19
+KFWS,KFWS-1188,river,Sabine,108.7,92.5,19
+KFWS,KFWS-1189,river,Brazos,98.5,92.1,20
+KFWS,KFWS-1190,river,Brazos,86.4,92.2,20
+KFWS,KFWS-1191,river,Brazos,83.9,90.0,20
+KFWS,KFWS-1192,river,Brazos,69.4,90.8,21
+KFWS,KFWS-1193,river,Brazos,53.9,92.3,19
+KFWS,KFWS-1194,river,Brazos,46.1,88.3,18
+KFWS,KFWS-1195,river,Brazos,39.1,90.0,20
+KFWS,KFWS-1196,river,Brazos,46.8,92.4,18
+KFWS,KFWS-1197,river,Brazos,49.6,92.0,18
+KFWS,KFWS-1198,river,Brazos,51.7,88.5,19
+KFWS,KFWS-1199,river,Brazos,65.1,92.3,21
+KFWS,KFWS-1200,river,Brazos,79.1,92.3,21
+KFWS,KFWS-1201,river,Brazos,93.4,91.9,20
+KFWS,KFWS-1202,river,Brazos,108.6,92.5,20
+KFWS,KFWS-1203,lake,Ray Roberts Lake,98.4,135.8,19
+KFWS,KFWS-1204,lake,Lavon Lake,95.8,80.3,19
+KFWS,KFWS-1205,lake,Lewisville Lake,67.5,102.0,21
+KFWS,KFWS-1206,lake,Lake Ray Hubbard,82.2,94.9,20
+KFWS,KFWS-1207,lake,Lake Whitney,64.7,101.7,20
+KFWS,KFWS-1208,hill,,106.4,37.6,18
+KGGW,KGGW-1209,river,Missouri,92.9,92.5,19
+KGGW,KGGW-1210,river,Missouri,79.3,92.2,22
+KGGW,KGGW-1211,river,Missouri,68.7,92.5,21
+KGGW,KGGW-1212,river,Missouri,56.5,92.3,20
+KGGW,KGGW-1213,river,Missouri,44.9,92.5,17
+KGGW,KGGW-1214,river,Missouri,32.5,92.5,18
+KGGW,KGGW-1215,river,Missouri,95.2,92.4,18
+KGGW,KGGW-1216,river,Missouri,77.9,91.2,21
+KGGW,KGGW-1217,river,Missouri,63.5,88.0,20
+KGGW,KGGW-1218,river,Missouri,50.3,86.9,18
+KGGW,KGGW-1219,river,Missouri,36.4,91.3,18
+KGGW,KGGW-1220,lake,Fort Peck Lake,53.2,1031.0,16
+KGGW,KGGW-1221,hill,,101.5,164.2,0
+KGGW,KGGW-1222,hill,,78.3,115.6,0
+KGGW,KGGW-1223,hill,,60.1,83.0,2
+KGGW,KGGW-1224,hill,,63.0,21.6,2
+KGGW,KGGW-1225,hill,,42.0,51.8,3
+KGGW,KGGW-1226,hill,,83.1,20.5,2
+KGGW,KGGW-1227,hill,,48.0,64.0,3
+KGGW,KGGW-1228,hill,,73.9,103.7,0
+KGGW,KGGW-1229,hill,,91.0,21.7,4
+KGGW,KGGW-1230,hill,,96.7,16.7,7
+KGJX,KGJX-1231,city,"Grand Junction, CO",30.1,245.8,21
+KGJX,KGJX-1232,hill,,55.1,3392.1,0
+KGJX,KGJX-1233,hill,,107.7,22.4,0
+KGJX,KGJX-1234,hill,,105.9,1171.7,0
+KGJX,KGJX-1235,hill,,71.6,209.2,0
+KGJX,KGJX-1236,hill,,90.2,2127.7,0
+KGJX,KGJX-1237,hill,,39.1,2243.8,0
+KGJX,KGJX-1238,hill,,68.4,6479.7,0
+KGJX,KGJX-1239,hill,,44.2,351.6,0
+KGJX,KGJX-1240,hill,,106.2,39.5,0
+KGJX,KGJX-1241,hill,,93.6,84.4,0
+KGRB,KGRB-1242,city,"Appleton, WI",36.7,333.3,12
+KGRB,KGRB-1243,lake,Lake Winnebago,58.1,496.6,13
+KGRB,KGRB-1244,lake,Lake Poygan,69.6,52.9,13
+KGRB,KGRB-1245,hill,,103.3,31.9,10
+KGRK,KGRK-1246,city,"Waco, TX",93.2,315.6,19
+KGRK,KGRK-1247,city,"Temple, TX",41.9,245.1,13
+KGRK,KGRK-1248,city,"Killeen, TX",54.7,327.4,16
+KGRK,KGRK-1249,city,"College Station--Bryan, TX",101.2,254.9,18
+KGRK,KGRK-1250,city,"Austin, TX",53.2,2036.5,11
+KGRK,KGRK-1251,river,Brazos,103.1,92.5,22
+KGRK,KGRK-1252,river,Brazos,91.6,92.5,22
+KGRK,KGRK-1253,river,Brazos,79.5,92.1,22
+KGRK,KGRK-1254,river,Brazos,71.3,92.5,19
+KGRK,KGRK-1255,river,Brazos,67.7,92.5,20
+KGRK,KGRK-1256,river,Brazos,69.5,92.5,19
+KGRK,KGRK-1257,river,Brazos,76.0,92.4,20
+KGRK,KGRK-1258,river,Brazos,88.9,92.5,22
+KGRK,KGRK-1259,river,Brazos,105.1,92.4,22
+KGRK,KGRK-1260,lake,Lake Travis,68.7,58.7,18
+KGRK,KGRK-1261,lake,Belton Lake,49.6,48.7,23
+KGRK,KGRK-1262,lake,Lake Buchanan,99.6,69.5,22
+KGRK,KGRK-1263,hill,,104.8,45.2,13
+KGRK,KGRK-1264,hill,,106.1,37.5,16
+KGRK,KGRK-1265,hill,,70.9,38.3,15
+KGRK,KGRK-1266,hill,,83.2,155.6,12
+KGRR,KGRR-1267,city,"Holland, MI",46.9,208.4,18
+KGRR,KGRR-1268,city,"Kalamazoo, MI",72.1,374.9,11
+KGRR,KGRR-1269,city,"Lansing, MI",83.7,501.2,10
+KGRR,KGRR-1270,city,"Muskegon--Norton Shores, MI",62.0,393.8,13
+KGRR,KGRR-1271,city,"Battle Creek, MI",70.2,171.8,13
+KGSP,KGSP-1272,city,"Asheville, NC",74.0,892.6,13
+KGSP,KGSP-1273,city,"Anderson--Clemson, SC",56.9,342.2,12
+KGSP,KGSP-1274,city,"Gastonia, NC",107.8,427.9,15
+KGSP,KGSP-1275,river,Savannah,107.5,92.4,22
+KGSP,KGSP-1276,river,Savannah,96.3,92.4,20
+KGSP,KGSP-1277,river,Savannah,86.4,92.5,18
+KGSP,KGSP-1278,lake,Hartwell Lake,77.5,222.4,19
+KGSP,KGSP-1279,lake,Richard B. Russell Lake,94.1,90.1,19
+KGSP,KGSP-1280,hill,,95.1,2672.5,2
+KGSP,KGSP-1281,hill,,44.2,615.7,10
+KGSP,KGSP-1282,hill,,86.0,1114.0,7
+KGSP,KGSP-1283,hill,,92.7,195.6,10
+KGWX,KGWX-1284,city,"Tuscaloosa, AL",105.8,294.6,21
+KGWX,KGWX-1285,city,"Tupelo, MS",54.1,165.2,23
+KGWX,KGWX-1286,river,Tombigbee,80.6,92.5,23
+KGWX,KGWX-1287,river,Tombigbee,63.2,92.5,21
+KGWX,KGWX-1288,river,Tombigbee,46.4,92.5,21
+KGWX,KGWX-1289,river,Tombigbee,42.7,92.3,22
+KGWX,KGWX-1290,river,Tombigbee,57.6,91.4,21
+KGWX,KGWX-1291,river,Tombigbee,71.5,90.3,22
+KGWX,KGWX-1292,river,Tombigbee,86.4,88.2,23
+KGWX,KGWX-1293,river,Tombigbee,99.0,90.6,20
+KGWX,KGWX-1294,river,Tennessee,107.9,92.5,18
+KGWX,KGWX-1295,hill,,90.1,27.1,19
+KGYX,KGYX-1296,city,"Dover--Rochester, NH--ME",88.1,170.4,13
+KGYX,KGYX-1297,city,"Portsmouth, NH--ME",92.2,428.1,12
+KGYX,KGYX-1298,city,"Portland, ME",30.4,431.9,10
+KGYX,KGYX-1299,lake,Lake Winnipesaukee,91.5,199.1,11
+KGYX,KGYX-1300,hill,,100.2,20.5,1
+KGYX,KGYX-1301,hill,,93.0,56.3,0
+KGYX,KGYX-1302,hill,,100.0,126.6,1
+KGYX,KGYX-1303,hill,,80.1,50.4,3
+KGYX,KGYX-1304,hill,,83.7,89.5,2
+KGYX,KGYX-1305,hill,,92.8,1422.0,0
+KGYX,KGYX-1306,hill,,36.8,15.5,11
+KGYX,KGYX-1307,hill,,60.9,23.8,6
+KGYX,KGYX-1308,hill,,83.2,45.3,0
+KGYX,KGYX-1309,hill,,96.0,64.2,0
+KGYX,KGYX-1310,hill,,43.9,46.5,7
+KGYX,KGYX-1311,hill,,103.6,17.3,1
+KGYX,KGYX-1312,hill,,60.3,15.3,7
+KGYX,KGYX-1313,hill,,64.0,90.4,3
+KGYX,KGYX-1314,hill,,101.4,124.7,1
+KGYX,KGYX-1315,hill,,91.1,376.4,0
+KGYX,KGYX-1316,hill,,79.6,45.9,2
+KGYX,KGYX-1317,hill,,89.7,123.6,0
+KGYX,KGYX-1318,hill,,104.3,393.0,0
+KGYX,KGYX-1319,hill,,100.7,29.3,1
+KGYX,KGYX-1320,hill,,100.7,28.7,2
+KHDC,KHDC-1321,city,"Houma, LA",99.0,400.5,15
+KHDC,KHDC-1322,city,"Baton Rouge, LA",61.0,1295.2,11
+KHDC,KHDC-1323,city,"Mandeville--Covington, LA",30.2,247.9,19
+KHDC,KHDC-1324,city,"New Orleans, LA",65.8,881.6,12
+KHDC,KHDC-1325,city,"Slidell, LA",65.3,208.4,11
+KHDC,KHDC-1326,river,Mississippi,103.7,92.4,15
+KHDC,KHDC-1327,river,Mississippi,88.4,92.5,15
+KHDC,KHDC-1328,river,Mississippi,80.1,87.7,14
+KHDC,KHDC-1329,river,Mississippi,77.9,91.9,11
+KHDC,KHDC-1330,river,Mississippi,78.0,87.8,13
+KHDC,KHDC-1331,river,Mississippi,76.9,91.5,13
+KHDC,KHDC-1332,river,Mississippi,72.1,92.3,12
+KHDC,KHDC-1333,river,Mississippi,67.5,91.8,12
+KHDC,KHDC-1334,river,Mississippi,64.7,92.4,13
+KHDC,KHDC-1335,river,Mississippi,54.2,92.4,19
+KHDC,KHDC-1336,river,Mississippi,57.4,92.2,17
+KHDC,KHDC-1337,river,Mississippi,64.3,92.3,13
+KHDC,KHDC-1338,river,Mississippi,71.1,92.2,11
+KHDC,KHDC-1339,river,Mississippi,80.9,90.3,10
+KHDC,KHDC-1340,river,Mississippi,90.2,92.5,13
+KHDC,KHDC-1341,river,Mississippi,107.6,92.5,19
+KHDC,KHDC-1342,lake,,86.1,215.9,9
+KHDC,KHDC-1343,lake,Lake Verret,99.9,54.0,17
+KHDC,KHDC-1344,lake,Lac des Allemands,68.2,55.4,13
+KHDX,KHDX-1345,city,"Las Cruces, NM",101.6,220.2,23
+KHDX,KHDX-1346,lake,Caballo Reservoir,109.1,50.0,19
+KHDX,KHDX-1347,lake,Elephant Butte Reservoir,100.2,58.0,19
+KHDX,KHDX-1348,hill,,99.2,413.0,0
+KHDX,KHDX-1349,hill,,49.6,2503.7,0
+KHDX,KHDX-1350,hill,,50.9,5788.7,0
+KHDX,KHDX-1351,hill,,105.2,22.6,1
+KHDX,KHDX-1352,hill,,98.9,45.9,0
+KHDX,KHDX-1353,hill,,99.8,259.1,0
+KHDX,KHDX-1354,hill,,79.1,16.8,1
+KHDX,KHDX-1355,hill,,96.9,41.1,0
+KHDX,KHDX-1356,hill,,82.2,861.9,0
+KHGX,KHGX-1357,city,"Houston, TX",45.4,5249.0,0
+KHGX,KHGX-1358,city,"The Woodlands--Conroe, TX",94.0,702.4,9
+KHGX,KHGX-1359,river,Brazos,100.8,92.4,13
+KHGX,KHGX-1360,river,Brazos,90.9,92.1,14
+KHGX,KHGX-1361,river,Brazos,75.2,91.7,13
+KHGX,KHGX-1362,river,Brazos,59.4,92.4,10
+KHGX,KHGX-1363,river,Brazos,48.8,92.0,11
+KHGX,KHGX-1364,river,Brazos,54.5,92.4,10
+KHGX,KHGX-1365,river,Brazos,64.5,92.5,12
+KHGX,KHGX-1366,river,Brazos,63.7,92.5,11
+KHGX,KHGX-1367,river,Brazos,66.9,59.7,12
+KHNX,KHNX-1368,city,"Fresno, CA",54.2,472.2,19
+KHNX,KHNX-1369,hill,,79.4,3318.4,0
+KHNX,KHNX-1370,hill,,91.4,6592.2,0
+KHNX,KHNX-1371,hill,,107.8,70.3,0
+KHOU,KHOU-1372,city,"Houston, TX",32.3,5246.8,0
+KHOU,KHOU-1373,city,"The Woodlands--Conroe, TX",83.8,702.1,9
+KHOU,KHOU-1374,river,Brazos,108.7,92.4,14
+KHOU,KHOU-1375,river,Brazos,95.8,92.5,14
+KHOU,KHOU-1376,river,Brazos,84.4,92.5,14
+KHOU,KHOU-1377,river,Brazos,74.5,92.1,15
+KHOU,KHOU-1378,river,Brazos,58.8,91.8,12
+KHOU,KHOU-1379,river,Brazos,43.1,92.4,10
+KHOU,KHOU-1380,river,Brazos,33.9,92.0,11
+KHOU,KHOU-1381,river,Brazos,43.3,92.4,10
+KHOU,KHOU-1382,river,Brazos,56.4,92.5,11
+KHOU,KHOU-1383,river,Brazos,60.0,92.5,11
+KHOU,KHOU-1384,river,Brazos,66.4,60.3,14
+KHOU,KHOU-1385,lake,Lake Conroe,106.8,74.1,13
+KHPX,KHPX-1386,city,"Bowling Green, KY",79.5,172.4,18
+KHPX,KHPX-1387,city,"Nashville-Davidson, TN",86.0,1908.5,16
+KHPX,KHPX-1388,river,Cumberland,57.7,92.5,19
+KHPX,KHPX-1389,river,Cumberland,63.5,92.5,20
+KHPX,KHPX-1390,river,Cumberland,75.5,92.4,16
+KHPX,KHPX-1391,river,Cumberland,84.0,49.5,18
+KHPX,KHPX-1392,river,Cumberland,107.3,86.5,21
+KHPX,KHPX-1393,river,Cumberland,98.0,88.8,21
+KHPX,KHPX-1394,river,Cumberland,86.7,90.9,18
+KHPX,KHPX-1395,river,Cumberland,78.9,90.1,16
+KHPX,KHPX-1396,river,Cumberland,79.8,77.2,17
+KHPX,KHPX-1397,river,Cumberland,75.9,90.9,16
+KHPX,KHPX-1398,river,Cumberland,69.9,90.5,18
+KHPX,KHPX-1399,river,Cumberland,56.7,92.5,19
+KHPX,KHPX-1400,river,Cumberland,41.3,92.5,20
+KHPX,KHPX-1401,river,Cumberland,37.8,92.5,19
+KHPX,KHPX-1402,river,Cumberland,49.1,92.5,19
+KHPX,KHPX-1403,river,Cumberland,55.8,86.4,17
+KHPX,KHPX-1404,river,Cumberland,106.4,90.4,21
+KHPX,KHPX-1405,river,Cumberland,93.9,92.4,20
+KHPX,KHPX-1406,river,Tennessee,86.6,92.5,18
+KHPX,KHPX-1407,river,Tennessee,75.1,92.5,16
+KHPX,KHPX-1408,river,Tennessee,69.9,92.5,17
+KHPX,KHPX-1409,river,Tennessee,74.4,92.5,16
+KHPX,KHPX-1410,river,Tennessee,79.1,92.5,17
+KHPX,KHPX-1411,river,Tennessee,91.7,92.5,18
+KHPX,KHPX-1412,river,Tennessee,105.3,60.0,19
+KHPX,KHPX-1413,river,Tennessee,99.8,58.1,21
+KHPX,KHPX-1414,lake,Kentucky Lake,75.3,490.6,16
+KHPX,KHPX-1415,lake,Lake Barkley,65.9,286.7,17
+KHPX,KHPX-1416,lake,J. Percy Priest Lake,97.9,67.1,20
+KHTX,KHTX-1417,city,"Gadsden, AL",106.0,242.4,14
+KHTX,KHTX-1418,city,"Decatur, AL",92.6,172.4,15
+KHTX,KHTX-1419,city,"Murfreesboro, TN",105.4,296.0,15
+KHTX,KHTX-1420,city,"Huntsville, AL",56.8,745.8,15
+KHTX,KHTX-1421,city,"Dalton, GA",102.3,183.9,14
+KHTX,KHTX-1422,city,"Chattanooga, TN--GA",81.1,934.5,14
+KHTX,KHTX-1423,river,Alabama,106.9,92.3,19
+KHTX,KHTX-1424,river,Alabama,99.5,85.9,19
+KHTX,KHTX-1425,river,Alabama,95.2,91.7,19
+KHTX,KHTX-1426,river,Alabama,89.5,91.3,21
+KHTX,KHTX-1427,river,Alabama,94.3,85.4,20
+KHTX,KHTX-1428,river,Alabama,96.4,91.5,19
+KHTX,KHTX-1429,river,Alabama,101.5,86.0,19
+KHTX,KHTX-1430,river,Alabama,108.5,88.8,20
+KHTX,KHTX-1431,river,Tennessee,108.5,92.5,20
+KHTX,KHTX-1432,river,Tennessee,93.9,92.5,19
+KHTX,KHTX-1433,river,Tennessee,86.2,52.2,21
+KHTX,KHTX-1434,river,Tennessee,100.8,92.4,18
+KHTX,KHTX-1435,river,Tennessee,88.1,92.2,19
+KHTX,KHTX-1436,river,Tennessee,72.6,91.1,21
+KHTX,KHTX-1437,river,Tennessee,65.3,89.6,19
+KHTX,KHTX-1438,river,Tennessee,54.6,92.2,20
+KHTX,KHTX-1439,river,Tennessee,40.3,92.4,20
+KHTX,KHTX-1440,river,Tennessee,36.9,92.5,20
+KHTX,KHTX-1441,river,Tennessee,51.5,92.4,18
+KHTX,KHTX-1442,river,Tennessee,62.0,92.3,19
+KHTX,KHTX-1443,river,Tennessee,60.7,92.4,18
+KHTX,KHTX-1444,river,Tennessee,63.0,92.1,18
+KHTX,KHTX-1445,river,Tennessee,76.9,87.2,22
+KHTX,KHTX-1446,lake,Weiss Lake,90.4,113.1,19
+KHTX,KHTX-1447,lake,Guntersville Lake,44.7,220.1,20
+KHTX,KHTX-1448,lake,Chickamauga Lake,108.6,146.5,21
+KHTX,KHTX-1449,hill,,62.4,744.3,0
+KHTX,KHTX-1450,hill,,69.7,44.9,4
+KHTX,KHTX-1451,hill,,42.2,396.5,0
+KHTX,KHTX-1452,hill,,40.4,20.5,2
+KHTX,KHTX-1453,hill,,98.7,20.0,6
+KHTX,KHTX-1454,hill,,31.4,16.9,1
+KHTX,KHTX-1455,hill,,45.3,63.5,3
+KHTX,KHTX-1456,hill,,68.6,1861.6,0
+KHTX,KHTX-1457,hill,,108.8,1371.3,0
+KHTX,KHTX-1458,hill,,104.7,25.3,8
+KIAD,KIAD-1459,city,"Winchester, VA",54.9,160.0,3
+KIAD,KIAD-1460,city,"Waldorf, MD",70.6,186.0,10
+KIAD,KIAD-1461,city,"Hagerstown, MD--WV--PA--VA",59.2,474.0,3
+KIAD,KIAD-1462,city,"Frederick, MD",38.4,290.9,2
+KIAD,KIAD-1463,city,"Baltimore, MD",78.4,2041.7,10
+KIAD,KIAD-1464,city,"Fredericksburg, VA",89.5,295.7,13
+KIAD,KIAD-1465,city,"Washington--Arlington, DC--VA--MD",36.3,3751.5,0
+KIAD,KIAD-1466,hill,,90.8,1388.6,0
+KIAD,KIAD-1467,hill,,96.4,86.0,3
+KIAD,KIAD-1468,hill,,92.8,416.4,1
+KIAD,KIAD-1469,hill,,104.7,212.6,3
+KIAD,KIAD-1470,hill,,90.2,26.8,8
+KIAD,KIAD-1471,hill,,81.7,75.7,6
+KIAD,KIAD-1472,hill,,71.9,107.1,7
+KIAD,KIAD-1473,hill,,91.4,27.0,5
+KIAD,KIAD-1474,hill,,78.4,912.8,1
+KIAD,KIAD-1475,hill,,83.7,23.5,6
+KIAD,KIAD-1476,hill,,80.1,34.7,7
+KIAD,KIAD-1477,hill,,88.4,17.0,8
+KIAD,KIAD-1478,hill,,100.5,69.6,3
+KIAD,KIAD-1479,hill,,105.0,84.0,4
+KIAH,KIAH-1480,city,"Houston, TX",36.3,5218.7,0
+KIAH,KIAH-1481,city,"Galveston--Texas City, TX",95.5,379.4,18
+KIAH,KIAH-1482,city,"College Station--Bryan, TX",96.1,256.7,18
+KIAH,KIAH-1483,river,Brazos,109.9,92.4,19
+KIAH,KIAH-1484,river,Brazos,91.2,92.4,18
+KIAH,KIAH-1485,river,Brazos,75.6,92.4,19
+KIAH,KIAH-1486,river,Brazos,60.9,91.9,15
+KIAH,KIAH-1487,river,Brazos,55.6,92.2,15
+KIAH,KIAH-1488,river,Brazos,53.9,92.4,16
+KIAH,KIAH-1489,river,Brazos,54.7,92.5,15
+KIAH,KIAH-1490,river,Brazos,58.2,92.3,15
+KIAH,KIAH-1491,river,Brazos,59.9,92.1,15
+KIAH,KIAH-1492,river,Brazos,56.2,91.7,16
+KIAH,KIAH-1493,river,Brazos,58.6,92.5,16
+KIAH,KIAH-1494,river,Brazos,74.5,92.0,19
+KIAH,KIAH-1495,river,Brazos,92.9,92.4,18
+KIAH,KIAH-1496,river,Brazos,109.0,92.5,18
+KIAH,KIAH-1497,lake,Lake Conroe,40.4,73.7,23
+KIAH,KIAH-1498,lake,Lake Livingston,87.0,338.7,16
+KICH,KICH-1499,river,Arkansas,106.1,92.5,21
+KICH,KICH-1500,river,Arkansas,87.6,92.5,22
+KICH,KICH-1501,river,Arkansas,68.5,92.5,22
+KICH,KICH-1502,river,Arkansas,51.1,92.5,20
+KICH,KICH-1503,river,Arkansas,36.8,92.4,19
+KICH,KICH-1504,river,Arkansas,42.1,91.8,19
+KICH,KICH-1505,river,Arkansas,59.0,92.5,22
+KICH,KICH-1506,river,Arkansas,75.3,92.5,22
+KICH,KICH-1507,river,Arkansas,91.6,90.6,23
+KICH,KICH-1508,river,Arkansas,98.0,92.2,22
+KICH,KICH-1509,river,Arkansas,105.2,92.1,23
+KICH,KICH-1510,lake,Cheney Reservoir,45.8,43.6,21
+KICH,KICH-1511,lake,Kaw Lake,94.9,65.8,22
+KICT,KICT-1512,river,Arkansas,106.0,92.5,22
+KICT,KICT-1513,river,Arkansas,86.8,92.5,21
+KICT,KICT-1514,river,Arkansas,67.3,92.5,22
+KICT,KICT-1515,river,Arkansas,47.8,92.5,20
+KICT,KICT-1516,river,Arkansas,44.9,92.5,20
+KICT,KICT-1517,river,Arkansas,63.2,91.8,22
+KICT,KICT-1518,river,Arkansas,79.8,92.4,22
+KICT,KICT-1519,river,Arkansas,96.2,92.4,21
+KICT,KICT-1520,lake,Cheney Reservoir,37.5,43.6,20
+KICT,KICT-1521,lake,Kaw Lake,109.4,65.6,23
+KICT,KICT-1522,hill,,104.7,15.9,20
+KICX,KICX-1523,city,"St. George, UT",82.3,205.6,22
+KICX,KICX-1524,hill,,100.1,144.3,0
+KICX,KICX-1525,hill,,108.7,927.9,0
+KICX,KICX-1526,hill,,93.1,16.7,0
+KICX,KICX-1527,hill,,62.0,568.6,0
+KICX,KICX-1528,hill,,102.1,279.2,0
+KICX,KICX-1529,hill,,66.6,73.6,0
+KICX,KICX-1530,hill,,69.5,114.5,0
+KICX,KICX-1531,hill,,69.9,1835.2,0
+KICX,KICX-1532,hill,,30.6,3428.0,0
+KICX,KICX-1533,hill,,109.5,103.3,0
+KICX,KICX-1534,hill,,49.4,686.4,0
+KICX,KICX-1535,hill,,109.9,31.4,0
+KICX,KICX-1536,hill,,100.8,1817.1,0
+KICX,KICX-1537,hill,,71.8,600.8,0
+KICX,KICX-1538,hill,,56.1,408.0,0
+KICX,KICX-1539,hill,,98.9,689.7,0
+KICX,KICX-1540,hill,,92.4,368.7,0
+KICX,KICX-1541,hill,,100.7,433.4,0
+KIDS,KIDS-1542,city,"Lafayette, IN",95.1,221.5,20
+KIDS,KIDS-1543,city,"Indianapolis, IN",31.8,2315.5,7
+KIDS,KIDS-1544,city,"Anderson, IN",81.5,193.1,19
+KIDS,KIDS-1545,city,"Bloomington, IN",53.8,158.4,14
+KIDS,KIDS-1546,city,"Terre Haute, IN",83.1,195.9,18
+KIDS,KIDS-1547,city,"Muncie, IN",107.9,158.0,21
+KIDS,KIDS-1548,river,Wabash,102.5,92.5,19
+KIDS,KIDS-1549,river,Wabash,98.8,92.4,19
+KIDS,KIDS-1550,river,Wabash,101.7,92.5,19
+KIDS,KIDS-1551,river,Wabash,103.6,92.5,19
+KIDS,KIDS-1552,river,Wabash,99.7,92.5,19
+KIDS,KIDS-1553,river,Wabash,89.3,92.5,19
+KIDS,KIDS-1554,river,Wabash,82.7,92.5,22
+KIDS,KIDS-1555,river,Wabash,83.7,92.5,21
+KIDS,KIDS-1556,river,Wabash,93.0,92.5,20
+KIDS,KIDS-1557,river,Wabash,106.8,92.5,20
+KIDS,KIDS-1558,lake,Monroe Lake,65.0,50.9,23
+KILN,KILN-1559,city,"Dayton, OH",46.4,1020.6,12
+KILN,KILN-1560,city,"Columbus, OH",99.7,1646.9,16
+KILN,KILN-1561,city,"Cincinnati, OH--KY",60.7,2250.4,10
+KILN,KILN-1562,city,"Springfield, OH",57.8,163.6,14
+KILN,KILN-1563,city,"Middletown, OH",46.9,170.3,12
+KILN,KILN-1564,river,Ohio,109.4,92.3,20
+KILN,KILN-1565,river,Ohio,104.4,92.4,19
+KILN,KILN-1566,river,Ohio,99.6,92.4,19
+KILN,KILN-1567,river,Ohio,86.8,92.5,15
+KILN,KILN-1568,river,Ohio,85.7,92.4,16
+KILN,KILN-1569,river,Ohio,76.8,92.5,14
+KILN,KILN-1570,river,Ohio,73.1,92.5,14
+KILN,KILN-1571,river,Ohio,70.8,92.5,17
+KILN,KILN-1572,river,Ohio,63.0,92.5,20
+KILN,KILN-1573,river,Ohio,68.8,92.4,15
+KILN,KILN-1574,river,Ohio,82.4,92.3,16
+KILN,KILN-1575,river,Ohio,96.1,92.4,19
+KILN,KILN-1576,river,Ohio,102.7,91.6,21
+KILN,KILN-1577,hill,,107.0,58.2,13
+KILX,KILX-1578,city,"Champaign, IL",92.5,151.9,22
+KILX,KILX-1579,city,"Springfield, IL",48.3,315.3,13
+KILX,KILX-1580,city,"Decatur, IL",47.8,207.0,14
+KILX,KILX-1581,city,"Peoria, IL",64.3,564.7,16
+KILX,KILX-1582,city,"Bloomington--Normal, IL",49.1,182.5,14
+KILX,KILX-1583,river,Illinois,98.1,92.5,20
+KILX,KILX-1584,river,Illinois,81.7,92.5,19
+KILX,KILX-1585,river,Illinois,66.0,92.4,19
+KILX,KILX-1586,river,Illinois,57.4,92.5,20
+KILX,KILX-1587,river,Illinois,60.8,92.5,20
+KILX,KILX-1588,river,Illinois,63.8,92.5,20
+KILX,KILX-1589,river,Illinois,71.3,92.5,21
+KILX,KILX-1590,river,Illinois,86.2,92.5,17
+KILX,KILX-1591,river,Illinois,99.6,92.0,21
+KILX,KILX-1592,lake,Lake Shelbyville,89.7,80.8,18
+KIND,KIND-1593,city,"Lafayette, IN",94.4,221.3,19
+KIND,KIND-1594,city,"Anderson, IN",66.1,192.9,19
+KIND,KIND-1595,city,"Bloomington, IN",65.1,158.3,18
+KIND,KIND-1596,city,"Terre Haute, IN",97.9,195.7,20
+KIND,KIND-1597,city,"Muncie, IN",92.4,157.9,18
+KIND,KIND-1598,river,Wabash,107.9,92.5,18
+KIND,KIND-1599,river,Wabash,100.4,92.5,19
+KIND,KIND-1600,river,Wabash,99.5,92.4,18
+KIND,KIND-1601,river,Wabash,105.1,92.5,17
+KIND,KIND-1602,river,Wabash,109.6,92.4,19
+KIND,KIND-1603,river,Wabash,107.6,92.5,17
+KIND,KIND-1604,river,Wabash,99.3,92.5,17
+KIND,KIND-1605,river,Wabash,95.0,92.5,19
+KIND,KIND-1606,river,Wabash,97.8,92.5,19
+KIND,KIND-1607,river,Wabash,108.2,92.5,18
+KIND,KIND-1608,lake,Monroe Lake,74.1,50.8,23
+KINX,KINX-1609,city,"Tulsa, OK",32.5,1132.0,14
+KINX,KINX-1610,river,Canadian,106.7,92.5,18
+KINX,KINX-1611,river,Canadian,98.6,92.4,19
+KINX,KINX-1612,river,Canadian,100.8,92.5,19
+KINX,KINX-1613,river,Canadian,95.0,88.8,18
+KINX,KINX-1614,river,Arkansas,102.3,92.4,19
+KINX,KINX-1615,river,Arkansas,89.7,89.9,20
+KINX,KINX-1616,river,Arkansas,77.8,92.3,21
+KINX,KINX-1617,river,Arkansas,63.6,91.7,22
+KINX,KINX-1618,river,Arkansas,49.3,92.5,16
+KINX,KINX-1619,river,Arkansas,38.5,92.5,13
+KINX,KINX-1620,river,Arkansas,34.5,92.3,13
+KINX,KINX-1621,river,Arkansas,34.0,92.3,12
+KINX,KINX-1622,river,Arkansas,42.0,92.4,12
+KINX,KINX-1623,river,Arkansas,47.0,92.2,14
+KINX,KINX-1624,river,Arkansas,61.4,92.3,21
+KINX,KINX-1625,river,Arkansas,76.5,92.2,19
+KINX,KINX-1626,river,Arkansas,94.9,92.5,18
+KINX,KINX-1627,lake,Lake o' the Cherokees,77.6,202.5,18
+KINX,KINX-1628,lake,Lake Oolagah,41.3,127.7,12
+KINX,KINX-1629,lake,Keystone Lake,69.1,100.9,20
+KINX,KINX-1630,lake,Fort Gibson Lake,35.0,78.9,12
+KINX,KINX-1631,lake,Tenkiller Ferry Lake,75.1,61.5,18
+KINX,KINX-1632,lake,Robert S. Kerr Reservoir,106.6,169.6,20
+KINX,KINX-1633,lake,Eufaula Lake,101.9,345.0,21
+KINX,KINX-1634,hill,,101.4,83.8,14
+KINX,KINX-1635,hill,,85.9,65.4,19
+KIWA,KIWA-1636,city,"Phoenix West--Goodyear--Avondale, AZ",68.4,422.9,18
+KIWA,KIWA-1637,city,"Phoenix--Mesa--Scottsdale, AZ",35.2,3269.0,0
+KIWA,KIWA-1638,lake,Theodore Roosevelt Lake,68.1,62.1,21
+KIWA,KIWA-1639,hill,,103.6,1492.3,0
+KIWA,KIWA-1640,hill,,104.5,28.4,0
+KIWA,KIWA-1641,hill,,99.4,113.1,0
+KIWA,KIWA-1642,hill,,103.9,38.5,0
+KIWA,KIWA-1643,hill,,101.0,188.6,0
+KIWA,KIWA-1644,hill,,88.8,17.9,0
+KIWA,KIWA-1645,hill,,73.8,166.9,0
+KIWA,KIWA-1646,hill,,68.0,32.9,1
+KIWA,KIWA-1647,hill,,97.0,19.2,0
+KIWA,KIWA-1648,hill,,77.6,127.3,0
+KIWA,KIWA-1649,hill,,109.0,70.9,0
+KIWA,KIWA-1650,hill,,80.3,107.0,0
+KIWA,KIWA-1651,hill,,62.5,1649.1,0
+KIWA,KIWA-1652,hill,,54.4,198.2,0
+KIWA,KIWA-1653,hill,,108.6,26.8,0
+KIWA,KIWA-1654,hill,,37.1,40.1,0
+KIWA,KIWA-1655,hill,,91.6,210.0,0
+KIWA,KIWA-1656,hill,,89.2,187.8,0
+KIWA,KIWA-1657,hill,,81.1,990.1,0
+KIWA,KIWA-1658,hill,,72.2,976.1,0
+KIWA,KIWA-1659,hill,,91.3,764.2,0
+KIWA,KIWA-1660,hill,,105.1,118.6,0
+KIWX,KIWX-1661,city,"Michigan City--La Porte, IN--MI",98.9,194.2,17
+KIWX,KIWX-1662,city,"Kalamazoo, MI",99.1,383.6,18
+KIWX,KIWX-1663,city,"South Bend, IN--MI",58.1,517.7,16
+KIWX,KIWX-1664,city,"Fort Wayne, IN",54.6,487.6,14
+KIWX,KIWX-1665,city,"Benton Harbor--Lincoln--St. Joseph, MI",101.1,175.2,18
+KIWX,KIWX-1666,city,"Elkhart, IN--MI",37.6,335.7,16
+KIWX,KIWX-1667,river,Wabash,100.0,92.3,18
+KIWX,KIWX-1668,river,Wabash,81.3,92.5,20
+KIWX,KIWX-1669,river,Wabash,65.2,92.5,20
+KIWX,KIWX-1670,river,Wabash,55.1,92.4,19
+KIWX,KIWX-1671,river,Wabash,60.4,92.5,20
+KIWX,KIWX-1672,river,Wabash,70.6,92.5,20
+KIWX,KIWX-1673,river,Wabash,81.3,92.5,22
+KIWX,KIWX-1674,river,Wabash,94.3,92.5,20
+KJAX,KJAX-1675,city,"Brunswick--St. Simons, GA",82.1,227.4,12
+KJAX,KJAX-1676,city,"St. Augustine, FL",75.3,222.5,13
+KJFK,KJFK-1677,city,"Bridgeport--Stamford, CT--NY",85.5,1219.4,0
+KJFK,KJFK-1678,city,"Trenton, NJ",77.4,454.3,0
+KJFK,KJFK-1679,city,"Danbury, CT--NY",103.4,456.0,3
+KJFK,KJFK-1680,river,Delaware,109.4,92.5,8
+KJFK,KJFK-1681,river,Delaware,108.7,92.2,9
+KJFK,KJFK-1682,river,Delaware,106.5,91.5,6
+KJFK,KJFK-1683,river,Delaware,105.5,92.1,7
+KJFK,KJFK-1684,river,Delaware,98.1,91.8,11
+KJFK,KJFK-1685,river,Delaware,90.5,92.5,11
+KJFK,KJFK-1686,river,Delaware,88.0,92.4,11
+KJFK,KJFK-1687,river,Delaware,103.4,92.5,8
+KJFK,KJFK-1688,river,Hudson,105.7,92.5,7
+KJFK,KJFK-1689,river,Hudson,88.0,80.5,11
+KJFK,KJFK-1690,hill,,72.4,937.4,0
+KJFK,KJFK-1691,hill,,102.1,20.2,5
+KJFK,KJFK-1692,hill,,65.7,50.9,5
+KJFK,KJFK-1693,hill,,81.9,52.1,4
+KJFK,KJFK-1694,hill,,103.8,39.5,4
+KJFK,KJFK-1695,hill,,90.5,18.8,6
+KJFK,KJFK-1696,hill,,96.6,110.9,5
+KJFK,KJFK-1697,hill,,105.5,64.9,4
+KJFK,KJFK-1698,hill,,109.5,39.0,3
+KJGX,KJGX-1699,city,"Warner Robins, GA",30.8,294.5,15
+KJGX,KJGX-1700,city,"Macon-Bibb County, GA",35.1,321.6,14
+KJGX,KJGX-1701,lake,Lake Sinclair,73.1,102.8,22
+KJKL,KJKL-1702,city,"London--Corbin, KY",91.7,178.9,20
+KJKL,KJKL-1703,river,Cumberland,73.1,92.5,21
+KJKL,KJKL-1704,river,Cumberland,73.9,92.5,21
+KJKL,KJKL-1705,river,Cumberland,79.9,92.5,22
+KJKL,KJKL-1706,river,Cumberland,90.2,92.5,21
+KJKL,KJKL-1707,river,Cumberland,98.8,92.5,21
+KJKL,KJKL-1708,river,Cumberland,96.1,92.5,21
+KJKL,KJKL-1709,river,Cumberland,107.3,91.5,18
+KJKL,KJKL-1710,hill,,97.9,258.6,3
+KJKL,KJKL-1711,hill,,101.3,19.0,9
+KJKL,KJKL-1712,hill,,89.1,1300.2,0
+KJKL,KJKL-1713,hill,,74.8,272.1,0
+KJKL,KJKL-1714,hill,,84.6,26.9,7
+KJKL,KJKL-1715,hill,,75.4,91.7,3
+KJKL,KJKL-1716,hill,,94.3,27.1,9
+KJKL,KJKL-1717,hill,,88.9,15.6,9
+KLAS,KLAS-1718,city,"Pahrump, NV",90.1,184.7,23
+KLAS,KLAS-1719,lake,Lake Mohave,82.1,80.3,21
+KLAS,KLAS-1720,lake,Lake Mead,60.0,786.9,20
+KLAS,KLAS-1721,hill,,85.1,4142.8,0
+KLAS,KLAS-1722,hill,,102.3,254.1,0
+KLAS,KLAS-1723,hill,,93.9,1768.0,0
+KLAS,KLAS-1724,hill,,103.6,932.5,0
+KLAS,KLAS-1725,hill,,57.5,2354.4,0
+KLAS,KLAS-1726,hill,,100.8,229.3,0
+KLAS,KLAS-1727,hill,,38.8,208.9,0
+KLAS,KLAS-1728,hill,,106.6,103.9,0
+KLAS,KLAS-1729,hill,,73.7,464.4,0
+KLAS,KLAS-1730,hill,,45.2,15.6,0
+KLAS,KLAS-1731,hill,,37.6,421.6,0
+KLAS,KLAS-1732,hill,,60.5,1598.0,0
+KLAS,KLAS-1733,hill,,57.5,32.9,0
+KLAS,KLAS-1734,hill,,107.0,882.6,0
+KLAS,KLAS-1735,hill,,67.1,16.0,0
+KLAS,KLAS-1736,hill,,80.7,17.2,0
+KLAS,KLAS-1737,hill,,102.5,469.8,0
+KLAS,KLAS-1738,hill,,92.9,111.3,0
+KLAS,KLAS-1739,hill,,109.1,32.4,0
+KLBB,KLBB-1740,hill,,102.7,47.2,16
+KLBB,KLBB-1741,hill,,76.4,105.3,15
+KLBB,KLBB-1742,hill,,85.5,15.0,14
+KLBB,KLBB-1743,hill,,106.4,309.4,14
+KLCH,KLCH-1744,city,"Port Arthur, TX",75.7,220.5,13
+KLCH,KLCH-1745,city,"Beaumont, TX",87.8,307.2,13
+KLCH,KLCH-1746,river,Sabine,51.5,92.1,13
+KLCH,KLCH-1747,river,Sabine,49.2,92.5,12
+KLCH,KLCH-1748,river,Sabine,57.8,92.5,14
+KLCH,KLCH-1749,river,Sabine,66.8,92.0,15
+KLCH,KLCH-1750,river,Sabine,75.6,92.5,14
+KLCH,KLCH-1751,river,Sabine,88.5,92.5,14
+KLCH,KLCH-1752,river,Sabine,103.0,91.8,15
+KLCH,KLCH-1753,lake,,51.3,170.1,13
+KLCH,KLCH-1754,lake,,79.5,215.5,14
+KLGX,KLGX-1755,city,"Olympia--Lacey, WA",95.3,361.8,6
+KLGX,KLGX-1756,hill,,93.2,1027.0,0
+KLGX,KLGX-1757,hill,,89.2,64.2,0
+KLGX,KLGX-1758,hill,,78.0,42.4,0
+KLGX,KLGX-1759,hill,,72.2,128.3,0
+KLGX,KLGX-1760,hill,,46.8,29.5,1
+KLGX,KLGX-1761,hill,,58.4,50.4,0
+KLGX,KLGX-1762,hill,,73.9,278.9,0
+KLGX,KLGX-1763,hill,,83.8,4128.6,0
+KLGX,KLGX-1764,hill,,82.2,50.4,0
+KLIX,KLIX-1765,city,"Gulfport--Biloxi, MS",76.1,589.8,11
+KLIX,KLIX-1766,city,"New Orleans, LA",53.8,883.1,6
+KLIX,KLIX-1767,city,"Hammond, LA",65.0,259.6,12
+KLIX,KLIX-1768,river,Mississippi,109.3,91.8,14
+KLIX,KLIX-1769,river,Mississippi,98.4,92.4,13
+KLIX,KLIX-1770,river,Mississippi,81.3,92.4,12
+KLIX,KLIX-1771,river,Mississippi,69.3,92.2,10
+KLIX,KLIX-1772,river,Mississippi,60.4,92.3,11
+KLIX,KLIX-1773,river,Mississippi,50.9,92.2,13
+KLIX,KLIX-1774,river,Mississippi,48.9,90.7,13
+KLIX,KLIX-1775,river,Mississippi,62.0,92.4,12
+KLIX,KLIX-1776,river,Mississippi,76.0,92.5,11
+KLIX,KLIX-1777,river,Mississippi,87.2,92.5,13
+KLIX,KLIX-1778,river,Mississippi,101.2,92.4,16
+KLIX,KLIX-1779,lake,,65.3,235.1,12
+KLIX,KLIX-1780,lake,,75.9,216.3,11
+KLIX,KLIX-1781,lake,Lac des Allemands,85.5,55.5,13
+KLNX,KLNX-1782,river,South Platte,101.5,92.5,22
+KLNX,KLNX-1783,river,South Platte,93.3,92.5,21
+KLNX,KLNX-1784,river,South Platte,93.3,92.5,21
+KLNX,KLNX-1785,river,South Platte,102.5,92.5,21
+KLNX,KLNX-1786,river,North Platte,102.2,92.5,21
+KLNX,KLNX-1787,river,North Platte,92.0,92.5,21
+KLNX,KLNX-1788,river,North Platte,86.5,92.5,22
+KLNX,KLNX-1789,river,North Platte,92.4,92.4,21
+KLNX,KLNX-1790,river,North Platte,103.9,92.4,22
+KLOT,KLOT-1791,city,"Kenosha, WI",108.7,187.5,14
+KLOT,KLOT-1792,city,"Michigan City--La Porte, IN--MI",107.1,193.5,13
+KLOT,KLOT-1793,city,"Round Lake Beach--McHenry--Grayslake, IL--WI",89.1,536.3,13
+KLOT,KLOT-1794,city,"Rockford, IL",109.0,491.1,15
+KLOT,KLOT-1795,river,Illinois,51.4,92.5,17
+KLOT,KLOT-1796,river,Illinois,38.2,92.4,20
+KLOT,KLOT-1797,river,Illinois,42.5,92.5,17
+KLOT,KLOT-1798,river,Illinois,59.5,92.5,16
+KLOT,KLOT-1799,river,Illinois,75.6,92.5,17
+KLOT,KLOT-1800,river,Illinois,94.3,92.5,16
+KLRX,KLRX-1801,hill,,107.4,161.8,0
+KLRX,KLRX-1802,hill,,92.1,444.4,0
+KLRX,KLRX-1803,hill,,86.0,1598.4,0
+KLRX,KLRX-1804,hill,,101.7,1174.2,0
+KLRX,KLRX-1805,hill,,102.0,98.7,0
+KLRX,KLRX-1806,hill,,43.6,958.0,0
+KLRX,KLRX-1807,hill,,75.1,395.1,0
+KLRX,KLRX-1808,hill,,61.7,515.3,0
+KLRX,KLRX-1809,hill,,68.3,456.5,0
+KLRX,KLRX-1810,hill,,48.3,15.8,0
+KLRX,KLRX-1811,hill,,32.1,278.5,0
+KLRX,KLRX-1812,hill,,43.5,184.8,0
+KLRX,KLRX-1813,hill,,68.2,445.8,0
+KLRX,KLRX-1814,hill,,46.4,81.1,0
+KLRX,KLRX-1815,hill,,92.9,469.5,0
+KLRX,KLRX-1816,hill,,59.2,443.0,0
+KLRX,KLRX-1817,hill,,54.1,16.1,0
+KLRX,KLRX-1818,hill,,73.8,245.7,0
+KLRX,KLRX-1819,hill,,32.4,118.9,0
+KLRX,KLRX-1820,hill,,109.8,52.9,0
+KLRX,KLRX-1821,hill,,88.2,30.0,0
+KLRX,KLRX-1822,hill,,63.4,224.4,0
+KLRX,KLRX-1823,hill,,45.4,29.9,0
+KLRX,KLRX-1824,hill,,97.5,157.7,0
+KLRX,KLRX-1825,hill,,74.6,81.7,0
+KLRX,KLRX-1826,hill,,67.4,1100.9,0
+KLRX,KLRX-1827,hill,,109.5,731.4,0
+KLRX,KLRX-1828,hill,,84.5,17.6,0
+KLRX,KLRX-1829,hill,,97.8,79.8,0
+KLSX,KLSX-1830,city,"Alton, IL",53.7,200.0,16
+KLSX,KLSX-1831,city,"St. Louis, MO--IL",32.0,2808.8,0
+KLSX,KLSX-1832,river,Illinois,107.4,92.5,18
+KLSX,KLSX-1833,river,Illinois,88.9,92.5,18
+KLSX,KLSX-1834,river,Illinois,69.4,92.5,20
+KLSX,KLSX-1835,river,Illinois,49.7,92.5,14
+KLSX,KLSX-1836,river,Illinois,34.7,83.1,10
+KLSX,KLSX-1837,river,Mississippi,106.7,92.5,19
+KLSX,KLSX-1838,river,Mississippi,88.3,92.5,17
+KLSX,KLSX-1839,river,Mississippi,72.1,92.5,19
+KLSX,KLSX-1840,river,Mississippi,54.5,92.5,19
+KLSX,KLSX-1841,river,Mississippi,35.6,92.4,10
+KLSX,KLSX-1842,river,Mississippi,36.8,92.4,10
+KLSX,KLSX-1843,river,Mississippi,46.6,92.4,12
+KLSX,KLSX-1844,river,Mississippi,106.7,92.5,19
+KLSX,KLSX-1845,river,Mississippi,88.9,92.5,16
+KLSX,KLSX-1846,river,Mississippi,70.0,92.5,19
+KLSX,KLSX-1847,river,Mississippi,51.5,92.5,17
+KLSX,KLSX-1848,river,Mississippi,41.8,92.5,10
+KLSX,KLSX-1849,river,Mississippi,41.3,92.5,10
+KLSX,KLSX-1850,river,Mississippi,45.4,63.1,10
+KLSX,KLSX-1851,river,Missouri,93.0,92.5,18
+KLSX,KLSX-1852,river,Missouri,74.2,92.5,19
+KLSX,KLSX-1853,river,Missouri,55.9,92.5,18
+KLSX,KLSX-1854,river,Missouri,40.6,92.5,11
+KLSX,KLSX-1855,river,Missouri,40.8,92.4,10
+KLTX,KLTX-1856,city,"Wilmington, NC",54.7,475.8,8
+KLTX,KLTX-1857,city,"Myrtle Beach--North Myrtle Beach, SC--NC",45.9,751.4,9
+KLVE,KLVE-1858,city,"Akron, OH",48.7,942.6,5
+KLVE,KLVE-1859,city,"Sandusky--Port Clinton, OH",65.7,221.4,5
+KLVE,KLVE-1860,city,"Canton, OH",69.7,581.5,6
+KLVE,KLVE-1861,city,"Cleveland, OH",39.5,2110.1,0
+KLVE,KLVE-1862,city,"Youngstown, OH",109.8,649.7,11
+KLVE,KLVE-1863,city,"Mansfield, OH",73.7,167.8,12
+KLVE,KLVE-1864,hill,,80.2,236.6,6
+KLVX,KLVX-1865,city,"Louisville/Jefferson County, KY--IN",36.1,1270.5,10
+KLVX,KLVX-1866,river,Ohio,102.0,92.5,18
+KLVX,KLVX-1867,river,Ohio,90.7,92.3,20
+KLVX,KLVX-1868,river,Ohio,75.0,92.4,21
+KLVX,KLVX-1869,river,Ohio,57.4,92.5,21
+KLVX,KLVX-1870,river,Ohio,40.3,92.1,19
+KLVX,KLVX-1871,river,Ohio,31.7,92.5,18
+KLVX,KLVX-1872,river,Ohio,41.9,84.8,19
+KLVX,KLVX-1873,river,Ohio,45.5,87.4,20
+KLVX,KLVX-1874,river,Ohio,50.5,92.4,19
+KLVX,KLVX-1875,river,Ohio,59.9,90.9,22
+KLVX,KLVX-1876,river,Ohio,70.6,92.5,21
+KLVX,KLVX-1877,river,Ohio,84.9,92.1,20
+KLVX,KLVX-1878,river,Ohio,99.6,92.2,17
+KLVX,KLVX-1879,lake,Green River Lake,99.1,49.6,17
+KLWX,KLWX-1880,city,"Winchester, VA",61.4,160.2,6
+KLWX,KLWX-1881,city,"Waldorf, MD",59.9,186.2,5
+KLWX,KLWX-1882,city,"Hagerstown, MD--WV--PA--VA",71.5,474.6,5
+KLWX,KLWX-1883,city,"Frederick, MD",48.8,291.3,4
+KLWX,KLWX-1884,city,"Baltimore, MD",78.5,2044.7,6
+KLWX,KLWX-1885,city,"Fredericksburg, VA",77.5,296.1,11
+KLWX,KLWX-1886,lake,Lake Anna,105.0,42.4,16
+KLWX,KLWX-1887,hill,,85.0,1346.0,0
+KLWX,KLWX-1888,hill,,95.6,82.0,5
+KLWX,KLWX-1889,hill,,94.7,373.1,1
+KLWX,KLWX-1890,hill,,108.9,36.3,5
+KLWX,KLWX-1891,hill,,108.6,108.8,5
+KLWX,KLWX-1892,hill,,96.0,24.7,7
+KLWX,KLWX-1893,hill,,91.6,73.7,5
+KLWX,KLWX-1894,hill,,82.5,106.3,3
+KLWX,KLWX-1895,hill,,100.3,24.2,8
+KLWX,KLWX-1896,hill,,83.2,707.2,1
+KLWX,KLWX-1897,hill,,90.8,25.2,5
+KLWX,KLWX-1898,hill,,92.4,37.5,7
+KLWX,KLWX-1899,hill,,96.1,19.1,7
+KLZK,KLZK-1900,city,"Hot Springs, AR",84.4,221.1,22
+KLZK,KLZK-1901,city,"Pine Bluff, AR",69.8,146.9,20
+KLZK,KLZK-1902,river,White,105.8,90.4,18
+KLZK,KLZK-1903,river,White,93.1,92.4,19
+KLZK,KLZK-1904,river,White,83.2,91.1,16
+KLZK,KLZK-1905,river,White,74.4,92.3,18
+KLZK,KLZK-1906,river,White,74.9,92.5,18
+KLZK,KLZK-1907,river,White,84.7,92.4,17
+KLZK,KLZK-1908,river,White,96.2,92.1,20
+KLZK,KLZK-1909,river,Arkansas,109.3,92.4,20
+KLZK,KLZK-1910,river,Arkansas,90.4,92.5,18
+KLZK,KLZK-1911,river,Arkansas,73.0,92.5,17
+KLZK,KLZK-1912,river,Arkansas,54.9,92.4,21
+KLZK,KLZK-1913,river,Arkansas,41.5,92.4,19
+KLZK,KLZK-1914,river,Arkansas,79.2,49.2,17
+KLZK,KLZK-1915,lake,Greers Ferry Lake,79.0,159.6,15
+KLZK,KLZK-1916,lake,Lake Ouachita,103.3,202.1,18
+KLZK,KLZK-1917,lake,De Gray Reservoir,107.2,44.5,18
+KLZK,KLZK-1918,hill,,98.0,33.4,11
+KLZK,KLZK-1919,hill,,74.4,527.7,8
+KLZK,KLZK-1920,hill,,68.0,24.6,12
+KLZK,KLZK-1921,hill,,105.0,49.3,11
+KLZK,KLZK-1922,hill,,104.1,26.4,11
+KLZK,KLZK-1923,hill,,100.5,358.0,7
+KLZK,KLZK-1924,hill,,96.3,21.4,10
+KLZK,KLZK-1925,hill,,101.6,31.7,11
+KLZK,KLZK-1926,hill,,104.6,151.6,10
+KMAF,KMAF-1927,hill,,104.6,18.2,13
+KMAF,KMAF-1928,hill,,93.3,20.4,12
+KMAF,KMAF-1929,hill,,76.9,128.7,16
+KMAF,KMAF-1930,hill,,55.5,50.7,18
+KMAX,KMAX-1931,lake,Upper Klamath Lake,75.6,302.5,14
+KMAX,KMAX-1932,lake,Crater Lake,108.4,51.4,19
+KMAX,KMAX-1933,lake,Lower Klamath Lake,87.0,86.5,19
+KMAX,KMAX-1934,hill,,75.9,2881.1,0
+KMAX,KMAX-1935,hill,,108.3,25.5,0
+KMAX,KMAX-1936,hill,,82.9,2069.7,0
+KMAX,KMAX-1937,hill,,107.5,56.7,0
+KMAX,KMAX-1938,hill,,76.4,26.5,0
+KMAX,KMAX-1939,hill,,74.8,24.3,0
+KMAX,KMAX-1940,hill,,96.1,775.8,0
+KMAX,KMAX-1941,hill,,107.0,15.9,0
+KMAX,KMAX-1942,hill,,61.0,93.6,0
+KMAX,KMAX-1943,hill,,92.5,64.6,0
+KMAX,KMAX-1944,hill,,85.3,54.2,0
+KMAX,KMAX-1945,hill,,43.7,122.2,0
+KMAX,KMAX-1946,hill,,98.4,696.3,0
+KMAX,KMAX-1947,hill,,109.9,59.3,0
+KMAX,KMAX-1948,hill,,91.7,285.6,0
+KMAX,KMAX-1949,hill,,44.8,52.7,0
+KMAX,KMAX-1950,hill,,79.1,1159.0,0
+KMAX,KMAX-1951,hill,,64.2,65.6,0
+KMAX,KMAX-1952,hill,,98.5,197.8,0
+KMAX,KMAX-1953,hill,,79.7,15.6,0
+KMAX,KMAX-1954,hill,,109.7,48.4,0
+KMBX,KMBX-1955,river,Missouri,103.7,92.4,16
+KMBX,KMBX-1956,hill,,80.8,922.0,6
+KMCI,KMCI-1957,city,"Topeka, KS",96.1,302.4,23
+KMCI,KMCI-1958,city,"St. Joseph, MO--KS",30.4,161.8,12
+KMCI,KMCI-1959,city,"Kansas City, MO--KS",51.6,2320.1,15
+KMCI,KMCI-1960,river,Kansas,96.7,92.5,21
+KMCI,KMCI-1961,river,Kansas,80.7,92.5,20
+KMCI,KMCI-1962,river,Kansas,69.9,92.5,20
+KMCI,KMCI-1963,river,Kansas,65.4,92.5,20
+KMCI,KMCI-1964,river,Kansas,54.7,92.5,19
+KMCI,KMCI-1965,river,Kansas,45.8,89.6,17
+KMCI,KMCI-1966,river,Missouri,94.5,92.1,21
+KMCI,KMCI-1967,river,Missouri,78.1,92.4,19
+KMCI,KMCI-1968,river,Missouri,59.4,92.4,19
+KMCI,KMCI-1969,river,Missouri,48.1,92.0,15
+KMCI,KMCI-1970,river,Missouri,35.0,92.2,15
+KMCI,KMCI-1971,river,Missouri,30.6,92.2,11
+KMCI,KMCI-1972,river,Missouri,35.1,91.9,14
+KMCI,KMCI-1973,river,Missouri,43.4,90.5,17
+KMCI,KMCI-1974,river,Missouri,47.6,92.4,16
+KMCI,KMCI-1975,river,Missouri,58.9,92.5,19
+KMCI,KMCI-1976,river,Missouri,75.3,92.5,19
+KMCI,KMCI-1977,river,Missouri,89.0,91.6,22
+KMCI,KMCI-1978,river,Missouri,104.5,92.2,20
+KMCO,KMCO-1979,city,"Palm Bay--Melbourne, FL",65.3,887.1,5
+KMCO,KMCO-1980,city,"Four Corners, FL",31.4,276.7,8
+KMCO,KMCO-1981,city,"Sebring--Avon Park, FL",93.7,246.2,9
+KMCO,KMCO-1982,city,"Leesburg--Eustis--Tavares, FL",69.2,356.9,6
+KMCO,KMCO-1983,city,"Winter Haven, FL",49.6,573.9,5
+KMCO,KMCO-1984,city,"Lakeland, FL",71.6,457.7,7
+KMCO,KMCO-1985,city,"Daytona Beach--Palm Coast--Port Orange, FL",106.4,815.3,6
+KMCO,KMCO-1986,city,"The Villages--Lady Lake, FL",94.0,345.9,10
+KMCO,KMCO-1987,city,"Deltona, FL",69.0,375.7,7
+KMCO,KMCO-1988,city,"Titusville, FL",55.7,120.3,9
+KMCO,KMCO-1989,lake,Lake Kissimmee,49.0,155.5,12
+KMCO,KMCO-1990,lake,Lake Apopka,43.1,113.7,12
+KMCO,KMCO-1991,lake,Lake Istokpoga,107.1,107.3,14
+KMCO,KMCO-1992,lake,Lake Monroe,50.3,75.7,11
+KMCO,KMCO-1993,lake,Lake Harris,66.8,64.8,20
+KMCO,KMCO-1994,lake,Lake Harney,51.1,41.1,15
+KMDW,KMDW-1995,city,"Kenosha, WI",102.9,187.4,15
+KMDW,KMDW-1996,city,"Michigan City--La Porte, IN--MI",77.2,193.4,11
+KMDW,KMDW-1997,city,"Round Lake Beach--McHenry--Grayslake, IL--WI",90.3,535.9,13
+KMDW,KMDW-1998,river,Illinois,57.5,92.5,9
+KMDW,KMDW-1999,river,Illinois,53.9,92.4,9
+KMDW,KMDW-2000,river,Illinois,54.3,91.2,9
+KMDW,KMDW-2001,river,Illinois,69.9,92.5,13
+KMDW,KMDW-2002,river,Illinois,87.9,92.5,15
+KMDW,KMDW-2003,river,Illinois,104.9,92.5,16
+KMEM,KMEM-2004,river,Mississippi,85.3,90.1,20
+KMEM,KMEM-2005,river,Mississippi,69.2,92.5,21
+KMEM,KMEM-2006,river,Mississippi,58.1,92.3,20
+KMEM,KMEM-2007,river,Mississippi,45.2,92.2,22
+KMEM,KMEM-2008,river,Mississippi,30.9,92.5,14
+KMEM,KMEM-2009,river,Mississippi,41.8,92.5,19
+KMEM,KMEM-2010,river,Mississippi,58.8,92.5,18
+KMEM,KMEM-2011,river,Mississippi,72.8,92.1,22
+KMEM,KMEM-2012,river,Mississippi,87.9,92.3,21
+KMEM,KMEM-2013,river,Mississippi,100.7,92.2,23
+KMEM,KMEM-2014,river,Mississippi,99.5,91.8,22
+KMEM,KMEM-2015,lake,Sardis Lake,55.3,148.6,17
+KMEM,KMEM-2016,lake,Enid Lake,84.6,175.4,21
+KMHX,KMHX-2017,city,"Greenville, NC",100.4,221.3,8
+KMHX,KMHX-2018,city,"Jacksonville, NC",49.3,277.2,4
+KMHX,KMHX-2019,city,"New Bern, NC",40.0,157.7,3
+KMHX,KMHX-2020,lake,Lake Mattamuskeet,102.2,159.0,10
+KMIA,KMIA-2021,city,"Miami--Fort Lauderdale, FL",55.3,3648.7,3
+KMKE,KMKE-2022,city,"Kenosha, WI",30.7,184.2,1
+KMKE,KMKE-2023,city,"Round Lake Beach--McHenry--Grayslake, IL--WI",46.6,526.8,2
+KMKE,KMKE-2024,city,"Rockford, IL",97.1,482.4,4
+KMKX,KMKX-2025,city,"Kenosha, WI",70.1,183.8,11
+KMKX,KMKX-2026,city,"Round Lake Beach--McHenry--Grayslake, IL--WI",71.3,525.7,9
+KMKX,KMKX-2027,city,"Rockford, IL",82.8,481.3,10
+KMKX,KMKX-2028,city,"Milwaukee, WI",37.4,1433.0,2
+KMKX,KMKX-2029,city,"Madison, WI",69.9,543.7,8
+KMKX,KMKX-2030,city,"Racine, WI",63.1,147.5,9
+KMKX,KMKX-2031,river,Wisconsin,109.1,92.3,13
+KMKX,KMKX-2032,river,Wisconsin,96.3,92.4,14
+KMKX,KMKX-2033,river,Wisconsin,100.9,92.5,14
+KMKX,KMKX-2034,river,Wisconsin,106.7,92.5,14
+KMKX,KMKX-2035,hill,,103.1,28.8,13
+KMLB,KMLB-2036,city,"Four Corners, FL",99.0,277.2,3
+KMLB,KMLB-2037,city,"Sebring--Avon Park, FL",105.0,246.8,3
+KMLB,KMLB-2038,city,"Port St. Lucie, FL",100.7,765.1,3
+KMLB,KMLB-2039,city,"Winter Haven, FL",103.5,575.0,2
+KMLB,KMLB-2040,city,"Kissimmee--St. Cloud, FL",72.7,523.1,6
+KMLB,KMLB-2041,city,"Vero Beach--Sebastian, FL",53.8,385.3,7
+KMLB,KMLB-2042,city,"Titusville, FL",56.3,120.6,8
+KMLB,KMLB-2043,city,"Orlando, FL",91.3,2085.5,3
+KMLB,KMLB-2044,lake,Lake Kissimmee,64.2,155.8,8
+KMLB,KMLB-2045,lake,Lake Istokpoga,102.1,107.5,9
+KMLB,KMLB-2046,lake,East Lake Tohopekaliga,65.0,45.0,8
+KMLB,KMLB-2047,lake,Lake Monroe,93.9,75.8,10
+KMLB,KMLB-2048,lake,Lake Harney,78.6,41.2,11
+KMLB,KMLB-2049,lake,Tohopekaliga Lake,72.3,70.1,10
+KMOB,KMOB-2050,city,"Gulfport--Biloxi, MS",81.8,587.8,13
+KMOB,KMOB-2051,city,"Pensacola, FL--AL",95.9,892.5,12
+KMOB,KMOB-2052,city,"Foley--Gulf Shores, AL",65.0,199.3,13
+KMOB,KMOB-2053,city,"Fairhope--Daphne, AL",37.0,221.1,9
+KMOB,KMOB-2054,river,Tombigbee,99.9,89.9,13
+KMOB,KMOB-2055,river,Tombigbee,87.4,92.2,12
+KMOB,KMOB-2056,river,Tombigbee,71.8,88.6,14
+KMOB,KMOB-2057,river,Tombigbee,61.7,50.4,15
+KMOB,KMOB-2058,river,Alabama,101.2,92.3,11
+KMOB,KMOB-2059,river,Alabama,87.3,82.1,13
+KMOB,KMOB-2060,river,Alabama,77.4,83.1,14
+KMOB,KMOB-2061,river,Alabama,63.4,89.7,15
+KMOB,KMOB-2062,river,Alabama,49.2,88.0,15
+KMOB,KMOB-2063,river,Alabama,36.2,92.1,14
+KMPX,KMPX-2064,city,"St. Cloud, MN",94.6,201.7,22
+KMPX,KMPX-2065,river,Minnesota,102.1,92.5,19
+KMPX,KMPX-2066,river,Minnesota,92.6,92.5,21
+KMPX,KMPX-2067,river,Minnesota,89.2,92.5,18
+KMPX,KMPX-2068,river,Minnesota,84.3,92.2,19
+KMPX,KMPX-2069,river,Minnesota,70.3,91.4,18
+KMPX,KMPX-2070,river,Minnesota,52.2,92.3,17
+KMPX,KMPX-2071,river,Minnesota,34.9,92.5,15
+KMPX,KMPX-2072,river,Mississippi,106.8,91.5,21
+KMPX,KMPX-2073,river,Mississippi,88.7,92.5,18
+KMPX,KMPX-2074,river,Mississippi,70.2,92.5,18
+KMPX,KMPX-2075,river,Mississippi,54.9,92.5,17
+KMPX,KMPX-2076,river,Mississippi,46.3,92.5,18
+KMPX,KMPX-2077,river,Mississippi,38.5,92.5,14
+KMPX,KMPX-2078,river,Mississippi,35.0,91.8,16
+KMPX,KMPX-2079,river,Mississippi,44.5,92.5,17
+KMPX,KMPX-2080,river,Mississippi,60.7,92.4,18
+KMPX,KMPX-2081,river,Mississippi,78.3,92.5,19
+KMPX,KMPX-2082,river,Mississippi,97.1,92.5,18
+KMQT,KMQT-2083,hill,,38.6,896.0,1
+KMQT,KMQT-2084,hill,,106.7,325.2,6
+KMQT,KMQT-2085,hill,,104.9,136.6,6
+KMQT,KMQT-2086,hill,,106.4,295.7,4
+KMRX,KMRX-2087,city,"Johnson City, TN",96.8,411.7,16
+KMRX,KMRX-2088,city,"Asheville, NC",108.4,879.7,16
+KMRX,KMRX-2089,city,"Kingsport, TN--VA",85.9,327.0,14
+KMRX,KMRX-2090,city,"Sevierville, TN",36.7,199.1,15
+KMRX,KMRX-2091,city,"Knoxville, TN",62.8,1464.5,16
+KMRX,KMRX-2092,river,Cumberland,103.9,92.5,20
+KMRX,KMRX-2093,river,Cumberland,90.2,92.5,18
+KMRX,KMRX-2094,river,Cumberland,79.0,92.5,21
+KMRX,KMRX-2095,river,Cumberland,71.4,92.5,22
+KMRX,KMRX-2096,river,Cumberland,69.3,92.5,19
+KMRX,KMRX-2097,river,Cumberland,84.8,92.5,17
+KMRX,KMRX-2098,river,Cumberland,87.2,91.5,18
+KMRX,KMRX-2099,river,Cumberland,90.7,92.4,19
+KMRX,KMRX-2100,river,Cumberland,105.0,92.4,20
+KMRX,KMRX-2101,river,Tennessee,68.6,92.0,19
+KMRX,KMRX-2102,river,Tennessee,86.0,91.5,18
+KMRX,KMRX-2103,river,Tennessee,100.5,91.5,22
+KMRX,KMRX-2104,lake,Fontana Lake,84.9,51.1,17
+KMRX,KMRX-2105,lake,Norris Lake,48.6,158.2,18
+KMRX,KMRX-2106,lake,Fort Loudoun Lake,81.2,91.4,17
+KMRX,KMRX-2107,hill,,109.0,912.7,0
+KMRX,KMRX-2108,hill,,76.9,2616.8,0
+KMRX,KMRX-2109,hill,,97.8,57.6,0
+KMRX,KMRX-2110,hill,,91.7,74.6,0
+KMRX,KMRX-2111,hill,,93.2,31.1,0
+KMRX,KMRX-2112,hill,,65.9,459.5,0
+KMRX,KMRX-2113,hill,,76.0,617.7,0
+KMRX,KMRX-2114,hill,,30.5,22.1,0
+KMRX,KMRX-2115,hill,,102.8,188.9,0
+KMRX,KMRX-2116,hill,,76.6,1370.3,0
+KMRX,KMRX-2117,hill,,41.9,30.5,0
+KMRX,KMRX-2118,hill,,60.9,258.7,0
+KMRX,KMRX-2119,hill,,78.5,19.6,0
+KMRX,KMRX-2120,hill,,104.0,1286.3,0
+KMRX,KMRX-2121,hill,,86.4,21.5,0
+KMRX,KMRX-2122,hill,,83.6,267.5,0
+KMSP,KMSP-2123,city,"Minneapolis--St. Paul, MN",31.4,3282.7,2
+KMSP,KMSP-2124,city,"Rochester, MN",101.7,175.2,23
+KMSP,KMSP-2125,river,Minnesota,95.8,92.5,21
+KMSP,KMSP-2126,river,Minnesota,83.0,92.2,20
+KMSP,KMSP-2127,river,Minnesota,66.5,91.9,19
+KMSP,KMSP-2128,river,Minnesota,50.9,92.5,18
+KMSP,KMSP-2129,river,Minnesota,32.8,92.5,13
+KMSP,KMSP-2130,river,Mississippi,91.7,92.5,19
+KMSP,KMSP-2131,river,Mississippi,73.5,92.5,19
+KMSP,KMSP-2132,river,Mississippi,55.1,92.5,18
+KMSP,KMSP-2133,river,Mississippi,37.0,92.5,18
+KMSP,KMSP-2134,river,Mississippi,45.6,92.5,18
+KMSP,KMSP-2135,river,Mississippi,64.1,92.5,18
+KMSP,KMSP-2136,river,Mississippi,82.6,92.5,20
+KMSP,KMSP-2137,river,Mississippi,101.9,92.5,20
+KMSX,KMSX-2138,lake,Flathead Lake,95.8,459.4,19
+KMSX,KMSX-2139,hill,,91.7,2854.6,0
+KMSX,KMSX-2140,hill,,77.6,1220.0,0
+KMSX,KMSX-2141,hill,,104.0,733.3,0
+KMSX,KMSX-2142,hill,,67.3,491.9,0
+KMSX,KMSX-2143,hill,,108.9,460.4,0
+KMSX,KMSX-2144,hill,,81.3,1844.2,0
+KMSX,KMSX-2145,hill,,91.7,350.3,0
+KMSX,KMSX-2146,hill,,104.6,258.8,0
+KMSX,KMSX-2147,hill,,54.0,536.0,0
+KMSX,KMSX-2148,hill,,95.7,27.3,0
+KMSX,KMSX-2149,hill,,31.6,208.9,0
+KMSX,KMSX-2150,hill,,47.1,104.0,0
+KMSX,KMSX-2151,hill,,34.1,1719.1,0
+KMSX,KMSX-2152,hill,,108.5,38.2,0
+KMSX,KMSX-2153,hill,,80.9,4240.2,0
+KMSX,KMSX-2154,hill,,43.1,879.2,0
+KMSX,KMSX-2155,hill,,75.3,33.6,0
+KMSX,KMSX-2156,hill,,56.7,79.4,0
+KMSX,KMSX-2157,hill,,102.8,315.7,0
+KMSX,KMSX-2158,hill,,72.1,108.7,0
+KMSX,KMSX-2159,hill,,104.7,683.1,0
+KMSX,KMSX-2160,hill,,104.3,94.1,0
+KMSX,KMSX-2161,hill,,77.3,32.6,0
+KMSX,KMSX-2162,hill,,88.1,85.2,0
+KMSX,KMSX-2163,hill,,82.6,17.9,0
+KMSX,KMSX-2164,hill,,107.8,375.5,0
+KMSY,KMSY-2165,city,"Houma, LA",49.9,402.4,3
+KMSY,KMSY-2166,city,"Baton Rouge, LA",74.2,1301.6,5
+KMSY,KMSY-2167,city,"Mandeville--Covington, LA",54.3,249.1,6
+KMSY,KMSY-2168,city,"Slidell, LA",67.2,209.4,11
+KMSY,KMSY-2169,city,"Hammond, LA",52.9,260.3,5
+KMSY,KMSY-2170,river,Mississippi,97.4,87.9,11
+KMSY,KMSY-2171,river,Mississippi,88.3,91.9,13
+KMSY,KMSY-2172,river,Mississippi,82.1,86.5,14
+KMSY,KMSY-2173,river,Mississippi,74.6,91.3,13
+KMSY,KMSY-2174,river,Mississippi,63.2,92.3,18
+KMSY,KMSY-2175,river,Mississippi,48.9,91.9,15
+KMSY,KMSY-2176,river,Mississippi,34.1,92.4,10
+KMSY,KMSY-2177,river,Mississippi,33.8,92.3,10
+KMSY,KMSY-2178,river,Mississippi,45.6,90.3,12
+KMSY,KMSY-2179,river,Mississippi,47.7,92.5,12
+KMSY,KMSY-2180,river,Mississippi,64.5,92.5,17
+KMSY,KMSY-2181,river,Mississippi,83.9,92.5,12
+KMSY,KMSY-2182,river,Mississippi,102.2,92.4,11
+KMSY,KMSY-2183,lake,,33.2,217.0,6
+KMSY,KMSY-2184,lake,Grand Lake,91.4,239.3,11
+KMSY,KMSY-2185,lake,Lake Verret,73.4,54.3,16
+KMTX,KMTX-2186,city,"Ogden--Layton, UT",41.8,608.9,16
+KMTX,KMTX-2187,city,"Salt Lake City, UT",80.9,823.1,20
+KMTX,KMTX-2188,city,"Logan, UT",72.5,163.0,20
+KMTX,KMTX-2189,hill,,91.6,552.7,0
+KMTX,KMTX-2190,hill,,87.9,532.0,0
+KMTX,KMTX-2191,hill,,89.7,705.3,0
+KMTX,KMTX-2192,hill,,69.1,4660.0,0
+KMTX,KMTX-2193,hill,,92.0,98.7,1
+KMTX,KMTX-2194,hill,,60.9,173.7,0
+KMTX,KMTX-2195,hill,,46.1,30.1,0
+KMTX,KMTX-2196,hill,,52.2,108.9,0
+KMTX,KMTX-2197,hill,,39.1,25.2,0
+KMTX,KMTX-2198,hill,,78.2,21.0,0
+KMTX,KMTX-2199,hill,,78.7,109.0,0
+KMTX,KMTX-2200,hill,,91.1,77.7,1
+KMTX,KMTX-2201,hill,,39.6,70.1,0
+KMTX,KMTX-2202,hill,,32.0,556.5,0
+KMTX,KMTX-2203,hill,,63.4,247.3,0
+KMTX,KMTX-2204,hill,,109.7,1017.9,0
+KMTX,KMTX-2205,hill,,71.5,104.2,0
+KMTX,KMTX-2206,hill,,86.3,26.9,0
+KMTX,KMTX-2207,hill,,69.8,484.7,0
+KMTX,KMTX-2208,hill,,80.4,226.9,0
+KMTX,KMTX-2209,hill,,96.6,343.1,0
+KMTX,KMTX-2210,hill,,105.7,104.8,1
+KMUX,KMUX-2211,city,"Livermore--Pleasanton--Dublin, CA",59.3,198.2,7
+KMUX,KMUX-2212,city,"Seaside--Monterey--Pacific Grove, CA",62.4,143.5,7
+KMUX,KMUX-2213,city,"Stockton, CA",103.9,285.6,7
+KMUX,KMUX-2214,city,"Concord--Walnut Creek, CA",82.7,501.8,7
+KMUX,KMUX-2215,city,"Antioch, CA",92.9,239.3,6
+KMUX,KMUX-2216,city,"San Francisco--Oakland, CA",75.1,1574.7,6
+KMUX,KMUX-2217,city,"Modesto, CA",99.1,248.7,6
+KMUX,KMUX-2218,lake,San Luis Reservoir,69.7,48.8,12
+KMUX,KMUX-2219,hill,,93.3,1343.6,0
+KMUX,KMUX-2220,hill,,60.7,4300.0,0
+KMUX,KMUX-2221,hill,,74.5,464.5,0
+KMUX,KMUX-2222,hill,,60.2,15.9,0
+KMUX,KMUX-2223,hill,,38.3,29.0,0
+KMUX,KMUX-2224,hill,,76.5,460.4,0
+KMUX,KMUX-2225,hill,,78.9,350.4,0
+KMVX,KMVX-2226,city,"Fargo, ND--MN",82.9,238.1,23
+KMVX,KMVX-2227,river,Red,106.3,92.5,21
+KMVX,KMVX-2228,river,Red,88.5,92.5,23
+KMVX,KMVX-2229,river,Red,72.5,90.6,22
+KMVX,KMVX-2230,river,Red,56.1,92.5,22
+KMVX,KMVX-2231,river,Red,42.2,92.5,19
+KMVX,KMVX-2232,river,Red,34.9,92.5,18
+KMVX,KMVX-2233,river,Red,35.8,92.5,18
+KMVX,KMVX-2234,river,Red,42.5,92.0,20
+KMVX,KMVX-2235,river,Red,56.0,92.3,22
+KMVX,KMVX-2236,river,Red,72.8,92.5,22
+KMVX,KMVX-2237,river,Red,92.0,92.5,23
+KMXX,KMXX-2238,city,"Columbus, GA--AL",76.1,457.4,18
+KMXX,KMXX-2239,city,"Auburn, AL",33.2,226.0,18
+KMXX,KMXX-2240,city,"Montgomery, AL",49.5,475.1,18
+KMXX,KMXX-2241,river,Chattahoochee,91.2,92.5,18
+KMXX,KMXX-2242,river,Chattahoochee,102.8,92.5,20
+KMXX,KMXX-2243,river,Chattahoochee,108.5,92.5,19
+KMXX,KMXX-2244,river,Chattahoochee,95.4,91.9,19
+KMXX,KMXX-2245,river,Chattahoochee,78.2,92.5,18
+KMXX,KMXX-2246,river,Chattahoochee,67.7,92.0,19
+KMXX,KMXX-2247,river,Chattahoochee,66.3,92.0,19
+KMXX,KMXX-2248,river,Chattahoochee,72.4,92.5,17
+KMXX,KMXX-2249,river,Chattahoochee,80.3,92.0,18
+KMXX,KMXX-2250,river,Chattahoochee,86.5,85.1,20
+KMXX,KMXX-2251,river,Chattahoochee,83.8,86.7,19
+KMXX,KMXX-2252,river,Alabama,80.7,92.5,18
+KMXX,KMXX-2253,river,Alabama,92.0,92.0,19
+KMXX,KMXX-2254,river,Alabama,100.1,91.6,20
+KMXX,KMXX-2255,river,Alabama,107.2,90.9,22
+KMXX,KMXX-2256,river,Alabama,60.0,92.5,20
+KMXX,KMXX-2257,river,Alabama,44.6,92.4,20
+KMXX,KMXX-2258,river,Alabama,47.0,89.3,21
+KMXX,KMXX-2259,river,Alabama,55.3,77.6,21
+KMXX,KMXX-2260,river,Alabama,69.7,92.2,17
+KMXX,KMXX-2261,river,Alabama,84.0,91.8,16
+KMXX,KMXX-2262,river,Alabama,95.8,89.0,20
+KMXX,KMXX-2263,river,Alabama,101.2,88.7,20
+KMXX,KMXX-2264,lake,Walter F. George Reservoir,102.6,188.5,18
+KMXX,KMXX-2265,lake,Mitchell Lake,77.9,50.0,18
+KMXX,KMXX-2266,hill,,105.3,59.2,13
+KMXX,KMXX-2267,hill,,69.1,19.9,17
+KMXX,KMXX-2268,hill,,85.9,60.5,11
+KMXX,KMXX-2269,hill,,92.8,323.7,4
+KMXX,KMXX-2270,hill,,96.7,101.1,8
+KNKX,KNKX-2271,city,"Temecula--Murrieta--Menifee, CA",80.7,545.7,6
+KNKX,KNKX-2272,city,"Mission Viejo--Lake Forest--Laguna Niguel, CA",92.4,488.1,6
+KNKX,KNKX-2273,hill,,60.0,8208.4,0
+KNKX,KNKX-2274,hill,,104.5,26.2,0
+KNKX,KNKX-2275,hill,,99.9,34.2,0
+KNKX,KNKX-2276,hill,,71.4,526.7,0
+KNKX,KNKX-2277,hill,,80.9,31.3,0
+KNKX,KNKX-2278,hill,,40.6,47.0,0
+KNKX,KNKX-2279,hill,,87.3,23.9,0
+KNKX,KNKX-2280,hill,,96.3,33.8,0
+KNKX,KNKX-2281,hill,,72.1,232.1,0
+KNKX,KNKX-2282,hill,,50.7,125.3,0
+KNKX,KNKX-2283,hill,,89.0,921.6,0
+KNKX,KNKX-2284,hill,,100.1,94.6,0
+KNQA,KNQA-2285,city,"Jackson, TN",101.3,157.9,20
+KNQA,KNQA-2286,city,"Jonesboro, AR",91.1,163.6,20
+KNQA,KNQA-2287,river,Mississippi,95.7,92.2,21
+KNQA,KNQA-2288,river,Mississippi,80.6,92.2,21
+KNQA,KNQA-2289,river,Mississippi,63.4,92.4,21
+KNQA,KNQA-2290,river,Mississippi,49.2,91.8,21
+KNQA,KNQA-2291,river,Mississippi,32.8,92.0,20
+KNQA,KNQA-2292,river,Mississippi,40.0,92.3,20
+KNQA,KNQA-2293,river,Mississippi,51.5,92.1,22
+KNQA,KNQA-2294,river,Mississippi,62.8,90.4,21
+KNQA,KNQA-2295,river,Mississippi,74.5,92.4,21
+KNQA,KNQA-2296,river,Mississippi,91.3,92.2,21
+KNQA,KNQA-2297,river,Mississippi,103.4,89.7,21
+KNQA,KNQA-2298,lake,Arkabutla Lake,68.9,169.1,20
+KNQA,KNQA-2299,lake,Sardis Lake,97.7,147.7,20
+KOAX,KOAX-2300,city,"Lincoln, NE",62.4,276.7,21
+KOAX,KOAX-2301,river,Platte,93.5,92.5,21
+KOAX,KOAX-2302,river,Platte,74.3,92.5,19
+KOAX,KOAX-2303,river,Platte,55.8,92.5,19
+KOAX,KOAX-2304,river,Platte,38.8,92.5,13
+KOAX,KOAX-2305,river,Platte,33.8,92.5,13
+KOAX,KOAX-2306,river,Platte,41.4,92.5,12
+KOAX,KOAX-2307,river,Missouri,96.8,92.5,22
+KOAX,KOAX-2308,river,Missouri,81.2,92.5,21
+KOAX,KOAX-2309,river,Missouri,66.8,92.5,20
+KOAX,KOAX-2310,river,Missouri,51.7,92.5,19
+KOAX,KOAX-2311,river,Missouri,38.3,92.0,12
+KOAX,KOAX-2312,river,Missouri,37.7,91.9,12
+KOAX,KOAX-2313,river,Missouri,37.4,91.4,12
+KOAX,KOAX-2314,river,Missouri,41.0,89.1,12
+KOAX,KOAX-2315,river,Missouri,50.0,91.9,19
+KOAX,KOAX-2316,river,Missouri,63.8,92.5,20
+KOAX,KOAX-2317,river,Missouri,77.8,92.3,21
+KOAX,KOAX-2318,river,Missouri,94.3,92.4,22
+KOHX,KOHX-2319,city,"Murfreesboro, TN",47.2,291.2,16
+KOHX,KOHX-2320,city,"Cookeville, TN",93.8,188.6,16
+KOHX,KOHX-2321,city,"Bowling Green, KY",80.0,173.5,18
+KOHX,KOHX-2322,city,"Clarksville, TN--KY",78.9,375.6,17
+KOHX,KOHX-2323,river,Cumberland,104.7,85.4,23
+KOHX,KOHX-2324,river,Cumberland,97.3,92.4,22
+KOHX,KOHX-2325,river,Cumberland,83.6,91.9,20
+KOHX,KOHX-2326,river,Cumberland,70.2,90.3,21
+KOHX,KOHX-2327,river,Cumberland,59.7,81.4,22
+KOHX,KOHX-2328,river,Cumberland,48.8,88.5,21
+KOHX,KOHX-2329,river,Cumberland,39.5,90.1,19
+KOHX,KOHX-2330,river,Cumberland,39.9,92.4,21
+KOHX,KOHX-2331,river,Cumberland,56.2,92.5,21
+KOHX,KOHX-2332,river,Cumberland,70.8,92.0,21
+KOHX,KOHX-2333,river,Cumberland,83.0,91.4,21
+KOHX,KOHX-2334,river,Cumberland,97.0,92.5,21
+KOHX,KOHX-2335,lake,Center Hill Lake,83.0,76.5,19
+KOHX,KOHX-2336,hill,,68.8,25.2,14
+KOKC,KOKC-2337,river,Canadian,107.7,92.5,21
+KOKC,KOKC-2338,river,Canadian,90.1,92.5,22
+KOKC,KOKC-2339,river,Canadian,71.2,92.5,22
+KOKC,KOKC-2340,river,Canadian,52.3,92.5,21
+KOKC,KOKC-2341,river,Canadian,32.7,92.5,20
+KOKC,KOKC-2342,river,Canadian,38.3,92.5,22
+KOKC,KOKC-2343,river,Canadian,53.7,92.5,22
+KOKC,KOKC-2344,river,Canadian,65.2,92.1,22
+KOKC,KOKC-2345,river,Canadian,80.9,92.0,23
+KOKC,KOKC-2346,river,Canadian,90.1,91.5,22
+KOKC,KOKC-2347,river,Canadian,104.8,92.4,22
+KOKC,KOKC-2348,hill,,96.7,92.9,16
+KOKC,KOKC-2349,hill,,95.3,15.6,21
+KOKX,KOKX-2350,city,"New Haven, CT",56.5,1008.2,0
+KOKX,KOKX-2351,city,"Waterbury, CT",77.1,292.8,0
+KOKX,KOKX-2352,city,"Norwich--New London, CT",89.0,471.7,0
+KOKX,KOKX-2353,city,"Bridgeport--Stamford, CT--NY",54.6,1214.7,0
+KOKX,KOKX-2354,city,"Danbury, CT--NY",81.2,454.2,0
+KOKX,KOKX-2355,city,"New York--Jersey City--Newark, NY--NJ",93.2,10282.2,0
+KOKX,KOKX-2356,city,"Hartford, CT",102.6,1827.8,0
+KOKX,KOKX-2357,river,Connecticut,105.1,92.5,8
+KOKX,KOKX-2358,river,Connecticut,87.4,91.7,9
+KOKX,KOKX-2359,river,Connecticut,76.6,92.4,7
+KOKX,KOKX-2360,river,Connecticut,71.0,51.4,7
+KOKX,KOKX-2361,river,Hudson,107.4,62.0,9
+KOKX,KOKX-2362,hill,,71.1,52.8,2
+KOKX,KOKX-2363,hill,,67.0,35.2,1
+KOKX,KOKX-2364,hill,,103.3,176.3,0
+KOKX,KOKX-2365,hill,,68.4,36.9,2
+KOKX,KOKX-2366,hill,,94.5,48.4,0
+KOKX,KOKX-2367,hill,,88.4,24.1,3
+KOKX,KOKX-2368,hill,,85.2,26.8,1
+KOKX,KOKX-2369,hill,,110.0,26.5,0
+KOKX,KOKX-2370,hill,,100.5,28.5,0
+KOKX,KOKX-2371,hill,,108.4,205.7,0
+KORD,KORD-2372,city,"Kenosha, WI",86.0,187.0,12
+KORD,KORD-2373,city,"Michigan City--La Porte, IN--MI",88.4,193.0,12
+KORD,KORD-2374,city,"Round Lake Beach--McHenry--Grayslake, IL--WI",71.3,534.8,5
+KORD,KORD-2375,city,"Racine, WI",104.9,150.2,14
+KORD,KORD-2376,river,Illinois,71.5,92.5,11
+KORD,KORD-2377,river,Illinois,63.3,92.4,12
+KORD,KORD-2378,river,Illinois,58.2,91.2,13
+KORD,KORD-2379,river,Illinois,70.9,92.5,12
+KORD,KORD-2380,river,Illinois,87.2,92.5,15
+KORD,KORD-2381,river,Illinois,102.2,92.5,15
+KOTX,KOTX-2382,city,"Coeur d'Alene, ID",59.2,159.8,23
+KOTX,KOTX-2383,lake,Lake Pend Oreille,104.9,356.4,19
+KOTX,KOTX-2384,lake,Franklin D. Roosevelt Lake,96.9,120.8,18
+KOTX,KOTX-2385,lake,Coeur D'Alene Lake,63.5,88.0,18
+KOTX,KOTX-2386,hill,,87.6,275.7,0
+KOTX,KOTX-2387,hill,,110.0,170.4,0
+KOTX,KOTX-2388,hill,,84.0,77.3,1
+KOTX,KOTX-2389,hill,,60.2,21.8,5
+KOTX,KOTX-2390,hill,,63.5,17.6,5
+KOTX,KOTX-2391,hill,,99.2,365.5,0
+KOTX,KOTX-2392,hill,,45.6,197.7,3
+KOTX,KOTX-2393,hill,,74.2,61.0,2
+KOTX,KOTX-2394,hill,,94.0,869.6,0
+KOTX,KOTX-2395,hill,,95.9,287.4,0
+KOTX,KOTX-2396,hill,,108.0,63.0,0
+KOTX,KOTX-2397,hill,,49.8,392.0,1
+KOTX,KOTX-2398,hill,,99.6,1330.0,0
+KOTX,KOTX-2399,hill,,32.2,41.8,4
+KOTX,KOTX-2400,hill,,66.0,751.6,0
+KOTX,KOTX-2401,hill,,99.8,194.7,0
+KOTX,KOTX-2402,hill,,69.4,92.5,4
+KOTX,KOTX-2403,hill,,83.4,41.3,4
+KOTX,KOTX-2404,hill,,47.8,25.8,7
+KOTX,KOTX-2405,hill,,95.3,25.8,5
+KOTX,KOTX-2406,hill,,76.7,720.2,0
+KOTX,KOTX-2407,hill,,84.1,20.5,7
+KOTX,KOTX-2408,hill,,92.0,358.8,0
+KOTX,KOTX-2409,hill,,80.2,41.7,3
+KOTX,KOTX-2410,hill,,103.6,177.2,0
+KOTX,KOTX-2411,hill,,108.8,42.0,1
+KPAH,KPAH-2412,river,Cumberland,86.3,92.5,19
+KPAH,KPAH-2413,river,Cumberland,74.0,92.5,17
+KPAH,KPAH-2414,river,Cumberland,63.0,92.4,17
+KPAH,KPAH-2415,river,Cumberland,54.0,49.3,17
+KPAH,KPAH-2416,river,Cumberland,98.6,64.0,20
+KPAH,KPAH-2417,river,Cumberland,39.1,90.4,13
+KPAH,KPAH-2418,river,Cumberland,49.3,92.4,14
+KPAH,KPAH-2419,river,Wabash,106.8,81.5,20
+KPAH,KPAH-2420,river,Tennessee,50.7,92.5,15
+KPAH,KPAH-2421,river,Tennessee,65.4,92.5,15
+KPAH,KPAH-2422,river,Tennessee,81.1,92.5,17
+KPAH,KPAH-2423,river,Tennessee,95.4,92.5,20
+KPAH,KPAH-2424,river,Tennessee,38.8,57.7,14
+KPAH,KPAH-2425,river,Ohio,101.4,92.2,19
+KPAH,KPAH-2426,river,Ohio,85.0,92.5,18
+KPAH,KPAH-2427,river,Ohio,74.4,92.4,16
+KPAH,KPAH-2428,river,Ohio,57.5,92.5,15
+KPAH,KPAH-2429,river,Ohio,40.7,92.5,14
+KPAH,KPAH-2430,river,Ohio,30.8,92.5,12
+KPAH,KPAH-2431,river,Ohio,31.5,92.5,12
+KPAH,KPAH-2432,river,Ohio,34.6,54.9,13
+KPAH,KPAH-2433,river,Mississippi,107.2,92.1,19
+KPAH,KPAH-2434,river,Mississippi,94.5,92.2,20
+KPAH,KPAH-2435,river,Mississippi,89.7,91.8,19
+KPAH,KPAH-2436,river,Mississippi,81.2,92.5,17
+KPAH,KPAH-2437,river,Mississippi,69.3,92.0,17
+KPAH,KPAH-2438,river,Mississippi,54.8,92.5,15
+KPAH,KPAH-2439,river,Mississippi,39.7,92.5,15
+KPAH,KPAH-2440,river,Mississippi,37.0,92.2,12
+KPAH,KPAH-2441,river,Mississippi,45.1,89.9,14
+KPAH,KPAH-2442,river,Mississippi,53.0,92.4,16
+KPAH,KPAH-2443,river,Mississippi,64.1,92.2,16
+KPAH,KPAH-2444,river,Mississippi,70.6,92.4,16
+KPAH,KPAH-2445,river,Mississippi,81.7,92.5,17
+KPAH,KPAH-2446,river,Mississippi,97.1,92.1,19
+KPAH,KPAH-2447,lake,Kentucky Lake,91.5,488.5,17
+KPAH,KPAH-2448,lake,Lake Barkley,71.4,285.5,16
+KPBI,KPBI-2449,city,"Port St. Lucie, FL",64.2,774.8,8
+KPBI,KPBI-2450,city,"Miami--Fort Lauderdale, FL",54.7,3620.0,8
+KPBI,KPBI-2451,lake,Lake Okeechobee,61.6,1590.8,6
+KPBZ,KPBZ-2452,city,"Steubenville--Weirton, OH--WV--PA",37.8,171.5,3
+KPBZ,KPBZ-2453,city,"Morgantown, WV",101.9,139.6,18
+KPBZ,KPBZ-2454,city,"Canton, OH",107.4,587.8,18
+KPBZ,KPBZ-2455,city,"Youngstown, OH",78.8,656.3,14
+KPBZ,KPBZ-2456,river,Ohio,32.2,92.1,13
+KPBZ,KPBZ-2457,river,Ohio,35.1,92.5,12
+KPBZ,KPBZ-2458,river,Ohio,39.1,91.7,13
+KPBZ,KPBZ-2459,river,Ohio,54.2,92.5,20
+KPBZ,KPBZ-2460,river,Ohio,71.8,92.5,20
+KPBZ,KPBZ-2461,river,Ohio,87.8,90.7,21
+KPBZ,KPBZ-2462,river,Ohio,104.0,92.2,20
+KPBZ,KPBZ-2463,hill,,93.5,252.4,5
+KPBZ,KPBZ-2464,hill,,104.0,50.6,9
+KPBZ,KPBZ-2465,hill,,96.9,467.0,2
+KPBZ,KPBZ-2466,hill,,80.7,104.5,7
+KPBZ,KPBZ-2467,hill,,85.4,36.4,9
+KPBZ,KPBZ-2468,hill,,109.1,17.9,11
+KPDT,KPDT-2469,city,"Kennewick--Richland--Pasco, WA",67.0,375.4,21
+KPDT,KPDT-2470,hill,,106.9,16.7,1
+KPDT,KPDT-2471,hill,,99.9,499.8,0
+KPDT,KPDT-2472,hill,,89.4,1602.9,0
+KPDT,KPDT-2473,hill,,68.3,3322.1,0
+KPDT,KPDT-2474,hill,,108.4,1034.4,0
+KPDT,KPDT-2475,hill,,53.8,85.6,0
+KPDT,KPDT-2476,hill,,42.6,18.2,0
+KPDT,KPDT-2477,hill,,80.9,2854.2,0
+KPDT,KPDT-2478,hill,,42.8,17.4,0
+KPDT,KPDT-2479,hill,,50.3,18.0,0
+KPDT,KPDT-2480,hill,,107.6,32.7,0
+KPDT,KPDT-2481,hill,,98.8,46.0,0
+KPDT,KPDT-2482,hill,,103.7,622.3,0
+KPDT,KPDT-2483,hill,,59.6,642.1,0
+KPDT,KPDT-2484,hill,,91.7,154.8,0
+KPHL,KPHL-2485,city,"Vineland, NJ",53.9,185.5,5
+KPHL,KPHL-2486,city,"Reading, PA",88.5,382.5,1
+KPHL,KPHL-2487,city,"Dover, DE",98.4,249.3,1
+KPHL,KPHL-2488,city,"Lancaster--Manheim, PA",106.6,746.2,1
+KPHL,KPHL-2489,city,"Atlantic City--Ocean City--Villas, NJ",82.4,658.1,1
+KPHL,KPHL-2490,city,"Trenton, NJ",46.8,458.2,2
+KPHL,KPHL-2491,city,"Allentown--Bethlehem, PA--NJ",83.2,911.0,0
+KPHL,KPHL-2492,river,Delaware,98.3,91.4,11
+KPHL,KPHL-2493,river,Delaware,84.2,91.7,13
+KPHL,KPHL-2494,river,Delaware,68.3,92.2,21
+KPHL,KPHL-2495,river,Delaware,54.1,91.8,22
+KPHL,KPHL-2496,river,Delaware,43.2,92.5,22
+KPHL,KPHL-2497,river,Delaware,36.0,92.4,21
+KPHL,KPHL-2498,river,Susquehanna,104.9,92.5,11
+KPHL,KPHL-2499,river,Susquehanna,98.7,92.5,11
+KPHL,KPHL-2500,hill,,102.1,16.5,3
+KPHL,KPHL-2501,hill,,71.5,23.0,12
+KPHL,KPHL-2502,hill,,79.4,25.4,9
+KPHL,KPHL-2503,hill,,78.2,16.9,13
+KPHL,KPHL-2504,hill,,102.0,32.0,3
+KPHL,KPHL-2505,hill,,74.2,108.5,12
+KPHL,KPHL-2506,hill,,105.8,22.2,4
+KPHL,KPHL-2507,hill,,102.3,165.5,2
+KPHL,KPHL-2508,hill,,90.7,21.5,5
+KPHL,KPHL-2509,hill,,106.6,52.7,3
+KPHL,KPHL-2510,hill,,106.1,19.2,4
+KPHX,KPHX-2511,lake,Theodore Roosevelt Lake,101.8,62.0,23
+KPHX,KPHX-2512,hill,,96.1,978.1,0
+KPHX,KPHX-2513,hill,,107.1,34.1,0
+KPHX,KPHX-2514,hill,,93.1,19.0,0
+KPHX,KPHX-2515,hill,,74.3,163.7,0
+KPHX,KPHX-2516,hill,,105.4,28.6,0
+KPHX,KPHX-2517,hill,,76.9,19.1,0
+KPHX,KPHX-2518,hill,,58.9,129.6,0
+KPHX,KPHX-2519,hill,,49.0,104.8,0
+KPHX,KPHX-2520,hill,,81.5,22.6,0
+KPHX,KPHX-2521,hill,,70.7,58.6,0
+KPHX,KPHX-2522,hill,,53.4,25.7,0
+KPHX,KPHX-2523,hill,,92.9,880.8,0
+KPHX,KPHX-2524,hill,,102.7,179.5,0
+KPHX,KPHX-2525,hill,,41.2,192.5,0
+KPHX,KPHX-2526,hill,,90.5,256.1,0
+KPHX,KPHX-2527,hill,,75.0,1190.9,0
+KPHX,KPHX-2528,hill,,86.0,975.7,0
+KPHX,KPHX-2529,hill,,86.3,119.8,0
+KPHX,KPHX-2530,hill,,87.7,969.9,0
+KPHX,KPHX-2531,hill,,107.4,494.2,0
+KPIT,KPIT-2532,city,"Morgantown, WV",106.6,139.6,20
+KPIT,KPIT-2533,city,"Akron, OH",106.9,953.4,17
+KPIT,KPIT-2534,city,"Canton, OH",87.8,588.1,13
+KPIT,KPIT-2535,city,"Youngstown, OH",73.0,656.5,8
+KPIT,KPIT-2536,city,"Pittsburgh, PA",45.4,3021.5,5
+KPIT,KPIT-2537,river,Ohio,34.2,92.3,19
+KPIT,KPIT-2538,river,Ohio,37.8,92.5,17
+KPIT,KPIT-2539,river,Ohio,57.2,92.5,19
+KPIT,KPIT-2540,river,Ohio,74.1,90.7,20
+KPIT,KPIT-2541,river,Ohio,91.0,92.2,18
+KPIT,KPIT-2542,river,Ohio,108.2,92.4,18
+KPIT,KPIT-2543,hill,,103.8,249.3,4
+KPIT,KPIT-2544,hill,,98.1,107.2,6
+KPIT,KPIT-2545,hill,,107.0,38.1,8
+KPOE,KPOE-2546,city,"Alexandria, LA",53.8,209.8,20
+KPOE,KPOE-2547,city,"Lake Charles, LA",107.3,470.7,22
+KPOE,KPOE-2548,river,Sabine,106.8,92.5,19
+KPOE,KPOE-2549,river,Sabine,93.5,92.5,18
+KPOE,KPOE-2550,river,Sabine,79.3,92.0,18
+KPOE,KPOE-2551,river,Sabine,67.6,92.0,19
+KPOE,KPOE-2552,river,Sabine,59.7,52.6,19
+KPOE,KPOE-2553,river,Sabine,98.6,92.2,18
+KPOE,KPOE-2554,river,Sabine,82.9,92.5,17
+KPOE,KPOE-2555,river,Sabine,66.9,92.5,17
+KPOE,KPOE-2556,river,Sabine,57.2,91.8,15
+KPOE,KPOE-2557,river,Sabine,54.4,86.3,15
+KPOE,KPOE-2558,river,Red,109.0,92.4,19
+KPOE,KPOE-2559,river,Red,91.8,92.3,17
+KPOE,KPOE-2560,river,Red,80.1,90.3,18
+KPOE,KPOE-2561,river,Red,66.7,88.1,19
+KPOE,KPOE-2562,river,Red,54.6,92.4,17
+KPOE,KPOE-2563,river,Red,46.3,92.5,19
+KPOE,KPOE-2564,river,Red,43.3,92.5,19
+KPOE,KPOE-2565,river,Red,53.6,91.3,16
+KPOE,KPOE-2566,river,Red,63.3,88.6,17
+KPOE,KPOE-2567,river,Red,75.4,90.7,18
+KPOE,KPOE-2568,river,Red,91.0,92.4,19
+KPOE,KPOE-2569,river,Red,103.0,91.0,21
+KPOE,KPOE-2570,lake,Toledo Bend Reservoir,86.0,813.9,23
+KPOE,KPOE-2571,lake,Catahoula Lake,90.4,76.8,18
+KPUX,KPUX-2572,city,"Colorado Springs, CO",69.8,617.4,21
+KPUX,KPUX-2573,city,"Pueblo, CO",41.9,180.2,20
+KPUX,KPUX-2574,river,Arkansas,108.4,92.5,23
+KPUX,KPUX-2575,river,Arkansas,89.7,92.5,22
+KPUX,KPUX-2576,river,Arkansas,71.5,92.5,22
+KPUX,KPUX-2577,river,Arkansas,58.8,92.5,22
+KPUX,KPUX-2578,river,Arkansas,43.1,92.5,21
+KPUX,KPUX-2579,river,Arkansas,39.3,92.5,21
+KPUX,KPUX-2580,river,Arkansas,55.0,92.5,21
+KPUX,KPUX-2581,river,Arkansas,73.1,92.5,22
+KPUX,KPUX-2582,river,Arkansas,85.2,92.5,22
+KPUX,KPUX-2583,river,Arkansas,101.9,92.5,23
+KPUX,KPUX-2584,hill,,106.6,28.6,3
+KPUX,KPUX-2585,hill,,79.6,287.0,0
+KPUX,KPUX-2586,hill,,96.6,1249.8,0
+KPUX,KPUX-2587,hill,,91.0,1805.4,0
+KPUX,KPUX-2588,hill,,58.5,453.3,0
+KPUX,KPUX-2589,hill,,79.8,564.7,0
+KRAX,KRAX-2590,city,"Fayetteville, NC",81.2,638.8,16
+KRAX,KRAX-2591,city,"Rocky Mount, NC",67.9,161.0,15
+KRAX,KRAX-2592,city,"Goldsboro, NC",56.1,202.4,11
+KRAX,KRAX-2593,city,"Burlington, NC",95.7,331.2,18
+KRAX,KRAX-2594,city,"Greenville, NC",101.6,218.9,18
+KRAX,KRAX-2595,city,"Durham, NC",53.0,556.1,8
+KRAX,KRAX-2596,city,"Pinehurst--Southern Pines, NC",100.5,171.9,17
+KRAX,KRAX-2597,lake,John H. Kerr Reservoir,105.8,286.2,18
+KRAX,KRAX-2598,lake,Lake Gaston,108.6,177.1,17
+KRAX,KRAX-2599,lake,Falls Lake Reservoir,47.5,67.4,17
+KRAX,KRAX-2600,lake,B. Everett Jordan Lake,49.3,69.7,16
+KRDU,KRDU-2601,city,"Fayetteville, NC",108.6,636.3,15
+KRDU,KRDU-2602,city,"Rocky Mount, NC",77.9,160.4,16
+KRDU,KRDU-2603,city,"Goldsboro, NC",94.8,201.6,17
+KRDU,KRDU-2604,city,"Greensboro, NC",101.4,588.2,15
+KRDU,KRDU-2605,city,"Burlington, NC",65.6,329.9,17
+KRDU,KRDU-2606,lake,John H. Kerr Reservoir,71.0,285.0,18
+KRDU,KRDU-2607,lake,Lake Gaston,90.3,176.4,20
+KRDU,KRDU-2608,lake,B. Everett Jordan Lake,38.7,69.4,22
+KRGX,KRGX-2609,city,"Reno, NV--CA",38.1,511.5,18
+KRGX,KRGX-2610,lake,Lake Tahoe,87.0,480.5,19
+KRGX,KRGX-2611,lake,Pyramid Lake,35.0,410.1,17
+KRGX,KRGX-2612,lake,Honey Lake,92.5,189.9,19
+KRGX,KRGX-2613,hill,,90.6,4459.6,0
+KRGX,KRGX-2614,hill,,109.2,313.1,0
+KRGX,KRGX-2615,hill,,81.3,754.5,0
+KRGX,KRGX-2616,hill,,90.9,686.4,0
+KRGX,KRGX-2617,hill,,78.7,32.7,0
+KRGX,KRGX-2618,hill,,99.0,21.6,0
+KRGX,KRGX-2619,hill,,80.2,213.6,0
+KRGX,KRGX-2620,hill,,64.9,49.1,0
+KRGX,KRGX-2621,hill,,36.2,534.6,0
+KRGX,KRGX-2622,hill,,101.6,628.1,0
+KRGX,KRGX-2623,hill,,56.9,21.6,0
+KRGX,KRGX-2624,hill,,60.8,357.3,0
+KRGX,KRGX-2625,hill,,35.9,17.9,0
+KRGX,KRGX-2626,hill,,45.6,65.0,0
+KRGX,KRGX-2627,hill,,38.9,31.9,0
+KRGX,KRGX-2628,hill,,39.7,928.1,0
+KRGX,KRGX-2629,hill,,40.6,141.6,0
+KRGX,KRGX-2630,hill,,45.4,22.3,0
+KRGX,KRGX-2631,hill,,91.4,1656.9,0
+KRGX,KRGX-2632,hill,,40.2,477.7,0
+KRGX,KRGX-2633,hill,,48.8,63.4,0
+KRGX,KRGX-2634,hill,,86.9,666.5,0
+KRGX,KRGX-2635,hill,,60.1,528.0,0
+KRGX,KRGX-2636,hill,,95.1,21.1,0
+KRGX,KRGX-2637,hill,,86.0,457.4,0
+KRGX,KRGX-2638,hill,,83.7,263.2,0
+KRGX,KRGX-2639,hill,,78.6,16.1,0
+KRGX,KRGX-2640,hill,,108.5,26.9,0
+KRGX,KRGX-2641,hill,,106.0,318.9,0
+KRGX,KRGX-2642,hill,,103.6,372.7,0
+KRGX,KRGX-2643,hill,,108.6,109.4,0
+KRGX,KRGX-2644,hill,,108.9,25.0,0
+KRIW,KRIW-2645,lake,Boysen Reservoir,38.7,96.1,21
+KRIW,KRIW-2646,hill,,101.6,128.5,0
+KRIW,KRIW-2647,hill,,108.7,559.2,0
+KRIW,KRIW-2648,hill,,78.2,152.3,0
+KRIW,KRIW-2649,hill,,84.0,162.5,0
+KRIW,KRIW-2650,hill,,68.6,4639.0,0
+KRIW,KRIW-2651,hill,,55.4,530.3,0
+KRIW,KRIW-2652,hill,,93.5,828.6,0
+KRIW,KRIW-2653,hill,,66.1,5105.9,0
+KRIW,KRIW-2654,hill,,97.5,52.9,0
+KRLX,KRLX-2655,city,"Parkersburg, WV--OH",106.6,167.4,22
+KRLX,KRLX-2656,city,"Huntington, WV--KY--OH",64.7,578.6,22
+KRLX,KRLX-2657,city,"Beckley, WV",72.5,223.9,20
+KRLX,KRLX-2658,river,Ohio,99.2,92.4,21
+KRLX,KRLX-2659,river,Ohio,83.4,91.6,20
+KRLX,KRLX-2660,river,Ohio,70.5,90.7,18
+KRLX,KRLX-2661,river,Ohio,70.2,91.9,17
+KRLX,KRLX-2662,river,Ohio,80.5,92.4,19
+KRLX,KRLX-2663,river,Ohio,71.8,92.5,18
+KRLX,KRLX-2664,river,Ohio,59.6,92.5,16
+KRLX,KRLX-2665,river,Ohio,54.7,92.3,18
+KRLX,KRLX-2666,river,Ohio,58.8,92.5,17
+KRLX,KRLX-2667,river,Ohio,75.1,92.5,18
+KRLX,KRLX-2668,river,Ohio,91.8,92.5,21
+KRLX,KRLX-2669,river,Ohio,107.7,92.4,22
+KRLX,KRLX-2670,hill,,93.2,606.7,1
+KRLX,KRLX-2671,hill,,101.5,25.6,8
+KRLX,KRLX-2672,hill,,75.7,100.0,8
+KRLX,KRLX-2673,hill,,104.3,84.3,7
+KRLX,KRLX-2674,hill,,57.9,291.9,3
+KRLX,KRLX-2675,hill,,94.2,1014.5,2
+KRLX,KRLX-2676,hill,,53.6,58.0,9
+KRLX,KRLX-2677,hill,,49.1,60.1,5
+KRLX,KRLX-2678,hill,,87.5,60.9,9
+KRTX,KRTX-2679,city,"Salem, OR",87.3,261.3,17
+KRTX,KRTX-2680,city,"Portland, OR--WA",33.4,1668.9,12
+KRTX,KRTX-2681,hill,,106.5,946.0,0
+KRTX,KRTX-2682,hill,,99.2,1129.3,0
+KRTX,KRTX-2683,hill,,100.5,28.8,0
+KRTX,KRTX-2684,hill,,95.7,1618.1,0
+KRTX,KRTX-2685,hill,,50.2,1963.4,0
+KRTX,KRTX-2686,hill,,88.0,20.5,0
+KRTX,KRTX-2687,hill,,46.0,15.2,0
+KRTX,KRTX-2688,hill,,38.5,60.0,0
+KRTX,KRTX-2689,hill,,38.4,1034.1,0
+KRTX,KRTX-2690,hill,,64.4,700.3,0
+KRTX,KRTX-2691,hill,,72.4,127.0,0
+KRTX,KRTX-2692,hill,,99.2,607.0,0
+KRTX,KRTX-2693,hill,,34.8,30.7,0
+KRTX,KRTX-2694,hill,,42.2,38.5,0
+KRTX,KRTX-2695,hill,,55.7,74.9,0
+KRTX,KRTX-2696,hill,,48.2,55.9,0
+KRTX,KRTX-2697,hill,,86.2,1392.9,0
+KRTX,KRTX-2698,hill,,58.5,18.1,0
+KRTX,KRTX-2699,hill,,57.7,18.2,0
+KRTX,KRTX-2700,hill,,86.4,1048.0,0
+KRTX,KRTX-2701,hill,,98.9,67.5,0
+KRTX,KRTX-2702,hill,,92.8,40.1,0
+KRTX,KRTX-2703,hill,,104.0,45.6,0
+KSDF,KSDF-2704,city,"Lexington-Fayette, KY",97.6,241.3,21
+KSDF,KSDF-2705,city,"Elizabethtown--Radcliff, KY",40.7,202.9,12
+KSDF,KSDF-2706,river,Ohio,105.7,91.6,20
+KSDF,KSDF-2707,river,Ohio,90.2,92.5,20
+KSDF,KSDF-2708,river,Ohio,81.3,92.5,15
+KSDF,KSDF-2709,river,Ohio,72.6,92.3,15
+KSDF,KSDF-2710,river,Ohio,55.5,92.4,21
+KSDF,KSDF-2711,river,Ohio,41.3,92.5,21
+KSDF,KSDF-2712,river,Ohio,43.9,91.6,21
+KSDF,KSDF-2713,river,Ohio,58.1,92.5,21
+KSDF,KSDF-2714,river,Ohio,66.9,84.8,18
+KSDF,KSDF-2715,river,Ohio,72.8,87.4,16
+KSDF,KSDF-2716,river,Ohio,79.9,92.4,18
+KSDF,KSDF-2717,river,Ohio,90.0,90.8,20
+KSDF,KSDF-2718,river,Ohio,100.5,92.5,20
+KSDF,KSDF-2719,lake,Green River Lake,93.5,49.6,20
+KSFX,KSFX-2720,city,"Idaho Falls, ID",69.8,152.5,23
+KSFX,KSFX-2721,lake,Grays Lake,101.3,79.7,21
+KSFX,KSFX-2722,lake,Blackfoot Reservoir,90.4,63.8,20
+KSFX,KSFX-2723,hill,,87.6,677.4,0
+KSFX,KSFX-2724,hill,,109.9,241.4,0
+KSFX,KSFX-2725,hill,,96.1,183.3,0
+KSFX,KSFX-2726,hill,,86.5,226.8,0
+KSFX,KSFX-2727,hill,,64.9,534.2,0
+KSFX,KSFX-2728,hill,,92.5,406.2,0
+KSFX,KSFX-2729,hill,,53.6,470.8,0
+KSFX,KSFX-2730,hill,,76.4,40.7,1
+KSFX,KSFX-2731,hill,,52.1,584.2,0
+KSFX,KSFX-2732,hill,,106.3,36.4,1
+KSFX,KSFX-2733,hill,,72.0,147.1,0
+KSFX,KSFX-2734,hill,,36.8,97.7,0
+KSFX,KSFX-2735,hill,,49.8,77.0,2
+KSFX,KSFX-2736,hill,,108.0,52.1,0
+KSFX,KSFX-2737,hill,,35.5,202.1,0
+KSFX,KSFX-2738,hill,,109.1,23.5,0
+KSFX,KSFX-2739,hill,,69.6,437.1,0
+KSFX,KSFX-2740,hill,,81.7,34.5,2
+KSFX,KSFX-2741,hill,,109.4,24.2,1
+KSFX,KSFX-2742,hill,,81.3,28.9,0
+KSFX,KSFX-2743,hill,,101.6,209.0,0
+KSFX,KSFX-2744,hill,,33.7,54.4,0
+KSFX,KSFX-2745,hill,,42.7,25.6,0
+KSFX,KSFX-2746,hill,,106.7,18.1,1
+KSFX,KSFX-2747,hill,,98.8,131.9,1
+KSFX,KSFX-2748,hill,,48.0,239.4,0
+KSFX,KSFX-2749,hill,,59.1,21.3,3
+KSFX,KSFX-2750,hill,,105.3,906.3,0
+KSFX,KSFX-2751,hill,,92.9,22.0,0
+KSFX,KSFX-2752,hill,,102.3,321.8,0
+KSFX,KSFX-2753,hill,,109.1,16.0,0
+KSGF,KSGF-2754,city,"Joplin, MO",98.3,204.4,22
+KSGF,KSGF-2755,river,White,102.6,91.4,19
+KSGF,KSGF-2756,river,White,86.6,91.0,21
+KSGF,KSGF-2757,river,White,73.4,87.1,20
+KSGF,KSGF-2758,river,White,70.2,89.7,20
+KSGF,KSGF-2759,river,White,68.2,92.1,21
+KSGF,KSGF-2760,river,White,66.0,87.4,21
+KSGF,KSGF-2761,river,White,78.8,89.3,20
+KSGF,KSGF-2762,river,White,93.2,92.3,20
+KSGF,KSGF-2763,river,White,103.4,90.5,18
+KSGF,KSGF-2764,lake,Stockton Lake,49.5,102.5,23
+KSGF,KSGF-2765,lake,Bull Shoals Lake,95.3,249.4,18
+KSGF,KSGF-2766,lake,Table Rock Lake,70.0,237.1,20
+KSGF,KSGF-2767,hill,,53.7,23.4,13
+KSGF,KSGF-2768,hill,,62.6,19.0,13
+KSHV,KSHV-2769,city,"Longview, TX",87.9,336.9,22
+KSHV,KSHV-2770,river,Sabine,57.8,92.5,17
+KSHV,KSHV-2771,river,Sabine,71.4,92.5,20
+KSHV,KSHV-2772,river,Sabine,90.1,92.5,21
+KSHV,KSHV-2773,river,Sabine,105.9,92.1,21
+KSHV,KSHV-2774,river,Sabine,107.5,92.0,20
+KSHV,KSHV-2775,river,Sabine,91.6,91.7,18
+KSHV,KSHV-2776,river,Sabine,74.8,92.4,19
+KSHV,KSHV-2777,river,Sabine,57.2,92.5,15
+KSHV,KSHV-2778,river,Sabine,47.8,92.3,16
+KSHV,KSHV-2779,river,Sabine,50.3,92.4,16
+KSHV,KSHV-2780,river,Sabine,54.1,55.2,18
+KSHV,KSHV-2781,river,Red,106.9,91.2,20
+KSHV,KSHV-2782,river,Red,93.4,89.4,20
+KSHV,KSHV-2783,river,Red,80.1,86.4,19
+KSHV,KSHV-2784,river,Red,67.0,92.4,18
+KSHV,KSHV-2785,river,Red,48.6,92.4,16
+KSHV,KSHV-2786,river,Red,31.5,87.8,18
+KSHV,KSHV-2787,river,Red,33.6,92.2,19
+KSHV,KSHV-2788,river,Red,49.2,92.1,17
+KSHV,KSHV-2789,river,Red,66.2,92.4,19
+KSHV,KSHV-2790,river,Red,84.3,92.2,19
+KSHV,KSHV-2791,river,Red,101.0,91.2,20
+KSHV,KSHV-2792,lake,Toledo Bend Reservoir,102.0,802.6,21
+KSHV,KSHV-2793,lake,Wright Patman Lake,100.0,131.4,20
+KSHV,KSHV-2794,lake,Lake O' The Pines,82.3,69.0,18
+KSHV,KSHV-2795,lake,Caddo Lake,36.2,77.9,18
+KSJT,KSJT-2796,hill,,36.5,69.9,6
+KSJT,KSJT-2797,hill,,50.8,91.5,7
+KSJT,KSJT-2798,hill,,98.5,100.7,8
+KSJT,KSJT-2799,hill,,69.2,87.9,11
+KSJT,KSJT-2800,hill,,100.0,705.7,2
+KSLC,KSLC-2801,city,"Salt Lake City, UT",35.6,826.8,14
+KSLC,KSLC-2802,city,"Logan, UT",84.7,163.7,21
+KSLC,KSLC-2803,city,"Provo--Orem, UT",75.9,503.5,19
+KSLC,KSLC-2804,lake,Utah Lake,81.4,308.8,17
+KSLC,KSLC-2805,lake,Great Salt Lake,54.3,4123.1,11
+KSLC,KSLC-2806,hill,,94.0,1173.3,0
+KSLC,KSLC-2807,hill,,93.3,3552.2,0
+KSLC,KSLC-2808,hill,,102.5,50.1,0
+KSLC,KSLC-2809,hill,,78.7,53.6,0
+KSLC,KSLC-2810,hill,,99.2,561.1,0
+KSLC,KSLC-2811,hill,,58.4,709.2,0
+KSLC,KSLC-2812,hill,,40.2,4049.1,0
+KSLC,KSLC-2813,hill,,38.4,104.1,0
+KSLC,KSLC-2814,hill,,57.9,54.3,1
+KSLC,KSLC-2815,hill,,93.6,182.3,0
+KSLC,KSLC-2816,hill,,50.0,25.1,1
+KSLC,KSLC-2817,hill,,75.5,106.4,0
+KSLC,KSLC-2818,hill,,68.3,32.0,0
+KSLC,KSLC-2819,hill,,48.2,73.5,1
+KSLC,KSLC-2820,hill,,82.4,73.6,0
+KSLC,KSLC-2821,hill,,81.7,562.0,0
+KSLC,KSLC-2822,hill,,69.6,104.5,0
+KSLC,KSLC-2823,hill,,104.2,20.0,0
+KSLC,KSLC-2824,hill,,101.7,350.3,0
+KSLC,KSLC-2825,hill,,107.8,43.3,0
+KSOX,KSOX-2826,city,"Los Angeles--Long Beach--Anaheim, CA",49.3,4575.8,0
+KSOX,KSOX-2827,city,"Riverside--San Bernardino, CA",31.1,1874.2,0
+KSOX,KSOX-2828,city,"Temecula--Murrieta--Menifee, CA",45.2,540.4,0
+KSOX,KSOX-2829,city,"Palmdale--Lancaster, CA",101.9,279.5,9
+KSOX,KSOX-2830,city,"Santa Clarita, CA",107.0,248.7,9
+KSOX,KSOX-2831,city,"Victorville--Hesperia--Apple Valley, CA",79.7,490.5,8
+KSOX,KSOX-2832,hill,,103.1,3473.3,0
+KSOX,KSOX-2833,hill,,106.0,125.3,0
+KSOX,KSOX-2834,hill,,88.2,226.0,0
+KSOX,KSOX-2835,hill,,67.1,67.8,0
+KSOX,KSOX-2836,hill,,56.9,5145.7,0
+KSOX,KSOX-2837,hill,,103.3,398.8,0
+KSOX,KSOX-2838,hill,,109.9,125.7,0
+KSOX,KSOX-2839,hill,,99.4,37.4,0
+KSOX,KSOX-2840,hill,,100.9,74.9,0
+KSRX,KSRX-2841,city,"Fayetteville--Springdale--Rogers, AR--MO",109.1,712.4,22
+KSRX,KSRX-2842,river,Canadian,107.3,92.4,18
+KSRX,KSRX-2843,river,Canadian,89.4,92.5,20
+KSRX,KSRX-2844,river,Canadian,73.8,92.5,18
+KSRX,KSRX-2845,river,White,81.7,92.5,18
+KSRX,KSRX-2846,river,White,93.8,90.6,21
+KSRX,KSRX-2847,river,White,107.5,89.9,20
+KSRX,KSRX-2848,river,Arkansas,97.5,92.0,20
+KSRX,KSRX-2849,river,Arkansas,87.0,92.2,20
+KSRX,KSRX-2850,river,Arkansas,71.4,92.5,20
+KSRX,KSRX-2851,river,Arkansas,53.3,92.5,22
+KSRX,KSRX-2852,river,Arkansas,34.8,92.5,20
+KSRX,KSRX-2853,river,Arkansas,38.1,92.5,21
+KSRX,KSRX-2854,river,Arkansas,51.7,92.5,21
+KSRX,KSRX-2855,river,Arkansas,64.6,92.5,21
+KSRX,KSRX-2856,river,Arkansas,82.5,92.4,18
+KSRX,KSRX-2857,river,Arkansas,97.0,92.4,19
+KSRX,KSRX-2858,lake,Tenkiller Ferry Lake,71.4,62.2,19
+KSRX,KSRX-2859,lake,Robert S. Kerr Reservoir,51.3,171.5,20
+KSRX,KSRX-2860,lake,Lake Dardanelle,91.3,115.8,19
+KSRX,KSRX-2861,hill,,107.2,33.9,5
+KSRX,KSRX-2862,hill,,101.8,469.9,0
+KSRX,KSRX-2863,hill,,101.7,173.6,2
+KSRX,KSRX-2864,hill,,89.5,626.9,0
+KSRX,KSRX-2865,hill,,66.4,713.1,0
+KSRX,KSRX-2866,hill,,89.6,97.8,3
+KSRX,KSRX-2867,hill,,91.9,92.9,3
+KSRX,KSRX-2868,hill,,36.8,182.3,0
+KSRX,KSRX-2869,hill,,59.2,247.1,0
+KSRX,KSRX-2870,hill,,79.0,278.5,0
+KSRX,KSRX-2871,hill,,38.7,42.0,0
+KSRX,KSRX-2872,hill,,71.3,268.8,0
+KSRX,KSRX-2873,hill,,95.6,49.2,4
+KSRX,KSRX-2874,hill,,83.9,2542.4,0
+KSRX,KSRX-2875,hill,,45.0,83.8,0
+KSRX,KSRX-2876,hill,,60.3,67.5,0
+KSRX,KSRX-2877,hill,,48.2,22.8,1
+KSTL,KSTL-2878,city,"Alton, IL",33.7,199.8,7
+KSTL,KSTL-2879,river,Illinois,110.0,92.5,18
+KSTL,KSTL-2880,river,Illinois,91.6,92.5,17
+KSTL,KSTL-2881,river,Illinois,72.9,92.5,16
+KSTL,KSTL-2882,river,Illinois,53.7,92.5,18
+KSTL,KSTL-2883,river,Illinois,34.1,92.5,12
+KSTL,KSTL-2884,river,Mississippi,106.0,92.5,19
+KSTL,KSTL-2885,river,Mississippi,86.6,92.5,17
+KSTL,KSTL-2886,river,Mississippi,68.0,92.5,18
+KSTL,KSTL-2887,river,Mississippi,49.0,92.5,18
+KSTL,KSTL-2888,river,Mississippi,31.2,92.4,9
+KSTL,KSTL-2889,river,Mississippi,107.8,92.5,20
+KSTL,KSTL-2890,river,Mississippi,92.0,92.5,17
+KSTL,KSTL-2891,river,Mississippi,74.8,92.5,17
+KSTL,KSTL-2892,river,Mississippi,56.7,92.5,18
+KSTL,KSTL-2893,river,Mississippi,40.7,92.5,18
+KSTL,KSTL-2894,river,Mississippi,30.4,92.5,9
+KSTL,KSTL-2895,river,Missouri,107.7,92.5,19
+KSTL,KSTL-2896,river,Missouri,89.1,92.5,18
+KSTL,KSTL-2897,river,Missouri,71.8,92.5,18
+KSTL,KSTL-2898,river,Missouri,58.4,92.5,20
+KSTL,KSTL-2899,river,Missouri,45.5,92.5,17
+KSTL,KSTL-2900,lake,Carlyle Lake,105.9,94.0,19
+KTBW,KTBW-2901,city,"Tampa--St. Petersburg, FL",35.7,3106.6,0
+KTBW,KTBW-2902,city,"Four Corners, FL",99.4,278.2,6
+KTBW,KTBW-2903,city,"Spring Hill, FL",86.3,384.8,4
+KTBW,KTBW-2904,city,"Sebring--Avon Park, FL",93.4,247.7,6
+KTBW,KTBW-2905,city,"Winter Haven, FL",78.4,577.0,2
+KTBW,KTBW-2906,city,"Port Charlotte--North Port, FL",84.0,450.1,5
+KTBW,KTBW-2907,city,"Bradenton--Sarasota--Venice, FL",45.8,1366.5,3
+KTBW,KTBW-2908,city,"Lakeland, FL",56.4,460.3,5
+KTFX,KTFX-2909,river,Missouri,98.6,92.5,21
+KTFX,KTFX-2910,river,Missouri,106.5,92.1,21
+KTFX,KTFX-2911,river,Missouri,89.5,87.9,21
+KTFX,KTFX-2912,river,Missouri,74.4,90.5,21
+KTFX,KTFX-2913,river,Missouri,57.1,92.4,21
+KTFX,KTFX-2914,river,Missouri,39.9,92.5,22
+KTFX,KTFX-2915,river,Missouri,40.7,92.5,22
+KTFX,KTFX-2916,river,Missouri,59.6,92.5,22
+KTFX,KTFX-2917,river,Missouri,71.5,92.1,22
+KTFX,KTFX-2918,river,Missouri,83.1,92.3,22
+KTFX,KTFX-2919,river,Missouri,90.7,60.7,22
+KTFX,KTFX-2920,lake,Canyon Ferry Lake,106.3,137.9,21
+KTFX,KTFX-2921,lake,Tiber Reservoir,99.0,49.3,21
+KTFX,KTFX-2922,hill,,100.0,2303.3,0
+KTFX,KTFX-2923,hill,,72.6,1535.8,0
+KTFX,KTFX-2924,hill,,86.3,2582.3,0
+KTFX,KTFX-2925,hill,,88.3,16.6,3
+KTFX,KTFX-2926,hill,,74.2,30.6,3
+KTFX,KTFX-2927,hill,,89.9,18.0,2
+KTFX,KTFX-2928,hill,,77.8,38.4,3
+KTFX,KTFX-2929,hill,,63.9,15.5,2
+KTFX,KTFX-2930,hill,,45.4,165.1,0
+KTFX,KTFX-2931,hill,,63.2,589.3,0
+KTFX,KTFX-2932,hill,,70.0,16.4,4
+KTFX,KTFX-2933,hill,,32.9,35.4,0
+KTFX,KTFX-2934,hill,,66.4,29.9,2
+KTLH,KTLH-2935,river,Chattahoochee,76.2,92.5,14
+KTLH,KTLH-2936,river,Chattahoochee,92.6,92.4,16
+KTLH,KTLH-2937,river,Chattahoochee,92.9,92.2,16
+KTLH,KTLH-2938,river,Chattahoochee,83.3,92.5,14
+KTLH,KTLH-2939,river,Chattahoochee,83.3,92.5,14
+KTLH,KTLH-2940,river,Chattahoochee,73.3,92.5,14
+KTLH,KTLH-2941,river,Chattahoochee,66.6,91.7,12
+KTLH,KTLH-2942,river,Chattahoochee,63.1,92.5,14
+KTLH,KTLH-2943,lake,Lake Seminole,66.1,143.2,13
+KTLX,KTLX-2944,river,Canadian,91.8,92.5,22
+KTLX,KTLX-2945,river,Canadian,73.9,92.5,22
+KTLX,KTLX-2946,river,Canadian,55.1,92.5,21
+KTLX,KTLX-2947,river,Canadian,36.0,92.4,20
+KTLX,KTLX-2948,river,Canadian,38.0,92.5,19
+KTLX,KTLX-2949,river,Canadian,46.4,92.5,20
+KTLX,KTLX-2950,river,Canadian,52.9,92.1,21
+KTLX,KTLX-2951,river,Canadian,66.7,92.0,22
+KTLX,KTLX-2952,river,Canadian,74.1,91.4,22
+KTLX,KTLX-2953,river,Canadian,87.4,92.2,22
+KTLX,KTLX-2954,river,Canadian,97.3,92.3,23
+KTLX,KTLX-2955,hill,,100.4,91.4,17
+KTLX,KTLX-2956,hill,,89.7,15.6,18
+KTPA,KTPA-2957,city,"Four Corners, FL",98.7,277.8,3
+KTPA,KTPA-2958,city,"Spring Hill, FL",68.1,384.3,4
+KTPA,KTPA-2959,city,"Sebring--Avon Park, FL",109.2,247.3,4
+KTPA,KTPA-2960,city,"Winter Haven, FL",82.5,576.2,7
+KTPA,KTPA-2961,city,"Port Charlotte--North Port, FL",104.1,449.5,4
+KTPA,KTPA-2962,city,"Bradenton--Sarasota--Venice, FL",62.9,1364.7,2
+KTPA,KTPA-2963,city,"Lakeland, FL",57.4,459.7,3
+KTUL,KTUL-2964,river,Canadian,105.8,92.3,18
+KTUL,KTUL-2965,river,Canadian,97.7,92.3,18
+KTUL,KTUL-2966,river,Canadian,94.8,92.5,19
+KTUL,KTUL-2967,river,Canadian,93.0,92.5,18
+KTUL,KTUL-2968,river,Canadian,100.3,92.4,18
+KTUL,KTUL-2969,river,Canadian,97.5,68.8,19
+KTUL,KTUL-2970,river,Arkansas,109.4,92.4,18
+KTUL,KTUL-2971,river,Arkansas,99.2,92.2,19
+KTUL,KTUL-2972,river,Arkansas,84.9,92.3,21
+KTUL,KTUL-2973,river,Arkansas,71.1,89.9,20
+KTUL,KTUL-2974,river,Arkansas,58.3,92.3,19
+KTUL,KTUL-2975,river,Arkansas,42.3,91.7,17
+KTUL,KTUL-2976,river,Arkansas,39.8,92.4,21
+KTUL,KTUL-2977,river,Arkansas,53.6,92.2,20
+KTUL,KTUL-2978,river,Arkansas,67.2,92.3,20
+KTUL,KTUL-2979,river,Arkansas,81.8,92.2,20
+KTUL,KTUL-2980,river,Arkansas,100.7,92.5,17
+KTUL,KTUL-2981,lake,Lake o' the Cherokees,103.5,202.8,17
+KTUL,KTUL-2982,lake,Lake Oolagah,56.4,127.9,18
+KTUL,KTUL-2983,lake,Keystone Lake,48.0,101.0,18
+KTUL,KTUL-2984,lake,Fort Gibson Lake,50.9,79.0,16
+KTUL,KTUL-2985,lake,Tenkiller Ferry Lake,87.6,61.6,17
+KTUL,KTUL-2986,lake,Eufaula Lake,92.4,345.5,18
+KTUL,KTUL-2987,hill,,98.4,67.4,19
+KTWX,KTWX-2988,city,"Topeka, KS",47.0,304.4,17
+KTWX,KTWX-2989,river,Kansas,46.2,92.5,20
+KTWX,KTWX-2990,river,Kansas,33.9,92.5,13
+KTWX,KTWX-2991,river,Kansas,30.3,92.5,12
+KTWX,KTWX-2992,river,Kansas,47.5,92.5,19
+KTWX,KTWX-2993,river,Kansas,66.1,92.5,17
+KTWX,KTWX-2994,river,Kansas,83.4,92.5,20
+KTWX,KTWX-2995,river,Kansas,100.8,92.5,21
+KTWX,KTWX-2996,lake,Tuttle Creek Lake,61.4,122.2,19
+KTWX,KTWX-2997,lake,Milford Lake,65.2,69.9,17
+KTYX,KTYX-2998,city,"Utica, NY",80.4,204.1,13
+KTYX,KTYX-2999,city,"Syracuse, NY",82.2,624.5,10
+KTYX,KTYX-3000,lake,Oneida Lake,62.5,195.4,11
+KTYX,KTYX-3001,hill,,96.4,298.2,0
+KTYX,KTYX-3002,hill,,100.1,138.2,1
+KTYX,KTYX-3003,hill,,109.2,34.4,1
+KTYX,KTYX-3004,hill,,98.4,42.9,0
+KTYX,KTYX-3005,hill,,95.9,16.5,2
+KTYX,KTYX-3006,hill,,90.7,189.0,1
+KTYX,KTYX-3007,hill,,53.9,28.6,8
+KTYX,KTYX-3008,hill,,85.4,941.6,0
+KTYX,KTYX-3009,hill,,55.5,21.2,8
+KTYX,KTYX-3010,hill,,63.2,30.0,5
+KTYX,KTYX-3011,hill,,107.9,58.1,2
+KTYX,KTYX-3012,hill,,59.3,221.1,2
+KTYX,KTYX-3013,hill,,87.6,21.8,3
+KTYX,KTYX-3014,hill,,107.9,15.8,2
+KUDX,KUDX-3015,city,"Rapid City, SD",32.3,172.7,20
+KUDX,KUDX-3016,hill,,101.8,25.0,2
+KUDX,KUDX-3017,hill,,107.3,38.0,3
+KUDX,KUDX-3018,hill,,104.9,92.6,2
+KUDX,KUDX-3019,hill,,77.6,4088.7,0
+KUDX,KUDX-3020,hill,,52.4,32.8,0
+KUDX,KUDX-3021,hill,,59.1,86.4,0
+KUDX,KUDX-3022,hill,,108.2,42.3,3
+KUDX,KUDX-3023,hill,,51.8,62.4,0
+KUDX,KUDX-3024,hill,,58.1,234.9,0
+KUDX,KUDX-3025,hill,,101.6,15.2,7
+KUEX,KUEX-3026,river,Platte,105.3,92.5,21
+KUEX,KUEX-3027,river,Platte,86.6,92.5,20
+KUEX,KUEX-3028,river,Platte,68.4,92.5,18
+KUEX,KUEX-3029,river,Platte,54.8,92.5,17
+KUEX,KUEX-3030,river,Platte,49.7,92.5,19
+KUEX,KUEX-3031,river,Platte,53.8,92.5,17
+KUEX,KUEX-3032,river,Platte,67.7,92.5,18
+KUEX,KUEX-3033,river,Platte,85.0,92.5,18
+KUEX,KUEX-3034,river,Platte,103.2,92.5,20
+KUEX,KUEX-3035,lake,Harlan County Reservoir,78.6,51.4,21
+KUEX,KUEX-3036,lake,Waconda Lake,93.1,47.2,19
+KVBX,KVBX-3037,city,"Santa Barbara, CA",76.7,163.2,8
+KVBX,KVBX-3038,hill,,100.9,199.7,0
+KVBX,KVBX-3039,hill,,109.9,258.5,0
+KVBX,KVBX-3040,hill,,88.8,25.7,0
+KVBX,KVBX-3041,hill,,72.1,3178.5,0
+KVBX,KVBX-3042,hill,,31.6,378.6,0
+KVBX,KVBX-3043,hill,,65.4,3576.2,0
+KVBX,KVBX-3044,hill,,57.9,96.4,0
+KVBX,KVBX-3045,hill,,61.2,37.7,0
+KVBX,KVBX-3046,hill,,104.7,111.0,0
+KVNX,KVNX-3047,river,Canadian,106.0,92.5,19
+KVNX,KVNX-3048,river,Arkansas,108.5,92.5,19
+KVNX,KVNX-3049,river,Arkansas,101.8,91.8,18
+KVNX,KVNX-3050,river,Arkansas,106.2,92.4,19
+KVNX,KVNX-3051,river,Arkansas,108.3,92.4,17
+KVNX,KVNX-3052,river,Arkansas,101.3,91.9,18
+KVNX,KVNX-3053,river,Arkansas,103.4,91.3,19
+KVNX,KVNX-3054,river,Arkansas,106.9,92.2,17
+KVNX,KVNX-3055,hill,,93.1,21.9,18
+KVTX,KVTX-3056,city,"Los Angeles--Long Beach--Anaheim, CA",107.2,4544.3,5
+KVTX,KVTX-3057,city,"Palmdale--Lancaster, CA",98.3,277.6,9
+KVTX,KVTX-3058,city,"Santa Clarita, CA",59.5,247.1,11
+KVTX,KVTX-3059,city,"Thousand Oaks, CA",37.6,261.8,11
+KVTX,KVTX-3060,city,"Santa Barbara, CA",49.9,163.9,10
+KVTX,KVTX-3061,city,"Bakersfield, CA",106.6,396.8,9
+KVTX,KVTX-3062,hill,,104.0,67.6,0
+KVTX,KVTX-3063,hill,,98.8,193.7,0
+KVTX,KVTX-3064,hill,,67.9,261.1,0
+KVTX,KVTX-3065,hill,,50.3,573.3,0
+KVTX,KVTX-3066,hill,,84.4,1574.1,0
+KVTX,KVTX-3067,hill,,49.2,124.9,0
+KVTX,KVTX-3068,hill,,46.1,6729.4,0
+KVTX,KVTX-3069,hill,,104.8,147.4,0
+KVTX,KVTX-3070,hill,,106.7,34.5,0
+KVWX,KVWX-3071,city,"Evansville, IN",33.7,345.4,18
+KVWX,KVWX-3072,river,Wabash,93.7,92.4,20
+KVWX,KVWX-3073,river,Wabash,77.5,92.5,20
+KVWX,KVWX-3074,river,Wabash,60.0,92.5,20
+KVWX,KVWX-3075,river,Wabash,43.2,89.0,16
+KVWX,KVWX-3076,river,Wabash,30.2,85.3,16
+KVWX,KVWX-3077,river,Wabash,41.8,91.0,16
+KVWX,KVWX-3078,river,Wabash,53.3,84.5,19
+KVWX,KVWX-3079,river,Ohio,109.3,92.4,21
+KVWX,KVWX-3080,river,Ohio,105.0,90.8,20
+KVWX,KVWX-3081,river,Ohio,92.7,92.5,21
+KVWX,KVWX-3082,river,Ohio,78.3,92.2,20
+KVWX,KVWX-3083,river,Ohio,73.1,92.2,19
+KVWX,KVWX-3084,river,Ohio,63.0,92.4,19
+KVWX,KVWX-3085,river,Ohio,46.0,92.5,15
+KVWX,KVWX-3086,river,Ohio,37.9,85.9,15
+KVWX,KVWX-3087,river,Ohio,44.7,92.2,15
+KVWX,KVWX-3088,river,Ohio,41.1,92.3,14
+KVWX,KVWX-3089,river,Ohio,44.4,92.1,15
+KVWX,KVWX-3090,river,Ohio,56.8,91.8,18
+KVWX,KVWX-3091,river,Ohio,72.2,92.5,20
+KVWX,KVWX-3092,river,Ohio,87.2,92.4,21
+KVWX,KVWX-3093,river,Ohio,100.7,92.5,20
+KYUX,KYUX-3094,lake,Laguna Salada,92.4,181.0,10
+KYUX,KYUX-3095,lake,,66.7,108.9,8
+KYUX,KYUX-3096,hill,,108.5,66.7,0
+KYUX,KYUX-3097,hill,,86.2,130.8,0
+KYUX,KYUX-3098,hill,,77.0,71.5,0
+KYUX,KYUX-3099,hill,,66.4,1178.0,0
+KYUX,KYUX-3100,hill,,76.2,333.6,0
+KYUX,KYUX-3101,hill,,105.4,74.3,0
+KYUX,KYUX-3102,hill,,62.7,61.4,1
+KYUX,KYUX-3103,hill,,94.2,40.8,0
+KYUX,KYUX-3104,hill,,51.7,23.9,1
+KYUX,KYUX-3105,hill,,44.5,108.4,0
+KYUX,KYUX-3106,hill,,102.1,1737.2,0
+KYUX,KYUX-3107,hill,,50.1,37.4,1
+KYUX,KYUX-3108,hill,,100.3,1522.5,0
