@@ -219,6 +219,8 @@ IEM scan index ──► immutable frames ──► MapLibre frame pool ──�
   - **A strong storm on its way** (50 dBZ and more) comes before all of that.
   - **Age**: a report from more than 10 minutes ahead doesn't count, one from 30 minutes on is told with its age, one over an hour old counts for freezing rain only, up to 75 minutes. Canada's airports don't say whether they have a sensor and never count.
 
+  `npm run check:sentence` (`scripts/sentence-check/`) holds the sentence against what airports reported within the last hour or so, each one's own report held back: 24 of them line by line, and the same shares over all with a new report. It reads NOAA's mosaic file, not the map's picture of it, and leaves out Daily's forecast and silent radars.
+
   The report comes through `/api/aviation/now`, by the place's tenth of a degree, from the 10° tiles the map's airports use: one question to aviationweather.gov for everybody in 5 minutes. It's asked last, once the sentence is on the page, which stands without it. Only the app without a server of ours asks itself, for a small box around the place.
 
 **Our own radar map, the server's part** (`mosaic/`, format in `lib/radar/joined.ts`, handed out by `lib/server/joined.ts`). A process of its own beside the web app joins the newest lowest scan of every radar on the mainland, straight from NOAA's public files. The device draws it; the server only sends radar data.
