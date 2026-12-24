@@ -20,7 +20,7 @@ import { Heights } from "./heights";
 import { FIRST, hrrrIsOut, isOut, loadRun, runName, runsIn } from "./load";
 import { clockAt, makeForecast, type Part } from "./place";
 import { loadSky, Sky } from "./sky";
-import { Run } from "./store";
+import { around, Run } from "./store";
 import { loadTerrain, Terrain } from "./terrain";
 
 const DIR = process.env.FORECAST_DIR ?? "./forecast-data";
@@ -171,7 +171,7 @@ async function start() {
     if (url.pathname !== "/forecast") return send(res, 404, { error: "Not here" });
     const [lat, lon] = ["lat", "lon"].map((k) => Number(url.searchParams.get(k) || NaN)) as [number, number];
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(res, 400, { error: "lat and lon are needed" });
-    if (!in48States(lat, lon)) return send(res, 404, { error: "Only for the 48 contiguous states" });
+    if (!in48States(lat, lon) || !around(lat, lon)) return send(res, 404, { error: "Only for the 48 contiguous states" });
     if (!now || age == null || age > OLDEST) return send(res, 503, { error: "No recent run" });
     answerFor(lat, lon, now).then(
       (f) => send(res, 200, { ...f, run: began }, { "Cache-Control": "public, max-age=300", "X-Forecast-Run": new Date(began!).toISOString() }, zip),
