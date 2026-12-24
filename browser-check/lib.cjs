@@ -22,7 +22,7 @@ async function open(browser, state, { lang = "en", viewport = { width: 390, heig
     if (state.down) return route.abort("internetdisconnected");
     state.asked++;
     const [lat, lon] = u.searchParams.get("point") ? u.searchParams.get("point").split(",").map(Number) : [Number(u.searchParams.get("lat")), Number(u.searchParams.get("lon"))];
-    if (u.hostname === "localhost") return state.partial ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), partial: true }) }) : state.old ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), old: state.old }) }) : route.abort("failed");
+    if (u.hostname === "localhost") return state.partial ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: (typeof state.partial === "function" ? state.partial(lat, lon) : []), updated: new Date().toISOString(), partial: true }) }) : state.old ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], updated: new Date().toISOString(), old: state.old }) }) : route.abort("failed");
     if (lon > 0) return route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" });
     if (state.old || state.partial) return route.abort("failed");
     return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-expose-headers": "*", "last-modified": new Date().toUTCString() }, contentType: "application/geo+json", body: JSON.stringify({ type: "FeatureCollection", updated: new Date().toISOString(), features: state.alerts ? state.alerts(lat, lon) : [] }) });
@@ -35,4 +35,6 @@ async function open(browser, state, { lang = "en", viewport = { width: 390, heig
 }
 const names = { en: { open: "Practice a tornado warning", start: "Start the practice", safe: "I'm in my safe place", stop: "Stop", full: "Full, 15 minutes", quiet: "Quiet version" }, es: { open: "Hacer un simulacro de tornado", start: "Empezar el simulacro", safe: "Estoy en mi lugar seguro", stop: "Detener", full: "Completo, 15 minutos", quiet: "Versión tranquila" } };
 const launch = () => chromium.launch({ args: ["--enable-unsafe-swiftshader"], ...(process.env.HTTPS_PROXY && { proxy: { server: process.env.HTTPS_PROXY, bypass: "localhost" } }) });
-module.exports = { launch, open, cap, names, norman, URL0 };
+/** An alert as our own server gives it out. */
+const own = (event, n, rank, tags = []) => ({ id: "urn:oid:" + event + n, event, headline: event, severity: "Extreme", urgency: "Immediate", certainty: "Observed", sent: new Date().toISOString(), effective: new Date().toISOString(), expires: new Date(Date.now() + 45 * 6e4).toISOString(), ends: new Date(Date.now() + 45 * 6e4).toISOString(), areaDesc: "", sender: "NWS Norman OK", description: "", instruction: null, hazards: {}, tags, color: "#f00", rank, motion: null, geometry: null, source: "nws", category: "warning" });
+module.exports = { own, launch, open, cap, names, norman, URL0 };

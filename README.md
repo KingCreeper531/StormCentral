@@ -1,4 +1,6 @@
-Pictures of the practice warning (branch practice-warning, commit 8b156953), made from its production build with a pretended place and pretended answers from the weather service.
+Pictures of the practice warning (branch practice-warning, commit 92352037), made from its production build with a pretended place and pretended answers from the weather service.
+
+For a quick look: contact-sheet-1-the-practice and contact-sheet-2-real-warnings-and-homes.
 
 - phone, phone-spanish: 390 x 844
 - computer: 1280 x 800, light theme

@@ -1,4 +1,4 @@
-const { launch, open, cap, names, URL0 } = require("./lib.cjs");
+const { launch, open, cap, own, names, URL0 } = require("./lib.cjs");
 const n = names.en, P = "dialog[data-practice]", R = "dialog[data-real-warning]", B = "[data-real-bar]";
 const moore = { id: "m", name: "Moore, Oklahoma", lat: 35.339, lon: -97.487 };
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -76,7 +76,7 @@ const tests = {
   },
   async "3 offline: can't start; a short loss is all right; a long one ends it"(b) {
     const s = { down: true }; let { page } = await open(b, s, { clock: true });
-    await openIt(page); for (let i = 0; i < 25; i++) { ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start while asking"); if (/can't check for real/.test(await page.locator(P).innerText())) break; await page.clock.runFor(1000); await page.waitForTimeout(100); } ok(/can't check for real warnings right now, so the practice can't start/.test(await page.locator(P).innerText()), await page.locator(P).innerText()); ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start");
+    await openIt(page); await page.getByRole("button", { name: n.start }).waitFor(); await page.context().setOffline(true); for (let i = 0; i < 25; i++) { ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start while asking"); if (/can't check for real warnings right now, so the practice can't start. It needs a connection/.test(await page.locator(P).innerText())) break; await page.clock.runFor(1000); await page.waitForTimeout(100); } ok(/can't check for real warnings right now, so the practice can't start/.test(await page.locator(P).innerText()), await page.locator(P).innerText()); ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start");
     s.down = false; ({ page } = await open(b, s, { clock: true })); await openIt(page); await page.clock.runFor(1500); await page.getByText(n.full).click(); await startIt(page);
     s.down = true; await page.context().setOffline(true); await page.clock.runFor(200_000); ok(await page.getByRole("button", { name: n.safe }).isVisible(), "ended after a short loss");
     for (let i = 0; i < 14; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(30); } const text = await page.locator(P).innerText(); ok(/The practice has ended/.test(text) && /can't go on/.test(text), text);
@@ -116,7 +116,7 @@ const tests = {
   },
   async "3 only a part of the list (the weather service refuses questions) isn't enough to start; a short time of it is all right"(b) {
     const s = { partial: true }; const { page } = await open(b, s, { clock: true }); await openIt(page); const start = page.getByRole("button", { name: n.start }); await start.waitFor();
-    let said = false; for (let i = 0; i < 20; i++) { ok(await start.isDisabled(), "may start on a part"); await page.clock.runFor(1000); await page.waitForTimeout(60); said ||= /can't check for real/.test(await page.locator(P).innerText()); } ok(said, "words");
+    let said = false; for (let i = 0; i < 20; i++) { ok(await start.isDisabled(), "may start on a part"); await page.clock.runFor(1000); await page.waitForTimeout(60); said ||= /The list of all warnings couldn't be checked right now/.test(await page.locator(P).innerText()); } ok(said, "words");
     s.partial = false; await page.clock.runFor(12_000); await page.getByText(n.full).click(); await startIt(page); s.partial = true; for (let i = 0; i < 18; i++) await page.clock.runFor(10_000); ok(await page.getByRole("button", { name: n.safe }).isVisible(), "ended at once");
     for (let i = 0; i < 16; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(30); } ok(/The practice has ended/.test(await page.locator(P).innerText()), "goes on for more than 5 minutes");
   },
@@ -144,9 +144,18 @@ const tests = {
   async "6 a saved place abroad is named as not checked"(b) {
     const s = { abroad: true }; const { page } = await open(b, s, { places: [{ id: "p", name: "Paris, France", lat: 48.857, lon: 2.352 }] }); await openIt(page); await page.getByText("Not checked, because it is outside the United States: Paris, France").waitFor(); await startIt(page);
   },
+  async "3 a part of the list that only has the wind doesn't push the tornado away, nor end it; a flood that comes meanwhile is on the result page"(b) {
+    const s = {}; const { page } = await open(b, s, { clock: true }); const text = () => page.locator(R).innerText(); const tor = cap("Tornado Warning", { n: 1 });
+    await openIt(page); await page.clock.runFor(1500); await startIt(page); s.alerts = () => [tor]; await page.clock.runFor(62_000); await page.locator(R).waitFor();
+    s.partial = () => [own("High Wind Warning", 5, 60)]; await page.clock.runFor(125_000); ok(/^This is real/.test(await text()) && /Tornado Warning/.test(await text()), "wind in front: " + (await text()));
+    s.partial = () => []; await page.clock.runFor(62_000); ok(/^This is real/.test(await text()) && /Tornado Warning/.test(await text()), "said to be over by a part: " + (await text()));
+    s.partial = undefined; s.alerts = () => []; await page.clock.runFor(62_000); ok(/^This was real/.test(await text()), "not over by a whole list");
+    await page.clock.runFor(1000); await page.locator(R).getByRole("button", { name: "Close" }).click(); await page.clock.runFor(500); await openIt(page); await page.clock.runFor(1500); await startIt(page);
+    const flood = cap("Flood Warning", { n: 7 }); s.alerts = () => [flood]; await page.clock.runFor(70_000); ok(!(await page.locator("[data-real-beside]").count()), "in the middle of the storm"); await page.getByRole("button", { name: n.safe }).click(); await page.clock.runFor(500); await page.getByRole("button", { name: "Finish the practice" }).click(); await page.clock.runFor(500); const x = await page.locator("[data-real-beside]").innerText(); ok(/This is real, and in effect now/.test(x) && /Flood Warning for Norman/.test(x), x);
+  },
   async "3 an old list from our server isn't enough"(b) {
     const s = { old: 240 }; const { page } = await open(b, s); await openIt(page); await page.waitForTimeout(12_500);
-    ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/can't check/.test(await page.locator(P).innerText()), "words");
+    ok(await page.getByRole("button", { name: n.start }).isDisabled(), "may start on a list from 4 minutes ago"); ok(/couldn't be checked right now/.test(await page.locator(P).innerText()), "words");
   },
   async "3 a warning that comes between opening and starting"(b) {
     const s = {}; const { page } = await open(b, s); await openIt(page); await page.waitForFunction((t) => [...document.querySelectorAll("button")].some((x) => x.textContent === t && !x.disabled), n.start);
