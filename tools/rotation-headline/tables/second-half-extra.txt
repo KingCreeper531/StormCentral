@@ -1,0 +1,34 @@
+NOTIFICATION, 60 days, places under a warning included
+                                             headlines   tornado               severe report         tornado warning       any of the three      nothing at all
+  rotating, today                                34617     0.1 [ 0.1 to  0.2]    1.6 [ 1.2 to  2.0]    1.6 [ 1.0 to  2.0]   17.3 [13.6 to 20.5]   82.7
+    with a TVS ("be ready to take shelter")        862     0.2 [ 0.0 to  0.5]    3.5 [ 2.0 to  5.0]    4.8 [ 3.1 to  6.5]   31.1 [23.1 to 38.7]   68.9
+    TVS under 45 dBZ                               212     0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    2.4 [ 0.5 to  5.0]   97.6
+    TVS of 50 dBZ and more                         550     0.4 [ 0.0 to  0.8]    5.5 [ 3.4 to  7.5]    7.5 [ 5.1 to  9.7]   46.0 [37.8 to 53.2]   54.0
+    no TVS                                       33755     0.1 [ 0.1 to  0.2]    1.5 [ 1.1 to  1.9]    1.5 [ 1.0 to  1.9]   16.9 [13.3 to 20.0]   83.1
+  with the rule LEAD                              8735     0.6 [ 0.4 to  0.9]    5.7 [ 4.6 to  6.8]    5.4 [ 3.8 to  7.0]   54.8 [49.6 to 59.4]   45.2
+  with the rule TOLD                             23947     0.2 [ 0.1 to  0.3]    2.3 [ 1.7 to  2.8]    2.2 [ 1.5 to  2.8]   24.2 [19.8 to 28.1]   75.8
+TORNADOES THAT LOSE THE LEAD, 60 days
+  2020-11-25 07:51 UTC  Panola, Texas  EF1; strongest echo 47 dBZ, top 30; plain line from 8 min before; no warning for the spot
+  2020-12-24 00:59 UTC  Jasper, Texas  EF1; strongest echo 53 dBZ, top 19; plain line from 18 min before; no warning for the spot
+  2020-12-24 04:26 UTC  Yazoo, Mississippi  EF0; strongest echo 55 dBZ, top 13; plain line from 20 min before; tornado warning 14 min before, severe thunderstorm warning 17 min before
+  2020-12-24 04:40 UTC  Madison, Mississippi  EF0; strongest echo 55 dBZ, top 13; plain line from 34 min before; tornado warning 28 min before, severe thunderstorm warning 31 min before
+  2021-03-12 23:05 UTC  Lubbock, Texas  unknown strength; strongest echo 57 dBZ, top 33; plain line from 32 min before; tornado warning 3 min AFTER it began
+  2022-04-23 19:35 UTC  Edmunds, South Dakota  EF0; strongest echo 52 dBZ, top 24; plain line from 24 min before; tornado warning 0 min before
+  2022-07-28 14:40 UTC  Wyoming, New York  EF2; strongest echo 53 dBZ, top 19; plain line from 16 min before; tornado warning 3 min before
+  2023-02-27 14:43 UTC  Champaign, Illinois  EF0; strongest echo 46 dBZ, top 20; plain line from 22 min before; severe thunderstorm warning 18 min before
+  2023-02-27 14:55 UTC  Champaign, Illinois  unknown strength; strongest echo 46 dBZ, top 20; plain line from 34 min before; tornado warning 7 min before, severe thunderstorm warning 30 min before
+  2023-02-27 15:41 UTC  Kendall, Illinois  EF0; strongest echo 49 dBZ, top 5; plain line from 24 min before; no warning for the spot
+  2023-02-27 15:52 UTC  Du Page, Illinois  EF0; strongest echo 53 dBZ, top 9; plain line from 34 min before; tornado warning 2 min AFTER it began
+  2023-02-27 18:28 UTC  Hancock, Indiana  EF1; strongest echo 64 dBZ, top 13; plain line from 32 min before; tornado warning 4 min AFTER it began, severe thunderstorm warning 16 min before
+  2023-02-27 18:37 UTC  Hancock, Indiana  EF1; strongest echo 64 dBZ, top 13; plain line from 42 min before; tornado warning 5 min before, severe thunderstorm warning 25 min before
+  2023-08-25 03:59 UTC  Cuyahoga, Ohio  EF1; strongest echo 53 dBZ, top 31; plain line from 32 min before; tornado warning 2 min before, severe thunderstorm warning 25 min before
+  2023-08-25 04:07 UTC  Cuyahoga, Ohio  EF2; strongest echo 53 dBZ, top 31; plain line from 40 min before; tornado warning 10 min before, severe thunderstorm warning 33 min before
+  2023-08-25 04:35 UTC  Trumbull, Ohio  EF0; strongest echo 58 dBZ, top 16; plain line from 44 min before; severe thunderstorm warning 9 min before
+  2024-04-16 12:34 UTC  Greenwood, Kansas  EF2; strongest echo 57 dBZ, top 31; plain line from 48 min before; no warning for the spot
+  2024-04-16 16:05 UTC  Dallas, Iowa  EF0; strongest echo 57 dBZ, top 24; plain line from 20 min before; tornado warning 4 min AFTER it began
+  2024-04-16 18:46 UTC  Plymouth, Iowa  unknown strength; strongest echo 51 dBZ, top 19; plain line from 22 min before; tornado warning 0 min before
+  2024-04-16 18:48 UTC  Plymouth, Iowa  unknown strength; strongest echo 51 dBZ, top 19; plain line from 24 min before; no warning for the spot
+  2025-03-04 12:22 UTC  Okmulgee, Oklahoma  EF1; strongest echo 59 dBZ, top 30; plain line from 58 min before; severe thunderstorm warning 43 min before
+  2025-03-04 12:25 UTC  Okmulgee, Oklahoma  EF0; strongest echo 55 dBZ, top 28; plain line from 58 min before; tornado warning 12 min before, severe thunderstorm warning 46 min before
+  2025-03-04 17:27 UTC  Vernon, Louisiana  unknown strength; strongest echo 48 dBZ, top 14; plain line from 44 min before; tornado warning 2 min before, severe thunderstorm warning 44 min before
+  2025-03-04 23:16 UTC  St. James, Louisiana  EF0; strongest echo 55 dBZ, top 26; plain line from 38 min before; tornado warning 2 min AFTER it began

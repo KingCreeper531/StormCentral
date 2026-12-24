@@ -1,0 +1,99 @@
+
+==== 120 days, 69432 headlines (579 a day in the country), 10 of 100 at places a warning covers (left out below)
+                                             headlines   tornado               severe report         tornado warning       any of the three      nothing at all
+  all                                            62581     0.1 [ 0.1 to  0.2]    1.0 [ 0.8 to  1.2]    1.2 [ 0.8 to  1.5]   11.3 [ 9.7 to 12.9]   88.7
+  winter (Nov to Mar)                            19200     0.2 [ 0.1 to  0.2]    0.6 [ 0.3 to  0.8]    1.5 [ 0.8 to  2.2]    8.1 [ 4.8 to 11.1]   91.9
+  the other months                               43381     0.1 [ 0.1 to  0.1]    1.1 [ 0.9 to  1.4]    1.0 [ 0.6 to  1.4]   12.7 [10.8 to 14.5]   87.3
+  told for the next 15 minutes                   14961     0.1 [ 0.1 to  0.2]    1.0 [ 0.8 to  1.1]    0.8 [ 0.5 to  1.1]    9.7 [ 8.4 to 10.9]   90.3
+  told for 45 to 60 minutes ahead                16216     0.1 [ 0.1 to  0.2]    0.8 [ 0.6 to  1.0]    1.3 [ 0.9 to  1.8]   12.1 [10.3 to 13.9]   87.9
+  the storm itself, followed 30 minutes          62581     0.3 [ 0.2 to  0.4]    2.5 [ 2.1 to  3.0]    1.5 [ 1.1 to  2.0]   14.2 [12.2 to 16.0]   85.8
+ by echo
+  under 40 dBZ                                    7394     0.0 [ 0.0 to  0.0]    0.1 [ 0.0 to  0.1]    0.1 [ 0.0 to  0.1]    1.1 [ 0.8 to  1.4]   98.9
+  40 to 44                                       13699     0.0 [ 0.0 to  0.0]    0.2 [ 0.1 to  0.2]    0.3 [ 0.2 to  0.4]    3.1 [ 2.3 to  3.9]   96.9
+  45 to 49                                       14395     0.1 [ 0.0 to  0.1]    0.4 [ 0.3 to  0.5]    0.7 [ 0.5 to  0.9]    6.9 [ 5.7 to  8.2]   93.1
+  50 to 54                                       13005     0.2 [ 0.1 to  0.3]    1.0 [ 0.8 to  1.3]    1.3 [ 0.8 to  1.8]   12.9 [11.0 to 14.8]   87.1
+  55 and more                                    14088     0.3 [ 0.2 to  0.4]    2.8 [ 2.3 to  3.2]    2.9 [ 2.1 to  3.8]   27.5 [24.5 to 30.3]   72.5
+ by top (radar's list, 1,000 ft)
+  under 10                                       13566     0.0 [ 0.0 to  0.1]    0.2 [ 0.1 to  0.3]    0.3 [ 0.1 to  0.4]    2.1 [ 1.4 to  2.8]   97.9
+  10 to 20                                       23150     0.1 [ 0.0 to  0.1]    0.3 [ 0.2 to  0.4]    0.7 [ 0.4 to  0.9]    4.9 [ 3.9 to  5.9]   95.1
+  20 to 30                                       14394     0.1 [ 0.1 to  0.2]    1.2 [ 0.9 to  1.4]    1.3 [ 0.8 to  1.8]   14.2 [12.3 to 16.2]   85.8
+  30 and more                                    11471     0.3 [ 0.2 to  0.5]    3.0 [ 2.4 to  3.6]    3.0 [ 2.0 to  4.1]   31.5 [28.3 to 34.6]   68.5
+ by rank
+  5                                              32672     0.1 [ 0.1 to  0.1]    0.9 [ 0.7 to  1.1]    0.9 [ 0.7 to  1.2]   11.0 [ 9.6 to 12.5]   89.0
+  6 to 7                                         21124     0.1 [ 0.1 to  0.2]    0.9 [ 0.7 to  1.1]    1.2 [ 0.8 to  1.5]   11.1 [ 9.4 to 12.8]   88.9
+  8 to 9                                          5479     0.2 [ 0.1 to  0.3]    1.5 [ 1.1 to  1.9]    1.9 [ 1.3 to  2.6]   13.0 [10.8 to 15.1]   87.0
+  10 and more                                     2543     0.2 [ 0.0 to  0.3]    1.0 [ 0.5 to  1.6]    1.5 [ 0.8 to  2.2]   10.2 [ 7.5 to 12.8]   89.8
+  under 5 (TVS only)                               763     0.3 [ 0.0 to  0.6]    1.0 [ 0.3 to  2.1]    3.1 [ 1.7 to  4.6]   19.8 [16.1 to 23.4]   80.2
+ by speed
+  under 20 kt                                    20528     0.0 [ 0.0 to  0.1]    0.7 [ 0.6 to  0.9]    0.5 [ 0.3 to  0.7]    8.9 [ 7.4 to 10.2]   91.1
+  20 to 39                                       23769     0.2 [ 0.1 to  0.2]    1.1 [ 0.9 to  1.4]    1.5 [ 1.0 to  2.0]   13.5 [11.6 to 15.4]   86.5
+  40 to 59                                       12661     0.2 [ 0.1 to  0.2]    1.1 [ 0.8 to  1.5]    1.4 [ 0.9 to  1.9]   11.3 [ 9.1 to 13.5]   88.7
+  60 and more                                     5623     0.1 [ 0.0 to  0.2]    1.0 [ 0.6 to  1.4]    1.5 [ 0.9 to  2.0]   10.6 [ 6.9 to 14.5]   89.4
+ by signature
+  TVS                                             1295     0.2 [ 0.0 to  0.4]    1.2 [ 0.6 to  1.9]    3.2 [ 1.9 to  4.6]   19.5 [16.0 to 23.3]   80.5
+  TVS, under 45 dBZ                                326     0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    0.0 [ 0.0 to  0.0]    0.6 [ 0.0 to  1.5]   99.4
+  TVS, 45 and more                                 969     0.2 [ 0.0 to  0.5]    1.5 [ 0.8 to  2.5]    4.3 [ 2.6 to  6.0]   25.9 [22.1 to 29.8]   74.1
+  no TVS                                         61286     0.1 [ 0.1 to  0.2]    1.0 [ 0.8 to  1.2]    1.1 [ 0.8 to  1.5]   11.1 [ 9.5 to 12.7]   88.9
+ by warning at the storm itself
+  tornado                                          368     6.2 [ 4.2 to  8.2]    9.5 [ 6.8 to 12.1]   47.8 [41.6 to 52.9]   80.2 [74.7 to 84.5]   19.8
+  severe thunderstorm only                        3787     0.4 [ 0.3 to  0.7]    6.5 [ 5.5 to  7.5]    5.3 [ 4.1 to  6.3]   64.2 [61.9 to 66.5]   35.8
+  none                                           58426     0.1 [ 0.0 to  0.1]    0.6 [ 0.5 to  0.7]    0.6 [ 0.4 to  0.8]    7.4 [ 6.4 to  8.4]   92.6
+ by scans in a row with rotation
+  first                                          46720     0.1 [ 0.1 to  0.1]    0.7 [ 0.6 to  0.9]    0.9 [ 0.6 to  1.1]    9.9 [ 8.6 to 11.3]   90.1
+  second                                         10414     0.1 [ 0.1 to  0.2]    1.0 [ 0.7 to  1.2]    1.1 [ 0.7 to  1.5]   10.7 [ 8.9 to 12.5]   89.3
+  third and later                                 5447     0.3 [ 0.2 to  0.5]    3.0 [ 2.3 to  3.6]    3.8 [ 2.6 to  5.0]   24.0 [20.3 to 27.2]   76.0
+ by distance from its radar
+  under 60 km                                    14403     0.1 [ 0.1 to  0.2]    0.7 [ 0.5 to  0.9]    0.9 [ 0.5 to  1.3]    6.1 [ 4.9 to  7.4]   93.9
+  60 to 120                                       9943     0.2 [ 0.1 to  0.2]    1.1 [ 0.8 to  1.4]    1.7 [ 1.1 to  2.3]   12.3 [10.5 to 14.0]   87.7
+  120 and more                                   38235     0.1 [ 0.1 to  0.2]    1.0 [ 0.8 to  1.3]    1.1 [ 0.7 to  1.5]   13.0 [11.2 to 14.8]   87.0
+ by weather
+  tropical storm near                              629     0.0 [ 0.0 to  0.0]    0.6 [ 0.0 to  2.3]    0.2 [ 0.0 to  0.3]    1.6 [ 0.5 to  3.8]   98.4
+  top under 15, winter                           12319     0.1 [ 0.0 to  0.1]    0.2 [ 0.1 to  0.3]    0.5 [ 0.2 to  0.8]    2.9 [ 1.6 to  4.2]   97.1
+  all others                                     49680     0.1 [ 0.1 to  0.2]    1.2 [ 1.0 to  1.4]    1.3 [ 0.9 to  1.7]   13.5 [11.7 to 15.2]   86.5
+ by echo, winter
+  under 40 dBZ                                    3066     0.0 [ 0.0 to  0.0]    0.1 [ 0.0 to  0.1]    0.1 [ 0.0 to  0.2]    0.8 [ 0.4 to  1.3]   99.2
+  40 to 44                                        5707     0.0 [ 0.0 to  0.1]    0.1 [ 0.0 to  0.1]    0.4 [ 0.2 to  0.6]    2.7 [ 1.0 to  4.5]   97.3
+  45 to 49                                        5071     0.1 [ 0.0 to  0.2]    0.3 [ 0.1 to  0.4]    1.1 [ 0.6 to  1.4]    6.7 [ 3.8 to  9.4]   93.3
+  50 to 54                                        3203     0.3 [ 0.1 to  0.5]    1.0 [ 0.5 to  1.6]    2.3 [ 1.1 to  3.2]   13.5 [ 8.6 to 17.3]   86.5
+  55 and more                                     2153     0.7 [ 0.4 to  1.1]    2.8 [ 1.8 to  3.7]    6.7 [ 3.9 to  8.9]   28.1 [20.0 to 34.5]   71.9
+ by echo, the other months
+  under 40 dBZ                                    4328     0.0 [ 0.0 to  0.0]    0.1 [ 0.0 to  0.1]    0.1 [ 0.0 to  0.1]    1.3 [ 0.9 to  1.7]   98.7
+  40 to 44                                        7992     0.0 [ 0.0 to  0.0]    0.2 [ 0.1 to  0.3]    0.2 [ 0.1 to  0.3]    3.4 [ 2.7 to  4.1]   96.6
+  45 to 49                                        9324     0.0 [ 0.0 to  0.1]    0.5 [ 0.3 to  0.6]    0.5 [ 0.3 to  0.8]    7.1 [ 5.8 to  8.3]   92.9
+  50 to 54                                        9802     0.2 [ 0.1 to  0.3]    1.1 [ 0.8 to  1.3]    1.0 [ 0.5 to  1.5]   12.8 [10.6 to 15.0]   87.2
+  55 and more                                    11935     0.2 [ 0.1 to  0.3]    2.8 [ 2.2 to  3.3]    2.2 [ 1.5 to  3.1]   27.4 [24.2 to 30.4]   72.6
+ RULES: the headlines each makes, and what they are worth
+                                             headlines   tornado               severe report         tornado warning       any of the three      nothing at all
+  today                                          62581     0.1 [ 0.1 to  0.2]    1.0 [ 0.8 to  1.2]    1.2 [ 0.8 to  1.5]   11.3 [ 9.7 to 12.9]   88.7
+  LEAD                                           11911     0.4 [ 0.3 to  0.6]    3.9 [ 3.3 to  4.6]    4.3 [ 3.1 to  5.6]   39.3 [35.6 to 42.7]   60.7
+  TOLD                                           43123     0.2 [ 0.1 to  0.2]    1.4 [ 1.1 to  1.7]    1.7 [ 1.2 to  2.1]   15.7 [13.7 to 17.7]   84.3
+ rules, winter
+  today                                          19200     0.2 [ 0.1 to  0.2]    0.6 [ 0.3 to  0.8]    1.5 [ 0.8 to  2.2]    8.1 [ 4.8 to 11.1]   91.9
+  LEAD                                            1958     1.0 [ 0.7 to  1.5]    4.0 [ 2.3 to  5.4]    9.3 [ 5.9 to 12.1]   46.2 [35.8 to 53.5]   53.8
+  TOLD                                           11121     0.3 [ 0.2 to  0.4]    1.0 [ 0.6 to  1.4]    2.6 [ 1.5 to  3.5]   13.0 [ 8.2 to 17.1]   87.0
+ rules, the other months
+  today                                          43381     0.1 [ 0.1 to  0.1]    1.1 [ 0.9 to  1.4]    1.0 [ 0.6 to  1.4]   12.7 [10.8 to 14.5]   87.3
+  LEAD                                            9953     0.3 [ 0.2 to  0.4]    3.9 [ 3.2 to  4.6]    3.4 [ 2.2 to  4.7]   37.9 [34.2 to 41.5]   62.1
+  TOLD                                           32002     0.1 [ 0.1 to  0.2]    1.5 [ 1.2 to  1.9]    1.3 [ 0.9 to  1.9]   16.6 [14.4 to 18.8]   83.4
+ rules, tropical
+  today                                            629     0.0 [ 0.0 to  0.0]    0.6 [ 0.0 to  2.3]    0.2 [ 0.0 to  0.3]    1.6 [ 0.5 to  3.8]   98.4
+  LEAD                                              22     0.0 [ 0.0 to  0.0]    9.1 [ 0.0 to 18.2]    0.0 [ 0.0 to  0.0]   13.6 [ 0.0 to 28.6]   86.4
+  TOLD                                             267     0.0 [ 0.0 to  0.0]    1.5 [ 0.0 to  4.3]    0.4 [ 0.0 to  0.7]    3.4 [ 1.1 to  7.1]   96.6
+ tornadoes, all
+  481 tornadoes (53 EF2+); a tornado warning was in effect at the spot when it began:  52.0 [46.3 to 57.1]
+  the app told a rotation there beforehand, and the strongest echo of all those cells was under 45 dBZ:   0.2 [ 0.0 to  0.6] of all tornadoes
+  today                                      led before  61.1 [54.0 to 67.1]; in the last 30 min  36;   50 min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+  LEAD                                       led before  52.4 [44.8 to 59.0]; in the last 30 min  29;   50 min ahead in the middle; lost  42 (5 EF2+), of them without any warning when it began 10
+  TOLD                                       led before  61.1 [54.0 to 67.1]; in the last 30 min  36;   50 min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+ tornadoes, winter
+  120 tornadoes (15 EF2+); a tornado warning was in effect at the spot when it began:  62.5 [50.0 to 72.5]
+  the app told a rotation there beforehand, and the strongest echo of all those cells was under 45 dBZ:   0.0 [ 0.0 to  0.0] of all tornadoes
+  today                                      led before  78.3 [71.4 to 85.0]; in the last 30 min  47;   54 min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+  LEAD                                       led before  57.5 [49.4 to 64.5]; in the last 30 min  31;   54 min ahead in the middle; lost  25 (2 EF2+), of them without any warning when it began 6
+  TOLD                                       led before  78.3 [71.4 to 85.0]; in the last 30 min  47;   54 min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+ tornadoes, tropical
+  6 tornadoes (0 EF2+); a tornado warning was in effect at the spot when it began:  83.3 [80.0 to 100.0]
+  the app told a rotation there beforehand, and the strongest echo of all those cells was under 45 dBZ:   0.0 [ 0.0 to  0.0] of all tornadoes
+  today                                      led before   0.0 [ 0.0 to  0.0]; in the last 30 min   0;  nan min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+  LEAD                                       led before   0.0 [ 0.0 to  0.0]; in the last 30 min   0;  nan min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
+  TOLD                                       led before   0.0 [ 0.0 to  0.0]; in the last 30 min   0;  nan min ahead in the middle; lost   0 (0 EF2+), of them without any warning when it began 0
