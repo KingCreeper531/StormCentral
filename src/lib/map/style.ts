@@ -15,8 +15,9 @@ import type { Theme } from "../theme";
 import type { Need } from "../needs";
 import { SATELLITE_MAP_LABELS, satelliteMapPlan } from "../radar/satellite-map";
 
-export type BasemapId = "auto" | "dark" | "light" | "streets";
-export const BASEMAPS: readonly BasemapId[] = ["auto", "dark", "light", "streets"];
+/** "gray" (black and white) is only on our own map (lib/own-map). */
+export type BasemapId = "auto" | "dark" | "light" | "streets" | "gray";
+export const BASEMAPS: readonly BasemapId[] = ["auto", "dark", "light", "streets", "gray"];
 
 export interface LineStyle {
   show: boolean;
@@ -146,17 +147,17 @@ export function normalizeMapStyle(raw: unknown): MapStyle {
 
 // ── Basemaps ────────────────────────────────────────────────────────────────
 
-/** The basemap on screen: "auto" follows the app's theme. */
-export function resolveBasemap(id: BasemapId, theme: Theme): Exclude<BasemapId, "auto"> {
-  return id === "auto" ? theme : id;
+/** The basemap on screen: "auto" follows the app's theme. Black and white is light where the map isn't our own. */
+export function resolveBasemap(id: BasemapId, theme: Theme, ownMap = false): Exclude<BasemapId, "auto"> {
+  return id === "auto" ? theme : id === "gray" && !ownMap ? "light" : id;
 }
 
 export const isDarkBasemap = (id: Exclude<BasemapId, "auto">) => id === "dark";
 
 /** Style URL: MapTiler's when a key is configured, otherwise CARTO's free basemaps. */
 export function basemapUrl(id: Exclude<BasemapId, "auto">, maptilerKey?: string): string {
-  if (maptilerKey) return `https://api.maptiler.com/maps/${id === "streets" ? "streets-v2" : `dataviz-${id}`}/style.json?key=${maptilerKey}`;
-  const name = id === "dark" ? "dark-matter" : id === "light" ? "positron" : "voyager";
+  if (maptilerKey) return `https://api.maptiler.com/maps/${id === "streets" ? "streets-v2" : `dataviz-${id === "dark" ? "dark" : "light"}`}/style.json?key=${maptilerKey}`;
+  const name = id === "dark" ? "dark-matter" : id === "streets" ? "voyager" : "positron";
   return `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json`;
 }
 
