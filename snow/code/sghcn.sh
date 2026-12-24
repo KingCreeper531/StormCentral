@@ -1,0 +1,1 @@
+cd data/snow/ghcn; for y in 2024 2025 2026; do [ -s $y.snow.gz ] || { curl -sS -m 1500 https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/$y.csv.gz | gunzip -c | awk -F, '$1 ~ /^US/ && $3=="SNOW"' | gzip > $y.tmp && mv $y.tmp $y.snow.gz; }; done; [ -s st.txt ] || curl -sS -o st.txt https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt; ls -la

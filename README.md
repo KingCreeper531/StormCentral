@@ -1,8 +1,9 @@
 # Archived forecasts used to check the best match for the contiguous US
 
-Data only; never to be merged. Apart from `thermometer/` and `bitter-cold/`, no observations and no scores are included.
+Data only; never to be merged. Apart from `thermometer/`, `bitter-cold/` and `snow/`, no observations and no scores are included.
 
 - `bitter-cold/`: today's high and low, measured and forecast, on every bitterly cold day.
+- `snow/`: snow amounts for tomorrow and the day after, scores and scripts.
 - `thermometer/`: a study on correcting the temperature now with nearby airports, with its results.
 - `days.csv`: every issue time, what it was used for, and the model runs taken for it. The runs are those that were out at that time.
   The first 16 hours of temperature and wind come from the newer HRRR run in `hrrr_run_first_hours`, the later ones and all gusts from `hrrr_run`.
