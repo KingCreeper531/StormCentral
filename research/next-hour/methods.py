@@ -28,27 +28,32 @@ class Start:
             for x in self.past.values(): x[x == 255] = 0
         self.flow_ = None
     def truth(self, lead): return scan(self.root, self.day, self.hour * 60 + 30 + lead)
+    def coarse_flow(self): return lucas_kanade_coarse(np.stack([self.past[b] for b in (30, 20, 10, 0)]).astype(np.float32) / 2)
     def flow(self):
         """Dense Lucas-Kanade (pySTEPS), cells per 10 minutes."""
         if self.flow_ is None:
-            self.flow_ = lucas_kanade(np.stack([self.past[b] for b in (30, 20, 10, 0)]).astype(np.float32) / 2)
+            self.flow_ = smooth(self.coarse_flow(), H, W)
         return self.flow_
 
 def persistence(s): return {l: s.past[0] for l in LEADS}
 
-def lucas_kanade(seq, corners=4000, coarse=8):
+def lucas_kanade_coarse(seq, corners=4000, coarse=8):
     """pySTEPS' dense Lucas-Kanade. Between its vectors the motion is worked out on every 8th cell, not on each: the same field, much sooner."""
     import xarray as xr
     from pysteps.motion.lucaskanade import dense_lucaskanade
     from pysteps.utils.cleansing import decluster
     from pysteps.utils.interpolate import idwinterp2d
-    if (seq[-1] > 10).sum() < 50: return np.zeros((2, H, W), np.float32)
+    if (seq[-1] > 10).sum() < 50: return np.zeros((2, (H + coarse - 1) // coarse, (W + coarse - 1) // coarse), np.float32)
     ds = xr.Dataset({"dbz": (("time", "y", "x"), seq)}, attrs={"precip_var": "dbz"})
     xy, uv = dense_lucaskanade(ds, dense=False, fd_kwargs={"max_corners": corners})
     if len(xy): xy, uv = decluster(xy, uv, 20, 1, False)
-    if not len(xy): return np.zeros((2, H, W), np.float32)
-    grid = idwinterp2d(xy, uv, np.arange(W // coarse) * coarse + (coarse - 1) / 2, np.arange(H // coarse) * coarse + (coarse - 1) / 2)
-    return np.stack([cv2.resize(g.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR) for g in grid])
+    if not len(xy): return np.zeros((2, (H + coarse - 1) // coarse, (W + coarse - 1) // coarse), np.float32)
+    return idwinterp2d(xy, uv, *[np.arange((n + coarse - 1) // coarse) * coarse + (coarse - 1) / 2 for n in (W, H)]).astype(np.float32)
+
+def smooth(grid, h, w, coarse=8):
+    """A motion known in the middles of 8 x 8 squares, for every cell."""
+    gh, gw = grid.shape[1:]
+    return np.stack([cv2.resize(g, (gw * coarse, gh * coarse), interpolation=cv2.INTER_LINEAR)[:h, :w] for g in grid])
 
 def trace(flow, leads=LEADS):
     """Where each cell's echo comes from, per lead: pySTEPS' semi-Lagrangian scheme (midpoint rule)."""

@@ -15,12 +15,12 @@ from days import SETS
 
 BLOCK, SMALL, POINT = 250, 50, 12
 SQUARES = (1, 5, 21)
-BINS = 1000  # chances are whole numbers, 0 to 1000
+BINS = 1000  # a chance is kept as 1000 times its square root, a whole number, so that small ones keep their digits
 
 def total(a, n):
     """Sums over n x n squares."""
     h, w = a.shape
-    r = cv2.resize(a.astype(np.float32), (w // n, h // n), interpolation=cv2.INTER_AREA) * (n * n)
+    r = cv2.resize(a if a.dtype == np.float32 else a.view(np.uint8).astype(np.float32), (w // n, h // n), interpolation=cv2.INTER_AREA) * (n * n)
     return r if a.dtype.kind == "f" else np.round(r).astype(np.int64)
 
 def near(mask, cells):
@@ -29,6 +29,10 @@ def near(mask, cells):
     return cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, 5) <= cells
 
 def yes(field, threshold): return field >= 2 * threshold
+
+def blur(mask, n):
+    """The share of marked cells in the square around each."""
+    return cv2.blur(mask.view(np.uint8).astype(np.float32), (n, n), borderType=cv2.BORDER_CONSTANT)
 
 class Truth:
     """What happened, and the parts of the scores that every method shares."""
@@ -43,7 +47,9 @@ class Truth:
             mask = s.covered & (q != 255)
             q = np.where(mask, q, 0)
             obs = [yes(q, t) for t in M.THRESHOLDS]
-            self.lead[l] = (mask, obs, [[cv2.blur(o.astype(np.float32), (n, n), borderType=cv2.BORDER_CONSTANT) for n in SQUARES] for o in obs])
+            m = mask.view(np.uint8).astype(np.float32)
+            blurs = [[blur(o, n) for n in SQUARES[1:]] for o in obs]
+            self.lead[l] = (mask, obs, blurs, m, [total(o, BLOCK) for o in obs], [[total(cv2.multiply(cv2.multiply(b, b), m), BLOCK) for b in bs] for bs in blurs])
 
 def points(q): return q[POINT // 2::POINT, POINT // 2::POINT]
 
@@ -74,14 +80,15 @@ def groups(s):
 
 def score_yes(f, truth, lead, k):
     """Everything about one yes-or-no forecast."""
-    mask, obs, obs_blur = truth.lead[lead]
+    mask, obs, obs_blur, m, obs_total, obs_square = truth.lead[lead]
     f = f & mask; o = obs[k]
-    ff = f.astype(np.float32)
-    fss = []
-    for j, n in enumerate(SQUARES):
-        a, b = cv2.blur(ff, (n, n), borderType=cv2.BORDER_CONSTANT), obs_blur[k][j]
-        fss.append([total((a - b) ** 2 * mask, BLOCK), total(a * a * mask, BLOCK) + total(b * b * mask, BLOCK)])
-    out = {"hits": np.stack([total(f & o, BLOCK), total(f, BLOCK), total(o, BLOCK)]).astype(np.int32), "fss": np.array(fss, np.float32)}
+    hits, made, seen = total(f & o, BLOCK), total(f, BLOCK), obs_total[k]
+    fss = [[made + seen - 2 * hits, made + seen]]  # squares of one cell
+    for j, n in enumerate(SQUARES[1:]):
+        a, b = blur(f, n), obs_blur[k][j]
+        d = cv2.subtract(a, b)
+        fss.append([total(cv2.multiply(cv2.multiply(d, d, dst=d), m, dst=d), BLOCK), total(cv2.multiply(cv2.multiply(a, a, dst=a), m, dst=a), BLOCK) + obs_square[k][j]])
+    out = {"hits": np.stack([hits, made, seen]).astype(np.int32), "fss": np.array(fss, np.float32)}
     if M.THRESHOLDS[k] == 35:
         c = truth.calm
         out["new"] = np.stack([total(f & o & c, BLOCK), total(f & c, BLOCK), total(o & c, BLOCK)]).astype(np.int32)
@@ -89,7 +96,7 @@ def score_yes(f, truth, lead, k):
     return out
 
 def score_chance(p, truth, lead, k):
-    mask, obs, _ = truth.lead[lead]
+    mask, obs = truth.lead[lead][:2]
     o = obs[k][mask]; p = p[mask]
     return np.stack([np.bincount(p, minlength=BINS + 1), np.bincount(p[o], minlength=BINS + 1)]).astype(np.int32)
 
