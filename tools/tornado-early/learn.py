@@ -1,0 +1,87 @@
+"""
+Boosted trees on the tables of places.py, every day scored by a model that hasn't learned from it or the 3 days around it.
+
+  python learn.py <tables> <out.parquet> <idea>       idea: a name in IDEAS
+
+Folds are whole blocks of 14 days. Rows without a tornado are thinned out, with their weight kept. Days with four or more
+tornadoes were read first, so days get the weight that makes up for it (free-days.txt is what they are drawn from).
+"""
+import collections
+import datetime as dt
+import glob
+import os
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+import places
+import train as T
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+days_of = lambda f: open(os.path.join(HERE, "../tornado-proof", f)).read().split()
+PARAMS = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 31, "min_child_samples": 400, "feature_fraction": 0.3, "bagging_fraction": 0.7, "bagging_freq": 1, "lambda_l2": 20.0, "max_bin": 127, "verbose": -1}
+SHARE = 0.08  # of the rows without a tornado
+CLOCK = ("lat", "hour", "season")
+
+
+def weights(days, work):
+    """Day → how many free days it stands for. Compare days stand for themselves."""
+    n = collections.Counter(q["day"] for q in places.O.tornadoes(work))
+    same = set(days_of("compare-days.txt"))
+    kind = lambda d: "same" if d in same else "rich" if n[d] >= 4 else "quiet"
+    every, have = (collections.Counter(map(kind, x)) for x in (days_of("free-days.txt"), days))
+    return {d: every[kind(d)] / have[kind(d)] for d in days}
+
+
+def read(folder, day, names, share):
+    t = pq.read_table(f"{folder}/{day}.parquet", columns=[*names, "_y"])
+    y = t.column("_y").to_numpy()
+    r = np.random.default_rng(dt.date.fromisoformat(day).toordinal())
+    k = np.flatnonzero(y | (r.random(len(y)) < share))
+    return np.stack([t.column(c).to_numpy()[k] for c in names], 1).astype(np.float32), y[k], np.where(y[k], 1, 1 / share)
+
+
+def main(folder, out, work, choose, rounds=400, threads=4, **more):
+    ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
+    names = [c for c in pq.read_schema(f"{folder}/{ds[0]}.parquet").names if c[0] != "_"]
+    names = choose(names)
+    w = weights(ds, work)
+    with ThreadPoolExecutor(4) as ex:
+        got = list(ex.map(lambda d: read(folder, d, names, SHARE), ds))
+    x, y = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
+    z = np.concatenate([g[2] * w[d] for d, g in zip(ds, got)])
+    who = np.repeat(ds, [len(g[1]) for g in got])
+    print(len(ds), "days", x.shape, int(y.sum()), "right rows", flush=True)
+    parts, gain = [], 0
+    for f in range(5):
+        may = np.isin(who, [d for d in ds if T.apart(d, f)])
+        a = time.time()
+        m = lgb.train(PARAMS | {"num_threads": threads} | more, lgb.Dataset(x[may], y[may].astype(np.float32), z[may], feature_name=names), rounds)
+        gain = gain + m.feature_importance("gain")
+        for d in ds:
+            if T.fold(d) == f:
+                t = pq.read_table(f"{folder}/{d}.parquet")
+                q = pd.DataFrame({c[1:]: t.column(c).to_numpy() for c in ("_seen", "_lat", "_lon", "_east", "_north", "_track", "_y", "_lead", "_row")}).rename(columns={"seen": "t"})
+                q["score"] = m.predict(np.stack([t.column(c).to_numpy() for c in names], 1).astype(np.float32), num_threads=threads) if len(q) else []
+                q["day"], q["id"], q["weight"] = d, q.track.astype(str), w[d]
+                parts.append(q[q.score > 0.002])
+        print("fold", f, round(time.time() - a), "s", flush=True)
+    pd.concat(parts, ignore_index=True).to_parquet(out)
+    print(" ".join(f"{names[i]}:{100 * gain[i] / gain.sum():.1f}" for i in np.argsort(-gain)[:40]))
+
+
+NOW = lambda c: not any(c.endswith(f"_{k}") for k in (4, 8, 12, 16, 24, 32, 40)) and "_d" not in c and not c.endswith("_best") and c not in ("age", "steps")
+IDEAS = {
+    "all": lambda n: [c for c in n if c not in CLOCK],
+    "clock": lambda n: n,
+    "now": lambda n: [c for c in n if NOW(c) and c not in CLOCK],
+    "shear": lambda n: [c for c in n if c.startswith(("ll", "ml", "sm", "msm")) and c not in CLOCK],
+}
+if __name__ == "__main__":
+    folder, out, idea = sys.argv[1:4]
+    main(folder, out, os.path.dirname(os.path.abspath(folder)), IDEAS[idea])

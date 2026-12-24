@@ -23,8 +23,12 @@ def _unfilter(q, h, w, bpp, o, words):
             a[8 : 8 + w] = r[:w]
             continue
         if kind == 2:
-            for x in range(w):
-                a[8 + x] = b[8 + x] + r[x]
+            for k in range(m):
+                if more[k] == 0:
+                    A[k + 1] = B[k + 1]
+                else:
+                    for x in range(8 * k, 8 * k + 8):
+                        a[8 + x] = b[8 + x] + r[x]
             continue
         k = 0
         while 8 * k < w:

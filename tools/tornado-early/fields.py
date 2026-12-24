@@ -350,8 +350,11 @@ def step(t, up, g, past, valid):
     strong = np.where(d + 1e9 * np.eye(len(i)) < 40, out["ll_top"][None, :], 0)
     out["others_top"] = strong.max(1)
     # Small pictures for later: both rotations (0.1 of 0.001/s), rain (half dBZ), VIL (half kg/m²).
-    sheets = [np.clip(np.rint(sm / 2.5) + 100, 0, 255).astype(np.uint8), np.clip(np.rint(msm / 2.5) + 100, 0, 255).astype(np.uint8), ref, keep["vil"]]
-    out["picture"] = [b"".join(p[a - PATCH : a + PATCH, b - PATCH : b + PATCH].tobytes() for p in sheets) if m >= PATCH_FLOOR * 25 else None for a, b, m in zip(i, j, sm[i, j])]
+    tenth = lambda p: np.clip(np.rint(p / 2.5) + 100, 0, 255).astype(np.uint8)
+    out["picture"] = [None] * len(i)
+    for k in np.flatnonzero(sm[i, j] >= PATCH_FLOOR * 25):
+        c = (slice(i[k] - PATCH, i[k] + PATCH), slice(j[k] - PATCH, j[k] + PATCH))
+        out["picture"][k] = b"".join(p.tobytes() for p in (tenth(sm[c]), tenth(msm[c]), ref[c], keep["vil"][c]))
     q = pd.DataFrame(out)
     return q.astype({c: np.float32 for c in q if c not in ("t", "ready", "valid", "lat", "lon", "all", "picture")}), keep
 

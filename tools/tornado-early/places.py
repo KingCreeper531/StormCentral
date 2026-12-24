@@ -69,20 +69,26 @@ class Places(O.Day):
         self.track = np.cumsum(new) - 1
 
 
-def right(tornadoes, when, d):
-    """Per row: would a mark begun now be right? As the common judge has it: the mark moves on with the motion of this moment."""
-    out = np.zeros(len(when), bool)
+def right(tornadoes, when, lat, lon, east, north):
+    """
+    Per row: would a mark begun now be right? As the common judge has it: the mark moves on with the motion of this moment.
+    And how many minutes the first of those tornadoes begins after it (NaN without one).
+    """
+    out, lead = np.zeros(len(when), bool), np.full(len(when), np.nan)
     for q in tornadoes:
         x = np.unique(np.r_[np.arange(q["t0"], q["t1"] + 1, 60), [v for p in q["pieces"] for v in p[:2]]]).astype(float)
         a, o = truth.places(q, x)
+        near = np.zeros(len(when), bool)
         for s, la, lo in zip(x, a, o):
-            i = np.flatnonzero((when >= s - O.AFTER) & (when <= s + O.BEFORE) & (abs(d["lat"] - la) < 1.7) & ~out)
+            i = np.flatnonzero((when >= s - O.AFTER) & (when <= s + O.BEFORE) & (abs(lat - la) < 1.7) & ~near)
             if len(i) and la == la:
                 w = s - when[i]
-                y = (la - d["lat"][i]) * 111.195 + d["south"][i] * w / 1000
-                z = (lo - d["lon"][i]) * 111.195 * np.cos(np.radians(d["lat"][i])) - d["east"][i] * w / 1000
-                out[i] |= y * y + z * z <= O.NEAR_KM**2
-    return out
+                y = (la - lat[i]) * 111.195 - north[i] * w / 1000
+                z = (lo - lon[i]) * 111.195 * np.cos(np.radians(lat[i])) - east[i] * w / 1000
+                near[i] |= y * y + z * z <= O.NEAR_KM**2
+        out |= near
+        lead[near] = np.fmin(lead[near], (q["t0"] - when[near]) / 60)
+    return out, lead
 
 
 def past(D):
@@ -111,11 +117,16 @@ def one(a):
     missing = q.attrs.get("missing", 0)
     D = Places(day, q)
     near = [x for x in O.tornadoes(work) if abs(x["t0"] - D.b - 43200) < 43200 + 7200]
-    q, up = D.q, D.q.ready.to_numpy(float)
+    q = D.q
+    # A mark is seen after the last file's upload and the calculation; by then the place has moved on.
+    seen = q.ready.to_numpy(float) + O.CALC_S
+    w = seen - q.valid.to_numpy(float)
+    la, lo = moved(D.d["lat"], D.d["lon"], D.d["east"] / 1000 * w, -D.d["south"] / 1000 * w)
     c = {n: q[n].to_numpy(np.float32) for n in q if n not in ("t", "ready", "valid", "track", "lat", "lon", "row")}
     c |= {n: np.asarray(v, np.float32) for n, v in past(D).items()}
     c |= {"lat": q.lat.to_numpy(np.float32), "hour": ((q.t / 3600 + q.lon / 15) % 24).to_numpy(np.float32), "season": np.float32(pd.to_datetime(q.t, unit="s").dt.dayofyear)}
-    c |= {"_row": q.row.to_numpy(np.int64), "_track": D.track.astype(np.int64), "_t": q.t.to_numpy(np.int64), "_up": up, "_lat": D.d["lat"], "_lon": D.d["lon"], "_u": D.d["east"] / 1000, "_v": -D.d["south"] / 1000, "_y": right(near, up + O.CALC_S, D.d)}
+    c |= {"_row": q.row.to_numpy(np.int64), "_track": D.track.astype(np.int64), "_t": q.t.to_numpy(np.int64), "_seen": seen, "_lat": la, "_lon": lo, "_east": D.d["east"], "_north": -D.d["south"]}
+    c |= dict(zip(("_y", "_lead"), right(near, seen, la, lo, c["_east"], c["_north"])))
     t = pa.table(c).replace_schema_metadata({b"there": str(1 - missing / 381).encode(), b"seen": str(there).encode()})
     pq.write_table(t, o + ".part", compression="zstd")
     os.rename(o + ".part", o)
