@@ -141,6 +141,8 @@ Path 1 has added 30 days with its network (`storms/shared-days.parquet`). With t
 
 **Fixed before any count (21:03 UTC): which version of path 1.** That session is testing a new second step that also reads the network where the tornado usually is (its idea 6). If it passes its own test, the join uses it; if not, the one before. The choice is made by that test alone, never by what the join does with it. If its table then holds the moved places already, they aren't moved a second time.
 
+**Settled (21:27 UTC):** its idea 6 wasn't kept (as many right marks as before, +1), so the join takes `second` from the file with all 420 newer days (tornado-tables, 7db0aa46). That session's named test on 280 of them says the network brings 75 more right marks at 2.7 a day (99% range 24 to 135). `second6` had more early marks at 5 and 8 a day, which wasn't named beforehand: a lead. Trying it here would be an idea of its own, written down first.
+
 ## What could still bring the most, and what a live run costs (2026-12-24, 21:25 UTC)
 Only to decide where to work next; nothing was chosen or learned, no compare day was used.
 
