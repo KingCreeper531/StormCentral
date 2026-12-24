@@ -8,7 +8,7 @@ import { questionOf, remember, repeat } from "./pages";
  * few seconds", which the app does), beyond the few there is room for. Everything else is never turned away here:
  * the page, warnings, storm cells, radar, whatever a new route is about.
  */
-const EXTRAS = /^\/(api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|spotter-warnings|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate)|u|community|news|settings|moderation)(\/|\?|$)/;
+const EXTRAS = /^\/(api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|spotter-warnings|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate|flood-zones)|u|community|news|settings|moderation)(\/|\?|$)/;
 
 // Signing in has limits and a queue of its own (lib/auth/password.ts).
 
