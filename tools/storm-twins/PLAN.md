@@ -127,3 +127,15 @@ Made-up signs were put on the real sets known by then (98 tornado storms, 50 spe
 - **Known effects** of 1.4, 1.7 and 2.0 come back as 1.42, 1.70 and 2.02.
 - **The trap:** if rotation is measured with an error of half a standard deviation, a sign that does nothing reaches p below 0.0125 in 22 of 100 rounds, and passes an odds ratio of 1.4 as well in 12. Accounting for rotation is only as good as its measurement. So the fake tornadoes and the second rotation measure decide, not p alone, and the error of the rotation is measured from scan to scan before any sign is computed.
 - **What about 215 sets can show** with 80% power in the strictest of four tests: an odds ratio of about 1.5 per SD of the sign, or 1.7 if only 6 of 10 storms are near enough to measure it. This is before the check against fake tornadoes, which needs larger effects.
+
+## Rules added on 2026-12-24 after the made-up data, before any real sign
+**A sign counts only if all three hold,** on top of what "A finding" asks for:
+1. It holds after correcting for the measured error of the rotation, with the size of the error found from scan to scan.
+2. It beats the same calculation on the fake tornadoes.
+3. It holds with the second rotation measure in place of the first.
+
+If the measured error is too large for the correction to be trusted, the sign is **"not decidable"**, not "found". What "too large" means is fixed on made-up data, before any sign is computed.
+
+**Reported as well:** the odds ratio with its range without the quiet storms that qualify only after zero, because "alive" and "no tornado" move along with them.
+
+**Said in the result:** the sets hold only storms that are on the radars' storm lists with strong rotation. Tornadoes of other storms, more than half of all, are not in them.
