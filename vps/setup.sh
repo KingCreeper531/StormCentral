@@ -489,7 +489,7 @@ if [ -n "$APP_DOMAIN" ]; then
 (app) {
 	# While the app restarts (an update, a crash) visitors wait a second or two instead of getting an error.
 	# (Not longer or more often: thousands may be waiting, and each one's tries cost memory and processor time.)
-	lb_try_duration 10s
+	lb_try_duration 15s
 	lb_try_interval 1s
 	# Connections to the app are kept for the next visitor, and the next one waits here when all are in use. By default
 	# only 32 are kept, and in a rush more new ones came than the app can have waiting (511): thousands were dropped,
@@ -558,7 +558,7 @@ ExecStart=$(command -v node) node_modules/next/dist/bin/next start -H 127.0.0.1 
 Restart=always
 RestartSec=3
 # Nobody is answered while the old version stops. In a rush, 5 seconds is enough for every answer under way (10,365 of
-# 10,365 at 250 a second), and leaves the new one half of the 10 seconds Caddy keeps visitors waiting.
+# 10,365 at 250 a second), and leaves the new one 10 of the 15 seconds Caddy keeps visitors waiting.
 TimeoutStopSec=5
 # When memory runs out, anything else on this server goes first.
 OOMScoreAdjust=-600

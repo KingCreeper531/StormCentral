@@ -95,6 +95,20 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(existsSync(path.join(app, "static", broken))).toBe(false);
   });
 
+  it("tries a commit that wouldn't build once more, an hour later", () => {
+    const failed = path.join(app, "failed");
+    const hourAgo = () => utimesSync(failed, Date.now() / 1000 - 3_700, Date.now() / 1000 - 3_700);
+    const broken = git("rev-parse", "HEAD");
+    const before = running();
+    expect(readFileSync(failed, "utf8").trim()).toBe(broken);
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 1, stdout: expect.stringContaining("failed") as string });
+    hourAgo();
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(before);
+  });
+
   it("has the files of a version that didn't come up after going back", () => {
     commit("v4", "sick");
     expect(deploy().status).toBe(1);
