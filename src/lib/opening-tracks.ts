@@ -5,9 +5,8 @@
  * new. Pure, like lib/opening.
  */
 import type { WeatherAlert } from "./api/types";
-import { compassWord } from "./alerting/extras";
 import { dangerLevel, newsFor, remember, type Told } from "./alerting/told";
-import { geometryContains, haversineKm, type LatLon } from "./geo";
+import { compassWord, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import type { StormMark, StormMarkKind } from "./map-marks";
 import { bothAdvice, describeWarning, HAIL_IN, placeInSentence, type Opening, type Place, type Speaking, type TrackingRow } from "./opening";
@@ -21,8 +20,6 @@ export interface TrackLine extends TrackingRow {
   id: string;
   /** Which sign it carries. */
   kind: StormMarkKind;
-  /** For narrow lists: "Heaviest rain, hail", "Rotation, 7 mi south". */
-  shortTitle: string;
   /** For the smallest labels on the map: "Rain, hail", "Rotating storm". */
   tag: string;
   /** What it means for the place, first in plain words, then what else there is to know. */
@@ -74,7 +71,6 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
       ...row,
       id,
       kind: "rotation",
-      shortTitle: t("Rotation, {distance} {side}", vars),
       tag: t("Rotating storm"),
       plain: plainWords(row, "rotation", vars, t),
       label: [surelyMisses(s.closestKm, row.minutes) ? t("Rotating storm passes") : t("Rotating storm may pass"), name ? t("{distance} {side} of {place}", { ...vars, place: name }) : t("{distance} {side}", vars)],
@@ -90,7 +86,6 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking): TrackLine {
     id,
     kind,
     plain: plainWords(row, kind, null, t),
-    shortTitle: !rotating && hail ? t("Heaviest rain, hail") : row.title,
     tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
     label: [`${row.title},`, lowerFirst(where)],
   };

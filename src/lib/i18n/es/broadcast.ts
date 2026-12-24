@@ -255,7 +255,6 @@ export const BROADCAST: Record<string, string> = {
   "Saved as {name}": "Guardada como {name}",
   "Twelve scenes are the most. Delete one first.": "Doce escenas es el máximo. Elimina una primero.",
   Move: "Mover",
-  "The live stream didn't get it": "La transmisión en vivo no lo recibió",
   "All warnings": "Todos los avisos",
   "Search the warnings": "Buscar en los avisos",
   "A kind, county, town or state": "Un tipo, condado, pueblo o estado",

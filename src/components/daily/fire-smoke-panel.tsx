@@ -2,9 +2,9 @@
 
 import { Flame } from "lucide-react";
 import { useMemo } from "react";
-import { useAlertsHere, useRecentPrecip, useWildfires } from "@/hooks/queries";
+import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
-import { FEATURED_PLUGINS } from "@/lib/addons/featured";
+import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { inEffect } from "@/lib/alerts";
@@ -64,6 +64,8 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
   const title = redFlag ? [eventName(t.lang, redFlag.event), whenText(redFlag, f.timezone, now, t)].filter(Boolean).join(" ") : first ? t("Fire danger is {level}", { level: level(first.level) }) : name;
   const worst = days.reduce((a, b) => (b.level > a.level ? b : a), days[0]!);
   const ahead = !first || days.length < 2 ? null : worst.level > first.level ? t("{level} on {day}", { level: sentence(level(worst.level)), day: longDay.format(worst.time) }) : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
+  // Where the National Weather Service doesn't warn there is no local office of it.
+  const abroad = useLocalAlerts().data?.covered === false;
   const wild =
     fires.data &&
     (nearby.length === 0
@@ -138,7 +140,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
             />
           )}
           <p className="note mt-1">
-            {wild} {t("Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.")}
+            {wild} {t(abroad ? "Guidance only. Official fire danger comes from your country's weather service and fire agencies." : "Guidance only. Official fire danger comes from your local NWS office's Red Flag Warnings and fire agencies.")}
           </p>
         </div>
       </div>
@@ -154,7 +156,7 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           </div>
           <ul className="mt-1.5 grid gap-x-12 @min-[44rem]:grid-cols-2">
             {nearby.slice(0, 4).map((w) => (
-              <li key={`${w.name}-${w.lat}-${w.lon}`} className="flex items-baseline justify-between gap-3 border-t border-line py-2">
+              <li key={`${w.name}-${w.lat}-${w.lon}`} className="flex items-baseline justify-between gap-x-3 border-t border-line py-2 max-[17rem]:flex-wrap">
                 <span className="flex min-w-0 items-baseline gap-2">
                   <Flame className="size-4 shrink-0 translate-y-0.5 text-nogo" aria-hidden />
                   <span className="min-w-0">

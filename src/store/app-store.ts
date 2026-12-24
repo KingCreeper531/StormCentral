@@ -45,6 +45,8 @@ export interface RadarSettings {
   showOutlook: boolean;
   /** Which SPC Day 1 outlook the outlook overlay shows. */
   outlookKind: OutlookKind;
+  /** Our own automatic, unofficial storm outlook, an experiment (lib/auto-outlook). */
+  showAutoOutlook: boolean;
   /** Community spotter reports. */
   showReports: boolean;
   /** Official NWS local storm reports. */
@@ -233,6 +235,7 @@ export const DEFAULT_RADAR: RadarSettings = {
   showWarnings: true,
   showOutlook: false,
   outlookKind: "categorical",
+  showAutoOutlook: false,
   showReports: true,
   showStormReports: true,
   showCells: true,
@@ -309,6 +312,7 @@ export function normalizeRadar(r: RadarSettings): RadarSettings {
     intlRadar: r.intlRadar !== false,
     showSpotterWarnings: r.showSpotterWarnings !== false,
     showTvs: r.showTvs !== false,
+    showAutoOutlook: r.showAutoOutlook === true,
     showChasers: r.showChasers === true,
     showCams: r.showCams === true,
     showRings: r.showRings === true,

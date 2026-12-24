@@ -38,7 +38,7 @@ function HowItWorks() {
 function Ranks() {
   const t = useT();
   return (
-    <table className="w-full text-sm">
+    <table className="w-full text-sm max-[17rem]:[overflow-wrap:anywhere] max-[17rem]:hyphens-auto">
       <thead>
         <tr className="border-b border-line">
           <th scope="col" className="note pb-1.5 text-left font-normal">

@@ -174,6 +174,14 @@ final class WarningRules {
         return param(props, "VTEC");
     }
 
+    /**
+     * The time to go by for the widget's warning ({@code alert} in its snapshot): the phone's, less what it was ahead
+     * when that was written. With a clock two hours fast, a warning in effect was gone from the widget.
+     */
+    static long widgetNow(JSONObject alert, long phoneNow) {
+        return alert == null ? phoneNow : phoneNow - Math.max(0, alert.optLong("fast", 0));
+    }
+
     /** A real one, in effect: not a test, ended, cancelled or replaced by another warning. */
     static boolean inEffect(JSONObject props, long now) {
         String event = str(props, "event");

@@ -282,17 +282,6 @@ export const chaserPositions = sqliteTable(
   (t) => [index("chaser_positions_updated_idx").on(t.updatedAt)],
 );
 
-/**
- * What a presenter has drawn for the live stream (components/draw, lib/draw):
- * one row, the drawing on air now, as lib/draw `Shape[]` JSON.
- */
-export const liveDrawing = sqliteTable("live_drawing", {
-  id: text("id").primaryKey(),
-  shapes: text("shapes").notNull(),
-  userId: text("user_id"),
-  updatedAt: integer("updated_at").notNull(),
-});
-
 /** A person's settings, synced between their devices (lib/sync/settings.ts): one row per account. */
 export const userSettings = sqliteTable("user_settings", {
   userId: text("user_id").primaryKey(),
@@ -474,12 +463,6 @@ CREATE TABLE IF NOT EXISTS chaser_positions (
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS chaser_positions_updated_idx ON chaser_positions(updated_at);
-CREATE TABLE IF NOT EXISTS live_drawing (
-  id TEXT PRIMARY KEY,
-  shapes TEXT NOT NULL,
-  user_id TEXT,
-  updated_at INTEGER NOT NULL
-);
 CREATE TABLE IF NOT EXISTS user_roles (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL,
@@ -495,7 +478,7 @@ CREATE TABLE IF NOT EXISTS user_settings (
 );
 `;
 
-export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, liveDrawing, userSettings, userRoles };
+export const schema = { users, sessions, passwordResets, media, posts, verifications, comments, blocks, flags, automodHolds, reportChecks, spotterWarnings, chaserPositions, userSettings, userRoles };
 
 /**
  * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS

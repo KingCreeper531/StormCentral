@@ -1,0 +1,357 @@
+{
+ "KABQ": {
+  "name": "Albuquerque, NM",
+  "lat": 35.05,
+  "lon": -106.6
+ },
+ "KABR": {
+  "name": "Aberdeen, SD",
+  "lat": 45.45,
+  "lon": -98.4
+ },
+ "KALB": {
+  "name": "Albany, NY",
+  "lat": 42.75,
+  "lon": -73.8
+ },
+ "KAMA": {
+  "name": "Amarillo, TX",
+  "lat": 35.23,
+  "lon": -101.7
+ },
+ "KAPX": {
+  "name": "Gaylord, MI",
+  "lat": 45.07,
+  "lon": -82.4
+ },
+ "KBIS": {
+  "name": "Bismarck, ND",
+  "lat": 46.77,
+  "lon": -100.7
+ },
+ "KBMX": {
+  "name": "Birmingham, AL",
+  "lat": 33.18,
+  "lon": -86.78
+ },
+ "KBNA": {
+  "name": "Nashville, TN",
+  "lat": 36.13,
+  "lon": -86.6
+ },
+ "KBOI": {
+  "name": "Boise, ID",
+  "lat": 43.57,
+  "lon": -116.2
+ },
+ "KBRO": {
+  "name": "Brownsville, TX",
+  "lat": 25.9,
+  "lon": -97.4
+ },
+ "KBUF": {
+  "name": "Buffalo, NY",
+  "lat": 42.93,
+  "lon": -78.7
+ },
+ "KCAR": {
+  "name": "Caribou, ME",
+  "lat": 46.87,
+  "lon": -68
+ },
+ "KCHS": {
+  "name": "Charleston, SC",
+  "lat": 32.9,
+  "lon": -80
+ },
+ "KCRP": {
+  "name": "Corpus Christi, TX",
+  "lat": 27.77,
+  "lon": -97.5
+ },
+ "KDDC": {
+  "name": "Dodge City, KS",
+  "lat": 37.77,
+  "lon": -99.9
+ },
+ "KDNR": {
+  "name": "Denver, CO",
+  "lat": 39.78,
+  "lon": -104.8
+ },
+ "KDRT": {
+  "name": "Del Rio, TX",
+  "lat": 29.37,
+  "lon": -100.9
+ },
+ "KDTX": {
+  "name": "Detroit, MI",
+  "lat": 42.7,
+  "lon": -83.4
+ },
+ "KDVN": {
+  "name": "Davenport, IA",
+  "lat": 41.62,
+  "lon": -90.5
+ },
+ "KEPZ": {
+  "name": "El Paso, TX",
+  "lat": 31.87,
+  "lon": -106.7
+ },
+ "KFFC": {
+  "name": "Atlanta, GA",
+  "lat": 33.37,
+  "lon": -84.5
+ },
+ "KFGZ": {
+  "name": "Flagstaff, AZ",
+  "lat": 35.23,
+  "lon": -111.8
+ },
+ "KFWD": {
+  "name": "Fort Worth, TX",
+  "lat": 32.79,
+  "lon": -96.7
+ },
+ "KGGW": {
+  "name": "Glasgow, MT",
+  "lat": 48.22,
+  "lon": -106.6
+ },
+ "KGJT": {
+  "name": "Grand Junction, CO",
+  "lat": 39.13,
+  "lon": -108.5
+ },
+ "KGRB": {
+  "name": "Green Bay, WI",
+  "lat": 44.48,
+  "lon": -88.1
+ },
+ "KGSO": {
+  "name": "Greensboro, NC",
+  "lat": 36.08,
+  "lon": -79.9
+ },
+ "KGYX": {
+  "name": "Gray, ME",
+  "lat": 43.893,
+  "lon": -70.257
+ },
+ "KIAD": {
+  "name": "Sterling, VA",
+  "lat": 38.95,
+  "lon": -77.4
+ },
+ "KILN": {
+  "name": "Wilmington, OH",
+  "lat": 39.43,
+  "lon": -83.8
+ },
+ "KILX": {
+  "name": "Lincoln, IL",
+  "lat": 40.15,
+  "lon": -88.6
+ },
+ "KINL": {
+  "name": "International Falls, MN",
+  "lat": 48.57,
+  "lon": -93.3
+ },
+ "KJAN": {
+  "name": "Jackson, MS",
+  "lat": 32.32,
+  "lon": -90
+ },
+ "KJAX": {
+  "name": "Jacksonville, FL",
+  "lat": 30.5,
+  "lon": -81.7
+ },
+ "KKEY": {
+  "name": "Key West, FL",
+  "lat": 24.55,
+  "lon": -81.7
+ },
+ "KLBF": {
+  "name": "North Platte, NE",
+  "lat": 41.13,
+  "lon": -100.6
+ },
+ "KLCH": {
+  "name": "Lake Charles, LA",
+  "lat": 30.12,
+  "lon": -93.2
+ },
+ "KLIX": {
+  "name": "Slidell, LA",
+  "lat": 30.25,
+  "lon": -89.7
+ },
+ "KLKN": {
+  "name": "Elko, NV",
+  "lat": 40.87,
+  "lon": -114.2
+ },
+ "KLMN": {
+  "name": "Lamont, OK",
+  "lat": 36.62,
+  "lon": -97.48
+ },
+ "KLZK": {
+  "name": "Little Rock, AR",
+  "lat": 34.83,
+  "lon": -92.2
+ },
+ "KMAF": {
+  "name": "Midland, TX",
+  "lat": 31.95,
+  "lon": -102.2
+ },
+ "KMFL": {
+  "name": "Miami, FL",
+  "lat": 25.82,
+  "lon": -80.2
+ },
+ "KMFR": {
+  "name": "Medford, OR",
+  "lat": 42.37,
+  "lon": -122.8
+ },
+ "KMHX": {
+  "name": "Newport, NC",
+  "lat": 34.78,
+  "lon": -76.88
+ },
+ "KMPX": {
+  "name": "Minneapolis, MN",
+  "lat": 44.83,
+  "lon": -93.55
+ },
+ "KNKX": {
+  "name": "San Diego, CA",
+  "lat": 32.85,
+  "lon": -117.1
+ },
+ "KOAK": {
+  "name": "Oakland, CA",
+  "lat": 37.73,
+  "lon": -122.2
+ },
+ "KOAX": {
+  "name": "Omaha, NE",
+  "lat": 41.32,
+  "lon": -95.6
+ },
+ "KOKX": {
+  "name": "Upton, NY",
+  "lat": 40.866,
+  "lon": -72.865
+ },
+ "KOTX": {
+  "name": "Spokane, WA",
+  "lat": 47.7,
+  "lon": -116.4
+ },
+ "KOUN": {
+  "name": "Norman, OK",
+  "lat": 35.22,
+  "lon": -97.4
+ },
+ "KPIT": {
+  "name": "Pittsburgh, PA",
+  "lat": 40.5,
+  "lon": -80.2
+ },
+ "KREV": {
+  "name": "Reno, NV",
+  "lat": 39.57,
+  "lon": -118.2
+ },
+ "KRIW": {
+  "name": "Riverton, WY",
+  "lat": 43.07,
+  "lon": -108.4
+ },
+ "KRNK": {
+  "name": "Blacksburg, VA",
+  "lat": 37.2,
+  "lon": -79.5
+ },
+ "KSGF": {
+  "name": "Springfield, MO",
+  "lat": 37.23,
+  "lon": -93.3
+ },
+ "KSHV": {
+  "name": "Shreveport, LA",
+  "lat": 32.47,
+  "lon": -93.8
+ },
+ "KSLC": {
+  "name": "Salt Lake City, UT",
+  "lat": 40.78,
+  "lon": -111.9
+ },
+ "KSLE": {
+  "name": "Salem, OR",
+  "lat": 44.92,
+  "lon": -123
+ },
+ "KTBW": {
+  "name": "Tampa Bay, FL",
+  "lat": 27.7,
+  "lon": -82.4
+ },
+ "KTFX": {
+  "name": "Great Falls, MT",
+  "lat": 47.46,
+  "lon": -110.6
+ },
+ "KTLH": {
+  "name": "Tallahassee, FL",
+  "lat": 30.4,
+  "lon": -84.3
+ },
+ "KTOP": {
+  "name": "Topeka, KS",
+  "lat": 39.07,
+  "lon": -95.6
+ },
+ "KTUS": {
+  "name": "Tucson, AZ",
+  "lat": 32.12,
+  "lon": -110.9
+ },
+ "KUIL": {
+  "name": "Quillayute, WA",
+  "lat": 47.95,
+  "lon": -124.5
+ },
+ "KUNR": {
+  "name": "Rapid City, SD",
+  "lat": 44.07,
+  "lon": -102.8
+ },
+ "KVEF": {
+  "name": "Las Vegas, NV",
+  "lat": 36.047,
+  "lon": -115.184
+ },
+ "KWAL": {
+  "name": "Wallops Island, VA",
+  "lat": 37.93,
+  "lon": -75.4
+ },
+ "KXMR": {
+  "name": "Cape Canaveral, FL",
+  "lat": 28.47,
+  "lon": -80.5
+ },
+ "KVBG": {
+  "name": "Vandenberg, CA",
+  "lat": 34.73,
+  "lon": -120.5
+ }
+}

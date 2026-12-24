@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
+import { memo, useDeferredValue, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
+import { PageMode } from "@/hooks/poll-as";
 import { useLayerLink, useSharedLayer } from "@/hooks/use-layer-link";
 import { useMapStyleLink } from "@/hooks/use-map-style-link";
 import { usePart } from "@/hooks/use-part";
@@ -22,6 +22,7 @@ import { Composer } from "../community/composer";
 import { OpeningHost } from "../opening/opening-host";
 import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
+import { SwapFade } from "../ui/swap-fade";
 import { AlertBanner } from "./alert-banner";
 import { AppUpdateNotice } from "./app-update-notice";
 import { OpenInApp } from "./open-in-app";
@@ -70,10 +71,13 @@ const LOADING: Record<ModeId, React.ComponentType> = {
 
 if (typeof window !== "undefined") loadOpeningCode();
 
-/** A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's place. */
-function Mode({ id }: { id: ModeId }) {
+/**
+ * A mode, once its code is here. When it can't be fetched the menu stays, and the place and its warnings take the mode's
+ * place. What changes around it (the forecast behind the page, the next mode pressed) doesn't draw it again.
+ */
+const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const t = useT();
-  const { Part, failed, retry } = usePart(MODE_CODE[id]);
+  const { Part, failed, gone, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
   const tried = useRef(false);
   if (Part) return <Part />;
@@ -93,8 +97,19 @@ function Mode({ id }: { id: ModeId }) {
           <AlertBanner />
         </div>
       )}
-      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} onRetry={again} className="min-h-64" />
+      <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} gone={gone} onRetry={again} className="min-h-64" />
     </div>
+  );
+});
+
+/** A mode, or its loading screen until the saved settings are read. */
+function View({ id, ready }: { id: ModeId; ready: boolean }) {
+  const Loading = LOADING[id];
+  if (!ready) return <Loading />;
+  return (
+    <PageMode value={id}>
+      <Mode id={id} />
+    </PageMode>
   );
 }
 
@@ -139,7 +154,13 @@ export function AppShell() {
   const storeMode = useAppStore((s) => s.mode);
   const professional = useAppStore((s) => s.professional);
   // A link (?mode=professional) or old state can't open the Pro workspace while Professional mode is off.
-  const mode = storeMode === "professional" && !professional ? "severe" : storeMode;
+  const wanted = storeMode === "professional" && !professional ? "severe" : storeMode;
+  // The button that was pressed lights up at once. The page behind it takes a phone a few hundred milliseconds to put
+  // together: that happens in pieces, between which the screen goes on answering. Not when the app opens: there the
+  // saved mode comes with the settings, and the default one mustn't show for a moment first.
+  const opened = useDeferredValue(hydrated, false);
+  const next = useDeferredValue(wanted);
+  const mode = opened ? next : wanted;
   useModesAhead(mode, hydrated);
   const location = useAppStore((s) => s.location);
   const forecast = useForecast();
@@ -194,18 +215,10 @@ export function AppShell() {
             <AlertBanner />
           </div>
         )}
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={mode}
-            className={immersive ? "absolute inset-0" : undefined}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-          >
-            {hydrated ? <Mode id={mode} /> : immersive ? <MapLoading /> : full ? <FullLoading /> : <ModeLoading />}
-          </motion.div>
-        </AnimatePresence>
+        {/* From the server's page to the saved mode nothing fades: it's the start. */}
+        <SwapFade key={hydrated ? "app" : "start"} id={mode} className={(id) => (MODES[id as ModeId].immersiveMap ? "absolute inset-0" : undefined)}>
+          {(id) => <View id={id as ModeId} ready={hydrated} />}
+        </SwapFade>
         {/* At the page's end: over a page or a map it lay on their buttons. */}
         {!immersive && <OpenInApp key={mode} className={cn("pt-6 pb-4", full && GUTTER)} />}
       </main>

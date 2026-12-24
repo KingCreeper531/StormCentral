@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useFormat } from "@/hooks/use-format";
-import { compassWord } from "@/lib/alerting/extras";
+import { compassWord } from "@/lib/geo";
 import { bearingDeg, haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { placeInSentence } from "@/lib/opening";

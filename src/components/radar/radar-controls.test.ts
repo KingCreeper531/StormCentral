@@ -32,3 +32,27 @@ describe("with NWS warnings switched off", () => {
     }
   });
 });
+
+describe("layers that end at the lower 48", () => {
+  const ON: Partial<RadarSettings> = { future: true, showLightning: true, showOutlook: true, snow: "day1" };
+  const says = (lat: number, lon: number) => {
+    const controls = createElement(RadarControls, { settings: { ...DEFAULT_RADAR, ...ON }, onChange: () => {}, site: null, available: null, location: { lat, lon }, archived: false });
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, controls));
+    const count = (s: string) => html.split(s).length - 1;
+    return { states: count("Covers the lower 48 states only."), model: count("This forecast doesn&#x27;t reach your place."), lightning: count("No bolts there doesn&#x27;t mean no lightning.") };
+  };
+
+  it("say so where they stay empty", () => {
+    // The outlook and the snow map.
+    expect(says(21.31, -157.86), "Honolulu").toEqual({ states: 2, model: 1, lightning: 0 });
+    expect(says(18.47, -66.11), "San Juan").toEqual({ states: 2, model: 1, lightning: 0 });
+    expect(says(13.47, 144.75), "Guam").toEqual({ states: 2, model: 1, lightning: 1 });
+    expect(says(61.22, -149.9), "Anchorage").toEqual({ states: 2, model: 1, lightning: 1 });
+  });
+  it("the model goes a little past the border", () => {
+    for (const [lat, lon] of [[42.31, -83.04], [49.28, -123.12], [32.52, -117.03], [31.69, -106.42]] as const) expect(says(lat, lon), `${lat}`).toEqual({ states: 2, model: 0, lightning: 0 });
+  });
+  it("say nothing in the lower 48", () => {
+    expect(says(40.2, -100.8)).toEqual({ states: 0, model: 0, lightning: 0 });
+  });
+});

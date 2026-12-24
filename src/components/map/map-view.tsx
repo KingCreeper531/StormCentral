@@ -4,7 +4,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { AttributionControl, getVersion, Map as MlMap, NavigationControl, setWorkerUrl, type PaddingOptions, type StyleSpecification } from "maplibre-gl";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { haversineKm, type BBox } from "@/lib/geo";
+import { PageMode } from "@/hooks/poll-as";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { restWhenLeft } from "@/lib/map/rest";
 import { useLang, useT } from "@/lib/i18n/use-t";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, isDarkBasemap, MAX_PITCH, namesAboveGround, plainStyle, resolveBasemap, startPitch, type BaseLayer, type MapStyle } from "@/lib/map/style";
@@ -151,6 +153,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const probed = useRef<{ url: string; style: StyleSpecification } | null>(null);
   /** Neither the tiles of our own map nor those that stand in for them can be had. */
   const ownGone = useRef(false);
+  const page = useContext(PageMode);
+  useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
   const readyCb = useRef(onReady);
   const zoomRef = useRef(zoom);
