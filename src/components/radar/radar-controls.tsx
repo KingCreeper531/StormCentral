@@ -249,9 +249,11 @@ export function RadarControls({
         </div>
         {!onAir && (
           <div>
-            <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (!hasNextHour && t("It isn't running on this server yet.")) || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
+            <Toggle label={t("Chance of rain in the next hour (Experiment)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || states} checked={settings.showNextHour} onChange={(showNextHour) => onChange({ showNextHour })} />
+            {/* Before anybody turns it on, not only after. */}
+            {!hasNextHour && <p className="label font-medium text-ink">{t("It isn't running on this server yet.")}</p>}
             <p className="label">{t("A computer that learned from four years of radar says how likely rain or storms are within the hour, place by place. {limits} While it's on, weak storm cells and reports of rain and snow step back from the map.", { limits: t(NEXT_HOUR_LIMITS) })}</p>
-            {settings.showNextHour && nextHour}
+            {settings.showNextHour && hasNextHour && nextHour}
           </div>
         )}
         <div>

@@ -92,11 +92,10 @@ function LoopSatellite({ data }: { data: RadarData }) {
 const nextHourMap = () => import("./next-hour-map").then((m) => m.NextHourMap);
 
 /** The chance for the next hour (Experiment): what it says and its edges on the map. All of its code comes with the switch. */
-function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nextHourMap>>>, "shown">) {
+function NextHour(props: Omit<React.ComponentProps<Awaited<ReturnType<typeof nextHourMap>>>, "loop">) {
   const { Part } = usePart(nextHourMap);
   const { loop } = useLoop();
-  // From the newest scan on: over an older one it would look like what came of that.
-  return Part ? <Part {...props} shown={loop.drawn.index >= loop.liveCount - 1} /> : null;
+  return Part ? <Part {...props} loop={loop} /> : null;
 }
 
 const ownRadarMap = () => import("../map/layers/joined-radar-layer").then((m) => m.JoinedRadarLayer);

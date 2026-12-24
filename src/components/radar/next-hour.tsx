@@ -58,7 +58,7 @@ function Lines({ state, blind, past, storms, brief = false, className }: { state
   if (past)
     return (
       <span className={cn("grid", className)}>
-        <span className="col-start-1 row-start-1">{t("Its lines show from the newest radar picture on.")}</span>
+        <span className="col-start-1 row-start-1">{t("Its lines show on the newest radar picture and for the hour after it.")}</span>
         <span aria-hidden className="invisible col-start-1 row-start-1">
           <Lines state={state} blind={blind} past={false} storms={storms} brief={brief} />
         </span>

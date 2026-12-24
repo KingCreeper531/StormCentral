@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import type { RadarLoop } from "@/hooks/use-radar-loop";
+import { inItsHour } from "@/lib/next-hour/fresh";
 import { UNDER_WARNING, useNextHour, type Keep, type NextHourState } from "@/hooks/use-next-hour";
 import type { WeatherAlert } from "@/lib/api/types";
 import { cellSeverity } from "@/lib/feeds/storm-parse";
@@ -16,9 +18,10 @@ const OFF: NextHourState = { status: "off", map: null };
 /**
  * Loads the chance for the next hour while its switch is on, tells the page's other parts what may be shown
  * (`data.nextHour`), and draws it. Never beside a warning for the place, a severe thunderstorm's or a flash flood's
- * either. `alerts`: the place's. `avoid`: marks that no word should lie on. `shown`: the map isn't at an older scan.
+ * either. `alerts`: the place's. `avoid`: marks that no word should lie on.
  */
-export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, loc, alerts: { map: drawn } }, alerts, avoid, shown }: { data: RadarData; alerts: readonly WeatherAlert[] | undefined; avoid: readonly LatLon[]; shown: boolean }) {
+export function NextHourMap({ data: { nextHour, setNextHour, radar, bbox, now, loc, alerts: { map: drawn } }, alerts, avoid, loop }: { data: RadarData; alerts: readonly WeatherAlert[] | undefined; avoid: readonly LatLon[]; loop: Pick<RadarLoop, "drawn" | "liveCount"> }) {
+  const shown = inItsHour(loop.drawn.frames, loop.drawn.index, loop.liveCount);
   // It goes with the national picture it was made from.
   const found = useNextHour(radar.source === "mosaic", now);
   const warned = useMemo(() => !!alerts?.some((a) => slabLevel(a)), [alerts]);

@@ -50,7 +50,7 @@ export const NEXT_HOUR: Record<string, string> = {
   "No estimate here": "Sin estimación aquí",
   "Hatched: no estimate": "Rayado: sin estimación",
   "Hatched: no estimate, too little radar data": "Rayado: sin estimación, faltan datos de radar",
-  "Its lines show from the newest radar picture on.": "Sus líneas se ven a partir de la imagen de radar más reciente.",
+  "Its lines show on the newest radar picture and for the hour after it.": "Sus líneas se ven en la imagen de radar más reciente y durante la hora siguiente.",
   "Zoom in for the lines around likely storms.": "Acércate para ver las líneas alrededor de las tormentas probables.",
   "Rain likely": "Lluvia probable",
   "Rain very likely": "Lluvia muy probable",

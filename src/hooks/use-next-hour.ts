@@ -11,7 +11,7 @@ import { useAppStore } from "@/store/app-store";
 const loader = () => import("@/lib/next-hour/load");
 
 /** `missing`: this server doesn't make one. `old`: the newest is too old to show. Neither says anything about the weather. */
-export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "warned"; map: null; keep?: undefined } | { status: "ready"; map: NextHourMap; /** The map is at an older scan, where its lines don't show. */ past?: boolean; /** Which small marks stay on the map beside it. */ keep?: Keep };
+export type NextHourState = { status: "off" | "loading" | "missing" | "old" | "failed" | "warned"; map: null; keep?: undefined } | { status: "ready"; map: NextHourMap; /** The map is at an older scan or a later forecast, where its lines don't show. */ past?: boolean; /** Which small marks stay on the map beside it. */ keep?: Keep };
 export interface Keep {
   cell: (c: StormCell) => boolean;
   report: (r: StormReport) => boolean;

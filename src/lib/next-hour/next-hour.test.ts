@@ -6,7 +6,7 @@ import { translator } from "@/lib/i18n";
 import { ES } from "@/lib/i18n/es";
 import { loadWords } from "@/lib/i18n/words";
 import { DEFAULT_RADAR } from "@/store/app-store";
-import { isFresh, MAX_AGE_MS } from "./fresh";
+import { inItsHour, isFresh, MAX_AGE_MS } from "./fresh";
 import { around, edgesFor, keyFor, reaches, tooWideForStorms, type EdgeKind, type Edges, type WordRoom } from "./edges";
 import { GRID, readCells, readNextHourList, stepOf, STEPS, toldAt, type NextHourKind, type Told } from "./next-hour";
 import { HOW_OFTEN, maySnow, NEXT_HOUR_LIMITS, toldWords } from "./words";
@@ -212,6 +212,11 @@ describe("what may be shown", () => {
   });
   it("off, missing, loading and failed are told apart", () => {
     expect([nextHourState(false, made, made, false, NOW), nextHourState(true, null, undefined, false, NOW), nextHourState(true, undefined, undefined, false, NOW), nextHourState(true, undefined, undefined, true, NOW)].map((s) => s.status)).toEqual(["off", "missing", "loading", "failed"]);
+  });
+  it("its lines are there on the newest scan and for the hour after it, not in the past and not over tonight's forecast", () => {
+    const frames = [-20, -10, 0, 30, 60, 61, 280].map((m) => ({ time: NOW + m * MIN }));
+    expect(frames.map((_, i) => inItsHour(frames, i, 3))).toEqual([false, false, true, true, true, false, false]);
+    expect([inItsHour([], 0, 0), inItsHour(frames, 9, 3)]).toEqual([false, false]);
   });
   it("off unless someone turns it on", () => expect(DEFAULT_RADAR.showNextHour).toBe(false));
   it("anything else than its own file is refused", () => {

@@ -13,3 +13,12 @@ const AHEAD_MS = 3 * 60_000;
 
 /** Whether one made from this scan may still be shown. */
 export const isFresh = (time: number, now: number) => now - time <= MAX_AGE_MS && time - now <= AHEAD_MS;
+
+/**
+ * Whether its lines belong over the picture on the map: from the newest scan on (over an older one they'd look like what
+ * came of that) and for an hour (over a forecast for tonight they'd speak of tonight). `live`: how many pictures are scans.
+ */
+export function inItsHour(frames: readonly { time: number }[], index: number, live: number): boolean {
+  const [at, newest] = [frames[index], frames[live - 1]];
+  return !!at && !!newest && index >= live - 1 && at.time <= newest.time + 60 * 60_000;
+}
