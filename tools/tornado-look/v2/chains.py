@@ -241,7 +241,7 @@ def one(a):
 if __name__ == "__main__":
     work, out, days = sys.argv[1], sys.argv[2], open(sys.argv[3]).read().split()
     os.makedirs(out, exist_ok=True)
-    tor = O.tornadoes(work)
+    tor = [] if os.environ.get("TRUTH") == "none" else O.tornadoes(work)  # none: no day's outcome is read, _y stays False
     by = lambda d: [q for q in tor if O.begins(d) - 14400 < q["t1"] and q["t0"] < O.begins(d) + 86400 + 14400]
     with Pool(int(sys.argv[4]) if len(sys.argv) > 4 else 3) as p:
         r = list(p.imap_unordered(one, [(work, out, d, by(d)) for d in days], chunksize=1))
