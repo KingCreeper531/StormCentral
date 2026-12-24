@@ -43,11 +43,30 @@ function start(): Worker {
   return (worker = w);
 }
 
+let used = false;
+let ahead = false;
+
+/**
+ * Gets the worker's code (6 kB) before anyone switches these colours on: without a connection it couldn't be had any
+ * more, and the switch would take the radar away. The browser keeps the code; the worker itself goes again.
+ */
+export function recolorAhead() {
+  if (ahead || used || worker) return;
+  ahead = true;
+  start();
+  setTimeout(() => {
+    if (used) return;
+    worker?.terminate();
+    worker = null;
+  }, 10_000);
+}
+
 const done = new WeakMap<RadarFrame, RadarFrame>();
 
 /** A loop's frames, repainted. Each keeps its place and gets a name of its own, so the map loads it anew. */
 export function safeFrames(frames: RadarFrame[]): RadarFrame[] {
   if (!frames.length) return frames;
+  used = true;
   start();
   return frames.map((f) => {
     if (f.sweep) return f;
