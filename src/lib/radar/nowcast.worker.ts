@@ -25,7 +25,7 @@ import {
   type ReadingJob,
   type ReadingResponse,
 } from "./nowcast-view";
-import { fromMap } from "./from-map";
+import { fromMap, type Worth } from "./from-map";
 import { readingGrid, readPicture } from "./reading";
 import { leaveUnseen, markUnseen, sightOf, unseen, wideGrid } from "./sight";
 import { dbzOf, keepBeyondNoaa, recolor, scaleOf } from "./recolor";
@@ -42,6 +42,12 @@ const KEEP_WIDE = 12;
 /** An address with a time in it always has the same picture. IEM's rolling ones ("15 minutes ago") get another every five minutes. */
 const isFixed = (url: string) => /[?&]time=\d|\d{12}/i.test(url);
 
+function keepWide(url: string, blob: Blob) {
+  wides.delete(url);
+  wides.set(url, blob);
+  if (wides.size > KEEP_WIDE) wides.delete(wides.keys().next().value!);
+}
+
 async function bitmap(url: string, signal: AbortSignal, keep = false): Promise<ImageBitmap | null> {
   try {
     let blob = wides.get(url);
@@ -51,11 +57,7 @@ async function bitmap(url: string, signal: AbortSignal, keep = false): Promise<I
       blob = await res.blob();
     }
     const picture = await createImageBitmap(blob);
-    if (keep && isFixed(url)) {
-      wides.delete(url);
-      wides.set(url, blob);
-      if (wides.size > KEEP_WIDE) wides.delete(wides.keys().next().value!);
-    }
+    if (keep && isFixed(url)) keepWide(url, blob);
     return picture;
   } catch (err) {
     if (signal.aborted) throw err;
@@ -167,6 +169,7 @@ async function follow(layer: NowcastLayer, job: NowcastJob, wide: Grid | null, s
     signal.addEventListener("abort", stop, { once: true });
     const timer = setTimeout(stop, WIDE_WAIT_MS);
     try {
+      await ringAround(src, wide, late.signal);
       return await draw(src, wide, null, late.signal, true);
     } catch (err) {
       if (signal.aborted) throw err;
@@ -270,9 +273,9 @@ async function run(job: NowcastJob, signal: AbortSignal): Promise<NowcastRespons
 const small = new Map<string, Scan>();
 const KEEP = 8;
 
-/** A scan from the tiles the map has loaded anyway, and a picture of what they leave out; null where that can't be done. */
-async function fromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
-  const plan = onMap?.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && fromMap(g, src, onMap);
+/** A picture of the grid from the tiles the map has loaded anyway, and pictures of what they leave out; null where that can't be done. */
+async function fromTheMap(src: NowcastSource, g: Grid, worth: Worth, signal: AbortSignal): Promise<OffscreenCanvas | null> {
+  const plan = onMap?.layers.includes(layerOf(src)) && src.template.includes("{bbox-epsg-3857}") && scaleOf(src.template) !== "canada" && fromMap(g, src, onMap, worth);
   if (!plan) return null;
   const { cover, strips } = plan;
   const [tiles, beside] = await Promise.all([Promise.all(cover.tiles.map((t) => bitmap(wmsTileUrl(src.template, t), signal))), Promise.all(strips.map((s) => bitmap(wmsUrl(src.template, s), signal)))]);
@@ -291,16 +294,32 @@ async function fromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Pro
       ctx.clearRect(s.x, s.y, s.width, s.height);
       ctx.drawImage(beside[i]!, s.x, s.y, s.width, s.height);
     });
-    const picture = ctx.getImageData(0, 0, g.width, g.height);
-    return { picture, echoes: echoIntensity(picture.data, g.width, g.height), whole: false };
+    return canvas;
   } finally {
     for (const bmp of all) bmp?.close();
   }
 }
 
+/** A reading's picture is one small file: more than two strips aren't worth it. */
+const FOR_READING: Worth = { strips: 2, missing: 0.5 };
+async function readingFromTheMap(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
+  const picture = (await fromTheMap(src, g, FOR_READING, signal))?.getContext("2d")?.getImageData(0, 0, g.width, g.height);
+  return picture ? { picture, echoes: echoIntensity(picture.data, g.width, g.height), whole: false } : null;
+}
+
+/** The wider picture has the map in its middle: only the ring around that is loaded. */
+const FOR_RING: Worth = { strips: 4, missing: 0.85 };
+/** Puts it together, where it can be, under the address of the whole one: from there it's taken like one that was loaded, now and as the older scan later. */
+async function ringAround(src: NowcastSource, wide: Grid, signal: AbortSignal): Promise<void> {
+  const url = wmsUrl(src.template, wide);
+  if (wides.has(url) || !isFixed(url)) return;
+  const picture = await fromTheMap(src, wide, FOR_RING, signal);
+  if (picture) keepWide(url, await picture.convertToBlob({ type: "image/png" }));
+}
+
 async function readable(src: NowcastSource, g: Grid, signal: AbortSignal): Promise<Scan | null> {
   const key = `${src.template}|${g.west}|${g.north}`;
-  const scan = small.get(key) ?? (await fromTheMap(src, g, signal)) ?? (await draw(src, g, null, signal));
+  const scan = small.get(key) ?? (await readingFromTheMap(src, g, signal)) ?? (await draw(src, g, null, signal));
   if (!scan) return null;
   small.set(key, scan);
   if (small.size > KEEP) small.delete(small.keys().next().value!);

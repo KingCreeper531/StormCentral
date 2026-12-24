@@ -21,6 +21,8 @@ let asked: URL[];
 let frames: Uint8ClampedArray[];
 let posted: NowcastResponse[];
 
+/** One of the map's own tiles, or a picture for the wider area. */
+const isTile = (url: URL) => url.searchParams.get("width") === "512";
 const DRY: Rgba = [0, 0, 0, 0];
 /** Rain with a pattern of its own in every place, so its motion can be told. */
 const wet = (x: number, y: number): Rgba => [230, 20 + ((((Math.floor(x / 6000) * 73856093) ^ (Math.floor(y / 6000) * 19349663)) >>> 3) % 200), 20, 255];
@@ -46,11 +48,14 @@ class Canvas implements Drawable {
             if (px >= 0 && py >= 0 && px < p.width && py < p.height) this.data.set(p.colorAt(px, py), (y * this.width + x) * 4);
           }
       },
+      clearRect: (x0: number, y0: number, w: number, h: number) => {
+        for (let y = y0; y < y0 + h; y++) this.data.fill(0, (y * this.width + x0) * 4, (y * this.width + x0 + w) * 4);
+      },
       getImageData: () => ({ data: this.data.slice() }),
       putImageData: (p: { data: Uint8ClampedArray }) => frames.push(p.data),
     };
   }
-  convertToBlob = async () => new Blob();
+  convertToBlob = async () => ({ colorAt: (x: number, y: number) => this.colorAt(x, y), width: this.width, height: this.height });
 }
 
 const FAST_KMH = 80;
@@ -165,8 +170,7 @@ it("never draws as dry what comes from beyond all it loaded", async () => {
   toward = [1, 0];
   rains = () => true;
   const box = view(NORFOLK, 100);
-  const wide = wideGrid(box, viewGrid(box, 256))!;
-  refuses = (url) => url.searchParams.get("width") === String(wide.width);
+  refuses = (url) => !isTile(url);
   const { grid, answer } = await estimate(box);
   if (!answer.ok) throw new Error("no estimate");
   const last = shares(frames.at(-1)!, grid);
@@ -182,8 +186,7 @@ it("doesn't wait forever for the wider pictures", async () => {
   toward = [1, 0];
   rains = () => true;
   const box = view(NORFOLK, 100);
-  const wide = wideGrid(box, viewGrid(box, 256))!;
-  hangs = (url) => url.searchParams.get("width") === String(wide.width);
+  hangs = (url) => !isTile(url);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
     const { grid, answer } = await estimate(box);
@@ -228,27 +231,43 @@ it("leaves a place alone that no radar sees now either", async () => {
   expect(shares(frames.at(-1)!, grid, (x, y) => x > 0.9 && y > 0.4 && y < 0.6).unknown).toBe(0);
 });
 
-it("asks for one more picture a scan, and not again for one it has", async () => {
+it("asks only for the ring around the map's own tiles, once for each scan", async () => {
   toward = [1, 0];
   rains = () => true;
   const box = view(NORFOLK, 100);
   await estimate(box);
   const wide = wideGrid(box, viewGrid(box, 256))!;
-  const wides = () => asked.filter((u) => u.searchParams.get("width") === String(wide.width)).length;
-  expect(wides()).toBe(2);
-  posted = [];
+  const ring = asked.filter((u) => !isTile(u));
+  const [w, h] = [ring.map((u) => Number(u.searchParams.get("width"))), ring.map((u) => Number(u.searchParams.get("height")))];
+  // Far less than two whole pictures.
+  expect(ring.length).toBeGreaterThan(0);
+  expect(w.reduce((sum, x, i) => sum + x * h[i]!, 0)).toBeLessThan(wide.width * wide.height);
+  expect(new Set(ring.map((u) => u.searchParams.get("time")))).toEqual(new Set(["0", String(GAP_MIN)]));
+  // The next estimate of the same scans has them.
+  [asked, posted] = [[], []];
   await estimate(box);
-  expect(wides()).toBe(2);
+  expect(asked.filter((u) => !isTile(u))).toEqual([]);
 });
 
-it("asks for one more picture in a view of a few hundred kilometres, and for the other only when the map has too little rain to go by", async () => {
+it("takes one picture of it all when one of the map's tiles can't be had", async () => {
+  toward = [1, 0];
+  rains = () => true;
+  const box = view(NORFOLK, 100);
+  const wide = wideGrid(box, viewGrid(box, 256))!;
+  let first: string | null = null;
+  refuses = (url) => isTile(url) && (first ??= url.href) === url.href && asked.filter((u) => u.href === url.href).length < 3;
+  const { answer } = await estimate(box);
+  expect(answer.ok).toBe(true);
+  expect(asked.some((u) => u.searchParams.get("width") === String(wide.width) && u.searchParams.get("height") === String(wide.height))).toBe(true);
+});
+
+it("asks for the newest scan's ring in a view of a few hundred kilometres, and for the other only when the map has too little rain to go by", async () => {
   toward = [1, 0];
   rains = () => true;
   const box = view(NORFOLK, 320);
-  const wide = wideGrid(box, viewGrid(box, 256))!;
-  const wides = () => asked.filter((u) => u.searchParams.get("width") === String(wide.width)).map((u) => u.searchParams.get("time"));
+  const rings = () => new Set(asked.filter((u) => !isTile(u)).map((u) => u.searchParams.get("time")));
   await estimate(box);
-  expect(wides()).toEqual([String(GAP_MIN)]);
+  expect(rings()).toEqual(new Set([String(GAP_MIN)]));
 
   vi.resetModules();
   [asked, frames, posted] = [[], [], []];
@@ -256,7 +275,7 @@ it("asks for one more picture in a view of a few hundred kilometres, and for the
   const front = lonToX(box[0]) - speed(NORFOLK.lat) * (70 / FAST_KMH);
   rains = (x, _, min) => x < front + ((min - GAP_MIN) / 60) * speed(NORFOLK.lat);
   const { answer } = await estimate(box);
-  expect(wides()).toEqual([String(GAP_MIN), "0"]);
+  expect(rings()).toEqual(new Set([String(GAP_MIN), "0"]));
   expect(answer.ok).toBe(true);
 });
 

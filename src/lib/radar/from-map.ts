@@ -6,14 +6,17 @@ import { latToY, lonToX, tilesFor, WORLD_M, type Grid, type NowcastSource } from
  * than from a picture of their own; that one moved by half a pixel did so for 6. Tiles as coarse as the grid did it more often.
  */
 const FINER = 0.6;
-/** More of the grid than this missing on the map: one picture of it all is as good. */
-const MISSING = 0.5;
+/** What makes one picture of it all as good: more strips than `strips`, or more of the grid than `missing` that isn't on the map. */
+export interface Worth {
+  strips: number;
+  missing: number;
+}
 
 /**
  * How to put a grid together from the tiles a map has loaded for its view, and pictures of the strips beside them:
- * at most two, on the grid's own pixels. Null where that isn't worth it, or the map's tiles are too coarse.
+ * on the grid's own pixels. Null where that isn't worth it, or the map's tiles are too coarse.
  */
-export function fromMap(g: Grid, src: Pick<NowcastSource, "minzoom" | "maxzoom" | "tileSize">, { view: [w, s, e, n], z: at }: { view: readonly [number, number, number, number]; z: number }): { cover: ReturnType<typeof tilesFor>; strips: (Grid & { x: number; y: number })[] } | null {
+export function fromMap(g: Grid, src: Pick<NowcastSource, "minzoom" | "maxzoom" | "tileSize">, { view: [w, s, e, n], z: at }: { view: readonly [number, number, number, number]; z: number }, worth: Worth): { cover: ReturnType<typeof tilesFor>; strips: (Grid & { x: number; y: number })[] } | null {
   const z = Math.max(src.minzoom, Math.min(src.maxzoom, at));
   const tile = WORLD_M / 2 ** z;
   const mx = (g.east - g.west) / g.width;
@@ -27,10 +30,10 @@ export function fromMap(g: Grid, src: Pick<NowcastSource, "minzoom" | "maxzoom" 
   const right = clamp(Math.floor((up(lonToX(e)) - g.west) / mx + 1e-6), g.width);
   const top = clamp(Math.ceil((g.north - up(latToY(n))) / my - 1e-6), g.height);
   const bottom = clamp(Math.floor((g.north - down(latToY(s))) / my + 1e-6), g.height);
-  if (right <= left || bottom <= top || (right - left) * (bottom - top) < g.width * g.height * (1 - MISSING)) return null;
+  if (right <= left || bottom <= top || (right - left) * (bottom - top) < g.width * g.height * (1 - worth.missing)) return null;
   const strip = (x: number, y: number, width: number, height: number) => ({ x, y, width, height, west: g.west + x * mx, east: g.west + (x + width) * mx, north: g.north - y * my, south: g.north - (y + height) * my });
   const strips = [strip(0, 0, g.width, top), strip(0, bottom, g.width, g.height - bottom), strip(0, top, left, bottom - top), strip(right, top, g.width - right, bottom - top)].filter((p) => p.width > 0 && p.height > 0);
-  if (strips.length > 2) return null;
+  if (strips.length > worth.strips) return null;
   const inner = strip(left, top, right - left, bottom - top);
   const cover = tilesFor(g, z, src.tileSize);
   const world = src.tileSize * 2 ** z;

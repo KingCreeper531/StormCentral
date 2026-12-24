@@ -3,6 +3,7 @@ import { fromMap } from "./from-map";
 import { latToY, lonToX, mapTileZoom } from "./nowcast-view";
 import { readingGrid } from "./reading";
 
+const READING = { strips: 2, missing: 0.5 };
 const NOAA = { minzoom: 0, maxzoom: 7, tileSize: 512 };
 const WORLD = 2 * Math.PI * 6378137;
 /** A phone's view of a map (390 × 540 px) at a zoom, its middle off the place by parts of the view. */
@@ -23,7 +24,7 @@ describe("a reading's picture from what the map has loaded", () => {
       const [lat, lon, zoom] = [34 + random() * 14, -120 + random() * 50, 5.5 + random() * 3];
       const view = phone(lat, lon, zoom, random() - 0.5, random() - 0.5);
       const g = readingGrid(lat, lon);
-      const plan = fromMap(g, NOAA, { view, z: mapTileZoom(zoom) });
+      const plan = fromMap(g, NOAA, { view, z: mapTileZoom(zoom) }, READING);
       if (!plan) continue;
       used++;
       if (!plan.strips.length) whole++;
@@ -50,13 +51,13 @@ describe("a reading's picture from what the map has loaded", () => {
 
   it("isn't tried where the map is elsewhere, close in on a corner, or too coarse", () => {
     const g = readingGrid(40.7, -74.2);
-    expect(fromMap(g, NOAA, { view: phone(35, -97, 7), z: 7 })).toBeNull();
-    expect(fromMap(g, NOAA, { view: phone(40.7, -74.2, 4), z: 4 })).toBeNull();
-    expect(fromMap(g, NOAA, { view: phone(42.4, -72, 9), z: 9 })).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(35, -97, 7), z: 7 }, READING)).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(40.7, -74.2, 4), z: 4 }, READING)).toBeNull();
+    expect(fromMap(g, NOAA, { view: phone(42.4, -72, 9), z: 9 }, READING)).toBeNull();
   });
 
   it("asks for a narrow strip where Newark's place reaches past the map's tiles", () => {
-    const plan = fromMap(readingGrid(40.735, -74.172), NOAA, { view: phone(41.3, -73.6, 6.5), z: 7 })!;
+    const plan = fromMap(readingGrid(40.735, -74.172), NOAA, { view: phone(41.3, -73.6, 6.5), z: 7 }, READING)!;
     expect(plan.strips.map((s) => [s.x, s.y, s.height])).toEqual([[0, 0, 320]]);
     expect(plan.strips[0]!.width).toBeLessThan(20);
   });
