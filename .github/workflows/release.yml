@@ -6,8 +6,10 @@
 #   - Android: the app checks the latest release and offers the new APK.
 #
 # A tag that matches package.json's "version" (v0.2.0), or a manual run with
-# "publish" on, publishes. Any push that touches the packaging builds all three
-# apps without publishing.
+# "publish" on, publishes. A pull request that touches the packaging builds the
+# Windows and Android apps without publishing. The Mac app is built for releases
+# and manual runs only: GitHub often has no Mac free, and a run whose Mac job
+# gets dropped counts as failed.
 #
 # All of these are optional (a fork's own keys and addresses):
 #   secrets    ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -20,7 +22,9 @@ name: Release apps
 on:
   push:
     tags: ["v*"]
-    branches: ["**"]
+  # Not on pushes to branches: unfinished work would report failures, and a merge into main would cancel a release
+  # that is running there.
+  pull_request:
     paths:
       - ".github/workflows/release.yml"
       - "android/**"
@@ -156,6 +160,7 @@ jobs:
   mac:
     name: macOS app
     needs: check
+    if: github.event_name != 'pull_request'
     # Apple silicon. One universal .dmg (arm64 + x64) for every Mac.
     runs-on: macos-latest
     steps:
