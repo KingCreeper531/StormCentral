@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasEnded } from "./alerts";
+import { parseWatchOutlines } from "./feeds/hazards";
+import { newsFor, sinceTold } from "./alerting/told";
+import type { WeatherAlert } from "./api/types";
 import { cached } from "./feeds/cache";
-import { clockOffset, setClock, trueNow, trueTime } from "./feeds/true-time";
+import { clockOffset, setClock, setListClock, trueNow, trueTime } from "./feeds/true-time";
 
 const H = 3_600_000;
 const NOW = Date.UTC(2026, 11, 24, 4);
@@ -21,6 +24,7 @@ beforeEach(async () => {
   vi.spyOn(performance, "now").mockImplementation(() => even);
   vi.stubGlobal("window", {});
   setClock(0, false);
+  setListClock(0);
   vi.resetModules();
   clock = await import("./device-clock");
 });
@@ -67,6 +71,44 @@ describe("a device whose clock is wrong", () => {
     expect(hasEnded(warning, trueNow())).toBe(false);
     pass(21 * 60_000);
     expect(hasEnded(warning, trueNow())).toBe(true);
+  });
+});
+
+describe("a warning in effect, whichever clock is wrong", () => {
+  const MIN = 60_000;
+  const ending = (min: number) => ({ id: "w", event: "Tornado Warning", tags: [], description: "", sent: new Date(NOW - 10 * MIN).toISOString(), vtec: "/O.NEW.KOUN.TO.W.0062.261224T0350Z-261224T0420Z/", expires: new Date(NOW + min * MIN).toISOString() }) as unknown as WeatherAlert;
+  /** How far the device and our server are ahead, and whether a warning that has ended for real goes before the list has dropped it. */
+  const cases: [string, device: number, server: number, goes: boolean][] = [
+    ["everything right", 0, 0, true],
+    ["server 2 hours fast, phone right", 0, 2 * H, true],
+    ["server a day fast, phone right", 0, 24 * H, true],
+    ["server a day slow, phone right", 0, -24 * H, false],
+    ["phone 2 hours fast, server right", 2 * H, 0, true],
+    ["phone 2 hours slow, server right", -2 * H, 0, false],
+    ["phone 2 hours fast, server 2 hours slow", 2 * H, -2 * H, false],
+    ["phone 2 hours slow, server 2 hours fast", -2 * H, 2 * H, false],
+  ];
+  it.each(cases)("is never hidden, nor told to be over: %s", (_, wrong, server, goes) => {
+    set(wrong);
+    clock.hearServer(answer(NOW + server), clock.moment());
+    const [on, over] = [ending(20), ending(-1)];
+    expect(hasEnded(on, trueNow())).toBe(false);
+    expect(hasEnded(over, trueNow())).toBe(goes);
+    const told = { ends: { "2026.KOUN.TO.W.0062@home": NOW + 20 * MIN }, levels: { "2026.KOUN.TO.W.0062@home": 0 } };
+    expect(newsFor({ ends: {}, levels: {} }, [on], "home", trueNow())).toHaveLength(1);
+    expect(sinceTold(told, [on], "home", trueNow())).toMatchObject([{ a: { id: "w" } }]);
+    // A list that holds ended ones as well, from another service.
+    const outline = (min: number) => ({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[-97, 35], [-96, 35], [-96, 36], [-97, 35]]] }, properties: { num: 1, type: "TOR", utc_expired: new Date(NOW + min * MIN).toISOString() } });
+    const shown = (min: number) => parseWatchOutlines({ features: [outline(min)] } as unknown as Parameters<typeof parseWatchOutlines>[0], trueNow()).length;
+    expect([shown(20), shown(-1)]).toEqual([1, goes ? 0 : 1]);
+  });
+
+  it("isn't hidden with both of them fast either, once the weather service's own list has told", () => {
+    set(3 * H);
+    clock.hearServer(answer(NOW + 2 * H), clock.moment());
+    clock.hearList(new Date(NOW - MIN).toISOString());
+    expect(hasEnded(ending(20), trueNow())).toBe(false);
+    expect(hasEnded(ending(-10), trueNow())).toBe(true);
   });
 });
 

@@ -17,7 +17,7 @@ const warning = (o: Partial<WeatherAlert> = {}): WeatherAlert => ({
 });
 
 /** When the warning on the page ends and was sent, on a device in this zone; without the forecast unless one is given. */
-function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, wrong = 0 }: { /** How far the device's clock is ahead. */ wrong?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
+function open(device: string, { alert = warning(), forecast, now = NOW, mine = false, wrong = 0, server = 0 }: { /** How far the device's clock is ahead. */ wrong?: number; /** And our server's. */ server?: number; alert?: WeatherAlert; forecast?: string; now?: number; /** With My location on. */ mine?: boolean } = {}) {
   // What a page rendered on the server starts with.
   useAppStore.getInitialState().location = { ...DEFAULT_LOCATION, source: mine ? "gps" : "default" };
   vi.stubEnv("TZ", device);
@@ -25,7 +25,7 @@ function open(device: string, { alert = warning(), forecast, now = NOW, mine = f
   setTimePrefs({ clock: "24" });
   setTimePrefs({ clock: "auto" });
   vi.useFakeTimers({ now: now + wrong, toFake: ["Date"] });
-  setClock(-wrong, true);
+  setClock(server - wrong, true);
   const client = new QueryClient();
   client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [alert], updated: new Date(now).toISOString() });
   if (forecast) client.setQueryData(qk.forecast(DEFAULT_LOCATION), { timezone: forecast });
@@ -54,6 +54,13 @@ describe("a warning's times before the forecast has loaded", () => {
 
   it("are the same, and there, on a device whose clock is hours or a day off", () => {
     for (const hours of [2, -2, 24, -24]) expect(open("America/Chicago", { wrong: hours * 3_600_000 }), `${hours} h`).toBe("until 8:00 PM / Issued 7:21 PM, 25 min left.");
+    setClock(0, false);
+  });
+
+  it("give the end and no countdown while our server's clock is the wrong one, and the warning stays", () => {
+    vi.stubGlobal("window", {});
+    for (const hours of [2, 24]) expect(open("America/Chicago", { server: hours * 3_600_000 }), `${hours} h`).toMatch(/^until (Wed )?8:00 PM \/ Issued (yesterday )?.*7:21 PM\.$/);
+    vi.unstubAllGlobals();
     setClock(0, false);
   });
 

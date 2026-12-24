@@ -11,10 +11,12 @@ interface State {
   offset: number;
   /** In a page: whether anything has said yet that the clock is right, or by how much it's wrong. */
   checked: boolean;
+  /** The same by the weather service's own list, which only tells of a clock that's fast (`clockOff`): 0 or below. */
+  list: number;
 }
 /** One per page or process: there may be several copies of this module. */
 const g = globalThis as typeof globalThis & { __stormcentralClock?: State };
-const s = (g.__stormcentralClock ??= { offset: 0, checked: false });
+const s = (g.__stormcentralClock ??= { offset: 0, checked: false, list: 0 });
 
 /** The time of day. */
 export const trueNow = () => Date.now() + s.offset;
@@ -23,8 +25,20 @@ export const trueTime = (own: number) => own && own + s.offset;
 /** The other way: what the device's clock says at that moment. */
 export const ownTime = (time: number) => time - s.offset;
 
-/** False in a page nobody has told the time yet: then nothing may be hidden for being over. */
-export const clockIsSure = () => s.checked || typeof window === "undefined";
+/**
+ * Whether an end has passed. Hiding a warning that's in effect is the worst this app can do, and our server's clock can be
+ * the wrong one too. So only when every clock says so: the device's own, our server's, and the weather service's. One
+ * that shows too long is gone with the weather service's next list, which has only what's in effect.
+ *
+ * Never on a page that nobody has told the time yet: an alert that shows its end is better than one that's missing.
+ */
+export function isPast(end: number, now: number): boolean {
+  if (typeof window === "undefined") return end <= now;
+  return s.checked && end <= now + Math.min(0, -s.offset, s.list - s.offset);
+}
+export function setListClock(offset: number): void {
+  s.list = offset;
+}
 
 export function setClock(offset: number, checked: boolean): void {
   s.offset = offset;

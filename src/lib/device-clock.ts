@@ -1,5 +1,5 @@
 import { clockOff } from "./alerts";
-import { clockOffset, setClock } from "./feeds/true-time";
+import { clockOffset, setClock, setListClock } from "./feeds/true-time";
 
 /**
  * Learns how wrong this device's clock is (feeds/true-time.ts has the time that follows from it), and notices when it's
@@ -44,6 +44,7 @@ export function clockWasSet(): boolean {
   const jump = now.own - last.own - (now.even - last.even);
   last = now;
   if (Math.abs(jump) < JUMP_MS) return false;
+  setListClock(0); // said of the clock as it was
   const off = clockOffset();
   if (jump < 0) set(Math.abs(off - jump) > OFF_MS ? off - jump : 0, true);
   else if (off && Math.abs(off - jump) < OFF_MS) set(0, true);
@@ -73,9 +74,10 @@ export const moment = () => ({ own: Date.now(), even: evenly() });
 
 /** When the weather service's list of alerts last changed, by its own clock. */
 export function hearList(changed: string | undefined): void {
-  if (typeof window === "undefined" || heard) return;
+  if (typeof window === "undefined") return;
   const off = clockOff(changed, Date.now());
-  if (off) set(off, true);
+  setListClock(off);
+  if (off && !heard) set(off, true);
 }
 
 /** Asks our server the time, by the smallest answer nobody keeps. */

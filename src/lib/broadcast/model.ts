@@ -120,6 +120,8 @@ export function airClock(now: number, zone: string | undefined, t: Translator, y
 /** "20 min left", "2 h 35 min left". */
 export function leftText(end: number, now: number, t: Translator): string {
   const min = Math.floor((end - now) / 60_000);
+  // Long over by this clock and still in effect: that clock is wrong, and its end says enough.
+  if (min < -2) return "";
   if (min < 1) return t("Ending now");
   if (min < 60) return t("{n} min left", { n: min });
   const h = Math.floor(min / 60);

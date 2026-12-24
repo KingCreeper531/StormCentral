@@ -3,7 +3,7 @@
  * (PDS / emergency / observed / destructive) and a severity rank used for
  * sorting and z-ordering polygons.
  */
-import { clockIsSure, trueNow, trueTime } from "./feeds/true-time";
+import { isPast, trueNow, trueTime } from "./feeds/true-time";
 import { eventLine } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
@@ -514,11 +514,8 @@ export function hazardsIncomplete({ data, sources }: ReturnType<typeof joinHazar
   return sources.some((q) => alertsUnknown(q, now)) || !!data?.missing?.length || (data?.failed ?? []).some((s) => !kept[s]) || Object.values(kept).some((at) => now - trueTime(at) > STALE_MS);
 }
 
-/**
- * Whether an alert has ended. Never on a page that nobody has told the time yet: the device's clock may be hours fast,
- * and an alert that shows its end is better than one that's missing (feeds/true-time.ts).
- */
-export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => clockIsSure() && Date.parse(a.ends ?? a.expires) <= now;
+/** Whether an alert has ended, by every clock there is (`isPast`). */
+export const hasEnded = (a: { ends?: string | null; expires: string }, now: number): boolean => isPast(Date.parse(a.ends ?? a.expires), now);
 
 /** The alerts that haven't ended yet; the same list when none has (a failing feed keeps its last answer, ended warnings and all). */
 export function inEffect<T extends Pick<WeatherAlert, "ends" | "expires">>(alerts: T[], now: number): T[] {
