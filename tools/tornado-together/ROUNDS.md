@@ -182,3 +182,11 @@ Only to decide where to work next; nothing was chosen or learned, no compare day
 
 So the answer to the first question stands: of 80 tornadoes that either finds, 28 are found by both. The late files of version 1 hadn't made the difference. The union still isn't clearly better anywhere.
 
+## What exactly is counted when tonight's days are here (2026-12-24, 22:13 UTC, before any result)
+- **Days:** all open days that both `storms/newer-days.txt` and `open-days/days.txt` list at that moment, 2023 to 2025. None is dropped for its result.
+- **Path 1:** `second` from the file with all 420 newer days (7db0aa46), at the judge's place. **Path 2:** `blend`, version 2 or whatever version comes with the new days.
+- **Idea 2 is the version `line`** of `join.py` as it is in the commit before this one: both chances as log odds and whether each path says anything. **Its base is the better of the two paths alone** at 2.7 marks a day on the same days.
+- **Idea 3 is `trees 1` and `trees 2` against `line`,** and it needs both. If the line itself fails, the trees are held against the better path alone as well, and then a pass is only a lead.
+- `either` is shown and decides nothing. No other setting is tried on these days before both answers are written here.
+- Some of these days are also in path 1's named test and in path 2's try 2. The keeper has nothing against that. Path 2's `trees` are not compared with its `blend` here before that session has counted.
+

@@ -1,60 +1,72 @@
 """
-The book of marks: one line a word about a storm, each line sealed with the one before.
+What a run says, as ../tornado-proof/LIVE.md wants it: one file for each calculation, also without a storm, each with the SHA-256 of the
+one before and a number that goes up by one. Whoever has fixed one file has fixed every file before it.
 
-A line is JSON: when it was written, what it says, and `seal` = SHA-256 of (the seal before + the line without its seal). Whoever has
-published one seal has fixed every line up to it; changing, adding or removing one afterwards shows. The hourly push holds only the seal
-and the number of lines, never a mark, so nobody can read or act on them.
+Where they go is a store with one way in: put(name, bytes) refuses a name that is there. Here it is a folder. For a real run it has to be a
+locked bucket whose provider sets the upload time, and that time is the mark's time; it isn't built, because there is no account for it yet.
 
-  python marks.py check <file> [<seal> <number of lines>]
+  python marks.py check <folder> [<SHA-256 of a file> <its number>]
 """
+import datetime as dt
+import glob
+import gzip
 import hashlib
 import json
 import os
 import sys
 
 FIRST = "0" * 64
+sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
-def seal(before, line):
-    return hashlib.sha256((before + json.dumps(line, sort_keys=True, separators=(",", ":"))).encode()).hexdigest()
+class Folder:
+    def __init__(self, path):
+        self.path = path
+
+    def put(self, name, data):
+        f = os.path.join(self.path, name)
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f, "xb") as o:  # never over another
+            o.write(data)
+            o.flush()
+            os.fsync(o.fileno())
+
+    def all(self):
+        return [(f, open(f, "rb").read()) for f in sorted(glob.glob(f"{self.path}/live/*/*/*.json.gz"))]
 
 
-def read(path):
-    """Lines and the last seal; stops with an error where a seal doesn't fit."""
+def read(store):
+    """What every file says, in order; stops where the chain is broken. Returns the files and the last one's SHA-256."""
     last, out = FIRST, []
-    if os.path.exists(path):
-        for k, l in enumerate(open(path), 1):
-            r = json.loads(l)
-            s = r.pop("seal")
-            if s != seal(last, r):
-                raise SystemExit(f"{path}: line {k} was changed or one before it is missing")
-            last = s
-            out.append(r)
+    files = [(name, raw, json.loads(gzip.decompress(raw))) for name, raw in store.all()]
+    for name, raw, q in sorted(files, key=lambda f: f[2]["n"]):
+        if q["n"] != len(out) + 1 or q["before"] != last:
+            raise SystemExit(f"{name}: this file or one before it was changed, is missing or was put in")
+        last = sha(raw)
+        out.append(q)
     return out, last
 
 
 class Book:
-    def __init__(self, path):
-        lines, self.last = read(path)
-        self.n, self.f = len(lines), open(path, "a")
+    def __init__(self, store, version):
+        lines, self.last = read(store)
+        self.n, self.store, self.version = len(lines), store, version
 
-    def write(self, line):
-        self.last = seal(self.last, line)
-        self.n += 1
-        self.f.write(json.dumps(line | {"seal": self.last}, sort_keys=True, separators=(",", ":")) + "\n")
-
-    def done(self):
-        self.f.flush()
-        os.fsync(self.f.fileno())
+    def write(self, begun, said):
+        """begun: when the calculation began, which names the file. Returns its size."""
+        at = dt.datetime.fromtimestamp(begun, dt.timezone.utc)
+        day = (at - dt.timedelta(hours=12)).date()
+        raw = gzip.compress(json.dumps({"version": self.version, "n": self.n + 1, "before": self.last, "begun": round(begun, 1)} | said, separators=(",", ":")).encode(), mtime=0)
+        self.store.put(f"live/{self.version[:12]}/{day}/{at:%Y%m%dT%H%M%SZ}.json.gz", raw)
+        self.n, self.last = self.n + 1, sha(raw)
+        return len(raw)
 
 
 if __name__ == "__main__":
-    lines, last = read(sys.argv[2])
-    print(len(lines), "lines, all seals fit; the last one", last)
+    s = Folder(sys.argv[2])
+    q, last = read(s)
+    print(len(q), "files, the chain is whole; the last one", last)
     if len(sys.argv) > 4:
-        _, n = sys.argv[3], int(sys.argv[4])
-        s = FIRST
-        for r in lines[:n]:
-            s = seal(s, r)
-        print("the published seal", "fits" if s == sys.argv[3] else "DOES NOT FIT")
-        sys.exit(s != sys.argv[3])
+        ok = sys.argv[3] in {sha(r) for _, r in s.all() if json.loads(gzip.decompress(r))["n"] == int(sys.argv[4])}
+        print("the published SHA-256", "fits" if ok else "DOES NOT FIT")
+        sys.exit(not ok)

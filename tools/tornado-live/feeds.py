@@ -7,9 +7,11 @@ Where the loop gets its files. Two feeds with the same four questions, answered 
   volume(site, start)   the scan's raw data from its beginning, enough for the two lowest tilts
 
 Replay: an open day from the archives, by the upload times. Live: the same from the live stores. Live refuses to run on a day
-that nobody has released (config.json, "from"): everything from 2026 on is closed until the keeper of the proof says otherwise.
+before the first day in registration.json: everything from 2026 on is closed until the keeper of the proof says otherwise.
 """
 import datetime as dt
+import email.utils
+import hashlib
 import io
 import os
 import re
@@ -34,26 +36,32 @@ UTC = dt.timezone.utc
 LIST_S = W.chains.LIST_S
 IOWA = "https://mesonet.agron.iastate.edu/cgi-bin/request/gis/nexrad_storm_attrs.py?sts={a:%Y-%m-%dT%H:%MZ}&ets={b:%Y-%m-%dT%H:%MZ}&radar=ALL&fmt=csv"
 CHUNKS = "https://unidata-nexrad-level2-chunks.s3.amazonaws.com"
+KDP_LATE_S = 300
 at = lambda t: dt.datetime.fromtimestamp(t, UTC)
 
 
 class Traffic:
-    """What came over the line, by kind."""
+    """What came over the line, by kind; and every source file since the last calculation, for the book."""
 
-    def __init__(self):
-        self.bytes = {}
+    def __init__(self, clock=time.time):
+        self.bytes, self.used, self.clock = {}, [], clock
 
     def add(self, kind, n):
         self.bytes[kind] = self.bytes.get(kind, 0) + n
+
+    def file(self, kind, name, data, up=None):
+        """up: the provider's upload time, where there is one."""
+        self.add(kind, len(data))
+        self.used.append({"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "up": up, "had": round(self.clock(), 1)})
 
 
 def four(files, start, now):
     """The scan's two KDP and two velocity files known now, and when the last came. files: which → {time → (key, upload)}."""
     kdp, vel = ([nearest({t: f for t, f in files[c].items() if f[1] <= now}, start) for c in which] for which in (KDP, VELOCITY))
-    kdp = [f if f and f[1] - start <= 300 else None for f in kdp]
+    kdp = [f if f and f[1] - start <= KDP_LATE_S else None for f in kdp]
     if not all(vel):
         return None
-    return [f and f[0] for f in kdp], [f[0] for f in vel], max([float(start)] + [f[1] for f in (*kdp, *vel) if f]), all(kdp)
+    return kdp, vel, max([float(start)] + [f[1] for f in (*kdp, *vel) if f]), all(kdp)
 
 
 class Replay:
@@ -76,7 +84,7 @@ class Replay:
                 continue
             r = radar.get(f"{BUCKET}/{key}")
             if r is not None:
-                self.traffic.add("ProbSevere", len(r.content))
+                self.traffic.file("ProbSevere", key, r.content, up)
                 out.append((t, up, r.content))
         return out
 
@@ -115,6 +123,7 @@ class Replay:
     def volume(self, site, start):
         key = self.l2[(site, at(start).date())][start]
         r = radar.get(f"{radar.L2}/{key}", {"Range": f"bytes=0-{radar.FIRST - 1}"})
+        self.traffic.file("raw radar", key, r.content)
         return key, r.content
 
 
@@ -124,16 +133,20 @@ class Live:
     def __init__(self, released, clock=time.time, get=radar.get):
         self.clock, self.get, self.released = clock, get, released
         self._allowed()
-        self.traffic, self.seen, self.table, self.asked = Traffic(), set(), None, 0
+        self.traffic, self.seen, self.table, self.asked = Traffic(clock), set(), None, 0
+        self.off, self.ups = None, {}
         self.newest, self.l3, self.looked, self.found = {}, {}, {}, {}
 
     def _allowed(self):
         if not self.released or self.clock() < dt.datetime.fromisoformat(self.released + "T12:00+00:00").timestamp():
-            raise SystemExit("this day isn't released for a live run (config.json: from)")
+            raise SystemExit("before the registered first day: not released for a live run")
 
     def _keys(self, bucket, prefix, after=""):
         q = f"{bucket}/?list-type=2&prefix={prefix}" + (f"&start-after={after}" if after else "")
-        text = self.get(q).text
+        r = self.get(q)
+        text = r.text
+        if (d := getattr(r, "headers", {}).get("Date")):  # how far our clock is off, by the store's
+            self.off = round(self.clock() - email.utils.parsedate_to_datetime(d).timestamp(), 1)
         self.traffic.add("file lists", len(text))
         return [(k, dt.datetime.fromisoformat(m.replace("Z", "+00:00")).timestamp()) for k, m in re.findall(r"<Key>([^<]+)</Key><LastModified>([^<]+)</LastModified>", text)]
 
@@ -149,7 +162,7 @@ class Live:
                     if r is None:
                         continue
                     self.seen.add(k)
-                    self.traffic.add("ProbSevere", len(r.content))
+                    self.traffic.file("ProbSevere", k, r.content, up)
                     out.append((dt.datetime.strptime(m[1], "%Y%m%d_%H%M%S").replace(tzinfo=UTC).timestamp(), up, r.content))
         return out
 
@@ -160,7 +173,7 @@ class Live:
             r = self.get(IOWA.format(a=at(now - back), b=at(now + 60)))
             self.asked = now
             if r is not None and r.text.startswith("VALID"):
-                self.traffic.add("storm lists", len(r.content))
+                self.traffic.file("storm lists", "nexrad_storm_attrs", r.content)
                 new = W.cells(io.StringIO(r.text))
                 old = [] if self.table is None else [self.table[self.table.t < now - back + 60]]
                 self.table = pd.concat([*old, new[new.t >= now - back + (60 if old else -60)]], ignore_index=True)
@@ -168,10 +181,11 @@ class Live:
 
     def _volume(self, site, n):
         """The pieces of one volume that are there, in order without a hole: (start, keys)."""
-        got = []
+        got, ups = [], self.ups.setdefault((site, n), {})
         for k, up in self._keys(CHUNKS, f"K{site}/{n}/"):
             m = re.search(r"/(\d{8}-\d{6})-(\d{3})-([SIE])$", k)
             if m:
+                ups[k] = up
                 got.append((int(dt.datetime.strptime(m[1], "%Y%m%d-%H%M%S").replace(tzinfo=UTC).timestamp()), int(m[2]), k))
         if not got:
             return None
@@ -219,12 +233,12 @@ class Live:
         x = self._volume(site, self.found[(site, start)])
         if not x or x[0] != start:
             return None, None
-        buf = b""
+        buf, ups = b"", self.ups[(site, self.found[(site, start)])]
         for k in x[1]:
             r = self.get(f"{CHUNKS}/{k}")
             if r is None:
                 break
-            self.traffic.add("raw radar", len(r.content))
+            self.traffic.file("raw radar", k, r.content, ups[k])
             buf += r.content
             if len(buf) > radar.FIRST:
                 break

@@ -3,6 +3,7 @@ The book of marks, and the live feed on made-up stores: one archived scan of an 
 store has them, with holes, late pieces and old volumes beside it.  python test_live.py
 """
 import datetime as dt
+import gzip
 import json
 import os
 import re
@@ -18,29 +19,34 @@ UTC = dt.timezone.utc
 
 def book():
     with tempfile.TemporaryDirectory() as d:
-        f = f"{d}/book.jsonl"
-        b = marks.Book(f)
+        s = marks.Folder(d)
+        b = marks.Book(s, "v" * 64)
         for i in range(5):
-            b.write({"t": i, "score": i / 10})
-        b.done()
+            b.write(1e9 + 120 * i, {"storms": [i]})
         five = b.last
-        b = marks.Book(f)  # started again: goes on where it was
-        b.write({"t": 5})
-        b.done()
-        lines, last = marks.read(f)
-        assert len(lines) == 6 and last == b.last
-        s = marks.FIRST
-        for r in lines[:5]:
-            s = marks.seal(s, r)
-        assert s == five
-        whole = open(f).read().splitlines()
-        for name, bad in (("changed", [whole[0], whole[1].replace("0.1", "0.9"), *whole[2:]]), ("one left out", whole[:2] + whole[3:]), ("one put in", whole[:2] + whole[1:]), ("two swapped", [whole[1], whole[0], *whole[2:]])):
-            open(f, "w").write("\n".join(bad) + "\n")
+        b = marks.Book(s, "v" * 64)  # started again: goes on where it was
+        b.write(1e9 + 600, {"storms": []})
+        q, last = marks.read(s)
+        assert [x["n"] for x in q] == [1, 2, 3, 4, 5, 6] and last == b.last and q[5]["before"] == five
+        try:
+            b.write(1e9 + 600, {"storms": ["another"]})
+            raise AssertionError("wrote over a file")
+        except FileExistsError:
+            pass
+        names = [n for n, _ in s.all()]
+        whole = {n: open(n, "rb").read() for n in names}
+        other = json.loads(gzip.decompress(whole[names[1]])) | {"storms": [9]}
+        for what, change in (("changed", {names[1]: gzip.compress(json.dumps(other).encode())}), ("left out", {names[2]: None}), ("two swapped", {names[1]: whole[names[2]], names[2]: gzip.compress(json.dumps(other | {"n": 3}).encode())})):
+            for n, raw in (whole | change).items():
+                if raw is None:
+                    os.remove(n)
+                else:
+                    open(n, "wb").write(raw)
             try:
-                marks.read(f)
+                marks.read(s)
             except SystemExit:
                 continue
-            raise AssertionError(f"not noticed: {name}")
+            raise AssertionError(f"not noticed: {what}")
     print("book: fine")
 
 
@@ -107,6 +113,7 @@ def pieces():
     _, short = f.volume("NQA", start)
     assert short == b"".join(parts[:3]), "stops at a hole"
     store[hole] = keep
+    assert all(u["sha256"] and u["up"] for u in f.traffic.used), "every piece with its checksum and upload time"
     print("live pieces: fine;", len(parts), "pieces,", round(len(more) / 1e6, 1), "of", round(len(raw) / 1e6, 1), "MB read")
 
 
