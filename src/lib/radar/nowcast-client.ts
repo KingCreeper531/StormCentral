@@ -2,13 +2,15 @@
  * Runs future-radar jobs on one shared worker (nowcast.worker.ts). Only the
  * newest job matters: starting one supersedes the rest.
  */
-import type { NowcastJob, NowcastResponse } from "./nowcast-view";
+import type { NowcastJob, NowcastResponse, ReadingJob, ReadingResponse } from "./nowcast-view";
+import type { Reading } from "./reading";
 
 let worker: Worker | null = null;
 /** Set when the worker can't start here: no more attempts this session. */
 let broken = false;
 let nextId = 1;
 const waiting = new Map<number, (r: NowcastResponse) => void>();
+const reading = new Map<number, (r: Reading | null) => void>();
 
 /** Workers that can draw (OffscreenCanvas) are needed; without them there's no future radar. */
 export const nowcastSupported = () => !broken && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
@@ -18,7 +20,12 @@ function getWorker(): Worker | null {
   try {
     // A classic worker: Turbopack's worker bootstrap loads its chunks with importScripts.
     const w = new Worker(new URL("./nowcast.worker.ts", import.meta.url));
-    w.onmessage = (e: MessageEvent<NowcastResponse>) => {
+    w.onmessage = (e: MessageEvent<NowcastResponse | ReadingResponse>) => {
+      if ("reading" in e.data) {
+        reading.get(e.data.id)?.(e.data.reading);
+        reading.delete(e.data.id);
+        return;
+      }
       waiting.get(e.data.id)?.(e.data);
       waiting.delete(e.data.id);
     };
@@ -26,6 +33,8 @@ function getWorker(): Worker | null {
       e.preventDefault();
       for (const [id, resolve] of waiting) resolve({ id, ok: false, gap: "failed", error: e.message || "Future radar failed" });
       waiting.clear();
+      for (const resolve of reading.values()) resolve(null);
+      reading.clear();
       w.terminate();
       worker = null;
       broken = true;
@@ -55,4 +64,15 @@ export function runNowcast(job: Omit<NowcastJob, "type" | "id">): { promise: Pro
       w.postMessage({ type: "cancel", id });
     },
   };
+}
+
+/** What the picture shows around a place; null when it couldn't be read. */
+export function runReading(job: Omit<ReadingJob, "type" | "id">): Promise<Reading | null> {
+  const w = getWorker();
+  if (!w) return Promise.resolve(null);
+  const id = nextId++;
+  return new Promise((resolve) => {
+    reading.set(id, resolve);
+    w.postMessage({ ...job, type: "read", id } satisfies ReadingJob);
+  });
 }
