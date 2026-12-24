@@ -35,4 +35,18 @@ Only rows with a first chance of 0.004 or more are here (1 row in 8 to 11); belo
 
 Empty means unknown (no look yet, or too old). `right`, `minutes`, `before_warning` and `warned_here` are only known later or are for counting: **never an input**.
 
-Checked: put before the common judge again, the tables give the counts of the log (at 2.7 marks a day: newer days 158 right, 13 of them early; compare days 141 right, 22 early).
+Checked: put before the common judge again, the newer days give the counts of the log (at 2.7 marks a day 158 right, 13 of them early); so did the compare days (141 right, 22 early) before the three days under "Late files" were made again.
+
+## The 140 newer days whole, for the session on far storms
+
+`whole/2023.parquet`, `2024`, `2025`: every row of those days (1.3 million), not only the surer ones. Names as in our tables: `_track` storm (within its day), `_t` time of the ProbSevere file the row was made at (seconds since 1970), `_up` when that file was there; add 40 seconds for `known`. `_lat`, `_lon`, `_east`, `_north`, `_ptor10`, `c_range` as `lat`, `lon`, `east`, `north`, `probtor10`, `km_radar` above. `_y` is the right mark, counted a little differently than by the common judge (never an input). `long` is the length of the nearest ProbSevere outline in km. `first` and `second` as above; `second` is 0 where `first` is below 0.004. `n_…` is the network (`n_here`, `n_max30`, `n_mean30`, `n_age`, `n_km` as above; `n_wide` highest within 15 km; `n_chip` the whole picture's value; `n_count` looks in half an hour). `t_…` is the rotation measured in the same scans: `t_vrot` in m/s at the lowest tilt and `t_vrot2` at the second, `t_shear` and `t_shear2`, `t_jump` and `t_jump2`, `t_cc` the lowest correlation coefficient where the shear is highest, `t_max30` and `t_mean30` of `t_vrot`.
+
+`missed_rows.json`: the 768 tornadoes of the 140 days, one entry each. `f` found at 2.7 marks a day; `near` km from the touchdown to the nearest radar of the network; `storm` a storm of our tables could have been marked rightly in the 30 minutes before; `far` km to our nearest storm in those minutes (999: none); `look` the network had looked at it; `b` its highest rotation in m/s, weaker of the two lowest tilts (-1: unknown); `n` the network's highest value (-99: unknown); `g` the group (`ROUNDS.md`, "The tornadoes we miss"). Made by `missed.py`. Only to explain, never to learn from.
+
+## The kept version's rows, for the keeper
+
+`kept-newer-days.parquet`: "net-line" on the 140 days as the common judge reads it: day, t (seconds since 1970, calculation included), lat, lon, east, north, score, id; about 50 storms a day.
+
+## Late files
+
+ProbSevere files that came more than 30 minutes late aren't used by us at all. That changed three of the compare days (2023-05-24, 2025-06-26, 2025-10-19) after the counts of the log were made; the tables here are the new ones. The other files here have no such day.
