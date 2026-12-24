@@ -29,7 +29,7 @@ def said(folder, scores, idea, day, version, columns=()):
     s = pd.read_parquet(f"{scores}/{idea}/{day}.parquet")
     if len(s) != len(q):
         raise ValueError(f"{idea} {day}: {len(s)} rows, {len(q)} in the table")
-    return s[(q._3hail.notna() if version == 3 else ~q._v3).to_numpy()].reset_index(drop=True)
+    return s[(q._3hail.notna() if version == 3 else ~q._v3).to_numpy()].fillna(0).reset_index(drop=True)
 
 
 def one(a):

@@ -5,7 +5,7 @@ Definitions and what decides: `DATA.md`. Every idea is written here before its r
 ## Where version 3 can be compared
 - 74 free days since 2025-08-06, live files.
 - 126 free days of 2023, from the storms and models its makers published (`published.py`). They hold only the first half of each storm's life and no short storms, about 40 of 100 storm minutes (first written here: a random 40 of 100; that was wrong, found on 2023-06-15 before any idea was counted). Everybody is counted at just these minutes, so comparisons are fair, but the shares themselves aren't those of ordinary days, and it says nothing about storms that are dying.
-- 93 days (54 of them with version 3) are my own check: nothing is counted on them before a version is ready (`check-days.txt`).
+- 93 days (53 of them with version 3) are my own check: nothing is counted on them before a version is ready (`check-days.txt`).
 
 ## Ideas, written 2026-12-24 before any was run
 1. **Trees on the storm's numbers now and over the last 30 minutes.** The numbers of the ProbSevere files and what `features.py` makes of them; not NOAA's chances. One model for each danger. Learned from all days read, each day scored by a model that hasn't learned from it or the 3 days around it.
@@ -21,5 +21,19 @@ A trial of the scripts on 38 days (mostly autumn) showed numbers for idea 1 befo
 - **Number:** right marks a day more than NOAA's version 3, next 60 minutes, at as many marks as ProbHail makes at 50% (hail 1 inch: 18.2 a day), ProbWind at 50% (wind: 10.6 a day), and "2 inches on radar" (hail 2 inches: 6.3 a day, against ProbHail, the better of the two there).
 - **Days:** the 147 free days with version 3 that aren't check days (97 of 2023, 50 live). Each danger is decided by itself. The live days alone are shown, and have to point the same way.
 - **Range:** 99%, 10,000 draws of blocks of 5 days, above zero; and above zero without the three days with the most reports of that danger.
-- **What could still be luck:** a useless idea passes the range once in 200. Four ideas for three dangers are 12 looks: a chance of about 6 in 100 that at least one passes by luck; ten ideas would make it 14. And the best of several always looks a little too good. So a pass here is only a lead. The version that is kept is counted once on the 54 check days with version 3, unchanged, before it is frozen: there its difference has to be above zero again, with the 90% range.
+- **What could still be luck:** a useless idea passes the range once in 200. Four ideas for three dangers are 12 looks: a chance of about 6 in 100 that at least one passes by luck; ten ideas would make it 14. And the best of several always looks a little too good. So a pass here is only a lead. The version that is kept is counted once on the 53 check days with version 3, unchanged, before it is frozen: there its difference has to be above zero again, with the 90% range.
 - **Idea 4 is counted first.**
+
+## Results
+Right marks a day more than NOAA's version 3, 147 days, range 99%; in brackets behind it without the three biggest days.
+
+| Try | Idea | Hail 1 inch (18.2 marks a day) | Wind (10.6) | Hail 2 inches (6.3) | Passed |
+|---|---|---|---|---|---|
+| – | Hail size on radar | -1.40 [-2.39 to -0.62] | -1.77 [-2.85 to -0.94] | -0.25 [-0.44 to -0.09] | to compare |
+| 1 | 4: NOAA's storms of 2018 to 2022 with their past | -0.06 [-0.35 to 0.29] (-0.11) | +0.19 [-0.19 to 0.58] (+0.09) | -0.05 [-0.19 to 0.09] (-0.05) | no |
+
+- **Idea 4** learned from 1,052 days and does as well as NOAA, not better. Right of 100: hail 38.3 to 38.6, wind 37.2 to 35.4, 2 inches 18.6 to 19.3. On the live days all three are a little below NOAA (-0.10, -0.11, -0.06, none clear). What a storm did over the last half hour is mostly in what it is now.
+
+## More ideas, written 22:11 UTC, before ideas 1 to 3 were counted
+- **Idea 3 made exact:** "mine" is idea 4's chance. Logistic curve on both log odds, fitted on the other folds' days.
+5. **What neither of the two sees:** small trees on top of idea 3's chance, with the storm's shape, motion and its change, rotation's past, and the neighbours (is it part of a line, does it move faster than the others). Learned on the 147 days themselves, by folds, starting from idea 3's chance. Above all for wind.
