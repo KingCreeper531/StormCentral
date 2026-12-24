@@ -40,6 +40,12 @@ if __name__ == "__main__":
     print("standing still:", run(lambda d: shutil.copy(f"{d}/scans/{os.path.basename(names[2])}", f"{d}/scans/{os.path.basename(names[3])}")))
     print("half a file:", run(lambda d: open(f"{d}/scans/{os.path.basename(names[3])}", "r+b").truncate(9000)))
     print("nothing wrong:", run(lambda d: None))
+    # A new hole in the newest scan: a big one must stop the run, a small one only stays silent.
+    def punch(d, size):
+        near = np.hypot(*(np.mgrid[:C.H, :C.W] - np.array([y, x])[:, None, None])) < size
+        cv2.imwrite(f"{d}/scans/{os.path.basename(names[3])}", np.where(near, 255, scans[3]).astype(np.uint8))
+    print("a new hole 400 km wide:", run(lambda d: punch(d, 100)))
+    print("a new hole 40 km wide:", run(lambda d: punch(d, 10)))
     # Scans that NOAA doesn't have: the list without them.
     real, newest = C.mrms.listing, None
     midnight = lambda day: calendar.timegm(time.strptime(day, "%Y%m%d"))
