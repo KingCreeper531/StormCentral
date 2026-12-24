@@ -121,7 +121,7 @@ async function fetchSteady(lat: number, lon: number) {
   try {
     return await fetchBest(lat, lon);
   } catch (err) {
-    const own = ownStandsIn(lat, lon) ? await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now(), STAND_IN_OLDEST_MS))) : null;
+    const own = ownStandsIn(lat, lon) ? await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, io.now(), STAND_IN_OLDEST_MS))) : null;
     if (own) return own;
     return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
       throw err;
@@ -133,7 +133,7 @@ async function fetchSteady(lat: number, lon: number) {
 async function fetchChosen(lat: number, lon: number) {
   const model = kvGet("forecastModel") || null;
   if (ownServes(kvGet("forecastSource"), lat, lon)) {
-    const f = await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now())));
+    const f = await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, io.now())));
     if (f) return f;
   }
   if (model) {

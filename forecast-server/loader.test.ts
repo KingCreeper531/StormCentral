@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, expect, it } from "vitest";
-import { isRunning, makeReady, updateHour } from "./loader";
+import { againAfter, isRunning, makeReady, updateHour } from "./loader";
 
 const dir = mkdtempSync(path.join(tmpdir(), "forecast-loader-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -39,4 +39,8 @@ it("updates in both hours between two whole runs, or only in the second", () => 
   const at = (hour: number, updates: number[]) => new Date(updateHour(Date.UTC(2026, 11, 24, hour, 30), updates)).getUTCHours();
   expect([14, 15, 16, 17].map((h) => at(h, [1, 2]))).toEqual([13, 14, 14, 16]);
   expect([14, 15, 16, 17, 18].map((h) => at(h, [2]))).toEqual([11, 14, 14, 14, 17]);
+});
+
+it("waits longer after each failed load in a row", () => {
+  expect([1, 2, 3, 4, 9].map((n) => againAfter(n) / 60_000)).toEqual([15, 30, 60, 180, 180]);
 });

@@ -14,7 +14,7 @@ import { FIRST, HRRR_SHORT, hrrrIsOut, hrrrReach, isOut, loadRun, type RunInfo, 
 import { note } from "./log";
 import { loadSky, Sky } from "./sky";
 import { Run } from "./store";
-import { loadTerrain } from "./terrain";
+import { loadTerrain, Terrain } from "./terrain";
 
 const HOUR = 3_600_000;
 /** The Blend runs every hour; these are loaded whole, in UTC. */
@@ -45,8 +45,8 @@ const PAST = 54 * HOUR;
 /** How the files are laid out. Others are thrown away and loaded again. */
 const FORMAT = "2";
 const CHECK_EVERY = 5 * 60_000;
-/** After a failed load, how long until the next try. */
-const AGAIN_AFTER = 15 * 60_000;
+/** After so many failed loads in a row, how long until the next try: what fails again and again shouldn't download gigabytes each time. */
+export const againAfter = (failed: number) => [15, 30, 60, 180][Math.min(failed, 4) - 1]! * 60_000;
 /** The app's update script runs for a second every five minutes to look for a new version; longer is a build. */
 const BUILD_FROM = 10_000;
 
@@ -93,7 +93,8 @@ export async function runJob(what: Job, dir: string, began: number, script: stri
     }
     return;
   }
-  if (!existsSync(terrainIn(dir))) await loadTerrain(terrainIn(dir));
+  // Missing, or cut short.
+  if (!(await Terrain.open(terrainIn(dir)))) await loadTerrain(terrainIn(dir));
   await loadHeights(heightsIn(dir));
   if (!existsSync(path.join(dir, runName(began)))) await loaded(await loadRun(began, dir, script, lastLine));
   // The forecast is good without it; the GFS is out later than the Blend, so it's the run before.
@@ -127,7 +128,9 @@ export function isRunning(script: string): boolean {
 /** Runs until it's stopped. `yieldTo`: the script that builds the app. */
 export async function keepLoaded(dir: string, script: string, yieldTo: string | null): Promise<never> {
   await makeReady(dir);
-  const state: State = { loading: null, trouble: null };
+  // What went wrong last stays until a load goes through, also when this was started again since.
+  const { trouble } = await readFile(stateIn(dir), "utf8").then((s) => JSON.parse(s) as State).catch((): Partial<State> => ({}));
+  const state: State = { loading: null, trouble: trouble ?? null };
   const tell = async (change: Partial<State>) => {
     Object.assign(state, change);
     await writeFile(`${stateIn(dir)}.part`, JSON.stringify(state));
@@ -227,14 +230,16 @@ export async function keepLoaded(dir: string, script: string, yieldTo: string | 
 
   await tell({});
   await clear();
+  let failed = 0;
   for (;;) {
     let wait = CHECK_EVERY;
     try {
       await check();
+      failed = 0;
     } catch (err) {
       say(String(err));
       await tell({ trouble: String(err) });
-      wait = AGAIN_AFTER;
+      wait = againAfter(++failed);
     }
     await pause(wait);
   }

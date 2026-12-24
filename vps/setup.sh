@@ -586,6 +586,8 @@ IOWeight=1
 IOSchedulingClass=idle
 MemoryMax=450M
 OOMScoreAdjust=900
+# A load stopped for its memory has failed, but the loader goes on: it notes that, and waits before the next try.
+OOMPolicy=continue
 EOF
   systemctl daemon-reload
   systemctl enable stormcentral-forecast stormcentral-forecast-loader >/dev/null 2>&1
