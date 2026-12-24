@@ -7,6 +7,7 @@ import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined-basics";
+import { isStriped } from "@/lib/radar/frames";
 import { lower48InView, MOSAIC_AREAS, seenWell } from "@/lib/radar/areas";
 import { INTL_RADARS, intlMinutes, intlRadarsInView, isIntlRadarId } from "@/lib/radar/intl";
 import { noRadarSees } from "@/lib/radar/unseen";
@@ -89,7 +90,9 @@ function CoverageNote({ data: d }: { data: RadarData }) {
               ? t("The forecast on the map leaves out {places}.", { places: list(others) })
               : ahead?.forecast && !ahead.nowcast && loop.pastNoaa
                 ? t("Past the edge of NOAA's radar the map has no forecast.")
-                : null;
+                : isStriped(ahead)
+                  ? t("Striped: what moves in there comes from beyond what the radar shows. It may rain.")
+                  : null;
   return (
     text && (
       <p role="status" className="overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2">

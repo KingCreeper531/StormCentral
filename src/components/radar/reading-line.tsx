@@ -22,8 +22,8 @@ const drawn = (said: ReadingSaid, m: OpeningModel) => !said.spoken && !m.opening
 /** The sentence alone, where something else draws it; none when it's for screen readers only. */
 export const useReadingText = (m: OpeningModel) => useSaid(({ said }) => (said && drawn(said, m) ? said.text : undefined));
 
-/** The sentence, near the top of Radar's panel. Where it isn't drawn a screen reader still finds it, after what's more urgent. */
+/** The sentence, near the top of Radar's panel. Beside storm times a screen reader still finds it, after them; while a warning is in effect for the place it isn't there at all. */
 export function ReadingLine({ model: m, className }: { model: OpeningModel; className?: string }) {
   const said = useSaid((s) => s.said);
-  return said && <p className={drawn(said, m) ? cn("text-sm leading-[1.25rem] text-ink-2", className) : "sr-only"}>{said.text}</p>;
+  return said && !m.opening.warning && <p className={drawn(said, m) ? cn("text-sm leading-[1.25rem] text-ink-2", className) : "sr-only"}>{said.text}</p>;
 }

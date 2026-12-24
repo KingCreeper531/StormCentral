@@ -10,6 +10,7 @@ import { WARNING_LINE } from "@/lib/first-visit";
 import { cn } from "@/lib/utils";
 import { makeRoom, rememberRoom } from "@/lib/red-room";
 import { Announcer } from "../opening/opening-host";
+import { useWarningsAge } from "../opening/warnings-age";
 import { useModeNav } from "./use-mode-nav";
 
 const BAR =
@@ -23,7 +24,7 @@ const SILENT = /^\/(settings|news|login|register|forgot-password|reset-password)
  * A red warning for the place, on the pages that are about something else (settings, news, the spotters, the records):
  * one low bar under the top bar, with what to do and until when. A press opens Radar, which has the rest. By the rules
  * of the opening (hooks/use-opening), and told to screen readers once a visit, as there. When warnings can't be checked
- * a quiet line says so in its place: an empty top would read as "none".
+ * or are old, a quiet line says so in its place: an empty top would read as "none".
  * `told`: the page has a voice for warnings already (OpeningHost).
  */
 export function RedBar({ told = false }: { told?: boolean }) {
@@ -34,7 +35,8 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const w = model.opening.warning;
   const red = w?.level === "red" ? w : null;
   const silent = SILENT.test(usePathname());
-  const unchecked = !silent && model.opening.kind === "unknown" ? model.opening.notice : null;
+  const age = useWarningsAge(model);
+  const unchecked = silent ? null : model.opening.kind === "unknown" ? `${model.opening.notice!.title}.` : age && `${age}.`;
   const shown = red ?? unchecked;
   const px = shown ? height : 0;
   // Not measured yet, or not known: whatever room there is stays.
@@ -50,12 +52,12 @@ export function RedBar({ told = false }: { told?: boolean }) {
   useEffect(() => () => void setTimeout(() => document.querySelector("[data-red-bar]") || makeRoom(0)), []);
   return (
     <>
-      {!told && <Announcer model={model} redOnly unchecked={!silent} />}
+      {!told && <Announcer model={model} redOnly unchecked={!silent} age={age} />}
       {unchecked && !red && (
-        <div ref={box} data-red-bar className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
+        <div ref={box} data-red-bar role={told ? "status" : undefined} className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
           <TriangleAlert className="size-[1.1875rem] shrink-0 text-est max-[17rem]:hidden" aria-hidden />
           <span className="min-w-0 font-medium">
-            {unchecked.title}.{" "}
+            {unchecked}{" "}
             <button type="button" aria-disabled={model.retrying} onClick={() => !model.retrying && model.retry()} className="relative font-[650] whitespace-nowrap underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] aria-disabled:opacity-60">
               {t("Try again")}
             </button>
