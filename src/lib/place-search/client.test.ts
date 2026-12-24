@@ -18,7 +18,7 @@ describe("searchPlaces", () => {
     expect(urls()).toEqual(["/api/places?q=Norman&near=35%2C-97.5"]);
   });
   it("asks Open-Meteo when ours fails or knows nothing", async () => {
-    for (const own of [json({ error: "x" }, 502), json({ places: [] })]) {
+    for (const own of [json({ error: "Too many requests — slow down." }, 503), json({ error: "x" }, 502), json({ places: [] })]) {
       asked.mockReset();
       asked.mockImplementation((u) => (u.startsWith("/api") ? own : json({ results: [{ id: 5, name: "London", latitude: 51.5, longitude: -0.1, country_code: "GB" }] })));
       expect((await searchPlaces("SW1A 1AA", undefined, { lat: 35.2226, lon: -97.4395 }))[0]!.name).toBe("London");
