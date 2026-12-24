@@ -22,12 +22,12 @@ EXPECT = {"1 shear 0-3 km across": 1, "2 shear 0-3 km along": -1, "3 shear 0-1 k
 
 
 def nine(q):
-    across = lambda u, v: u * q.ne + v * q.nn
+    across = lambda u, v: u * q["ne"] + v * q.nn
     s3, s1 = across(q.us3, q.vs3), across(q.us1, q.vs1)
-    along = abs(q.us3 * q.nn - q.vs3 * q.ne)
+    along = abs(q.us3 * q.nn - q.vs3 * q["ne"])
     # The cold air's speed: how fast the front goes against the wind at the ground ahead of it (Rotunno, Klemp and Weisman 1988).
     # The front's speed over the ground across itself, limited to what lines do.
-    cold = q.goes.clip(0, 40) * (q.we * q.ne + q.wn * q.nn) - across(q.u10, q.v10)
+    cold = q.goes.clip(0, 40) * (q.we * q["ne"] + q.wn * q.nn) - across(q.u10, q.v10)
     gap = cold - s3
     known = s3.notna() & gap.notna() & q.bulge.notna() & q.faster.notna()
     three = (s3 >= 30 * KNOT).astype(int) + (abs(gap) <= 5).astype(int) + ((q.bulge >= 5) | (q.faster >= 3)).astype(int)
@@ -81,7 +81,7 @@ def _odds(a):
     return odds(*a)
 
 
-def power(q, times=40):
+def power(q, times=int(sys.argv[5]) if len(sys.argv) > 5 else 200):
     """Made-up tornadoes: a piece of a track of 30 minutes has one or not, by its chance, and whole days are richer or poorer than said."""
     V, r = nine(q), np.random.default_rng(7)
     piece = pd.factorize(q.day + "_" + q.track.astype(str) + "_" + (q.time // 1800).astype(str))[0]
@@ -94,11 +94,11 @@ def power(q, times=40):
         f = np.exp(r.normal(0, 0.7, day.max() + 1) - 0.245)
         y = (r.random(len(mean)) < np.clip(mean * f[first], 0, 1))[piece]
         hits.append(y.sum())
-        jobs += [(V[c].to_numpy(float), p, y, q.day.to_numpy(), 1) for c in V]
+        jobs += [(V[c].to_numpy(float), p, y, q.day.to_numpy(), 0) for c in V]
     with Pool(4) as P:
         got = P.map(_odds, jobs, chunksize=4)
     for i, g in enumerate(got):
-        spread[list(V)[i % len(V)]].append(g[0])
+        spread[list(V)[i % V.shape[1]]].append(g[0])
     print(len(q), "rows,", q.day.nunique(), "days; made-up right rows", int(np.mean(hits)))
     for c, s in spread.items():
         se = np.std(s)
