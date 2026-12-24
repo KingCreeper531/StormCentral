@@ -202,6 +202,12 @@ export const TAG_LABEL: Record<string, string> = {
 
 export const tagLabel = (tag: string) => TAG_LABEL[tag] ?? tag;
 
+/** The name an alert goes by, in English: an emergency by that name, though it's sent as a warning. On Android `WarningText.event`. */
+export function calledEvent(a: Pick<WeatherAlert, "event" | "tags">): string {
+  if (a.tags.includes("TORNADO EMERGENCY")) return "Tornado Emergency";
+  return a.tags.includes("FLASH FLOOD EMERGENCY") && /flood/i.test(a.event) ? "Flash Flood Emergency" : a.event;
+}
+
 /** Storm-based (polygon) products worth drawing on the national map. */
 export const POLYGON_EVENTS = [
   "Tornado Warning",

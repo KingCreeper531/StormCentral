@@ -3,7 +3,7 @@ import "./i18n/all";
 import { impactTags } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { translate, translator } from "./i18n/core";
-import { actionFor, ADVICE, agencyOf, creditLine, officialText, shortInstruction, slabLevel, stepsFor, warningKind } from "./warning-advice";
+import { actionFor, ADVICE, agencyOf, BOTH_ADVICE, creditLine, officialText, shortInstruction, slabLevel, stepsFor, warningKind } from "./warning-advice";
 
 const en = translator("en");
 const es = translator("es");
@@ -263,7 +263,10 @@ describe("stepsFor", () => {
 });
 
 describe("the reviewed advice", () => {
-  const strings = Object.values(ADVICE).flatMap((a) => [a.action, a.short, ...a.steps.flatMap((s) => [s.title, s.text])]);
+  const strings = [
+    ...Object.values(ADVICE).flatMap((a) => [a.action, a.short, ...a.steps.flatMap((s) => [s.title, s.text, ...(s.flooding ? [s.flooding] : [])])]),
+    BOTH_ADVICE.tornadoLeads, BOTH_ADVICE.floodLeads, BOTH_ADVICE.tornadoShort, BOTH_ADVICE.floodShort, ...BOTH_ADVICE.steps.flatMap((s) => [s.title, s.text]),
+  ];
   it("is all in Spanish too", () => {
     expect([...new Set(strings)].filter((s) => translate("es", s) === s)).toEqual([]);
   });

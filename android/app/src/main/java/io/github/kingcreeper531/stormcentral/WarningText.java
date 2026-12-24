@@ -42,16 +42,23 @@ final class WarningText {
         return body.append(detail).toString().trim();
     }
 
-    /** What makes it dangerous: "Tornado possible, Destructive.", or "". */
+    /** The name it goes by, in English: an emergency by that name, though it's sent as a warning (calledEvent in src/lib/alerts.ts). */
+    static String event(JSONObject props) {
+        if (WarningRules.tornadoEmergency(props)) return "Tornado Emergency";
+        String event = WarningRules.str(props, "event");
+        return WarningRules.floodEmergency(props) && event.toLowerCase(Locale.US).contains("flood") ? "Flash Flood Emergency" : event;
+    }
+
+    /** What makes it dangerous, besides what the title says: "Tornado possible, Destructive.", or "". */
     static String says(JSONObject props, boolean es) {
         StringBuilder s = new StringBuilder();
         boolean emergency = WarningRules.tornadoEmergency(props);
         if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
-        if (emergency) tag(tags, es ? "Emergencia de tornado" : "Tornado emergency");
-        if (WarningRules.floodEmergency(props)) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
-        else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
-        if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Observado" : "Observed");
+        if (WarningRules.floodEmergency(props)) {
+            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
+        } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
+        if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");
         if (WarningRules.is(props, "thunderstormDamageThreat", "DESTRUCTIVE")) tag(tags, es ? "Destructivo" : "Destructive");
         else if (WarningRules.is(props, "thunderstormDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
