@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { neverKeepErrors } from "./edge-errors";
 import { onlyKeepPieces, questionOf, remember, repeat } from "./pages";
 
 let made = 0;
@@ -11,15 +12,18 @@ const server = createServer((req, res) => {
   if (question && repeat(question, res)) return;
   if (question) remember(question, res);
   made++;
+  const segment = String(req.headers["next-router-segment-prefetch"]);
+  for (const name of ["rsc", "next-router-prefetch", "next-router-segment-prefetch"]) delete req.headers[name]; // as Next.js does
   res.statusCode = status;
   res.setHeader("Content-Type", type);
   res.setHeader("Cache-Control", "s-maxage=31536000");
   res.setHeader("Cloudflare-CDN-Cache-Control", "public, max-age=60");
   res.write("one ");
-  res.end(Buffer.from(`${req.url} ${String(req.headers["next-router-segment-prefetch"])}`));
+  res.end(Buffer.from(`${req.url} ${segment}`));
 });
 let base = "";
 beforeAll(async () => {
+  neverKeepErrors(); // both, as on the server
   onlyKeepPieces();
   await new Promise<void>((r) => void server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -77,5 +81,6 @@ it("lets Cloudflare keep a piece that was properly asked for, and nothing else u
   // And none of it is what's repeated from memory.
   expect((await ask("/alerts?_rsc=k"))[1]).toBe("text/x-component");
   // What isn't asked for ahead is none of this one's business.
+  type = "text/html; charset=utf-8";
   expect((await fetch(`${base}/alerts`)).headers.get("cloudflare-cdn-cache-control")).toBe("public, max-age=60");
 });

@@ -138,6 +138,12 @@ jobs:
           piece() { page -o /dev/null -D - -H 'next-router-prefetch: 1' -H 'next-router-segment-prefetch: /_tree' https://app.test/; }
           piece | tee /dev/stderr | grep -qi '^cache-control: private'
           if piece | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a piece of the page as the page"; exit 1; fi
+          # The main screens' data, asked for ahead: a proper question may be kept, twice the same (the second is from memory)...
+          ahead() { page -L -o /dev/null -D - -H 'next-router-prefetch: 1' -H 'next-router-segment-prefetch: /_tree' "$@" https://app.test/news; }
+          for _ in 1 2; do ahead -H 'RSC: 1' | tee /dev/stderr | grep -qi '^cloudflare-cdn-cache-control: public, max-age=60'; done
+          # ...and nothing else.
+          if ahead | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a stray piece as a main screen"; exit 1; fi
+          if page -o /dev/null -D - -H 'next-router-prefetch: 1' https://app.test/news | grep -iE '^cloudflare-cdn|s-maxage'; then echo "::error::Cloudflare could keep a whole page as a main screen's data"; exit 1; fi
       - name: Logs if it failed
         if: failure()
         run: |

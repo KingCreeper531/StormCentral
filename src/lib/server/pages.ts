@@ -1,6 +1,7 @@
 import { ServerResponse, type IncomingMessage } from "node:http";
 import { LruCache } from "../lru";
 import { EDGE_HEADER } from "./edge-cache";
+import { sentHeader } from "./edge-errors";
 
 /**
  * The main screens' data, which every open app asks for once so that switching to them is instant (components/ui/link.tsx).
@@ -23,9 +24,8 @@ const isPiece = (res: ServerResponse) => String(res.getHeader("content-type") ??
 export function onlyKeepPieces() {
   const writeHead = ServerResponse.prototype.writeHead as (this: ServerResponse, status: number, ...rest: unknown[]) => ServerResponse;
   ServerResponse.prototype.writeHead = function (this: ServerResponse, status: number, ...rest: unknown[]) {
-    const asked = this.req?.headers;
-    if (!this.headersSent && asked?.["next-router-prefetch"] !== undefined) {
-      const good = asked.rsc === "1" && ((status === 200 && isPiece(this)) || status === 304);
+    if (!this.headersSent && this.req && sentHeader(this.req, "next-router-prefetch") !== undefined) {
+      const good = sentHeader(this.req, "rsc") === "1" && ((status === 200 && isPiece(this)) || status === 304);
       if (!good) {
         this.removeHeader(EDGE_HEADER);
         this.setHeader("Cache-Control", "private, no-store");
