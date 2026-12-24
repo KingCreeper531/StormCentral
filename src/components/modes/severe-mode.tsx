@@ -315,7 +315,7 @@ export function SevereMode() {
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
             {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar wide={!desktop || short} />}
+            {tools.drawing && <DrawToolbar map={map} wide={!desktop || short} />}
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (

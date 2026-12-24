@@ -238,7 +238,7 @@ export function VolumePanel({ point, site, until, marked = null, known = null, o
 
   const noShells = surfacesView && shellSet && sceneSurfaces.every((s) => !s.mesh.indices.length);
   const status = !point
-    ? t("Click a storm on any panel.")
+    ? t("Click a storm on any panel, or use “Center on the map's middle” below.")
     : list.isError || volume.isError
       ? t("The radar's newest volume couldn't be loaded.")
       : list.isSuccess && !file

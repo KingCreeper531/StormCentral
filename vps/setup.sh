@@ -320,8 +320,10 @@ if [ -n "$APP_DOMAIN" ]; then
 	lb_try_duration 15s
 	lb_try_interval 1s
 	# By default a GET cut off halfway is sent again each time the app is back: one that crashes it would do so for as long
-	# as Caddy tries. With this it goes out once more at most, and what never got to the app still waits for it. (Not
-	# lb_retries: that counts the seconds of waiting as well, and visitors would get an error in every restart.)
+	# as Caddy tries. With this it mostly goes out once more, and what never got to the app still waits for it. (At busy
+	# times it can go out once after each restart until the 15 seconds are over: on a connection somebody else has just
+	# used, being cut off counts as never sent. Not lb_retries: that counts the seconds of waiting as well, and visitors
+	# would get an error in every restart.)
 	lb_retry_match {
 		method HEAD
 	}

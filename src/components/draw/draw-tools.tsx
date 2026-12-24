@@ -3,9 +3,11 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { ArrowUpRight, Circle, Eraser, Hand, Minus, PenLine, Redo2, Type, Undo2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useDialogPart } from "@/hooks/use-dialog-part";
 import { isTyping, useHotkeys } from "@/hooks/use-hotkeys";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
-import { DRAW_COLOR_NAMES, DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
+import { colorName } from "@/lib/color-names";
+import { DRAW_COLORS, DRAW_WIDTHS, simplify, type DrawKind, type LonLat } from "@/lib/draw/shapes";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
@@ -14,6 +16,7 @@ import { IconButton } from "../ui/button";
 import { drawingScale } from "./drawing-layer";
 
 type Pt = { x: number; y: number };
+const loadKeys = () => import("./draw-keys").then((m) => m.DrawKeys);
 const newId = () => Math.random().toString(36).slice(2, 10);
 
 export const DRAW_TOOLS: { id: DrawKind | null; label: string; Icon: typeof PenLine; key: string }[] = [
@@ -214,12 +217,14 @@ export function useDrawKeys(on = true) {
  * Broadcast mode has one of its own, with words
  * (components/broadcast/draw-bar.tsx).
  */
-export function DrawToolbar({ wide = false }: { /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
+export function DrawToolbar({ map, wide = false }: { map: MlMap | null; /** Two rows instead of one long column, where the map isn't tall enough for that. */ wide?: boolean }) {
   const t = useT();
   const s = useDrawStore();
   useDrawKeys();
   const box = useRef<HTMLDivElement>(null);
   usePanelFocus(box, "draw");
+  // Drawing with the keyboard, under a cross in the map's middle.
+  const { Part: Keys } = useDialogPart(loadKeys, true);
   const row = wide ? "flex items-center justify-between gap-0.5" : "contents";
   const line = !wide && <span className="my-1 h-px w-6 bg-line" aria-hidden />;
   const close = (
@@ -229,61 +234,64 @@ export function DrawToolbar({ wide = false }: { /** Two rows instead of one long
   );
 
   return (
-    <div
-      ref={box}
-      tabIndex={-1}
-      role="toolbar"
-      aria-label={t("Drawing tools")}
-      className={cn(
-        "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
-        // Small maps: at the top, clear of the zoom buttons.
-        wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
-        "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col outline-none",
-        wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
-      )}
-    >
-      <div className={row}>
-        {DRAW_TOOLS.map(({ id, label, Icon, key }) => (
-          <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-(--map-card-on) text-ink")}>
-            <Icon className="size-4" aria-hidden />
-          </IconButton>
-        ))}
-        {wide && close}
-      </div>
-      {line}
-      <div className={row}>
-        {DRAW_COLORS.map((c, i) => (
-          <button
-            key={c}
-            type="button"
-            aria-label={t("Color {c}", { c: t(DRAW_COLOR_NAMES[i]!) })}
-            aria-pressed={s.color === c}
-            onClick={() => s.setColor(c)}
-            className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
-            style={{ background: c }}
-          />
-        ))}
-        <button
-          type="button"
-          aria-label={s.width === DRAW_WIDTHS[1] ? t("Thick lines") : t("Thin lines")}
-          title={t("Line width")}
-          onClick={() => s.setWidth(s.width === DRAW_WIDTHS[0] ? DRAW_WIDTHS[1] : DRAW_WIDTHS[0])}
-          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2"
-        >
-          <span className="w-5 rounded-full" style={{ height: s.width === DRAW_WIDTHS[1] ? 6 : 3, background: s.color }} />
-        </button>
+    <>
+      {Keys && map && <Keys map={map} box={box} wide={wide} />}
+      <div
+        ref={box}
+        tabIndex={-1}
+        role="toolbar"
+        aria-label={t("Drawing tools")}
+        className={cn(
+          "absolute z-40 max-h-[calc(100%-12px)] gap-0.5 overflow-y-auto py-1.5",
+          // Small maps: at the top, clear of the zoom buttons.
+          wide ? "top-1.5" : "top-1/2 -translate-y-1/2",
+          "on-frame map-card right-[var(--map-tools-right,12px)] flex flex-col outline-none",
+          wide ? "max-w-[calc(100%-20px)] px-1.5" : "w-11 items-center",
+        )}
+      >
+        <div className={row}>
+          {DRAW_TOOLS.map(({ id, label, Icon, key }) => (
+            <IconButton key={label} size="sm" label={`${t(label)} (${key.toUpperCase()})`} aria-pressed={s.tool === id} onClick={() => s.setTool(id)} className={cn(s.tool === id && "bg-(--map-card-on) text-ink")}>
+              <Icon className="size-4" aria-hidden />
+            </IconButton>
+          ))}
+          {wide && close}
+        </div>
         {line}
-        <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo}>
-          <Undo2 className="size-4" aria-hidden />
-        </IconButton>
-        <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo}>
-          <Redo2 className="size-4" aria-hidden />
-        </IconButton>
-        <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
-          <Eraser className="size-4" aria-hidden />
-        </IconButton>
+        <div className={row}>
+          {DRAW_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-label={t("Color {c}", { c: t(colorName(c)) })}
+              aria-pressed={s.color === c}
+              onClick={() => s.setColor(c)}
+              className={cn("m-0.5 shrink-0 rounded-full border-2", wide ? "size-6" : "size-5", s.color === c ? "border-ink" : "border-transparent")}
+              style={{ background: c }}
+            />
+          ))}
+          <button
+            type="button"
+            aria-label={s.width === DRAW_WIDTHS[1] ? t("Thick lines") : t("Thin lines")}
+            title={t("Line width")}
+            onClick={() => s.setWidth(s.width === DRAW_WIDTHS[0] ? DRAW_WIDTHS[1] : DRAW_WIDTHS[0])}
+            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] hover:bg-surface-2"
+          >
+            <span className="w-5 rounded-full" style={{ height: s.width === DRAW_WIDTHS[1] ? 6 : 3, background: s.color }} />
+          </button>
+          {line}
+          <IconButton size="sm" label={t("Undo")} disabled={!s.past.length} onClick={s.undo}>
+            <Undo2 className="size-4" aria-hidden />
+          </IconButton>
+          <IconButton size="sm" label={t("Redo")} disabled={!s.future.length} onClick={s.redo}>
+            <Redo2 className="size-4" aria-hidden />
+          </IconButton>
+          <IconButton size="sm" label={t("Clear the drawing")} disabled={!s.shapes.length} onClick={s.clear}>
+            <Eraser className="size-4" aria-hidden />
+          </IconButton>
+        </div>
+        {!wide && close}
       </div>
-      {!wide && close}
-    </div>
+    </>
   );
 }
