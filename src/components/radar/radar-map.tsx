@@ -24,7 +24,6 @@ import type { RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useDrawStore } from "@/store/draw-store";
 import { DrawingLayer } from "../draw/drawing-layer";
-import { LiveDrawingLayer } from "../draw/live-drawing";
 import { AviationLayer } from "../map/layers/aviation-layer";
 import { BuoysLayer } from "../map/layers/buoys-layer";
 import { ChasersLayer } from "../map/layers/chasers-layer";
@@ -34,6 +33,8 @@ import { IntlRadarLayers } from "../map/layers/intl-radar-layer";
 import { JoinedRadarLayer } from "../map/layers/joined-radar-layer";
 import { LightningLayer } from "../map/layers/lightning-layer";
 import { ModelFieldLayer } from "../map/layers/model-field-layer";
+import { PanelBoundary } from "../ui/panel-boundary";
+import { AutoOutlookLayer } from "../map/layers/auto-outlook-layer";
 import { OutlookLayer } from "../map/layers/outlook-layer";
 import { BesideRadarLayers } from "../map/layers/beside-radar-layer";
 import { RadarLayer } from "../map/layers/radar-layer";
@@ -109,7 +110,7 @@ const ON_AIR: ReadonlySet<string> = new Set(BROADCAST_EVENTS);
 /** Your own drawing, which changes with every stroke. */
 function OwnDrawing() {
   const shapes = useDrawStore((s) => s.shapes);
-  return <DrawingLayer id="mine" shapes={shapes} />;
+  return <DrawingLayer shapes={shapes} />;
 }
 
 const NO_MARKS: readonly StormMark[] = [];
@@ -175,6 +176,12 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {!archived && !calm && radar.snow !== "off" && <SnowLayer map={radar.snow} threshold={radar.snowThreshold} />}
       {layers.modelField !== "off" && model.grid && <ModelFieldLayer field={layers.modelField} grid={model.grid} hour={model.index} particles={radar.modelParticles} />}
       {layers.showOutlook && <OutlookLayer features={d.outlook.data?.features ?? []} kind={d.outlook.data?.kind ?? radar.outlookKind} />}
+      {d.autoOutlook.areas.length > 0 && (
+        // An experiment never takes the map or a warning with it.
+        <PanelBoundary name="auto-outlook-layer" resetKey={d.autoOutlook.outlook?.run}>
+          <AutoOutlookLayer areas={d.autoOutlook.areas} selectedId={picked("auto-outlook")} onSelect={(id) => onSelect("auto-outlook", id)} />
+        </PanelBoundary>
+      )}
       {layers.showTropical && <TropicalLayer storms={d.storms} selectedId={picked("storm")} onSelect={(id) => onSelect("storm", id)} />}
       {layers.showWaves && <WavesLayer grid={d.waves.data ?? null} hour={d.waveHour} />}
       {layers.showLightning && <LightningLayer />}
@@ -221,7 +228,6 @@ export const RadarMap = memo(function RadarMap({ data: d, opening, selection, on
       {opening && marks.length > 0 && <StormMarksLayer marks={marks} place={loc} now={opening.marksAt} area={opening.lead?.geometry} padding={padding} avoid={signs} detections={rotations} labels={!calm} />}
       {!broadcasting && <UserMarker lat={loc.lat} lon={loc.lon} storms={marks} />}
       {drawings && <OwnDrawing />}
-      {drawings && <LiveDrawingLayer />}
     </MapView>
   );
 });

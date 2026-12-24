@@ -3,6 +3,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useWebcams } from "@/hooks/queries";
+import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -12,6 +13,7 @@ import { useNow } from "@/hooks/use-now";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
+import { warnedByCanada } from "@/lib/canada";
 import { alertsUnknown, inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -42,6 +44,7 @@ export const LSR_HOURS = 6;
 const NOT_ARCHIVED = {
   satellite: "off",
   showOutlook: false,
+  showAutoOutlook: false,
   showReports: false,
   showCells: false,
   showTvs: false,
@@ -194,7 +197,10 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const reach = useMemo(() => neighboursInReach(loc, radiusKm), [loc, radiusKm]);
   const canadaList = useCanadaWarnings(reach.canada && !archived);
   const canadian = useMemo(() => (archived ? NO_ALERTS : inEffect(canadaList.data?.alerts ?? NO_ALERTS, liveNow)), [archived, canadaList.data, liveNow]);
-  const asked = archived || allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS);
+  // Where neither the NWS nor Canada warns (Bermuda, Berlin) no list says anything of the place.
+  const abroad = !archived && local.data?.covered === false;
+  const nobody = abroad && !warnedByCanada(loc, warningZone);
+  const asked = archived || (!nobody && allAsked(reach, canadaList.data?.failed.length === 0 && liveNow - trueTime(canadaList.dataUpdatedAt) <= FRESH_MS));
   const ranked = useMemo<RankedAlert[]>(() => nearAlerts([...warnings, ...canadian], localAlerts, loc, radiusKm), [warnings, canadian, localAlerts, loc, radiusKm]);
   const allAlerts = useMemo(() => {
     const drawn = [...warnings, ...localAlerts, ...hazards, ...spotter];
@@ -204,6 +210,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Overlays ──────────────────────────────────────────────────────────────
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
+  // An experiment has no place in the live picture.
+  const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir);
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
@@ -256,6 +264,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     layers,
     archiveAt,
     archived,
+    /** Outside the area the National Weather Service covers. */
+    abroad,
     now,
     timeZone,
     warningZone,
@@ -265,6 +275,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     loopOptions,
     alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
+    autoOutlook,
     lsr,
     lsrList,
     posts: postList,

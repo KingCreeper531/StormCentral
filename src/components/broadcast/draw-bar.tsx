@@ -7,13 +7,11 @@ import { cn } from "@/lib/utils";
 import { useDrawStore } from "@/store/draw-store";
 import { DRAW_TOOLS, useDrawKeys } from "../draw/draw-tools";
 import { Control } from "./control-bits";
-import { useStudio } from "./studio";
 
 /** The drawing bar, with a word on every button. Its keys (M P L A C T, Ctrl+Z) work while it's there, and the other letter keys rest. */
 export function DrawBar({ touch = false, className }: { /** For a finger: the words under the icons. */ touch?: boolean; className?: string }) {
   const t = useT();
   const s = useDrawStore();
-  const { presenter, airStatus } = useStudio();
   useDrawKeys();
   const icon = "size-[18px] shrink-0";
   const small = touch ? "min-h-[52px] flex-col justify-center gap-0.5 px-1 text-center text-[12.5px] leading-4 [&>span]:flex-none" : "";
@@ -53,11 +51,6 @@ export function DrawBar({ touch = false, className }: { /** For a finger: the wo
         <Control icon={<Eraser className={icon} aria-hidden />} disabled={!s.shapes.length} onClick={s.clear} className={small}>
           {t("Erase all")}
         </Control>
-        {presenter && (
-          <Control on={s.onAir} onClick={() => s.setOnAir(!s.onAir)} className={touch ? "order-last col-span-4" : undefined}>
-            {!s.onAir ? t("Show the drawing on the live stream") : airStatus === "error" ? t("The live stream didn't get it") : t("Take the drawing off the live stream")}
-          </Control>
-        )}
         <Control icon={<Check className={icon} aria-hidden />} onClick={() => s.setOpen(false)} className={cn("border-accent bg-accent text-surface-1 hover:bg-accent hover:opacity-90", small)}>
           {t("Done")}
         </Control>

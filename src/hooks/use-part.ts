@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { fileGone } from "@/lib/file-gone";
 
 type Load<P> = () => Promise<React.ComponentType<P>>;
 
@@ -16,7 +17,8 @@ export const preloadPart = <P,>(load: Load<P>): Promise<void> =>
 
 /**
  * A part of the app whose code loads when it's first `wanted`. Unlike next/dynamic, a load that fails (no connection)
- * doesn't take the page down: `failed` says so, `retry` tries again, and so does the connection when it's back.
+ * doesn't take the page down: `failed` says so, `retry` tries again, and so does the connection when it's back. `gone`:
+ * the server no longer has the file, so only loading the page again helps (lib/file-gone).
  * `load` has to be the same function every time, outside the component.
  */
 export function usePart<P>(load: Load<P>, wanted = true) {
@@ -25,6 +27,7 @@ export function usePart<P>(load: Load<P>, wanted = true) {
     return Part ? { Part } : null;
   });
   const [failed, setFailed] = useState(false);
+  const [gone, setGone] = useState(false);
   const missing = wanted && !part && !failed;
   useEffect(() => {
     if (!missing) return;
@@ -34,7 +37,12 @@ export function usePart<P>(load: Load<P>, wanted = true) {
         loaded.set(load, Part);
         if (on) setPart({ Part });
       },
-      () => on && setFailed(true),
+      async (err) => {
+        const old = await fileGone(err);
+        if (!on) return;
+        setGone(old);
+        setFailed(true);
+      },
     );
     return () => {
       on = false;
@@ -46,5 +54,5 @@ export function usePart<P>(load: Load<P>, wanted = true) {
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, [failed, retry]);
-  return { Part: part?.Part, failed: failed && wanted, retry };
+  return { Part: part?.Part, failed: failed && wanted, gone, retry };
 }

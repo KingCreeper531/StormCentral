@@ -154,6 +154,9 @@ describe("where there's no estimate", () => {
     // Mexico City has the edge of Texas' radars on a wide map; San Juan and St. John's have their own.
     expect(gapAt("dry", around(19.4, -99.1))).toBe("blind");
     expect(gapAt("few", around(19.4, -99.1))).toBe("blind");
+    // Nor Santo Domingo or Nassau, 400 and 310 km from the nearest radar.
+    expect(gapAt("dry", around(18.47, -69.9))).toBe("blind");
+    expect(gapAt("dry", around(25.05, -77.35))).toBe("blind");
     expect(gapAt("dry", around(18.4, -66.1))).toBe("dry");
     expect(gapAt("dry", around(47.6, -52.7))).toBe("dry");
     expect(gapAt("failed", around(19.4, -99.1))).toBe("failed");

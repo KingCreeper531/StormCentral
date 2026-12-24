@@ -2,6 +2,8 @@
 
 import { useMemo } from "react";
 import { useSession } from "@/hooks/queries";
+import { lower48InView } from "@/lib/radar/areas";
+import { outside48, seesLightning } from "@/lib/radar/beyond";
 import { OWN_MAP_HIDDEN } from "@/lib/radar/joined";
 import { deviceFrameBudget, frameChoices } from "@/lib/radar/frames";
 import { familiesAvailable, FAMILIES, resolveTilts, type TiltPrefix } from "@/lib/radar/products";
@@ -61,11 +63,14 @@ export function RadarControls({
   location,
   archived,
   onAir = false,
+  autoAreas,
 }: {
   settings: RadarSettings;
   onChange: (r: Partial<RadarSettings>) => void;
   site: RadarSite | null;
   available: ReadonlySet<string> | null;
+  /** The automatic outlook's areas, under its switch: on the map an official product over one gets the tap. */
+  autoAreas?: React.ReactNode;
   location: { lat: number; lon: number };
   /** Looking back at a past moment, which only has the mosaic, the warnings and the storm reports. */
   archived: boolean;
@@ -87,6 +92,11 @@ export function RadarControls({
   const past = archived && t("Not in the archive.");
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const quiet = onAir && t("Not in the picture on air: too small for a video.");
+  const { lat, lon } = location;
+  const states = outside48(location) && t("Covers the lower 48 states only.");
+  // The model goes a little past the border: as far as the time bar shows it.
+  const noModel = !lower48InView([lon, lat, lon, lat]) && t("This forecast doesn't reach your place.");
+  const noLightning = !seesLightning(location) && t("The lightning satellites don't see your place. No bolts there doesn't mean no lightning.");
   const pastLine = (on: boolean) => past && on && <p className="label mt-1.5">{past}</p>;
 
   return (
@@ -230,7 +240,7 @@ export function RadarControls({
           {settings.nowcast && <p className="label">{t("An extrapolation: storms keep moving the way they are, but don't grow, weaken or form.")}</p>}
         </div>
         <div>
-          <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only."))} checked={settings.future} onChange={(future) => onChange({ future })} />
+          <Toggle label={t("Future radar (next 6 hours)")} waiting={past || (isSite && t("Shown with the national mosaic only.")) || noModel} checked={settings.future} onChange={(future) => onChange({ future })} />
           <p className="label">{t("HRRR model forecast after the live scans, in its own part of the time bar.")}</p>
         </div>
         <Field label={t("GOES satellite")}>
@@ -259,7 +269,7 @@ export function RadarControls({
           )}
         </div>
         <div>
-          <SnowField settings={settings} onChange={onChange} />
+          <SnowField settings={settings} onChange={onChange} outside={!!states} />
           {pastLine(settings.snow !== "off")}
         </div>
       </Group>
@@ -286,7 +296,7 @@ export function RadarControls({
             />
           )}
           <Toggle label={t("Projected storm tracks")} waiting={!onAir && !settings.showWarnings && t("Waiting for NWS warnings: the paths are drawn with them.")} checked={settings.showTracks} onChange={(showTracks) => onChange({ showTracks })} />
-          <Toggle label={t("Lightning (last 15 min)")} waiting={past} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
+          <Toggle label={t("Lightning (last 15 min)")} waiting={past || noLightning} checked={settings.showLightning} onChange={(showLightning) => onChange({ showLightning })} />
           <div className="pb-2.5">
             <Toggle label={t("Radar-detected rotation (TVS)")} waiting={past} checked={settings.showTvs} onChange={(showTvs) => onChange({ showTvs })} />
             <p className="label">{t("A pink triangle where the radar finds a tight, fast rotation in a storm. Most of these happen without a tornado.")}</p>
@@ -294,7 +304,7 @@ export function RadarControls({
           <Toggle label={t("Radar storm cells")} waiting={past} checked={settings.showCells} onChange={(showCells) => onChange({ showCells })} />
           <Toggle label={t("NWS storm reports")} checked={settings.showStormReports} onChange={(showStormReports) => onChange({ showStormReports })} />
           <Toggle label={t("Hurricanes and tropical storms")} waiting={past} checked={settings.showTropical} onChange={(showTropical) => onChange({ showTropical })} />
-          <Toggle label={t("SPC Day 1 outlook")} waiting={past} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
+          <Toggle label={t("SPC Day 1 outlook")} waiting={past || states} checked={settings.showOutlook} onChange={(showOutlook) => onChange({ showOutlook })} />
           {settings.showOutlook && (
             <div className="py-2.5">
               <Segmented
@@ -310,6 +320,13 @@ export function RadarControls({
                   { value: "wind", label: t("Wind") },
                 ]}
               />
+            </div>
+          )}
+          {!onAir && (
+            <div className="pb-2.5">
+              <Toggle label={t("Automatic storm outlook (Experiment)")} waiting={past} checked={settings.showAutoOutlook} onChange={(showAutoOutlook) => onChange({ showAutoOutlook })} />
+              <p className="label">{t("Unofficial. Every hour a computer draws where severe storms are possible in the next hours and writes why. Without an area on the map it has nothing to say, and storms can still happen.")}</p>
+              {settings.showAutoOutlook && autoAreas}
             </div>
           )}
           {COMMUNITY_ENABLED && (

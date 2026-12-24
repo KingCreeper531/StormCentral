@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { areaAt } from "@/lib/radar/areas";
+import { seenWell } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { intlRadarsInView } from "@/lib/radar/intl";
 import { gridCorners, motionPair, NOWCAST_LEADS, viewGrid, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
@@ -36,7 +36,7 @@ const sourceOf = (f: RadarFrame): NowcastSource => ({ template: f.tileUrl, tileS
 export function gapAt(gap: NowcastGap | null, [w, s, e, n]: NowcastView["bounds"]): NowcastGap | null {
   if (gap !== "dry" && gap !== "few") return gap;
   const [lat, lon] = [(s + n) / 2, (w + e) / 2];
-  return areaAt({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
+  return seenWell({ lat, lon }) || intlRadarsInView([lon, lat, lon, lat]).length ? gap : "blind";
 }
 
 /** Short stable tag for a view, for frame ids. */

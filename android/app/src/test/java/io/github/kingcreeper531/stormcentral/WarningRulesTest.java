@@ -126,6 +126,18 @@ public class WarningRulesTest {
     }
 
     @Test
+    public void keepsTheWidgetsWarningOnAPhoneWithAFastClock() throws Exception {
+        long until = IsoTime.parse("2026-05-18T22:30:00Z");
+        JSONObject alert = new JSONObject().put("event", "Tornado Warning").put("fast", 2 * HOUR);
+        assertTrue(WarningRules.widgetNow(alert, until - HOUR / 2 + 2 * HOUR) < until);
+        assertTrue(WarningRules.widgetNow(alert, until + 2 * HOUR) >= until);
+        // Never the other way, nor for one written before there was such a thing.
+        assertEquals(until, WarningRules.widgetNow(new JSONObject().put("fast", -HOUR), until));
+        assertEquals(until, WarningRules.widgetNow(new JSONObject(), until));
+        assertEquals(until, WarningRules.widgetNow(null, until));
+    }
+
+    @Test
     public void followsTheSettings() throws Exception {
         JSONObject watch = new JSONObject().put("event", "Tornado Watch");
         JSONObject warning = new JSONObject().put("event", "Tornado Warning");

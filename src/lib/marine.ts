@@ -4,6 +4,7 @@
  * for significant wave height serves the buoy dots, the forecast field and
  * its legend, so a buoy reads against the field around it.
  */
+import { numberFormat } from "./intl";
 import { convertHeight, type HeightUnit } from "./weather/units";
 
 /** Wave height (m) → colour: calm blues, through green and yellow, to the reds and purples of a storm sea. */
@@ -46,14 +47,11 @@ export const waveStopAt = (m: number) => Math.max(0, WAVE_STOPS.findIndex(([s]) 
 /** A CSS gradient of the scale, for the legend bar. */
 export const WAVE_GRADIENT = `linear-gradient(to right, ${WAVE_STOPS.map(([m, c]) => `${c} ${(waveStopAt(m) * 100).toFixed(1)}%`).join(", ")})`;
 
-const NF1 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const NF0 = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
-
 /** Wave heights need a decimal the app's general height format (whole feet or metres) doesn't give: "1.6 m", "5.2 ft". */
 export function formatWaveHeight(m: number | null | undefined, unit: HeightUnit, withUnit = true): string {
   if (m == null || !Number.isFinite(m)) return "—";
-  return `${NF1.format(convertHeight(m, unit))}${withUnit ? ` ${unit}` : ""}`;
+  return `${numberFormat(1).format(convertHeight(m, unit))}${withUnit ? ` ${unit}` : ""}`;
 }
 
 /** A legend tick in the person's unit, whole numbers: 0, 3, 7, 10 ft or 0, 1, 2, 3 m. */
-export const waveTick = (m: number, unit: HeightUnit) => NF0.format(convertHeight(m, unit));
+export const waveTick = (m: number, unit: HeightUnit) => numberFormat(0).format(convertHeight(m, unit));

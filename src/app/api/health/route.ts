@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { databaseState } from "@/lib/db/status";
 import { clockState } from "@/lib/feeds/true-time";
 import { joinedHealth } from "@/lib/server/joined";
+import { weatherServiceState } from "@/lib/feeds/weather-service";
 
 /**
  * Runs a look at the database once the answer is out. Vercel has to be told to wait for it, or it freezes the function
@@ -21,6 +22,7 @@ const later = (look: () => Promise<void>) => after(process.env.VERCEL ? look : (
  * out where it isn't installed): without it the app shows NOAA's.
  *
  * `clock`: whether this server's own is right, or by how many seconds it isn't (lib/feeds/true-time.ts).
+ * `weather`: whether the weather service answers it (lib/feeds/weather-service.ts). vps/trouble-tells.sh tells the owner.
  */
 export function GET() {
   return Response.json(
@@ -31,6 +33,7 @@ export function GET() {
       database: databaseState(later),
       joined: joinedHealth(),
       clock: clockState(),
+      weather: weatherServiceState(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

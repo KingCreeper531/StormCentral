@@ -97,7 +97,7 @@ export function LoopExport({
     const seen = d.layers.showTvs && !overlay && view ? tvsCells(d.cellList).filter((c) => view.contains([c.lon, c.lat])) : [];
     const rotation = tvsClipNote(seen.map((c) => c.time), d.timeZone, t);
     const streets = !overlay && (map?.getZoom() ?? 0) >= SCAN_NOTE_ZOOM;
-    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite || useOwnMap.getState().state === "shown", fmt.distanceKm, t)] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
+    const notes = [...(rotation ? [rotation] : []), ...(streets ? [spotWords({ time: d.now }, d.product.isSite || useOwnMap.getState().state === "shown", fmt.distanceKm, t)] : []), ...(d.autoOutlook.areas.length && !overlay ? [t("Automatic storm outlook areas are Storm Central's own, unofficial")] : []), ...(overlay ? [] : [...floodClipNote(d.layers.showFlood ? getFloodView() : null, t), ...(groundInView(d) ? [`${t("Ground pictures from {from} to {to}, not of today", GROUND_YEARS)} (USGS)`] : [])])];
     return notes.join("\n") || undefined;
   };
   if (failed) return <LoadFailed onRetry={retry} onClose={close} className={noteClass} />;
