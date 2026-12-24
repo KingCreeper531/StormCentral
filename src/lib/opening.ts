@@ -18,7 +18,7 @@ import { eventName } from "./i18n/nws-events";
 import { stormEta } from "./science/storm-motion";
 import { stormPosition, type IncomingStorm, type PassingStorm } from "./storm-eta";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES } from "./storm-path";
-import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
+import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
 import { formatters, type UnitPrefs } from "./weather/units";
 import { clockIn, issuedIn, untilIn } from "./weather/view";
@@ -234,6 +234,8 @@ export interface WarningWords {
   instruction: Instruction;
   /** The same as one line: "National Weather Service: Move to a basement…", without a name when it's ours. */
   instructionLine: string;
+  /** A tornado: "In a mobile home or outdoors: go to the closest sturdy building."; null when the line before says so, and for other warnings. */
+  outside: string | null;
   /** "Issued 7:21 PM, 25 min left." */
   timing: string | null;
   /** Who issued it: "National Weather Service", "Environment and Climate Change Canada". */
@@ -270,6 +272,7 @@ export function describeWarning(a: WeatherAlert, place: Place, say: Speaking, { 
     threat: threatLine(a, say),
     instruction,
     instructionLine: creditLine(instruction, t),
+    outside: outsideLine(a, instruction.text, !!both, t),
     timing: timingLine(a, say),
     agency: agencyOf(a, t),
     tags: a.tags.map((tag) => t(tagLabel(tag))),

@@ -666,3 +666,19 @@ describe("the example: a place nobody chose", () => {
     expect(open().noWarnings?.title).toBe("No warnings for Norman");
   });
 });
+
+describe("a tornado warning for those who aren't in a building", () => {
+  const words = (a: WeatherAlert, local = [a], s = say) => open({ local }, s).warning!;
+  it("says where to go from a mobile home or outdoors, beside the agency's words for buildings", () => {
+    expect(words(tornado).outside).toBe("In a mobile home or outdoors: go to the closest sturdy building.");
+    expect(words(tornado, [tornado], { ...say, t: es }).outside).toMatch(/^En una casa móvil o al aire libre: /);
+  });
+  it("sends nobody to a low spot when it floods too", () => {
+    expect(words(tornado, [tornado, alert("Flash Flood Warning")]).outside).toMatch(/that isn't in a low spot\.$/);
+  });
+  it("isn't said twice, nor for other warnings", () => {
+    expect(words(alert("Tornado Warning", { instruction: "If you are in a mobile home or outdoors, move to the closest substantial shelter now." })).outside).toBeNull();
+    expect(words(alert("Severe Thunderstorm Warning")).outside).toBeNull();
+    expect(words(alert("Extreme Wind Warning")).outside).toBeNull();
+  });
+});

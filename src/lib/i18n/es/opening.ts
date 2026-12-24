@@ -210,6 +210,9 @@ export const OPENING: Record<string, string> = {
   // ─── warning-advice.ts: "What to do" steps ─────────────────────────────────
   "In a building": "En un edificio",
   "In a mobile home, a vehicle or outdoors": "En una casa móvil, un vehículo o al aire libre",
+  "In a mobile home or outdoors: go to the closest sturdy building.": "En una casa móvil o al aire libre: ve al edificio sólido más cercano.",
+  "In a mobile home or outdoors: go to the closest sturdy building that isn't in a low spot.":
+    "En una casa móvil o al aire libre: ve al edificio sólido más cercano que no esté en una zona baja.",
   "In a mobile home or outdoors": "En una casa móvil o al aire libre",
   "If you can't get to a shelter": "Si no puedes llegar a un refugio",
   "Stay away from windows": "Aléjate de las ventanas",

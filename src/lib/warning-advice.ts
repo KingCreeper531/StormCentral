@@ -191,6 +191,10 @@ export const BOTH_ADVICE = {
   ] satisfies readonly AdviceStep[],
 };
 
+/** Under a tornado warning's own line, which speaks to people in buildings: the same as the step "outside" in a few words, and beside a flash flood warning. */
+const OUTSIDE = "In a mobile home or outdoors: go to the closest sturdy building.";
+const OUTSIDE_FLOOD = "In a mobile home or outdoors: go to the closest sturdy building that isn't in a low spot.";
+
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
 type Named = Pick<WeatherAlert, "event" | "category" | "tags">;
@@ -410,6 +414,10 @@ export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
   const more = all.slice(all.indexOf(first) + 1).find((s) => first.length + 1 + s.length <= MAX_SHORT && !repeats(first, s));
   return { text: more ? `${first} ${more}` : first, credit: agencyOf(a, t) };
 }
+
+/** Where to go from a mobile home or outdoors, for the first screen of a tornado warning; null for others, and when the line above it (`said`) has it. */
+export const outsideLine = (a: Named, said: string, flooding: boolean, t: Translator): string | null =>
+  warningKind(a) !== "tornado" || /mobile home|outdoors|casa móvil/i.test(said) ? null : t(flooding ? OUTSIDE_FLOOD : OUTSIDE);
 
 /** "National Weather Service: Move to a basement..."; our own words stand alone. */
 export const creditLine = (i: Instruction, t: Translator) => (i.credit ? t("{agency}: {text}", { agency: i.credit, text: i.text }) : i.text);
