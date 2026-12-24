@@ -22,6 +22,13 @@ FLOORS = (2.4, 3, 4, 5, 6, 8)
 
 def main(folder, work):
     ds = sorted(os.path.basename(f)[:10] for f in glob.glob(f"{folder}/*.parquet"))
+    import pandas as pd
+
+    # From tornado-ai-2 (tools/tornado-ai/nearest-middle.csv): how far the nearest storm outline's middle was. 2020 to 2022.
+    f, middle = f"{work}/nearest-middle.csv", {}
+    if os.path.exists(f):
+        c = pd.read_csv(f, dtype={"event_id": str})
+        middle = dict(zip(c.event_id, c.km))
     rng = np.random.default_rng(1)
     rows, load, tor = [], [], places.O.tornadoes(work)
     for d in ds:
@@ -40,14 +47,14 @@ def main(folder, work):
                 luck.append([(v[k][c <= 10] >= f).any() for f in FLOORS])
             j = np.flatnonzero((w >= -300) & (w <= 1800))
             y = far(j)
-            rows.append([q["ef"], km(RADARS[:, 0], RADARS[:, 1], q["lat"], q["lon"]).min(), min(x, default=999), v[k][x <= 10].max(initial=0), v[j][y <= 10].max(initial=0), *np.mean(luck, 0)])
+            rows.append([q["ef"], km(RADARS[:, 0], RADARS[:, 1], q["lat"], q["lon"]).min(), min(x, default=999), v[k][x <= 10].max(initial=0), v[j][y <= 10].max(initial=0), middle.get(q["id"], np.nan), *np.mean(luck, 0)])
     r, load = np.array(rows), np.array(load)
     print(len(ds), "days,", len(r), "tornadoes. Of 100 with a place 10 to 30 minutes ahead / from 30 minutes ahead to 5 after its beginning, by the smoothed shear asked for (0.001/s):")
-    groups = {"all": r[:, 0] > -9, "EF2+": r[:, 0] >= 2, "radar under 60 km": r[:, 1] < 60, "60 to 120 km": (r[:, 1] >= 60) & (r[:, 1] < 120), "over 120 km": r[:, 1] >= 120}
+    groups = {"all": r[:, 0] > -9, "EF2+": r[:, 0] >= 2, "radar under 60 km": r[:, 1] < 60, "60 to 120 km": (r[:, 1] >= 60) & (r[:, 1] < 120), "over 120 km": r[:, 1] >= 120, "outline to 10": r[:, 5] <= 10, "10 to 25 km": (r[:, 5] > 10) & (r[:, 5] <= 25), "farther": r[:, 5] > 25}
     print(f"{'':20s}" + "".join(f"{f:>13}" for f in FLOORS))
     for g, m in groups.items():
         print(f"{g:14s} {m.sum():4d} " + "".join(f"{100 * (r[m, 3] >= f).mean():6.0f} /{100 * (r[m, 4] >= f).mean():4.0f} " for f in FLOORS) if m.any() else g)
-    print(f"{'by luck, 60-100 km off':20s}"[:20] + "".join(f"{100 * x:6.0f}       " for x in r[:, 5:].mean(0)))
+    print(f"{'by luck, 60-100 km off':20s}"[:20] + "".join(f"{100 * x:6.0f}       " for x in r[:, 6:].mean(0)))
     print(f"{'places at a time':20s}" + "".join(f"{x:13.1f}" for x in load.mean(0)))
     print("nearest place 10 to 30 minutes ahead, km off:", np.percentile(r[:, 2], [10, 25, 50, 75, 90]).round(1))
 
