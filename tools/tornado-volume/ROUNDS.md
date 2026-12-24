@@ -48,3 +48,24 @@ How the reader was checked: a made-up vortex of 20 m/s reads 18.9 at every heigh
 - On made-up numbers a difference of 0.3 standard deviations came out at 60 (99% range 57 to 66), nothing at 48 to 52. So the gate sees middling effects, not small ones.
 - **If it doesn't pass, this stops here.** Then no days for counting are asked for.
 - **Added before the result, decides nothing** (asked for by the parent session, 22:15 UTC): the same table for tornadoes that were still 10 minutes or more away. If only one or two of the ten pass, only those are named; no new numbers after the look.
+
+## The gate's answer (2026-12-24, 22:43 UTC): passed, by three of the ten
+1,335 of 1,346 storms read, 68 GB, 29 minutes. Everything is in `results/gate.txt`, the rows in `results/gate.parquet`.
+
+| | of 100 pairs won | 99% range | without the 3 biggest days | 10 minutes or more ahead (decides nothing) |
+|---|---|---|---|---|
+| **column** | 61.2 | 52.2 to 66.1 | 59.7 | 58.9 [49.9 to 64.3] |
+| **mid** | 59.8 | 54.8 to 64.1 | 60.4 | 58.1 [53.2 to 62.9] |
+| **depth** | 57.6 | 52.4 to 62.3 | 58.3 | 55.8 [51.0 to 60.6] |
+| top_div | 57.2 | 45.8 to 67.4 | 55.6 | 55.8 [44.9 to 66.9] |
+| overhang | 56.5 | 48.4 to 65.3 | 58.5 | 57.6 [49.9 to 66.2] |
+| vrot_change | 54.9 | 49.9 to 60.9 | 56.3 | 54.3 [48.7 to 61.5] |
+| depth_change | 53.7 | 47.1 to 59.7 | 53.8 | 53.7 [48.5 to 59.7] |
+| column_change | 52.1 | 47.2 to 56.4 | 50.0 | 52.1 [45.0 to 56.9] |
+| tilt | 50.6 | 43.6 to 57.3 | 50.4 | 52.5 [44.9 to 58.8] |
+| cross | 49.9 | 43.0 to 58.5 | 50.3 | 49.5 [43.3 to 57.3] |
+
+- The second way to pass, a line of all ten on top of chance, network and lowest rotation, **didn't**: +10.9 of 100 pairs, 99% range -2.7 to 23.9.
+- The two signs with a published direction, upright rotation (`tilt`) and ZDR to the right of KDP (`cross`), show nothing here. The papers looked at supercells; these are all rotating storms of the lists, many of them in lines, and not every storm lets the tilt be measured (73 and 68 of 100).
+- The quiet storms come from other days. How much of `column` is the kind of day and not the storm isn't separated here.
+- Only these three go on. Winning 58 to 61 of 100 pairs isn't yet a right mark more.

@@ -1,0 +1,51 @@
+1346 storms, 1335 read, 339 sets
+
+of 100 pairs won by the tornado storm (50 says nothing)
+depth                               57.6  90% 54.4 to 60.6  99% 52.4 to 62.3  sets 336  without the 3 biggest days 58.3
+depth_change                        53.7  90% 49.4 to 57.8  99% 47.1 to 59.7  sets 334  without the 3 biggest days 53.8
+mid                                 59.8  90% 56.9 to 62.4  99% 54.8 to 64.1  sets 329  without the 3 biggest days 60.4
+vrot_change                         54.9  90% 51.8 to 58.6  99% 49.9 to 60.9  sets 330  without the 3 biggest days 56.3
+tilt                                50.6  90% 46.4 to 54.4  99% 43.6 to 57.3  sets 238  without the 3 biggest days 50.4
+column                              61.2  90% 56.0 to 64.7  99% 52.2 to 66.1  sets 326  without the 3 biggest days 59.7
+column_change                       52.1  90% 49.0 to 54.8  99% 47.2 to 56.4  sets 291  without the 3 biggest days 50.0
+overhang                            56.5  90% 51.4 to 62.1  99% 48.4 to 65.3  sets 325  without the 3 biggest days 58.5
+cross                               49.9  90% 45.5 to 54.9  99% 43.0 to 58.5  sets 335  without the 3 biggest days 50.3
+top_div                             57.2  90% 50.3 to 63.7  99% 45.8 to 67.4  sets 312  without the 3 biggest days 55.6
+
+held out, learned on the other folds
+chance, network, low rotation       47.4  90% 38.3 to 56.1  99% 33.8 to 60.0  sets 339  without the 3 biggest days 46.2
+the same and the ten                58.3  90% 52.6 to 62.7  99% 48.6 to 65.1  sets 339  without the 3 biggest days 55.9
+  what the ten add: +10.9  90% +1.7 to +19.6  99% -2.7 to +23.9  without the 3 biggest days +9.7
+
+checks that decide nothing
+z                                   52.8  90% 49.5 to 55.7  99% 47.6 to 57.4  sets 339  without the 3 biggest days 52.1
+low                                 53.1  90% 49.5 to 56.2  99% 47.0 to 58.0  sets 336  without the 3 biggest days 51.9
+km                                  52.0  90% 48.7 to 55.6  99% 46.5 to 58.0  sets 336  without the 3 biggest days 52.2
+cuts                                52.2  90% 48.8 to 54.8  99% 46.1 to 56.3  sets 336  without the 3 biggest days 51.5
+zero                                44.8  90% 35.8 to 55.1  99% 31.3 to 61.2  sets 336  without the 3 biggest days 52.8
+
+only tornadoes still 10 minutes or more away (264 sets), decides nothing
+depth                               55.8  90% 52.8 to 58.8  99% 51.0 to 60.6  sets 262  without the 3 biggest days 58.2
+depth_change                        53.7  90% 50.4 to 57.2  99% 48.5 to 59.7  sets 261  without the 3 biggest days 55.3
+mid                                 58.1  90% 55.2 to 61.0  99% 53.2 to 62.9  sets 258  without the 3 biggest days 60.5
+vrot_change                         54.3  90% 50.7 to 58.8  99% 48.7 to 61.5  sets 260  without the 3 biggest days 57.0
+tilt                                52.5  90% 47.9 to 56.3  99% 44.9 to 58.8  sets 190  without the 3 biggest days 52.1
+column                              58.9  90% 53.5 to 62.6  99% 49.9 to 64.3  sets 257  without the 3 biggest days 57.9
+column_change                       52.1  90% 47.8 to 55.2  99% 45.0 to 56.9  sets 233  without the 3 biggest days 48.2
+overhang                            57.6  90% 52.5 to 63.2  99% 49.9 to 66.2  sets 258  without the 3 biggest days 59.4
+cross                               49.5  90% 45.7 to 54.1  99% 43.3 to 57.3  sets 262  without the 3 biggest days 50.7
+top_div                             55.8  90% 48.9 to 62.7  99% 44.9 to 66.9  sets 247  without the 3 biggest days 54.9
+chance, network, low rotation       46.9  90% 37.3 to 56.4  99% 32.2 to 60.1  sets 264  without the 3 biggest days 45.5
+the same and the ten                56.7  90% 51.5 to 61.1  99% 47.5 to 64.0  sets 264  without the 3 biggest days 55.4
+
+measured, of 100: tornado storms / quiet ones; middle value of each
+  depth          99 / 99   4.23 / 2.75
+  depth_change   99 / 98   0.16 / 0.00
+  mid            97 / 97   11.83 / 10.42
+  vrot_change    97 / 98   0.18 / -0.11
+  tilt           73 / 68   3.36 / 3.67
+  column         96 / 97   26.20 / 15.74
+  column_change  86 / 91   0.00 / -0.24
+  overhang       96 / 97   6.00 / 4.00
+  cross          99 / 98   2.29 / 2.15
+  top_div        92 / 92   29.74 / 25.00
