@@ -224,10 +224,10 @@ function mapMakers(credits: readonly string[]): string {
   return ["OpenStreetMap", by("Overture") && "Overture", (by("CARTO") || !by("OpenStreetMap")) && "CARTO"].filter(Boolean).join(", ");
 }
 const CANADA_CREDIT = "Environment and Climate Change Canada";
-const creditLine = (credits: readonly string[], canada: boolean, t: Translator) => {
+const creditLine = (credits: readonly string[], canada: boolean, archive: boolean, t: Translator) => {
   const others = credits.filter((c) => !OWN_CREDIT.test(c));
   // NOAA's credit names Canada everywhere; here only with its radars in the picture, and once.
-  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
+  return [t("Map © {map}, radar NOAA", { map: mapMakers(credits) }), ...(archive ? [t("warnings from the Iowa State University archive")] : []), ...(canada && !others.some((c) => c.includes(CANADA_CREDIT)) ? [CANADA_CREDIT] : []), ...others].join(", ");
 };
 
 /** The article Spanish puts before a time: "hasta la 1:00", "hasta las 5:45". Nothing in English. */
@@ -409,7 +409,7 @@ export function airModel(i: AirInput): AirModel {
       key: radarKey(i.radar.family, i.radar.tileUrl, t),
     },
     clock: parts.clock ? airClock(i.now, i.timeZone, t, i.sign === "replay") : null,
-    credit: creditLine(i.credits ?? [], !!i.radar?.canada, t),
+    credit: creditLine(i.credits ?? [], !!i.radar?.canada, !!i.nearby.standsIn, t),
     boxAt: look.boxAt,
   };
 }

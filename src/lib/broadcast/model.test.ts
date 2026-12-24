@@ -183,6 +183,8 @@ describe("what the picture says", () => {
   it("credits the map, the radar and every layer on it, each once", () => {
     const credit = (credits: string[]) => airModel(input({ credits })).credit;
     expect(airModel(input()).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
+    // Only while it stands in for the weather service's list.
+    expect(airModel(input({ nearby: { ...input().nearby, standsIn: true } })).credit).toBe("Map © OpenStreetMap, CARTO, radar NOAA, warnings from the Iowa State University archive");
     expect(credit(["© CARTO, © OpenStreetMap contributors", "NEXRAD via Iowa Environmental Mesonet", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, CARTO, radar NOAA");
     expect(credit(["© OpenStreetMap contributors", "Radar: NOAA/NWS (MRMS, NEXRAD)"])).toBe("Map © OpenStreetMap, radar NOAA");
     expect(credit(["© OpenStreetMap contributors © CARTO", "© Overture Maps Foundation"])).toBe("Map © OpenStreetMap, Overture, CARTO, radar NOAA");
