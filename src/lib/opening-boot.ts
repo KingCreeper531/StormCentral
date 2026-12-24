@@ -1,6 +1,7 @@
 import maplibre from "maplibre-gl/package.json";
 import { STORM_CELLS_PATH, stormReportsPath } from "@/lib/early";
 import { nationalAlertsUrl, pointAlertsUrl } from "@/lib/feeds/alerts";
+import { packsUrl } from "@/lib/hazard-packs";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import { basemapUrl, GROUNDS, mapWorkerUrl, TERRAIN_SOURCE, type BasemapId } from "@/lib/map/style";
 import { LSR_HOURS } from "@/lib/nearby-reports";
@@ -39,7 +40,7 @@ var U=${JSON.stringify({ light: style("light"), dark: style("dark"), streets: st
 var p=function(h){var l=document.createElement("link");l.rel="preconnect";l.href=h;l.crossOrigin="anonymous";document.head.appendChild(l)};
 p("https://tiles.basemaps.cartocdn.com");if(S.hillshade>0)p(${JSON.stringify(new URL(TERRAIN_SOURCE.tiles[0]).origin)});
 a(U[b]);
-if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l("/api/hazards?sources=nws")}
+if(R.showWarnings!==false){a(${JSON.stringify(nationalAlertsUrl())},N);if(!Array.isArray(R.alertKinds)||R.alertKinds.length)l(${JSON.stringify(packsUrl("nws"))})}
 a(${JSON.stringify(pointAlertsUrl("@"))}.replace("@",r(w.lat)+","+r(w.lon)),N);
 var o=matchMedia("(min-width: 768px)").matches?function(u){a(u,{priority:"low"})}:l; // which tab the panel opens on: it's open from the start on a wide screen (hooks/use-media-query: useIsDesktop)
 o(${JSON.stringify(stormReportsPath(LSR_HOURS))});if(R.showCells!==false||R.showTvs!==false)o(${JSON.stringify(STORM_CELLS_PATH)});

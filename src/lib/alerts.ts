@@ -508,6 +508,27 @@ function join(answers: readonly HazardsResponse[]): HazardsResponse | undefined 
   return next;
 }
 
+/**
+ * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
+ * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
+ * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ */
+export function sameHazards(before: unknown, next: unknown): HazardsResponse {
+  const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];
+  if (!old || old === now) return now;
+  let { alerts } = now;
+  if (!now.packed) {
+    const had = new Map(old.alerts.map((a) => [a.id, a]));
+    alerts = alerts.map((a) => {
+      const b = had.get(a.id);
+      return b && (a === b || JSON.stringify(a) === JSON.stringify(b)) ? b : a;
+    });
+  }
+  const said = ({ failed, missing, asOf, kept, part }: HazardsResponse) => JSON.stringify([failed, missing, asOf, kept, part]);
+  if (alerts.length === old.alerts.length && alerts.every((a, i) => a === old.alerts[i]) && said(old) === said(now)) return old;
+  return { ...now, alerts };
+}
+
 /** The hazard map's sources, each loaded on its own, as one answer: whatever is here so far, and the state of each. */
 export function joinHazards(sources: readonly (LoadState & { data?: HazardsResponse })[]) {
   const here = sources.filter((q) => q.data);
@@ -516,7 +537,7 @@ export function joinHazards(sources: readonly (LoadState & { data?: HazardsRespo
     /** When the oldest of them was loaded. */
     dataUpdatedAt: here.length ? Math.min(...here.map((q) => q.dataUpdatedAt)) : 0,
     /** Whether one of them has no answer at all yet, good or bad. */
-    waiting: here.length < sources.length,
+    waiting: here.length < sources.length || here.some((q) => q.data!.part),
     sources: sources.map((q): LoadState => ({ data: !!q.data, error: q.error, errorUpdateCount: q.errorUpdateCount, failureCount: q.failureCount, fetchStatus: q.fetchStatus, dataUpdatedAt: q.dataUpdatedAt })),
   };
 }

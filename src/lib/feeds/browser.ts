@@ -1,7 +1,9 @@
 import { HttpError } from "../api/http";
 import { alertsFeed } from "./alerts";
 import { forecasterNotesFeed } from "./forecaster-notes";
+import { hazardsFromPacks } from "./hazard-packs-client";
 import { hazardsFeed, type HazardsResponse } from "./hazards";
+import type { LatLon } from "../geo";
 import { stormHistoryFeed } from "./storm-history";
 import type { Feed } from "./types";
 
@@ -10,9 +12,10 @@ import type { Feed } from "./types";
  * Android app runs every feed on the phone. Every byte a Vercel Function sends
  * the CDN counts as Fast Origin Transfer, and these are the expensive ones:
  *
- * - /api/hazards: about 2 MB of polygons, refreshed every couple of minutes. Except the US map: the server keeps that
- *   one ready for everybody (feeds/held-shapes.ts), while putting it together takes a browser half a minute or more.
- *   So it's asked for there first, and the browser does it only when the server can't.
+ * - /api/hazards: about 3 MB of polygons, refreshed every minute or two. Our own server keeps them ready for everybody
+ *   and sends them in packs, once each (feeds/hazard-packs-client.ts). So they're asked for there first, and the
+ *   browser goes to the sources only for what the server can't give: that takes it half a minute or more for the US
+ *   map, and Canada's list alone is 800 kB each time.
  * - /api/alerts: one CDN entry per location, so nearly every poll ran the
  *   function and carried the full alert text through it.
  * - /api/forecaster-notes and /api/storm-history: per location as well.
@@ -38,6 +41,12 @@ function untilAborted<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   });
 }
 
+/** For the hazard map: where the page looks, and who wants what's there before the rest is in. */
+export interface InHelpings<T> {
+  near?: LatLon;
+  part?: (data: T) => void;
+}
+
 /** Fetches from the server route; `begun` is called once its answer begins to arrive. */
 type Server<T> = (url: string, begun?: () => void) => Promise<T>;
 
@@ -45,12 +54,17 @@ type Server<T> = (url: string, begun?: () => void) => Promise<T>;
  * Runs a browser feed. `server` fetches the same URL from the server route: the fallback when the browser can't
  * read a source (and, for the hazard map, for just the sources that failed here).
  */
-export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal): Promise<T> {
+export async function browserFeed<T>(url: string, server: Server<T>, signal?: AbortSignal, { near, part }: InHelpings<T> = {}): Promise<T> {
   const { pathname, searchParams } = new URL(url, "https://localhost");
   const feed = BROWSER_FEEDS.get(pathname.replace(/\/$/, ""));
   if (!feed) return server(url);
-  if (feed === hazardsFeed && searchParams.get("sources") === "nws") {
-    return (await usMap(url, server as unknown as Server<HazardsResponse>, () => untilAborted(hazardsFeed.load(searchParams), signal), signal)) as T;
+  if (feed === hazardsFeed) {
+    const whole = server as unknown as Server<HazardsResponse>;
+    const helpings = { near, part: part as InHelpings<HazardsResponse>["part"], signal };
+    const source = searchParams.get("sources") ?? "";
+    const packed: Server<HazardsResponse> = (_, begun) => hazardsFromPacks(source, (u) => whole(u, begun), helpings);
+    if (source === "nws") return (await usMap(url, (u, begun) => packed(u, begun).catch((err) => (signal?.aborted ? Promise.reject(err) : whole(u, begun))), () => untilAborted(hazardsFeed.load(searchParams), signal), signal)) as T;
+    if (!source.includes(",")) return (await otherMap(searchParams, packed, whole, signal)) as T;
   }
   let data: T;
   try {
@@ -131,6 +145,16 @@ async function usMap(url: string, server: Server<HazardsResponse>, load: () => P
   const first = await Promise.race([here, ask.answer.then((late) => late ?? here)]);
   // It isn't known here what's out either: then the server gets its 5 seconds after all.
   return knowsWhatsOut(first) || !(await begins(ask, BEGIN_MS - patience)) ? first : ((await ask.answer) ?? first);
+}
+
+/** Another source's part of the map: from our server, or from the source itself when the server hasn't got it. */
+async function otherMap(params: URLSearchParams, packed: Server<HazardsResponse>, whole: Server<HazardsResponse>, signal?: AbortSignal): Promise<HazardsResponse> {
+  const held = await packed("").catch(() => null);
+  if (held && !held.failed.length) return held;
+  signal?.throwIfAborted();
+  const here = await untilAborted(hazardsFeed.load(params), signal);
+  if (!here.failed.length) return here;
+  return held ?? withServerSources(here, whole);
 }
 
 /** The hazard map's sources that failed in the browser (other countries' services may not allow it), from the server. */

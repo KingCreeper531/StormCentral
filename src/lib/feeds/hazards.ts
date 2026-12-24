@@ -45,6 +45,10 @@ export interface HazardsResponse extends AlertsResponse {
   asOf?: number;
   /** In the app: failed sources whose last polygons are still shown, and when those were loaded (keepFailedSources). */
   kept?: Partial<Record<AlertSource, number>>;
+  /** In a browser: put together from packs (hazard-packs-client.ts), so an alert that stays is the same object. */
+  packed?: true;
+  /** In a browser: only what's near the place so far. The rest is on its way. */
+  part?: true;
 }
 
 /* ---------- Geometry helpers ---------- */

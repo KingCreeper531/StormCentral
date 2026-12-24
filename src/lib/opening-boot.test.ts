@@ -1,3 +1,4 @@
+import { packsUrl } from "@/lib/hazard-packs";
 import { getVersion } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 import { STORM_CELLS_PATH, stormReportsPath } from "./early";
@@ -94,22 +95,22 @@ describe("the head's opening script", () => {
     vi.unstubAllGlobals();
 
     expect(new Set(early.asked)).toEqual(
-      new Set([worker, ...upstream.map((u) => u.url), ...checks, "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
+      new Set([worker, ...upstream.map((u) => u.url), ...checks, packsUrl("nws"), stormReportsPath(LSR_HOURS), STORM_CELLS_PATH, noaaTimesPath(noaaLayerFor(null, "N0Q")!, listMinutes(12, 0)), basemapUrl(resolveBasemap("auto", "dark"))]),
     );
-    expect(BROWSER_FEED.test("/api/hazards?sources=nws")).toBe(true);
+    expect(BROWSER_FEED.test(packsUrl("nws"))).toBe(true);
     for (const u of upstream) expect((early.init(u.url)?.headers as Record<string, string>).Accept).toBe(u.accept);
   });
 
   it("leaves the line to the app's code first: what's big is asked for once the page has loaded", () => {
-    const big = [mapWorkerUrl(getVersion()), "/api/hazards?sources=nws", stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
+    const big = [mapWorkerUrl(getVersion()), packsUrl("nws"), stormReportsPath(LSR_HOURS), STORM_CELLS_PATH];
     const { first, asked } = boot({ search: "?mode=severe", state: { location: TULSA } });
     expect(first.filter((u) => big.includes(u))).toEqual([]);
     expect(first.filter((u) => u.includes("api.weather.gov"))).toHaveLength(2);
     expect(asked.slice(first.length).sort()).toEqual([...big].sort());
 
     // An app that was quicker than that has asked for them itself.
-    const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early["/api/hazards?sources=nws"] });
-    expect(quicker.asked).not.toContain("/api/hazards?sources=nws");
+    const quicker = boot({ search: "?mode=severe", meanwhile: (early) => delete early[packsUrl("nws")] });
+    expect(quicker.asked).not.toContain(packsUrl("nws"));
     expect(quicker.asked).toContain(STORM_CELLS_PATH);
   });
 
@@ -123,7 +124,7 @@ describe("the head's opening script", () => {
       expect(pc.init(url)?.priority).toBe("low");
       expect(pc.asked.filter((u) => u === url)).toHaveLength(1);
     }
-    expect(pc.first).not.toContain("/api/hazards?sources=nws");
+    expect(pc.first).not.toContain(packsUrl("nws"));
     expect(boot({ search, width: 1440, state: { radar: { showCells: false, showTvs: false } } }).asked).not.toContain(STORM_CELLS_PATH);
   });
 

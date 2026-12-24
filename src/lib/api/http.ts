@@ -1,4 +1,5 @@
 import { takeEarly } from "../early";
+import type { InHelpings } from "../feeds/browser";
 import { HttpError, isTransient, usedUp } from "./http-error";
 
 export { HttpError, isTransient };
@@ -39,8 +40,10 @@ export async function retryOnce<T>(run: () => Promise<T>, delayMs = 750, mayPass
 /** Wait before retry `n` (0-based): 1, 2, 4, 8 … seconds up to 30, with jitter so many tabs don't retry in step. */
 export const retryDelay = (n: number) => Math.min(30_000, 1_000 * 2 ** n) * (0.75 + Math.random() * 0.5);
 
-export interface GetJsonOptions extends RequestInit {
+export interface GetJsonOptions<T = unknown> extends RequestInit {
   timeoutMs?: number;
+  /** For the hazard map in a browser: see feeds/browser.ts. */
+  helpings?: InHelpings<T>;
 }
 
 /** Combine a caller's abort signal with a timeout (falls back gracefully on older engines). */
@@ -52,7 +55,7 @@ export function withTimeout(signal: AbortSignal | null | undefined, timeoutMs: n
 }
 
 /** fetch → JSON with timeout, abort propagation and typed errors. */
-export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...init }: GetJsonOptions = {}): Promise<T> {
+export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, helpings, ...init }: GetJsonOptions<T> = {}): Promise<T> {
   // The Android app is a static bundle with no server: its /api routes run in-process.
   // (Inline env check so web builds drop this branch and the lazy chunk entirely.)
   if (process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" && url.startsWith("/api/")) {
@@ -62,7 +65,7 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, signal, ...i
   // On the web, a few heavy or per-location feeds run in the browser (see feeds/browser.ts), with the server as fallback.
   if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "mobile" && typeof window !== "undefined" && BROWSER_FEED.test(url)) {
     const { browserFeed } = await import("../feeds/browser");
-    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs));
+    return browserFeed<T>(url, (u, begun) => fetchJson<T>(u, init, withTimeout(signal, timeoutMs), begun), withTimeout(signal, timeoutMs), helpings);
   }
   return fetchJson<T>(url, init, withTimeout(signal, timeoutMs));
 }

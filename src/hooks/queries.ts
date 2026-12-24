@@ -46,7 +46,7 @@ import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
 import { knownAt, newest } from "@/lib/warnings-age";
-import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
+import { joinHazards, keepFailedSources, sameHazards, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import type { NewsItem, NewsResponse, NewsStoryResponse } from "@/lib/feeds/news";
 import type { StormHistory } from "@/lib/feeds/storm-history";
@@ -291,15 +291,23 @@ export function useHazards(enabled: boolean, us = true) {
       queryKey: ["hazards", source] as const,
       queryFn: async ({ signal, client, queryKey }: QueryFunctionContext) => {
         // A slow phone may need most of a minute for the US map.
-        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, { signal, timeoutMs: source === "nws" ? 60_000 : 40_000 });
-        const last = client.getQueryState<HazardsResponse>(queryKey);
+        const before = client.getQueryState<HazardsResponse>(queryKey);
+        const next = await getJson<HazardsResponse>(`/api/hazards?sources=${source}`, {
+          signal,
+          timeoutMs: source === "nws" ? 60_000 : 40_000,
+          // At the start, what's around the place is drawn before the rest of the country is here.
+          helpings: { near: useAppStore.getState().location, part: before?.data ? undefined : (data) => void client.setQueryData(queryKey, data) },
+        });
+        const now = client.getQueryState<HazardsResponse>(queryKey);
+        const last = now?.data?.part ? before : now;
         return keepFailedSources(next, last?.data, last?.dataUpdatedAt ?? 0);
       },
       enabled: hydrated && enabled,
       // The US map isn't whole yet, or old: soon again.
       refetchInterval: ({ state: { data } }: { state: { data?: HazardsResponse } }) =>
-        data?.failed.includes("nws") || data?.asOf ? 10_000 : source === "nws" ? US_MAP_MS : HAZARDS_MS,
-      staleTime: source === "nws" ? 45_000 : 90_000,
+        data?.failed.includes("nws") || data?.asOf || data?.part ? 10_000 : source === "nws" || !IS_STATIC_BUNDLE ? US_MAP_MS : HAZARDS_MS,
+      staleTime: ({ state: { data } }: { state: { data?: HazardsResponse } }) => (data?.part ? 0 : 45_000),
+      structuralSharing: sameHazards,
     })),
     combine: joinHazards,
   });
