@@ -68,11 +68,18 @@ describe("the cold of the coming hours", () => {
     expect(frostbiteSpell(forecast(null, null, null), NOW)).toBeNull();
   });
   it("behind an official alert for those hours", () => {
-    const alert = (event: string, from: number, to: number) => ({ event, onset: new Date(NOW + from * hour).toISOString(), effective: new Date(NOW).toISOString(), ends: new Date(NOW + to * hour).toISOString(), expires: new Date(NOW + hour).toISOString() });
+    const alert = (event: string, from: number, to: number, description = "", instruction = "") => ({ event, description, instruction, onset: new Date(NOW + from * hour).toISOString(), effective: new Date(NOW).toISOString(), ends: new Date(NOW + to * hour).toISOString(), expires: new Date(NOW + hour).toISOString() });
     const spell = { from: NOW, to: NOW + 5 * hour };
     expect(officially([alert("Cold Weather Advisory", -3, 4)], COLD_ALERT, spell)).toBe(true);
     expect(officially([alert("Extreme Cold Warning", 1, 30)], COLD_ALERT, spell)).toBe(true);
     expect(officially([alert("Extreme Cold Watch", 20, 40)], COLD_ALERT, spell)).toBe(false);
     expect(officially([alert("Freeze Warning", -3, 4)], COLD_ALERT, spell)).toBe(false);
+    // Whatever its name, when it speaks of frostbite or wind chill itself.
+    const text = "Wind\nchills as low as 50 below zero could cause frostbite on exposed skin in as little as 5 minutes.";
+    expect(officially([alert("Winter Weather Advisory", -3, 4, text)], COLD_ALERT, spell)).toBe(true);
+    expect(officially([alert("Blizzard Warning", -3, 4, "Low wind\nchills.")], COLD_ALERT, spell)).toBe(true);
+    expect(officially([alert("Winter Storm Warning", -3, 4, "Heavy snow.", "Frostbite is possible.")], COLD_ALERT, spell)).toBe(true);
+    expect(officially([alert("Winter Storm Warning", 20, 40, text)], COLD_ALERT, spell)).toBe(false);
+    expect(officially([alert("Winter Storm Warning", -3, 4, "Heavy snow.")], COLD_ALERT, spell)).toBe(false);
   });
 });

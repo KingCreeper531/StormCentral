@@ -9,7 +9,7 @@
  */
 import type { Forecast } from "./api/open-meteo";
 import { sunPosition } from "./astro/sun";
-import { spellOf } from "./cold";
+import { type About, spellOf } from "./cold";
 import { fToC } from "./weather/units";
 import { todayIndex } from "./weather/view";
 
@@ -114,7 +114,7 @@ const DANGEROUS_F = 90;
 /** Below this (79 °F) it was never reached in the hours looked at, 80 °F being the coolest. */
 const WARM_C = 26;
 /** Heat Advisory, Extreme Heat and Excessive Heat alerts. */
-export const HEAT_ALERT = /\bheat\b/i;
+export const HEAT_ALERT: About = { event: /\bheat\b/i, text: /heat\s+(?:index|stress)/i };
 
 export interface HeatSpell {
   from: number;

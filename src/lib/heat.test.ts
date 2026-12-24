@@ -53,7 +53,7 @@ describe("the heat of the day", () => {
     expect(heatSpell({ ...forecast(97), fetchedAt: at(31) }, at(31))).not.toBeNull();
   });
   it("knows the alerts about heat", () => {
-    for (const e of ["Heat Advisory", "Extreme Heat Warning", "Excessive Heat Watch"]) expect(HEAT_ALERT.test(e)).toBe(true);
-    expect(HEAT_ALERT.test("Severe Weather Statement")).toBe(false);
+    for (const e of ["Heat Advisory", "Extreme Heat Warning", "Excessive Heat Watch"]) expect(HEAT_ALERT.event.test(e)).toBe(true);
+    expect(HEAT_ALERT.event.test("Severe Weather Statement")).toBe(false);
   });
 });

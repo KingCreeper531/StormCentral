@@ -117,8 +117,18 @@ export function frostbiteSpell(f: Forecast, now: number): Spell<Minutes> | null 
   return spell && { ...spell, worst: -spell.worst as Minutes };
 }
 
-/** An official alert about the cold or the heat comes first: ours says nothing about the hours it's for, or that begin before it ends. */
-export const officially = (alerts: readonly Pick<WeatherAlert, "event" | "onset" | "effective" | "ends" | "expires">[], about: RegExp, { from, to }: { from: number; to: number }) =>
-  alerts.some((a) => about.test(a.event) && Date.parse(a.onset ?? a.effective) < to && Date.parse(a.ends ?? a.expires) > from);
-/** Wind Chill, Extreme Cold and Cold Weather alerts; not the Freeze Warning, which is for plants and pipes. */
-export const COLD_ALERT = /wind chill|\bcold\b/i;
+/** What an alert is about, by its name, and by its words: a Winter Storm Warning may name a frostbite time of its own. */
+export interface About {
+  event: RegExp;
+  text: RegExp;
+}
+type OfAlert = Pick<WeatherAlert, "event" | "description" | "onset" | "effective" | "ends" | "expires"> & Partial<Pick<WeatherAlert, "instruction">>;
+
+/** An official alert that speaks of the cold or the heat comes first: ours says nothing when it covers any of the hours. */
+export const officially = (alerts: readonly OfAlert[], about: About, { from, to }: { from: number; to: number }) =>
+  alerts.some(
+    (a) =>
+      (about.event.test(a.event) || about.text.test(`${a.description} ${a.instruction ?? ""}`)) && Date.parse(a.onset ?? a.effective) < to && Date.parse(a.ends ?? a.expires) > from,
+  );
+/** Wind Chill, Extreme Cold and Cold Weather alerts; not the Freeze Warning, which is for plants and pipes. The words can be broken over two lines. */
+export const COLD_ALERT: About = { event: /wind chill|\bcold\b/i, text: /frostbite|wind\s+chill/i };
