@@ -1,0 +1,203 @@
+/** A trip as the page shows it, from what the drive server and the warnings say. Pure; the names of towns are put in by who has them. */
+import type { WeatherAlert } from "../api/types";
+import { alertCategory } from "../alerts";
+import { alertsAlong, type AlertAlong, type DrivePoint } from "./alerts-along";
+import type { DriveAnswer } from "./answer";
+import { closedOn, NOT_PLACED } from "./closures";
+import { type Kind, kindsOf, NO_FORECAST, weigh, WEIGHT } from "./kinds";
+
+export interface Stretch {
+  /** Seconds after leaving, and km from the start. */
+  from: number;
+  to: number;
+  fromKm: number;
+  toKm: number;
+  /** The towns at its two ends. */
+  start: string | null;
+  end: string | null;
+  zone: string;
+  /** Worst first; empty when the forecast has none of them, null when there's no forecast. */
+  kinds: Kind[] | null;
+  /** °C */
+  low: number | null;
+  high: number | null;
+}
+
+export interface TripWarning {
+  event: string;
+  /** Tornado, thunderstorm, flash flood and the like: something to take cover from. */
+  act: boolean;
+  /** Epoch ms; the latest of those of the same name that touch each other. */
+  ends: number;
+  zone: string;
+  parts: { from: number; to: number }[];
+}
+
+export interface Trip {
+  /** Epoch ms. */
+  leave: number;
+  seconds: number;
+  km: number;
+  roads: string[];
+  /** How far the start and the end are from the nearest road we have (km). */
+  off: [number, number];
+  /** Roads closed in winter that this way goes around, and those it uses of which we don't know where they're closed. */
+  around: string[];
+  unchecked: string[];
+  zones: [start: string, end: string];
+  /** Null without a forecast of ours; the warnings are still there. */
+  stretches: Stretch[] | null;
+  /** Which stretch is worst; null when nothing on the way is in the forecast. */
+  worst: number | null;
+  /** When the run of the forecast began (epoch ms). */
+  run: number | null;
+  /** In effect at a place when they get there. */
+  warnings: TripWarning[];
+  /** To take cover from, out right now anywhere on the way, whenever they'd be there. */
+  now: TripWarning[];
+  /** Some warnings couldn't be had: then none of the lists says that there are no others. */
+  incomplete: boolean;
+  /** When the warnings were last looked at (epoch ms). */
+  checked: number;
+  /** Leaving an hour later each: how bad the forecast is on the way (null where it doesn't reach), and whether a warning or advisory is in effect. */
+  times: { leave: number; score: number | null; warned: boolean }[];
+  /** The first of those that is clearly better and has nothing in effect on the way. */
+  better: number | null;
+}
+
+const ACT = /^(Tornado|Severe Thunderstorm|Extreme Wind|Flash Flood|Snow Squall|Dust Storm|Storm Surge|Hurricane|Tsunami) (Warning|Emergency)$/;
+/** On the water, on the beach or in the garden. */
+const NOT_ON_ROADS = /^(Coastal|Lakeshore) Flood|Rip Current|Beach|Surf|Frost|Freeze|Air Quality|Low Water/;
+const matters = (a: WeatherAlert) => {
+  const c = a.category ?? alertCategory(a.event);
+  return (c === "warning" || c === "watch" || c === "advisory") && !NOT_ON_ROADS.test(a.event);
+};
+const inForce = (a: WeatherAlert) => (a.category ?? alertCategory(a.event)) !== "watch";
+const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires);
+
+/** Half as bad, and bad enough now for it to be worth the wait. */
+const WORTH = 8;
+const CLEARLY = 0.5;
+
+/** The alerts by name: a storm goes through a dozen zones, each with its own of the same name. */
+function byName(found: AlertAlong[], zoneAt: (km: number) => string): TripWarning[] {
+  const out = new Map<string, TripWarning>();
+  for (const { alert, parts } of found) {
+    const ends = endOf(alert);
+    const key = `${alert.event}|${ends}`;
+    const same = out.get(key);
+    if (!same) out.set(key, { event: alert.event, act: ACT.test(alert.event), ends, zone: zoneAt(parts[0]!.from), parts: parts.map((p) => ({ ...p })) });
+    else same.parts.push(...parts.map((p) => ({ ...p })));
+  }
+  for (const w of out.values()) {
+    w.parts.sort((a, b) => a.from - b.from);
+    const joined: TripWarning["parts"] = [];
+    for (const p of w.parts) {
+      const last = joined.at(-1);
+      if (last && p.from - last.to <= 5) last.to = Math.max(last.to, p.to);
+      else joined.push(p);
+    }
+    w.parts = joined;
+  }
+  const rank = (w: TripWarning) => (w.act ? 0 : /Warning|Emergency/.test(w.event) ? 1 : /Advisory/.test(w.event) ? 2 : 3);
+  return [...out.values()].sort((a, b) => rank(a) - rank(b) || a.parts[0]!.from - b.parts[0]!.from);
+}
+
+/** What stands for a place when places are joined: its worst kind. */
+const mainOf = (bits: number): Kind | "none" | "unknown" => (bits === NO_FORECAST ? "unknown" : (kindsOf(bits)[0] ?? "none"));
+
+/** Places next to each other with the same worst thing, as [first, last]. One place alone between two alike goes with them, unless it's worse. */
+export function joined(bits: readonly number[]): [first: number, last: number][] {
+  const main = bits.map(mainOf);
+  const weight = (m: (typeof main)[number]) => (m === "none" ? 0 : m === "unknown" ? Infinity : WEIGHT[m]);
+  for (let i = 1; i < main.length - 1; i++) if (main[i - 1] === main[i + 1] && weight(main[i]!) < weight(main[i - 1]!) && main[i - 1] !== "unknown") main[i] = main[i - 1]!;
+  const out: [number, number][] = [];
+  main.forEach((m, i) => {
+    if (i && m === main[i - 1]) out.at(-1)![1] = i;
+    else out.push([i, i]);
+  });
+  return out;
+}
+
+export interface WarningsNow {
+  alerts: readonly WeatherAlert[];
+  incomplete: boolean;
+  checked: number;
+}
+
+export async function makeTrip(answer: DriveAnswer, leave: number, warnings: WarningsNow, town: (at: { lat: number; lon: number }) => Promise<string | null>): Promise<Trip> {
+  const { line, places, weather } = answer;
+  const last = line.at(-1)!;
+  const alerts = warnings.alerts.filter(matters);
+  const zoneAt = (km: number) => {
+    const on = places.findLast((p) => line[p.at]![3] <= km + 0.01) ?? places[0];
+    return on?.zone ?? "";
+  };
+  const along = (at: number) => alertsAlong(line as DrivePoint[], at, alerts);
+  const there = along(leave);
+  // As if they were everywhere at once, now.
+  const still = line.map(([lat, lon, , km]) => [lat, lon, 0, km] as DrivePoint);
+  const now = alertsAlong(still, warnings.checked, alerts.filter((a) => ACT.test(a.event)));
+
+  let stretches: Stretch[] | null = null;
+  let worst: number | null = null;
+  let times: Trip["times"] = [];
+  let better: number | null = null;
+  if (weather) {
+    const bits = weather.kinds[0]!;
+    const groups = joined(bits);
+    const point = (place: number) => line[places[place]!.at]!;
+    // A stretch begins halfway between the last place of the one before and its own first.
+    const begins = groups.map(([first], g) => (g ? [2, 3].map((k) => (point(first - 1)[k]! + point(first)[k]!) / 2) : [0, 0]) as [number, number]);
+    stretches = await Promise.all(
+      groups.map(async ([first, final], g) => {
+        const own = bits.slice(first, final + 1);
+        const temps = weather.temp.slice(first, final + 1).filter((v) => v !== null);
+        const main = mainOf(own.reduce((a, b) => (weigh(kindsOf(b).length ? b : 0) > weigh(a) ? b : a), own[0]!));
+        const kinds = main === "unknown" ? null : (Object.keys(WEIGHT) as Kind[]).filter((k) => k === main || own.filter((b) => kindsOf(b).includes(k)).length * 3 >= own.length);
+        const [from, fromKm] = begins[g]!;
+        const [to, toKm] = begins[g + 1] ?? [last[2], last[3]];
+        const [a, b] = [point(first), point(final)];
+        const [start, end] = await Promise.all([town({ lat: a[0], lon: a[1] }), town({ lat: b[0], lon: b[1] })]);
+        // Of ice both "likely" and "possible" would say the same twice.
+        return { from, to, fromKm, toKm, start, end, zone: places[first]!.zone, kinds: kinds?.filter((k) => !(k === "icePossible" && kinds.includes("iceLikely")) && !(k === "someSnow" && kinds.includes("snow"))) ?? null, low: temps.length ? Math.min(...temps) : null, high: temps.length ? Math.max(...temps) : null };
+      }),
+    );
+    const badness = groups.map(([first, final]) => bits.slice(first, final + 1).reduce((n, b) => n + weigh(b), 0));
+    const top = Math.max(0, ...groups.map((_, i) => WEIGHT[stretches![i]!.kinds?.[0] ?? "rain"] * (stretches![i]!.kinds?.length ? 1 : 0)));
+    groups.forEach((_, i) => {
+      const first = stretches![i]!.kinds?.[0];
+      if (first && WEIGHT[first] === top && (worst === null || badness[i]! > badness[worst]!)) worst = i;
+    });
+    times = weather.kinds.map((all, i) => {
+      const at = leave + i * 3_600_000;
+      return { leave: at, score: all.includes(NO_FORECAST) ? null : all.reduce((n, b) => n + weigh(b), 0), warned: (i ? along(at) : there).some(({ alert }) => inForce(alert)) };
+    });
+    const mine = times[0]!.score;
+    if (mine !== null && mine >= WORTH && !warnings.incomplete) {
+      const found = times.findIndex((t, i) => i > 0 && t.score !== null && t.score <= mine * CLEARLY && !t.warned);
+      if (found > 0) better = found;
+    }
+  }
+
+  const roads = answer.roads.filter(([ref, km]) => ref && km > answer.km * 0.05).map(([ref]) => ref);
+  return {
+    leave,
+    seconds: answer.seconds,
+    km: answer.km,
+    roads: roads.filter((r, i) => roads.indexOf(r) === i),
+    off: answer.off,
+    around: answer.around,
+    unchecked: [...new Set(NOT_PLACED.filter((c) => closedOn(c, leave) && answer.roads.some(([ref]) => ref === c.ref)).map((c) => c.name))],
+    zones: [zoneAt(0), zoneAt(last[3])],
+    stretches,
+    worst,
+    run: weather?.run ?? null,
+    warnings: byName(there, zoneAt),
+    now: byName(now, zoneAt),
+    incomplete: warnings.incomplete,
+    checked: warnings.checked,
+    times,
+    better,
+  };
+}

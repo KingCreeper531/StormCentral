@@ -39,6 +39,7 @@ import { BROADCAST } from "./broadcast";
 import { COMMON } from "./common";
 import { COMMUNITY } from "./community";
 import { DAILY } from "./daily";
+import { DRIVE } from "./drive";
 import { GUIDE } from "./guide";
 import { HISTORY } from "./history";
 import { LAYERS } from "./layers";
@@ -91,4 +92,5 @@ export const ES: Readonly<Record<string, string>> = {
   ...SENTENCES,
   ...LAYERS,
   ...AUTO_OUTLOOK,
+  ...DRIVE,
 };
