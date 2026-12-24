@@ -57,7 +57,12 @@ See [proof/README.md](proof/README.md). In short, on 31 days nothing had been fi
 
 ## In the app
 
-A build needs `NEXT_PUBLIC_OWN_FORECAST=https://…` (the address, without `/forecast`). Opening the app once with `?own-forecast=on` then puts "Storm Central (test)" in the list of forecast sources on that device; `=off` takes it away. `NEXT_PUBLIC_OWN_FORECAST_FOR_ALL=1` would make it everybody's "Best match" in the 48 states. Open-Meteo steps in outside them, when the run is too old, when the server fails, and after 1.2 seconds without an answer (`src/lib/own-forecast.ts`).
+A build needs `NEXT_PUBLIC_OWN_FORECAST=https://…` (the address, without `/forecast`). Opening the app once with `?own-forecast=on` then puts "Storm Central (test)" in the list of forecast sources on that device; `=off` takes it away. `NEXT_PUBLIC_OWN_FORECAST_FOR` gives it to everybody in the 48 states:
+
+- `stand-in`: when Open-Meteo refuses or doesn't answer in time, it comes before the National Weather Service's forecast, and the page says whose it is.
+- `all`: that, and it's what "Best match" shows. Open-Meteo steps in when the run is too old, when the server fails, and after 1.2 seconds without an answer.
+
+How old a run may be for each is in `src/lib/own-forecast.ts`.
 
 Everything that shows a forecast has to ask the same way:
 
@@ -68,7 +73,7 @@ Everything that shows a forecast has to ask the same way:
 | …app closed | the background script asks as the page does (`src/native/runner/background.ts`) | done, not yet tried on a phone; `scripts/build-native.mjs` puts the address in |
 | …when neither has run for hours | `AlertsWorker.java` and `WeatherWidgetData.java` ask Open-Meteo themselves | to do before it's everybody's: they'd say something else than the app |
 | Alerts for the person's own rules, briefing on the page | `fetchForecast` of the alert engine, from the two above | done |
-| The live stream's picture | the page itself, from the same build | done with `FOR_ALL` |
+| The live stream's picture | the page itself, from the same build | done with `all` |
 | The live stream's chat | `stream/chat.ts` | done; its service needs both settings |
 
 ## Credit

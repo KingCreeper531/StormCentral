@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Forecast } from "./api/forecast-shape";
-import { ownServes, ownUrl, readOwn } from "./own-forecast";
+import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
 
 const NOW = Date.UTC(2026, 11, 24, 15);
 const HOUR = 3_600_000;
@@ -35,6 +35,8 @@ describe("what counts as an answer", () => {
   it("is a recent run that covers the next day", () => {
     expect(readOwn(ours(), NOW).source).toBe("own");
     expect(() => readOwn(ours(11), NOW)).toThrow("too old");
+    // Older ones are still good enough to stand in.
+    expect(readOwn(ours(11), NOW, STAND_IN_OLDEST_MS).source).toBe("own");
     expect(() => readOwn(ours(3, 20), NOW)).toThrow("gaps");
     expect(() => readOwn({ error: "No recent run" }, NOW)).toThrow("Not a forecast");
     expect(() => readOwn(null, NOW)).toThrow("Not a forecast");
@@ -80,5 +82,38 @@ describe("the page", () => {
       vi.resetModules();
       vi.useRealTimers();
     }
+  });
+
+  /** Open-Meteo refuses (its day is used up); what does the page show, and whom does it ask? */
+  async function refused(own: () => Promise<Response>, use: string) {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST", URL);
+    vi.stubEnv("NEXT_PUBLIC_OWN_FORECAST_FOR", use);
+    vi.useFakeTimers({ now: NOW });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      asked.push(new globalThis.URL(url, "http://here").host);
+      if (url.startsWith(URL)) return own();
+      return Promise.resolve(Response.json({ reason: "Daily API request limit exceeded." }, { status: 429 }));
+    });
+    const { loadForecast } = await import("./forecast-load");
+    const f = loadForecast(40, -90, "auto", "").then((v) => v, (err: Error) => err);
+    await vi.advanceTimersByTimeAsync(15_000);
+    const result = await f;
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    return { result, asked };
+  }
+  it("shows ours when Open-Meteo refuses, before the Weather Service, and says so", async () => {
+    const { result, asked } = await refused(() => Promise.resolve(Response.json(ours(12))), "stand-in");
+    expect(result).toMatchObject({ source: "own", notice: "Open-Meteo isn't answering right now, so this is Storm Central's own forecast." });
+    expect(asked).not.toContain("api.weather.gov");
+  });
+  it("asks the Weather Service when ours is too old as well, and only it when a build doesn't want ours", async () => {
+    expect((await refused(() => Promise.resolve(Response.json(ours(40))), "stand-in")).asked).toContain("api.weather.gov");
+    const off = await refused(() => Promise.resolve(Response.json(ours())), "");
+    expect(off.asked).toContain("api.weather.gov");
+    expect(off.asked).not.toContain("own.example");
+    expect(ownStandsIn(51.5, 0, true)).toBe(false);
   });
 });

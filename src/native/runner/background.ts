@@ -25,7 +25,7 @@ import { withDayChances } from "../../lib/day-chance";
 import { hasForecastData } from "../../lib/forecast-sources";
 import { fetchGoogleForecast } from "../../lib/google-weather";
 import { fetchNwsForecast } from "../../lib/nws-forecast";
-import { ownServes, ownUrl, readOwn } from "../../lib/own-forecast";
+import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../../lib/own-forecast";
 import { STORED_HOME_KEY, STORED_KEY, storedForecast, type StoredForecast } from "../../lib/stored-forecast";
 import { mixUs, runTooOld } from "../../lib/us-mix";
 import { in48States } from "../../lib/us-outline";
@@ -113,7 +113,7 @@ async function fetchMixed(lat: number, lon: number) {
   const began = within(BLEND_MS, getJson(BLEND_RUN_URL).then(parseBlendRun));
   const base = await fetchSteady(lat, lon);
   const nbm = await blend;
-  return nbm && base.source !== "nws" && !runTooOld(await began, Date.now()) ? mixUs(base, nbm) : base;
+  return nbm && base.source !== "nws" && base.source !== "own" && !runTooOld(await began, Date.now()) ? mixUs(base, nbm) : base;
 }
 
 /** Open-Meteo's best match, or the National Weather Service's forecast when that doesn't answer. */
@@ -121,6 +121,8 @@ async function fetchSteady(lat: number, lon: number) {
   try {
     return await fetchBest(lat, lon);
   } catch (err) {
+    const own = ownStandsIn(lat, lon) ? await within(OWN_MS, getJson(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now(), STAND_IN_OLDEST_MS))) : null;
+    if (own) return own;
     return fetchNwsForecast(lat, lon, undefined, { getJson: (url) => getJson(url) }).catch(() => {
       throw err;
     });

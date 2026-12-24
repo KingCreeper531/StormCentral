@@ -19,7 +19,7 @@ import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
 import { BLEND_RUN_URL, blendUrl, forecastUrl, type Forecast, parseBlendRun, parseForecast } from "../src/lib/api/forecast-shape";
 import { withDayChances } from "../src/lib/day-chance";
-import { ownServes, ownUrl, readOwn } from "../src/lib/own-forecast";
+import { ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "../src/lib/own-forecast";
 import { mixUs, runTooOld } from "../src/lib/us-mix";
 import { in48States } from "../src/lib/us-outline";
 import { describeCode } from "../src/lib/weather/wmo";
@@ -130,8 +130,11 @@ async function answer(url: string): Promise<unknown> {
 
 /** The app's own forecast for a place, worked out as the page does (src/lib/forecast-load), so chat and app agree. */
 export async function fetchForecast(lat: number, lon: number): Promise<ForecastData> {
-  const own = ownServes("auto", lat, lon) ? await answer(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now()), () => null) : null;
-  return inWords(own ?? (await fetchMixed(lat, lon)));
+  const own = ownServes("auto", lat, lon) ? await answer(ownUrl(lat, lon)).then((r) => readOwn(r, Date.now())).catch(() => null) : null;
+  if (own) return inWords(own);
+  const mixed = fetchMixed(lat, lon);
+  if (!ownStandsIn(lat, lon)) return inWords(await mixed);
+  return inWords(await mixed.catch(async () => readOwn(await answer(ownUrl(lat, lon)), Date.now(), STAND_IN_OLDEST_MS)));
 }
 
 async function fetchMixed(lat: number, lon: number): Promise<Forecast> {
