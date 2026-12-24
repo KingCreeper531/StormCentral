@@ -72,13 +72,21 @@ export function baseShare(ahead: number): number {
 /** Highs high up weren't nearer for the first days (above 1,000 m: 1 to 4 % at most, within chance), so they fade back to the best match's. */
 const HIGH_UP = { from: 750, to: 1250, days: 2 };
 
+/**
+ * A mix pulls towards the middle. From 36 °C in the best match that fades out, and from 38 °C a high is never shown lower
+ * than the best match's, so a day of 40 °C isn't hidden. Measured from June to 6 October 2026 (research/europe-forecast).
+ */
+const HEAT = { from: 36, whole: 38 };
+
 const rules = (elevation: number): Rules => ({
   step: (ahead) => ({ high: nth(HIGHS, ahead), low: nth(LOWS, ahead), wind: ASIS, gust: ASIS }),
   // One that has been or is at hand the best match's newest run knows. Only a run at midnight UTC was tested.
   today: { high: { been: ASIS, ahead: HIGHS[0]! }, low: { been: ASIS, ahead: LOWS[0]! } },
   high: (mixed, _m, ahead, base) => {
     const back = ahead > HIGH_UP.days ? 0 : Math.min(1, Math.max(0, (elevation - HIGH_UP.from) / (HIGH_UP.to - HIGH_UP.from)));
-    return (1 - back) * mixed + back * base;
+    const high = (1 - back) * mixed + back * base;
+    const hot = Math.min(1, Math.max(0, (base - HEAT.from) / (HEAT.whole - HEAT.from)));
+    return high < base ? high + hot * (base - high) : high;
   },
   tempShare: baseShare,
   windShare: () => 1,

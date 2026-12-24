@@ -74,6 +74,14 @@ describe("the mix for Europe", () => {
     expect(m.daily.tMax[4]).toBeCloseTo(low.daily.tMax[4]!, 6);
   });
 
+  it("never hides a day of 40 degrees, and takes heat over without a jump", () => {
+    const high = (best: number, others: number) => mixEurope(base({}, wave(22, best)), same(wave(22, others))).daily.tMax[1]!;
+    expect(high(40.5, 36)).toBeCloseTo(40.5, 6);
+    expect(high(40.5, 43)).toBeGreaterThan(42);
+    expect(high(35.9, 33)).toBeCloseTo(0.747 * 33 + 0.253 * 35.9 + 0.447, 6);
+    for (let t = 34; t < 41; t += 0.1) expect(high(t + 0.1, 33) - high(t, 33)).toBeLessThan(0.35);
+  });
+
   it("does without one model, and stays out with one alone or none", () => {
     const none = () => null;
     const m = mixEurope(base(), parseEurope(answer([none, wave(12, 28), wave(12, 28)]))!);
