@@ -617,6 +617,39 @@ describe("RadarLayerManager", () => {
     vi.useRealTimers();
   });
 
+  it("leaves the line to the country's warnings while they're on their way, but not for good", () => {
+    vi.useFakeTimers({ now: 10_000 });
+    const start = () => {
+      const map = mockMap();
+      const mgr = new RadarLayerManager(map, { schedule: (fn) => setTimeout(fn, 16) });
+      mgr.setWaiting(true);
+      mgr.sync([0, 5, 10, 15, 20, 25].map(frame));
+      mgr.show(5);
+      vi.advanceTimersByTime(3_000);
+      return { map, mgr, loading: () => map.layers.filter((l) => l.paint["layout:visibility"] === "visible").length };
+    };
+    const { map, mgr, loading } = start();
+    // The scan on screen doesn't wait, the rest of the loop does, also when that one is in.
+    expect(loading()).toBe(1);
+    map.loaded.add(`radar-src-${frame(25).id}`);
+    map.emit("sourcedata");
+    vi.advanceTimersByTime(20);
+    expect(loading()).toBe(1);
+    mgr.setWaiting(false);
+    vi.advanceTimersByTime(20);
+    expect(loading()).toBe(2);
+    mgr.destroy();
+
+    // Their server doesn't answer.
+    const hanging = start();
+    vi.advanceTimersByTime(2_500);
+    hanging.mgr.setWaiting(true);
+    vi.advanceTimersByTime(20);
+    expect(hanging.loading()).toBe(2);
+    hanging.mgr.destroy();
+    vi.useRealTimers();
+  });
+
   it("loads only the visible frame while the map moves, then resumes", async () => {
     vi.useFakeTimers();
     const map = mockMap();

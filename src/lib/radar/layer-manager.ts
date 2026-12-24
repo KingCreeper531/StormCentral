@@ -141,6 +141,8 @@ const BUFFER_AT_ONCE = 3;
 const HEAD_START_MS = 700;
 /** The loop's second frame loads by itself for this long: with others beside it, a slow line has it in much later, and the loop starts only then. */
 const ALONE_MS = 2_000;
+/** The loop's other frames leave the line to the country's warnings for this long at most (`setWaiting`). */
+const WAITING_MS = 5_000;
 /** A frame still loading after this long doesn't hold up the next ones. */
 const SLOW_FRAME_MS = 6_000;
 
@@ -190,6 +192,14 @@ export class RadarLayerManager {
 
   get frameList(): readonly RadarFrame[] {
     return this.frames;
+  }
+
+  private waitsUntil: number | null = null;
+  /** Something more urgent is on its way: only the frame on screen loads meanwhile. */
+  setWaiting(on: boolean) {
+    if (on === (this.waitsUntil != null)) return;
+    this.waitsUntil = on ? Date.now() + WAITING_MS : null;
+    this.buffer();
   }
 
   /** Reconcile the layer stack with `next` (ordered oldest → newest). */
@@ -387,7 +397,7 @@ export class RadarLayerManager {
     const waiting = this.inOrder().filter((f) => !f.sweep && !this.buffering.has(f.id));
     // Two frames make a loop: until they're in, the second one has the line to itself.
     const starting = this.frames.filter((f) => this.frameLoaded(f)).length < 2;
-    let wait = headStart;
+    let wait = Math.max(headStart, (this.waitsUntil ?? 0) - now);
     if (starting) for (const [id, began] of this.buffering) if (id !== this.visibleId && !this.sourceLoaded(id)) wait = Math.max(wait, began + ALONE_MS - now);
     const next = wait > 0 ? [] : waiting.slice(0, Math.max(0, Math.min(starting ? 1 : BUFFER_AT_ONCE, BUFFER_AT_ONCE - busy)));
     for (const f of next) this.allow(f.id);
