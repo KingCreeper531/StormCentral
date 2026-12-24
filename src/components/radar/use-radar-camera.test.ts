@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { clampPadding } from "@/lib/map/padding";
-import { besideBar, worthMoving } from "./use-radar-camera";
+import type { Map as MlMap } from "maplibre-gl";
+import { act, createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { barePage } from "@/hooks/test-page";
+import { clampPadding, type Padding } from "@/lib/map/padding";
+import { besideBar, useRadarCamera, worthMoving } from "./use-radar-camera";
 
 describe("the radar camera's padding", () => {
   const on = (top: number, right = 102) => ({ top, right, bottom: 12, left: 16 });
@@ -33,6 +36,41 @@ describe("the radar camera's padding", () => {
     expect(besideBar(phone(96), phone(52), 44)).toEqual(phone(52));
     // Without such a bar, what covers the top counts in full.
     expect(besideBar(phone(8), phone(168), 0)).toEqual(phone(168));
+  });
+
+  describe("when a phone's alerts come late", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    /** Opens a map this high, lets `then` happen to it, has `bar` px of alerts come in and says how much of the top the map leaves out. */
+    async function topAfter(height: number, bar: number, then: (on: Record<string, (e: object) => void>) => void = () => {}) {
+      const el = barePage();
+      vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 0));
+      vi.stubGlobal("cancelAnimationFrame", () => {});
+      let padding: Partial<Padding> = {};
+      const on: Record<string, (e: object) => void> = {};
+      const go = (o: { padding: Padding }) => (padding = o.padding);
+      const map = { getContainer: () => ({ clientWidth: 360, clientHeight: height }), getPadding: () => padding, isMoving: () => false, on: (t: string, f: () => void) => (on[t] = f), off: () => {}, jumpTo: go, easeTo: go } as unknown as MlMap;
+      const phone = (top: number) => ({ top, right: 8, bottom: 8, left: 8 });
+      function Camera({ padding, bar }: { padding: Padding; bar: number }) {
+        useRadarCamera(map, padding, false, () => {}, bar);
+        return null;
+      }
+      const root = (await import("react-dom/client")).createRoot(el);
+      const show = (p: { padding: Padding; bar: number }) => act(async () => root.render(createElement(Camera, p)));
+      await show({ padding: phone(8), bar: 0 });
+      then(on);
+      await show({ padding: phone(8 + bar), bar });
+      const { top } = padding;
+      await act(async () => root.unmount());
+      return top;
+    }
+
+    it("moves the place out from under one that takes a large part of a small map, unless the person has moved it", async () => {
+      expect(await topAfter(480, 88)).toBe(8);
+      expect(await topAfter(330, 132)).toBe(140);
+      expect(await topAfter(330, 132, (on) => on.movestart!({ originalEvent: {} }))).toBe(8);
+      // The map's own moves aren't the person's.
+      expect(await topAfter(330, 132, (on) => on.movestart!({}))).toBe(140);
+    });
   });
 
   it("leaves a third of the map to frame things in", () => {

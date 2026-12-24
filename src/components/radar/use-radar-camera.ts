@@ -23,6 +23,9 @@ export const worthMoving = (now: Partial<Padding>, wanted: Padding) => apart(now
  */
 export const besideBar = (now: Partial<Padding>, wanted: Padding, bar: number): Padding => ({ ...wanted, top: Math.min(wanted.top, Math.max(now.top ?? 0, wanted.top - bar)) });
 
+/** Alerts that take more than a third of what's left of the map: a place in the middle would lie right under them. */
+const takesMuch = (wanted: Padding, bar: number, height: number) => bar > (height - wanted.top + bar - wanted.bottom) / 3;
+
 /** The box around a warning's area. */
 function boundsOf(g: PolygonalGeometry): Bounds {
   const coords = (g.type === "Polygon" ? g.coordinates.flat() : g.coordinates.flat(2)) as [number, number][];
@@ -46,6 +49,16 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
   const done = useRef(0);
   /** The map whose padding has been set before. */
   const padded = useRef<MlMap | null>(null);
+  /** The map that isn't moved out from under the alerts any more: the person has moved it or picked something, or it has made way once. */
+  const settled = useRef<MlMap | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const moved = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) settled.current = map;
+    };
+    map.on("movestart", moved);
+    return () => void map.off("movestart", moved);
+  }, [map]);
   const reframeRef = useRef(reframe);
   useEffect(() => {
     reframeRef.current = reframe;
@@ -61,6 +74,7 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
       const pad = clampPadding(padding, el.clientWidth, el.clientHeight);
       if (request && request.n !== done.current) {
         done.current = request.n;
+        settled.current = map;
         // Fit inside the padded area with a 32 px margin, then animate camera and padding together.
         const margin = { top: pad.top + 32, right: pad.right + 32, bottom: pad.bottom + 32, left: pad.left + 32 };
         const cam =
@@ -80,7 +94,9 @@ export function useRadarCamera(map: MlMap | null, padding: Padding, framed: bool
         } else if (opening) {
           if (apart(map.getPadding(), pad) > 0) map.jumpTo({ padding: pad });
         } else {
-          const to = besideBar(map.getPadding(), pad, bar);
+          const makesWay = settled.current !== map && takesMuch(padding, bar, el.clientHeight);
+          if (makesWay) settled.current = map;
+          const to = makesWay ? pad : besideBar(map.getPadding(), pad, bar);
           if (worthMoving(map.getPadding(), to)) map.easeTo({ padding: to, duration: 250 });
         }
       };
