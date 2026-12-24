@@ -12,7 +12,7 @@ import { questionOf, remember, repeat } from "./pages";
  * Without a place search the app asks Open-Meteo at once, which gets the words typed. The outlines a position is named
  * by (/api/places/names) aren't an extra: without them the app would have to tell BigDataCloud where somebody is.
  */
-const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|media|news|gis|webcams|gnss|live-drawing|aviation|address|storm-history|climate|flood-zones|places(?!\/))(\/|\?|$)/;
+const EXTRAS = /^\/api\/(posts|comments|auth\/(me|logout)|account|settings|activity|flags|blocks|moderation|community|chasers|chaser-streams|media|news|gis|webcams|gnss|aviation|address|storm-history|climate|flood-zones|places(?!\/))(\/|\?|$)/;
 
 // Signing in has limits and a queue of its own (lib/auth/password.ts).
 

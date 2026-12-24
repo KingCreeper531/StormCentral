@@ -128,8 +128,8 @@ describe("Radar's list near the border", () => {
         expect(near(TORONTO, [], view, false), `${hours} h`).toMatch(none);
       }
     });
-    it(`${view}: across from or in Mexico it only ever speaks for the US`, () => {
-      for (const [lat, lon, covered] of [[32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
+    it(`${view}: in Bermuda and Berlin, and on both sides of Mexico's border, it only ever speaks for the US`, () => {
+      for (const [lat, lon, covered] of [[32.3, -64.78, false], [52.52, 13.4, false], [32.52, -117.03, false], [31.69, -106.42, false], [25.87, -97.5, false], [32.72, -117.16, true]] as const) {
         const said = near({ lat, lon }, [], view, covered);
         expect(said).toMatch(noneUs);
         expect(said).not.toMatch(none);

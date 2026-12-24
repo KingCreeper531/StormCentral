@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ADDONS } from "./es/addons";
 import { ALERTS } from "./es/alerts";
+import { AUTO_OUTLOOK } from "./es/auto-outlook";
 import { AVIATION } from "./es/aviation";
 import { BROADCAST } from "./es/broadcast";
 import { COMMON } from "./es/common";
@@ -24,7 +25,7 @@ import { SENTENCES } from "./es/sentences";
 import { SETTINGS } from "./es/settings";
 import { SHELL } from "./es/shell";
 
-const AREAS = { ADDONS, ALERTS, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
+const AREAS = { ADDONS, ALERTS, AUTO_OUTLOOK, AVIATION, BROADCAST, COMMON, COMMUNITY, DAILY, GUIDE, HISTORY, LAYERS, LIB, MAP, MAP_DETAIL, MARINE, MODES, NEWS, NOTIFY, OPENING, PRIVACY, PRO, RADAR, SENTENCES, SETTINGS, SHELL };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Spanish dictionaries", () => {

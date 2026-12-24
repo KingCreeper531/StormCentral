@@ -1,7 +1,7 @@
 /**
- * The Anthropic API, shared by the Shorts' narration (script.ts) and the
- * live stream's commentary (stream/llm.ts). ANTHROPIC_MODEL picks another
- * model.
+ * The Anthropic API, shared by the Shorts' narration (script.ts), the lesson
+ * drafts (lesson-draft.ts) and the health check (health.ts). ANTHROPIC_MODEL
+ * picks another model.
  */
 
 export const ANTHROPIC_API = "https://api.anthropic.com/v1";

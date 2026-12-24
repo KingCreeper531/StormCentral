@@ -37,6 +37,16 @@ describe("the list of storms", () => {
     // A radar we don't know: the distance is all there is.
     expect(detail({ ...hawaii, radar: "XYZ" })).toMatch(/[\d,]+ mi west of Culbertson/);
   });
+  it("says abroad that none is near, with the list behind a button", () => {
+    const bermuda = { name: "Bermuda", lat: 32.3, lon: -64.78 };
+    const say = (cells: StormCell[], abroad: boolean, location = bermuda) => words(renderToString(createElement(StormCellList, { cells, abroad, now: NOW, location, selectedId: null, onSelect: () => {}, timeZone: "America/Chicago" })));
+    expect(say([near, far], true)).toBe("No storm cells near Bermuda. The list covers US radars. Show the list (2)");
+    expect(say([], true)).toBe("No storm cells near Bermuda. The list covers US radars.");
+    // One in reach, or a place in the US: the list itself.
+    expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).toContain("Radar");
+    expect(say([near, { ...far, ...destination(bermuda, 270, 300) } as StormCell], true)).not.toContain("Show the list");
+    expect(say([near, far], false)).not.toContain("Show the list");
+  });
   it("reads the minutes as when the storm gets there", () => {
     const html = list(CULBERTSON);
     const [, shown] = /<span aria-hidden="true">(\d+) min<\/span>/.exec(html)!;

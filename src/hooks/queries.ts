@@ -38,10 +38,12 @@ import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { hasNormals } from "@/lib/climate";
 import type { ClimateResponse } from "@/lib/feeds/climate";
+import type { ForecastRecord } from "@/lib/forecast-record";
 import { worstCategory, type FloodGaugesResponse } from "@/lib/feeds/flood-gauges";
 import type { ForecasterNotesResponse } from "@/lib/feeds/forecaster-notes";
 import type { WildfiresResponse } from "@/lib/feeds/wildfires";
 import type { HazardsResponse } from "@/lib/feeds/hazards";
+import { in48States } from "@/lib/us-outline";
 import { knownAt, newest } from "@/lib/warnings-age";
 import { joinHazards, keepFailedSources, lastKnown, type KnownAlerts, type SpotAnswer } from "@/lib/alerts";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
@@ -52,6 +54,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import type { SpotterWarningsResponse } from "@/lib/warngen/schema";
 import type { ChasersResponse } from "@/lib/chasers";
 import type { ChaserStreamsResponse } from "@/lib/chaser-streams";
+import { hearList } from "@/lib/device-clock";
 import { trueNow } from "@/lib/feeds/true-time";
 import { toWebcam, type WebcamsResponse } from "@/lib/webcams";
 
@@ -92,6 +95,7 @@ export const qk = {
   recentPrecip: (p: LatLon) => ["recentPrecip", r2(p.lat), r2(p.lon)] as const,
   floodGauges: (p: LatLon, radiusKm: number) => ["floodGauges", r1(p.lat), r1(p.lon), radiusKm] as const,
   forecasterNotes: (p: LatLon) => ["forecasterNotes", r2(p.lat), r2(p.lon)] as const,
+  forecastRecord: (p: LatLon) => ["forecast-record", r1(p.lat), r1(p.lon)] as const,
   climate: (p: LatLon) => ["climate", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   wildfires: (p: LatLon) => ["wildfires", Math.round(p.lat * 4) / 4, Math.round(p.lon * 4) / 4] as const,
   session: ["session"] as const,
@@ -195,6 +199,7 @@ export function useLocalAlerts() {
         if (err instanceof HttpError && err.status === 400) return { alerts: [], updated: new Date(trueNow()).toISOString(), covered: false };
         throw err;
       });
+      hearList(answer.listChanged);
       const now = Date.now();
       const data = newest(answer, client.getQueryState<AlertsResponse>(qk.localAlerts(loc)), now);
       lastAnswers.set(client, { ...data, asked: loc, at: knownAt({ data, dataUpdatedAt: now }) });
@@ -262,7 +267,11 @@ export function useNationalAlerts(force = false) {
   const client = useQueryClient();
   return useQuery({
     queryKey: qk.nationalAlerts,
-    queryFn: async ({ signal }) => newest(await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 }), client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now()),
+    queryFn: async ({ signal }) => {
+      const answer = await getJson<AlertsResponse>("/api/alerts?scope=national", { signal, timeoutMs: 25_000 });
+      hearList(answer.listChanged);
+      return newest(answer, client.getQueryState<AlertsResponse>(qk.nationalAlerts), Date.now());
+    },
     enabled: hydrated && (enabled || force),
     refetchInterval: refetchInterval ?? (force ? 60_000 : undefined),
     staleTime: 40_000,
@@ -314,6 +323,12 @@ export function useHazards(enabled: boolean, us = true) {
     })),
     combine: joinHazards,
   });
+}
+
+/** The same for the US products alone: another country's service being down says nothing about warnings here. */
+export function usOnly(h: ReturnType<typeof joinHazards>): ReturnType<typeof joinHazards> {
+  const us = (s: string) => (US_HAZARDS as readonly string[]).includes(s);
+  return { ...h, data: h.data && { ...h.data, failed: h.data.failed.filter(us) }, sources: h.sources.slice(0, US_HAZARDS.length) };
 }
 
 /**
@@ -590,6 +605,21 @@ export function useClimate() {
     enabled,
     // Without normals (they couldn't be had just then) it's worth asking again soon.
     staleTime: (q) => (q.state.data && !hasNormals(q.state.data) ? 5 * 60_000 : 24 * 3_600_000),
+    gcTime: 24 * 3_600_000,
+    retry: 1,
+  });
+}
+
+/** How close the forecast was near the place, and in the whole country (record/). In the 48 states only: elsewhere nobody has counted. */
+export function useForecastRecord() {
+  const loc = useAppStore((s) => s.location);
+  const hydrated = useAppStore((s) => s.hydrated);
+  return useQuery({
+    queryKey: qk.forecastRecord(loc),
+    queryFn: ({ signal }) => getJson<ForecastRecord>(`/api/forecast-record?lat=${r1(loc.lat)}&lon=${r1(loc.lon)}`, { signal }),
+    enabled: hydrated && in48States(loc.lat, loc.lon),
+    // It changes once a day.
+    staleTime: 3 * 3_600_000,
     gcTime: 24 * 3_600_000,
     retry: 1,
   });

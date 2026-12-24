@@ -14,7 +14,7 @@
  *  - anything someone in danger could act on: alerts, hazards, storm cells and arrival times, lightning, storm
  *    reports, outlooks, tropical storms, floods and rivers, wildfires, buoys, aviation weather, radar scans and
  *    products, map layers, forecasters' notes;
- *  - what is live right now: chasers' streams, the drawings on a live stream, satellites overhead;
+ *  - what is live right now: chasers' streams, satellites overhead;
  *  - what people post and can take back: pictures, the scorecard;
  *  - what two people seldom ask for: a street address, one place's storm history.
  */

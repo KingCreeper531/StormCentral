@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getJson } from "@/lib/api/http";
 import type { NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { LatLon } from "@/lib/geo";
-import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, type MosaicAreaId } from "@/lib/radar/areas";
+import { areaAt, areaForLoop, areasInView, canadaInView, lower48InView, REACH_KM, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { intlRadarsInView, matchTimes, type IntlRadarId } from "@/lib/radar/intl";
 import { noaaFrame, noaaLayerFor } from "@/lib/radar/noaa";
@@ -60,7 +60,7 @@ export function useMosaicAreas(over: MosaicMap | undefined): MosaicAreas {
   }, [map]);
 
   const at = view && view.map === map ? view : null;
-  const areas = at ? at.areas : over ? (areaAt(over.place) ?? "") : "conus";
+  const areas = at ? at.areas : over ? (areaAt(over.place, REACH_KM) ?? "") : "conus";
   const inView = useMemo(() => (areas ? (areas.split(",") as MosaicAreaId[]) : NONE), [areas]);
   const [current, setCurrent] = useState<MosaicAreaId | null>(null);
   const area = areaForLoop(current, inView);
