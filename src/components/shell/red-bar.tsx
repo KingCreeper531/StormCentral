@@ -6,7 +6,10 @@ import { useEffect, useLayoutEffect } from "react";
 import { useHeight } from "@/hooks/use-height";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
-import { WARNING_LINE } from "@/lib/first-visit";
+import { closedUnanswered, WARNING_LINE } from "@/lib/first-visit";
+import { describeWarning } from "@/lib/opening";
+import { slabLevel } from "@/lib/warning-advice";
+import { useAppStore } from "@/store/app-store";
 import { cn } from "@/lib/utils";
 import { makeRoom, rememberRoom } from "@/lib/red-room";
 import { Announcer } from "../opening/opening-host";
@@ -33,7 +36,12 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const model = useOpening({ estimate: false });
   const [box, height] = useHeight<HTMLDivElement>();
   const w = model.opening.warning;
-  const red = w?.level === "red" ? w : null;
+  // Of the example's place for those who closed the question: it names the place and asks, instead of telling them.
+  const closed = useAppStore(closedUnanswered);
+  const { example, alerts } = model.opening;
+  const theirs = closed && example ? alerts.find((a) => slabLevel(a) === "red") : undefined;
+  const red = theirs ? describeWarning(theirs, model.place, model.say, { applies: true, alerts }) : w?.level === "red" ? w : null;
+  const [title, words] = !red ? [] : theirs ? [`${example}: ${[red.name, red.until].filter(Boolean).join(" ")}`, `${t("Are you there?")} ${red.action}.${red.outside ? ` ${red.outside}` : ""}`] : [red.action, [red.name, red.until].filter(Boolean).join(" ")];
   const silent = SILENT.test(usePathname());
   const age = useWarningsAge(model);
   const unchecked = silent ? null : model.opening.kind === "unknown" ? `${model.opening.notice!.title}.` : age && `${age}.`;
@@ -52,7 +60,7 @@ export function RedBar({ told = false }: { told?: boolean }) {
   useEffect(() => () => void setTimeout(() => document.querySelector("[data-red-bar]") || makeRoom(0)), []);
   return (
     <>
-      {!told && <Announcer model={model} redOnly unchecked={!silent} age={age} />}
+      {!told && <Announcer model={model} redOnly unchecked={!silent || !!theirs} age={theirs ? `${title}. ${words}` : age} />}
       {unchecked && !red && (
         <div ref={box} data-red-bar role={told ? "status" : undefined} className={cn(BAR, SIDES, "on-frame flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 text-[0.875rem] leading-5")}>
           <TriangleAlert className="size-[1.1875rem] shrink-0 text-est max-[17rem]:hidden" aria-hidden />
@@ -79,8 +87,8 @@ export function RedBar({ told = false }: { told?: boolean }) {
           >
             <Siren className="size-[1.1875rem] shrink-0 max-[17rem]:hidden" aria-hidden />
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 leading-5">
-              <span className="text-base font-bold tracking-[-0.01em]">{red.action}</span>
-              <span className="text-[0.875rem] font-medium">{[red.name, red.until].filter(Boolean).join(" ")}</span>
+              <span className="text-base font-bold tracking-[-0.01em]">{title}</span>
+              <span className="text-[0.875rem] font-medium">{words}</span>
             </span>
             <span className="sr-only">. {t("Open radar")}</span>
             <ChevronRight className="size-[1.125rem] shrink-0 max-[17rem]:hidden" aria-hidden />
