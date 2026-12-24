@@ -94,3 +94,8 @@ Idea 6, wind, next 60 minutes, 53 days with 3,683 wind reports, 8.9 marks a day.
 - **It holds, but only just.** The 99% range is -0.12 to 1.06. Without the three biggest days less than half of the gain is left. Counted apart, neither part is clear: 29 days of 2023 +0.20 [-0.36 to 0.70], 24 live days +0.27 [-0.05 to 0.69].
 - The share of right marks is nearly the same as on the 147 days (40.5 and 35.4 there), so the gain wasn't only picked luck.
 - To be called "NOAA's own chance, improved", for wind. For hail nothing holds; there NOAA's number is the best there is here.
+
+## Frozen, 23:27 UTC
+`final/`: idea 6 for wind, its rule for the final test, its hashes. Waits for a yes before the keeper runs it.
+
+**A mistake on the way:** while the scripts were tried out, the closed day 2025-09-04 was typed in as a free one. Its files were loaded and deleted again; the script had stopped before any chance or count. The keeper knows. Both scripts now refuse closed days.

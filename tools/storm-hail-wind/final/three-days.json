@@ -1,0 +1,339 @@
+{
+ "days": 3,
+ "wind_reports": 229,
+ "wind at NOAA's 50%": {
+  "marks_a_day": 23.0,
+  "right_of_100": [
+   37.154,
+   36.232
+  ],
+  "right_where_people_live": [
+   32.819,
+   35.294
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 0.212,
+   "90": [
+    -0.242,
+    0.667
+   ],
+   "99": [
+    -0.364,
+    1.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 0.424,
+   "90": [
+    -1.636,
+    2.485
+   ]
+  }
+ },
+ "gust at NOAA's 50%": {
+  "marks_a_day": 23.0,
+  "right_of_100": [
+   22.925,
+   23.188
+  ],
+  "right_where_people_live": [
+   12.355,
+   5.882
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": -0.061,
+   "90": [
+    -0.121,
+    0.0
+   ],
+   "99": [
+    -0.182,
+    0.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 0.515,
+   "90": [
+    -0.182,
+    1.212
+   ]
+  }
+ },
+ "wind at NOAA's 20%": {
+  "marks_a_day": 123.667,
+  "right_of_100": [
+   13.477,
+   12.129
+  ],
+  "right_where_people_live": [
+   11.667,
+   11.881
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 1.667,
+   "90": [
+    0.0,
+    3.333
+   ],
+   "99": [
+    0.0,
+    5.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 0.333,
+   "90": [
+    -2.0,
+    2.667
+   ]
+  }
+ },
+ "gust at NOAA's 20%": {
+  "marks_a_day": 123.667,
+  "right_of_100": [
+   7.547,
+   7.547
+  ],
+  "right_where_people_live": [
+   4.167,
+   3.96
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 0.0,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": -0.333,
+   "90": [
+    -0.667,
+    0.0
+   ]
+  }
+ },
+ "wind at NOAA's 30%": {
+  "marks_a_day": 65.667,
+  "right_of_100": [
+   21.022,
+   18.782
+  ],
+  "right_where_people_live": [
+   16.058,
+   16.981
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 1.471,
+   "90": [
+    0.069,
+    2.874
+   ],
+   "99": [
+    0.0,
+    4.207
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 1.207,
+   "90": [
+    -1.724,
+    4.138
+   ]
+  }
+ },
+ "gust at NOAA's 30%": {
+  "marks_a_day": 65.667,
+  "right_of_100": [
+   12.585,
+   11.168
+  ],
+  "right_where_people_live": [
+   3.212,
+   3.774
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 0.931,
+   "90": [
+    -0.138,
+    2.0
+   ],
+   "99": [
+    -0.207,
+    3.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 1.264,
+   "90": [
+    -0.138,
+    2.667
+   ]
+  }
+ },
+ "wind at NOAA's 40%": {
+  "marks_a_day": 38.667,
+  "right_of_100": [
+   29.064,
+   28.448
+  ],
+  "right_where_people_live": [
+   26.154,
+   25.806
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 0.238,
+   "90": [
+    -0.667,
+    1.143
+   ],
+   "99": [
+    -1.0,
+    1.714
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": -1.0,
+   "90": [
+    -2.0,
+    0.0
+   ]
+  }
+ },
+ "gust at NOAA's 40%": {
+  "marks_a_day": 38.667,
+  "right_of_100": [
+   17.857,
+   16.379
+  ],
+  "right_where_people_live": [
+   10.0,
+   3.226
+  ],
+  "levels_enough": true,
+  "right_marks_a_day": {
+   "more": 0.571,
+   "90": [
+    0.238,
+    0.905
+   ],
+   "99": [
+    0.0,
+    1.0
+   ]
+  },
+  "without_the_3_biggest_days": {
+   "more": NaN,
+   "90": [
+    0.0,
+    0.0
+   ],
+   "99": [
+    0.0,
+    0.0
+   ]
+  },
+  "reports_found_more_a_day": {
+   "more": 0.333,
+   "90": [
+    0.0,
+    0.667
+   ]
+  }
+ },
+ "limits": {
+  "1 more right marks than ProbWind, 90% range above zero": false,
+  "2 without the three biggest days still above zero": false,
+  "3 measured gusts not worse": false
+ },
+ "shown": false,
+ "days_with_local_reports": 0
+}

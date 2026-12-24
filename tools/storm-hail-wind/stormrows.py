@@ -2,7 +2,7 @@
 One table a day for learning and counting: every storm at every second file (4 minutes), what is known of it by then
 (tornado-look/v2/features.py: NOAA's numbers now, their change over 30 minutes, shape, motion, neighbours), NOAA's chances, and the truth.
 
-  PEOPLE=<census file> V3=<published.py's folder> python table.py <storms folder> <out> <work> <list of days> [processes]
+  PEOPLE=<census file> V3=<published.py's folder> python stormrows.py <storms folder> <out> <work> <list of days> [processes]
 
 Columns with "_" are never an input. _hail1 and so on: minutes from "now" to the storm's next such report (NaN: none within an hour).
 <out>/owned-<day>.parquet: which storm got which report.

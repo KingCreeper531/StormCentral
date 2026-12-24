@@ -56,7 +56,7 @@ def marks(t, lat, lon, east, north, track, score, level, hold, rt, first, found)
 
 
 class Day:
-    """What is needed to count one day: q, its rows in order of time (table.py), and which storm got which report."""
+    """What is needed to count one day: q, its rows in order of time (stormrows.py), and which storm got which report."""
 
     def __init__(self, q, own, begin):
         q = q.sort_values("_now", kind="stable")

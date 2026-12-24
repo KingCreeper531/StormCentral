@@ -1,5 +1,5 @@
 """
-Boosted trees on the tables of table.py. Every day is scored by a model that hasn't learned from it or the 3 days around it
+Boosted trees on the tables of stormrows.py. Every day is scored by a model that hasn't learned from it or the 3 days around it
 (the common folds of tornado-look/v2/train.py).
 
   python learn.py <tables> <list of days> <out folder> <idea> [days to score]
