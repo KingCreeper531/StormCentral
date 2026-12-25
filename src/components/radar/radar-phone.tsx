@@ -196,6 +196,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   const reading = useReadingText(opening);
   useRivers(ranked.map((x) => x.alert));
   const top = ranked[0];
+  // Of what holds at the place, the same number as in the strip over the map; else of what's around.
+  const here = !top?.inside ? 0 : d.archived ? ranked.filter((x) => x.inside).length : opening.opening.alerts.length;
   // Under a warning, or a storm that leads the page, more than one line would leave no map. The open sheet has the rest.
   const large = useMediaQuery(LARGE_TEXT);
   const low = useMediaQuery("(max-height: 24rem)");
@@ -243,7 +245,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
           <span className={cn("block text-[0.9375rem] leading-[1.25rem] font-semibold break-words", line.estimate ? "text-est tabular" : "text-ink")}>{line.title}</span>
           {line.sub && <span className={cn("block text-[0.8125rem] leading-[1.125rem] break-words text-ink-2 tabular", brief && "sr-only")}>{line.sub}</span>}
         </span>
-        {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{t.plural(ranked.length, "{n} warning", "{n} warnings")}</span>}
+        {!detail && !named && ranked.length > 1 && <span className={cn("shrink-0 text-xs text-ink-2 tabular", brief && "sr-only")}>{here > 1 ? t.plural(here - 1, "and {n} more", "and {n} more") : t("{n} more nearby", { n: ranked.length - 1 })}</span>}
       </button>
       {!reading && <ReadingLine model={opening} />}
     </>

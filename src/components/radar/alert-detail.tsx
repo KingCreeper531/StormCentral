@@ -75,6 +75,9 @@ const MAX_TOWNS = 8;
 /** The selected place among the towns in the path: by its name, or right beside it. */
 const isPlace = (town: PathTown, place: Place) => town.name === place.name.split(",")[0]!.trim() || haversineKm(town, place) < 3;
 
+/** A headline that says nothing but the name and "until further notice", as the sheet's first lines do. */
+const ONLY_UNTIL = /^\W*flood warning (?:(?:remains|is|now) )*in effect until further notice\W*$/i;
+
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -192,9 +195,14 @@ export function AlertDetail({
   const today = useNow();
   const over = endsAt(a) < today;
   const past = over ? keyOfAlert(a) : null;
-  useRivers([a]);
+  const rivers = useRivers([a]);
   const event = withRiver(eventName(t.lang, a.event), a, t);
   const flood = floodMeaning(a, now, t);
+  // Its text begins with every gauge of the river: one's own comes first here.
+  const gauge = a.description && !over && !replaced ? rivers?.gaugeOf(a, now, t) : null;
+  const feet = (n: string) => `${n}\u00a0ft`;
+  // The sheet that shows it whole has said until when.
+  const until = whole ? "" : (whenText(a, timeZone, now, t) ?? "");
   const gust = windMs(a.hazards.maxWind);
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
@@ -203,7 +211,7 @@ export function AlertDetail({
     <>
       <p className="text-xs text-ink-3">{a.sender}</p>
       <p className="text-xs text-ink-3 tabular">
-        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: whenText(a, timeZone, now, t) ?? "" }).replace(/, $/, "") : whenLine(a, timeZone, now, t)}
+        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: until }).replace(/, $/, "") : !whole && whenLine(a, timeZone, now, t)}
       </p>
     </>
   );
@@ -233,6 +241,14 @@ export function AlertDetail({
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
+
+      {gauge && (
+        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
+          {gauge.stage && <Fact label={t("Water level, {when}", { when: issuedIn(timeZone, gauge.stage.at, now, t) })}>{feet(gauge.stage.feet)}</Fact>}
+          {gauge.crest && <Fact label={gauge.crest.when ? t("Highest, {when}", { when: gauge.crest.when }) : t("Highest, by the forecast")}>{feet(gauge.crest.feet)}</Fact>}
+          {gauge.floods && <Fact label={t("Flooding begins at")}>{feet(gauge.floods)}</Fact>}
+        </dl>
+      )}
 
       {tags.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
@@ -265,7 +281,7 @@ export function AlertDetail({
           </p>
         )}
         {!french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
-        {a.headline && a.source !== "spotter" && <p className="text-sm font-medium text-ink">{a.headline}</p>}
+        {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p className="text-sm font-medium text-ink">{a.headline}</p>}
         {french && (
           <p lang="fr" className="text-sm font-medium text-ink">
             {french.name}
