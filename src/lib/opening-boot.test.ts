@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 /** Runs the script as the page's head would, and says when the radar's code is in; `state` is what the app saved. */
-function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; maptilerKey?: string; ownMap?: { url: string; forAll: boolean }; /** Else in the browser's storage. */ saved?: Record<string, string | undefined>; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void; /** What a question is answered with, by its address; the others wait. */ answer?: (url: string) => Response | undefined } = {}) {
+function boot(o: { search?: string; path?: string; state?: Record<string, unknown> | null; map?: Record<string, unknown>; theme?: string; deviceMemory?: number; ask?: boolean; basemapKey?: string; maptilerKey?: string; ownMap?: { url: string; forAll: boolean }; /** Else in the browser's storage. */ saved?: Record<string, string | undefined>; /** The window, in px. */ width?: number; /** The device's languages. */ languages?: string[]; /** What happens before the page has loaded. */ meanwhile?: (early: Record<string, unknown>) => void; /** The radar's code isn't in yet. */ waits?: boolean; /** What a question is answered with, by its address; the others wait. */ answer?: (url: string) => Response | undefined } = {}) {
   const saved: Record<string, string | undefined> = { ...o.saved };
   if (o.state) saved["stormcentral:v1"] = JSON.stringify({ state: o.state, version: 1 });
   if (o.map) saved["stormcentral:map-style:v1"] = JSON.stringify({ state: { style: o.map } });
@@ -76,7 +76,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
   const before = asked.length;
   for (const f of loaded) f();
   expect(asked).toHaveLength(before);
-  window.__earlyRest?.();
+  if (!o.waits) window.__earlyRest?.();
   /** A tap on something in a button with this `data-mode` (null: on something else). `ready`: the app has taken over. */
   const taps = (mode: string | null, ready = false) => {
     if (ready) delete root.dataset.opening;
@@ -149,6 +149,15 @@ describe("the head's opening script", () => {
       await settle();
       expect([...land(other.now()), ...other.pictures]).toEqual([]);
     }
+  });
+
+  it("leaves no error behind when the map's list or the scans can't be read, before the radar's code is in", async () => {
+    const errors: unknown[] = [], hear = (e: unknown) => void errors.push(e);
+    process.on("unhandledRejection", hear);
+    boot({ state: { mode: "severe", location: TULSA }, ownMap: { url: "https://map.example/map", forAll: true }, answer: () => new Response("<html>"), waits: true });
+    await new Promise((ok) => setTimeout(ok, 20));
+    process.off("unhandledRejection", hear);
+    expect(errors).toEqual([]);
   });
 
   it("knows the mode the app is about to open, as modes/ahead does", () => {
