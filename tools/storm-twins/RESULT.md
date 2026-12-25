@@ -1,5 +1,7 @@
 # Storm twins: the result
 
+**A second try, with rotation found by a rule of its own instead of the lists, ended at its first gate on 2026-12-25: `FIRST-STEP-RESULT.md`.**
+
 **Stopped before any sign was looked at.** With the storm lists of the weather radars, storms that rotate equally strongly can't be compared fairly enough to tell why one makes a tornado and the next one doesn't. Three rules written down beforehand said stop.
 
 **We never looked at the four signs** (path, updraft area, converging air, upright rotation). Nothing here says whether they work. The 1,108 closed days are still closed; no storm on them was opened.
