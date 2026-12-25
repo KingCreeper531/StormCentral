@@ -19,6 +19,8 @@ Not a gain: fewer minutes late, a better score of the learning itself (AUC, log 
 8. **Times in a log are taken from the clock** (`date -u`). What shows that a rule was there before its result is the commit, so a rule is pushed before the count starts.
 9. **A bigger mark isn't a better forecast.** It catches more tornadoes even if it knows nothing more. So a mark of another size or form is compared at the same ground covered, and its opponent gets the same form. Marks along a line of storms were tried that way and didn't pay (WIDER.md): marks stay points with 10 km around them.
 
+10. **A gate asks its question where marks begin.** tornado-ahead's score told storms apart well (67 of 100 pairs), but mostly at chances far under the level of a mark, and gave no better marks. So count pairs only at chances from about half the level on, or show them there beside the rest.
+
 ## With more than ten sessions (since 2026-12-24 22:11 UTC)
 Four more sessions started tonight, all on path 1's storms. This holds for every deciding count whose rule wasn't pushed before that time.
 
