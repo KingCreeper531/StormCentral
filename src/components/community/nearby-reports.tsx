@@ -149,7 +149,8 @@ export function NearbyReports({ now, className }: { now: number; className?: str
   const posts = feed.data?.pages[0]?.posts ?? NONE;
   const all = nearbyReports(withoutConfirmed(official.data?.reports ?? [], posts), posts, loc, { radiusKm, now, hours: OFFICIAL_HOURS });
   const shown = worthShowing(all, open ? MANY : FEW, now);
-  const waiting = official.isLoading || (COMMUNITY_ENABLED && feed.isLoading);
+  // Not `isLoading`: without a connection a question only waits, and that there are no reports isn't known then either.
+  const waiting = official.isPending || (COMMUNITY_ENABLED && feed.isPending);
   const failed = [official.error && { error: official.error, what: "the NWS storm reports" }, feed.error && { error: feed.error, what: "the spotter posts" }].filter((x) => !!x);
 
   // With nothing from the last day: the latest there is, so that it can be seen that somebody looks, and when.

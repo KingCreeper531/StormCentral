@@ -7,6 +7,7 @@
  *
  * What draws radar pictures in it is in recolor.ts.
  */
+import { NOAA_COLORS, NOAA_FROM } from "./picture-colors";
 import { FAMILIES, type LegendStop, type ProductFamily } from "./products";
 
 /** Fainter than rain (drizzle, dust, birds): a grey, down to where NOAA's pictures end. */
@@ -37,5 +38,12 @@ export function safeColor(dbz: number): [number, number, number] {
 const hex = (rgb: readonly number[]) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 const SAFE_LEGEND: LegendStop[] = FAMILIES.reflectivity.legend.map(({ value }) => ({ value, color: hex(safeColor(value)) }));
 
-/** A product's legend, in the colours its pictures are in. Only reflectivity has others. */
-export const legendOf = (family: ProductFamily, safe: boolean): readonly LegendStop[] => (safe && family === "reflectivity" ? SAFE_LEGEND : FAMILIES[family].legend);
+/** NOAA's own softer colours, at the same values as the classic ones. */
+const NOAA_LEGEND: LegendStop[] = FAMILIES.reflectivity.legend.map(({ value }) => ({ value, color: `#${NOAA_COLORS[(value - NOAA_FROM) / 5]}` }));
+
+/** What reflectivity is painted in: NOAA's colours, the bright ones of the old archive, or the colour-blind safe ones. */
+export type LegendColors = "noaa" | "classic" | "safe";
+
+/** A product's legend, in the colours its pictures are in. Only reflectivity has more than one set. */
+export const legendOf = (family: ProductFamily, colors: LegendColors): readonly LegendStop[] =>
+  family !== "reflectivity" || colors === "classic" ? FAMILIES[family].legend : colors === "safe" ? SAFE_LEGEND : NOAA_LEGEND;

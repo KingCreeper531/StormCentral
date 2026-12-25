@@ -10,14 +10,11 @@ import { valueFromColor } from "../pro/sample";
 import { MOSAIC_AREAS } from "./areas";
 import { CANADA_RAIN } from "./canada-colors";
 import { familyScale, NOAA_REFLECTIVITY } from "../pro/scales";
+import type { PictureScale } from "./picture-colors";
 import { safeColor } from "./safe-colors";
 
-export type PictureScale = "noaa" | "classic" | "canada";
 /** The colours to paint in: NOAA's own (for Canada's pictures beside them), or the colour-blind safe ones. */
 export type Paint = "noaa" | "safe";
-
-/** NOAA's scale, which IEM's super-res pictures and the HRRR share, the bright old one of N0R (the archive before about 2010), or the rain rates of Canada's composite. */
-export const scaleOf = (url: string): PictureScale => (url.includes("RADAR_1KM_RRAI") ? "canada" : /ridge::[A-Z0-9]+-[A-Z0-9]{2}R-/.test(url) ? "classic" : "noaa");
 
 /** What was looked up before, by scale: the same colours come back on every tile. */
 const known = new Map<string, Map<number, number>>();

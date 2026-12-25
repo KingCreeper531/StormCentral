@@ -53,17 +53,21 @@ export function useStageWidth(): StageWidth {
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
 const HOUR_MS = 3_600_000;
-/** An alert of a storm that may come, whether or not it leads. Special Weather Statements can be about fog or ice. */
-const ofStorm = (a: WeatherAlert) => /tornado|thunderstorm/i.test(a.event) || (/^special (weather|marine)/i.test(a.event) && (a.lean || a.motion != null || /thunderstorm|lightning|shower|hail|funnel/i.test(`${a.headline} ${a.description}`)));
+/** Special Weather Statements can be about a storm, ice or fog: what one is about, or null for an alert whose name says it. */
+const statement = (a: WeatherAlert) => (/^special (weather|marine)/i.test(a.event) ? `${a.headline ?? ""} ${a.description}` : null);
+/** An alert of a storm that may come, whether or not it leads. */
+const ofStorm = (a: WeatherAlert) => a.lean || a.motion || statement(a) == null ? /tornado|thunderstorm|^special/i.test(a.event) : /thunderstorm|lightning|shower|hail|funnel/i.test(statement(a)!);
+const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
 
 /**
  * What the page shows that the forecast may have missed, for `Doubt`: a warning that leads, a storm on its way or going
- * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning ends, or an hour after the storm.
+ * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
+ * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
  */
 export function doubt({ opening: { warning, storm, alerts }, tracks }: OpeningModel): number | null {
-  const end = warning ? Date.parse(warning.alert.ends ?? warning.alert.expires) || 0 : 0;
-  const until = Math.max(end, ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
-  return warning || until > 0 || alerts.some(ofStorm) ? until : null;
+  const stormy = alerts.filter(ofStorm);
+  const until = Math.max(warning ? endOf(warning.alert) : 0, ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
+  return warning || until > 0 || stormy.length ? until : null;
 }
 
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
@@ -80,9 +84,11 @@ export function useDoubt(m: OpeningModel): number | null {
   return here || until != null ? Math.max(here, until ?? 0) : null;
 }
 
-const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
+const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|\bic[ey]|freez|drizzle|sleet|hail/i;
+/** By its name, a statement by what it speaks of. One that says nothing counts. */
+const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some((a) => WET.test(a.event));
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;

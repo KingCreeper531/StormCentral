@@ -152,6 +152,21 @@ describe("a danger on the page that doesn't lead it", () => {
     }
   });
 
+  it("a statement counts by what it speaks of: a small chance of rain is said beside fog, not beside rain, ice or a storm", () => {
+    const about = (description: string, o: Partial<WeatherAlert> = {}) => model({ alerts: [alert("Special Weather Statement", { headline: "Special Weather Statement issued December 24 at 1:50PM CST by NWS Norman OK", description, ...o })] });
+    const says = (m: OpeningModel) => [doubt(m), wary(m)];
+    const end = Date.parse("2026-12-25T06:00:00Z");
+    expect(says(about("Areas of dense fog will reduce visibility to a quarter mile."))).toEqual([null, false]);
+    expect(says(about("Elevated fire weather conditions this afternoon."))).toEqual([null, false]);
+    expect(says(about("Light freezing drizzle may make roads slick."))).toEqual([null, true]);
+    expect(says(about("Bands of snow will bring up to an inch."))).toEqual([null, true]);
+    expect(says(about("At 150 PM CST, Doppler radar was tracking a strong thunderstorm near Moore."))).toEqual([end, true]);
+    expect(says(about("Gusty showers are moving east."))).toEqual([end, true]);
+    // Only its summary is here, or it has a storm's track.
+    expect(says(about("", { lean: true }))).toEqual([end, true]);
+    expect(says(about("", { motion: { fromDeg: 240, speedKt: 30 } as unknown as WeatherAlert["motion"] }))).toEqual([end, true]);
+  });
+
   it("the sky goes unsaid until the warning ends, or an hour after the storm", () => {
     expect(doubt(near(quiet()))).toBe(NOW + 24 * 60_000 + H);
     const flood = model({ alerts: [alert("Flash Flood Warning")] });

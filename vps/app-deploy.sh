@@ -215,7 +215,10 @@ if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
     rm -f "$rel/.mosaic.mjs"
     echo "Couldn't build our own radar map of $sha; the one that runs stays."
   elif cp "$rel/.mosaic.mjs" "$APP/mosaic.mjs.new" && mv -f "$APP/mosaic.mjs.new" "$APP/mosaic.mjs"; then
-    systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+    # (Asked again: somebody may have switched it off while it was packed.)
+    if systemctl is-enabled -q stormcentral-mosaic 2>/dev/null; then
+      systemctl restart stormcentral-mosaic || echo "Our own radar map didn't restart (journalctl -u stormcentral-mosaic)."
+    fi
   else
     echo "Couldn't put our own radar map of $sha in place; the one that runs stays."
   fi

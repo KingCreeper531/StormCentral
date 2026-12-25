@@ -15,7 +15,7 @@ describe("the radar's key", () => {
     const now = radarKey("reflectivity", ridgeTileUrl("USCOMP", "N0Q", at), en).colors;
     const old = radarKey("reflectivity", ridgeTileUrl("USCOMP", "N0R", new Date("2005-05-12T22:00:00Z")), en).colors;
     expect(old[0]).toBe("#04e9e7");
-    expect(now[0]).toBe("#536aa3");
+    expect(now[0]).not.toBe(old[0]);
     expect(now).toHaveLength(old.length);
     // The same newer colours: one radar's super-res, the stand-in when the list of scans is missing, future radar, NOAA's own.
     const same = [ridgeTileUrl("FWS", "N0B", at), mosaicOffsetFrames(at, 1)[0]!.tileUrl, hrrrTileUrl(at.getTime(), 60), "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?layers=conus_bref_qcd", null];
@@ -23,8 +23,7 @@ describe("the radar's key", () => {
   });
   it("means the same on NOAA's pictures, within one step", () => {
     const { colors } = radarKey("reflectivity", null, en);
-    // Up to 50 dBZ: above it NOAA's ramp and IEM's change colour a few dBZ apart.
-    colors.slice(0, 9).forEach((c, i) => expect(Math.abs(valueFromColor(rgb(c), NOAA_REFLECTIVITY.stops)!.value - (7.5 + i * 5)), c).toBeLessThanOrEqual(5));
+    colors.forEach((c, i) => expect(Math.abs(valueFromColor(rgb(c), NOAA_REFLECTIVITY.stops)!.value - (7.5 + i * 5)), c).toBeLessThanOrEqual(1));
   });
   it("runs from towards the radar to away from it for the wind", () => {
     for (const [family, code] of [["velocity", "N0G"], ["velocity", "N0V"], ["srv", "N0S"]] as const) {

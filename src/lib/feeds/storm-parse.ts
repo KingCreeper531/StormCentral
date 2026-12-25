@@ -491,10 +491,13 @@ export function cellTrack(
   return minutes.map((m) => ({ minutes: m, ...destination({ lat: c.lat, lon: c.lon }, heading, kmPerMin * m) }));
 }
 
+/** A scan older than this says nothing any more of where its storm is: it turned, grew or died since. (use-opening's TRACK_MS is the same for a whole answer.) */
+export const CELL_OLD_MS = 20 * 60_000;
+
 /**
  * Minutes until the cell reaches `p`, extrapolated from its scan to `now`;
- * null when it's moving away, will pass more than `corridorKm` to either
- * side, or is further out than `horizonMin` (cell tracking is only forecast
+ * null when it's moving away, was last seen over 20 minutes ago, will pass more
+ * than `corridorKm` to either side, or is further out than `horizonMin` (cell tracking is only forecast
  * an hour ahead).
  */
 export function cellEta(
@@ -502,7 +505,7 @@ export function cellEta(
   p: LatLon,
   { now = trueNow(), corridorKm = 10, horizonMin = 60 }: { now?: number; corridorKm?: number; horizonMin?: number } = {},
 ): number | null {
-  if (!c.motion || c.motion.speedKt < 1) return null;
+  if (!c.motion || c.motion.speedKt < 1 || now - Date.parse(c.time) > CELL_OLD_MS) return null;
   const eta = stormEta(
     { headingDeg: cellHeading(c.motion), speedKt: c.motion.speedKt, positions: [[c.lon, c.lat]], time: c.time },
     p,

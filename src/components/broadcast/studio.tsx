@@ -23,6 +23,7 @@ import { airScale, isThere, usePicture } from "./picture-window";
 import { useDeskUi } from "./desk-ui";
 import { useAir, useAirParts } from "./use-air";
 import { useSceneFlight } from "./use-scenes";
+import { SickRadarWatch } from "./sick-on-air";
 
 type Overlay = NonNullable<ExportLoopOptions["overlay"]>;
 
@@ -102,6 +103,7 @@ export function AirStudio({ asleep = false, children }: { /** Nobody sees the ma
     <LoopProvider options={options}>
       <Ctx.Provider value={value}>
         <LoopSession exporting={exporting} asleep={asleep} />
+        {data.product.site && !data.archived && <SickRadarWatch icao={data.product.site.icao} />}
         {children}
       </Ctx.Provider>
     </LoopProvider>
