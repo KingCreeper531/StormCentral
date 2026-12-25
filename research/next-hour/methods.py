@@ -18,10 +18,11 @@ def scan(root, day, minute):
 
 class Start:
     """Everything known at the start of a forecast, half past `hour`."""
-    def __init__(self, root, day, hour):
+    def __init__(self, root, day, hour, app=True):
         self.root, self.day, self.hour = root, day, hour
         t = hour * 60 + 30
         self.past = {b: scan(root, day, t - b) for b in (30, 20, 16, 10, 0)}
+        if not app: del self.past[16]  # only today's app looks 16 minutes back
         self.ok = all(x is not None for x in self.past.values())
         if self.ok:
             self.covered = self.past[0] != 255

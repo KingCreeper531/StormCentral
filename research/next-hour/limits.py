@@ -52,7 +52,7 @@ def shifted(a, d): return cv2.remap(a, GX - d[0], GY - d[1], cv2.INTER_LINEAR, b
 SHIFTS = [(x, y) for y in range(-9, 10) for x in range(-11, 12) if (x * 3.5) ** 2 + (y * 4.4) ** 2 <= REACH ** 2]  # in cells of 0.04 degrees
 
 def corrections(p, y, ok):
-    """{kind: [chances at 20, at 35]} for one lead. p, y: per threshold; ok: where it's known."""
+    """Pairs of a kind and [chances at 20, at 35], one after the other, for one lead. p, y: per threshold; ok: where it's known."""
     ph, yh, okh = [half(a) for a in p], [half(a) for a in y], (half(ok) > 0.99).astype(np.float32)
     zh = [odds(a) for a in ph]
     size = [max(error(z, t, okh).mean(), 1e-6) for z, t in zip(zh, yh)]  # both thresholds count the same
@@ -74,14 +74,13 @@ def corrections(p, y, ok):
             out.append(g)
         return out
     raise_ = lambda q, b: chance(odds(q) + b)
-    plain = grow(zh); out = {"growth, 200 km squares": [raise_(q, g.best(200)[0]) for q, g in zip(p, plain)]}
+    plain = grow(zh); yield "growth, 200 km squares", [raise_(q, g.best(200)[0]) for q, g in zip(p, plain)]
     for name, km in WINDOWS.items():
         d = move.best(km)
         moved = [shifted(q, d) for q in p]
-        out[f"movement, {name}"] = moved
-        out[f"growth, {name}"] = [raise_(q, g.best(km)[0]) for q, g in zip(p, plain)]
-        out[f"both, {name}"] = [raise_(q, g.best(km)[0]) for q, g in zip(moved, grow([odds(half(q)) for q in moved]))]
-    return out
+        yield f"movement, {name}", moved
+        yield f"growth, {name}", [raise_(q, g.best(km)[0]) for q, g in zip(p, plain)]
+        yield f"both, {name}", [raise_(q, g.best(km)[0]) for q, g in zip(moved, grow([odds(half(q)) for q in moved]))]
 
 def afterwards(s, out):
     """The chances carried with the motion that came: Lucas-Kanade on the pairs of later scans, one after the other."""
@@ -129,15 +128,17 @@ def one(job):
     if "a" not in _net: _net["a"] = L.raw(os.environ.get("NET", f"{L.STORE}/net_a.pt"))
     raw, flow = _net["a"](s)
     base, after = L.carried(raw, N.trace(flow, N.LEADS)), afterwards(s, raw)
+    del raw
     if after is None: return f"{day} {hour}: a later scan is missing"
     calm = ~near(yes(s.past[0], 35), 20); res = {}
     for l in M.SCORED:
         q = s.truth(l); ok = s.covered & (q != 255); y = [(q >= 2 * t) & ok for t in LEVELS]
-        kinds = {"as it is": base[l][:2], "motion afterwards": after[l][:2], **corrections(base[l][:2], y, ok)}
-        res[str(l)] = np.stack([np.stack([count(kinds[k][i], y[i], ok, calm) for i in range(2)]) for k in KINDS])
-        if l not in (30, 60): continue
-        y = drawn(base[l][:2], ok, int(day) * 100 + hour); fixed = {"as it is": base[l][:2], "motion afterwards": base[l][:2], **corrections(base[l][:2], y, ok)}
-        res[f"chance_{l}"] = np.stack([np.stack([count(fixed[k][i], y[i], ok, calm) for i in range(2)]) for k in KINDS])
+        def all_kinds(y, after):
+            tell = lambda p: np.stack([count(p[i], y[i], ok, calm) for i in range(2)])
+            r = {"as it is": tell(base[l][:2]), "motion afterwards": tell(after), **{k: tell(p) for k, p in corrections(base[l][:2], y, ok)}}
+            return np.stack([r[k] for k in KINDS])
+        res[str(l)] = all_kinds(y, after[l][:2])
+        if l in (30, 60): res[f"chance_{l}"] = all_kinds(drawn(base[l][:2], ok, int(day) * 100 + hour), base[l][:2])
     np.savez_compressed(path + ".tmp.npz", **res); os.replace(path + ".tmp.npz", path)
 
 P = (np.arange(1001) / 1000) ** 2
@@ -180,7 +181,7 @@ def check(root):
     """Truths drawn from the network's own chances, so that the cause of every miss is known."""
     from days import SETS
     import net as N
-    fit = lambda p, y, ok: {k: [float((((q - a) ** 2) * ok).sum()) for q, a in zip(v, y)] for k, v in {"as it is": p, **corrections(p, y, ok)}.items()}
+    fit = lambda p, y, ok: {k: [float((((q - a) ** 2) * ok).sum()) for q, a in zip(v, y)] for k, v in {"as it is": p, **dict(corrections(p, y, ok))}.items()}
     for day, hour in (("20250528", 22), ("20251001", 13)):
         s = M.Start(root, day, hour); raw, flow = L.raw(f"{L.STORE}/net_a.pt")(s)
         p = L.carried(raw, N.trace(flow, N.LEADS))[60][:2]; ok = s.covered

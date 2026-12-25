@@ -75,21 +75,25 @@ def fit_blurred(root, starts, name):
     np.savez_compressed(f"{STORE}/{name}.npz", chance=chance, sigma=best)
     print("blur in cells, by lead and threshold:\n", np.array(SIGMAS)[best])
 
-def raw(path):
-    """The network's log odds at the storm's place now, (1, 35, h, w) on whole squares, and the motion. (Function of a start.)"""
+def raw(path, blind=False):
+    """The network's log odds at the storm's place now, (1, 35, h, w) on whole squares, and the motion. `blind`: without the extras of extra.py. (Function of a start.)"""
     kept = {}
     def run(s):
         import torch, net as N
         if not kept:
             torch.set_num_threads(int(os.environ.get("NET_THREADS", 1)))
-            d = torch.load(path, weights_only=True); kept["net"] = n = N.Net(d["dims"]).eval(); n.load_state_dict(d["net"])
+            d = torch.load(path, weights_only=True); kept["net"] = n = N.Net(d["dims"], extras=d.get("extras", 0)).eval(); n.load_state_dict(d["net"])
         with torch.inference_mode():
             h, w = 1792, 3584  # whole squares of 32 cells of the half grid
             pad = lambda a: torch.from_numpy(np.pad(a, [(0, 0)] * (a.ndim - 2) + [(0, h - a.shape[-2]), (0, w - a.shape[-1])]))
             past = pad(np.stack([s.past[b] for b in (30, 20, 10, 0)]).astype(np.float32) / 2)[None]
             flow = whole(s.coarse_flow())
             half = torch.nn.functional.interpolate(flow, scale_factor=4, mode="bilinear")
-            scans = N.align(past, flow)
+            scans = N.align(past, flow); n = kept["net"].extras; extras = None
+            if n:
+                p = f"{s.root}/{s.day}/x_{s.hour:02}.npz"; there = os.path.exists(p) and not blind
+                z = np.load(p) if there else {"x": np.zeros((n, M.H // 2, M.W // 2), np.uint8), "have": np.zeros(n, bool)}
+                extras = N.align_extras(torch.from_numpy(np.pad(z["x"], ((0, 0), (0, (h - M.H) // 2), (0, (w - M.W) // 2))))[None], torch.from_numpy(z["have"])[None], flow)
             # In pieces, because the hour by the sun and the place change across the country.
             out = torch.zeros(1, 35, h, w); R = 64
             minute, day = torch.tensor([s.hour * 60 + 30.0]), torch.tensor([float((np.datetime64(f"{s.day[:4]}-{s.day[4:6]}-{s.day[6:]}") - np.datetime64(f"{s.day[:4]}-01-01")).astype(int) + 1)])
@@ -97,7 +101,7 @@ def raw(path):
                 for x in range(0, w, 256):
                     ya, xa, yb, xb = max(0, y - R), max(0, x - R), min(h, y + 256 + R), min(w, x + 256 + R)
                     lat, lon = torch.tensor([55 - (y + 128) * 0.02]), torch.tensor([-130 + (x + 128) * 0.02])
-                    r = kept["net"](scans[..., ya:yb, xa:xb], half[..., ya // 2:yb // 2, xa // 2:xb // 2], N.facts(minute, day, lat, lon))
+                    r = kept["net"](scans[..., ya:yb, xa:xb], half[..., ya // 2:yb // 2, xa // 2:xb // 2], N.facts(minute, day, lat, lon), extras[..., ya // 2:yb // 2, xa // 2:xb // 2] if n else None)
                     out[..., y:y + 256, x:x + 256] = r[..., y - ya:y - ya + 256, x - xa:x - xa + 256]
         return out, flow
     return run
@@ -114,15 +118,15 @@ def carried(out, at):
     with torch.inference_mode():
         return {l: N.pick(torch.sigmoid(out[:, [i * 7 + k for k in at_level]]), at[l], pad="border")[0, :, :M.H, :M.W].numpy() for i, l in enumerate(N.LEADS)}
 
-def network(path):
-    log_odds = raw(path)
+def network(path, blind=False):
+    log_odds = raw(path, blind)
     def run(s):
         import net as N
         out, flow = log_odds(s)
         return all_leads({l: [fine(a) for a in p] for l, p in carried(out, N.trace(flow, N.LEADS)).items()})
     return run
 
-METHODS = {**M.SIMPLE, **{n: blurred(n) for n in CARRY}, **{os.path.basename(p)[:-3]: network(p) for p in glob.glob(f"{STORE}/net_*.pt")}}
+METHODS = {**M.SIMPLE, **{n: blurred(n) for n in CARRY}, **{os.path.basename(p)[:-3]: network(p) for p in glob.glob(f"{STORE}/net_*.pt")}, **{os.path.basename(p)[:-3] + "_blind": network(p, True) for p in glob.glob(f"{STORE}/net_*.pt")}}
 
 if __name__ == "__main__":
     from days import TRAIN

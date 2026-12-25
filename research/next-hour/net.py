@@ -45,10 +45,11 @@ class Block(nn.Module):
     def forward(self, x): return F.relu(self.skip(x) + self.n2(self.c2(F.relu(self.n1(self.c1(x))))))
 
 class Net(nn.Module):
-    def __init__(self, dims=(32, 48, 64, 96, 128), scans=4):
+    def __init__(self, dims=(32, 48, 64, 96, 128), scans=4, extras=0):
+        """`extras`: how many fields of extra.py it sees as well (NEXT.md)."""
         super().__init__()
-        self.scans = scans
-        self.first = nn.Conv2d(scans * 2 * 4 + 2 + FACTS, dims[0], 3, 1, 1)
+        self.scans, self.extras = scans, extras
+        self.first = nn.Conv2d(scans * 2 * 4 + 2 + FACTS + 2 * extras, dims[0], 3, 1, 1)
         self.enter = Block(dims[0], dims[0])
         self.down = nn.ModuleList(Block(a, b, 2) for a, b in zip(dims, dims[1:]))
         self.mid = Block(dims[-1], dims[-1])
@@ -56,10 +57,10 @@ class Net(nn.Module):
         self.up = nn.ModuleList(Block(a, a) for a in dims[:-1])
         self.last = nn.Conv2d(dims[0], len(LEADS) * len(LEVELS) * 4, 1)
 
-    def forward(self, scans, flow, facts):
-        """`scans`: (n, 4, h, w) in dBZ, newest first, carried to now. `flow` on half the grid, cells per 10 minutes."""
+    def forward(self, scans, flow, facts, extras=None):
+        """`scans`: (n, 4, h, w) in dBZ, newest first, carried to now. `flow` on half the grid, cells per 10 minutes. `extras`: align_extras()."""
         x = torch.cat([scans / 40, (scans > 5).to(scans.dtype)], 1)
-        x = torch.cat([F.pixel_unshuffle(x, 2), flow / 6, facts[:, :, None, None].expand(-1, -1, *flow.shape[-2:])], 1)
+        x = torch.cat([F.pixel_unshuffle(x, 2), flow / 6, facts[:, :, None, None].expand(-1, -1, *flow.shape[-2:])] + ([extras] if self.extras else []), 1)
         x = self.enter(F.relu(self.first(x)))
         kept = []
         for d in self.down: kept.append(x); x = d(x)
@@ -77,6 +78,23 @@ def align(past, flow):
     """Past scans (n, [30, 20, 10, 0], h, w) in dBZ, carried to now, newest first."""
     at = trace(flow, (10, 20, 30))
     return torch.cat([past[:, 3:4]] + [pick(past[:, i:i + 1], at[m]) for i, m in ((2, 10), (1, 20), (0, 30))], 1)
+
+# The fields of extra.py that belong to another moment than the start: minutes before (above 0) or after it.
+MOMENTS = {1: 20, 5: 30, 6: -30, 7: -90}
+
+def align_extras(x, have, flow):
+    """Fields (n, fields, h / 2, w / 2) as bytes, carried to now, and whether each was there: 0 and 0 where not."""
+    x = x.float() / 64; have = have[:, :, None, None].float()
+    for way in (1, -1):
+        some = {i: m for i, m in MOMENTS.items() if m * way > 0}
+        at = trace(flow / 2, list(some.values()), 4)
+        for i, m in some.items(): x[:, i:i + 1] = pick(x[:, i:i + 1], at[m], pad="border")
+    return torch.cat([x * have, have.expand_as(x)], 1)
+
+def wider(state, net):
+    """The numbers of a trained network for one that sees more: what's new counts nothing at first."""
+    w = state["first.weight"]; new = torch.zeros_like(net.first.weight); new[:, :w.shape[1]] = w
+    return {**state, "first.weight": new}
 
 def fetch_back(truth, seen, flow):
     """What later happened to each echo, at its place now: the scans at LEADS, carried back (nearest cell), and where that's known."""

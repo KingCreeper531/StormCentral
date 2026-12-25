@@ -5,7 +5,7 @@ degrees for each of FIELDS, and `have`, which of them there were. Needs
 eccodes for the weather model's files. With "scans" the scans that prep.py
 needs for those starts are fetched as well.
 """
-import os, sys, urllib.request
+import os, struct, sys, urllib.request
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta
 import cv2, numpy as np
@@ -18,7 +18,8 @@ H, W = 875, 1750
 RADAR = {"strongest": ("MergedReflectivityQCComposite_00.50", 0, 0.5, "mean"), "strongest before": ("MergedReflectivityQCComposite_00.50", 20, 0.5, "mean"),
          "column": ("VIL_00.50", 0, 0.3, "mean"), "cold": ("Reflectivity_-20C_00.50", 0, 0.5, "mean"), "lightning": ("NLDN_CG_015min_AvgDensity_00.00", 0, 0.05, "max")}
 # name: hours ahead, the line of the index, and the byte for a value
-MODEL = {"rain now": (1, ":REFC:entire atmosphere:", lambda v: 2 * v), "rain in an hour": (2, ":REFC:entire atmosphere:", lambda v: 2 * v),
+# The start is half past, the run one hour older than the full hour before it: 1, 2 and 3 hours ahead are 30 minutes before the start, 30 and 90 after.
+MODEL = {**{f"model rain {n}": (k, ":REFC:entire atmosphere:", lambda v: 2 * v) for k, n in ((1, "before"), (2, "soon"), (3, "later"))},
          "energy": (2, ":CAPE:90-0 mb above ground:", lambda v: v / 25), "lid": (2, ":CIN:90-0 mb above ground:", lambda v: -v), "moisture": (2, ":PWAT:", lambda v: 3 * v),
          "updraft": (2, ":MAXUVV:", lambda v: 40 * np.sqrt(np.maximum(v, 0)))}
 FIELDS = [*RADAR, *MODEL]
@@ -28,7 +29,8 @@ def radar(day, minute, have):
     for name, (product, before, step, how) in RADAR.items():
         key = fetch.nearest(have[product], (minute - before) * 60)
         if key is None: yield None; continue
-        img, a, b = mrms.packed(mrms.get(mrms.S3 + key))
+        try: img, a, b = mrms.packed(mrms.get(mrms.S3 + key))
+        except (ValueError, struct.error): yield None; continue  # now and then a file in the bucket is cut off
         v = cv2.subtract(img, np.full_like(img, round(-a / b)))  # stops at 0
         if how == "max": v = cv2.dilate(v, np.ones((4, 4), np.uint8), anchor=(0, 0))[::4, ::4].astype(np.float32)
         else: v = cv2.resize(v.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)

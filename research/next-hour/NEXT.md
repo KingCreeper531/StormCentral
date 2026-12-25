@@ -60,3 +60,6 @@ If one is missed on Choose 2, the proof days stay closed, and the report says "n
 ## Changes
 
 - Question 1, before any real day was measured: the check with made-up truths blamed the right cause at 50 and 100 km (`limits.py check`), but it also showed that a known truth helps even where the chances are exactly right and only chance decides, and growth a little more than movement. So the same is worked out for every start with such a made-up truth, at 30 and 60 minutes, and taken off. The verdict uses the difference less chance.
+- Question 2, before anything was trained: starts are at half past, the model's hours are full ones. So its rain is taken at three times, 30 minutes before the start and 30 and 90 minutes after, in place of "now and an hour ahead".
+- Question 2, before anything was trained: what "within the hour" means for the new network is counted on the first choose days of 2025 (8 starts a day), not on training days: it learns longer from those, and might look surer there than it is. `net_a` keeps the table and cut-offs it runs with. `next.py` holds the rules as code.
+- Both networks begin with `net_a`'s numbers and go on learning. What's new to `more` counts nothing at first.

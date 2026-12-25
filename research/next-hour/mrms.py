@@ -42,6 +42,7 @@ def packed(blob):
             assert tpl == 41, tpl
             R = struct.unpack(">f", b[p + 11:p + 15])[0]; E = signed(b[p + 15:p + 17], 2); D = signed(b[p + 17:p + 19], 2)
         elif s == 7:
+            if n == 5: return np.zeros(shape, np.uint16), R * 10.0 ** -D, 2.0 ** E * 10.0 ** -D  # the same value everywhere: nothing is packed
             img = cv2.imdecode(np.frombuffer(b, np.uint8, n - 5, p + 5), cv2.IMREAD_UNCHANGED)
             assert img.shape == shape, (img.shape, shape)
             return img, R * 10.0 ** -D, 2.0 ** E * 10.0 ** -D
