@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import checks from "./alerting/reader-checks.json";
 import { asAlert, isUnknownDanger, lacksOutline, messageId, normalizeAlerts, readable, readAlerts } from "./alerts";
+import { nearAlerts } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { parseStormPolygons } from "./feeds/hazards";
 import { openingState, type OpeningInput, type Speaking } from "./opening";
@@ -104,7 +105,11 @@ describe("where it is", () => {
     const [a] = normalizeAlerts([f], NOW);
     expect(a).toMatchObject({ geometry: null, areaDesc: "Cleveland, OK" });
     expect(lacksOutline(a!)).toBe(true);
-    expect(opening({ local: [a!] }).kind).toBe("red");
+    const o = opening({ local: [a!] });
+    expect([o.kind, o.warning!.inside]).toEqual(["red", "It covers the county or zone Norman is in. The exact area isn't given."]);
+    expect(opening({ local: [a!] }, "es").warning!.inside).toMatch(/No se indica la zona exacta\.$/);
+    // Never as one that is only near.
+    expect(nearAlerts([], [a!], PLACE, 100)).toMatchObject([{ inside: true, distanceKm: 0 }]);
     expect(readMessage(f as NwsMessage, NOW).codes).toEqual(["county/OKC027"]);
   });
   it("draws the areas that can be drawn", () => {

@@ -9,7 +9,7 @@
  * always called ours, next to "Follow official warnings".
  */
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
-import { alertCategory, calledEvent, inEffect, inNationalList, tagLabel, withoutCopies } from "./alerts";
+import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
 import { compassWord, destination, geometryContains, haversineKm, type LatLon } from "./geo";
@@ -135,7 +135,11 @@ export function insideLine(a: Pick<WeatherAlert, "geometry" | "area" | "source" 
       return name ? t("{place} is outside the warning area.", { place: name }) : t("Your area is outside the warning area.");
     case "area":
       if (a.source === "eccc" || a.source === "dwd") return name ? t("It covers the region {place} is in.", { place: name }) : t("It covers the region you are looking at.");
-      return name ? t("It covers the county or zone {place} is in.", { place: name }) : t("It covers the county or zone you are looking at.");
+      return (
+        (name ? t("It covers the county or zone {place} is in.", { place: name }) : t("It covers the county or zone you are looking at.")) +
+        // A storm's warning always has an outline, and people know that: say why this one doesn't tell.
+        (lacksOutline(a) ? ` ${t("The exact area isn't given.")}` : "")
+      );
     default:
       return null;
   }
