@@ -164,7 +164,7 @@ describe("the app without its server", () => {
     server = browser = "monday's app";
   });
 
-  it.each([502, 503, 521, 524])("opens as it was kept when a %i comes in its place", async (status) => {
+  it.each([502, 503, 521, 522, 524])("opens as it was kept when a %i comes in its place", async (status) => {
     await open();
     gone = { status };
     expect(await open()).toBe("monday's app");
