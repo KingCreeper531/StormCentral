@@ -695,22 +695,27 @@ function strip(pen: Pen, cells: Cell[], y: number, st: StripStyle, full: number 
 // ── A wide picture ──────────────────────────────────────────────────────────
 
 const TAB = 64;
+/** The sign over a forecast: on a phone 360 pixels wide its letters are still 14 pixels high. */
+const LARGE_TAB = 104;
+const signHeight = (m: AirModel) => (m.sign?.large ? LARGE_TAB : TAB);
 const CARD_W = 436;
 
 /** As wide as the signs "PICTURE HELD" and "PAUSED radar 5:35 PM" are. */
 const SIGN_ROOM = 620;
 
-/** The white sign: REPLAY and its date, PAUSED and the radar's time. */
+/** The white sign: REPLAY and its date, PAUSED and the radar's time, FORECAST and when. */
 function signTab(pen: Pen, m: AirModel, y: number, edge: boolean): number {
   const s = m.sign!;
-  const heavy: Style = { size: 42, weight: 850, spacing: 0.2 };
-  const plain: Style = { size: 42, weight: 600, spacing: -0.6 };
+  const size = s.large ? 76 : 42;
+  const h = signHeight(m);
+  const heavy: Style = { size, weight: 850, spacing: 0.2 };
+  const plain: Style = { size, weight: 600, spacing: -0.6 };
   const w = MARGIN + pen.width(s.word, heavy) + (s.detail ? 18 + pen.width(s.detail, plain) : 0) + 34;
-  if (edge) pen.rect(0, y - 5, w + 5, TAB + 10, AIR.sign);
-  pen.rect(0, y, w, TAB, "#ffffff");
-  const x = pen.text(s.word, MARGIN, y, TAB, heavy, AIR.sign);
-  if (s.detail) pen.text(s.detail, x + 18, y, TAB, plain, AIR.sign);
-  pen.part("sign", 0, y, w, TAB);
+  if (edge) pen.rect(0, y - 5, w + 5, h + 10, AIR.sign);
+  pen.rect(0, y, w, h, "#ffffff");
+  const x = pen.text(s.word, MARGIN, y, h, heavy, AIR.sign);
+  if (s.detail) pen.text(s.detail, x + 18, y, h, plain, AIR.sign);
+  pen.part("sign", 0, y, w, h);
   return w;
 }
 
@@ -823,11 +828,11 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
     const b = slab(measure, m.lead, card ? Math.min(BESIDE, W - CARD_W) : null, side === "top" ? 28 : 0);
     const y = side === "top" ? 0 : stripY - b.h;
     // The sign's place is kept while there's none, so the map doesn't move when it comes, and nothing lies there.
-    const ty = side === "top" ? b.h : y - TAB;
+    const ty = side === "top" ? b.h : y - signHeight(m);
     const tw = m.sign ? signTab(pen, m, ty, !m.dark) : SIGN_ROOM;
-    taken.push({ x: 0, y: ty, w: tw, h: TAB });
+    taken.push({ x: 0, y: ty, w: tw, h: signHeight(m) });
     if (side === "top") hang = b.h + TAB;
-    else boxTop = ty;
+    else boxTop = y - TAB;
     creditFoot = tw > W / 2 ? ty : y;
     pen.group(`warning ${m.lead.id} ${side}`, () => pen.add(b.pen, 0, y));
     taken.push({ x: 0, y, w: b.w, h: b.h });
@@ -855,9 +860,9 @@ function wide(m: AirModel, W: number, H: number, measure: Measure, side: "bottom
       }
     }
     if (m.sign) {
-      y -= TAB;
+      y -= signHeight(m);
       const tw = signTab(pen, m, y, !m.dark);
-      taken.push({ x: 0, y, w: tw, h: TAB });
+      taken.push({ x: 0, y, w: tw, h: signHeight(m) });
     }
     boxTop = y;
   }

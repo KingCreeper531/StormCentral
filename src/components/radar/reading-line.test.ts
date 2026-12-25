@@ -74,3 +74,10 @@ it("nor with a storm on its way: at the example's place, where its time isn't sh
 it("nor with a strong storm overhead, whatever the picture has there", async () => {
   expect(await says("search", { cells: [{ ...storm, ...DEFAULT_LOCATION, motion: null } as StormCell] })).toEqual([]);
 });
+
+it("nor with one that was on its way when its radar went silent", async () => {
+  const stopped = { ...storm, time: new Date(NOW - 22 * 60_000).toISOString() } as StormCell;
+  expect(await says("search", { cells: [stopped] })).toEqual([]);
+  // Gone by, as far as another radar near the place can see.
+  expect(await says("search", { cells: [stopped, { ...storm, id: "b", radar: "INX", ...destination(DEFAULT_LOCATION, 45, 150), motion: { fromDeg: 225, speedKt: 40 } } as StormCell] })).toEqual([`p: ${RAIN}`, `div: ${RAIN}`]);
+});

@@ -105,7 +105,7 @@ export function StormReportDetail({
           closeLabel={t("Close report")}
         />
       )}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         {magnitude && <Fact label={r.measured ? t("Measured") : r.measured === false ? t("Estimated") : t("Magnitude")}>{magnitude}</Fact>}
         <Fact label={t("Time")}>{clockIn(timeZone, r.time, t.locale)}</Fact>
         <div className="col-span-2">
@@ -305,10 +305,10 @@ export function StormCellDetail({
           {reach[1]}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-4 max-[17rem]:grid-cols-1 gap-y-3">
         <Fact label={t("Rain")} tech={c.maxDbz != null && t("{n} dBZ at its strongest", { n: Math.round(c.maxDbz) })}>{c.maxDbz != null ? t(rainWord(c.maxDbz, c.hailProb)) : "—"}</Fact>
         <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? t("Toward the {dir}, {speed}", { dir: t(compassWord(cellHeading(c.motion))), speed: fmt.wind(c.motion.speedKt * KT_TO_MS) }) : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
-        <div className="col-span-2">
+        <div className="col-span-full">
           <Fact label={t("Hail")} note={hailNote} tech={hailUnseen(c) ? t("Too far from the radar to tell hail.") : c.hailProb != null && (c.severeHailProb != null ? t("{n}% chance of hail in this storm, {m}% of large hail", { n: c.hailProb, m: c.severeHailProb }) : t("{n}% chance of hail in this storm", { n: c.hailProb }))}>
             {hailUnseen(c) ? t("Not known") : c.maxHailIn != null && c.maxHailIn > 0 ? hailSize(c.maxHailIn, fmt.precip, t) : c.hailProb === 0 ? sentence(t("none")) : "—"}
           </Fact>
@@ -320,7 +320,7 @@ export function StormCellDetail({
         )}
         <Fact label={t("Height of the storm")} tech={c.topKft != null && t("Echo top")}>{c.topKft == null ? "—" : (c.rangeKm ?? Infinity) <= OVER_BEAM_KM ? t("At least {height}", { height: fmt.height(c.topKft * 304.8) }) : fmt.height(c.topKft * 304.8)}</Fact>
         {/* A word, not a depth: "1.77 in" would read as the rain that falls here. */}
-        <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)} kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
+        <Fact label={t("Rain and ice inside the storm")} tech={c.vil != null && (tooFar ? t("Too far from the radar to tell.") : `VIL ${Math.round(c.vil)}\u00a0kg/m²`)}>{c.vil == null ? "—" : tooFar ? t("Not known") : t(waterWord(c.vil))}</Fact>
       </dl>
       <p className="label">{t("Radar storm-cell algorithms (SCIT, HDA, MDA, TDA). Automated, unverified signals.")}</p>
     </div>

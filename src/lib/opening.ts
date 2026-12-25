@@ -8,11 +8,12 @@
  * only ever come from a successful, recent answer. And estimates of ours are
  * always called ours, next to "Follow official warnings".
  */
-import { endsAt } from "./alerting/told";
+import { endsAt, floodLevel } from "./alerting/told";
 import { endAfter, openEnded, startsAt, whenText } from "./alert-when";
 import { alertCategory, calledEvent, inEffect, inNationalList, lacksOutline, tagLabel, withoutCopies } from "./alerts";
 import type { StormMotion, WeatherAlert } from "./api/types";
 import type { PlaceZone } from "./clock";
+import { withRiver } from "./flood-part";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
@@ -21,7 +22,7 @@ import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
-import { anyMinute } from "./path-words";
+import { anyMinute, isSoon } from "./path-words";
 import { MIN_PATH_KT, PATH_EVENTS, PATH_MINUTES, pathTimed } from "./storm-path-rules";
 import { actionFor, agencyOf, BOTH_ADVICE, bothDangers, creditLine, isFlashFlooding, isTornadoNow, officialText, outsideLine, shortInstruction, slabLevel, stepsFor, warningKind, type Instruction, type SlabLevel, type WhatToDoStep } from "./warning-advice";
 import { atSide, hourIn, oneStop, withArticle } from "./weather/say-time";
@@ -211,9 +212,9 @@ export function threatLine(a: Pick<WeatherAlert, "hazards" | "tags" | "event">, 
   return parts.length ? parts.join(" ") : null;
 }
 
-/** The name on the slab or row: an emergency goes by that name. */
-export function warningName(a: Pick<WeatherAlert, "event" | "tags">, t: Translator): string {
-  return eventName(t.lang, calledEvent(a));
+/** The name on the slab or row: an emergency goes by that name, a river's flood by how bad it gets, and where. */
+export function warningName(a: Pick<WeatherAlert, "event" | "tags"> & Partial<Pick<WeatherAlert, "description" | "sent">>, t: Translator): string {
+  return withRiver(eventName(t.lang, calledEvent(a)), a, t);
 }
 
 /** Longer than this, "until" goes on a line of its own under the name. */
@@ -424,7 +425,8 @@ function approachingWords(a: WeatherAlert, etaMin: number, tracked: StormWords |
   return {
     from: "warning",
     title: t("{event} approaching", { event: warningName(a, t) }),
-    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t)} ${t("Our estimate from the storm's motion in the warning.")}`,
+    // It leads here only for places outside its area.
+    detail: tracked?.detail ?? `${anyMinute(a.motion && pathTimed(a.motion, now) ? aboutTime(now + etaMin * MIN, say) : null, t, isSoon(false, etaMin))} ${t("Our estimate from the storm's motion in the warning.")}`,
     note: t("Follow official warnings."),
     at: tracked?.at ?? now + etaMin * MIN,
     passes: tracked?.passes,
@@ -541,25 +543,31 @@ export function dueLine(came: number | undefined, answer: Overhead, say: Speakin
  * is what the warning is about, so nothing else ever takes its place, only a sentence beside it; unless it's the storm
  * overhead itself (`same`, or due within `SAME_MIN`). `timed`: its motion line is new enough for a clock time (`pathTimed`). `came`: when one was due here that has left the tracking since (0
  * for none). `wasOver`: when one was last known to be overhead, while no new answer has said that it's gone.
+ * `brief`: only what somebody has to know first, where there's room for one line.
  */
-export function noArrivalLine(say: Speaking, { came, warned, timed = true, same, wasOver, lostDue, ...answer }: Overhead & { came?: number; warned?: number | null; timed?: boolean; same?: boolean; wasOver?: number; lostDue?: number }): string {
+export function noArrivalLine(say: Speaking, { came, warned, timed = true, same, wasOver, lostDue, brief = false, ...answer }: Overhead & { came?: number; warned?: number | null; timed?: boolean; same?: boolean; wasOver?: number; lostDue?: number; brief?: boolean }): string {
   const { t, now } = say;
   const { tracksAt, failing } = answer;
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
   const here = overheadNow(answer, now);
   if (warned != null) {
+    const own = warningArrivalLine(warned, timed && !brief, say);
     const itself = same || warned <= SAME_MIN;
-    if (!itself) return [warningArrivalLine(warned, timed, say), here ? overheadLine(here, true, say) : wasOver && lostLine(wasOver, say)].filter(Boolean).join(" ");
-    if (here !== "surely" && !wasOver) return warningArrivalLine(warned, timed, say);
+    if (!itself) {
+      const other = here ? overheadLine(here, true, say) : wasOver && lostLine(wasOver, say);
+      return brief ? (here === "surely" && other) || own : [own, other].filter(Boolean).join(" ");
+    }
+    if (here !== "surely" && !wasOver) return own;
   }
   if (here) return overheadLine(here, false, say);
-  if (wasOver) return lostLine(wasOver, say);
-  if (lostDue) return lostDueLine(lostDue, say);
+  if (wasOver) return brief ? overheadLine("maybe", false, say) : lostLine(wasOver, say);
+  if (lostDue && !brief) return lostDueLine(lostDue, say);
   const due = dueLine(came, answer, say);
-  if (due) return due;
+  if (due) return brief ? overheadLine("maybe", false, say) : due;
+  if (brief) return anyMinute(null, t);
   // The warning covers the place, and that nobody has a time doesn't mean that it won't come: half of the towns in warned
   // areas that no path named were reached (lib/storm-path). So that comes first, then why there's no time.
-  const why = !tracksAt ? t("There's no time: storm tracking couldn't be loaded.") : late ? t("There's no time: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
+  const why = !tracksAt ? t("No time can be told: storm tracking couldn't be loaded.") : late ? t("No time can be told: storm tracking couldn't be updated.") : t("The radar track isn't clear enough for a time.");
   return `${anyMinute(null, t)} ${why}`;
 }
 
@@ -661,7 +669,8 @@ export const alertRow = (a: WeatherAlert, say: Speaking, example?: string | null
   alert: a,
   name: example ? `${example}: ${warningName(a, say.t)}` : warningName(a, say.t),
   until: untilText(a, say),
-  level: example ? null : slabLevel(a),
+  // Major flooding of a river has no slab of its own, and must not look like the watch under it.
+  level: example ? null : (slabLevel(a) ?? (floodLevel(a) > 1 ? "orange" : null)),
 });
 
 export interface Opening {

@@ -162,7 +162,7 @@ export const pageIO: EngineIO = {
       /* storage full or blocked: worst case a notification repeats */
     }
   },
-  notify: (n) => showWebNotification(n),
+  notify: (n) => showWebNotification(n, n.silent),
   turn: (tell) => toldHere(pageIO, tell),
   replace: (id, n, place) => replaceWebNotification(id, n, place ? ownTime(listAt(place)) : Infinity),
   listAt,

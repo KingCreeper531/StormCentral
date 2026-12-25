@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { HttpError } from "@/lib/api/http";
 import { fetchAirQuality, reverseGeocode, type AirQuality } from "@/lib/api/open-meteo";
 import type { BBox } from "@/lib/geo";
+import { AQI_ADVICE } from "@/lib/science/aqi-advice";
 import { US_AQI_CATEGORIES, usAqiCategory } from "@/lib/science/air";
 import { bestOutdoorWindow, pm25ToAqi, pollenLevel, type PollenLevel, type PollenType } from "@/lib/science/air-more";
 import { useT } from "@/lib/i18n/use-t";
@@ -142,7 +143,7 @@ function PickedAir({ lat, lon, now, onClose }: { lat: number; lon: number; now: 
               <span className="text-ink-2">{t(cat?.label ?? "US AQI")}</span>
             </p>
             <p className="note mt-0.5 tabular">
-              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)} µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)} µg/m³` : "—" })}
+              {t("PM2.5 {pm}, ozone {o3}", { pm: pm != null ? `${Math.round(pm)}\u00a0µg/m³` : "—", o3: o3 != null ? `${Math.round(o3)}\u00a0µg/m³` : "—" })}
             </p>
           </>
         )}
@@ -244,7 +245,7 @@ function AirMode() {
               </div>
               {aqi != null && cat && <Meter value={Math.min(aqi, 300)} max={300} color={cat.color} ticks={AQI_TICKS} label={t("US AQI")} className="mt-3" />}
               {scale && cat && <p className="note mt-2">{scale}</p>}
-              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(cat.advice)}</p>}
+              {cat && <p className="mt-3 text-[0.90625rem] leading-[1.3125rem] text-ink-2">{t(AQI_ADVICE[cat.level])}</p>}
 
               {(view.best || view.peak) && (
                 <div className="mt-3 divide-y divide-line border-t border-line">

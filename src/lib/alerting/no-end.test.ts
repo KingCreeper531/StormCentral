@@ -9,7 +9,7 @@ import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";
 import { warningNotification, widgetSnapshot, keepLastGood } from "./engine";
-import { endOf, endsAt, newsFor, openEnded, remember, sinceTold, type Told } from "./told";
+import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, sinceTold, type Runs, type Told } from "./told";
 import stories from "./warning-checks.json";
 
 /** The device's time zone, wherever the tests run. */
@@ -57,10 +57,12 @@ it("a storm's warning keeps its message's time, and one with an end keeps that",
 });
 
 describe("the notification that is showing", () => {
-  const since = (told: Told, now: number) => sinceTold(told, [], "home", now).filter((x) => x.event === "2022.KTBW.HU.W.1009");
+  const since = (told: Told, now: number) => sinceTold(told, [], "home", now, runs).filter((x) => x.event === "2022.KTBW.HU.W.1009");
+  const runs: Runs = {};
   const heard = () => {
     const told: Told = { ends: {}, levels: {} };
     for (const n of newsFor(told, [read(ian.hurricane!)], "home", NOW)) remember(told, n);
+    noteRuns(runs, told, [read(ian.hurricane!)], "home", NOW);
     return told;
   };
 

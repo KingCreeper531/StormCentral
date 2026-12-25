@@ -29,3 +29,12 @@ it("the large temperature has no ground of its own, which lay over the line unde
   expect(css).toMatch(/@media \(forced-colors: active\) \{[\s\S]*?\.display-num \{\s*color: CanvasText;\s*forced-color-adjust: none;/);
   expect(readFileSync(path.join(src, "components/daily/now.tsx"), "utf8")).toContain("rounded-[3px] bg-ink forced-colors:bg-[CanvasText]");
 });
+
+it("whatever is pressed or picked in a list has an edge, by one rule for all, and the drawing's colors keep their color", () => {
+  const css = readFileSync(path.join(src, "app/globals.css"), "utf8");
+  // Without weight of its own (:where), or the ring of the keyboard's focus would be lost on what's pressed.
+  expect(css).toMatch(/:where\(\[aria-pressed="true"\], \[aria-current="true"\]\) \{\s*outline: 2px solid CanvasText;/);
+  expect(css).toMatch(/\[aria-pressed\]\[style\*="background"\]/);
+  // A list of radio buttons with only a border to tell them apart has it on the picked one alone.
+  expect(readFileSync(path.join(src, "components/pro/layers/rules-form.tsx"), "utf8")).toContain('"border-transparent hover:border-line-strong forced-colors:border-[Canvas]"');
+});

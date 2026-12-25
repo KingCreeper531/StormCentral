@@ -56,7 +56,7 @@ describe("the warnings the map draws while the country's list isn't here", () =>
   const at = (min: number) => new Date(NOW + min * 60_000).toISOString();
   const { lat, lon } = useAppStore.getInitialState().location;
   const over = { type: "Polygon" as const, coordinates: [[[lon - 0.1, lat - 0.1], [lon + 0.1, lat - 0.1], [lon + 0.1, lat + 0.1], [lon - 0.1, lat - 0.1]]] };
-  const alert = (id: string, more: Partial<WeatherAlert> = {}) => ({ id, event: "Tornado Warning", geometry: over, sent: at(-5), expires: at(40), ends: at(40), rank: 90, tags: [], ...more }) as unknown as WeatherAlert;
+  const alert = (id: string, more: Partial<WeatherAlert> = {}) => ({ id, event: "Tornado Warning", geometry: over, sent: at(-5), expires: at(40), ends: at(40), rank: 90, tags: [], description: "", ...more }) as unknown as WeatherAlert;
   afterEach(() => {
     vi.useRealTimers();
     Object.assign(useAppStore.getInitialState(), { radar: DEFAULT_RADAR, archiveAt: null });
@@ -115,5 +115,27 @@ describe("the warnings the map draws while the country's list isn't here", () =>
   it("aren't drawn a second time by the hazard map, nor over an old storm", () => {
     expect(map(drawn([alert("tor")], undefined, [alert("tor", { category: "warning" })]))).toEqual(["tor"]);
     expect(map(drawn([alert("tor")], undefined, [], Date.parse("2018-06-01T23:00:00Z")))).toEqual([]);
+  });
+});
+
+describe("where no radar reaches", () => {
+  const at = (lat: number, lon: number, settings: Partial<RadarSettings> = {}) => {
+    const home = useAppStore.getInitialState().location;
+    Object.assign(useAppStore.getInitialState(), { location: { ...home, lat, lon } });
+    const { product } = data(settings);
+    Object.assign(useAppStore.getInitialState(), { location: home, radar: DEFAULT_RADAR });
+    return product;
+  };
+  it("no radar an ocean away stands in for it, unless somebody picked it", () => {
+    for (const [lat, lon] of [[-14.28, -170.7], [71.29, -156.79], [51.88, -176.66], [21.16, -86.85]] as const) {
+      expect(at(lat, lon)).toMatchObject({ farOff: true, isSite: false, site: null });
+      expect(at(lat, lon, { source: "site", family: "velocity" })).toMatchObject({ farOff: true, isSite: false, family: "reflectivity" });
+    }
+    expect(at(-14.28, -170.7, { source: "site", site: "PHWA" })).toMatchObject({ farOff: false, isSite: true, site: { icao: "PHWA" } });
+    // Edmonton, Berlin and Tokyo have radar on the map, only none of the U.S. ones.
+    expect(at(21.16, -86.85)).toMatchObject({ unseen: true });
+    expect(at(-14.28, -170.7)).toMatchObject({ unseen: true });
+    for (const [lat, lon] of [[53.55, -113.49], [52.52, 13.4], [35.68, 139.69]] as const) expect(at(lat, lon), `${lat}`).toMatchObject({ farOff: true, unseen: false });
+    for (const [lat, lon] of [[35.22, -97.44], [61.22, -149.9], [15.18, 145.75], [18.34, -64.93]] as const) expect(at(lat, lon)).toMatchObject({ farOff: false });
   });
 });

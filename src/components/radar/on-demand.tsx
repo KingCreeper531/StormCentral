@@ -7,6 +7,7 @@ import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { AskedFrom } from "@/hooks/use-panel-focus";
 import { usePart } from "@/hooks/use-part";
+import type { RadarLoop } from "@/hooks/use-radar-loop";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { floodClipNote } from "@/lib/flood-zones/clip-note";
@@ -132,6 +133,12 @@ export function frameSays(f: RadarFrame, product: Pick<RadarData["product"], "si
   return { title: product.site ? `${product.site.icao} ${name}` : t("NEXRAD mosaic, {product}", { product: name }), time, approximate };
 }
 
+/** The loop up to now. Its scans come first, so each keeps its place. */
+export function scansOf(loop: RadarLoop): RadarLoop {
+  const ready = loop.ready.slice(0, loop.liveCount);
+  return { ...loop, frames: loop.frames.slice(0, loop.liveCount), ready, buffered: ready.filter(Boolean).length };
+}
+
 /** The dialog that turns the loop into a video or GIF. */
 export function LoopExport({
   data: d,
@@ -140,6 +147,7 @@ export function LoopExport({
   onClose,
   noteClass,
   overlay,
+  untilNow = false,
 }: {
   data: RadarData;
   map: MlMap | null;
@@ -149,10 +157,13 @@ export function LoopExport({
   noteClass?: string;
   /** Broadcast mode's graphics, over every frame. */
   overlay?: ExportLoopProps["overlay"];
+  /** Only the scans, without what's forecast after them. */
+  untilNow?: boolean;
 }) {
   const t = useT();
   const fmt = useFormat();
-  const { loop } = useLoop();
+  const { loop: whole } = useLoop();
+  const loop = untilNow ? scansOf(whole) : whole;
   const { Part, failed, gone, retry } = usePart(exportDialog, open);
   const close = () => {
     retry();

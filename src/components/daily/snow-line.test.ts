@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, it } from "vitest";
 import { qk } from "@/hooks/queries";
+import { preloadPart } from "@/hooks/use-part";
 import type { Forecast } from "@/lib/api/open-meteo";
 import { UNIT_PRESETS } from "@/lib/weather/units";
 import { DEFAULT_LOCATION } from "@/store/app-store";
@@ -10,7 +11,7 @@ import { addWords, translator } from "@/lib/i18n/core";
 import { DAILY } from "@/lib/i18n/es/daily";
 import { RainChart } from "../charts/rain-chart";
 import { NowBlock, NowLine } from "./now";
-import { snowText } from "./snow-text";
+import { loadBeside, snowText } from "./snow-text";
 
 const T0 = Date.parse("2026-12-24T06:00:00Z") / 1000;
 const NOW = (T0 + 12 * 3600) * 1000;
@@ -31,6 +32,13 @@ const show = (part: typeof NowLine | typeof NowBlock | typeof RainChart, f: Fore
   if (alerts) client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts, updated: "", ...more });
   return renderToString(createElement(QueryClientProvider, { client }, createElement(part as typeof NowLine, { f, now: NOW })));
 };
+
+it("until the code is here that reads a winter warning's amount, ours doesn't stand beside it", async () => {
+  expect(show(NowLine, forecast(7), [warning("6 to 10")])).not.toContain("of snow");
+  expect(show(NowLine, forecast(7), [])).toContain("of snow tomorrow (2 to 10)");
+  await preloadPart(loadBeside);
+  expect(show(NowLine, forecast(7), [warning("6 to 10")])).toContain("of snow tomorrow<");
+});
 
 it.each([["phone", NowLine], ["wide", NowBlock]] as const)("the snow of tomorrow stands on a warning's first screen, unless the warning says otherwise (%s)", (_, part) => {
   expect(show(part, forecast(7))).toContain("of snow tomorrow");

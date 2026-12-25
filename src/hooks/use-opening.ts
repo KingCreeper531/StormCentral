@@ -6,6 +6,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { timePrefsVersion } from "@/lib/clock";
 import { isMexicanZone, warnedByCanada } from "@/lib/canada";
 import { isExample } from "@/lib/first-visit";
+import { useRivers } from "@/lib/flood-part";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
@@ -16,6 +17,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm, StormEtaResponse } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
+import { anyMinute } from "@/lib/path-words";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
@@ -63,10 +65,19 @@ export interface OpeningModel {
   overhead: boolean;
   /** By an answer about now: when it was had, with one overhead, or 0. Null without such an answer. */
   overAt: number | null;
+  /** A strong storm was here, near, or on its way when its radar stopped sending (lib/silent-radar). */
+  lost: boolean;
   /** A strong storm is within 10 miles. */
   near: boolean;
   /** Above the list: that a storm is overhead. In place of it: why there's no arrival time under a storm warning. */
   trackNote: string | null;
+  /** The same in one short sentence. */
+  trackNoteBrief: string | null;
+  /**
+   * "It can be here any minute.", before the radar's times while a storm warning covers the place: a time alone would
+   * let somebody wait for it, and the radar's track may be another storm's than the warned one. Also while they load. Null once one is here: "now" says more.
+   */
+  soon: string | null;
   /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
   marks: readonly StormMark[];
   /** The moment `marks` show: hand this to the map as `now`, not the ticking clock. */
@@ -172,7 +183,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const mexico = uncovered && isMexicanZone(timeZone);
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
-  const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
+  // Its words change once the code that names rivers is here.
+  const rivers = useRivers(here);
+  const say = useMemo<Speaking & { clock: number; rivers: unknown }>(() => ({ t, units, now, timeZone, clock, rivers }), [t, units, now, timeZone, clock, rivers]);
   const usList = listed(national, trueTime(knownAt(national)), now);
   const canadasList = listed(canadaList, trueTime(canadaList.dataUpdatedAt), now);
   const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, usList, canadasList);
@@ -265,11 +278,11 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const warned = opening.warning && warningArrival(opening.warning.alert, place, now);
   const same = !!opening.warning && isWarned(opening.warning.alert, overAt, now);
   const timed = !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now);
-  const trackNote = useMemo(() => {
-    if (aboutStorm && !tracks.length && (status === "ready" || status === "failed")) return noArrivalLine(say, { tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue });
+  const another = aboutStorm ? warned != null && !same : tracks.length > 0;
+  const [trackNote, trackNoteBrief] = useMemo(() => {
+    if (aboutStorm && !tracks.length && (status === "ready" || status === "failed")) return [false, true].map((brief) => noArrivalLine(say, { tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, brief }));
     // The heading says it already.
-    if (example || opening.storm?.here || status === "off") return null;
-    const another = aboutStorm ? warned != null && !same : tracks.length > 0;
+    if (example || opening.storm?.here || status === "off") return [null, null];
     const line = overhead
       ? overheadLine(overhead, another, say)
       : wasOver && (failing || tracksAt)
@@ -279,8 +292,12 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
         : tracks.length
           ? null
           : dueLine(came, { tracksAt, failing, over, near }, say);
-    return line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line;
-  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, example, opening.storm, overhead]);
+    return [line && !aboutStorm ? `${line} ${say.t("If you hear thunder, stay indoors.")}` : line, overhead || wasOver ? overheadLine(overhead || "maybe", another, say) : tracks.length ? null : line];
+  }, [aboutStorm, tracks, status, say, tracksAt, failing, over, near, came, warned, timed, same, wasOver, lostDue, another, example, opening.storm, overhead]);
+
+  // A storm that's here now is more than that: its own line says so.
+  const arrived = tracks.some((l) => l.from === "arriving" && l.minutes < 1);
+  const soon = aboutStorm && !arrived && !((overhead || wasOver) && !another) && (tracks.length > 0 || status === "loading") ? anyMinute(null, t) : null;
 
   const refetchLocal = local.refetch;
   const refetchCanada = canadaList.refetch;
@@ -300,8 +317,11 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     tracksAsOf: asOf,
     overhead: !!overhead || wasOver > 0,
     overAt: overhead ? tracksAt : recent && !lost ? 0 : null,
+    lost: status !== "off" && !!lost,
     near: !!near,
-    trackNote,
+    trackNote: trackNote ?? null,
+    trackNoteBrief: trackNoteBrief ?? null,
+    soon,
     marks: drawn.marks,
     marksAt: drawn.at,
     lead: opening.warning?.alert ?? null,

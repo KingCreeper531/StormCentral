@@ -53,7 +53,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       <dl className="grid grid-cols-3 gap-1.5">
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
           <dt className="text-[10px] text-ink-2">{t("Max hail")}</dt>
-          <dd className="font-mono">{d.maxHail ? `${d.maxHail} in` : "—"}</dd>
+          <dd className="font-mono">{d.maxHail ? `${d.maxHail}\u00a0in` : "—"}</dd>
         </div>
         <div className="rounded-[4px] bg-surface-2 px-2 py-1">
           <dt className="text-[10px] text-ink-2">{t("Max wind")}</dt>
@@ -66,7 +66,7 @@ export function IbwInspector({ alert, onClose }: { alert: WeatherAlert; onClose:
       </dl>
       {alert.motion && (
         <p className="font-mono text-ink-2">
-          {t("Motion")}: {String(Math.round((alert.motion.headingDeg + 180) % 360)).padStart(3, "0")}° / {Math.round(alert.motion.speedKt)} kt
+          {t("Motion")}: {String(Math.round((alert.motion.headingDeg + 180) % 360)).padStart(3, "0")}° / {Math.round(alert.motion.speedKt)}&nbsp;kt
         </p>
       )}
       {[

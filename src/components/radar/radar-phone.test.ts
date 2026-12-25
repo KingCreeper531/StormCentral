@@ -16,9 +16,9 @@ vi.mock("./radar-panel", () => ({ DetailBox: () => null, DetailHeader: () => nul
 
 const LARGE = "(max-width: 13.5rem), (max-height: 13.5rem)";
 const LOW = "(max-height: 24rem)";
-const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, marks: [], unshown: [] } as unknown as OpeningModel;
+const quiet = { opening: { kind: "quiet", warning: null, notice: null }, tracks: [], trackNote: null, trackNoteBrief: null, marks: [], unshown: [] } as unknown as OpeningModel;
 const NOTE = "It can be here any minute. The radar track isn’t clear enough for a time.";
-const warned = { ...quiet, opening: { ...quiet.opening, kind: "warning", warning: { alert: {} } }, trackNote: NOTE } as unknown as OpeningModel;
+const warned = { ...quiet, opening: { ...quiet.opening, kind: "warning", warning: { alert: {} } }, trackNote: NOTE, trackNoteBrief: "It can be here any minute." } as unknown as OpeningModel;
 const data = { now: 0, placeName: "Norman", radiusKm: 160, archived: false, liveCells: [], alerts: { ranked: [], allAsked: true, warningsFailed: false, warningsOld: false, national: { data: {} } } } as unknown as RadarData;
 
 const atRest = (opening: OpeningModel, more: Partial<PhoneSheetProps> = {}) =>
@@ -38,8 +38,12 @@ it("at rest says it all at the usual text size", () => {
 it("with large text leaves the map its room under a warning: one line, the rest a press away", () => {
   holds = [LARGE];
   const text = seen(atRest(warned));
-  expect(text).toContain("Storm tracking");
+  expect(text).toContain("It can be here any minute.");
+  expect(text).not.toContain("Storm tracking");
   expect(text).not.toContain(NOTE);
+  // The rest is told to a screen reader.
+  expect(atRest(warned)).toContain(NOTE);
+  expect(seen(atRest({ ...warned, trackNoteBrief: "Another storm is over you now." }))).toContain("Another storm is over you now.");
   expect(text).toContain("Layers");
 });
 
@@ -66,6 +70,20 @@ it("with large text and a warning keeps the next storm's time in sight, and says
   expect(html).toContain("Our estimate. Follow official warnings.");
   expect(seen(line(storm("a", "passing", 9)))).toContain("Storm close by in 9 min");
   expect(seen(line(storm("c", "arriving", 0)))).toContain("Storm here now");
+});
+
+it("with large text says under a storm warning that it can be any minute, not the radar's time", () => {
+  holds = [LARGE];
+  const storm = { id: "c", from: "arriving", minutes: 24, at: 24 * 60_000, storm: { id: "c" }, plain: { head: "", rest: "" } };
+  const html = atRest({ ...warned, trackNote: null, soon: "It can be here any minute.", tracks: [storm] } as unknown as OpeningModel);
+  expect(seen(html)).toContain("It can be here any minute.");
+  expect(seen(html)).not.toContain("24");
+  // The open sheet has it, and a screen reader is told.
+  expect(html).toContain("Storm in 24\u00a0min. Our estimate. Follow official warnings.");
+  // One overhead comes before either.
+  const over = atRest({ ...warned, trackNote: "Another storm is over you now.", trackNoteBrief: "Another storm is over you now.", soon: "It can be here any minute.", tracks: [storm] } as unknown as OpeningModel);
+  expect(seen(over)).toContain("Another storm is over you now.");
+  expect(over).toContain("Storm in 24\u00a0min. Our estimate. Follow official warnings.");
 });
 
 it("with large text under a storm that leads without a warning names the next one, not the same again", () => {
