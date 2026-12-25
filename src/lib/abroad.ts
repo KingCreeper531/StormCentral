@@ -76,6 +76,22 @@ export function usListTells(at: LatLon, radiusKm: number, covered: boolean | und
   return null;
 }
 
+/** [south, west, north, east] of the US outside the 48 states: Alaska, Hawaii, Puerto Rico with the Virgin Islands, Guam with the Marianas, and Samoa. Roughly, for this one question. */
+const ELSEWHERE_US = [
+  [51, -180, 72, -129.9],
+  [51, 172, 54, 180],
+  [18, -179, 29, -154],
+  [17.6, -68, 18.6, -64.5],
+  [13, 144, 21, 147],
+  [-15, -172, -10.8, -168],
+] as const;
+
+/** Whether nobody whose warnings we have warns for a place, neither the NWS nor Canada. False while that isn't sure, as at a coast. */
+export function nobodyWarns(p: LatLon): boolean {
+  if (in48(p.lat, p.lon) !== false || inCanada(p) || ELSEWHERE_US.some(([s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e)) return false;
+  return silent(p) || usListTells(p, 400, false) === null;
+}
+
 export interface NearAlert {
   alert: WeatherAlert;
   distanceKm: number;

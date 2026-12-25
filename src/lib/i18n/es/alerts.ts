@@ -13,7 +13,7 @@ export const ALERTS: Record<string, string> = {
   "Data source: Environment and Climate Change Canada.": "Fuente de los datos: Environment and Climate Change Canada.",
   "Its license": "Su licencia",
   "Canada's warnings last checked: {ago}.": "Última consulta de los avisos de Canadá: {ago}.",
-  "NWS warnings for your places, and your custom alerts": "Avisos del NWS para tus lugares y tus alertas personalizadas",
+  "Warnings for your places, and your custom alerts": "Avisos para tus lugares y tus alertas personalizadas",
   "Notify me": "Notificarme",
   "Watch my selected location": "Vigilar mi ubicación seleccionada",
   "Which alerts: warnings only, or warnings plus watches and advisories": "Qué alertas: solo avisos, o avisos más vigilancias y advertencias",
@@ -94,7 +94,8 @@ export const ALERTS: Record<string, string> = {
 
   // ─── Saved places ──────────────────────────────────────────────────────────
   "Saved places": "Lugares guardados",
-  "Warnings are checked for each place (up to {n})": "Se buscan avisos para cada lugar (hasta {n})",
+  "Up to {n} places": "Hasta {n} lugares",
+  "No warnings come for this place: only the US and Canada have theirs here.": "Para este lugar no llegan avisos: aquí solo están los de EE. UU. y Canadá.",
   "Save current": "Guardar el actual",
   "No saved places": "No hay lugares guardados",
   "Save home, work or the cabin to get warnings for them wherever you are.": "Guarda tu casa, tu trabajo o la cabaña para recibir sus avisos estés donde estés.",

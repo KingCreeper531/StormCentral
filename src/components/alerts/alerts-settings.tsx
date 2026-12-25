@@ -5,6 +5,7 @@ import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
+import { nobodyWarns } from "@/lib/abroad";
 import { canadaLate, lastCanadaCheck, looksCanadian, type CanadaCheck } from "@/lib/alerting/canada-check";
 import { nativePermission, showNativeNotification } from "@/lib/alerting/notify-native";
 import { announcePermission, requestWebPermission, showWebNotification, subscribePermission, webPermission } from "@/lib/alerting/notify-web";
@@ -253,7 +254,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
           );
 
   return (
-    <Section title={t("Notifications")} subtitle={t("NWS warnings for your places, and your custom alerts")}>
+    <Section title={t("Notifications")} subtitle={t("Warnings for your places, and your custom alerts")}>
       <div className="divide-y divide-line">
         <Toggle label={t("Notify me")} checked={settings.enabled} onChange={setEnabled} waiting={refused ?? nothing} />
         <div>
@@ -531,6 +532,7 @@ function PlacesPanel() {
   const near = useAppStore((s) => `${Math.round(s.location.lat)},${Math.round(s.location.lon)}`);
   const results = useQuery({ queryKey: ["place-search", term, near], queryFn: ({ signal }) => searchPlaces(term, signal, useAppStore.getState().location), enabled: term.length >= 2, staleTime: 60_000 });
   const full = places.length >= MAX_PLACES;
+  useOutlineHere(); // a border town is known once it's there
   const savedHere = places.some((p) => Math.abs(p.lat - location.lat) < 0.01 && Math.abs(p.lon - location.lon) < 0.01);
   // What the search found, else what was just done.
   const matches = term.length < 2 || !results.data ? null : results.data.length ? t.plural(results.data.length, "{n} place found", "{n} places found") : t("No places match “{term}”.", { term });
@@ -552,7 +554,7 @@ function PlacesPanel() {
     <Section
       ref={box}
       title={t("Saved places")}
-      subtitle={t("Warnings are checked for each place (up to {n})", { n: MAX_PLACES })}
+      subtitle={t("Up to {n} places", { n: MAX_PLACES })}
       action={
         <Button size="sm" variant="ghost" onClick={(e) => add(e, { name: location.name, lat: location.lat, lon: location.lon })} disabled={full || savedHere}>
           <Plus className="size-4" aria-hidden />
@@ -581,7 +583,7 @@ function PlacesPanel() {
               <IconButton label={t("Remove {name}", { name: p.name })} size="sm" onClick={(e) => remove(e, i)}>
                 <Trash2 className="size-4" aria-hidden />
               </IconButton>
-              <RecentWarnings place={p} />
+              {nobodyWarns(p) ? <p className="note basis-full pl-6">{t("No warnings come for this place: only the US and Canada have theirs here.")}</p> : <RecentWarnings place={p} />}
             </li>
           ))}
         </ul>

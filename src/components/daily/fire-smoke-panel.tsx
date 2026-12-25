@@ -4,8 +4,7 @@ import { Flame } from "lucide-react";
 import { useMemo } from "react";
 import { useAlertsHere, useLocalAlerts, useRecentPrecip, useWildfires } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
-import { useOutlineHere } from "@/hooks/use-in48";
-import { usListTells } from "@/lib/abroad";
+import { useUsListTells } from "@/hooks/use-in48";
 import { FEATURED_PLUGINS } from "@/lib/addons/featured-plugins";
 import { begunFirst, whenLine, whenText } from "@/lib/alert-when";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
@@ -75,15 +74,9 @@ export function FireSmokePanel({ f, air, now, className, fold }: PanelProps & { 
           ? null
           : t(days.every((d) => d.level === first.level) ? "Through {day}" : "Not above that through {day}", { day: longDay.format(days.at(-1)!.time) });
   // Where the National Weather Service doesn't warn there is no local office of it.
-  const local = useLocalAlerts().data;
-  const covered = local && local.covered !== false;
-  const abroad = covered === false;
+  const abroad = useLocalAlerts().data?.covered === false;
   // The list has the fires of the US only.
-  const here = useAppStore((s) => s.location);
-  const outline = useOutlineHere();
-  const radiusKm = fires.data?.radiusKm;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the outline tells the two sides of a border apart
-  const tells = useMemo(() => (radiusKm == null ? null : usListTells(here, radiusKm, covered)), [here, radiusKm, covered, outline]);
+  const tells = useUsListTells(useAppStore((s) => s.location), fires.data?.radiusKm);
   const wild =
     fires.data &&
     (nearby.length === 0
