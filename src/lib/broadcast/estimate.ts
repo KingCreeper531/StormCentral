@@ -11,6 +11,7 @@ import { incomingStorms } from "../storm-eta";
 import { isSoon } from "../path-words";
 import { stormNow, townsInPath, type PathPlace } from "../storm-path";
 import { PATH_EVENTS } from "../storm-path-rules";
+import { samePlace } from "./marks";
 
 export interface AirEstimate {
   /** The storm where the radar last saw it: that's where the rain on screen is. */
@@ -62,7 +63,8 @@ export function airEstimate({ lead, motion, cells, place, towns, now }: Estimate
   const ahead = (at: number) => at - now >= MIN_MINUTES * 60_000 && at <= until;
   const soon = (p: LatLon, at: number) => isSoon(geometryContains(area, p), (at - now) / 60_000);
   // The place itself, then the warning's towns, larger ones first.
-  const inside = towns.filter((p) => geometryContains(area, p)).sort((a, b) => a.size - b.size);
+  // The map has the place on air too, its dot a little beside ours: told of both, the way ahead keeps only one of them.
+  const inside = towns.filter((p) => geometryContains(area, p) && !samePlace(p, place)).sort((a, b) => a.size - b.size);
   const targets: PathPlace[] = [...(place ? [{ ...place, size: -1 }] : []), ...inside];
 
   const own = cells.filter((c) => c.motion && (geometryContains(area, c) || distanceToGeometryKm(area, c) <= CELL_KM));

@@ -28,6 +28,17 @@ describe("our estimate for the leading storm", () => {
     // From where the radar last saw it, as that's where the rain on screen is.
     expect(e.from).toEqual({ lat: cell.lat, lon: cell.lon });
   });
+  it("goes to the place on air also where the map's dot of the same town is reached a little sooner or later", () => {
+    const area = { type: "Polygon" as const, coordinates: [[[-97.85, 35.05], [-97.0, 35.0], [-97.0, 35.45], [-97.85, 35.45], [-97.85, 35.05]]] };
+    const east: StormMotion = { time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 30, positions: [[-97.8, 35.24]] };
+    const place = { name: "Norman", lat: 35.2226, lon: -97.4395 };
+    const tracked = { ...cell, lat: 35.24, lon: -97.8, time: new Date(NOW).toISOString(), motion: { fromDeg: 270, speedKt: 30 } } as StormCell;
+    for (const lon of [-97.445, -97.434])
+      for (const cells of [[], [tracked]]) {
+        const map = [{ name: "Moore", lat: 35.339, lon: -97.487, size: 1 }, { name: "Norman", lat: 35.2226, lon, size: 1 }];
+        expect(airEstimate({ lead: { ...lead, geometry: area, ends: "2019-05-17T23:40:00Z" }, motion: east, cells, place, towns: map, now: NOW }), `${lon} ${cells.length}`).toMatchObject({ name: "Norman", to: { lon: place.lon } });
+      }
+  });
   it("names a town in the warning when the storm isn't heading for the place", () => {
     const place = { name: "Denver", lat: 39.74, lon: -104.99 };
     expect(airEstimate({ lead, motion, cells: [cell], place, towns, now: NOW })?.name).toBe("Culbertson");
