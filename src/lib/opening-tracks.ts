@@ -45,7 +45,7 @@ export const surelyMisses = (closestKm: number, minutes: number) => closestKm > 
 function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: string; side: string } | null, t: Translator, calm: boolean): TrackLine["plain"] {
   const about = t("About {time}.", { time: withArticle(row.time, t) });
   // A tornado came at 1 of 200 of them (lib/rotation-rule). Said only where it's known that no warning holds at the storm or for the place.
-  const turns = kind === "rotation";
+  const turns = row.storm.level >= 3;
   const risk = !turns ? null : calm ? t("The radar sees it turning. Most storms like it don't make a tornado.") : t("The radar sees it turning.");
   const act = turns ? t("If a tornado warning covers you, take cover at once.") : null;
   const say = (head: string, ...rest: (string | null)[]) => ({ head, rest: oneStop(rest.filter(Boolean).join(" ")), risk, act });
@@ -81,7 +81,9 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean)
   }
   const p = stormPosition(s, place, now);
   const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
-  const rotating = s.level >= 3;
+  const rotating = s.level >= 3 && !row.asRain;
+  // Nothing else on the map says it of one that is told for its rain or hail.
+  const named = (what: string) => (row.asRain ? t("{what}, turning", { what }) : what);
   const where = noStop(t("{distance} {side} now.", { distance: fmt.distanceKm(p.distanceKm), side: atSide(t(compassWord(p.bearingDeg)), t) }));
   const kind = rotating ? "rotation" : hail ? "hail" : "rain";
   return {
@@ -89,8 +91,8 @@ function trackLine(row: TrackingRow, place: Place, say: Speaking, calm: boolean)
     id,
     kind,
     plain: plainWords(row, kind, null, t, calm),
-    tag: rotating ? t("Rotating storm") : hail ? t("Rain, hail") : t("Rain"),
-    label: [`${row.title},`, lowerFirst(where)],
+    tag: rotating ? t("Rotating storm") : named(hail ? t("Rain, hail") : t("Rain")),
+    label: [`${named(row.title)},`, lowerFirst(where)],
   };
 }
 
@@ -102,13 +104,13 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
   if (lines.length <= max) return [...lines];
   const next = max > 1 ? lines.reduce((a, b) => (b.at < a.at ? b : a)) : null;
   return [...lines]
-    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.kind === "rotation") - Number(a.kind === "rotation") || a.at - b.at)
+    .sort((a, b) => Number(b === next) - Number(a === next) || Number(b.storm.level >= 3) - Number(a.storm.level >= 3) || a.at - b.at)
     .slice(0, max)
     .sort((a, b) => a.at - b.at);
 }
 
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
-export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm === o.storm?.storm;
+export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;
 
 /**
  * Whether the storm tracking has a time for this warning's storm: one that

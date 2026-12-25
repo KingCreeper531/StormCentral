@@ -416,10 +416,12 @@ export interface TrackingRow {
   at: number;
   minutes: number;
   time: string;
+  /** It turns, and leads the page for its rain or hail: it has that name here too. One storm, one name. */
+  asRain?: boolean;
 }
 
 /** Every storm still to come, soonest first: the ones that arrive and the rotating ones that pass. */
-export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = []): TrackingRow[] {
+export function trackingRows(storms: readonly IncomingStorm[], passing: readonly PassingStorm[] | undefined, place: LatLon, say: Speaking, turning: readonly (IncomingStorm | PassingStorm)[] = [], lead?: Pick<Opening, "kind" | "storm">): TrackingRow[] {
   const { t, units, now, timeZone } = say;
   const fmt = formatters(units);
   const row = (storm: IncomingStorm | PassingStorm, from: TrackingRow["from"], at: number, title: string, detail: string[]): TrackingRow => ({
@@ -436,11 +438,12 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
   return [
     ...[...storms.filter((s) => !lines.some((x) => x.id === s.id)), ...lines].filter(stillComing(now)).map((s) => {
       const hail = (s.maxHailIn ?? 0) >= HAIL_IN;
-      const title = isRotating(s) ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
+      const asRain = isRotating(s) && lead?.kind === "storm" && lead.storm?.storm?.id === s.id && !isRotating(lead.storm.storm);
+      const title = isRotating(s) && !asRain ? t("Rotating storm") : hail ? t("Heaviest rain and hail") : t("Heaviest rain");
       const detail = [t("{distance} {side} now.", whereNow(s, place, say))];
       if (s.tvs) detail.push(t("Radar-detected rotation."));
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
-      return row(s, "arriving", s.arrivesAt, title, detail);
+      return { ...row(s, "arriving", s.arrivesAt, title, detail), asRain };
     }),
     ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);

@@ -108,6 +108,7 @@ export const OPENING: Record<string, string> = {
   "{distance} {side} of {place}": "a {distance} {side} de {place}",
   "{distance} {side}": "a {distance} {side}",
   "Rain, hail": "Lluvia, granizo",
+  "{what}, turning": "{what}, gira",
 
   // ─── components/opening: the sheets ────────────────────────────────────────
   "Read the full warning": "Leer el aviso completo",
