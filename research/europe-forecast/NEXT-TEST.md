@@ -76,3 +76,27 @@ Heat, spring and summer. The rule for 38 °C was chosen on the days it was measu
 - Rain at -2 °C or snow at +5 °C: icons and rain stay best match's while the temperature moves.
 - A place without a height gives no number.
 - With 38.4 °C in best match only the hottest hour is lifted.
+
+## Changed since the freeze: only how the second count's figures are fetched
+
+Written on 25 December 2026, before the first day of the test. The frozen commit is as it was; this stands beside it.
+
+**What:** the step `next_test.py ... previous` isn't run. `next-test/fetch_previous.py`, from this branch, collects the same figures instead:
+
+```
+python research/europe-forecast/next-test/fetch_previous.py /work 2026-12-26 2027-01-22
+```
+
+**Why:** the frozen step asks for ten places and 30 days at once. On 25 December the service cut such long requests off and then refused more ("Too many concurrent requests"). The new program asks for two places and ten days at a time, one request after the other with pauses, stops at a refusal and goes on where it was when it's started again, over several days if need be.
+
+**What stays the same:** the address, the places, the days, the five values, the files it leaves, and everything that reckons with them: the forecast, `score` and all rules above. Both programs were run against the same made-up service: the files for all 250 places hold the same figures. It comes to about 750 counted calls instead of about 535, as each small piece counts as at least one a place.
+
+**Checked before and after the test:** `git rev-parse bf61f748169ecb19bfb940ae5414ccabf971c48c^{tree}` has to give `b0f78418886721a0a33535cebeddda1db7dd2f82`, and these files of that commit have these SHA-256 sums:
+
+| File | SHA-256 |
+|---|---|
+| `research/europe-forecast/next-test/next_test.py` | `c86d6d70958caaf956f1401ce1ebe78f91e8a3abb991ad0d56bafb3c5340faba` |
+| `research/europe-forecast/next-test/places.json` | `52a696ebc69660e88b5d9bdce28af4c8d74317db85c8014d91dde96658c36c5d` |
+| `research/europe-forecast/next-test/mix.ts` | `868e8d938508cd1fc4a8ad24de00e0cc9f886f75f9f76d0186d62a05cd12343d` |
+| `src/lib/eu-mix.ts` | `b7ad1185d371f2366d570dfa372f9d5529c6cbb88d3dda56b85342819ae5f2d7` |
+| `src/lib/us-mix.ts` | `0657d52238d5318d15c72bdda940e967836240e9963d08d252f792ba926d4a14` |
