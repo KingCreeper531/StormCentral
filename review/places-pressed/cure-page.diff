@@ -1,0 +1,60 @@
+diff -ru new/src/lib/alerting/engine.ts cured/src/lib/alerting/engine.ts
+--- new/src/lib/alerting/engine.ts	2026-12-25 07:26:26.000000000 +0000
++++ cured/src/lib/alerting/engine.ts	2026-12-25 07:37:18.256720397 +0000
+@@ -25,7 +25,7 @@
+ import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
+ import { CURRENT_PLACE_ID } from "./types";
+ import { dangerLevel, floodLevel, forget, goneForGood, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
+-import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, watchedPlaces } from "./watch";
++import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
+ 
+ export interface EngineIO {
+   now(): number;
+@@ -263,7 +263,7 @@
+       }
+     }
+   }
+-  for (const { event, spot, level } of io.replace ? leftBehind(told, spots, watched, now) : []) {
++  for (const { event, id, spot, level } of io.replace ? leftBehind(told, spots, watched, now) : []) {
+     for (const l of LEVELS.filter((l) => l <= level)) {
+       try {
+         await io.replace!(hashId(idOf({ event, level: l }, spot)), null, null);
+@@ -271,6 +271,7 @@
+         io.log?.(`notification not taken down: ${String(err)}`);
+       }
+     }
++    untell(told, spots, event, id);
+   }
+   forget(told, now, spots, missing);
+   save();
+diff -ru new/src/lib/alerting/watch.ts cured/src/lib/alerting/watch.ts
+--- new/src/lib/alerting/watch.ts	2026-12-25 07:26:26.000000000 +0000
++++ cured/src/lib/alerting/watch.ts	2026-12-25 07:37:18.256533593 +0000
+@@ -58,16 +58,25 @@
+  * Notifications nobody looks after any more, of places that aren't watched now: over by what they say, or a watched place
+  * within a kilometer has one for the same warning. Not one that a watched place has taken over.
+  */
+-export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlace[], now: number): { event: string; spot: string; level: number }[] {
++export function leftBehind(told: Told, spots: Spots, watched: readonly SavedPlace[], now: number): { event: string; id: string; spot: string; level: number }[] {
+   return Object.entries(spots).flatMap(([k, spot]) => {
+     const at = k.lastIndexOf("@");
+     const [event, id] = [k.slice(0, at), k.slice(at + 1)];
+     if (watched.some((p) => p.id === id || spots[`${event}@${p.id}`] === spot)) return [];
+     const over = isPast(told.ends[k] ?? 0, now) || watched.some((p) => told.ends[`${event}@${p.id}`] != null && kmFrom(spot, p) < THERE_KM);
+-    return over ? [{ event, spot, level: told.levels[k] ?? 0 }] : [];
++    return over ? [{ event, id, spot, level: told.levels[k] ?? 0 }] : [];
+   });
+ }
+ 
++/** Its notification is gone, so it hasn't been told any more: watched again, it's told again. Also by the messages' ids. */
++export function untell(told: Told, spots: Spots, event: string, id: string) {
++  for (const k of [`${event}@${id}`, ...Object.keys(told.ends).filter((k) => k.endsWith(`@${id}`) && !(k in spots))]) {
++    delete told.ends[k];
++    delete told.levels[k];
++    delete spots[k];
++  }
++}
++
+ /**
+  * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
+  * says of an id, and of the spot it was told at, whether it's that place.

@@ -1,0 +1,43 @@
+--- java/src/WarningRules.java	2026-12-25 07:38:22.647703132 +0000
++++ both/src/WarningRules.java	2026-12-25 07:44:36.789716622 +0000
+@@ -417,6 +417,21 @@
+         return out;
+     }
+ 
++    /** Its notification is gone, so it hasn't been told any more: watched again, it's told again. Also by the messages' ids. {@code key}: "event@place". */
++    static void untell(JSONObject told, JSONObject levels, JSONObject spots, String key) {
++        String place = key.substring(key.lastIndexOf('@'));
++        List<String> gone = new ArrayList<>();
++        for (Iterator<String> it = told.keys(); it.hasNext(); ) {
++            String k = it.next();
++            if (k.equals(key) || (k.endsWith(place) && !spots.has(k))) gone.add(k);
++        }
++        for (String k : gone) {
++            told.remove(k);
++            levels.remove(k);
++        }
++        spots.remove(key);
++    }
++
+     /**
+      * Whether a warning has really left the place, now that the list of {@code listAt} lacks it (goneForGood in told.ts):
+      * cancelled for a part and continued for the rest, it can be missing between the two messages. {@code missing}: the
+--- java/src/Sim.java	2026-12-25 07:38:22.664226963 +0000
++++ both/src/Sim.java	2026-12-25 07:44:36.789853945 +0000
+@@ -85,7 +85,7 @@
+             JSONObject spots = readJson(ctx, SEEN_ALERT_SPOTS);
+             int sent = 0;
+             Map<String, double[]> watched = watchedAt(cfg);
+-            WarningRules.takeOver(told, levels, spots, p.id, p.lat, p.lon, watched);
++            for (Place q : watched(cfg)) WarningRules.takeOver(told, levels, spots, q.id, q.lat, q.lon, watched);
+             Collection<WarningRules.News> news = WarningRules.newsFor(told, levels, alerts, p.id, now);
+             // The alarm first: of two sounds within a second Android plays only one.
+             for (WarningRules.News n : news) {
+@@ -145,6 +145,7 @@
+                         int id = warningId(key.substring(0, key.lastIndexOf('@')), spots.optString(key), level);
+                         if (showing.containsKey(id)) Notifier.takeDown(ctx, id);
+                     }
++                    WarningRules.untell(told, levels, spots, key);
+                 }
+             }
+             WarningRules.forget(told, levels, now);
