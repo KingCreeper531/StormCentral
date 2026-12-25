@@ -1,6 +1,6 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
 import { useDoubt } from "@/components/daily/stage";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
@@ -23,8 +23,10 @@ beforeEach(() => void vi.useFakeTimers({ now: NOW }));
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  lookAtStorms(HERE, [], 0, true);
-  setOverhead(HERE, 0);
+  for (const place of [HERE, AWAY]) {
+    lookAtStorms(place, [], 0, true);
+    setOverhead(place, 0);
+  }
 });
 
 /** Daily at these minutes after `NOW`, with the storms the tracking has then: until how many minutes after `NOW` nothing dry is said, or null. */
@@ -135,30 +137,101 @@ it("goes by what Radar has just read over the place, until it reads that nothing
   expect(await read("dry")).toEqual([null, null]);
 });
 
-it("a page loaded anew remembers what was here, and what was on its way, for an hour", async () => {
+it("a look or a reading at another place leaves what's known of this one alone", async () => {
+  const { at, close } = daily();
+  // On its way: a glance at the other place, and Radar reading that nothing falls there.
+  expect(await at(0, [{ at: 16 }])).toBe(76);
+  expect(await at(5, [], AWAY)).toBeNull();
+  await act(async () => (vi.setSystemTime(NOW + 20 * MIN), setOverhead(AWAY, 0)));
+  expect(await at(25, [])).toBe(76);
+  // Arrived: the same, and a storm there has its own hour.
+  expect(await at(30, [{ at: 31 }], AWAY)).toBe(91);
+  expect(await at(35, [])).toBe(76);
+  await act(async () => setOverhead(AWAY, 0));
+  expect(await at(40, [])).toBe(76);
+  await act(async () => setOverhead(HERE, 0));
+  expect(await at(45, [])).toBeNull();
+  await close();
+});
+
+describe("on the device", () => {
   const kept = new Map<string, string>();
-  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
-  /** The app as it starts: its modules have nothing in them yet. */
-  const start = async () => {
+  let full = false;
+  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => (full ? (() => { throw new Error("full"); })() : void kept.set(k, v)), removeItem: (k: string) => void kept.delete(k) };
+  const KEY = "stormcentral:overhead";
+  beforeEach(() => {
+    kept.clear();
+    full = false;
+  });
+  type Page = typeof import("./use-overhead");
+  /** The app as it starts, or another tab: its modules have nothing in them yet. */
+  const start = async (): Promise<Page> => {
     vi.resetModules();
     vi.stubGlobal("localStorage", storage);
     return await import("./use-overhead");
   };
-  const until = async (o: typeof import("./use-overhead"), minutes: number, place = HERE) => {
+  /** Daily's look with these storms, and until when nothing dry is said there after it. */
+  const look = async (page: Page, minutes: number, storms: number[] = [], { place = HERE, known = true } = {}) => {
     vi.setSystemTime(NOW + minutes * MIN);
-    o.lookAtStorms(place, [], NOW + minutes * MIN, true);
-    return kept.size ? ((JSON.parse([...kept.values()][0]!) as { until: number }).until - NOW) / MIN : null;
+    page.lookAtStorms(place, storms.map((at) => NOW + at * MIN), NOW + minutes * MIN, known);
+    let until = 0;
+    const root = createRoot(barePage());
+    vi.stubGlobal("localStorage", storage);
+    const Says = () => ((until = page.useOverhead(place, NOW + minutes * MIN)), null);
+    await act(async () => root.render(createElement(Says)));
+    await act(async () => root.unmount());
+    return until ? (until - NOW) / MIN : null;
   };
-  const first = await start();
-  first.lookAtStorms(HERE, [NOW + 16 * MIN], NOW, true);
-  // Loaded anew after it arrived, and once more within the hour.
-  expect(await until(await start(), 20)).toBe(76);
-  expect(await until(await start(), 60)).toBe(76);
-  // Then nothing is left of it on the device.
-  expect(await until(await start(), 77)).toBeNull();
-  // A look at another place in between doesn't clear it, nor does the other place get it.
-  (await start()).lookAtStorms(HERE, [NOW + 80 * MIN], NOW + 79 * MIN, true);
-  expect(await until(await start(), 85, AWAY)).toBe(140);
-  kept.set("stormcentral:overhead", "{");
-  expect(await until(await start(), 90)).toBeNull();
+
+  it("a page loaded anew remembers what was here, and what was on its way, for an hour", async () => {
+    await look(await start(), 0, [16]);
+    // Loaded anew after it arrived, and once more within the hour.
+    expect(await look(await start(), 20)).toBe(76);
+    expect(await look(await start(), 60)).toBe(76);
+    // Then nothing is left of it on the device.
+    expect(await look(await start(), 77)).toBeNull();
+    expect(kept.get(KEY)).toBe("[]");
+    // A look at another place in between doesn't clear it, nor does the other place get it.
+    await look(await start(), 79, [80]);
+    expect(await look(await start(), 85, [], { place: AWAY })).toBeNull();
+    expect(await look(await start(), 90)).toBe(140);
+  });
+
+  it("two tabs at two places don't take each other's storms away", async () => {
+    const [norman, denver] = [await start(), await start()];
+    await look(norman, 0, [16]);
+    expect(await look(denver, 1, [40], { place: AWAY })).toBeNull();
+    await look(norman, 2, [16]);
+    // Both loaded anew after the storms arrived.
+    expect(await look(await start(), 41)).toBe(76);
+    expect(await look(await start(), 42, [], { place: AWAY })).toBe(100);
+    // And what one tab saw at a place, the other knows there.
+    expect(await look(norman, 43, [], { place: AWAY })).toBe(100);
+  });
+
+  it("keeps a few places at most, the last ones", async () => {
+    const page = await start();
+    for (let i = 0; i < 8; i++) await look(page, i, [50], { place: { ...HERE, lat: HERE.lat - i } });
+    expect((JSON.parse(kept.get(KEY)!) as { place: { lat: number } }[]).map((s) => Math.round(HERE.lat - s.place.lat))).toEqual([7, 6, 5, 4, 3]);
+  });
+
+  it("drops what an earlier version kept, and what is broken", async () => {
+    const at = NOW + 60 * MIN;
+    const place = { lat: HERE.lat, lon: HERE.lon };
+    for (const other of [{ at: place, until: at, due: { place, times: [at] } }, [{ place, until: at }], [{ until: at, times: [] }], [null, 5, { place, until: "x", times: [at] }], [{ place, until: 0, times: [null] }], "x"]) {
+      kept.set(KEY, JSON.stringify(other));
+      expect(await look(await start(), 0), JSON.stringify(other)).toBeNull();
+      expect(kept.get(KEY)).toBe("[]");
+    }
+    kept.set(KEY, "{");
+    expect(await look(await start(), 0)).toBeNull();
+  });
+
+  it("goes by what the page itself saw where nothing can be kept", async () => {
+    const page = await start();
+    await look(page, 0, [16]);
+    full = true;
+    await look(page, 1, [30]);
+    expect(await look(page, 31)).toBe(90);
+  });
 });

@@ -3,68 +3,77 @@
 import { create } from "zustand";
 import { trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
+import { saveHere } from "@/lib/make-room";
 
-/** Where a storm has arrived, or where Radar read rain or snow over the place, and until when (ms) that counts. */
-const useStore = create<{ at: LatLon | null; until: number }>(() => ({ at: null, until: 0 }));
+/** What was seen at a place. */
+interface Seen {
+  place: LatLon;
+  /** Until when (ms) it counts that Radar read rain or snow over it. */
+  until: number;
+  /** When the storms arrive that Daily saw on their way, also once they have: each counts until an hour after. */
+  times: number[];
+}
+
+/** The last places, the newest first. Not in the page: somebody may be on Radar when a storm arrives. */
+const useStore = create<{ seen: Seen[] }>(() => ({ seen: [] }));
+const PLACES = 5;
 
 /** A step on the road is the same place. */
-const same = (a: LatLon | null, b: LatLon) => a != null && Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
-
-/** The storms still to come at Daily's last look at a place. Not in the page: somebody may be on Radar when one arrives. */
-let due: { place: LatLon; times: number[] } | null = null;
-
-/** Phones load an app anew that was put away: both are kept on the device too, for as long as they count. */
-const KEY = "stormcentral:overhead";
-let read = false;
-function restore() {
-  if (read) return;
-  read = true;
-  try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: LatLon | null; until: number; due: typeof due } | null;
-    due = kept?.due?.times.length ? kept.due : null;
-    if (kept && kept.until > trueNow()) useStore.setState({ at: kept.at, until: kept.until });
-  } catch {
-    // No storage, or something else in it: then only this page's own looks count.
-  }
-}
-function keep() {
-  const { at, until } = useStore.getState();
-  try {
-    if (due?.times.length || until > trueNow()) localStorage.setItem(KEY, JSON.stringify({ at, until, due }));
-    else localStorage.removeItem(KEY);
-  } catch {
-    // As above.
-  }
-}
-
-/** Of two the later counts; 0: nothing falls here any more, and what was to have arrived by now is forgotten. */
-export function setOverhead(place: LatLon, until: number) {
-  restore();
-  if (!until && due) due.times = due.times.filter((at) => at > trueNow());
-  useStore.setState((s) => (!until || !same(s.at, place) || until > s.until ? { at: place, until } : s));
-  keep();
-}
+const same = (a: LatLon, b: LatLon) => Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
 
 const HOUR_MS = 3_600_000;
 /** The page looks every minute, and a storm stays in the list for one after its time. */
 const SOON_MS = 2 * 60_000;
+
+/** On the device too: phones load an app anew that was put away, and another tab may be at another place. */
+const KEY = "stormcentral:overhead";
+const sound = (s: Seen | null) => [s?.place?.lat, s?.place?.lon, s?.until, ...(Array.isArray(s?.times) ? s.times : [NaN])].every(Number.isFinite);
+/** What lies there; without that, or with something else in it, what this page knows. */
+function kept(): Seen[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (Array.isArray(list)) return list.filter(sound);
+  } catch {
+    // No storage, or broken.
+  }
+  return useStore.getState().seen;
+}
+
+/** Changes what is known of this place alone, and lets go of what no longer counts. */
+function change(place: LatLon, to: (was: Seen) => Partial<Seen>) {
+  const all = kept();
+  const was = all.find((s) => same(s.place, place)) ?? { place: { lat: place.lat, lon: place.lon }, until: 0, times: [] };
+  const seen = [{ ...was, ...to(was) }, ...all.filter((s) => s !== was)]
+    .map((s) => ({ ...s, times: s.times.filter((at) => at + HOUR_MS > trueNow()) }))
+    .filter((s) => s.times.length || s.until > trueNow())
+    .slice(0, PLACES);
+  useStore.setState({ seen });
+  try {
+    // The old goes first: where there's no room for this, it would be read again as the newest.
+    localStorage.removeItem(KEY);
+    saveHere(KEY, JSON.stringify(seen));
+  } catch {
+    // Then only this page's own looks count.
+  }
+}
+
+/** Radar read that something falls here, until then; 0: nothing does any more, and what was to have arrived by now is forgotten. */
+export const setOverhead = (place: LatLon, until: number) => change(place, ({ times }) => ({ until, times: until ? times : times.filter((at) => at > trueNow()) }));
+
 /**
  * Daily's look at the times storms arrive here: one that is due counts for an hour. On a phone that was asleep, or with
  * Radar open, it's gone from the list by the next look, and has arrived too. `known`: the list could be had, so one that
  * isn't in it any more has turned away.
  */
-export function lookAtStorms(place: LatLon, times: readonly number[], now: number, known: boolean) {
-  restore();
-  const before = due && same(due.place, place) ? due.times : [];
-  const all = [...new Set([...before, ...times])];
-  const arrived = Math.max(0, ...all.filter((at) => at - now < SOON_MS));
-  due = { place, times: (known ? [...times] : all).filter((at) => at - now >= SOON_MS) };
-  if (arrived) setOverhead(place, arrived + HOUR_MS);
-  else keep();
-}
+export const lookAtStorms = (place: LatLon, coming: readonly number[], now: number, known: boolean) =>
+  change(place, ({ times }) => ({ times: [...new Set([...coming, ...times.filter((at) => !known || at - now < SOON_MS)])] }));
 
 /**
  * Until when something may still be falling here although the storm has left the tracking, which only has those to come;
  * 0 when nothing is known of it. Nothing is asked for: Daily remembers the storms it saw arrive, Radar what it read.
  */
-export const useOverhead = (place: LatLon, now: number) => useStore((s) => (same(s.at, place) && s.until > now ? s.until : 0));
+export const useOverhead = (place: LatLon, now: number) =>
+  useStore(({ seen }) => {
+    const { until = 0, times = [] } = seen.find((s) => same(s.place, place)) ?? {};
+    return Math.max(0, ...[until, ...times.filter((at) => at - now < SOON_MS).map((at) => at + HOUR_MS)].filter((end) => end > now));
+  });
