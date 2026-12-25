@@ -99,6 +99,9 @@ export interface RadarLoop {
   veil: (on: boolean) => void;
 }
 
+/** A list that can't be renewed stands while its newest scan is younger than this. A radar's own scans come up to ten minutes apart. */
+const LATELY_MS = 15 * 60_000;
+
 /**
  * Failed, or has only ever failed: a new try clears `isError` while it runs,
  * and the radar standing in for this source shouldn't blink out each time.
@@ -165,7 +168,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   // Only the scans there were: an estimate or a model run counted from an old scan would be no forecast any more.
   const scansOnly = !!kept && !listed;
   const unlisted = onlyFailed(noaaTimes);
-  const noaaFailed = noaaOk === false || (!kept && (unlisted || (noaaTimes.isSuccess && !noaaList?.length)));
+  const now = useNow();
+  // Our server gives the list, NOAA the pictures: while only the server is gone, the scans we know of are still there.
+  const lately = !!listed?.length && now - Date.parse(listed.at(-1)!) < LATELY_MS;
+  const noaaFailed = noaaOk === false || (!kept && ((unlisted && !lately) || (noaaTimes.isSuccess && !noaaList?.length)));
   // Back online, a list that failed without a connection doesn't wait for its next turn.
   const { refetch: listAgain } = noaaTimes;
   const wasOnline = useRef(online);
@@ -246,7 +252,6 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const [place, setPlace] = useState<Place>({ list: NO_FRAMES, frames: NO_FRAMES, index: 0, next: false });
   // When someone last pressed or moved something of the loop, and the time now.
   const [touchedAt, setTouchedAt] = useState(0);
-  const now = useNow();
   let at = place;
   if (place.list !== list) {
     // Without a map that says what's in (Pro has a clock of its own for these frames) there's nothing to wait for.
