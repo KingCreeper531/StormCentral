@@ -14,7 +14,7 @@ import type { WeatherAlert } from "../api/types";
 import { translate, translatePlural, translator, type Lang } from "../i18n/core";
 import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
-import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
+import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, slabLevel, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
@@ -334,6 +334,22 @@ function alarmRings(io: EngineIO): boolean {
   return left > 0 && left < ALARM_MAX_MS;
 }
 
+/** The rules that call somebody out to fly or fish. */
+const callsOut = ({ metric, op }: AlertRule) => ((metric === "flyability" || metric === "bite") && op === "above") || (metric === "uavWind" && op === "below");
+
+/**
+ * Whether a warning to act on is in effect at a place, or nobody can say. The page says "Grounded" and "Stay off the
+ * water" then (lib/danger-here). Outside its area the weather service answers 400: no warning of its own there.
+ */
+async function dangerNow(place: SavedPlace, io: EngineIO): Promise<boolean> {
+  try {
+    const now = io.now();
+    return (await io.fetchAlerts(place.lat, place.lon)).some((a) => slabLevel(a) && !isOver(a, now) && startsAt(a, now) == null);
+  } catch (err) {
+    return !((err as { status?: number }).status === 400 || /\bHTTP 400\b/.test(String(err)));
+  }
+}
+
 /**
  * Evaluate enabled custom alerts. Each rule notifies at most once per local
  * day of the hour that meets it.
@@ -368,6 +384,8 @@ export async function checkRules(cfg: WatchConfig, io: EngineIO, cache: Forecast
       if (fired[rule.id] === day) continue;
       // On Android any notification with a sound ends the alarm's. The next check tells it.
       if (alarmRings(io)) continue;
+      // Nor does one call anybody out under a warning: it's told once that's over, if it's still so.
+      if (callsOut(rule) && (await dangerNow(place, io))) continue;
       fired[rule.id] = day;
       const n = ruleNotification(rule, place, hit, f, cfg, now, rule.metric === "bite" && water?.tempC == null);
       await io.notify(n);
