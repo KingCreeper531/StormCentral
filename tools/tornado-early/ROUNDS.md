@@ -228,3 +228,23 @@ Written 2026-12-25 02:21 UTC, before anything is learned.
 - **Gate not passed:** +0.3 where 1.0 was asked. Dropped, and the 150 days weren't counted for it.
 - Nothing got worse, and a few more tornadoes are found (30.6 of 100 against 29.5 at 4 marks a day, 39.6 against 36.2 at 7). If it helps, then by about one mark of 100, which these days can't show. The trees use the four columns little (5.8 of 100 of what they gain in learning).
 - Path 1 has had the distance as an input from the beginning, so there is nothing to pass on.
+
+## What really happened at the wrong marks (a map, not a try; 2026-12-25 05:05 UTC)
+
+Trees alone, 102 open days, every day counted once, 2.7 marks a day: 275 marks, 99 right. `wrong.py`, with the kinds of `tornado-ahead` (WRONG-MARKS.md there), so both maps can be laid side by side. 90% ranges.
+
+| What really happened | Marks | On days |
+|---|---|---|
+| right | 99 [48 to 167] | 22 |
+| wrong neighbour (another place with rotation would have been right) | 21 [8 to 37] | 9 |
+| just outside, 10 to 20 km | 4 [1 to 8] | 4 |
+| just too early, 30 to 60 minutes | 3 [0 to 9] | 1 |
+| a tornado before | 16 [6 to 28] | 8 |
+| **nothing near, but warned** | **80** [21 to 177] | 15, 50 of them on one day |
+| **nothing near, not warned** | **52** [32 to 73] | 20 |
+
+- **Three of four wrong marks (132 of 176) have no tornado anywhere near,** as with path 1 (115 of 179). Better places or times could mend 28 at most.
+- **Marks that no warning ever joined are nearly always wrong:** 2 right of 62. In part that is how the truth is made: what nobody warned for is surveyed and reported less.
+- **Where a warning was out and nothing came, the numbers hardly differ from the right marks.** Of 305 numbers, among them ProbSevere's and all 55 of the air, only four lie outside even chance at 99%, about what luck gives (stronger mean low rotation and its rise over 8 minutes at the right marks, more lightning at the wrong ones). Where no warning was out, right marks stand in wider rain with more places around them (ref_min30 72 of 100 pairs, 56 to 83), and ProbTor is higher (69, 55 to 87).
+- **Early marks:** 15 of the 99 right marks came with no warning in effect at the mark's place. Of the others the warning had begun at most 2 minutes before for 5, at most 5 minutes for 10. So reading every 2 minutes in place of every 4 (about 1 minute sooner on average) would turn 2 or 3 of 99 into early ones. Not worth reading every day again for.
+- **What this says about the next idea:** the gap is rotation that never touches down, and nothing in this table tells it. More arithmetic on these columns won't close it. What could is another kind of measurement (the radars' own full scans, which path 1 has), so the joined version is the most hopeful step for this path as well.
