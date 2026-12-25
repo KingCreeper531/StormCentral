@@ -339,6 +339,19 @@ it("isn't squeezed when the map gets lower on its way to the warning", async () 
   }
 });
 
+it("draws a warning that lies out of view once the map gets there", () => {
+  const { p, map } = open();
+  const far = warning(-97.5, 35.4);
+  Object.assign(far.features[0]!.properties!, { look: "storm", casing: "#fff" });
+  p.setWarnings(far);
+  const lines = () => canvases.warnings!.on.filter((x) => x === "line").length;
+  expect(lines()).toBe(0);
+  Object.assign(map.getCenter(), { lng: -97.4, lat: 35.5 });
+  map.fires("moveend");
+  expect(lines()).toBeGreaterThan(0);
+  p.remove();
+});
+
 it("lets go of what was asked for a view the map has left", async () => {
   const stopped: string[] = [];
   vi.stubGlobal("fetch", (url: string, { signal }: { signal: AbortSignal }) => new Promise(() => signal.addEventListener("abort", () => stopped.push(url))));

@@ -7,6 +7,7 @@ import { withoutCopies } from "./alerts";
 import type { WeatherAlert } from "./api/types";
 import { warnedByCanada } from "./canada";
 import { distanceToGeometryKm, geometryContains, type LatLon } from "./geo";
+import { mayBeWithin } from "./geo-box";
 import { in48 } from "./us-outline";
 import { byDanger } from "./warning-advice";
 
@@ -66,7 +67,7 @@ export function nearAlerts(alerts: readonly WeatherAlert[], here: readonly Weath
   const out = new Map<string, NearAlert>();
   const one = new Set(withoutCopies([...alerts, ...here]));
   for (const a of alerts) {
-    if (!a.geometry || !one.has(a)) continue;
+    if (!a.geometry || !one.has(a) || !mayBeWithin(a.geometry, at, radiusKm)) continue;
     const inside = geometryContains(a.geometry, at);
     const distanceKm = inside ? 0 : distanceToGeometryKm(a.geometry, at);
     if (distanceKm <= radiusKm) out.set(a.id, { alert: a, distanceKm, inside });

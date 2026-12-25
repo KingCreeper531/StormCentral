@@ -2,6 +2,7 @@ import { VectorTile, type VectorTileFeature } from "@mapbox/vector-tile";
 import type { FeatureCollection, Position } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
 import { PbfReader } from "pbf";
+import { measure } from "@/lib/geo-box";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { scaleOf } from "@/lib/radar/picture-colors";
@@ -39,7 +40,8 @@ const nothing = <T>(): Loaded<T> => ({ asked: 0, data: new Map(), failed: new Se
 type Rotations = Parameters<typeof tvsOnMap>[1] & { colors: MarkColors };
 /** A shape of the warnings, with the box it lies in (in parts of the world, as its points). */
 interface Area extends Omit<Shape, "trace"> {
-  lines: { points: Float64Array; ring: boolean }[];
+  /** Its points, worked out when it's first in view: for the whole country they take a phone a third of a second. */
+  lines: () => { points: Float64Array; ring: boolean }[];
   box: [number, number, number, number];
 }
 
@@ -51,25 +53,21 @@ function areasOf(data: FeatureCollection): Area[] {
     const lines = g?.type === "Polygon" ? g.coordinates : g?.type === "MultiPolygon" ? g.coordinates.flat() : g?.type === "LineString" ? [g.coordinates] : [];
     if (!lines.length) return [];
     const ring = g!.type !== "LineString";
-    const box: Area["box"] = [1, 1, 0, 0];
+    const [w, s, e, n] = measure(g!).box;
+    const [x0, y0] = mercator([w, n]);
+    const [x1, y1] = mercator([e, s]);
+    let done: ReturnType<Area["lines"]> | null = null;
     return [
       {
         type: ring ? "Polygon" : "LineString",
         props: f.properties ?? {},
-        lines: lines.map((l) => {
-          const points = new Float64Array(l.length * 2);
-          l.forEach((p, i) => {
-            const [x, y] = mercator(p);
-            points[i * 2] = x;
-            points[i * 2 + 1] = y;
-            box[0] = Math.min(box[0], x);
-            box[1] = Math.min(box[1], y);
-            box[2] = Math.max(box[2], x);
-            box[3] = Math.max(box[3], y);
-          });
-          return { points, ring };
-        }),
-        box,
+        lines: () =>
+          (done ??= lines.map((l) => {
+            const points = new Float64Array(l.length * 2);
+            l.forEach((p, i) => points.set(mercator(p), i * 2));
+            return { points, ring };
+          })),
+        box: [x0, y0, x1, y1],
       } satisfies Area,
     ];
   });
@@ -638,7 +636,7 @@ function shapeOf(f: VectorTileFeature): Shape {
 }
 
 function traceArea(c: Pen, a: Area, v: FlatView) {
-  for (const { points: p, ring } of a.lines) {
+  for (const { points: p, ring } of a.lines()) {
     for (let i = 0; i < p.length; i += 2) {
       const [x, y] = [v.x + p[i]! * v.scale, v.y + p[i + 1]! * v.scale];
       if (i) c.lineTo(x, y);

@@ -1,7 +1,8 @@
 import type { LineString, Point } from "geojson";
 import { describe, expect, it } from "vitest";
 import { haversineKm, type LatLon } from "./geo";
-import { bearingLabel, geodesicCircle, greatCircleLine, isRingStep, KM_PER_UNIT, measure, minutesToCover, rangeRings, ringCount } from "./range-rings";
+import { geodesicCircle, greatCircleLine, isRingStep, KM_PER_UNIT, measure, rangeRings, ringCount } from "./range-rings";
+import { bearingLabel, minutesToCover } from "./range-words";
 
 const NORMAN: LatLon = { lat: 35.2226, lon: -97.4395 };
 const at = ([lon, lat]: number[]) => ({ lat: lat!, lon: lon! });

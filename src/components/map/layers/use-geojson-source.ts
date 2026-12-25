@@ -3,7 +3,8 @@
 import type { AddLayerObject, GeoJSONSource, GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import type { Feature, FeatureCollection } from "geojson";
-import { nextStep, type Box } from "@/lib/map/feature-steps";
+import type { Box } from "@/lib/geo-box";
+import { nextStep } from "@/lib/map/feature-steps";
 import { sameFeatures } from "@/lib/map/same-features";
 import { mapAlive, useMapContext } from "../map-view";
 

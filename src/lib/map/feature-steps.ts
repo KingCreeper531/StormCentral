@@ -5,10 +5,8 @@
  * and all at once, then the rest in small helpings, the most dangerous first; after that only what is new, changed or
  * over. The features' order on the map has to come from a sort key then: later ones are added behind the others.
  */
-import type { Feature, Geometry } from "geojson";
-
-/** [west, south, east, north] */
-export type Box = readonly [number, number, number, number];
+import type { Feature } from "geojson";
+import { measure, type Box } from "../geo-box";
 
 export interface Step {
   /** Ids of those that are over. */
@@ -17,26 +15,6 @@ export interface Step {
   add: Feature[];
   /** There's more to hand over. */
   more: boolean;
-}
-
-const measured = new WeakMap<Geometry, { box: Box; points: number }>();
-function measure(g: Geometry) {
-  const kept = measured.get(g);
-  if (kept) return kept;
-  let [w, s, e, n, points] = [Infinity, Infinity, -Infinity, -Infinity, 0];
-  const walk = (c: readonly unknown[]) => {
-    if (typeof c[0] !== "number") return (c as (readonly unknown[])[]).forEach(walk);
-    const [x, y] = c as [number, number];
-    points++;
-    w = Math.min(w, x);
-    s = Math.min(s, y);
-    e = Math.max(e, x);
-    n = Math.max(n, y);
-  };
-  if (g.type !== "GeometryCollection") walk(g.coordinates);
-  const got = { box: [w, s, e, n] as const, points };
-  measured.set(g, got);
-  return got;
 }
 
 const touch = (a: Box, b: Box) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
