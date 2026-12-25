@@ -135,7 +135,7 @@ function Report({ rows }: { rows: ScoreRow[] }) {
           <ul className="mt-2 space-y-1 text-sm text-ink-2 tabular">
             {worst.map(({ time, w: [lat, lon, dbz] }) => (
               <li key={time}>
-                {Math.round(dbz)} dBZ, {lat.toFixed(2)}, {lon.toFixed(2)}, {new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                {Math.round(dbz)}&nbsp;dBZ, {lat.toFixed(2)}, {lon.toFixed(2)}, {new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
               </li>
             ))}
           </ul>

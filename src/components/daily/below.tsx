@@ -1,6 +1,6 @@
 "use client";
 
-import { dailyPage } from "@/lib/daily-layout";
+import { dailyPage } from "@/lib/daily-page";
 import { inSamoa } from "@/lib/office-forecast";
 import { useAppStore } from "@/store/app-store";
 import { OfficeWords } from "./office-words";

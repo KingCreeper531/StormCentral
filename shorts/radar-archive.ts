@@ -11,7 +11,8 @@
  */
 import { gunzipSync } from "node:zlib";
 import { parseLevel2, type Moment } from "../src/lib/pro/nexrad/level2";
-import { azimuthIndex, levelAt, type Sweep } from "../src/lib/pro/nexrad/sweep";
+import { azimuthIndex, type Sweep } from "../src/lib/pro/nexrad/sweep";
+import { levelAt } from "../src/lib/pro/nexrad/sweep-read";
 
 export const ARCHIVE = "https://unidata-nexrad-level2.s3.amazonaws.com";
 const KM_PER_DEG = 111.32;

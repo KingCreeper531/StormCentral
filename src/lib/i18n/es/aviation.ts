@@ -28,10 +28,10 @@ export const AVIATION: Readonly<Record<string, string>> = {
   "Valid {from} to {to}": "Válido de {from} a {to}",
   "From the NOAA Aviation Weather Center. For situational awareness, not a weather briefing.":
     "Del Centro de Meteorología Aeronáutica de NOAA. Para conocer la situación, no es un briefing meteorológico.",
-  "{n} ft": "{n} ft",
+  "{n}\u00a0ft": "{n}\u00a0ft",
   Calm: "Calma",
-  "Variable at {speed} kt": "Variable a {speed} kt",
-  "gusts {n} kt": "ráfagas de {n} kt",
+  "Variable at {speed}\u00a0kt": "Variable a {speed}\u00a0kt",
+  "gusts {n}\u00a0kt": "ráfagas de {n}\u00a0kt",
   "varying {from}°–{to}°": "variando {from}°–{to}°",
   "10 km or more": "10 km o más",
   "More than {n} SM": "Más de {n} SM",

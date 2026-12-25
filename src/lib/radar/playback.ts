@@ -43,6 +43,12 @@ export function nextPlayableIndex(current: number, ready: readonly boolean[], fa
   return current;
 }
 
+/** The same for a loop that only goes up to now: over the `live` scans alone, and from a forecast that was picked back to them. */
+export function nextScanIndex(current: number, ready: readonly boolean[], failed: readonly boolean[], live: number): number {
+  const next = nextPlayableIndex(Math.min(current, live - 1), ready.slice(0, live), failed.slice(0, live));
+  return ready[next] ? next : current;
+}
+
 /**
  * How far the loop goes: up to the model while our estimate, which lies before it, is still to come (`coming`: its first
  * pictures; not `ready`: those for where the map has gone). Past it, the hour it covers would be skipped.

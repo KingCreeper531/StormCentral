@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { betterFix, FRESH_MS, getFreshPosition, isUsableFix, NO_FIX_ON_LINUX, PositionError } from "./device-position";
+import { FRESH_MS, isUsableFix } from "./device-position";
+import { betterFix, getFreshPosition, NO_FIX_ON_LINUX, PositionError } from "./fresh-position";
 
 const NOW = 1_800_000_000_000;
 

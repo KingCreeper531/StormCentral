@@ -4,7 +4,7 @@
  * sorting and z-ordering polygons.
  */
 import { isPast, ownTime, trueNow, trueTime } from "./feeds/true-time";
-import { endsAt, eventLine, NEVER_ENDS, NO_END } from "./alerting/told";
+import { endsAt, eventLine, NEVER_ENDS, NO_END, floodLevel } from "./alerting/told";
 import type { AlertsResponse, WeatherAlert } from "./api/types";
 import type { HazardsResponse } from "./feeds/hazards";
 import { geometryContains, haversineKm, outlinesTouch, type LatLon, type PolygonalGeometry } from "./geo";
@@ -298,6 +298,9 @@ const BASE_RANK: Record<string, number> = {
 /** Rank for events without their own: warnings over watches over advisories. */
 const CATEGORY_RANK: Record<AlertCategory, number> = { warning: 32, watch: 24, advisory: 14, statement: 8, marine: 6, discussion: 28 };
 
+/** A river's flood, by floodLevel: the worst first, and a major one before every watch. */
+const FLOOD_RANK = [0, 2, 28] as const;
+
 export const baseRank = (event: string) => BASE_RANK[event] ?? CATEGORY_RANK[alertCategory(event)];
 
 /** What the weather service gives storm-based warnings as severity, for lists that come without. */
@@ -572,7 +575,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
     // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
-  const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
+  const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus + FLOOD_RANK[floodLevel({ event: p.event, description })];
   const vtec = eventLine(params?.VTEC);
   const refs = (p.references ?? []).map((r) => r?.identifier).filter((id): id is string => typeof id === "string" && !!id);
   const firstSent = (p.references ?? [])
@@ -740,7 +743,7 @@ type LoadState = Parameters<typeof alertsUnknown>[0];
 /**
  * For React Query, in place of going over 100,000 corners at each answer: an alert that is still out stays the same
  * object, so the map sees what's new, and with nothing new the answer stays the one before. Packs bring them that way;
- * from anywhere else they're new objects each time, told apart by id (a new outline comes with a new one) and end.
+ * from anywhere else they're new objects each time, told apart by id and all they say.
  */
 export function sameHazards(before: unknown, next: unknown): HazardsResponse {
   const [old, now] = [before as HazardsResponse | undefined, next as HazardsResponse];

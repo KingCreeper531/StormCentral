@@ -2,7 +2,7 @@
 
 import { useT } from "@/lib/i18n/use-t";
 import { useOwnMap } from "@/store/own-map-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 
 /** Why it doesn't look like NOAA's map. */
 const OWN_MAP_WHY = "It can look stronger than NOAA's map: it shows the lowest beam of one radar, where NOAA's mixes several radars and heights. In our tests it was closer to what falls at the ground from October to April. From May to September NOAA's map shows: ours saw more of the rain where both paint as much, but NOAA's wider echo scored a little higher in the usual count.";

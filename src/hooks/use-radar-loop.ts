@@ -4,10 +4,10 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { hrrrFrames } from "@/lib/radar/hrrr";
 import { deviceFrameBudget, framesFromScans, iemSiteId, listMinutes, mayNameScans, MOSAIC_SITE, mosaicOffsetFrames, withScanOnScreen, type RadarFrame } from "@/lib/radar/frames";
 import type { BufferStatus } from "@/lib/radar/layer-manager";
-import { crossfadeFor, frameDelayMs, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
+import { crossfadeFor, frameDelayMs, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextPlayableIndex, nextScanIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type Speed } from "@/lib/radar/playback";
 import { useNowcast, viewOf, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
-import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
+import { useIntlTimes, useNoaaTimes, useRadarScans } from "./radar-queries";
 import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";
@@ -43,6 +43,8 @@ export interface RadarLoopOptions {
   archiveEnd?: number | null;
   /** Others are watching (on air): a loop that's paused doesn't go on to a newer scan by itself. */
   stays?: boolean;
+  /** Playing, the loop goes from the oldest scan to the newest and starts over: what's forecast only shows when it's picked. */
+  untilNow?: boolean;
   /** Data is saved: the loop stands on the newest scan, and the older ones load once somebody presses Play. */
   saves?: boolean;
 }
@@ -141,7 +143,7 @@ interface Place extends LoopPlace {
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
  */
-export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false, saves = false }: RadarLoopOptions): RadarLoop {
+export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false, untilNow = false, saves = false }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
   const online = useOnline();
   const isMosaic = site === null;
@@ -359,6 +361,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     comingRef.current = estimateComing;
   }, [estimateComing]);
 
+  const untilNowRef = useRef(untilNow);
+  useEffect(() => {
+    untilNowRef.current = untilNow;
+  }, [untilNow]);
+
   // Playback clock (setTimeout chain: exact per-frame delays incl. last-frame dwell). It runs on when the list changes:
   // our estimate and new scans come in while it waits.
   const plays = playing && frames.length > 1;
@@ -379,9 +386,11 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       }
       const { frames, index: cur } = placeRef.current;
       const { ready, failed } = statusRef.current;
-      const next = nextPlayableIndex(cur, ready, failed, keysOf(frames).live, playableUntil(frames, statusRef.current, comingRef.current));
+      const { live } = keysOf(frames);
+      const now = untilNowRef.current && live > 0;
+      const next = now ? nextScanIndex(cur, ready, failed, live) : nextPlayableIndex(cur, ready, failed, live, playableUntil(frames, statusRef.current, comingRef.current));
       if (next !== cur) setIndex(next);
-      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, frames.length, speed));
+      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, now ? live : frames.length, speed));
     };
     timer = setTimeout(tick, frameDelayMs(placeRef.current.index, placeRef.current.frames.length, speed));
     return () => clearTimeout(timer);

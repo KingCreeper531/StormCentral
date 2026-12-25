@@ -15,7 +15,7 @@ let place: string | null;
 async function open({ web, search = "", byHand = false, slowly = false, then = [] }: { /** What happens afterwards: a tap, or that many seconds go by. */ then?: ("tap" | number)[]; /** The answers take a while: the tap comes while they're on their way. */ slowly?: boolean; web: boolean; /** The address the page stands at. */ search?: string; /** "Try again" is tapped then. */ byHand?: boolean }) {
   const taps: Record<string, () => void> = {};
   const element = (name = "") => ({ hidden: false, href: "", textContent: "", dataset: {}, addEventListener: (_: string, f: () => void) => void (taps[name] = f) });
-  const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), retry: element("retry") };
+  const parts: Record<string, ReturnType<typeof element>> = { status: element(), backup: element(), nws: element(), lifeboat: element(), retry: element("retry") };
   const went: string[] = [];
   const document = {
     visibilityState: "visible",
@@ -71,7 +71,7 @@ async function open({ web, search = "", byHand = false, slowly = false, then = [
       }
     await new Promise((r) => setTimeout(r, 5));
   }
-  return { backup: !parts.backup!.hidden, status: parts.status!.textContent, nws: parts.nws!.href, went };
+  return { backup: !parts.backup!.hidden, status: parts.status!.textContent, nws: parts.nws!.href, lifeboat: parts.lifeboat!.href, went };
 }
 const OK = { body: '{"ok":true,"host":"vercel"}' };
 /** What Vercel says for an app that's switched off, and Cloudflare for a server that's down. */
@@ -99,6 +99,11 @@ describe("the weather service's page", () => {
     save({ lat: 41.6, lon: -93.6, source: "search" });
     expect([await nws(TAMPA), await nws()]).toEqual([at("27.950", "-82.460"), at("41.600", "-93.600")]);
     for (const wrong of ["?lat=&lon=", "?lat=95&lon=-82", "?lat=x&lon=1", "?lat=27.95"]) expect(await nws(wrong), wrong).toBe(at("41.600", "-93.600"));
+  });
+
+  it("and the website's page for when our server is down get the place too", async () => {
+    expect((await open({ web: true, search: TAMPA })).lifeboat).toBe("https://www.stormcentralwx.com/lifeboat#27.950,-82.460");
+    expect(HTML).toMatch(/<a id="lifeboat" class="primary" href="https:\/\/www\.stormcentralwx\.com\/lifeboat"/);
   });
 
   it("is never the one for the town that the app starts with and nobody chose, saved or in the address", async () => {

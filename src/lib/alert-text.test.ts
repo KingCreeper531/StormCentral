@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { productLink } from "@/components/radar/use-full-alert";
 import type { WeatherAlert } from "./api/types";
 import { motionFromText } from "./pro/storm-tools";
-import { firstWords, withoutCodes } from "./alert-text";
+import { withoutCodes } from "./alert-text";
+import { firstWords } from "./alert-first-words";
 
 /** Mayfield, December 10, 2021 (shortened). */
 const TORNADO = `377 

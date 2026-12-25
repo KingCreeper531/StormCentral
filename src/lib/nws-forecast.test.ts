@@ -109,6 +109,10 @@ describe("the National Weather Service's forecast", () => {
     };
     await fetchNwsForecast(35.2, -97.4, undefined, { getJson: get });
     expect(urls).toEqual(["https://api.weather.gov/points/35.2,-97.4", "https://api.weather.gov/gridpoints/OUN/1,2"]);
+    // Eight hours of rain and one of snow: a day of rain, for the notification and the widgets too.
+    const falls = (from: string, hours: number, weather: string) => ({ validTime: `2026-06-10T${from}:00:00+00:00/PT${hours}H`, value: [{ coverage: "likely", weather, intensity: null }] });
+    answer = grid({ quantitativePrecipitation: { values: [{ validTime: "2026-06-10T16:00:00+00:00/PT9H", value: 9 }] }, weather: { values: [falls("16", 8, "rain"), { ...falls("16", 1, "snow"), validTime: "2026-06-11T00:00:00+00:00/PT1H" }] }, probabilityOfPrecipitation: { values: [{ validTime: "2026-06-10T11:00:00+00:00/PT18H", value: 80 }] } });
+    expect((await fetchNwsForecast(35.2, -97.4, undefined, { getJson: get })).daily.code[0]).toBe(63);
     answer = grid({ temperature: { values: [] } });
     await expect(fetchNwsForecast(35.2, -97.4, undefined, { getJson: get })).rejects.toThrow(/empty/);
     vi.useRealTimers();

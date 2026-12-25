@@ -6,14 +6,15 @@ import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-reac
 import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useStormHistory } from "@/hooks/queries";
+import { useStormHistory } from "@/hooks/later-queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
-import { searchPlaces } from "@/lib/api/open-meteo";
+import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
-import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
+import { placeName } from "@/lib/feeds/report-words";
+import { reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";
@@ -348,12 +349,12 @@ function Report({ query, h }: { query: Query; h: StormHistory }) {
     year: "numeric",
   }).format(Date.parse(`${h.date}T12:00:00Z`));
   const metric = units.precip === "mm";
-  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)} mm` : `${inches.toFixed(2)} in`);
+  const hailText = (inches: number) => (metric ? `${Math.round(inches * 25.4)}\u00a0mm` : `${inches.toFixed(2)}\u00a0in`);
   const windText = (mph: number) => formatters(units).wind(mph * MPH_TO_MS);
   const miles = units.distance === "mi";
-  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)} mi` : `${km.toFixed(1)} km`);
-  const near = miles ? `${Math.round(NEAR_KM / 1.609344)} mi` : `${NEAR_KM} km`;
-  const radius = miles ? `${REPORT_RADIUS_MI} mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)} km`;
+  const dist = (km: number) => (miles ? `${(km / 1.609344).toFixed(1)}\u00a0mi` : `${km.toFixed(1)}\u00a0km`);
+  const near = miles ? `${Math.round(NEAR_KM / 1.609344)}\u00a0mi` : `${NEAR_KM}\u00a0km`;
+  const radius = miles ? `${REPORT_RADIUS_MI}\u00a0mi` : `${Math.round(REPORT_RADIUS_MI * 1.609344)}\u00a0km`;
   const sizeName = (inches: number) => {
     const n = hailSizeName(inches);
     return n ? t(n) : null;
