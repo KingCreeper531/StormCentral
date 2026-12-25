@@ -9,10 +9,9 @@ const useStore = create<{ at: LatLon | null; until: number }>(() => ({ at: null,
 /** A step on the road is the same place. */
 const same = (a: LatLon | null, b: LatLon) => a != null && Math.abs(a.lat - b.lat) < 0.1 && Math.abs(a.lon - b.lon) < 0.1;
 
-export const setOverhead = (place: LatLon, until: number) => {
-  const { at, until: old } = useStore.getState();
-  if (!same(at, place) || old !== until) useStore.setState({ at: { lat: place.lat, lon: place.lon }, until });
-};
+/** Of two the later counts; 0: nothing falls here any more. */
+export const setOverhead = (place: LatLon, until: number) =>
+  useStore.setState((s) => (!until || !same(s.at, place) || until > s.until ? { at: place, until } : s));
 
 /**
  * Until when something may still be falling here although the storm has left the tracking, which only has those to come;
