@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/chasers";
+import { DEFAULT_SHARE_HOURS, SHARE_HOURS, type ShareHours } from "@/lib/setting-values";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 /** What the sharing beacon (components/community/chaser-beacon) is doing, for Settings to show. */

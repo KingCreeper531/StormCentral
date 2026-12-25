@@ -6,35 +6,13 @@ import type { TropicalStorm } from "@/lib/feeds/tropical";
 import { stormTitle } from "@/lib/feeds/tropical-parse";
 import { GUAM_URL } from "@/lib/feeds/typhoons-parse";
 import { compassPoint } from "@/lib/geo";
+import { intensityColor } from "@/lib/tropical-colors";
 import { translator, type Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { KT_TO_MS, type Formatters } from "@/lib/weather/units";
 import { clockIn, issuedIn } from "@/lib/weather/view";
 import { EmptyState } from "../ui/misc";
-
-/**
- * Intensity colours, chosen to read on the near-black basemap: depressions
- * blue, storms teal, Saffir-Simpson categories 1–5 yellow → red → magenta.
- * Post-tropical, remnant lows and disturbances are grey.
- */
-const INTENSITY_COLORS: Record<string, string> = {
-  TD: "#5aa9ff",
-  SD: "#5aa9ff",
-  DB: "#9aa0a8",
-  TS: "#2fc7a5",
-  SS: "#2fc7a5",
-  H1: "#f2d43d",
-  H2: "#f7a234",
-  H3: "#f2652d",
-  H4: "#e8304d",
-  H5: "#e04fd0",
-  TY: "#f7a234",
-  STY: "#e8304d",
-};
-const OTHER_COLOR = "#9aa0a8";
-
-export const intensityColor = (label: string | null | undefined) => (label && INTENSITY_COLORS[label]) || OTHER_COLOR;
 
 const STAGE_NAMES: Record<string, string> = {
   TD: "Tropical depression",

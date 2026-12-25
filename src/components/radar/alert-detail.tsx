@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { firstWords, withoutCodes } from "@/lib/alert-text";
-import { whenText } from "@/lib/alert-when";
+import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
 import { alertCategory, tagLabel } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -156,7 +156,7 @@ export function AlertDetail({
     <>
       <p className="text-xs text-ink-3">{a.sender}</p>
       <p className="text-xs text-ink-3 tabular">
-        {t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: whenText(a, timeZone, now, t) ?? "" })}
+        {a.sent ? t("Issued {issued}, {when}", { issued: issuedIn(timeZone, a.sent, now, t), when: whenText(a, timeZone, now, t) ?? "" }).replace(/, $/, "") : whenLine(a, timeZone, now, t)}
       </p>
     </>
   );

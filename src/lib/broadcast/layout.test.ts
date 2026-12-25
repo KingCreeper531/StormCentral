@@ -84,6 +84,21 @@ describe("the picture's shape", () => {
     expect(airFormat(1920, 1080)).toMatchObject({ W: 1920, H: 1080, tall: false, k: 1 });
     expect(airFormat(1280, 720)).toMatchObject({ W: 1920, H: 1080, tall: false });
     expect(airFormat(1080, 1920)).toMatchObject({ W: 1080, H: 1920, tall: true, k: 1 });
+  });
+  it("is upright beside the buttons of a phone held sideways, large enough to read, with a map under its boxes", () => {
+    // Half of 667x375 and 740x360, and what 380 px of buttons leave of 844x390 and 915x412.
+    for (const [w, h] of [[333, 375], [370, 360], [464, 390], [535, 412]] as const) {
+      const f = airFormat(w, h);
+      expect(f.tall).toBe(true);
+      expect(f.k).toBeGreaterThan(0.29);
+      expect(f.H).toBeGreaterThanOrEqual(1200 - 1);
+      const until = layoutAir(airModel(input()), f, measure).parts.find((p) => p.part === "warning")!.box;
+      expect(until.y + until.h).toBeLessThan(f.H);
+    }
+    // A phone's whole screen, a small wide window, and the shapes picked by hand stay as they were.
+    expect(airFormat(375, 667)).toMatchObject({ W: 1080, tall: true });
+    expect(airFormat(480, 270).tall).toBe(false);
+    expect(airFormat(464, 390, "wide").tall).toBe(false);
     expect(airFormat(390, 844)).toMatchObject({ W: 1080, tall: true });
     // A window that's neither gets a longer side, never smaller letters than its narrow side allows.
     const square = airFormat(1000, 900);
@@ -213,7 +228,8 @@ describe("what fits where", () => {
     const ring: [number, number][] = [[-100.87, 40.01], [-100.99, 40.08], [-100.76, 40.33], [-100.54, 40.2], [-100.87, 40.01]];
     const area = { type: "Polygon" as const, coordinates: [ring] };
     for (const t of [en, es]) {
-      const { free, taken } = draw({ t }, [W, H]);
+      // (Its own advice: that beside a flash flood warning for the same county is longer.)
+      const { free, taken } = draw({ t, warnings: warnings.filter((w) => w.event !== "Flash Flood Warning") }, [W, H]);
       const v = leadView({ area, free, width: W, height: H })!;
       const px = 512 * 2 ** v.zoom;
       const y = (lat: number) => (-mercatorY(lat) / (2 * Math.PI)) * px;
