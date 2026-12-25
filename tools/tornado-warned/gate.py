@@ -16,11 +16,14 @@ WIDTH, KM, HALF, DRAWS = 0.1, (60, 120), 0.25, 10_000
 class Pairs:
     """A yes against the no rows of the same step of the line (0.1 in the logit) and range of distance. Every tornado weighs the same, and every no place and half hour."""
 
-    def __init__(self, q, same_day=False):
+    def __init__(self, q, same_day=False, third=None):
         y = (q.y == 1).to_numpy()
         self.q, self.y = q, y
         step = np.floor(np.log(q.line / (1 - q.line)).to_numpy() / WIDTH).astype(int) * 10 + np.digitize(q.km, KM)
         self.group = pd.factorize(q.day.to_numpy() + "/" + step.astype(str).astype(object) if same_day else step)[0]
+        if third is not None:
+            step = step * 10 + np.asarray(third)
+            self.group = pd.factorize(step)[0]
         key = np.where(y, "t" + q.who.astype(str), q.day + "/" + q.id.astype(str) + "/" + (q.t // 1800).astype(int).astype(str))
         self.w = 1 / pd.Series(key).groupby(key).transform("size").to_numpy()
         self.block = np.unique(pd.to_datetime(q.day).map(lambda d: d.toordinal() // 5), return_inverse=True)[1]
@@ -64,8 +67,8 @@ def big(q):
     return list(q[q.y == 1].groupby("day").who.nunique().sort_values(ascending=False).index[:3])
 
 
-def say(title, q, names, same_day=False):
-    p = Pairs(q, same_day)
+def say(title, q, names, same_day=False, third=None):
+    p = Pairs(q, same_day, third)
     print(f"\n{title}: {q[q.y == 1].who.nunique()} tornadoes on {q[q.y == 1].day.nunique()} days, {int((q.y == 0).sum())} no rows")
     r = {n: p(q[n]) for n in names}
     for n in names:
@@ -82,21 +85,25 @@ def power(folder):
     q = load(folder, False)
     q = q[(q.line >= HALF) & q.four].reset_index(drop=True)
     r = np.random.default_rng(2)
-    say("the line itself", q, ["line"])
-    for title, q in ((f"from {HALF}", q), ("unwarned alone", q[~q.warned].reset_index(drop=True))):
-        p, storm = Pairs(q), pd.factorize(q.day + "/" + q.id.astype(str))[0]
-        print(f"\n{title}: {q[q.y == 1].who.nunique()} tornadoes, {int((q.y == 0).sum())} no rows")
-        made = lambda s, z: (r.normal(size=storm.max() + 1)[storm] + r.normal(size=len(q))) / 2**0.5 * (1 - z**2) ** 0.5 + s * (q.y == 1)
-        for shift in (0, 0.18, 0.25, 0.35, 0.5):
-            x = []
-            for _ in range(20):
-                # The old network with a small lead of its own (0.1); a third of the two is shared.
-                c = (r.normal(size=storm.max() + 1)[storm] + r.normal(size=len(q))) / 2**0.5
-                old, new = (c * 0.58 + made(0.1, 0.58)), (c * 0.58 + made(shift, 0.58))
-                a, b = p(old), p(new)
-                x.append((b[0], np.percentile(b[1], 0.5), b[0] - a[0], np.percentile(b[1] - a[1], 0.5)))
-            x = np.array(x)
-            print(f"  lead {shift}: number {np.median(x[:, 0]):.1f}, 99% reaches {np.median(x[:, 0] - x[:, 1]):.1f} below; more than old {np.median(x[:, 2]):+.1f}, 99% reaches {np.median(x[:, 2] - x[:, 3]):.1f} below; both above {np.mean((x[:, 1] > 50) & (x[:, 3] > 0)) * 100:.0f} of 100")
+    small = ~q.day.isin(big(q)).to_numpy()
+    parts = [np.ones(len(q), bool), small, q.warned.to_numpy(), ~q.warned.to_numpy()]
+    P, line = [Pairs(q[k].reset_index(drop=True)) for k in parts], q.line.to_numpy()
+    L = [p(line[k]) for p, k in zip(P, parts)]
+    print("the line itself:", "; ".join(f"{t} {text(x)}" for t, x in zip(("all", "without the biggest days", "warned", "unwarned"), L)))
+    storm = pd.factorize(q.day + "/" + q.id.astype(str))[0]
+    y = (q.y == 1).to_numpy()
+    for lead in (0, 0.1, 0.18, 0.25, 0.35, 0.5):
+        x, ok = [], []
+        for _ in range(30):
+            # Half of a score belongs to the storm, half to the moment. The others have a small lead of their own (0.1).
+            z = [(r.normal(size=storm.max() + 1)[storm] + r.normal(size=len(q))) / 2**0.5 + v * y for v in (lead, 0.1, 0.1)]
+            g = [p(z[0][k]) for p, k in zip(P, parts)]
+            low = np.percentile(g[0][1] - L[0][1], 0.5)
+            others = max(P[0](v)[0] for v in z[1:])
+            x.append((g[0][0], g[0][0] - L[0][0] - low))
+            ok.append(low > 0 and g[1][0] > L[1][0] and g[0][0] > others and all(g[k][0] > max(50, L[k][0]) for k in (2, 3)))
+        x = np.array(x)
+        print(f"  lead {lead}: number {np.median(x[:, 0]):.1f}, the 99% range against the line reaches {np.median(x[:, 1]):.1f} below; passes {np.mean(ok) * 100:.0f} of 100", flush=True)
 
 
 def judge(q, name, others):
@@ -137,6 +144,10 @@ def count(folder):
     say("tornado 10 minutes or more ahead", cut((q.y == 0) | (q.ahead >= 10)), names)
     for k, t in enumerate(("radar under 60 km", "60 to 120 km", "farther")):
         say(t, cut(np.digitize(q.km, KM) == k), names)
+    third = pd.qcut(q.control, 3, labels=False)
+    say("only pairs in the same third of the control", q, names, third=third)
+    for k in range(3):
+        say(f"the control's third {k + 1}", cut(third == k), names)
     say("pairs of the same day", q, names, True)
     say("line from 0.2", a, names)
 

@@ -102,14 +102,18 @@ def batch(x, at, beam, km, rng=None):
 
 
 def weight(m):
-    """Both sides the same in every range of path 1's chance; a range without a no counts nothing."""
-    s = m.groupby(["level", "y"]).size().unstack(fill_value=0)
-    w = np.zeros(len(m))
-    for k, r in s.iterrows():
-        if r[0] >= 5 and r[1] >= 5:
-            for y in (0, 1):
-                w[(m.level == k) & (m.y == y)] = (r[0] + r[1]) / 2 / r[y]
-    return w / w.mean()
+    """Both sides the same in every range of path 1's chance; from 0.2 on a storm counts once on the no side. A range without storms on both sides counts nothing."""
+    w = np.ones(len(m))
+    many = ((m.y == 0) & (m.level >= 4)).to_numpy()
+    w[many] = 1 / m[many].groupby(["day", "storm", "level"]).day.transform("size")
+    out = np.zeros(len(m))
+    for k in m.level.unique():
+        q = (m.level == k).to_numpy()
+        side = [q & (m.y == v).to_numpy() for v in (0, 1)]
+        if min(w[z].sum() for z in side) >= 5:
+            for z in side:
+                out[z] = w[z] / w[z].sum() * side[1].sum()
+    return out / out.mean()
 
 
 scaled = lambda m: ((m.km.to_numpy(float) - 75) / 40).astype(np.float32)

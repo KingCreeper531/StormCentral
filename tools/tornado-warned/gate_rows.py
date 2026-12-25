@@ -73,5 +73,11 @@ if __name__ == "__main__":
     print("with four volumes", int(v.four.sum()), ";", len(jobs), "volumes")
     import pick
 
-    a, jobs = pick.scans(m.assign(first=m.line), f"{out}/a")
+    # Rows of path 2 have no first chance. All get the one with the same rank a day among path 1's rows as the line has here.
+    old = np.sort(B.pd.read_parquet(f"{B.DATA}/older-days.parquet", columns=["first"])["first"].to_numpy(float))[::-1]
+    here = np.sort(pd.read_parquet(line).score.to_numpy())
+    rank = (len(here) - np.searchsorted(here, m.line)) / len(open(days).read().split())
+    first = old[np.minimum((rank * len(open(f"{B.DATA}/older-days.txt").read().split())).astype(int), len(old) - 1)]
+    print("the line's 0.25, 0.5, 0.7 is a first chance of", [round(float(first[(m.line - v).abs().argmin()]), 3) for v in (0.25, 0.5, 0.7)])
+    a, jobs = pick.scans(m.assign(first=first), f"{out}/a")
     print("A:", int((a.scan0 >= 0).sum()), "with a scan;", len(jobs), "scans")

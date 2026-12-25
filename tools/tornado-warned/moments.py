@@ -74,13 +74,16 @@ def pick(d, seed=0):
         yes += got + inside
     y = d.loc[yes].assign(y=1)
     n = d[(d.warning < 0) & ~d.near]
-    n = n.assign(half=n.t // 1800)
-    n = n.iloc[r.permutation(len(n))].drop_duplicates(["day", "storm", "half"]).assign(y=0)
     level = lambda q: np.digitize(q["first"], LEVELS)
-    y, n = y.assign(level=level(y)), n.assign(level=level(n))
+    n = n.assign(half=n.t // 1800, y=0, level=level(n)).iloc[r.permutation(len(n))]
+    # From 0.2 on, where marks begin, there are few: every no moment ten minutes apart (learn.py lets a storm count once).
+    many = n[n.level >= 4].assign(ten=lambda q: q.t // 600).drop_duplicates(["day", "storm", "ten"]).drop(columns="ten")
+    n = n.drop_duplicates(["day", "storm", "half"])
+    y = y.assign(level=level(y))
     out = [y]
-    for k in range(1, len(LEVELS) + 1):
+    for k in range(1, 4):
         out.append(n[n.level == k].head(int((y.level == k).sum())))
+    out.append(many)
     return pd.concat(out).drop(columns="half").sort_values(["day", "storm", "t"]).reset_index(drop=True)
 
 
