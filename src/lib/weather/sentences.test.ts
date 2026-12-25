@@ -761,7 +761,10 @@ describe("a few hundred odd forecasts", () => {
           if (!google && !night) expect(said, `${where}: the day says something else`).toBe(ofToday);
           expect(said).toBeGreaterThanOrEqual(someChance(f));
         } else {
-          expect(head, where).toMatch(/ now(\.|, over by )/);
+          expect(head, where).toMatch(/ now(\.|, over by |, (thunderstorms|freezing rain|snow|rain) (possible )?from )/);
+          // The danger it names is in one of the hours to come.
+          const danger = / now, (thunderstorms|freezing rain|snow|rain) /.exec(head!)?.[1];
+          if (danger) expect(H.code.some((c, i) => H.time[i]! * 1000 > now && (danger === "thunderstorms" ? c! >= 95 : danger === "freezing rain" ? [56, 57, 66, 67].includes(c!) : danger === "snow" ? (c! >= 71 && c! <= 77) || (H.snowfall[i] ?? 0) > 0 || H.temp[i]! <= 0 : c! < 71 || c! >= 80)), where).toBe(true);
           count("rain now");
           const current = Q[0] && Q[0].from <= now ? Q[0].mm : null;
           const hour = spans.find((x) => x.from <= now && x.to > now)!;

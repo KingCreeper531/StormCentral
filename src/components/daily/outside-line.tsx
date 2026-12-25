@@ -16,6 +16,10 @@ import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
 import { WIND_ALERT, windToday } from "@/lib/wind-today";
 import type { OutsideProps } from "./outside-when-needed";
 
+/** From the same file as the rest of what a page needs only at times: more of them would cut the first load into more pieces, and those pack worse. */
+export { RainTotalLine } from "./rain-total-line";
+export { RiskLine } from "./risk-line";
+
 /**
  * The danger often outlasts the forecast's: last winter by two hours or more on 40 % of 47 mornings. So its end is said
  * loosely, and at least this long after the forecast's (then 9 of the 47): too late is the harmless side.

@@ -3,6 +3,7 @@ import type { Forecast } from "../api/forecast-shape";
 import type { AirportNow } from "../aviation/now";
 import { nowWord } from "../aviation/word";
 import { translator } from "../i18n/core";
+import "../i18n/all";
 import { quietHeading, rainHeading, thunderIn } from "./sentences";
 import { UNIT_PRESETS } from "./units";
 import { fallsNow, withNowWord } from "./now-word";
@@ -97,4 +98,24 @@ it("names what comes within these hours, if it isn't what falls now", () => {
   // The airport's word still stands for hours that don't change.
   expect(title(61, 61, 1, [airport("SN")])).toMatch(/^Snow/);
   expect(title(66, 61, 1)).toMatch(/^Freezing rain until/);
+});
+it("the heading names ice and thunder to come, with their time, before it says that the rain is over", () => {
+  const head = (code: number, then: number, chance = 90, lang: "en" | "es" = "en") => {
+    const f = forecast(code, 0.3, 1);
+    // From 2 AM on for two hours, then dry.
+    const turning = { ...f, hourly: { ...f.hourly, code: f.hourly.code.map((_, i) => (i <= 2 ? code : i <= 4 ? then : 3)), precipProb: f.hourly.precipProb.map((_, i) => (i <= 2 ? 95 : i <= 4 ? chance : 2)), precip: f.hourly.precip.map((_, i) => (i <= 4 ? 1 : 0)) } };
+    return quietHeading(withNowWord(turning, NOW, null), { ...EN, t: translator(lang) })!.replace(/\s/g, " ").replace(/ EST/g, "").split(/(?<=\.) (?=[A-Z])/)[0];
+  };
+  expect(head(61, 66)).toBe("Light rain now, freezing rain from 1 AM.");
+  expect(head(61, 66, 30)).toBe("Light rain now, freezing rain possible from 1 AM.");
+  expect(head(63, 95)).toBe("Rain now, thunderstorms from 1 AM.");
+  expect(head(66, 95)).toBe("Freezing rain now, thunderstorms from 1 AM.");
+  expect(head(61, 66, 90, "es")).toMatch(/^Lluvia ligera ahora, lluvia helada desde la 1 a\. ?m\./);
+  // Rain that turns to snow isn't "over" at the end of both.
+  expect(head(63, 73)).toBe("Rain now, snow from 1 AM.");
+  expect(head(73, 63)).toBe("Snow now, rain from 1 AM.");
+  expect(head(63, 73, 30)).toMatch(/^Rain now/);
+  // Nothing milder to come takes its place.
+  expect(head(66, 61)).toMatch(/^Freezing rain now(\.|, over)/);
+  expect(head(61, 61)).toMatch(/^Light rain now(\.|, over)/);
 });
