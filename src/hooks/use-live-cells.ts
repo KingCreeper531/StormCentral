@@ -1,21 +1,43 @@
+import { useMemo } from "react";
+import { nearCanada } from "@/lib/abroad";
+import { CELL_OLD_MS } from "@/lib/feeds/cell-track";
 import type { StormCell } from "@/lib/feeds/storm-cells";
+import { trueTime } from "@/lib/feeds/true-time";
+import { tellsNone } from "@/lib/none";
 import { ownTracks } from "@/lib/own-tracks";
-import { incomingStorms, passingStorms, stormOver, turningStorms } from "@/lib/storm-eta";
+import { lostStorm } from "@/lib/silent-radar";
+import { incomingStorms, overhead, passingStorms, turningStorms } from "@/lib/storm-eta";
 import { useAppStore } from "@/store/app-store";
 import { useStormCells } from "./queries";
+import { useNow } from "./use-now";
 
 const NONE: StormCell[] = [];
 
 // The storm tracking then has them too, and needs no answer from the server (hooks/use-opening).
-ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), over: stormOver(cells, p, now) });
+ownTracks.of = (cells, p, now, warned) => ({ storms: incomingStorms(cells, p, now, warned), passing: passingStorms(cells, p, now, warned), turning: turningStorms(cells, p, now, warned), ...overhead(cells, p, now), lost: lostStorm(cells, p, now) });
+
+ownTracks.nearCanada = nearCanada;
+
+/** Those seen lately enough; the same list while that's all of them. */
+const drawable = (cells: StormCell[], now: number) => {
+  const gone = (c: StormCell) => now - Date.parse(c.time) > CELL_OLD_MS;
+  return cells.some(gone) ? cells.filter((c) => !gone(c)) : cells;
+};
 
 /**
  * The radars' storm cells as they are now, for a map that shows them: none while it doesn't, and none beside an old
  * storm. A request that's switched off still hands back what it loaded before, so today's storms would stay on a map
- * of another day.
+ * of another day. Nor any from an old list: after a phone has slept, those of two hours ago stood there as if they were
+ * now, until the new list came. By the age at which a storm's own card says that nobody knows where it is; `known` has
+ * them all the same (also a single one that a radar whose feed has stopped saw last), for a card that is open, and `old` is when that list was made, for the map to say why none is on it.
  */
 export function useLiveCells(shown: boolean) {
   const live = useAppStore((s) => s.archiveAt == null);
+  const now = useNow();
   const query = useStormCells(shown && live);
-  return { query, cells: shown && live ? (query.data?.cells ?? NONE) : NONE };
+  const recent = tellsNone({ ...query, isPlaceholderData: false }, now, CELL_OLD_MS);
+  const known = shown && live ? (query.data?.cells ?? NONE) : NONE;
+  const old = shown && live && query.data && !recent ? Date.parse(query.data.updated) || trueTime(query.dataUpdatedAt) : null;
+  const cells = useMemo(() => (recent ? drawable(known, now) : NONE), [recent, known, now]);
+  return { query, cells, known, old };
 }

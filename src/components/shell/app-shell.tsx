@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useDeferredValue, useLayoutEffect, useRef } from "react";
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
@@ -13,6 +13,7 @@ import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
+import { askAgain } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
@@ -64,9 +65,26 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const { Part, failed, gone, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
   const tried = useRef(false);
+  // By itself too, once our server answers again.
+  useEffect(() => {
+    if (failed && !gone) return askAgain(retry);
+  }, [failed, gone, retry]);
   if (Part) return <Part />;
-  if (!failed) return id === "severe" ? <RadarLoading /> : <Loading />;
+  if (!failed && id === "severe") return <RadarLoading />;
   const def = MODES[id];
+  const warnings = (def.immersiveMap || def.drawsOwnAlerts) && (
+    <div className={cn("pt-4 empty:hidden", GUTTER)}>
+      <AlertBanner />
+    </div>
+  );
+  // On a slow line Daily's own code comes seconds after its warning.
+  if (!failed)
+    return (
+      <>
+        {warnings}
+        <Loading />
+      </>
+    );
   const again = () => {
     // Twice, with a connection: the app was updated since and this version's files are gone.
     if (tried.current && navigator.onLine) return window.location.reload();
@@ -76,11 +94,7 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   return (
     <div className={cn(def.immersiveMap && "absolute inset-0 overflow-y-auto bg-page")}>
       {def.ownPlaceHeader && <PlaceHeader className="border-b border-line" />}
-      {(def.immersiveMap || def.drawsOwnAlerts) && (
-        <div className={cn("pt-4 empty:hidden", GUTTER)}>
-          <AlertBanner />
-        </div>
-      )}
+      {warnings}
       <PartFailed text={t("{page} couldn't be loaded. Check your connection.", { page: t(def.label) })} gone={gone} onRetry={again} className="min-h-64" />
     </div>
   );

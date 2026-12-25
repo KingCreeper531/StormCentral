@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { useMapStyleStore } from "@/store/map-style-store";
 import { BasemapStyle } from "./basemap-style";
 import { PluginLayers } from "./layers/plugin-layers";
+import { dropStill, endStill, layStill, stillOf } from "./map-still";
 import { loadOwnMap } from "./own-map-code";
 
 export { SLOTS };
@@ -75,7 +76,9 @@ async function loadStyle(url: string, signal: AbortSignal): Promise<StyleSpecifi
   return style;
 }
 
-/** The basemap gets this long to answer before the map goes on without it. */
+/** The basemap gets this long before the map goes on without it, so that a warning is drawn. It's still taken when it comes later. */
+const PLAIN_AFTER_MS = 3_000;
+/** After this long it's given up, and asked for anew. */
 const BASEMAP_TIMEOUT_MS = 12_000;
 /** While the plain map stands in: when the basemap is first asked for again, the waits after that, and how long each try may take. */
 const PROBE_SOON_MS = 5_000;
@@ -167,6 +170,8 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
   const look = useRef({ restyle, town, streets, clear: !!opening });
   /** Neither the tiles of our own map nor those that stand in for them can be had. */
   const ownGone = useRef(false);
+  /** The last map's picture, while the next one with other land is made (./map-still). */
+  const still = useRef<HTMLCanvasElement | null>(null);
   const page = useContext(PageMode);
   useEffect(() => (loaded.map && page ? restWhenLeft(loaded.map, page) : undefined), [loaded.map, page]);
   const viewCb = useRef(onViewChange);
@@ -245,6 +250,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       canvas.addEventListener("webglcontextrestored", () => canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(), { once: true });
       watch.current?.lost();
     });
+    if (still.current) layStill(map, still.current);
     // The same padding as before keeps that centre at the same place on screen.
     if (view) map.setPadding(view.padding);
     // Attribution is always the compact (i) button. A non-interactive preview
@@ -292,6 +298,18 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     // all. The real one is asked for again after a moment, then less and less often, and when the connection comes back;
     // the map is only rebuilt once it's here.
     let styled = false;
+    /** The plain map stands in. */
+    let plain = false;
+    /** Something of the map has been on the screen. */
+    let shown = false;
+    /** The same map again, with other land. */
+    const rebuild = () => {
+      // A picture of its own stands in for a radar map.
+      still.current = shown && !look.current.clear ? stillOf(map) : null;
+      // With it, or what's drawn on the map would still be put on the old one if that has only just loaded.
+      setLoaded(UNLOADED);
+      setAttempt((n) => n + 1);
+    };
     let probe: AbortController | null = null;
     let probeTimer: ReturnType<typeof setTimeout> | undefined;
     let nextProbe = PROBE_FIRST_MS;
@@ -311,7 +329,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
       probe = null;
       if (there) {
         if (ownLang) ownGone.current = false;
-        setAttempt((n) => n + 1);
+        rebuild();
         return;
       }
       probeTimer = setTimeout(probeBasemap, nextProbe);
@@ -323,22 +341,34 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     };
     const goPlain = () => {
       if (styled) return;
-      styled = true;
-      asked.abort();
+      styled = plain = true;
       dress(plainStyle(dark) as StyleSpecification);
+    };
+    /** Neither the map nor its next try waits for this one any longer. */
+    let over = false;
+    const giveUp = () => {
+      if (over) return;
+      over = true;
+      clearTimeout(basemapTimer);
+      clearTimeout(plainTimer);
+      asked.abort();
+      goPlain();
       probeSoon();
     };
     const asked = new AbortController();
-    const basemapTimer = setTimeout(goPlain, BASEMAP_TIMEOUT_MS);
+    const plainTimer = setTimeout(goPlain, PLAIN_AFTER_MS);
+    const basemapTimer = setTimeout(giveUp, BASEMAP_TIMEOUT_MS);
     let unwatch: (() => void) | undefined;
     /** Our own style is in the app. */
     const ownLook = async (lang: NonNullable<typeof ownLang>) => {
       const m = await loadOwnMap();
       if (!styled) {
         m.startOwnMap();
+        // Another map has found out already: this one isn't begun with it only to be thrown away.
+        if (m.ownMapGone()) throw new Error("none of its tiles come");
         unwatch = m.watchOwnMap(map, () => {
           ownGone.current = true;
-          setAttempt((n) => n + 1);
+          rebuild();
         });
       }
       return m.ownStyle({ look: basemapId, lang, origin: window.location.origin });
@@ -347,16 +377,18 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     const coming = noTiles ? Promise.resolve(plainStyle(dark) as StyleSpecification) : ownLang ? ownLook(ownLang) : loadStyle(styleUrl, asked.signal);
     coming.then(
       (raw) => {
-        if (styled) return;
-        styled = true;
+        if (over) return;
+        over = true;
         clearTimeout(basemapTimer);
+        clearTimeout(plainTimer);
+        if (plain) return rebuild(); // It's kept (loadStyle), and there at once for the next map.
+        styled = true;
         dress(raw);
       },
       (err) => {
-        if (styled) return;
-        clearTimeout(basemapTimer);
+        if (over) return;
         console.error("[map] basemap:", err);
-        goPlain();
+        giveUp();
       },
     );
     if (noTiles) probeSoon();
@@ -370,6 +402,7 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     // answer: radar and warnings mustn't wait for that.
     watch.current?.built();
     map.once("style.load", () => {
+      map.once("render", () => (shown = true));
       const { baseLayers, font } = dressed;
       setLoaded({ map, font, basemap: new Set(baseLayers.map((l) => l.id)), baseLayers, dark });
       readyCb.current?.(map);
@@ -381,9 +414,10 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     return () => {
       unwatch?.();
       attribWatch?.disconnect();
-      styled = true;
+      styled = over = true;
       asked.abort();
       clearTimeout(basemapTimer);
+      clearTimeout(plainTimer);
       clearTimeout(probeTimer);
       const running = probe;
       probe = null;
@@ -400,11 +434,19 @@ export function MapView({ center, zoom = 6.5, interactive = true, follow = true,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interactive, supported, drawn, basemapId, attempt, ownLang, graphics, losses]);
 
+  // After the effects of everything on the map: its layers are there.
+  useEffect(() => {
+    if (!loaded.map || !still.current) return;
+    endStill(loaded.map, still.current);
+    still.current = null;
+  }, [loaded.map]);
+
   useEffect(() => {
     const map = ctx.map;
     if (!map || !follow) return;
     if (followed.current.lat === center.lat && followed.current.lon === center.lon) return;
     followed.current = { lat: center.lat, lon: center.lon };
+    dropStill(map);
     const to = { center: [center.lon, center.lat] as [number, number], zoom: Math.max(map.getZoom(), zoomRef.current) };
     const c = map.getCenter();
     // Straight there: flying across the country takes seconds, and loads radar for everywhere on the way.

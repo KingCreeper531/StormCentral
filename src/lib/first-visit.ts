@@ -33,16 +33,6 @@ export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon" |
 export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: Pick<Watching, "settings"> & { rules: readonly { placeId: string; enabled: boolean }[] }) =>
   isExample(l) && settings.enabled && (settings.watchCurrent || rules.some((r) => r.enabled && r.placeId === "current"));
 
-/** Whether the settings as they lie in storage say that notifications are on and there's no place but the example: then the question for one will be asked. */
-export function mayNeedPlace(app: string | null, alerts: string | null): boolean {
-  try {
-    const place = app && (JSON.parse(app) as { state?: { location?: Pick<AppLocation, "source"> } }).state?.location;
-    return !!alerts && (!place || isExample(place)) && (JSON.parse(alerts) as { state?: Partial<Watching> }).state?.settings?.enabled === true;
-  } catch {
-    return false;
-  }
-}
-
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 
 /**

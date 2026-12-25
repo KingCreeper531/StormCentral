@@ -161,18 +161,6 @@ export const LISTED_TO_THE_END = /^eccc:|\.(?:TO|SV|FF|SQ|MA|EW|DS)\.W\./;
  * cancelled, replaced or lowered; after that, the next bulletin may only be late.
  */
 export type Runs = Record<string, number>;
-/** For a message that lasts as long as its warning: nothing has to come after it. */
-const TO_THE_END = 8.64e15;
-
-/** Notes that from a place's whole list. */
-export function noteRuns(runs: Runs, told: Told, alerts: readonly WeatherAlert[], place: string, now: number) {
-  for (const a of alerts) {
-    const until = Date.parse(a.expires);
-    if (isOver(a, now) || !Number.isFinite(until)) continue;
-    const key = `${namesOf(a, told, place)[0]}@${place}`;
-    if (told.ends[key] != null) runs[key] = endsAt(a) <= until ? TO_THE_END : until;
-  }
-}
 
 /** Notes that this was told. Its earlier end and danger give way to these. */
 export function remember(told: Told, { a, event, place, ends, level }: News) {
@@ -194,13 +182,6 @@ export type Spots = Record<string, string>;
  * of it in another way then.
  */
 export type Missing = Record<string, number>;
-
-/** Notes that the list of `listAt` has the warning. One of the NWS's servers can be minutes behind the others: a list from before that isn't missing it. */
-export function stillListed(missing: Missing, event: string, place: string, listAt: number) {
-  const key = `${event}@${place}`;
-  if (!Number.isFinite(listAt)) delete missing[key];
-  else if (!(Math.abs(missing[key] ?? 0) > listAt)) missing[key] = -listAt;
-}
 
 /** The first list without a warning whose notification was taken down for that, by event and the place's spot: a list from before it still has the warning, and that's no news. */
 export type Down = Record<string, number>;

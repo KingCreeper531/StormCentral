@@ -23,7 +23,7 @@ const OPEN = "Open triangle: the rotation is higher up in the storm (ETVS).";
 
 function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en", soon: string | null = null): string {
   const say: Speaking = { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
-  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 12) } as unknown as StormCell;
+  const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 20) } as unknown as StormCell;
   const tracks = trackLines(trackingRows(incomingStorms([cell], PLACE, NOW, NONE), undefined, PLACE, say), PLACE, say);
   const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, soon, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
   return renderToString(createElement(StormTracking, { model, ...props })).replace(/<!-- -->/g, "");

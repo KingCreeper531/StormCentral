@@ -1,6 +1,6 @@
 import { cached } from "./feeds/cache";
 import { upstreamJson } from "./feeds/upstream";
-import { aleutian } from "./place-zone";
+import { ownZone } from "./place-zone";
 
 /** What the National Weather Service says about a place: the square of its forecast grid, its office and its zone. */
 export interface NwsPoint {
@@ -23,7 +23,7 @@ export function nwsPoint(lat: number, lon: number): Promise<NwsPoint> {
     7 * 86_400_000,
     async () => {
       const p = (await upstreamJson<{ properties?: NwsPoint }>(`https://api.weather.gov/points/${at}`)).properties;
-      return { forecastGridData: p?.forecastGridData, timeZone: aleutian(p?.timeZone, { lat, lon }), cwa: p?.cwa };
+      return { forecastGridData: p?.forecastGridData, timeZone: ownZone(p?.timeZone, { lat, lon }), cwa: p?.cwa };
     },
     { persist: true },
   );

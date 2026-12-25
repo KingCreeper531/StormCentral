@@ -84,7 +84,7 @@ const only = (text: string, re: RegExp) => {
 };
 
 const STEPS = { minor: 1, moderate: 2, major: 3, record: 3 } as const;
-const worst = (s: string) => Math.max(0, ...[...s.matchAll(/\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\b)|\bto (minor|moderate|major|record) flooding\b/gi)].map((m) => STEPS[(m[1] ?? m[2])!.toLowerCase() as keyof typeof STEPS]));
+const worst = (s: string) => Math.max(0, ...(s.match(/\b(minor|moderate|major|record)(?=(?: to (?:minor|moderate|major|record))? flooding\b)|\bto (minor|moderate|major|record) flooding\b/gi) ?? []).map((m) => STEPS[/minor|moderate|major|record/i.exec(m)![0].toLowerCase() as keyof typeof STEPS]));
 
 /** How bad it is and gets, in the weather service's own steps; null where its WHAT line doesn't say. */
 export function floodOf(a: Bulletin): Flood | null {

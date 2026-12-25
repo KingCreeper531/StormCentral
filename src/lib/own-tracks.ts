@@ -7,4 +7,4 @@ import type { StormEtaResponse } from "./storm-eta";
 type OwnTracks = (cells: readonly StormCell[], p: LatLon, now: number, warned: StormWarned) => Omit<StormEtaResponse, "updated">;
 
 /** Only what loads the cells has it (hooks/use-live-cells): Daily asks the server, and starts without these sums. */
-export const ownTracks: { of?: OwnTracks } = {};
+export const ownTracks: { of?: OwnTracks; /** Lies this near to Canada that its warnings count: by the border itself, which Daily starts without, too. */ nearCanada?: (at: LatLon) => boolean } = {};

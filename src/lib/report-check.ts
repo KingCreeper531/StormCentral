@@ -204,12 +204,12 @@ export function nearestEcho(f: EchoField, minDbz: number): { km: number; deg: nu
 
 const WARNINGS: Partial<Record<Category, RegExp>> = {
   tornado: /^tornado warning$|^tornado emergency$/i,
-  hail: /^severe thunderstorm warning$|^tornado warning$/i,
-  wind: /severe thunderstorm warning|tornado warning|high wind|wind advisory|extreme wind|dust storm|hurricane|tropical storm|blizzard/i,
+  hail: /^severe thunderstorm warning$|^tornado (warning|emergency)$/i,
+  wind: /severe thunderstorm warning|tornado (warning|emergency)|high wind|wind advisory|extreme wind|dust storm|hurricane|tropical storm|blizzard/i,
   flooding: /flood/i,
   rain: /flood/i,
   snow: /winter|snow|ice storm|blizzard|freezing|sleet/i,
-  lightning: /^severe thunderstorm warning$|^tornado warning$/i,
+  lightning: /^severe thunderstorm warning$|^tornado (warning|emergency)$/i,
 };
 /** Watches and outlooks cover whole states and say nothing about one place. */
 const NOT_NOW = /\bwatch\b|outlook|statement/i;

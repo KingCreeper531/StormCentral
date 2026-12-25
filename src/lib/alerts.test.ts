@@ -1,6 +1,6 @@
 import { replaceEqualDeep } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { alertsUnknown, clockOff, emergencyIn, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, sameHazards, withoutCopies } from "./alerts";
+import { alertsUnknown, clockOff, emergencyIn, hazardsIncomplete, inEffect, joinHazards, normalizeAlerts, type RawAlertFeature, keepFailedSources, newestHazards, normalizeAlert, sameHazards, withoutCopies } from "./alerts";
 import { nearAlerts } from "./abroad";
 import emergencies from "./alerting/emergency-checks.json";
 import type { AlertSource, WeatherAlert } from "./api/types";
@@ -100,6 +100,15 @@ describe("normalizeAlert", () => {
   it("knows how long an updated warning has been out", () => {
     expect(a!.issued).toBe("2026-12-21T08:04:00-07:00");
     expect(b!.issued).toBeUndefined();
+  });
+
+  it("puts a statement for whole counties below the advisories, and one about a storm above them", () => {
+    const [ice, flood, storm] = ["Special Weather Statement", "Flood Advisory", "Special Weather Statement"].map((event, i) => {
+      const f = feature(event, {}, { id: `urn:s${i}`, severity: event === "Flood Advisory" ? "Minor" : "Moderate" });
+      return normalizeAlert(i ? { ...f, geometry: { type: "Polygon", coordinates: [[[-81, 34], [-80, 34], [-80, 35], [-81, 34]]] } } : { ...f, geometry: null });
+    });
+    expect(ice!.rank).toBeLessThan(flood!.rank);
+    expect(storm!.rank).toBeGreaterThan(flood!.rank);
   });
 
   it("follows the storm", () => {

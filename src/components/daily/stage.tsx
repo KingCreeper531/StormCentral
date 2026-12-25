@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { lookAtStorms, useOverhead } from "@/hooks/use-overhead";
+import { useOverhead, useStormsSeen } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -28,7 +28,7 @@ import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section-title";
-import { Doubt } from "./doubt";
+import { Doubt, UNANSWERED } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { NowBlock, NowLine, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
@@ -76,35 +76,32 @@ const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
 /**
  * What the page shows that the forecast may have missed, for `Doubt`: a warning that leads, a storm on its way or going
  * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
- * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
+ * or an hour after the storm. Under a watch, which runs for hours, it can well be clear. Also while the warnings can't be had.
  */
-export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown }: OpeningModel): number | null {
+export function doubt({ opening: { warning, storm, alerts, example }, tracks, unshown, unanswered }: OpeningModel): number | null {
   // At the example's place none leads, and they count all the same, as its storms do.
   const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
   const stormy = alerts.filter(ofStorm);
   const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks, ...unshown].map((s) => (s ? s.at + HOUR_MS : 0)));
-  return acts.length || until > 0 || stormy.length ? until : null;
+  return acts.length || until > 0 || stormy.length ? until : unanswered ? UNANSWERED : null;
 }
 
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
-  const { storm } = m.opening;
-  const { tracksAsOf } = m;
-  useEffect(() => {
-    const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
-    lookAtStorms(m.place, coming, now, tracksAsOf);
-  }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
+  useStormsSeen(m);
   const here = useOverhead(m.place, now);
-  const until = doubt(m);
-  return here || until != null ? Math.max(here, until ?? 0) : null;
+  const asked = doubt(m);
+  // A strong storm near is reason enough, also when nobody saw it coming, and so is one lost from sight with its radar.
+  const until = m.near || m.lost ? Math.max(asked ?? 0, now + HOUR_MS) : asked;
+  return here || until != null ? Math.max(here || UNANSWERED, until ?? 0) : null;
 }
 
 const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|\bic[ey]|freez|drizzle|sleet|hail/i;
 /** By its name, a statement by what it speaks of. One that says nothing counts. */
 const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.overhead || m.near || m.lost || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
@@ -212,9 +209,9 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   const asked = useAppStore((s) => s.placeAsked);
   const quiet = f ? (
     hero ? (
-      <QuietHero f={f} now={now} className={cn(alone && "max-w-[38rem]")} />
+      <QuietHero f={f} now={now} asking={m.asking} className={cn(alone && "max-w-[38rem]")} />
     ) : (
-      <QuietWords f={f} now={now} />
+      <QuietWords f={f} now={now} asking={m.asking} />
     )
   ) : query ? (
     <div className={cn("grow py-4", PAD)}>

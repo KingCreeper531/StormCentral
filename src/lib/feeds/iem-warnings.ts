@@ -1,6 +1,9 @@
-import { baseRank, hazardColor, impactTags, POLYGON_EVENTS, SEVERITY_RANK, usualSeverity } from "../alerts";
+import { baseRank, hazardColor, impactTags, POLYGON_EVENTS, SEVERITY_RANK } from "../alerts";
 import type { WeatherAlert } from "../api/types";
 import type { PolygonalGeometry } from "../geo";
+
+/** What the weather service gives storm-based warnings as severity, for lists that come without. */
+const usualSeverity = (event: string): "Extreme" | "Severe" => (event === "Tornado Warning" || event === "Extreme Wind Warning" ? "Extreme" : "Severe");
 
 export interface IemSbwFeature {
   id?: string;

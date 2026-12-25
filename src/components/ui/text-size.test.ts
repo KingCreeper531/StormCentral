@@ -98,3 +98,17 @@ it("says whose words a story is in full, on a second line where it has to", () =
   // Beside a picture on a small phone "NWS Newport/Morehead City, NC" ended in dots, with very large text everywhere.
   for (const f of ["news/news-list.tsx", "news/news-reader.tsx"]) expect(readFileSync(path.join(root, f), "utf8"), f).not.toContain("truncate");
 });
+
+it("lets the small captions grow with the text around them", () => {
+  // Fixed at 12 px, they were half as tall as the lines under them at twice the text size.
+  expect(readFileSync(path.join(root, "../app/globals.css"), "utf8")).toMatch(/@utility label \{\s*font-size: 0\.75rem;\s*line-height: 1rem;/);
+});
+
+it("keeps an opened warning's X in reach, and gives the lines under it the whole width when the text is very large", () => {
+  const sheet = readFileSync(path.join(root, "opening/warning-sheets.tsx"), "utf8");
+  // With no height for a title that stays, the whole sheet scrolls, and took the X with it: up to twelve screens back to it.
+  expect(sheet).toMatch(/className="sticky top-0 z-10 [^"]*\bh-0\b[^"]*">\s*<IconButton label=\{t\("Close"\)\}/);
+  expect(sheet).toContain('className="min-w-0 flex-1 min-[17rem]:pr-9 pointer-coarse:min-[17rem]:pr-11"');
+  // An X of 88 px was a quarter of a small phone.
+  expect(sheet).toMatch(/sticky top-0 [^"]*\[--spacing:min\(0\.25rem,6px\)\]/);
+});

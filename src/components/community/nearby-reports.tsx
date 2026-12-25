@@ -114,12 +114,13 @@ function Official({ report: r, km, now }: { report: StormReport; km: number; now
         </span>
       </header>
       {remark && <p className="mt-[0.4375rem] line-clamp-3 text-[0.9375rem] leading-[1.3125rem] break-words text-ink">{remark}</p>}
-      <p className="note mt-1">
+      <p className="note mt-1 break-words">
         <span className="mr-1.5 font-semibold text-ink">
           <BadgeCheck className="mr-1 inline size-4 align-[-0.2em] text-go" aria-hidden />
           {t("Official NWS report")}
         </span>
-        {by}
+        {/* "Bomberos/rescate" is wider than a small phone with large text: it may break after the slash. */}
+        {by.replaceAll("/", "/\u200b")}
       </p>
     </article>
   );

@@ -315,7 +315,7 @@ export const wordsOf = (agency: string, t: Translator, name?: string) =>
 /** Ends a sentence: not the dot in "1.75 in", nor the one in "St. Louis" or "Hwy. 9". */
 const ABBREVIATION = /(^|[\s(])(?:[A-Z]|St|Mt|Ft|Hwy|Rd|Dr|No|Co|U\.S|a\.m|p\.m|approx|vs)\.$/i;
 
-function sentencesOf(paragraph: string): string[] {
+export function sentencesOf(paragraph: string): string[] {
   const out: string[] = [];
   let start = 0;
   for (let i = 0; i < paragraph.length; i++) {
@@ -486,4 +486,12 @@ export function stepsFor(a: WeatherAlert, t: Translator, flooding = false): What
     const enough = own.some((s) => !isBrief(s));
     return enough ? { title: t(step.title), text: own.join(" "), credit: agencyOf(a, t) } : { title: t(step.title), text: t((flooding && step.flooding) || step.text), credit: null };
   });
+}
+
+const OVER = /\b(cancell?ed|has ended|have ended|has expired|have expired|ended|no longer in effect)\b/i;
+
+/** Its own headline says it's over ("The Tornado Warning has been cancelled."), and not only for part of the area. */
+export function isOver(a: Pick<WeatherAlert, "event" | "headline">): boolean {
+  const h = a.headline ?? "";
+  return OVER.test(h) && h.toLowerCase().includes(a.event.toLowerCase()) && !/\bin effect\b/i.test(h.replace(/no longer in effect/gi, ""));
 }

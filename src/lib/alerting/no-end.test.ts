@@ -9,7 +9,8 @@ import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";
 import { warningNotification, widgetSnapshot, keepLastGood } from "./engine";
-import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, type Runs, type Told } from "./told";
+import { endOf, endsAt, newsFor, openEnded, remember, type Runs, type Told } from "./told";
+import { noteRuns } from "./told-more";
 import { sinceTold } from "./told-more";
 import stories from "./warning-checks.json";
 
