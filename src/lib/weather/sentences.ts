@@ -346,9 +346,14 @@ function chanceSentence(p: number, what: string, night: boolean, morning: boolea
   return morning ? t("{p}% chance of {what} today.", vars) : t("{p}% chance of {what} for the rest of the day.", vars);
 }
 
-/** Thunder, and ice from `ICE_SAID` on, in these hours that `lead` isn't: the first hour of each. */
+/** Thunder, and ice from `ICE_SAID` on, in these hours that `lead` isn't: the first hour of each, with the chance of its likeliest. */
 const dangersIn = (f: Forecast, list: readonly Hour[], lead: Kind | null): Hour[] =>
-  (["storm", "freezing"] as const).flatMap((k) => (k === lead ? [] : (list.find((h) => kindOf(f, [h]) === k && (k === "storm" || (h.chance ?? 100) >= ICE_SAID)) ?? []))).sort((a, b) => a.from - b.from);
+  (["storm", "freezing"] as const)
+    .flatMap((k) => {
+      const all = k === lead ? [] : list.filter((h) => kindOf(f, [h]) === k && (k === "storm" || (h.chance ?? 100) >= ICE_SAID));
+      return all.length ? [{ ...all[0]!, chance: Math.max(...all.map((h) => h.chance ?? 100)) }] : [];
+    })
+    .sort((a, b) => a.from - b.from);
 
 /** "Rain now, freezing rain from 4 PM.": each danger with its own time, not that of the rain before it. */
 const withDangers = (text: string, f: Forecast, then: readonly Hour[], t: Translator): string =>
