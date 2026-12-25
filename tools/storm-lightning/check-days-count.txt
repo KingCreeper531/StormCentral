@@ -1,0 +1,28 @@
+$ judge.py
+60 days, 153070 first strokes of 298955 struck places; ground covered 0.39 of 100. Over the MRMS chance only, not over LightningCast.
+
+A. first strokes seen, of 100, at the same ground
+  NOAA 50%   19.1 [17.0, 20.8]; struck of covered 42.5 [39.1, 45.7]
+  all        43.3 [39.4, 46.8]; struck of covered 70.3 [68.8, 71.5]; more than NOAA +24.2 [+20.0, +28.0], without the 3 biggest days +24.1 [+19.3, +28.3]
+
+B. Brier score, lower is better; how much better than NOAA's chance through a curve, than the rule's curve, of 100
+  all        over NOAA's +47.5 [+45.0, +49.7], over the rule's +42.0 [+39.9, +43.8]; over NOAA's without a stroke yet +38.7, with one +61.7
+  noaa       over NOAA's +0.0 [+0.0, +0.0], over the rule's -10.5 [-12.5, -8.3]; over NOAA's without a stroke yet +0.0, with one +0.0
+  noaatop    over NOAA's +8.8 [+7.4, +10.1], over the rule's -0.7 [-3.4, +1.1]; over NOAA's without a stroke yet +5.0, with one +15.1
+  rule       over NOAA's +9.5 [+7.7, +11.1], over the rule's +0.0 [+0.0, +0.0]; over NOAA's without a stroke yet -0.4, with one +25.6
+  all      all places     said→came: 14→14 [13, 15]; 25→24 [23, 25]; 35→33 [32, 34]; 45→41 [40, 43]; 55→51 [50, 53]; 65→61 [60, 62]; 75→72 [70, 73]; 85→82 [81, 83]; 96→95 [95, 96]   farthest off 4.0
+  all      no stroke yet  said→came: 14→14 [13, 15]; 25→23 [22, 25]; 35→33 [31, 34]; 45→41 [40, 43]; 55→51 [50, 53]; 65→61 [60, 62]; 75→72 [70, 74]; 85→82 [81, 84]; 95→94 [93, 95]   farthest off 3.8
+  all      with one       said→came: 15→15 [14, 16]; 25→25 [23, 26]; 35→34 [32, 35]; 45→42 [40, 44]; 55→52 [50, 54]; 65→61 [59, 63]; 75→71 [69, 73]; 85→82 [81, 84]; 97→96 [95, 96]   farthest off 4.2
+  noaa     all places     said→came: 13→12 [11, 13]; 25→23 [21, 26]; 33→33 [30, 37]; 44→44 [40, 48]; 58→58 [52, 63]; 67→71 [67, 74]; 80→82 [80, 85]   farthest off 3.5
+  noaa     no stroke yet  said→came: 12→10 [9, 11]; 25→17 [15, 19]; 33→23 [19, 27]; 44→28 [25, 31]; 58→32 [27, 37]   farthest off 25.6
+  noaa     with one       said→came: 13→19 [17, 21]; 25→32 [29, 35]; 33→42 [38, 46]; 44→53 [49, 56]; 58→65 [61, 70]; 67→75 [72, 77]; 80→85 [82, 87]   farthest off 8.7
+  rule     all places     said→came: 45→45 [43, 47]   farthest off 0.4
+  rule     no stroke yet  said→came:    farthest off 0.0
+  rule     with one       said→came: 45→45 [43, 47]   farthest off 0.4
+
+$ fixed.py
+at the fixed level 0.393: first strokes seen 45.6 [41.8, 49.1] of 100, NOAA's 50% 19.1 [17.0, 20.8], more 26.5 [22.3, 30.3]; ground 105.7 [93.5, 117.1] of 100 of NOAA's
+
+$ moved.py
+60 days, same ground, first strokes seen of 100 (places at a moment): the MRMS chance 19.1 [17.0, 20.8]; moved along with the storm, nothing learned 31.8 [27.3, 34.9]; the model 43.3 [39.4, 46.8], more than the moved chance 11.5 [9.2, 13.7]
+unchanged
