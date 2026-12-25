@@ -69,6 +69,10 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /radar\/alert-detail/,
     /signs-(layer|style)/,
     /store\/(map-style|broadcast)-store/,
+    /daily\/(google-key-form|sun-moon-panel)/,
+    /lib\/(nws-grid|us-mix)/,
+    /lib\/radar\/(products|playback|snow)/,
+    /store\/chaser-store/,
   ],
   // Our own basemap (off for everybody so far; see shell/mode-parts for when it is on) and the layers people add themselves.
   radar: [
