@@ -33,5 +33,5 @@ describe("a warned storm's times in words", () => {
 });
 
 it("has every one of these words in Spanish too, also on air", () => {
-  for (const en of ["any minute, our estimate", "may come this way, our estimate", "It may come this way.", "any minute", "middle about {time}", "It can be there any minute.", "It can be there any minute. The times are for the middle of the storm.", "It can be here any minute.", "The middle of the storm about {time}.", "Our estimate from the storm's motion in the warning."]) expect(es(en, { time: "x" }), en).not.toBe(en.replace("{time}", "x"));
+  for (const en of ["any minute, our estimate", "within the hour, our estimate", "It may come this way.", "any minute", "middle about {time}", "It can be there any minute.", "It can be there any minute. The times are for the middle of the storm.", "It can be here any minute.", "The middle of the storm about {time}.", "Our estimate from the storm's motion in the warning."]) expect(es(en, { time: "x" }), en).not.toBe(en.replace("{time}", "x"));
 });

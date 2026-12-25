@@ -367,6 +367,18 @@ describe("storms in words", () => {
     expect(line({ came: NOW - 31 * MIN })).toContain("isn't clear enough");
     expect(line({ came: NOW - 12 * MIN }, { ...say, t: es })).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
   });
+  it("has it in one short sentence too, the strongest first", () => {
+    const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>) => plain(noArrivalLine(say, { tracksAt: NOW - MIN, failing: false, brief: true, ...o }));
+    const ANY = "It can be here any minute.";
+    const [seen, long] = [NOW - 9 * MIN, NOW - 11 * MIN];
+    for (const o of [{}, { failing: true }, { tracksAt: 0 }, { warned: 22 }, { warned: 3 }, { warned: 22, over: long }]) expect(line(o), JSON.stringify(o)).toBe(ANY);
+    expect(line({ over: seen })).toBe("A storm is over you or right beside you now.");
+    expect(line({ over: seen, warned: 3 })).toBe("A storm is over you or right beside you now.");
+    expect(line({ over: seen, warned: 22 })).toBe("Another storm is over you now.");
+    expect(line({ over: long })).toBe("A storm may be over you now.");
+    expect(line({ came: NOW - 12 * MIN })).toBe("A storm may be over you now.");
+    expect(line({ warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
+  });
   it("never lets another storm overhead take the warned storm's time away", () => {
     const warned = /^It can be here any minute\. The middle of the storm about 7:57 PM\./;
     const line = (o: Partial<Parameters<typeof noArrivalLine>[1]>, s = say) => plain(noArrivalLine(s, { tracksAt: NOW - MIN, failing: false, warned: 22, ...o }));

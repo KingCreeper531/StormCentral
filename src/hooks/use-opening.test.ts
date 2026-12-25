@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WeatherAlert } from "@/lib/api/types";
 import { setTimePrefs } from "@/lib/clock";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import type { StormCell } from "@/lib/feeds/storm-cells";
 import { setClock } from "@/lib/feeds/true-time";
+import { destination } from "@/lib/geo";
+import { incomingStorms } from "@/lib/storm-eta";
 import { qk } from "./queries";
 import { listed, useOpening } from "./use-opening";
 
@@ -133,10 +136,17 @@ describe("a country's warnings, for a rotating storm", () => {
 });
 
 it("says under a storm warning that it can be here any minute, before the radar's times are there, and not under a flood warning", () => {
-  const soon = (event: string) => {
+  const soon = (event: string, minutes?: number) => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     const client = new QueryClient();
     client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [warning({ event })], updated: new Date(NOW).toISOString() });
+    if (minutes != null) {
+      const at = destination(DEFAULT_LOCATION, 225, (minutes * 30 * 1.852) / 60);
+      const cell = { id: "TLX-A1", radar: "TLX", stormId: "A1", time: new Date(NOW).toISOString(), tvs: null, meso: 0, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...at } as unknown as StormCell;
+      const storms = incomingStorms([cell], DEFAULT_LOCATION, NOW, { inside: () => true, clear: () => false });
+      expect(storms).toHaveLength(1);
+      client.setQueryData(["stormEta", ...[DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon].map((x) => Math.round(x * 100) / 100)], { storms, passing: [], updated: new Date(NOW).toISOString() });
+    }
     let said: string | null = null;
     const Page = () => {
       said = useOpening().soon;
@@ -149,4 +159,7 @@ it("says under a storm warning that it can be here any minute, before the radar'
   expect(soon("Tornado Warning")).toBe("It can be here any minute.");
   expect(soon("Severe Thunderstorm Warning")).toBe("It can be here any minute.");
   expect(soon("Flash Flood Warning")).toBeNull();
+  // Beside the radar's time it stays; once the storm is here, "now" says more.
+  expect(soon("Tornado Warning", 25)).toBe("It can be here any minute.");
+  expect(soon("Tornado Warning", 0.2)).toBeNull();
 });

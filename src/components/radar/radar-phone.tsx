@@ -163,12 +163,12 @@ const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection
  * The storm times in as few words as they go: when the next one is here, or closest where none comes. In the colour of
  * our estimates; that it's one, and what to follow instead, stands in the open sheet and is told to screen readers here.
  */
-function firstStorm({ opening, tracks, soon }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
+function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: OpeningModel, t: ReturnType<typeof useT>): { title: string; sub?: string; estimate?: boolean } {
   // The one that leads the page has its time up there.
   const lead = opening.kind === "storm" ? opening.storm?.storm?.id : undefined;
   const soonest = (from: "arriving" | "passing") => tracks.filter((l) => l.from === from && l.storm.id !== lead).sort((a, b) => a.at - b.at)[0];
   const l = soonest("arriving") ?? soonest("passing");
-  if (!l) return { title: soon ?? t("Storm tracking") };
+  if (!l) return { title: soon ?? trackNoteBrief ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
   const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.

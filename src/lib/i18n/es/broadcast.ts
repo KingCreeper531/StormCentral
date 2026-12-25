@@ -69,7 +69,7 @@ export const BROADCAST: Record<string, string> = {
   "warnings from the Iowa State University archive": "avisos del archivo de la Universidad Estatal de Iowa",
   "Storm near {place}": "Tormenta cerca de {place}",
   "about {time}, our estimate": "hacia {time}, según nuestro cálculo",
-  "may come this way, our estimate": "podría venir hacia aquí, según nuestro cálculo",
+  "within the hour, our estimate": "en la próxima hora, según nuestro cálculo",
   "any minute, our estimate": "en cualquier momento, según nuestro cálculo",
   "{name} County": "Condado de {name}",
   "{list} and {n} more counties": "{list} y {n} condados más",
