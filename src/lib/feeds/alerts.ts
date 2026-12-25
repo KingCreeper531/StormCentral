@@ -25,6 +25,13 @@ export const STALE = { staleMs: typeof window === "undefined" ? 3 * 60_000 : 0 }
 /** The national list is asked for anew by the server itself every 25 seconds: whoever comes gets it at once, and never one of 45. */
 const NATIONAL = { ...STALE, aheadMs: 20_000 };
 
+/**
+ * `now=1`: a list this page or app got up to a minute ago isn't enough (before a practice starts, say). Only there: on
+ * our server the same words would let anyone have the weather service asked as often as they like.
+ */
+const NOW_MS = 1_000;
+const asksForNow = (sp: URLSearchParams) => typeof window !== "undefined" && sp.has("now");
+
 const OLD_STEP_MS = 30_000;
 /** When each list came, by our own clock: how old it is doesn't depend on that being right (true-time.ts). */
 const came = new WeakMap<AlertsResponse, number>();
@@ -101,9 +108,9 @@ export async function national(): Promise<AlertsResponse> {
 const LONG_LINE = 200;
 
 /** One place's own list: every alert for it. */
-export async function ownList(p: LatLon): Promise<AlertsResponse> {
+export async function ownList(p: LatLon, ttlMs = 60_000): Promise<AlertsResponse> {
   const point = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
-  return withAge(await cached(`alerts:${point}`, 60_000, async () => {
+  return withAge(await cached(`alerts:${point}`, ttlMs, async () => {
     if (crowded("api.weather.gov").waiting >= LONG_LINE) throw new HttpError("Too many requests to api.weather.gov at the moment", 503);
     const raw = await upstreamJson<{ features?: RawAlertFeature[]; updated?: string }>(pointAlertsUrl(point), { headers: HEADERS });
     hearList(raw.updated);
@@ -112,7 +119,7 @@ export async function ownList(p: LatLon): Promise<AlertsResponse> {
 }
 
 /** A place's list. (On a phone or in a browser: the server is asked next, or the page says that it doesn't know.) */
-const placeList = async (p: LatLon): Promise<AlertsResponse> => (typeof window === "undefined" ? (await import("./everything")).placeList(p) : ownList(p));
+const placeList = async (p: LatLon, now: boolean): Promise<AlertsResponse> => (typeof window === "undefined" ? (await import("./everything")).placeList(p) : ownList(p, now ? NOW_MS : undefined));
 
 /**
  * `scope=national` → storm-based warning polygons (CONUS+).
@@ -155,7 +162,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
 
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
-    return placeList(p);
+    return placeList(p, asksForNow(sp));
   },
 };
 

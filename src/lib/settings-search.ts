@@ -88,6 +88,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { ...MORE, label: "Activity on your reports", words: "comments confirms community comentarios comunidad" },
   { tab: "alerts", section: "Saved places", label: "Saved places", words: "home work add city favorites casa trabajo agregar ciudad favoritos" },
   { tab: "alerts", section: "Custom alerts", label: "Custom alerts", words: "threshold rule wind temperature above below umbral regla viento temperatura" },
+  { tab: "alerts", section: "Practice", label: "Practice a tornado warning", words: "drill exercise test safe place shelter basement simulacro ejercicio refugio sótano" },
   { tab: "alerts", section: "Home-screen widgets", label: "Home-screen widgets", words: "widget android", only: "android" },
 
   { tab: "account", section: "Account", label: "Sign in", words: "login log in account register password sync delete profile entrar cuenta contraseña perfil borrar sincronizar", only: "signed-out" },

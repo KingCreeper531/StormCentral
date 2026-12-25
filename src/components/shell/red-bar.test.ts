@@ -45,6 +45,8 @@ describe("the red warning's bar", () => {
     expect(html).toContain("Take cover now");
     expect(html).toMatch(/Tornado Warning until (\w{3} )?\d/);
     expect(html).toContain("Open radar");
+    // The practice warning goes by it, so as not to say the same one again.
+    expect(html).toContain('data-red-bar="Tornado Warning"');
   });
 
   it("names its place where the page's top names another one", () => {
