@@ -63,7 +63,7 @@ describe("settings with two tabs open", () => {
   it("never saves the defaults over what's stored when another tab saves while this one is opening", async () => {
     vi.stubGlobal("navigator", { languages: ["en-US"], language: "en-US" });
     const first = await appTab();
-    first.app.getState().setLocation({ name: "Oroville", admin1: "California", lat: 39.51, lon: -121.56 });
+    first.app.getState().setLocation({ name: "Oroville, CA", lat: 39.51, lon: -121.56, source: "search" });
     const alerts = await tab();
     alerts.getState().addPlace({ name: "Denver", lat: 39.74, lon: -104.99 });
     const { app: other } = await appTab();
@@ -86,14 +86,14 @@ describe("settings with two tabs open", () => {
 
     await opening.persist.rehydrate();
     await openingAlerts.persist.rehydrate();
-    expect(opening.getState()).toMatchObject({ location: { name: "Oroville" }, clock: "24", placeAsked: true });
+    expect(opening.getState()).toMatchObject({ location: { name: "Oroville, CA" }, clock: "24", placeAsked: true });
     expect(openingAlerts.getState()).toMatchObject({ settings: { level: "all" }, places: [{ name: "Denver" }] });
     // From here on it saves and follows like any tab.
     opening.getState().setTheme("dark");
     other.getState().setClock("12");
     page.dispatchEvent(Object.assign(new Event("storage"), { key: first.key }));
     expect(opening.getState().clock).toBe("12");
-    expect(read(first.key)).toMatchObject({ location: { name: "Oroville" }, theme: "dark", clock: "12" });
+    expect(read(first.key)).toMatchObject({ location: { name: "Oroville, CA" }, theme: "dark", clock: "12" });
   });
 
   it("saves the first choice of somebody new, and over settings that can't be read", async () => {
@@ -103,7 +103,7 @@ describe("settings with two tabs open", () => {
       saved.clear();
       if (was) saved.set(key, was);
       const { app } = await appTab();
-      app.getState().setLocation({ name: "Tulsa", lat: 36.15, lon: -95.99 });
+      app.getState().setLocation({ name: "Tulsa", lat: 36.15, lon: -95.99, source: "search" });
       expect(read(key)).toMatchObject({ location: { name: "Tulsa" } });
     }
   });
