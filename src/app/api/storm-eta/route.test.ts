@@ -12,6 +12,14 @@ let cells: StormCell[] = [];
 
 vi.mock("@/lib/feeds/storm-cells", () => ({ stormCellsFeed: { load: async () => ({ cells, updated: SCAN }) } }));
 
+let warnings: () => Promise<{ alerts: object[]; updated: string }> = async () => ({ alerts: [], updated: SCAN });
+const asked = vi.fn(() => warnings());
+vi.mock("@/lib/feeds/alerts", () => ({ national: () => asked() }));
+
+let canada: () => Promise<{ alerts: object[]; failed: string[] }> = async () => ({ alerts: [], failed: [] });
+const askedCanada = vi.fn((sp: URLSearchParams) => (void sp, canada()));
+vi.mock("@/lib/feeds/hazards", () => ({ hazardsFeed: { load: (sp: URLSearchParams) => askedCanada(sp) } }));
+
 const get = async (q: string) => {
   const { GET } = await import("./route");
   return GET(new Request(`https://example.test/api/storm-eta?${q}`));
@@ -34,6 +42,67 @@ describe("GET /api/storm-eta", () => {
     const body = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
     expect(body.storms).toEqual([]);
     expect(body.passing).toHaveLength(1);
+  });
+
+  it("tells a weak rotation to no app, old or new, unless an official warning holds at the storm", async () => {
+    cells = [{ ...arriving, maxDbz: 34, maxHailIn: 0, severeHailProb: 0 }];
+    const count = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms.length;
+    expect(await count()).toBe(0);
+    const { lat, lon } = arriving;
+    const box = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]].map(([x, y]) => [lon + x!, lat + y!]);
+    warnings = async () => ({ alerts: [{ event: "Tornado Warning", geometry: { type: "Polygon", coordinates: [box] }, source: "nws", ends: "2023-04-20T01:00:00Z", expires: "2023-04-20T01:00:00Z" }], updated: SCAN });
+    expect(await count()).toBe(1);
+    // Nor does the answer hang on a weather service that fails: then it has a line, for it may be inside one, and the next answer comes soon.
+    warnings = () => Promise.reject(new Error("down"));
+    const res = await get(`lat=${HOME.lat}&lon=${HOME.lon}`);
+    expect(res.headers.get("cache-control")).toContain("15");
+    const body = (await res.json()) as StormEtaResponse;
+    expect([body.storms.length, body.turning?.length]).toEqual([0, 1]);
+    asked.mockClear();
+    // One without rotation has nothing to ask.
+    cells = [{ ...arriving, tvs: null, meso: null }];
+    expect(await count()).toBe(1);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it("says that no warning holds at a rotating storm only when it knows", async () => {
+    cells = [{ ...arriving, topKft: 45 }];
+    const unwarned = async () => ((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.unwarned;
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    expect(await unwarned()).toBe(true);
+    warnings = async () => ({ alerts: [], updated: "2023-04-20T00:20:00Z" });
+    expect(await unwarned()).toBeUndefined();
+    warnings = () => Promise.reject(new Error("down"));
+    expect(await unwarned()).toBeUndefined();
+  });
+
+  it("asks Canada's warnings as well where a storm can come from there, and only there", async () => {
+    const detroit = { lat: 42.35, lon: -83.2 };
+    const storm = { ...arriving, ...destination(detroit, 90, 17), motion: { fromDeg: 90, speedKt: 26 }, maxDbz: 34, maxHailIn: 0, severeHailProb: 0 } as unknown as StormCell;
+    const near = async () => (await (await get(`lat=${detroit.lat}&lon=${detroit.lon}`)).json()) as StormEtaResponse;
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    cells = [storm];
+    expect((await near()).storms).toHaveLength(0);
+    const ring = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1], [-0.1, -0.1]].map(([x, y]) => [storm.lon + x!, storm.lat + y!]);
+    canada = async () => ({ alerts: [{ event: "Tornado Warning", geometry: { type: "Polygon", coordinates: [ring] }, source: "eccc", ends: null, expires: "2023-04-20T01:00:00Z" }], failed: [] });
+    expect((await near()).storms).toHaveLength(1);
+    expect(askedCanada.mock.lastCall![0].get("sources")).toBe("eccc");
+    canada = async () => ({ alerts: [], failed: ["eccc"] });
+    expect((await near()).turning).toHaveLength(1);
+    askedCanada.mockClear();
+    cells = [arriving];
+    await get(`lat=${HOME.lat}&lon=${HOME.lon}`);
+    expect(askedCanada).not.toHaveBeenCalled();
+  });
+
+  it("marks a storm that turns but is told for its rain or hail, for the notifications", async () => {
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    cells = [{ ...arriving, tvs: null, maxDbz: 52, topKft: 20 }];
+    const body = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
+    expect(body.storms[0]).toMatchObject({ id: "TLX-A0", tvs: null, meso: null, turns: true });
+    expect(body.turning).toHaveLength(1);
+    cells = [arriving];
+    expect(((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.turns).toBeUndefined();
   });
 
   it("still refuses a request without a place", async () => {

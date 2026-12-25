@@ -164,6 +164,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
           {header}
         </div>
         <div
+          data-sheet-body
           className={cn("min-h-0 overflow-y-auto overscroll-contain border-t border-line", detent === "peek" && "invisible")}
           style={{ height: Math.max(0, heights[detent] - headerSize.height) }}
         >

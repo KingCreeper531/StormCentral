@@ -51,6 +51,8 @@ const CASES: Record<string, Partial<AirInput>> = {
   "a flash flood emergency in Spanish": { t: es, lead: warnings.at(-24)! },
   "a dangerous severe storm in Spanish": { t: es, lead: { ...severe, tags: ["PDS"] } },
   "a warning for another day": { lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-20T01:00:00Z", color: "#c71585" }) },
+  "a warning until midnight tonight": { lead: { ...severe, ends: "2019-05-18T05:00:00Z", expires: "2019-05-18T05:00:00Z" } },
+  "a warning until midnight on another day, in Spanish": { t: es, lead: alert({ event: "Excessive Heat Warning", ends: "2019-05-23T05:00:00Z", color: "#c71585" }) },
   "paused, large ticker": { sign: "paused", look: cleanLook({ tickerLarge: true, tickerLabel: "WEATHER ALERTS NOW", tickerCodes: true }) },
   "a ticker that runs": { look: cleanLook({ tickerMode: "scroll", tickerMessage: "drycreek.example | Stay safe" }) },
   "no warning picked": { lead: null },

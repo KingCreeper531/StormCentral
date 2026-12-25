@@ -84,6 +84,9 @@ public final class AlertsWorker extends Worker {
     /** The checks this build runs, reported to the page (StormAlertsPlugin.status) so it skips them. */
     static final String[] FEATURES = {"warnings", "lightning", "spotter", "briefing", "rain", "storms", "activity"};
     static final String LAST_RUN = "native-last-run";
+    /** A {@link CheckResult}. */
+    static final String LAST_CHECK = "native-last-check";
+    /** The same as an English sentence, from a version before that. */
     static final String LAST_RESULT = "native-last-result";
 
     private static final String LIGHTNING_WMS = "https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows";
@@ -109,14 +112,14 @@ public final class AlertsWorker extends Worker {
     public Result doWork() {
         Context ctx = getApplicationContext();
         Notifier.ensureChannels(ctx);
-        String result;
+        CheckResult result;
         boolean[] missed = {false};
         try {
             synchronized (RUN_LOCK) {
                 result = runChecks(ctx, System.currentTimeMillis(), missed);
             }
         } catch (Exception e) {
-            result = "error: " + e.getClass().getSimpleName();
+            result = CheckResult.failed(e);
         }
         // Keep the widgets' forecast fresh without the app being opened, and show any new
         // warning the background runner wrote into the snapshot.
@@ -126,8 +129,8 @@ public final class AlertsWorker extends Worker {
             // No widgets, or none placed.
         }
         // Stored as text: the background runner shares this file and reads only strings.
-        prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_RESULT, result).apply();
-        if (!result.startsWith("error")) PushTrial.checked(ctx, System.currentTimeMillis());
+        prefs(ctx).edit().putString(LAST_RUN, String.valueOf(System.currentTimeMillis())).putString(LAST_CHECK, result.toString()).remove(LAST_RESULT).apply();
+        if (!result.isError()) PushTrial.checked(ctx, System.currentTimeMillis());
         PushRegistration.tend(ctx);
         if (NightAlarm.asks(ctx)) {
             NightAlarm.again(ctx);
@@ -254,13 +257,13 @@ public final class AlertsWorker extends Worker {
 
     // ---- The run ------------------------------------------------------------
 
-    /** Runs every enabled check; returns a one-line summary for the settings screen. {@code missed}: whether a place's warnings couldn't be asked for. */
-    static String runChecks(Context ctx, long now, boolean[] missed) {
+    /** Runs every enabled check; returns what the settings screen says of it. {@code missed}: whether a place's warnings couldn't be asked for. */
+    static CheckResult runChecks(Context ctx, long now, boolean[] missed) {
         JSONObject cfg = readConfig(ctx);
-        if (cfg == null) return "waiting for the app to save your settings";
+        if (cfg == null) return CheckResult.not(CheckResult.UNSAVED);
         JSONObject settings = cfg.optJSONObject("settings");
-        if (settings == null || !settings.optBoolean("enabled", false)) return "notifications are off in Storm Central";
-        if (!Notifier.allowed(ctx)) return "Android is blocking Storm Central's notifications";
+        if (settings == null || !settings.optBoolean("enabled", false)) return CheckResult.not(CheckResult.OFF);
+        if (!Notifier.allowed(ctx)) return CheckResult.not(CheckResult.BLOCKED);
 
         List<Place> all = places(cfg);
         boolean watchCurrent = settings.optBoolean("watchCurrent", true);
@@ -270,19 +273,21 @@ public final class AlertsWorker extends Worker {
         int sent = 0;
         int warnings = 0;
         int known = 0;
-        StringBuilder problems = new StringBuilder();
+        boolean homeWarned = false;
+        CheckResult result = CheckResult.of(warningPlaces.size());
         for (Place p : warningPlaces) {
             try {
                 int[] r = checkWarnings(ctx, cfg, settings, p, now);
                 warnings += r[0];
                 sent += r[1];
                 known++;
+                if (p == home || (home != null && p == sameSpot(all, home))) homeWarned = r[2] > 0;
             } catch (NotCovered e) {
                 // Asking again won't help, and its silence is no "no warnings".
-                problems.append(" the NWS doesn't cover ").append(p.name).append(";");
+                result.problem(CheckResult.NOT_COVERED, p.name);
             } catch (Exception e) {
                 missed[0] = true;
-                problems.append(" warnings for ").append(p.name).append(" failed;");
+                result.problem(CheckResult.WARNINGS, p.name);
             }
         }
 
@@ -293,7 +298,7 @@ public final class AlertsWorker extends Worker {
                 try {
                     if (checkLightning(ctx, cfg, p, km, now)) sent++;
                 } catch (Exception e) {
-                    problems.append(" lightning check failed;");
+                    result.problem(CheckResult.LIGHTNING);
                     break;
                 }
             }
@@ -306,16 +311,16 @@ public final class AlertsWorker extends Worker {
             try {
                 sent += checkSpotter(ctx, cfg, community, warningPlaces, km, now);
             } catch (Exception e) {
-                problems.append(" spotter reports failed;");
+                result.problem(CheckResult.SPOTTER);
             }
         }
 
         JSONObject briefing = settings.optJSONObject("briefing");
         if (briefing != null && briefing.optBoolean("enabled", false)) {
             try {
-                if (checkBriefing(ctx, cfg, briefing, home, now)) sent++;
+                if (checkBriefing(ctx, cfg, briefing, home, homeWarned, now)) sent++;
             } catch (Exception e) {
-                problems.append(" morning briefing failed;");
+                result.problem(CheckResult.BRIEFING);
             }
         }
 
@@ -324,7 +329,7 @@ public final class AlertsWorker extends Worker {
             try {
                 if (checkRain(ctx, cfg, rain, home, now)) sent++;
             } catch (Exception e) {
-                problems.append(" rain check failed;");
+                result.problem(CheckResult.RAIN);
             }
         }
 
@@ -334,7 +339,7 @@ public final class AlertsWorker extends Worker {
             try {
                 sent += checkStorms(ctx, cfg, server, warningPlaces, now);
             } catch (Exception e) {
-                problems.append(" storm check failed;");
+                result.problem(CheckResult.STORMS);
             }
         }
 
@@ -344,17 +349,11 @@ public final class AlertsWorker extends Worker {
             try {
                 if (base != null) sent += checkActivity(ctx, cfg, base, now);
             } catch (Exception e) {
-                problems.append(" report activity failed;");
+                result.problem(CheckResult.ACTIVITY);
             }
         }
 
-        String summary = warningPlaces.isEmpty()
-                ? "no places to watch"
-                : known == 0 ? "no warnings could be checked"
-                : (warnings == 0 ? "no active warnings" : warnings + " active warning" + (warnings == 1 ? "" : "s"))
-                        + " for " + known + " place" + (known == 1 ? "" : "s");
-        if (sent > 0) summary += ", " + sent + " notification" + (sent == 1 ? "" : "s") + " sent";
-        return problems.length() > 0 ? summary + "." + problems : summary;
+        return result.counted(known, warnings, sent);
     }
 
     // ---- Warnings -----------------------------------------------------------
@@ -385,17 +384,19 @@ public final class AlertsWorker extends Worker {
         now += Math.min(0, off);
         List<JSONObject> all = new ArrayList<>();
         List<JSONObject> alerts = new ArrayList<>();
+        int leading = 0;
         for (int i = 0; i < features.length(); i++) {
             JSONObject props = features.optJSONObject(i) == null ? null : features.optJSONObject(i).optJSONObject("properties");
             if (props == null) continue;
             props.put(NightRules.AREA, features.optJSONObject(i).optJSONObject("geometry"));
             all.add(props);
+            if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
         long changed = IsoTime.parse(str(answer, "updated"));
         update(ctx, cfg, p, all, now, changed, off);
-        return new int[] {alerts.size(), sent};
+        return new int[] {alerts.size(), sent, leading};
     }
 
     /**
@@ -656,7 +657,7 @@ public final class AlertsWorker extends Worker {
         return c.getTimeInMillis();
     }
 
-    private static boolean checkBriefing(Context ctx, JSONObject cfg, JSONObject briefing, Place place, long now) throws Exception {
+    private static boolean checkBriefing(Context ctx, JSONObject cfg, JSONObject briefing, Place place, boolean warned, long now) throws Exception {
         long at = briefingAt(briefing, now);
         // Before today's time it can still be yesterday's turn: 11:58 PM is often only noticed after midnight.
         if (now < at) at = dayEarlier(at);
@@ -668,7 +669,7 @@ public final class AlertsWorker extends Worker {
         // What the app says about today; a forecast of our own only when it has stored none lately.
         JSONObject stored = WeatherWidgetData.storedForecast(ctx, place.lat, place.lon, now);
         StoredForecast.Today day = stored != null ? StoredForecast.briefing(stored, now) : fetchToday(place, prefs.getString("forecastModel", ""));
-        String body = briefingText(cfg, day, WeatherWidgetData.use24Hour(ctx));
+        String body = briefingText(cfg, day, WeatherWidgetData.use24Hour(ctx), warned);
         prefs.edit().putString(BRIEFING_DAY, today).apply();
         return Notifier.show(ctx, id("briefing:" + today), Notifier.BRIEFING,
                 Lang.fill(Lang.pick(Lang.spanish(cfg), "Today in {place}", "Hoy en {place}"), "place", place.name), body);
@@ -693,13 +694,16 @@ public final class AlertsWorker extends Worker {
         return t;
     }
 
-    static String briefingText(JSONObject cfg, StoredForecast.Today t, boolean h24) {
+    /** {@code warned}: a red or orange warning or a storm watch is in effect there, and nothing here promises dry weather (briefingText in extras.ts). */
+    static String briefingText(JSONObject cfg, StoredForecast.Today t, boolean h24, boolean warned) {
         boolean f = fahrenheit(cfg);
         boolean es = Lang.spanish(cfg);
         String wind = unit(cfg, "wind", "mph");
 
         StringBuilder s = new StringBuilder();
-        if (t.code >= 0) s.append(es ? WeatherWidgetData.describeEs(t.code) : WeatherWidgetData.describe(t.code)).append(". ");
+        int pop = t.pop;
+        boolean unsaid = warned && pop >= 0 && pop < 20;
+        if (t.code >= 0 && !unsaid) s.append(es ? WeatherWidgetData.describeEs(t.code) : WeatherWidgetData.describe(t.code)).append(". ");
         double hi = t.hiC;
         double lo = t.loC;
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
@@ -708,7 +712,6 @@ public final class AlertsWorker extends Worker {
             s.append(Lang.fill(Lang.pick(es, "High {hi}.", "Máxima de {hi}."), "hi", temp(hi, f))).append(" ");
         }
 
-        int pop = t.pop;
         if (pop < 0) {
             s.append(Lang.pick(es, "No data on the chance of rain.", "Sin datos sobre la probabilidad de lluvia.")).append(" ");
         } else if (pop >= 20) {
@@ -716,7 +719,7 @@ public final class AlertsWorker extends Worker {
             s.append(peak != null && pop >= 40
                     ? Lang.fill(Lang.pick(es, "{pop}% chance of rain, most likely around {time}.", "{pop}% de probabilidad de lluvia, sobre todo cerca de las {time}."), "pop", pop, "time", peak)
                     : Lang.fill(Lang.pick(es, "{pop}% chance of rain.", "{pop}% de probabilidad de lluvia."), "pop", pop)).append(" ");
-        } else {
+        } else if (!unsaid) {
             s.append(Lang.pick(es, "Little chance of rain.", "Poca probabilidad de lluvia.")).append(" ");
         }
         double gust = t.gustKmh;
@@ -739,7 +742,8 @@ public final class AlertsWorker extends Worker {
         int best = -1;
         int bestPop = -1;
         for (int i = 0; i < time.length() && i < pop.length(); i++) {
-            if (time.optLong(i) + 3600 < now) continue;
+            // Each chance is for the hour that ends at its time.
+            if (time.optLong(i) <= now) continue;
             int v = pop.optInt(i, -1);
             if (v > bestPop) {
                 bestPop = v;
@@ -747,7 +751,7 @@ public final class AlertsWorker extends Worker {
             }
         }
         if (best < 0) return -1;
-        return StoredForecast.clockHour(time.optLong(best) * 1000, f.optInt("utc_offset_seconds", 0));
+        return StoredForecast.clockHour((time.optLong(best) - 3600) * 1000, f.optInt("utc_offset_seconds", 0));
     }
 
     /** "3 PM" ("3 p. m.", or "15:00"). */
@@ -866,8 +870,8 @@ public final class AlertsWorker extends Worker {
     }
 
     /**
-     * The storm to tell a place about: the soonest, or once that's been announced, only a more dangerous one than
-     * what was announced (stormToAnnounce in lib/alerting/extras.ts).
+     * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
+     * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
      */
     private static JSONObject stormToAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
         int most = -1;
@@ -875,16 +879,18 @@ public final class AlertsWorker extends Worker {
             JSONObject s = storms.optJSONObject(i);
             if (s != null) most = Math.max(most, stormTold(seen, placeId + ":" + str(s, "id"), s, now));
         }
+        JSONObject worst = null;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
             if (s == null) continue;
             int told = stormTold(seen, placeId + ":" + str(s, "id"), s, now);
-            if (told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most) return s;
+            boolean news = told >= 0 ? told < TORNADO_SIGNATURE && stormDanger(s) >= TORNADO_SIGNATURE : i == 0 || stormDanger(s) > most;
+            if (news && (worst == null || stormDanger(s) > stormDanger(worst))) worst = s;
         }
-        return null;
+        return worst;
     }
 
-    /** For each place, the soonest strong storm due within the hour (from our server), announced once. */
+    /** For each place, a strong storm due within the hour (from our server; see stormToAnnounce), announced once. */
     private static int checkStorms(Context ctx, JSONObject cfg, String server, List<Place> places, long now) throws Exception {
         JSONObject seen = readJson(ctx, STORMS_SEEN);
         boolean es = Lang.spanish(cfg);
@@ -937,6 +943,7 @@ public final class AlertsWorker extends Worker {
                 body.append(" ").append(Lang.fill(Lang.pick(es, "Moving {dir} at {speed}.", "Se mueve hacia {dir} a {speed}."),
                         "dir", es ? COMPASS_ES[i] : COMPASS_EN[i], "speed", windText(kt * 1.852, windUnit)));
             }
+            if (s.optBoolean("turns")) body.append(" ").append(Lang.pick(es, "The radar sees it spinning.", "El radar ve vientos que giran dentro de la tormenta."));
             if (tvs) body.append(" ").append(Lang.pick(es, "Watch for a tornado warning and be ready to take shelter.", "Mantente atento a un aviso de tornado y listo para refugiarte."));
             if (Notifier.show(ctx, id("storm:" + spot(p) + ":" + str(s, "id")), Notifier.STORMS, Lang.fill(Lang.pick(es, titleEn, titleEs), "place", p.name), body.toString())) sent++;
         }

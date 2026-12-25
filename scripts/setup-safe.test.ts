@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +18,44 @@ beforeEach(() => void (dir = mkdtempSync(path.join(tmpdir(), "setup-safe-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () => {
+  it("starts nothing as root whose path, or where it's looked for, goes through a folder the web app's user can write to", () => {
+    // All of $BASE is that user's: neither the code that root runs nor the programs beside it lie there.
+    const place = (name: string) => new RegExp(`^${name}=(\\S+)$`, "m").exec(setup)![1]!;
+    for (const name of ["SRC", "FC"]) expect(place(name), name).toMatch(/^\/usr\/local\/lib\/stormcentral-[a-z]+$/);
+    // What root does with $BASE itself: only these, which follow no link and run nothing.
+    const harmless = [
+      /^(# |BASE=|OLD_SRC=)/,
+      /^(User|WorkingDirectory|ConditionPathExists|EnvironmentFile|ExecStart)=/, // (all with User=)
+      /^for f in .*"\$BASE"\/\{stream,/, // taken away with rm -rf
+      /^rm -rf /,
+      /useradd .*--home-dir "\$BASE"/,
+      /^chmod 755 "\$BASE"$/,
+      /runuser -u "\$SVC_USER" -- [^&;|]*"\$BASE\/app/,
+    ];
+    const lines = setup.split("\n").map((l) => l.trim());
+    expect(lines.filter((l) => /\$\{?BASE\b/.test(l) && !harmless.some((h) => h.test(l)))).toEqual([]);
+    expect(lines.filter((l) => l.includes("$OLD_SRC") && !l.startsWith("#") && !/^(if|tuning=\$\(grep) /.test(l))).toEqual([]);
+    // npx looks for a program in every folder above the one it's in.
+    expect(lines.filter((l) => /\bnpx\b/.test(l) && !l.startsWith("#"))).toEqual([]);
+    expect(setup).toContain('"$FC/node_modules/.bin/esbuild" forecast-server/serve.ts');
+  });
+
+  it("takes the Pro data server's settings along from the old place, and nothing that Docker itself goes by", () => {
+    const [src, old] = [path.join(dir, "code"), path.join(dir, "old")];
+    for (const d of [src, old]) mkdirSync(path.join(d, "pro-server"), { recursive: true });
+    writeFileSync(path.join(src, "pro-server/docker-compose.yml"), readFileSync(path.resolve(import.meta.dirname, "../pro-server/docker-compose.yml")));
+    writeFileSync(path.join(old, "pro-server/.env"), "DOMAIN=old.test\nPRO_HTTP=1\nGOES_WIDTH=2000\nCOMPOSE_FILE=/tmp/mine.yml\nKEEP_FRAMES=6\n");
+    const part = `${between("  # What was added there by hand", "  systemctl enable --now docker")}\nfi\n${between("# (A Pro data server that isn't", "# ── Web app")}`;
+    const run = (domain = "pro.test") => bash(`if true; then\n${part}`, { SRC: src, OLD_SRC: old, DOMAIN: domain, APP_DOMAIN: "", PRO_LOCAL_PORT: "8081" });
+    const env = () => readFileSync(path.join(src, "pro-server/.env"), "utf8");
+    expect(run()).toMatchObject({ status: 0, stderr: "" });
+    expect([env(), existsSync(old)]).toEqual(["DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\n", false]);
+    // From then on its own, with whatever was added.
+    writeFileSync(path.join(src, "pro-server/.env"), `${env()}LIGHTNING=0\n`);
+    expect(run()).toMatchObject({ status: 0, stderr: "" });
+    expect(env()).toBe("DOMAIN=pro.test\nGOES_WIDTH=2000\nKEEP_FRAMES=6\nLIGHTNING=0\n");
+  });
+
   it("takes both of Cloudflare's lists or those of the last time, never half: visitors would be turned away", () => {
     const part = between("  # Both lists or none", "fi\nif [ -n \"$APP_DOMAIN\" ] && [ -z \"$DOMAIN\" ]").replaceAll("/etc/caddy/Caddyfile", `${dir}/Caddyfile`);
     const run = (v4: string, v6: string) => bash(`warn() { echo "!! $*" >&2; }\ncurl() { case "$*" in *v4) ${v4} ;; *) ${v6} ;; esac; }\n${part}\necho "on with:" $CF_RANGES`, { CONF: dir });
@@ -81,7 +119,7 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     const part = between("  # What was added there by hand", "  systemctl enable --now docker");
     mkdirSync(path.join(dir, "pro-server"));
     const file = path.join(dir, "pro-server/.env");
-    const run = (app: string) => (expect(bash(part, { SRC: dir, DOMAIN: "pro.test", APP_DOMAIN: app, PRO_LOCAL_PORT: "8081" }).status).toBe(0), readFileSync(file, "utf8"));
+    const run = (app: string) => (expect(bash(part, { SRC: dir, OLD_SRC: path.join(dir, "none"), DOMAIN: "pro.test", APP_DOMAIN: app, PRO_LOCAL_PORT: "8081" }).status).toBe(0), readFileSync(file, "utf8"));
     expect(run("")).toBe("DOMAIN=pro.test\n");
     writeFileSync(file, "DOMAIN=old.test\n# Less memory\nGOES_WIDTH=2000\n");
     expect(run("")).toBe("DOMAIN=pro.test\n# Less memory\nGOES_WIDTH=2000\n");
@@ -118,6 +156,133 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
     expect(run('say "Done"').stderr).toBe("");
     expect(run("exit 1").stderr).toBe("");
   });
+
+  it("lets Ubuntu install its security updates, nothing else, and never in the middle of a build", () => {
+    const part = between('UPDATES="" ETC=', "# Room for memory spikes");
+    for (const d of ["apt/apt.conf.d", "needrestart", "systemd/system"]) mkdirSync(path.join(dir, d), { recursive: true });
+    const said = path.join(dir, "asked");
+    const run = (id: string, enable = "return 0") =>
+      bash(`say() { :; }\nwarn() { echo "!! $*"; }\napt-get() { echo "apt-get $*" >>"${said}"; }\nsystemctl() { echo "systemctl $*" >>"${said}"; case $1 in enable) ${enable} ;; esac; }\n${part}\necho "[$UPDATES]"`, { ETC: dir, ID: id });
+    expect(run("debian").stdout).toBe("[]\n");
+    expect(existsSync(said)).toBe(false);
+    expect(run("ubuntu")).toMatchObject({ status: 0, stdout: "[yes]\n", stderr: "" });
+    expect(run("ubuntu", "return 1").stdout).toBe("!! Couldn't switch on Ubuntu's own security updates.\n[]\n");
+    const conf = readFileSync(path.join(dir, "apt/apt.conf.d/90stormcentral"), "utf8");
+    // Where apt is: what comes out of it, whatever Ubuntu's own files say.
+    if (spawnSync("apt-config", ["--version"]).status === 0) {
+      writeFileSync(path.join(dir, "50"), 'APT::Periodic::Unattended-Upgrade "0";\nUnattended-Upgrade::Allowed-Origins { "Ubuntu:noble-updates"; };\nUnattended-Upgrade::Origins-Pattern { "site=deb.nodesource.com"; };\nUnattended-Upgrade::Automatic-Reboot "true";\n');
+      writeFileSync(path.join(dir, "all"), `#include "${dir}/50";\n#include "${dir}/apt/apt.conf.d/90stormcentral";\n`);
+      const dump = spawnSync("apt-config", ["dump"], { encoding: "utf8", env: { ...process.env, APT_CONFIG: path.join(dir, "all") } }).stdout;
+      const of = (name: string) => dump.split("\n").filter((l) => l.startsWith(`${name}:: "`) || l.startsWith(`${name} "`)).map((l) => /"(.*)"/.exec(l)![1]).filter(Boolean);
+      expect(of("APT::Periodic::Unattended-Upgrade")).toEqual(["1"]);
+      expect(of("Unattended-Upgrade::Automatic-Reboot")).toEqual(["false"]);
+      expect(of("Unattended-Upgrade::Origins-Pattern")).toEqual([]);
+      expect(of("Unattended-Upgrade::Allowed-Origins")).toEqual(["${distro_id}:${distro_codename}", "${distro_id}:${distro_codename}-security", "${distro_id}ESMApps:${distro_codename}-apps-security", "${distro_id}ESM:${distro_codename}-infra-security"]);
+    }
+    expect(conf).not.toMatch(/-updates|nodesource|caddy/);
+    // The units that needrestart leaves alone are all of ours that end by themselves; the rest it may restart.
+    const left = new RegExp(/qr\((.*?)\)\} = 0;/.exec(readFileSync(path.join(dir, "needrestart/conf.d/stormcentral.conf"), "utf8"))![1]!);
+    const ours = [...setup.matchAll(/\/etc\/systemd\/system\/(stormcentral-[a-z-]+\.service)/g)].map((m) => m[1]!);
+    expect([...new Set(ours.filter((u) => left.test(u)))].sort()).toEqual(["stormcentral-app-deploy.service", "stormcentral-failover.service", "stormcentral-trouble.service"]);
+    expect(ours).toContain("stormcentral-app.service");
+  });
+
+  it("says in one sentence whether the server needs a restart", () => {
+    const part = between("restart_needed() {", "# However it stops halfway");
+    const [boot, run] = [path.join(dir, "boot"), path.join(dir, "run")];
+    for (const d of [boot, run]) mkdirSync(d);
+    const says = () => bash(`warn() { echo "!! $*"; }\nuname() { echo 6.8.0-49-generic; }\n${part}\nrestart_needed`, { BOOT: boot, RUN: run }).stdout;
+    const no = "This server doesn't need a restart.\n";
+    // A rented server may have its kernel from outside.
+    expect(says()).toBe(no);
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-101-generic"), "");
+    expect(says()).toBe(no);
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-49-generic"), "");
+    expect(says()).toMatch(/^!! This server needs a restart .*sudo reboot\./);
+    rmSync(path.join(boot, "vmlinuz-6.8.0-101-generic"));
+    writeFileSync(path.join(boot, "vmlinuz-6.8.0-9-generic"), "");
+    expect(says()).toBe(no);
+    writeFileSync(path.join(run, "reboot-required"), "");
+    expect(says()).toMatch(/^!! This server needs a restart/);
+  });
+
+  // With the real apt where there is one, and a source in a folder; only the installing itself is played.
+  it.skipIf(spawnSync("apt-get", ["--version"]).status !== 0)("brings Node and Caddy up to date within their main number, and whatever goes wrong with one stops nothing", () => {
+    const part = between('OWN_FINE="" OWN_WARN=()', 'if [ -n "$APP_DOMAIN" ]; then update_own Node');
+    const [state, bin, proc] = ["state", "bin", "proc/77"].map((d) => path.join(dir, d)) as [string, string, string];
+    const lists = path.join(dir, "apt/sources.list.d");
+    for (const d of [lists, bin, proc, path.join(state, "lists/partial"), path.join(state, "cache/archives/partial")]) mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(state, "status"), "");
+    writeFileSync(path.join(dir, "apt.conf"), `Dir::State "${state}";\nDir::State::status "${state}/status";\nDir::Cache "${state}/cache";\nDir::Etc "${dir}/apt";\nAPT::Sandbox::User "root";\nAPT::Architecture "amd64";\n`);
+    const HOSTS = { nodejs: "deb.nodesource.com", caddy: "dl.cloudsmith.io" };
+    const offers = (pkg: keyof typeof HOSTS, versions: string[] | null) => {
+      const repo = path.join(dir, HOSTS[pkg]);
+      rmSync(repo, { recursive: true, force: true });
+      writeFileSync(path.join(lists, `${pkg}.list`), `deb [trusted=yes] file:${repo} ./\n`);
+      if (!versions) return;
+      mkdirSync(repo);
+      writeFileSync(path.join(repo, "Packages"), versions.map((v) => `Package: ${pkg}\nVersion: ${v}\nArchitecture: amd64\nMaintainer: x\nFilename: ./${v}.deb\nSize: 1\nSHA256: ${"0".repeat(64)}\nDescription: x\n`).join("\n"));
+    };
+    const has = (name: string) => readFileSync(path.join(dir, name), "utf8").trim();
+    /** The server has these; `install` and `runs` are what installing and Caddy do. */
+    const run = ({ node = "22.12.0-1nodesource1", caddy = "2.8.4", built = "now", install = ":", runs = "true", exe = "/usr/bin/caddy", owned = true } = {}) => {
+      writeFileSync(path.join(dir, "nodejs"), node);
+      writeFileSync(path.join(dir, "caddy"), caddy);
+      writeFileSync(path.join(dir, "did"), "");
+      for (const f of ["node", "caddy"]) spawnSync("bash", ["-c", `rm -f "$1/$2"; printf '#!/bin/sh\\n' >"$1/$2"; chmod +x "$1/$2"; touch -d "$3" "$1/$2"; rm -f "$1/../proc/77/exe"; ln -s "$4" "$1/../proc/77/exe"`, "x", bin, f, built, exe]);
+      const done = bash(
+        `warn() { echo "!! $*"; }
+apt-get() {
+  if [ "$1" = update ]; then command apt-get "$@"; return; fi
+  echo "$* suspend=\${NEEDRESTART_SUSPEND:-}" >>"$DIR/did"
+  local what=\${*: -1}
+  ${install}
+  echo "\${what#*=}" >"$DIR/\${what%%=*}"
+}
+dpkg-query() { case $1 in -W) cat "$DIR/$4" ;; -S) ${owned ? 'case $2 in */node) echo "nodejs: $2" ;; *) echo "caddy: $2" ;; esac' : "return 1"} ;; esac; }
+systemctl() { case "$1 \${*: -1}" in "is-active caddy") ${runs} ;; "is-active "*) return 3 ;; "show caddy") echo 77 ;; *) echo "systemctl $*" >>"$DIR/did" ;; esac; }
+${part}
+update_own Node nodejs node deb.nodesource.com || true
+update_own Caddy caddy caddy dl.cloudsmith.io || true
+own_updates`,
+        { DIR: dir, ETC: dir, RUN: dir, PROC: path.join(dir, "proc"), WAIT_SECONDS: "1", APT_CONFIG: path.join(dir, "apt.conf"), PATH: `${bin}:${process.env.PATH}` },
+      );
+      expect([done.status, done.stderr]).toEqual([0, ""]);
+      return done.stdout;
+    };
+    offers("nodejs", ["22.12.0-1nodesource1", "22.9.0-1nodesource1", "22.23.1-1nodesource1", "24.1.0-1nodesource1"]);
+    offers("caddy", ["2.8.4", "2.10.2", "2.9.1", "3.0.0"]);
+    expect(run()).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(has("did").split("\n")).toEqual([expect.stringMatching(/^install .*--only-upgrade .*--force-confold nodejs=22\.23\.1-1nodesource1 suspend=1$/), expect.stringMatching(/--force-confold caddy=2\.10\.2 suspend=1$/)]);
+    // Nothing newer: nothing is touched.
+    expect(run({ node: "22.23.1-1nodesource1", caddy: "2.10.2" })).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(has("did")).toBe("");
+    // The package didn't restart it.
+    run({ exe: "/usr/bin/caddy (deleted)" });
+    expect(has("did")).toMatch(/\nsystemctl restart caddy$/);
+    // A new Caddy that doesn't start goes again.
+    expect(run({ runs: `[ "$(cat "$DIR/caddy")" != 2.10.2 ]` })).toBe("Node 22.23.1: up to date.\n!! Caddy stays at 2.8.4: 2.10.2 doesn't start on this server. The next run of this tries again.\n");
+    expect(has("did")).toMatch(/--allow-downgrades .* caddy=2\.8\.4 suspend=$/);
+    expect(run({ install: "case $what in nodejs*) return 100 ;; esac" })).toBe("Caddy 2.10.2: up to date.\n!! Node stays at 22.12.0: 22.23.1 couldn't be installed. The next run of this tries again.\n");
+    expect(run({ built: "2025-02-03" })).toMatch(/^!! Node 22\.23\.1 is from February 2025, and there is nothing newer .*\n!! Caddy 2\.10\.2 is from February 2025/);
+    expect(run({ built: "1980-01-01" })).toBe("Node 22.23.1, Caddy 2.10.2: up to date.\n");
+    expect(run({ owned: false })).toMatch(/^!! Node wasn't installed from deb\.nodesource\.com, .*\n!! Caddy wasn't/);
+    // While a new version of the app is being built, Node stays.
+    const build = spawn("flock", [path.join(dir, "stormcentral-app-deploy.lock"), "sleep", "60"], { detached: true, stdio: "ignore" });
+    try {
+      while (spawnSync("flock", ["-n", path.join(dir, "stormcentral-app-deploy.lock"), "true"]).status === 0);
+      expect(run({ caddy: "2.10.2" })).toMatch(/^The app is being updated; Node waits .*\nCaddy 2\.10\.2: up to date\.\n!! Node stays at 22\.12\.0/);
+    } finally {
+      process.kill(-build.pid!);
+    }
+    // A source that's down, although apt still has its list from before; one that was switched off.
+    offers("nodejs", null);
+    writeFileSync(path.join(lists, "caddy.list"), "# deb https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main\n");
+    expect(run({ built: "2025-02-03" })).toBe(
+      "!! Node stays at 22.12.0, from February 2025: deb.nodesource.com couldn't be asked for a newer one. The next run of this tries again.\n!! Caddy stays at 2.8.4, from February 2025: dl.cloudsmith.io couldn't be asked for a newer one. The next run of this tries again.\n",
+    );
+    expect(has("did")).toBe("");
+  }, 60_000);
 
   it("asks the app as a visitor gets to it, and says Done only when it is", () => {
     const part = between('if [ -n "$APP_DOMAIN" ]; then\n  # As a visitor', 'if [ -n "$DOMAIN" ]; then\n  cat <<EOF\nPro data server:');

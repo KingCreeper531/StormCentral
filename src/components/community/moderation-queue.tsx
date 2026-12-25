@@ -255,7 +255,7 @@ export function ModerationQueue() {
   const t = useT();
   const now = useNow(60_000);
   const queue = useModeration();
-  if (queue.isLoading)
+  if (queue.isPending)
     return (
       <div className="page-section space-y-3" aria-busy="true">
         <Skeleton className="h-24" />

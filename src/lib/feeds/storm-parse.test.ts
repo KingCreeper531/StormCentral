@@ -5,25 +5,9 @@ import "../i18n/all";
 import { translator } from "../i18n/core";
 import { getSite } from "../radar/site-utils";
 import { stormCellsFeed, type StormCell } from "./storm-cells";
-import {
-  cellEta,
-  cellSeverity,
-  cellTrack,
-  iemTime,
-  lsrKind,
-  lsrWindow,
-  parseHours,
-  parseLsrGeoJson,
-  parseMagnitude,
-  parseNexradAttr,
-  placeName,
-  reportCounty,
-  reportGroup,
-  reportMagnitude,
-  reportRegion,
-  reportTitle,
-  sourceLabel,
-} from "./storm-parse";
+import { cellEta, cellSeverity, cellTrack } from "./cell-track";
+import { placeName, reportCounty, reportGroup, reportMagnitude, reportRegion, reportTitle, sourceLabel } from "./report-words";
+import { iemTime, lsrKind, lsrWindow, parseHours, parseLsrGeoJson, parseMagnitude, parseNexradAttr } from "./storm-parse";
 import { stormReportsFeed } from "./storm-reports";
 import { setUpstreamTransport, type UpstreamTransport } from "./upstream";
 
@@ -595,6 +579,9 @@ describe("cell severity, track and ETA", () => {
     expect(cellEta(base, eastOf(-20), { now })).toBeNull(); // moving away
     expect(cellEta(base, eastOf(80), { now })).toBeNull(); // ~86 min out
     expect(cellEta({ ...base, motion: null }, eastOf(20), { now })).toBeNull();
+    // Seen for the last time over 20 minutes ago: nothing says it still comes.
+    expect(cellEta(base, eastOf(50), { now: now + 19 * 60_000 })).not.toBeNull();
+    expect(cellEta(base, eastOf(50), { now: now + 21 * 60_000 })).toBeNull();
   });
 });
 

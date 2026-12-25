@@ -3,7 +3,7 @@
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import type { WeatherAlert } from "@/lib/api/types";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { useT } from "@/lib/i18n/use-t";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { usePanelFocus } from "@/hooks/use-panel-focus";
@@ -13,7 +13,6 @@ import { Skeleton } from "../ui/misc";
 import { PartFailed } from "../ui/part-failed";
 import { onRovingKey } from "../ui/roving";
 import { HazardSwatch } from "./alert-list";
-import { ChaserStreams } from "./chaser-streams";
 import { selectionTitle, type ActiveSelection, type Selection, type SelectionKind } from "./radar-selection";
 import { ReportsTab } from "./reports-tab";
 import type { RadarData } from "./use-radar-data";
@@ -93,6 +92,7 @@ export interface PanelActions {
 }
 
 const loadLayers = () => import("./layers-tab").then((m) => m.LayersTab);
+const loadChasers = () => import("./chaser-streams").then((m) => m.ChaserStreams);
 const loadStorms = () => import("./storms-tab").then((m) => m.StormsTab);
 
 /** The chosen tab's contents, the same in the desktop column and the phone sheet. */
@@ -100,6 +100,7 @@ export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; d
   const t = useT();
   const { Part: Layers, ...layers } = useDialogPart(loadLayers, tab === "radar");
   const { Part: Storms, ...storms } = useDialogPart(loadStorms, tab === "storms");
+  const { Part: Chasers, ...chasers } = useDialogPart(loadChasers, tab === "chasers");
   const waits = ({ failed, gone, retry }: typeof layers) => (failed ? <PartFailed text={t("This couldn't be loaded. Check your connection.")} gone={gone} onRetry={retry} className="min-h-40" /> : <Skeleton className="m-4 h-96" />);
   switch (tab) {
     case "reports":
@@ -113,17 +114,19 @@ export function TabBody({ tab, data: d, selection, actions }: { tab: PanelTab; d
     case "chasers":
       return (
         <div className="md:px-2">
-          <ChaserStreams
-            data={d.streams.data}
-            pending={d.streams.isLoading}
-            error={d.streams.error}
-            chaserFor={d.chaserForStream}
-            onShowOnMap={(c) => {
-              d.setRadar({ showChasers: true });
-              actions.focusPoint("chaser", c.username, c.lon, c.lat);
-            }}
-            now={d.now}
-          />
+          {Chasers ? (
+            <Chasers
+              streams={d.streams}
+              chaserFor={d.chaserForStream}
+              onShowOnMap={(c) => {
+                d.setRadar({ showChasers: true });
+                actions.focusPoint("chaser", c.username, c.lon, c.lat);
+              }}
+              now={d.now}
+            />
+          ) : (
+            waits(chasers)
+          )}
         </div>
       );
   }

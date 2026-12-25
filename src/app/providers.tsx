@@ -10,9 +10,11 @@ import { ClockWatcher } from "@/components/shell/clock-watcher";
 import { DesktopTraySync } from "@/components/shell/desktop-tray-sync";
 import { LocationFollower } from "@/components/shell/location-follower";
 import { ChaserBeaconWhenSharing } from "@/components/community/chaser-beacon-when-sharing";
+import { readWarningsFirst } from "@/hooks/queries";
 import { isTransient, retryDelay } from "@/lib/api/http";
 import { putRightAtTheBorder } from "@/lib/border-forecast";
 import { trueNow } from "@/lib/feeds/true-time";
+import { isTheirsAfterAll } from "@/lib/first-visit";
 import { followAppLinks } from "@/lib/native/app-links";
 import { COMMUNITY_ENABLED, IS_STATIC_BUNDLE } from "@/lib/platform";
 import { themeVars } from "@/lib/addons/manifest";
@@ -60,22 +62,35 @@ export function restoreStores(stores: readonly RestorableStore[] = [useAppStore,
   }
 }
 
+/**
+ * All of them. Whoever comes back from before there was a question, and has notifications on, has the place's warnings
+ * sent: it's theirs, and they aren't asked. The answer is saved at once, so ones switched on later don't pass for that.
+ */
+export function restoreAll() {
+  const saved = savedSettings();
+  restoreStores();
+  if (!saved || saved.includes('"placeAsked"')) return;
+  const { location, placeAsked } = useAppStore.getState();
+  useAppStore.setState({ placeAsked: placeAsked || isTheirsAfterAll(location, useAlertsStore.getState(), true) });
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            refetchOnWindowFocus: true,
-            refetchIntervalInBackground: false,
-            // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
-            retry: (count, err) => count < 4 && isTransient(err),
-            retryDelay,
-            gcTime: 30 * 60_000,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: {
+        queries: {
+          refetchOnWindowFocus: true,
+          refetchIntervalInBackground: false,
+          // Busy or unreachable services get a few tries with backoff; bad params and 404s don't.
+          retry: (count, err) => count < 4 && isTransient(err),
+          retryDelay,
+          gcTime: 30 * 60_000,
         },
-      }),
-  );
+      },
+    });
+    if (typeof window !== "undefined") void readWarningsFirst(client, savedSettings());
+    return client;
+  });
   // With no storage (SSR) this is a no-op persister, so the tree is identical on both sides.
   const [persister] = useState(() =>
     createSyncStoragePersister({
@@ -90,7 +105,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => putRightAtTheBorder(queryClient), [queryClient]);
 
   useEffect(() => {
-    restoreStores();
+    if (IS_STATIC_BUNDLE) return;
+    if (/[?&]version=/.test(window.location.search)) void import("@/lib/loaded-again").then((m) => m.loadedAgain(), () => {}); // lib/version-param
+    // Early on, while its file is certainly there: a page that's open for days may be from a version whose files are gone.
+    let stop = () => {};
+    const start = setTimeout(() => void import("@/lib/newer-version").then((m) => (stop = m.watchForNewer(queryClient)), () => {}), 10_000);
+    return () => {
+      clearTimeout(start);
+      stop();
+    };
+  }, [queryClient]);
+
+  useEffect(() => {
+    restoreAll();
     // Android: a link to the website that opened the app goes to its page.
     void followAppLinks();
     // Not in the Android bundle: its assets come from the app's local file server.
@@ -99,6 +126,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       navigator.serviceWorker.register(pushConcerns() ? "/sw.js?push" : "/sw.js").catch(() => {
         /* radar still works, just without the persistent tile cache */
       });
+      // A first visit: by then it has loaded what it needs.
+      if (!navigator.serviceWorker.controller) setTimeout(() => void import("@/lib/tell-files").then((m) => m.tellFiles()).catch(() => {}), 5000);
     }
   }, []);
 
@@ -106,6 +135,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // A custom theme from GitHub wins: its base picks light or dark.
   const themePref = useAppStore((s) => s.theme);
   const hydrated = useAppStore((s) => s.hydrated);
+  // Before the paint: nobody's own place shows as an example first.
+  const location = useAppStore((s) => s.location);
+  const asked = useAppStore((s) => s.placeAsked);
+  const theirs = useAlertsStore((s) => s.hydrated && isTheirsAfterAll(location, s, asked));
+  useLayoutEffect(() => {
+    const { location, setLocation } = useAppStore.getState();
+    if (hydrated && theirs) setLocation({ ...location, source: "search" });
+  }, [hydrated, theirs]);
   const custom = useAddonsStore(selectActiveTheme);
   const addonsHydrated = useAddonsStore((s) => s.hydrated);
   useEffect(() => {

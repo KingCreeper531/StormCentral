@@ -9,23 +9,20 @@ import { useHeight, useSize } from "@/hooks/use-height";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useOpening } from "@/hooks/use-opening";
-import { useSafeColors } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import type { LatLon, PolygonalGeometry } from "@/lib/geo";
-import type { ArchiveEvent } from "@/lib/radar/archive";
+import type { ArchiveEvent } from "@/lib/radar/archive-events";
 import { cn } from "@/lib/utils";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
-import { DrawCanvas, DrawToolbar } from "../draw/draw-tools";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { OpeningLead } from "../opening";
-import { FloodKey } from "../radar/flood-key";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
-import { LayerLegends, MapNotes } from "../radar/map-notes";
-import { LoopExport } from "../radar/on-demand";
+import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
+import { Archive, ColorHint, Drawing, LoopExport } from "../radar/on-demand";
 import { SHORT_QUERY, useColumnWidth } from "../radar/column-size";
 import { HiddenColumn, RadarColumn, useColumnOpen } from "../radar/radar-column";
 import { RadarMap } from "../radar/radar-map";
@@ -33,7 +30,8 @@ import { DetailBox, type PanelActions } from "../radar/radar-panel";
 import { PhoneSheet, sheetAtRest } from "../radar/radar-phone";
 import { cellGone, SelectionDetail, useActiveSelection, type Selection, type SelectionKind } from "../radar/radar-selection";
 import { DesktopTimeBar, GHOST_BUTTON, PhoneTimeBar } from "../radar/time-bar";
-import { ArchivePanel, ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { ToolsMenu, ToolStrip, useRadarTools, ZOOM_BUTTON, ZoomPair } from "../radar/tools";
+import { keepView, takeView } from "@/lib/keep-view";
 import type { Padding } from "@/lib/map/padding";
 import { useRadarCamera } from "../radar/use-radar-camera";
 import { useRadarData } from "../radar/use-radar-data";
@@ -80,6 +78,21 @@ const MAP_MIN = "min(200px, 32vh)";
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
+/** What the page wants back when it loads itself again (lib/keep-view). */
+interface RadarView {
+  open: boolean;
+  tab: PanelTab | null;
+  detent: Detent;
+  map: { center: [number, number]; zoom: number; bearing: number; pitch: number } | null;
+}
+
+/** Where the map was moved to, or null while it's as it opened: then it opens like that again, and still goes to a warning by itself. */
+function movedView(map: MlMap, place: { lat: number; lon: number }, zoom: number): RadarView["map"] {
+  const c = map.getCenter();
+  if (Math.abs(c.lat - place.lat) < 0.01 && Math.abs(c.lng - place.lon) < 0.01 && Math.abs(map.getZoom() - zoom) < 0.05) return null;
+  return { center: [c.lng, c.lat], zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+}
+
 /** Someone else's dialog is open (a warning's text, the export): Escape is for that one. */
 const dialogOpen = () => !!document.querySelector("[aria-modal=true], dialog[open]");
 
@@ -103,15 +116,15 @@ export function SevereMode() {
   const coarse = useMediaQuery("(pointer: coarse)");
   const [map, setMap] = useState<MlMap | null>(null);
   // A rotation tapped on Daily's map: this page opens with its details.
-  const [asked] = useState(() => useAppStore.getState().cellAsked);
-  useEffect(() => {
-    useAppStore.setState({ cellAsked: null });
-  }, []);
-  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => !!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches);
-  const [picked, setPicked] = useState<PanelTab | null>(null);
-  const [detent, setDetent] = useState<Detent>(asked ? "half" : "peek");
+  const cellAsked = useAppStore((s) => s.cellAsked);
+  const [asked] = useState(cellAsked);
+  // The page has loaded itself again: as it was.
+  const [back] = useState(() => (asked ? null : takeView<RadarView>()));
+  const { open: panelOpen, show: showPanel, forDetail, afterDetail } = useColumnOpen(() => back?.open ?? (!!asked || typeof window === "undefined" || !window.matchMedia(SHORT_QUERY).matches));
+  const [picked, setPicked] = useState<PanelTab | null>(back?.tab ?? null);
+  const [detent, setDetent] = useState<Detent>(back?.detent ?? (asked ? "half" : "peek"));
   const [sheet, setSheet] = useState<Record<Detent, number> | null>(null);
-  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: true } : null);
+  const [selection, setSelection] = useState<Selection | null>(asked ? { kind: "cell", id: asked, rotation: useAppStore.getState().cellTvs } : null);
   /** Phones: the tabs were asked for while something is selected. */
   const [tabsInFront, setTabsInFront] = useState(false);
   const [legendRef, legendH] = useHeight<HTMLDivElement>();
@@ -187,7 +200,23 @@ export function SevereMode() {
     enabled: !archived,
   });
   const camera = useRadarCamera(map, padding, frame.view != null, frame.view === "wide" ? frame.showWide : frame.showWarning, desktop ? 0 : slabH);
-  const { touched } = frame;
+  const { touched, opens } = frame;
+  const given = useRef(back?.map);
+  const onMapMade = useCallback(
+    (map: MlMap) => {
+      opens(map);
+      const view = given.current;
+      if (!view) return;
+      given.current = null;
+      touched();
+      map.jumpTo(view);
+    },
+    [opens, touched],
+  );
+  // What was picked may be over by now: then its details are closed, and only `active` says so.
+  const busy = !!active || archived || tools.archive || tools.menu || tools.key || tools.exporting || tools.measuring || tools.drawing;
+  const { view: framed } = frame;
+  useEffect(() => keepView(() => (busy ? null : ({ open: panelOpen, tab: picked, detent, map: map && !framed ? movedView(map, loc, product.isSite ? 7.5 : 6) : null } satisfies RadarView))), [busy, panelOpen, picked, detent, map, framed, loc, product.isSite]);
   const { showArea, showPoint } = camera;
   const { setArchive } = tools;
   const actions = useMemo<PanelActions>(
@@ -212,6 +241,17 @@ export function SevereMode() {
     }),
     [select, touched, showArea, showPoint, setArchive],
   );
+
+  // The storm that leads was pressed, here or on the page before.
+  const { focusPoint } = actions;
+  const { allCells } = data;
+  useEffect(() => {
+    if (!cellAsked) return;
+    const cell = allCells.find((c) => c.id === cellAsked);
+    // On the way here its list may not be in yet: the details are open by then, and only the map waits.
+    if (cell) focusPoint("cell", cell.id, cell.lon, cell.lat);
+    if (cell || !data.cells.isFetching) useAppStore.setState({ cellAsked: null });
+  }, [cellAsked, allCells, focusPoint, data.cells.isFetching]);
 
   // ── Keys ──────────────────────────────────────────────────────────────────
   useHotkeys({
@@ -258,13 +298,12 @@ export function SevereMode() {
     </KeyButton>
   );
   const wideView = { view: frame.view, onWide: frame.showWide, onWarning: frame.showWarning, back: near ? t("Storm area") : undefined };
-  const safe = useSafeColors();
-  const scale = <ScaleWords family={product.family} safe={safe} className="[--scale-h:8px]" />;
+  const scale = <ScaleWords family={product.family} className="[--scale-h:8px]" />;
 
   return (
     <LoopProvider options={data.loopOptions}>
       <LoopKeys />
-      <RadarReading archived={archived} warned={!!opening.opening.warning} />
+      <RadarReading archived={archived} model={opening} />
       <div
         ref={pageRef}
         // What the keyboard reaches here stops above the sheet, not under it.
@@ -309,14 +348,13 @@ export function SevereMode() {
               selection={onMap}
               onSelect={select}
               onReady={setMap}
-              onMap={frame.opens}
+              onMap={onMapMade}
               padding={padding}
               calm={wanted ? null : calm}
               measuring={tools.measuring}
               onStopMeasuring={() => tools.setMeasuring(false)}
             />
-            {tools.drawing && <DrawCanvas map={map} />}
-            {tools.drawing && <DrawToolbar map={map} wide={!desktop || short} />}
+            <Drawing open={tools.drawing} onClose={tools.toggleDrawing} map={map} wide={!desktop || short} />
 
             {/* Over the map on a desktop: the legend (and the hidden column's card) along the top, the tools down the right. */}
             {desktop && (
@@ -355,20 +393,22 @@ export function SevereMode() {
               // Phones: above the sheet while it's half open.
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
-              <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} onPickDate={pickDate} className="flex-1" />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                {!sheetOver && <ColorHint data={data} />}
+                <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
+              </div>
               {(!desktop || short) && (
                 <ZoomPair map={map} onTouch={touched} before={<WideViewButton {...wideView} icon className={ZOOM_BUTTON} />} hidden={!!calm && !wanted} className="pointer-events-auto ml-auto" />
               )}
             </div>
 
-            {tools.archive && (
-              <ArchivePanel
-                timeZone={timeZone}
-                onEvent={actions.showEvent}
-                onClose={() => tools.setArchive(false)}
-                className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
-              />
-            )}
+            <Archive
+              open={tools.archive}
+              timeZone={timeZone}
+              onEvent={actions.showEvent}
+              onClose={() => tools.setArchive(false)}
+              className={cn("absolute z-40 max-h-[calc(100%-var(--slab-h,0px)-20px)]", desktop && !short ? "right-[106px] bottom-4 w-[min(360px,calc(100%-122px))]" : "right-2.5 bottom-2.5 w-[min(380px,calc(100%-20px))]")}
+            />
             {tools.key && (
               <KeyPanel
                 data={data}
@@ -376,7 +416,7 @@ export function SevereMode() {
                 phone={!desktop || short}
                 calm={!!calm && !wanted}
                 onClose={closeKey}
-                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodKey data={data} variant="key" /></div>}
+                extra={(!desktop || short) && <div className="map-cards space-y-2 empty:hidden [&>.overlay]:w-full!"><LayerLegends data={data} /><FloodZonesKey data={data} variant="key" /></div>}
                 className={cn("absolute z-40", desktop && !short ? "left-4 w-[min(436px,calc(100%-32px))] max-h-[calc(100%-var(--map-tools-top,150px)-16px)]" : "right-2.5 bottom-2.5 max-h-[calc(100%-var(--slab-h,0px)-20px)] w-[min(420px,calc(100%-20px))]")}
                 style={desktop && !short ? { top: legendH + 24 } : undefined}
               />

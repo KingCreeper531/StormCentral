@@ -108,6 +108,10 @@ describe("GET /api/health", () => {
     expect(await held()).toBe(true);
   });
 
+  it("may be read from any address: the page that says our server is gone asks the backup copy too (public/offline.html)", () => {
+    expect(GET().headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
   it("asks the database once a minute at most, however often it is asked itself", async () => {
     for (let i = 0; i < 500; i++) GET();
     expect(behind).toHaveLength(1);

@@ -23,7 +23,7 @@ import type { PhotoLook } from "@/lib/radar/satellite-map";
 import type { ThemePref } from "@/lib/theme";
 import { cleanUnits, defaultUnitsForLocale, UNIT_PRESETS, type UnitPrefs } from "@/lib/weather/units";
 import { isModeId, type ModeId, MODES_WITH_ARCHIVE } from "@/modes/registry";
-import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/scales";
+import { isModelFieldSetting, type ModelFieldSetting } from "@/lib/model-fields/fields";
 import { followOtherTabs, sharedSettings } from "./shared-storage";
 
 export interface AppLocation extends LatLon {
@@ -207,8 +207,10 @@ export interface AppState {
   proAsked: boolean;
   /** A radar-detected rotation tapped on another page's map (a storm cell's id), until Radar has opened its details. Not saved. */
   cellAsked: string | null;
-  /** Opens Radar on that rotation. */
-  showRotation: (cell: string) => void;
+  /** It was asked for as a detected rotation (TVS), so its details stay open when the next scan shows none. */
+  cellTvs: boolean;
+  /** Opens Radar on that storm. */
+  showRotation: (cell: string, tvs?: boolean) => void;
 }
 
 export type WidgetBackground = "solid" | "transparent";
@@ -283,7 +285,7 @@ const oneOf = <T>(v: unknown, choices: readonly T[], fallback: T): T => (choices
 const inRange = (v: unknown, min: number, max: number): v is number => typeof v === "number" && v >= min && v <= max;
 
 /** A saved place, or null when it can't be one: every page needs its name and its position. */
-function cleanLocation(v: unknown): AppLocation | null {
+export function cleanLocation(v: unknown): AppLocation | null {
   const l = v as Partial<AppLocation> | null | undefined;
   if (!l || !inRange(l.lat, -90, 90) || !inRange(l.lon, -180, 180) || typeof l.name !== "string") return null;
   return { ...l, lat: l.lat, lon: l.lon, name: l.name, source: oneOf(l.source, ["default", "search", "gps", "url"], "search") };
@@ -387,8 +389,9 @@ export const useAppStore = create<AppState>()(
       paletteOpen: false,
       proAsked: false,
       cellAsked: null,
-      showRotation: (cellAsked) => {
-        set({ cellAsked });
+      cellTvs: true,
+      showRotation: (cellAsked, cellTvs = true) => {
+        set({ cellAsked, cellTvs });
         get().setMode("severe");
       },
       riverGauges: [],
@@ -432,7 +435,7 @@ export const useAppStore = create<AppState>()(
       skipHydration: true,
       partialize: (s) => ({ mode: s.mode, riverGauges: s.riverGauges, location: s.location, placeAsked: s.placeAsked, units: s.units, theme: s.theme, radar: s.radar, drone: s.drone, airLayer: s.airLayer, radiusKm: s.radiusKm, clock: s.clock, timeZoneMode: s.timeZoneMode, followLocation: s.followLocation, widgetBackground: s.widgetBackground, forecastSource: s.forecastSource, dailyLayout: s.dailyLayout, googleKey: s.googleKey, language: s.language, professional: s.professional }),
       // Also before this tab's changes are written over them: with only the map switched on, the next visit would take it for one from before.
-      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings }),
+      upgrade: (saved) => ({ ...saved, radar: withPhotos(saved.radar) as RadarSettings, placeAsked: saved.placeAsked ?? choseTheirPlace(saved.location) }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<AppState>;
         return {
@@ -472,13 +475,12 @@ export const useAppStore = create<AppState>()(
         setTimePrefs({ clock: state.clock, zone: state.timeZoneMode });
         // First visit: pick units from the browser locale.
         if (!localStorage.getItem(APP_STORE_KEY)) {
-          let zone: string | undefined;
           try {
-            zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
           } catch {
-            /* no Intl time zone support */
+            /* No room to save them, or saving isn't allowed: they hold for this visit, and the app opens all the same. */
           }
-          state.setUnits(defaultUnitsForLocale(navigator.languages?.length ? navigator.languages : [navigator.language], zone));
         }
         // The page waits for the words of its language (they're on their way since the start, app/providers): nothing is
         // drawn, saved or notified in English for someone who reads Spanish. Not for long: the weather comes first.

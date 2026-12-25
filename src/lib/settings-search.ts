@@ -78,7 +78,8 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { ...NOTIFY, label: "Fire weather", words: "red flag wildfire bandera roja incendio" },
   { ...NOTIFY, label: "Everything else (fog, air quality, marine…)", words: "other dense smoke boat otros humo barco" },
   { ...NOTIFY, label: "My custom alerts", words: "rules thresholds own reglas umbral propias" },
-  { ...NOTIFY, label: "Send a test notification", words: "try check works sound probar sonido" },
+  { ...NOTIFY, label: "Send a test notification", words: "try check works probar" },
+  { ...NOTIFY, label: "Sound", words: "sonido ringtone volume mute silent loud vibrate noise tono volumen silencio vibrar ruido" },
   { ...MORE, label: "Rain starting soon", words: "snow minutes ahead nieve minutos" },
   { ...MORE, label: "Storms heading your way", words: "arrival hail rotation radar llegada granizo rotación" },
   { ...MORE, label: "Morning briefing", words: "daily forecast summary time diario pronóstico resumen hora" },
@@ -87,6 +88,7 @@ export const SETTINGS_INDEX: readonly SettingEntry[] = [
   { ...MORE, label: "Activity on your reports", words: "comments confirms community comentarios comunidad" },
   { tab: "alerts", section: "Saved places", label: "Saved places", words: "home work add city favorites casa trabajo agregar ciudad favoritos" },
   { tab: "alerts", section: "Custom alerts", label: "Custom alerts", words: "threshold rule wind temperature above below umbral regla viento temperatura" },
+  { tab: "alerts", section: "Practice", label: "Practice a tornado warning", words: "drill exercise test safe place shelter basement simulacro ejercicio refugio sótano" },
   { tab: "alerts", section: "Home-screen widgets", label: "Home-screen widgets", words: "widget android", only: "android" },
 
   { tab: "account", section: "Account", label: "Sign in", words: "login log in account register password sync delete profile entrar cuenta contraseña perfil borrar sincronizar", only: "signed-out" },

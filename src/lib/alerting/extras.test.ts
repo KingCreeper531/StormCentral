@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
 import type { Forecast } from "../api/open-meteo";
+import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
 import { withDayChances } from "../day-chance";
 import type { IncomingStorm } from "../storm-eta";
@@ -172,7 +173,7 @@ describe("morning briefing", () => {
   });
 
   it("summarises today", () => {
-    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 3 PM. Gusts to 36 mph. UV 7 (high).");
+    expect(briefingText(forecast(), cfg(), NOW)).toBe("Thunderstorm. High 79°, low 59°. 80% chance of rain, most likely around 2 PM. Gusts to 36 mph. UV 7 (high).");
   });
 
   it("names no likeliest hour in the Weather Service's blocks of hours", () => {
@@ -187,6 +188,23 @@ describe("morning briefing", () => {
     f.hourly.code = f.hourly.time.map((_, i) => (i <= 6 ? 65 : 3));
     f.daily.code = [65, 3];
     expect(briefingText(withDayChances(f), cfg(), NOW)).toMatch(/^Overcast\. High 79°, low 59°\. Little chance of rain\./);
+  });
+
+  it("promises no dry day under a red or orange warning, or a storm watch", async () => {
+    const dry = forecast();
+    dry.daily.code = [0, 3];
+    dry.daily.precipProbMax = [5, 0];
+    const flood = { id: "a", event: "Flash Flood Warning", tags: [], source: "nws", severity: "Severe", ends: new Date(NOW + 3_600_000).toISOString(), expires: null } as unknown as WeatherAlert;
+    const body = async (fetchAlerts: ExtrasIO["fetchAlerts"], f = dry) => (await checkBriefing(cfg({ briefing: { enabled: true, time: "07:00" } }), io({ fetchForecast: async () => f, fetchAlerts }).io))!.body;
+    const usual = "Clear. High 79°, low 59°. Little chance of rain. Gusts to 36 mph. UV 7 (high).";
+    expect(await body(async () => [flood])).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    for (const event of ["Tornado Watch", "Severe Thunderstorm Watch"]) expect(await body(async () => [{ ...flood, event }]), event).toBe("High 79°, low 59°. Gusts to 36 mph. UV 7 (high).");
+    expect(await body(async () => [])).toBe(usual);
+    expect(await body(async () => [{ ...flood, event: "Flood Watch" }])).toBe(usual);
+    expect(await body(async () => [{ ...flood, ends: new Date(NOW - 60_000).toISOString() }])).toBe(usual);
+    // The list can't be had: the briefing still comes.
+    expect(await body(async () => Promise.reject(new Error("offline")))).toBe(usual);
+    expect(await body(async () => [flood], forecast())).toContain("80% chance of rain");
   });
 
   it("sends once a day, from the chosen time until three hours later", async () => {
@@ -221,7 +239,7 @@ describe("morning briefing", () => {
   });
 
   it("writes times on the 24-hour clock when that's chosen", () => {
-    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 15:00.");
+    expect(briefingText(forecast(), cfg({}, { clock: "24" }), NOW)).toContain("most likely around 14:00.");
   });
 });
 
@@ -299,6 +317,17 @@ describe("storms heading your way", () => {
     expect(await checkStorms(c, x)).toHaveLength(0);
   });
 
+  it("tells of the most dangerous first when several are new, and of the soonest at the next check", async () => {
+    const storms = [storm({ id: "a", level: 1, maxHailIn: 0 }), storm({ id: "b", level: 3, meso: 8, etaMin: 30 }), storm({ id: "c", level: 4, tvs: "TVS", etaMin: 35 }), storm({ id: "d", level: 4, tvs: "TVS", etaMin: 40 })];
+    const { io: x } = io({ fetchIncomingStorms: async () => storms });
+    const c = cfg({ storms: { enabled: true }, watchCurrent: true });
+    const [first] = await checkStorms(c, x);
+    expect(first!.title).toMatch(/^Storm with rotation/);
+    expect(first!.body).toContain("in about 35 min");
+    expect((await checkStorms(c, x))[0]!.title).toMatch(/^Strong storm/);
+    expect(await checkStorms(c, x)).toHaveLength(0);
+  });
+
   it("speaks up again when an announced storm gets a tornado signature, once, whatever else is behind it", async () => {
     let storms = [storm({ id: "a", level: 1 })];
     const { io: x } = io({ fetchIncomingStorms: async () => storms });
@@ -330,6 +359,13 @@ describe("storms heading your way", () => {
     const { io: x } = io({ fetchIncomingStorms: async () => [storm()] });
     const [n] = await checkStorms(cfg({ storms: { enabled: true } }, { units: { temp: "C", wind: "kmh", distance: "mi", precip: "in" }, clock: "24" }), x);
     expect(n!.body).toMatch(/^Arriving around \d\d:\d\d \(in about 20 min\)\. Hail up to 1\.25 in possible\./);
+  });
+
+  it("says of an ordinary one that it turns, without calling it a rotating storm", async () => {
+    const { io: x } = io({ fetchIncomingStorms: async () => [storm({ level: 1, maxHailIn: 0, turns: true })] });
+    const [n] = await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), x);
+    expect(n!.title).toBe("Strong storm heading for Norman, OK");
+    expect(n!.body).toMatch(/The radar sees it spinning\.$/);
   });
 
   it("calls out rotation", async () => {

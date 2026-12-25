@@ -10,8 +10,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const files = [...readdirSync(path.join(root, ".github/workflows")).map((f) => `.github/workflows/${f}`), "vps/setup.sh"];
 const jobs = files.flatMap((file) => {
   const text = readFileSync(path.join(root, file), "utf8");
-  const installed = file === "vps/setup.sh" ? [...text.matchAll(/npm install --prefix [^\n]* (@?[^\s@]+)@[\d.]+$/gm)].map((m) => m[1]!) : [];
-  return [...text.matchAll(/npx --yes esbuild@\S+ (\S+\.ts) ([^\n]*)/g)].map((m) => ({
+  const installed = file === "vps/setup.sh" ? [...text.matchAll(/npm install --prefix [^\n]*/g)].flatMap(([line]) => [...line.matchAll(/ (@?[^\s@]+)@[\d.]+(?=\s|$)/g)].map((m) => m[1]!)) : [];
+  return [...text.matchAll(/(?:npx --yes esbuild@\S+|\/\.bin\/esbuild") (\S+\.ts) ([^\n]*)/g)].map((m) => ({
     file,
     entry: m[1]!,
     external: [...installed, ...[...m[2]!.matchAll(/--external:(\S+)/g)].map((e) => e[1]!)],

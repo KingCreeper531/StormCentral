@@ -55,7 +55,7 @@ export const ADVICE: Readonly<Record<WarningKind, Advice>> = {
     steps: [
       { id: "building", title: "In a building", text: "Go to a basement, a safe room or an inside room on the lowest floor." },
       { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy shelter and protect yourself from flying debris. Mobile homes, sheds, tents and vehicles are not safe." },
-      { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, or leave the car for low ground such as a ditch." },
+      { id: "unsheltered", title: "Only if you can't get to a shelter", text: "Get down in your car and cover your head, or leave the car for low ground such as a ditch." },
       { id: "windows", title: "Stay away from windows", text: "Large open rooms such as cafeterias, gyms and auditoriums are not safe either." },
     ],
   },
@@ -186,10 +186,14 @@ export const BOTH_ADVICE = {
     { id: "building", title: "In a building", text: "Go to an inside room without windows, on the lowest floor that stays dry. Stay out of a basement that can flood." },
     { id: "ground", title: "If water comes in", text: "Go up to a higher floor and stay away from windows. Don't climb into a closed attic: rising water can trap you there." },
     { id: "outside", title: "In a mobile home, a vehicle or outdoors", text: "Go to the closest sturdy building that isn't in a low spot. Never walk or drive through flood water." },
-    { id: "unsheltered", title: "If you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
+    { id: "unsheltered", title: "Only if you can't get to a shelter", text: "Get down in your car and cover your head, but not where water is rising. Stay out of ditches and other low ground: they can flood." },
     { id: "trapped", title: "If water traps you", text: "Go to the highest point you can and call 911 or your local emergency number." },
   ] satisfies readonly AdviceStep[],
 };
+
+/** Under a tornado warning's own line, which speaks to people in buildings: the same as the step "outside" in a few words, and beside a flash flood warning. */
+const OUTSIDE = "In a mobile home or outdoors: go to the closest sturdy building.";
+const OUTSIDE_FLOOD = "In a mobile home or outdoors: go to the closest sturdy building that isn't in a low spot.";
 
 const categoryOf = (a: Pick<WeatherAlert, "event" | "category">) => a.category ?? alertCategory(a.event);
 
@@ -250,6 +254,9 @@ export function slabLevel(a: Named & Pick<WeatherAlert, "source" | "severity">):
   return "orange";
 }
 
+/** Storms are likely in the hours to come, whatever a forecast has for the place. In Android: `WarningRules.watches`. */
+export const isStormWatch = (a: Pick<WeatherAlert, "event">) => /^(tornado|severe thunderstorm) watch$/i.test(a.event);
+
 /** What to do, in a few words: "Take cover now", "Move indoors now". Red warnings about wind, hail or tornadoes all say to take cover. */
 export function actionFor(a: Named & Pick<WeatherAlert, "source" | "severity">, t: Translator): string {
   const kind = warningKind(a);
@@ -289,6 +296,13 @@ export function agencyOf(a: Pick<WeatherAlert, "source" | "sender">, t: Translat
 }
 
 /* ---------- The agency's own words ---------- */
+
+/** Its text is English and the reader's language isn't: say so before it. Germany's comes in German. */
+export const inEnglish = (a: Pick<WeatherAlert, "source">, t: Translator) => t.lang !== "en" && a.source !== "dwd";
+
+/** "In the words of National Weather Service"; `name`: of which warning, where there are two. Spanish joins "de el" for a service. */
+export const wordsOf = (agency: string, t: Translator, name?: string) =>
+  (name ? t("{name}, in the words of {agency}", { name, agency }) : t("In the words of {agency}", { agency })).replace("palabras de Servicio", "palabras del Servicio");
 
 /** Ends a sentence: not the dot in "1.75 in", nor the one in "St. Louis" or "Hwy. 9". */
 const ABBREVIATION = /(^|[\s(])(?:[A-Z]|St|Mt|Ft|Hwy|Rd|Dr|No|Co|U\.S|a\.m|p\.m|approx|vs)\.$/i;
@@ -410,6 +424,10 @@ export function shortInstruction(a: WeatherAlert, t: Translator): Instruction {
   const more = all.slice(all.indexOf(first) + 1).find((s) => first.length + 1 + s.length <= MAX_SHORT && !repeats(first, s));
   return { text: more ? `${first} ${more}` : first, credit: agencyOf(a, t) };
 }
+
+/** Where to go from a mobile home or outdoors, for the first screen of a tornado warning; null for others, and when the line above it (`said`) has it. */
+export const outsideLine = (a: Named, said: string, flooding: boolean, t: Translator): string | null =>
+  warningKind(a) !== "tornado" || /mobile home|outdoors|casa móvil/i.test(said) ? null : t(flooding ? OUTSIDE_FLOOD : OUTSIDE);
 
 /** "National Weather Service: Move to a basement..."; our own words stand alone. */
 export const creditLine = (i: Instruction, t: Translator) => (i.credit ? t("{agency}: {text}", { agency: i.credit, text: i.text }) : i.text);

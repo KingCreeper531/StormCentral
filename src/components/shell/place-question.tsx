@@ -4,12 +4,14 @@ import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { useGeolocate } from "@/hooks/use-geolocate";
 import { useQuestionRoom } from "@/hooks/use-question-room";
+import { isExample } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { desktopBridge } from "@/lib/native/desktop";
 import { cn } from "@/lib/utils";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { Button, IconButton } from "../ui/button";
+import { LiveHere } from "./live-here";
 import { usePlaceName } from "./place-header";
 
 /** More saved places than this are in the search. */
@@ -41,6 +43,7 @@ export function PlaceQuestion() {
   const t = useT();
   const place = usePlaceName();
   const saved = useAlertsStore((s) => s.places);
+  const example = useAppStore((s) => isExample(s.location));
   const setLocation = useAppStore((s) => s.setLocation);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
   const { locate, state, error, denied } = useGeolocate({ quick: true });
@@ -110,13 +113,14 @@ export function PlaceQuestion() {
                 <h2 id={HEADING} className="text-lg leading-6 font-semibold text-ink">
                   {t("Where are you?")}
                 </h2>
-                <p className="mt-1 text-sm text-ink-2">{t("This is the weather in {place}.", { place })}</p>
+                <p className="mt-1 text-sm text-ink-2">{example ? t("This is the weather in {place}, as an example.", { place }) : t("This is the weather in {place}.", { place })}</p>
               </div>
               <IconButton label={t("Close")} onClick={close} className="-mt-1.5 -mr-1.5">
                 <X className="size-5" aria-hidden />
               </IconButton>
             </div>
             <div className="mt-3.5 flex flex-wrap gap-2.5">{typing ? [type, here] : [here, type]}</div>
+            {example && <LiveHere className="mt-1.5 w-full" />}
           </>
         )}
         {/* Always there, so that what changes in it is read out. */}

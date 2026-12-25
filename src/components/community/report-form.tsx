@@ -14,6 +14,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { preparePhoto } from "@/lib/image-client";
 import { MPING_OPTIONS } from "@/lib/mping";
 import { currentHourIndex } from "@/lib/weather/view";
+import { holdPage } from "@/lib/keep-view";
 import { cn } from "@/lib/utils";
 import { qk, useMpingEnabled, useSession } from "@/hooks/queries";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -26,6 +27,7 @@ import { WeatherIcon } from "../ui/weather-icon";
 import { DangerNote, PostedResult } from "./automod-notes";
 import { trueNow } from "@/lib/feeds/true-time";
 import { errorText } from "./moderation";
+import { fallsIn } from "@/lib/weather/hour-row";
 
 const FIELD_LABEL = "mb-2 block text-[0.8125rem] font-medium text-ink-2";
 const SELECT =
@@ -105,6 +107,10 @@ export function ReportForm() {
     setMpingKey("");
   };
 
+  // Closed, it keeps what they wrote, but only for as long as the page is open.
+  const begun = !!body.trim() || !!photo;
+  useEffect(() => (begun ? holdPage() : undefined), [begun]);
+
   const submit = useMutation({
     mutationFn: async () => {
       let { lat, lon } = loc;
@@ -135,9 +141,9 @@ export function ReportForm() {
             tempC: f.current.temp,
             code: f.current.code,
             windMs: f.current.windSpeed,
-            gustMs: f.hourly.gust10[i] ?? f.current.windGust,
-            precipMm: f.hourly.precip[i] ?? null,
-            precipProb: f.hourly.precipProb[i] ?? null,
+            gustMs: f.hourly.gust10[fallsIn(f, i)] ?? f.current.windGust,
+            precipMm: f.hourly.precip[fallsIn(f, i)] ?? null,
+            precipProb: f.hourly.precipProb[fallsIn(f, i)] ?? null,
           }),
         );
       }

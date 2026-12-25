@@ -16,8 +16,9 @@ import { calledEvent, hasEnded, tagLabel } from "../alerts";
 import { eventName } from "../i18n/nws-events";
 import { BOTH_ADVICE, bothDangers, byDanger, isTornadoNow, warningKind } from "../warning-advice";
 import { describeCode } from "../weather/wmo";
+import { fallsIn } from "../weather/hour-row";
 import { currentHourIndex, todayIndex } from "../weather/view";
-import { clockAt, dayKeyAt, formatTemp, hashId, untilFromIso } from "./format";
+import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
@@ -117,15 +118,15 @@ function alsoOn(a: WeatherAlert, listed: readonly WeatherAlert[], now: number, l
 export function warningNotification(news: Pick<News, "a" | "event" | "level">, listed: readonly WeatherAlert[], place: SavedPlace, spot: string, now: number, cfg: WatchConfig): AppNotification {
   const { a } = news;
   const lang = cfg.lang ?? "en";
-  const until = (iso: string, from: number) => untilFromIso(iso, from, lang, cfg.clock === "24");
+  const h24 = cfg.clock === "24";
   const start = startsAt(a, now);
   const end = a.ends ?? a.expires;
-  const from = start != null && until(a.onset!, now);
+  const from = start != null && untilFromIso(a.onset!, now, lang, h24);
   const when = !from
-    ? translate(lang, "Until {time}.", { time: until(end, now) })
+    ? translate(lang, "Until {time}.", { time: endFromIso(end, now, lang, h24) })
     : openEnded(a) || endAfter(a, start!) == null
       ? translate(lang, "From {start}.", { start: from })
-      : translate(lang, "From {start} until {time}.", { start: from, time: until(end, start!) });
+      : translate(lang, "From {start} until {time}.", { start: from, time: endFromIso(end, now, lang, h24, start!) });
   const called = calledEvent(a);
   // What the title says already isn't said again.
   const tags = a.tags.filter((t) => t !== "PDS" && t !== called.toUpperCase()).map(tagLabel);
@@ -374,7 +375,7 @@ function widgetForecast(f: Forecast, now: number): Pick<WidgetSnapshot, "days" |
   for (let i = currentHourIndex(f, now); i < f.hourly.time.length && hours.length < WIDGET_HOURS; i++) {
     const tempC = f.hourly.temp[i];
     if (tempC == null) continue;
-    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[i] ?? null, tempC });
+    hours.push({ time: new Date(f.hourly.time[i]! * 1000).toISOString(), code: f.hourly.code[fallsIn(f, i)] ?? null, tempC });
   }
   return { days, hours };
 }
@@ -393,7 +394,7 @@ export function widgetSnapshot(
   let current: WidgetSnapshot["now"] = null;
   if (f && f.current.temp != null) {
     const di = todayIndex(f, now);
-    const code = f.current.code ?? f.hourly.code[currentHourIndex(f, now)] ?? null;
+    const code = f.current.code ?? f.hourly.code[fallsIn(f, currentHourIndex(f, now))] ?? null;
     current = {
       tempC: f.current.temp,
       code,

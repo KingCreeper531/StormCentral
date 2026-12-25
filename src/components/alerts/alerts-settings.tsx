@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { BatteryCharging, Bell, MapPin, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { searchPlaces } from "@/lib/api/open-meteo";
 import { describeRule, formatThreshold, fromDisplay, METRICS, metricDef, retype, ruleReach, toDisplay, unitLabel, type MetricDef, type MetricGroup } from "@/lib/alerting/metrics";
@@ -41,6 +42,9 @@ const INPUT =
 const WINDOWS = [6, 12, 24, 48] as const;
 const GROUPS: MetricGroup[] = ["Daily", "UAV pilot", "Angler", "Air quality"];
 const noSubscribe = () => () => {};
+
+/** Only loaded when someone opens it. */
+const PracticeHost = dynamic(() => import("./practice-host"), { ssr: false });
 
 type Permission = NotificationPermission | "unsupported" | "unknown";
 
@@ -85,11 +89,17 @@ function usePermission() {
   return { native, perm, request };
 }
 
+type LastCheckText = typeof import("@/lib/native/last-check").lastCheckText;
+
 /** Android 0.4.3+: what the native checker last did, and whether anything is in its way. */
 function useNativeStatus() {
   const available = useSyncExternalStore(noSubscribe, nativeAlertsAvailable, () => false);
-  const [status, setStatus] = useState<NativeAlertsStatus | null>(null);
-  const read = useCallback(() => void nativeAlerts.status().then(setStatus, () => {}), []);
+  const [status, setStatus] = useState<(NativeAlertsStatus & { say?: LastCheckText }) | null>(null);
+  const read = useCallback(() => {
+    // Its words only here, where the app is: without them (no connection) it says when it ran, not what it found.
+    const words = import("@/lib/native/last-check").then((m) => m.lastCheckText, () => undefined);
+    void Promise.all([nativeAlerts.status(), words]).then(([now, say]) => setStatus({ ...now, say }), () => {});
+  }, []);
   useEffect(() => {
     if (!available) return;
     read();
@@ -103,17 +113,18 @@ function useNativeStatus() {
   return { available, status, read };
 }
 
-function NativeStatus({ status }: { status: NativeAlertsStatus }) {
+export function NativeStatus({ status }: { status: NativeAlertsStatus & { say?: LastCheckText } }) {
   const now = useNow(15_000);
   const t = useT();
+  const result = status.say?.(status, t);
   const ago = status.lastRun ? timeAgo(trueTime(status.lastRun), now, t) : "";
   return (
     <div className="mt-3 space-y-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2.5 note">
       <p>
         <span className="font-medium text-ink">{t("Background checks:")}</span>{" "}
         {status.lastRun
-          ? status.lastResult
-            ? t("last ran {time} ({result}).", { time: ago, result: status.lastResult })
+          ? result
+            ? t("last ran {time} ({result}).", { time: ago, result })
             : t("last ran {time}.", { time: ago })
           : t("waiting for the first run (needs a network connection).")}
       </p>
@@ -242,6 +253,10 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
         {tested === "sent" ? t("Sent") : t("Send a test notification")}
       </Button>
       {tested === "failed" && <p className="mt-2 text-[0.84375rem] text-nogo">{t("Couldn't show a notification. Check that Storm Central's notifications are allowed in your phone's settings.")}</p>}
+      <p className="mt-3 note">
+        <span className="font-medium text-ink">{t("Sound")}</span>{" "}
+        {native ? t("is set in your phone's notification settings, for each kind of Storm Central's notifications.") : t("is up to your browser and your device: look for it in their notification settings.")}
+      </p>
       {nativeChecks.available && nativeChecks.status && settings.enabled && <NativeStatus status={nativeChecks.status} />}
       {nativeChecks.status?.push && settings.enabled && <FastWarnings push={nativeChecks.status.push} refresh={nativeChecks.read} />}
       {nativeChecks.status?.night && (
@@ -771,6 +786,35 @@ function RulesPanel({ notifications }: { notifications: Notifications }) {
  * Notification settings, saved places and custom alerts: the /alerts page, and the Alerts part of Settings (`inside` its
  * list of sections). Stored on this device, and on the account when it syncs.
  */
+/** The practice warning: opened by a tap here and by nothing else. */
+function PracticePanel() {
+  const t = useT();
+  const [state, setState] = useState<"closed" | "open" | "bar">("closed");
+  const button = useRef<HTMLButtonElement>(null);
+  // The focus was on the button: what covered the page is gone from it by the next moment, and can't give it back itself.
+  const toButton = useCallback(() => void setTimeout(() => button.current?.focus({ preventScroll: true })), []);
+  const close = useCallback(
+    (back: boolean) => {
+      setState("closed");
+      if (back) toButton();
+    },
+    [toButton],
+  );
+  const bar = useCallback(() => {
+    setState("bar");
+    toButton();
+  }, [toButton]);
+  return (
+    <Section title={t("Practice")}>
+      <p className="note">{t("Try out a tornado warning before a real one comes: a real tornado's radar moves over your town, you go to your safe place, and see how long it took.")}</p>
+      <Button ref={button} size="sm" className="mt-3 h-auto min-h-8 max-w-full py-1 whitespace-normal" onClick={() => setState("open")}>
+        {t("Practice a tornado warning")}
+      </Button>
+      {state !== "closed" && <PracticeHost bar={state === "bar"} onBar={bar} onClose={close} />}
+    </Section>
+  );
+}
+
 export function AlertsSettings({ inside = false }: { inside?: boolean }) {
   const hydrated = useAlertsStore((s) => s.hydrated);
   const notifications = usePermission();
@@ -784,6 +828,7 @@ export function AlertsSettings({ inside = false }: { inside?: boolean }) {
       <MoreAlertsPanel notifications={notifications} />
       <PlacesPanel />
       <RulesPanel notifications={notifications} />
+      <PracticePanel />
       <p className="page-section note pt-4">{synced
           ? t("Places and alerts are synced with your account. Notifications can be late or missed; always follow official warnings.")
           : t("Places and alerts are stored on this device only. Notifications can be late or missed; always follow official warnings.")}</p>

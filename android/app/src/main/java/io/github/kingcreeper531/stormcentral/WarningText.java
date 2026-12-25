@@ -32,7 +32,7 @@ final class WarningText {
             boolean ahead = start != IsoTime.NONE && start > now;
             if (ahead) body.append(es ? "Desde " : "From ").append(until(start, now, zone(onset), es, h24));
             // A flood without an end: its message can expire before the water rises.
-            String end = until(ends, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
+            String end = end(ends, now, ahead ? start : now, zone(WarningRules.endText(props)), es, h24);
             if (!ahead) body.append(es ? "Hasta " : "Until ").append(end);
             else if (ends > start && !WarningRules.text(props).contains("UNTIL FURTHER NOTICE")) body.append(es ? " hasta " : " until ").append(end);
             // Spanish clock times already end in a period.
@@ -131,6 +131,20 @@ final class WarningText {
         if (day("yyyy-MM-dd", ms, zone, es).equals(day("yyyy-MM-dd", now, zone, es))) return at;
         String day = day(Math.abs(ms - now) < 6 * DAY ? "EEE" : es ? "d MMM" : "MMM d", ms, zone, es);
         return es ? "el " + day + " a " + at : day + " " + at;
+    }
+
+    /**
+     * {@link #until} for the end of a warning, which is often midnight: "midnight tonight", "midnight Friday" (endFromIso
+     * in lib/alerting/format.ts). {@code from}: when it begins, if that's still ahead.
+     */
+    static String end(long ms, long now, long from, TimeZone zone, boolean es, boolean h24) {
+        if (!clock(ms, zone, es, true).equals("00:00")) return until(ms, from, zone, es, h24);
+        long eve = ms - 1;
+        String on = day("yyyy-MM-dd", eve, zone, es);
+        if (on.equals(day("yyyy-MM-dd", now, zone, es))) return es ? "la medianoche de hoy" : "midnight tonight";
+        if (on.equals(day("yyyy-MM-dd", from, zone, es))) return es ? "la medianoche" : "midnight";
+        String day = day(Math.abs(eve - from) < 6 * DAY ? "EEEE" : es ? "d MMM" : "MMM d", eve, zone, es);
+        return (es ? "la medianoche del " : "midnight ") + day;
     }
 
     private static String day(String pattern, long ms, TimeZone zone, boolean es) {

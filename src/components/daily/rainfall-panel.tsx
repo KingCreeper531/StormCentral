@@ -1,7 +1,8 @@
 "use client";
 
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { ChevronDown, CloudRain } from "lucide-react";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { useAlertsHere, useFloodGauges, useRecentPrecip } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
@@ -9,16 +10,19 @@ import { withoutCodes } from "@/lib/alert-text";
 import { whenLine } from "@/lib/alert-when";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
+import { alertMeaning } from "@/lib/alert-meaning";
+import { inEnglish } from "@/lib/warning-advice";
 import { inEffect, tagLabel } from "@/lib/alerts";
 import { floodRank, type FloodCategory, type FloodGauge } from "@/lib/feeds/flood-gauges";
 import { eventName } from "@/lib/i18n/nws-events";
 import { useT } from "@/lib/i18n/use-t";
 import { dailyBars, lastRain, rainTotals } from "@/lib/rainfall";
 import { cn } from "@/lib/utils";
-import { rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
+import { isLittle, rainAhead, rainToCome } from "@/lib/weather/rain-to-come";
 import { dayFmtIn, middayOf } from "@/lib/weather/view";
 import { Skeleton } from "../ui/misc";
 import { Chapter, Fact, FACTS, Folds, HEAD_LINK, type PanelProps } from "./chapter";
+import { Doubt } from "./doubt";
 
 /** NWS hydrograph colours for each flood category (data colouring, not text). */
 const FLOOD_COLOR: Record<FloodCategory, string> = { none: "#2fb344", action: "#f5d90a", minor: "#ff9900", moderate: "#ff2a2a", major: "#cc33ff" };
@@ -30,6 +34,7 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
   const t = useT();
   const now = useNow();
   const emergency = a.tags.find((tag) => tag.includes("EMERGENCY"));
+  const meaning = !emergency && alertMeaning(a, now, t);
   return (
     <details className="group border-b border-line">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 py-2 [&::-webkit-details-marker]:hidden">
@@ -37,9 +42,11 @@ function AlertRow({ a, timeZone }: { a: WeatherAlert; timeZone: string }) {
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[0.90625rem] leading-5 font-semibold", emergency ? "text-nogo" : "text-ink")}>{emergency ? t(tagLabel(emergency)) : eventName(t.lang, a.event)}</span>
           <span className="block note">{whenLine(a, timeZone, now, t)}</span>
+          {meaning && <span className="block note">{meaning}</span>}
         </span>
         <ChevronDown className="size-[1.125rem] shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
+      {inEnglish(a, t) && <p className="note">{t("In English:")}</p>}
       <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] whitespace-pre-line text-ink-2">{withoutCodes(a.description)}</p>
       {a.instruction && <p className="pb-2.5 text-[0.84375rem] leading-[1.25rem] font-semibold whitespace-pre-line text-ink">{a.instruction}</p>}
     </details>
@@ -118,18 +125,31 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
   const maxBar = Math.max(2, ...bars.map((b) => b.mm ?? 0));
   const dayFmt = dayFmtIn(f.timezone, { weekday: "narrow" }, t.locale);
   const dateFmt = dayFmtIn(f.timezone, { weekday: "short", month: "short", day: "numeric" }, t.locale);
+  const noDry = useContext(Doubt) != null;
   const barText = (time: number, mm: number | null, future: boolean) =>
-    t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: mm == null ? t("No data") : fmt.precip(mm) });
+    noDry && future && isLittle(mm) ? t("{date}: little or none in the forecast", { date: dateFmt.format(middayOf(time / 1000)) }) : t(future ? "{date}: {amount} (forecast)" : "{date}: {amount}", { date: dateFmt.format(middayOf(time / 1000)), amount: mm == null ? t("No data") : fmt.precip(mm) });
   const g = gauges.data;
 
   const toCome = rainToCome(f, now);
-  const none = totals?.today != null && fmt.precip(totals.today) === fmt.precip(0);
+  const [day, days] = [rainAhead(f, now, 24), rainAhead(f, now, 72)];
+  const unsaid = noDry && isLittle(toCome);
+  // Of an old answer the hours since are only what was forecast then.
+  const lately = tellsNone(recent, now, NONE_MS.rain);
+  const fell = totals && lately ? totals.today : null;
+  // Without a connection the question only waits, for as long as that lasts.
+  const failed = recent.isError || recent.fetchStatus === "paused";
+  const none = fell != null && fmt.precip(fell) === fmt.precip(0);
   const judged = g ? (g.judged ?? g.total) : 0;
+  // The water rises in an hour or two: an old reading doesn't say that nothing floods.
+  const calm = judged > 0 && tellsNone(gauges, now, NONE_MS.gauges);
   const flooding = g && g.flooding > 0 ? t.plural(judged, "{flooding} of {n} gauge flooding", "{flooding} of {n} gauges flooding", { flooding: g.flooding }) : null;
   const name = t("Rainfall and flooding");
-  const title = floodAlerts.length || totals?.today == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(totals.today) });
+  const title = floodAlerts.length || fell == null ? name : none ? t("No rain so far today") : t("{amount} of rain so far today", { amount: fmt.precip(fell) });
   const dry = totals?.dryDays !== undefined && lastRain(totals.dryDays, fmt.units.precip, t);
-  const still = toCome != null ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
+  const shown = !(noDry && isLittle(days));
+  /** Its unit stands under the last figure; without that one each has its own. */
+  const amount = (mm: number | null) => fmt.precip(mm, !shown);
+  const still = toCome != null && !unsaid ? t("{amount} still to come", { amount: fmt.precip(toCome) }) : null;
 
   return (
     <Chapter
@@ -144,9 +164,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           ? eventName(t.lang, floodAlerts[0].event)
           : flooding
             ? flooding
-            : totals?.today != null
-              ? [t("{amount} so far today", { amount: fmt.precip(totals.today) }), still].filter(Boolean).join(", ")
-              : recent.isError || totals
+            : fell != null
+              ? [t("{amount} so far today", { amount: fmt.precip(fell) }), still].filter(Boolean).join(", ")
+              : failed || (totals && (lately || recent.fetchStatus !== "fetching"))
                 ? t("Rain totals are unavailable right now.")
                 : t("Loading…")
       }
@@ -160,7 +180,7 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
       )}
 
       {!totals ? (
-        recent.isError ? (
+        failed ? (
           <p className="note">{t("Rain totals are unavailable right now.")}</p>
         ) : (
           <div className="grid grid-cols-4 gap-4" aria-busy="true">
@@ -173,10 +193,10 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
         <>
           <div className="@container">
             <div className={cn(FACTS, "@min-[24rem]:*:basis-[calc(25%-0.8rem)]")}>
-              <Fact label={t("Today so far")} value={fmt.precip(totals.today, false)} sub={`${t("Past hour")} ${fmt.precip(totals.lastHour, false)}`} />
-              <Fact label={t("Past 7 days")} value={fmt.precip(totals.last7d, false)} sub={`${t("Past 24 h")} ${fmt.precip(totals.last24h, false)}`} />
-              <Fact label={t("Still to come")} value={fmt.precip(toCome, false)} sub={`${t("Next 24 h")} ${fmt.precip(rainAhead(f, now, 24), false)}`} />
-              <Fact label={t("Next 3 days")} value={fmt.precip(rainAhead(f, now, 72), false)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />
+              <Fact label={t("Today so far")} value={amount(totals.today)} sub={`${t("Past hour")} ${amount(totals.lastHour)}`} />
+              <Fact label={t("Past 7 days")} value={amount(totals.last7d)} sub={`${t("Past 24 h")} ${amount(totals.last24h)}`} />
+              {!unsaid ? <Fact label={t("Still to come")} value={amount(toCome)} sub={`${t("Next 24 h")} ${amount(day)}`} /> : !isLittle(day) && <Fact label={t("Next 24 h")} value={amount(day)} />}
+              {shown && <Fact label={t("Next 3 days")} value={amount(days)} sub={fmt.units.precip === "in" ? t("all in inches") : t("all in mm")} />}
             </div>
           </div>
 
@@ -197,9 +217,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
           )}
         </>
       )}
-      {(dry || judged > 0) && (
+      {(dry || calm) && (
         <p className="note mt-3">
-          {dry} {judged > 0 && !flooding && t("No flooding on the rivers nearby.")}
+          {dry} {calm && !flooding && t("No flooding on the rivers nearby.")}
         </p>
       )}
 
@@ -216,8 +236,9 @@ export function RainfallPanel({ f, now, className, fold }: PanelProps & { f: For
               open: !!flooding,
               label: (
                 <>
-                  {t("Rivers and streams")},{" "}
-                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? (judged ? t.plural(judged, "{n} gauge, none flooding", "{n} gauges, none flooding") : t("No flood stage set"))}</span>
+                  {t("Rivers and streams")}
+                  {(flooding || calm || !judged) && ", "}
+                  <span className={flooding ? "font-semibold text-nogo" : "font-normal text-ink-2"}>{flooding ?? (judged ? calm && t.plural(judged, "{n} gauge, none flooding", "{n} gauges, none flooding") : t("No flood stage set"))}</span>
                 </>
               ),
               body: (

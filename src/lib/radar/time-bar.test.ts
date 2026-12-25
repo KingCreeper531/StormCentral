@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { frameAt, layoutBar, placeLabels, xOf, type BarFrame } from "./time-bar";
+import { hrrrFrames } from "./hrrr";
+import { frameAt, frameNow, layoutBar, placeLabels, xOf, type BarFrame } from "./time-bar";
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 9, 14, 0, 0);
@@ -75,6 +76,70 @@ describe("frameAt", () => {
     expect(frameAt(bar, 1.3)).toBe(27);
     expect(frameAt(bar, bar.parts[0]!.x1 + 0.001)).toBe(11);
     expect(frameAt(layoutBar([]), 0.5)).toBeNull();
+  });
+});
+
+describe("a pull to Now", () => {
+  const at = (bar: ReturnType<typeof layoutBar>, min: number) => xOf(bar, T0 + min * MIN)!;
+  /** Loops of 1, 2 and 6 hours, and how wide the bar is on a phone and a large screen. */
+  for (const n of [12, 24, 72]) for (const [px, hold] of [[250, 16], [330, 16], [2000, 8]] as const)
+    it(`is on the newest scan, ${n / 12} h on ${px} px`, () => {
+      const bar = layoutBar([...scans(n), ...nowcast, ...hrrr]);
+      // The newest scan is up to ten minutes old.
+      for (const age of [0, 3, 6, 9]) {
+        const now = { x: at(bar, age), hold: hold / px };
+        for (const off of [-hold / 4, 0, hold / 4]) expect(frameAt(bar, now.x + (off * 0.99) / px, now), `${age} min, ${off} px`).toBe(n - 1);
+        // The estimate begins to the right of it, and older scans stay in reach.
+        expect(frameAt(bar, Math.max(now.x + (hold + 1) / px, bar.parts[1]!.x0), now)).toBeGreaterThanOrEqual(n);
+        // The estimate's first frame can still be pulled to, unless less of its block is left than the catch needs at
+        // the very least, or all of it lies within the hold of a scan that has just come: on a phone with many scans
+        // it's 8 px wide, less than a finger can aim at.
+        const left = (bar.cells[n]!.x1 - now.x) * px;
+        if (left > (now.x < bar.cells[n]!.x0 ? hold : hold / 4) + 0.5) expect(Array.from({ length: 200 }, (_, i) => frameAt(bar, now.x + (i / 200) * 0.1, now))).toContain(n);
+        // So can the scan before the newest; with six hours on a phone, 3 px a scan, at least one of the two before it (in steps this coarse).
+        const seen = Array.from({ length: 2000 }, (_, i) => frameAt(bar, now.x - (i / 2000) * 0.2, now)!);
+        expect(Math.max(...seen.filter((i) => i < n - 1))).toBeGreaterThanOrEqual(n === 72 && px <= 330 ? n - 3 : n - 2);
+        // On the way there from the left nothing of the estimate comes first.
+        for (let x = bar.cells[n - 1]!.x0; x < now.x; x += 1 / px) expect(frameAt(bar, x, now)).toBe(n - 1);
+        const older = bar.cells[n - 1]!.x0 - (hold + 1) / px;
+        expect(frameAt(bar, older, now)).toBeLessThan(n - 1);
+        expect(frameAt(bar, 1, now)).toBe(n + 15);
+      }
+    });
+  it("leaves every older scan in reach of a finger on a narrow bar", () => {
+    for (const n of [24, 72]) for (const px of [250, 330]) for (const age of [0, 3, 6, 9]) {
+      const bar = layoutBar([...scans(n), ...nowcast, ...hrrr]);
+      const now = { x: at(bar, age), hold: 16 / px };
+      const reached = new Set(Array.from({ length: px * 4 }, (_, i) => frameAt(bar, i / (px * 4), now)));
+      expect(Array.from({ length: n }, (_, i) => i).filter((i) => !reached.has(i)), `${n} frames, ${px} px, ${age} min`).toEqual([]);
+    }
+  });
+  it("holds nothing while looking back, or when the scans are hours old", () => {
+    const bar = layoutBar([...scans(12), ...nowcast, ...hrrr]);
+    const x = bar.cells[12]!.x0 + 0.001;
+    expect(frameAt(bar, x, null)).toBe(12);
+    const late = { x: at(bar, 120), hold: 0.05 };
+    expect(frameAt(bar, late.x, late)).toBe(frameAt(bar, late.x));
+  });
+});
+
+describe("a press on the word Now", () => {
+  // Six hours of the model, as the loop asks for them: from the end of the estimate, or from the newest scan without one.
+  const withEstimate = layoutBar([...scans(12), ...nowcast, ...hrrrFrames(T0 + 60 * MIN, T0, 6)]);
+  const without = layoutBar([...scans(12), ...hrrrFrames(T0, T0, 6)]);
+  it("goes to the newest scan, also with our estimate switched off, where the model's first frame begins right after it", () => {
+    for (const bar of [withEstimate, without]) for (const age of [0, 3, 9, 30, 59]) expect(frameNow(bar, T0 + age * MIN), `${age} min`).toBe(11);
+  });
+  it("goes where a pull to Now goes once the scans are hours old: to a frame of about now, not to last night's", () => {
+    const times = [...scans(12), ...nowcast, ...hrrrFrames(T0 + 60 * MIN, T0, 6)].map((f) => f.time);
+    for (const age of [61, 75, 120, 300]) {
+      const now = T0 + age * MIN;
+      const x = xOf(withEstimate, now)!;
+      const i = frameNow(withEstimate, now)!;
+      expect(i, `${age} min`).toBe(frameAt(withEstimate, x, { x, hold: 0.02 }));
+      expect(Math.abs(times[i]! - now), `${age} min`).toBeLessThanOrEqual(30 * MIN);
+    }
+    expect(frameNow(withEstimate, T0 + 12 * 60 * MIN)).toBeNull();
   });
 });
 

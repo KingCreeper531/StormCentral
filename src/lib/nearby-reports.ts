@@ -4,7 +4,7 @@
  * (components/community/nearby-reports).
  */
 import type { PostDto } from "./community";
-import { reportTitle } from "./feeds/storm-parse";
+import { reportTitle } from "./feeds/report-words";
 import type { StormReport } from "./feeds/storm-reports";
 import { haversineKm, type BBox, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";

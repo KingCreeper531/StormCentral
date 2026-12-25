@@ -19,6 +19,7 @@ import {
   motionField,
   rainArea,
   uniformMotion,
+  UNKNOWN,
   type Motion,
 } from "./nowcast";
 import { gridCorners, latToY, lonToX, motionPair, NOWCAST_LEADS, nowcastLabel, tilesFor, tileUrl, tileZoom, viewGrid, wmsTileUrl, wmsUrl } from "./nowcast-view";
@@ -195,6 +196,12 @@ describe("several radars", () => {
     expect([...under]).toEqual([1, 1, 1, 255, 8, 8, 8, 200]);
   });
 
+  it("hides no echo with what the other doesn't know", () => {
+    const under = new Uint8ClampedArray([1, 1, 1, 255, 0, 0, 0, 0]);
+    layOver(under, new Uint8ClampedArray(new Uint32Array([UNKNOWN, UNKNOWN]).buffer));
+    expect([...new Uint32Array(under.buffer)]).toEqual([0xff010101, UNKNOWN]);
+  });
+
   it("brings an older scan up to the newest one's time first", () => {
     const img = new Uint8ClampedArray(64 * 64 * 4);
     img.set([10, 20, 30, 255], (32 * 64 + 20) * 4);
@@ -321,6 +328,8 @@ describe("view tracking", () => {
     expect(viewMoved(base, v([-99.5, 30.2, -89.5, 40.2], 5.2))).toBe(false);
     expect(viewMoved(base, v([-97, 30, -87, 40], 5))).toBe(true);
     expect(viewMoved(base, v([-100, 30, -90, 40], 6))).toBe(true);
+    // Hardly closer in, but the map shows the next zoom's tiles now: the others would be loaded for the estimate alone.
+    expect(viewMoved(v([-100, 30, -90, 40], 6.4), v([-99.5, 30.5, -90.5, 39.5], 6.5))).toBe(true);
     // Hardly further out, but the pictures of the future end on the map: before, they stayed like that until the next scan.
     expect(viewMoved(base, v([-102, 28, -88, 42], 4.6))).toBe(true);
   });

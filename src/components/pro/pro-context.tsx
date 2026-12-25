@@ -44,6 +44,8 @@ export interface ProContext {
   openLayers?: (pane: string) => void;
   /** Panels in other windows run on this window's loop, so it keeps going even while this window is hidden. */
   followed: boolean;
+  /** Viewers see the panels (Broadcast mode): what's only for the person at the controls isn't said in them. */
+  onAir?: boolean;
 }
 
 const Ctx = createContext<ProContext | null>(null);

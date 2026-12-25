@@ -90,7 +90,7 @@ export function sentenceAt(p: LatLon & { temp: number | null }, scans: Scans, ai
     perMin = m && { ...m, u: m.u.map((x) => x / scans.gapMin), v: m.v.map((x) => x / scans.gapMin) };
   }
   const km = (d: number) => `${Math.max(1, Math.round(d / 1.609344))} mi`;
-  return readingWords(readPicture(dbz, g.width, perMin), { ageMin: scans.ageMin, temp: p.temp, airports: reportsNear(airports, p, now), far: farFromRadar(p), km, t });
+  return readingWords(readPicture(dbz, g.width, perMin), { ageMin: scans.ageMin, temp: p.temp, airports: reportsNear(airports, p, now), far: farFromRadar(p), km, clock: (minutes) => `${new Date(now + minutes * 60_000).toISOString().slice(11, 16)} UTC`, t });
 }
 
 export const TOLD = ["here", "probably", "maybe", "airport", "nothing"] as const;

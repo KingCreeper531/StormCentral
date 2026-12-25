@@ -30,8 +30,8 @@ const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.
  * A new commit on main. `extra` names a file: "broken" doesn't build, "mistyped" has a type error, "sick" doesn't come
  * up, "mapless" has no radar map that builds. `places`: a new list.
  */
-function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless", places?: string) {
-  for (const f of ["broken", "mistyped", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
+function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless" | "off-while-packed", places?: string) {
+  for (const f of ["broken", "mistyped", "sick", "mapless", "off-while-packed"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   if (places) {
@@ -77,12 +77,12 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     writeFileSync(path.join(dir, "deploy.sh"), script);
     const stubs = {
       // As the real one, it stays while what it started runs.
-      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
+      runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; AS_USER=1 "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
-        'case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ]; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
+        'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; }; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
       journalctl: "exit 0",
       sleep: "exit 0",
       curl: 'if [ ! -f "$APP/current/sick" ]; then echo \'{"ok":true}\'; fi',
@@ -90,6 +90,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     for (const [name, body] of Object.entries(stubs)) {
       writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(path.join(bin, name), 0o755);
+    }
+    // What changes files, noted when root does it itself (without runuser).
+    for (const tool of ["chmod", "chown", "cp", "install", "ln", "mkdir", "mv", "rm", "tee", "touch"]) {
+      const real = spawnSync("bash", ["-c", `type -P ${tool}`], { encoding: "utf8" }).stdout.trim();
+      writeFileSync(path.join(bin, tool), `#!/bin/bash\n[ -n "$AS_USER" ] || echo "${tool} $*" >>${dir}/as-root\nexec ${real} "$@"\n`, { mode: 0o755 });
     }
     git("init", "-q", "-b", "main");
   });
@@ -123,6 +128,17 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // Only its own are kept as its own, or they would never go; and they are the same files, not copies.
     expect(filesOf(path.join(app, "static", sha.v2))).toEqual(["v2"]);
     expect(statSync(path.join(app, "static", sha.v1, "chunks/v1.js")).ino).toBe(statSync(path.join(app, "releases", sha.v2, ".next/static/chunks/v1.js")).ino);
+  });
+
+  it("waits while Ubuntu installs its updates, but not for somebody who asks for it", () => {
+    writeFileSync(path.join(dir, "updating"), "");
+    const next = commit("v2b");
+    expect(deploy()).toMatchObject({ status: 0, stdout: "" });
+    expect(running()).toBe(sha.v2);
+    rmSync(path.join(dir, "updating"));
+    // (The version goes back to what the tests below count on.)
+    git("reset", "-q", "--hard", sha.v2!);
+    expect(next).not.toBe(sha.v2);
   });
 
   it("changes nothing with --force or after a build that failed", () => {
@@ -332,6 +348,37 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     rmSync(paused);
     expect(deploy().status).toBe(0);
     expect(existsSync(paused)).toBe(false);
+  });
+
+  it("doesn't start our own radar map again when somebody switched it off during the build", () => {
+    const paused = path.join(dir, "paused");
+    rmSync(paused, { force: true });
+    rmSync(path.join(dir, "restarted"), { force: true });
+    // It still ran when the build began; from then on it's off.
+    writeFileSync(path.join(dir, "map-off"), "");
+    commit("switched off");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\n");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of [paused, path.join(dir, "map-off")]) rmSync(f);
+  });
+
+  it("doesn't start it either when it's switched off while its new version is packed", () => {
+    rmSync(path.join(dir, "restarted"), { force: true });
+    commit("off while packed", "off-while-packed");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("off while packed");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of ["paused", "map-off"]) rmSync(path.join(dir, f));
+  });
+
+  it("never writes to the app's folder as root: its user could put a link there to any file of the server", () => {
+    // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
+    expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
+    expect(existsSync(path.join(dir, "as-root")) ? readFileSync(path.join(dir, "as-root"), "utf8") : "").toBe("");
+    // Nor does the shell itself.
+    const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
+    expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l))).toEqual([]);
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

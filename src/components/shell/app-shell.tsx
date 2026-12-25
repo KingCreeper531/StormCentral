@@ -132,7 +132,7 @@ function useAsksPlace(): boolean {
 export function AppShell() {
   // First: a layer's link is behind the #, which the next one doesn't keep.
   useLayerLink();
-  useUrlSync();
+  useUrlSync(LINKED);
   useMapStyleLink();
   useSettingsSync();
   useBootBroadcast();
@@ -178,7 +178,7 @@ export function AppShell() {
         cloudPct={f?.current.cloud ?? null}
         windMs={f?.current.windSpeed ?? null}
         windDirDeg={f?.current.windDir ?? null}
-        precipMm={f?.hourly.precip[i] ?? f?.current.precip ?? null}
+        precipMm={f?.hourly.precip[i + 1] ?? f?.current.precip ?? null}
         hidden={immersive}
       />
       <Rail />

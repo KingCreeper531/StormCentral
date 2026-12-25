@@ -15,6 +15,7 @@ import { biteIndex, droneFlyability, type BiteIndex, type DroneProfile, type Sco
 import { windAtHeight, type WindSample } from "../science/wind";
 import { mean } from "../utils";
 import { currentHourIndex, hourRange } from "./view";
+import { fallsIn } from "./hour-row";
 
 /** Heights (m) with model wind levels. */
 export const WIND_LEVELS = [10, 80, 120, 180] as const;
@@ -54,7 +55,7 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
   const prof = windProfileAt(f, i);
   const atAlt = windAtHeight(prof, o.altitudeM);
   // Missing gusts or rain chances (some models have none) stay unknown: a caution, not calm.
-  const gust = f.hourly.gust10[i] ?? null;
+  const gust = f.hourly.gust10[fallsIn(f, i)] ?? null;
   // Up there it gusts as far above the wind as it does near the ground. On Iowa State's two 120 m towers (2017 and 2018,
   // 23,664 hours) that's 0.7 m/s off on average; growing the gust as much as the wind grows was 2.3 off, nearly always too high.
   const ground = prof.find((p) => p.heightM === WIND_LEVELS[0]);
@@ -72,8 +73,8 @@ export function flyabilityAt(f: Forecast, i: number, o: FlyabilityInputs) {
       // The National Weather Service, which stands in for Open-Meteo, has no wind above the ground.
       windEstimated: !prof.some((p) => p.heightM > WIND_LEVELS[0]) && o.altitudeM > WIND_LEVELS[0],
       gustMs: gustAtAlt,
-      precipProbPct: f.hourly.precipProb[i] ?? null,
-      precipMm: f.hourly.precip[i] ?? 0,
+      precipProbPct: f.hourly.precipProb[fallsIn(f, i)] ?? null,
+      precipMm: f.hourly.precip[fallsIn(f, i)] ?? 0,
       visibilityM: f.hourly.visibility[i] ?? null,
       ceilingM: ceiling ? ceiling.baseM : "unknown",
       flightAltitudeM: o.altitudeM,
@@ -123,7 +124,7 @@ export function anglerModel(
       cloudPct: f.hourly.cloud[i] ?? null,
       windMs: f.hourly.wind10[i] ?? null,
       waterTempC: waterTemp,
-      weatherCode: f.hourly.code[i] ?? null,
+      weatherCode: f.hourly.code[fallsIn(f, i)] ?? null,
       flowChange24h: opts.flowChange24h ?? null,
     }, opts.t);
     return { i, t, bite };

@@ -1,8 +1,10 @@
 "use client";
 
 import type { Map as MlMap } from "maplibre-gl";
+import { useListOld } from "@/hooks/use-list-old";
+import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
-import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons, useWebcams } from "@/hooks/queries";
+import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
@@ -10,12 +12,14 @@ import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useBuoys, useWaveGrid } from "@/hooks/use-marine";
 import { useModelField } from "@/hooks/use-model-field";
 import { useNow } from "@/hooks/use-now";
+import { usePlaceUnknown } from "@/hooks/use-place-unknown";
 import { usePlaceZone } from "@/hooks/use-place-zone";
 import { useOutlineHere } from "@/hooks/use-in48";
 import type { RadarLoopOptions } from "@/hooks/use-radar-loop";
+import { useWebcams } from "@/hooks/use-webcams";
 import { allAsked, nearAlerts, neighboursInReach } from "@/lib/abroad";
 import { warnedByCanada } from "@/lib/canada";
-import { alertsUnknown, inEffect } from "@/lib/alerts";
+import { inEffect } from "@/lib/alerts";
 import { reportsInAlert, type AlertReports } from "@/lib/alert-reports";
 import type { WeatherAlert } from "@/lib/api/types";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
@@ -32,6 +36,7 @@ import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useSickNow } from "@/store/sick-radar-store";
 import { mapAlive } from "../map/map-view";
 import { trueTime } from "@/lib/feeds/true-time";
 import { advisoryStands } from "@/lib/feeds/typhoons-parse";
@@ -161,6 +166,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
+  // Hills carried an hour ahead would look like storms on their way.
+  const found = useSickNow((s) => s.radar);
+  const sick = found && found.icao === product.site?.icao ? found : null;
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
@@ -173,7 +181,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     futureHours: later && radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
-    nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
+    nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" && !sick?.now, leaveOut: sick?.scans },
     archiveEnd: archiveAt,
     // Paused on air: viewers keep the scan the presenter talks about.
     stays: onAir,
@@ -181,13 +189,15 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
 
   // ── Warnings ──────────────────────────────────────────────────────────────
   // Storm-based warnings plus the watches, advisories, discussions… picked in the layer settings.
-  const { national, warnings, warningsFailed: nationalFailed, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
+  const { national, warnings, warningsFailed: nationalFailed, warningsOld, hazards, hazardsFailed, spotter, all: mapAlerts } = useMapAlerts();
   const local = useLocalAlerts();
   const { here, answered } = useKnownAlerts(local);
   // An empty list then means "unknown", not "none".
-  const warningsFailed = nationalFailed || (!archived && alertsUnknown(answered ? local : { ...local, data: undefined }, liveNow));
+  const placeUnknown = usePlaceUnknown(local, answered, liveNow);
+  const warningsFailed = nationalFailed || (!archived && placeUnknown);
   // The place's own list has what the national one can't place: warnings for a whole county or zone.
-  const warningsLoading = !national.data || (!archived && !answered);
+  const localOld = useListOld(local, liveNow);
+  const warningsLoading = !national.data || warningsOld || (!archived && (!answered || localOld));
   // The location's own zone alerts are today's. The national list is asked for more often: what an update in it names is over.
   const localAlerts = useMemo(() => {
     const replaced = new Set(national.data?.alerts.flatMap((a) => a.references ?? []));
@@ -237,6 +247,15 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     const names = new Set(known.map((s) => s.name.toLowerCase()));
     return [...known, ...(west ? (typhoons.data?.storms ?? []) : []).filter((s) => !names.has(s.name.toLowerCase()) && advisoryStands(s, tenMinutes))];
   }, [tropical.data, typhoons.data, west, tenMinutes]);
+  /** Which of the lists may say "none" when they're empty (lib/none). A past day's answer doesn't get old. */
+  const none = {
+    cells: tellsNone(cells, liveNow, NONE_MS.cells),
+    lsr: tellsNone(lsr, liveNow, archived ? Infinity : NONE_MS.reports),
+    // While the map moves, the view's last posts stand in for the next: those had the place's surroundings too, as a rule.
+    posts: tellsNone(nearPosts === posts ? { ...posts, isPlaceholderData: false } : nearPosts, liveNow, NONE_MS.reports),
+    tropical: tellsNone(tropical, liveNow, NONE_MS.cyclones),
+    typhoons: tellsNone(typhoons, liveNow, NONE_MS.cyclones),
+  };
   const chasers = useChasers(layers.showChasers);
   const chaserList = useMemo(() => chasers.data?.chasers ?? [], [chasers.data]);
   const webcams = useWebcams(layers.showCams);
@@ -284,7 +303,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     lsr,
@@ -301,6 +320,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     /** Advisories from Guam that couldn't be read, while its storms are in the list. */
     unreadTyphoons: west ? (typhoons.data?.unread ?? 0) : 0,
     storms,
+    none,
     chasers,
     chaserList,
     webcams,
