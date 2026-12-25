@@ -2,7 +2,7 @@ import { baseRank } from "../alerts";
 import { HttpError } from "../api/http";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { warnedByCanada } from "../canada";
-import { canadaAdvice } from "../canada-advice";
+import { canadaAdvice, canadaRank } from "../canada-advice";
 import { canadaZone, type CanadaLang } from "../canada-details";
 import { geometryContains, type LatLon } from "../geo";
 import { knownIn48 } from "../us-outline";
@@ -58,7 +58,7 @@ function alertOf({ id, properties: p }: EcccFeature, at: LatLon, lang: CanadaLan
     hazards: {},
     tags: [],
     color: "",
-    rank: baseRank(event),
+    rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
     motion: null,
     geometry: null,
     said: {

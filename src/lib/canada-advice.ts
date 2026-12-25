@@ -18,7 +18,7 @@
  */
 import { ADVICE, type Advice, type AdviceStep, type SlabLevel } from "./warning-advice";
 
-/** `level`: null for a row, which then has `meaning` under its name. */
+/** `level`: null for a row, which then has `meaning` under its name. In a list one that leads has what to do there, never the milder words for yellow. */
 export type CanadaAdvice = Advice & { level: SlabLevel | null; meaning: string };
 
 // https://www.weather.gov/safety/winter-ww, https://www.weather.gov/safety/winter-during and https://www.weather.gov/safety/winter-before
@@ -94,10 +94,24 @@ export function canadaAdvice(event: string, type: string | null | undefined, sev
   if (/thunderstorm/i.test(event)) {
     if (!warns) return undefined;
     const action = color === "red" ? ADVICE.tornado.action : color === "orange" ? THUNDER.action : "Go indoors if a thunderstorm comes near";
-    return { ...THUNDER, action, level: color === "red" ? "red" : "orange", meaning: "" };
+    return { ...THUNDER, action, level: color === "red" ? "red" : "orange", meaning: action };
   }
   const kind = KINDS.find(({ is }) => is.test(event))!;
   const level = warns && color !== "yellow" ? color : null;
   // A row's text and steps: what's behind it asks no more of anybody than the row does.
-  return { ...(level ? kind[level] : ADVICE.other), level, meaning: kind.meaning };
+  const says = level ? kind[level] : ADVICE.other;
+  return { ...says, level, meaning: level ? says.action : kind.meaning };
+}
+
+/**
+ * Where it stands in every list, on the map and on Android's widget (`rank`): by its kind (`base`, lib/alerts), and by its
+ * color. Any red warning comes before all that isn't red, any orange one before the yellow ones, a yellow storm surge
+ * included. Only what is about the next minutes keeps its place in yellow: tornadoes, thunderstorms, tsunamis.
+ */
+export function canadaRank(event: string, type: string | null | undefined, severity: string, base: number): number {
+  const advice = canadaAdvice(event, type, severity);
+  if (!advice || type !== "warning") return base;
+  if (advice.level === "red") return Math.max(base, 80 + base / 10);
+  if (/thunderstorm/i.test(event)) return severity === "Severe" ? base + 1 : base;
+  return advice.level ? Math.max(base, 60 + base / 25) : Math.min(base, 44);
 }

@@ -22,9 +22,13 @@ public class CanadaTextTest {
     private static final long MINUTE = 60_000L;
 
     private static JSONArray cases() throws IOException, JSONException {
+        return checks().getJSONArray("cases");
+    }
+
+    private static JSONObject checks() throws IOException, JSONException {
         File dir = new File("").getAbsoluteFile();
         while (dir != null && !new File(dir, "src/lib/alerting/canada-checks.json").exists()) dir = dir.getParentFile();
-        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/canada-checks.json").toPath()), StandardCharsets.UTF_8)).getJSONArray("cases");
+        return new JSONObject(new String(Files.readAllBytes(new File(dir, "src/lib/alerting/canada-checks.json").toPath()), StandardCharsets.UTF_8));
     }
 
     private static List<JSONObject> listed(JSONObject... alerts) throws JSONException {
@@ -105,6 +109,21 @@ public class CanadaTextTest {
         JSONArray broken = CanadaText.asNws(new JSONObject().put("alerts", new JSONArray().put("x").put(new JSONObject(alert.toString()).put("event", "")).put(new JSONObject().put("event", "Rainfall Warning")))).getJSONArray("features");
         assertEquals(3, broken.length());
         for (int i = 0; i < 3; i++) assertEquals(null, AlertReader.read(broken.get(i)));
+    }
+
+    /** By its color, as the page does: the briefing promises no dry weather under one, and red has the faster lights. */
+    @Test
+    public void knowsByTheColorWhatLeads() throws Exception {
+        JSONArray leads = checks().getJSONArray("leads");
+        for (int i = 0; i < leads.length(); i++) {
+            JSONObject c = leads.getJSONObject(i);
+            JSONObject read = AlertReader.read(CanadaText.asNws(new JSONObject().put("alerts", new JSONArray().put(c.getJSONObject("alert").put("said", new JSONObject().put("lang", "en"))))).getJSONArray("features").get(0));
+            assertEquals(read.toString(), c.getBoolean("leads"), WarningRules.leads(read));
+        }
+        for (String color : new String[] {"Red", "Rouge"}) assertTrue(CanadaText.isRed(CanadaText.body(new JSONObject().put("said", new JSONObject().put("lang", "Red".equals(color) ? "en" : "fr").put("color", color).put("text", "Stay in.")), 0, false, true)));
+        assertFalse(CanadaText.isRed("Orange. Until 6 PM."));
+        assertFalse(CanadaText.isRed("Red Deer: rain."));
+        assertFalse(CanadaText.isRed(null));
     }
 
     @Test

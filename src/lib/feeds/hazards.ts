@@ -11,7 +11,7 @@
  * failing source drops out without taking the rest with it. The NWS shapes are
  * kept and only new ones loaded (see held-shapes.ts).
  */
-import { canadaAdvice } from "../canada-advice";
+import { canadaAdvice, canadaRank } from "../canada-advice";
 import { canadaVersion, type CanadaFrench } from "../canada-details";
 import { shortHash } from "../short-hash";
 import { isPast, trueNow } from "./true-time";
@@ -447,6 +447,7 @@ export function parseEccc(fc: FeatureCollection<EcccProps>, now = trueNow()): We
         sender: "Environment and Climate Change Canada",
         description: ecccText(p),
         severity,
+        rank: canadaRank(event, p.alert_type, severity, baseRank(event)),
         ...(advice && { advice }),
         color: (p.risk_colour_en && ECCC_RISK[p.risk_colour_en.toLowerCase()]) || hazardColor(event) || CATEGORY_COLORS[category],
         category,
