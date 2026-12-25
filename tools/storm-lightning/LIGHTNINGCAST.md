@@ -15,7 +15,7 @@ Looked 2026-12-25. **Its forecasts: no public archive found for any of our days.
 
 **Days and times:** `cast-days.txt`, the 46 open days of 2023 to 2025 that neither side learned from (some lie next to a learning day of ours, which helps us a little, if anything). Six times each: 18:05, 20:05, 22:05, 00:05, 02:05 and 04:05 UTC, those with the most first strokes over all open days. All 81,270 places, also where no storm is yet, because that is what LightningCast is made for.
 
-**The same "now":** the newest picture whose four files were all there 30 seconds before.
+**The same "now":** the newest picture whose four files were all there at that moment. *(Changed in its favour after a trial on one learning day, before any count: by the rule used for our side, 30 seconds before, its newest picture often misses by a second and it would get one that is 5 minutes older. Ours keeps the stricter rule.)*
 
 **Three questions, because the two promise different things.** Always first ones, within 10 km, places at a moment:
 - **S, its own:** a flash seen by the satellite in the next 60 minutes, none in the 30 minutes before.
