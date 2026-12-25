@@ -133,3 +133,10 @@ It is run once, after the first two have been judged. It checks by SHA-256 that 
 - If it is close to nothing on days 2 to 5, the first count flatters the mix, and it shouldn't be used to argue for switching it on.
 
 **Tried out** on 16 to 18 November 2026, days already used up, only to see that it works; its figures aren't given. 2,000 picks of a value were redone in another way, for random places, models and hours at four moments: all the same, and no run was used before it was there. Loading takes about 45 seconds for each day of runs. The program is fixed from here on, SHA-256 `b39ac8327daed76dfc7f6035729c85242760db586d8ed2a6b8537f3c120ba038`.
+
+## Whether the files arrive
+
+`next-test/check_files.py FROM TO [reports]` counts them, reads no temperature and works out no error. Seen on 25 December 2026, before the first day of the test:
+
+- Of the 11 runs of 00 and 12 UTC from 20 December to 25 December 00 UTC, all twelve models have all, except ICON global of **24 December 00 UTC**: nothing of that run is in the bucket. By the rule above ("When something is missing") the forecasts of that one run are left out for both sides at the places whose best match needs it (58 with ICON-D2 and 86 with ICON-EU, of 250). No rule changes.
+- On 22 to 24 December, 205 to 209 of the 250 airports had reports for at least 22 of 24 hours (150 are needed).
