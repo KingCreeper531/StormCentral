@@ -110,6 +110,8 @@ export interface Forecast {
   source?: string;
   /** When the model run behind it began (epoch ms), where the source says so: our own forecast. */
   run?: number;
+  /** Up to when (epoch seconds) the hours are the source's own, where the days after have hours of another: Google's. */
+  hoursTo?: number;
   /** NOAA's National Blend is mixed in (lib/us-mix). */
   mixed?: true;
   /** How deep the place lies below the land around it (lib/valley), kept for the Android background script. */

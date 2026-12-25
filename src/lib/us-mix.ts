@@ -331,15 +331,15 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
 
   // The Blend's codes have no freezing rain, so the best match's stays: ice is what people have to know about.
   // Icons go with the chance: nothing falls at 10%, and at 70% it isn't just the sky. Thunder keeps its own (`isStorm`).
-  hourly.code = hourly.code.map((code, i) => {
+  const own = hourly.code.map((code, i) => {
     const chance = has[i] ? hourly.precipProb[i] : null;
     if (!isNum(chance)) return code;
-    if (rainy[i] && isWet(h.code[i] ?? null)) return h.code[i]!;
     if (isIce(h.code[i] ?? 0) && chance >= SLIGHT) return h.code[i]!;
-    if (isWet(code) && !isStorm(code) && chance < SLIGHT) return skyOf(h.cloud[i] ?? null);
+    if (rainy[i] && isWet(h.code[i] ?? null) && !isStorm(code)) return h.code[i]!;
     if (!isWet(code) && chance >= SURE) return wetCode(hourly.precip[i] ?? null, hourly.snowfall[i] ?? null, hourly.temp[i] ?? null);
     return code;
   });
+  hourly.code = own.map((code, i) => (has[i] && isNum(code) && isWet(code) && !isStorm(code) && (hourly.precipProb[i] ?? SLIGHT) < SLIGHT ? skyOf(h.cloud[i] ?? null) : code));
 
   // Now goes with the hours on either side of it.
   const i = time.findIndex((t) => t <= base.current.time && base.current.time < t + HOUR);
@@ -369,9 +369,9 @@ export function mixUs(base: Forecast, nbm: Blend, now = base.fetchedAt / 1000, d
   cover("windMax", current.windSpeed, Math.max);
   cover("gustMax", current.windGust, Math.max);
 
-  // The days' names are the Blend's, then up to the hours: what falls most in them, thunder and ice before anything.
+  // The days' names are the Blend's, then up to the hours: what falls most in them, ice and thunder before anything.
   for (const { k, start } of days) daily.code[k] = nbm.daily.code[nbm.daily.time.indexOf(start)] ?? daily.code[k]!;
-  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true, deep }, null, now * 1000);
+  const f: Forecast = withDayChances({ ...base, current, hourly, daily, mixed: true, deep }, null, now * 1000, own);
   for (const { k, start, end } of days) {
     // Rain is for the hour that ends: from the one after midnight up to the next midnight.
     const falls = time.flatMap((t, j) => (t > start && t <= end ? [j] : []));

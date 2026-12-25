@@ -798,39 +798,41 @@ public final class AlertsWorker extends Worker {
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_gusts_10m_max,uv_index_max"
-                + "&hourly=precipitation_probability,weather_code&timezone=auto&forecast_days=1&timeformat=unixtime"
+                + "&hourly=precipitation_probability,weather_code,precipitation,snowfall&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
         StoredForecast.Today t = new StoredForecast.Today();
-        t.code = codeAhead(res, d.getJSONArray("weather_code").optInt(0, -1));
         t.hiC = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
         t.loC = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
         t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, -1);
         t.gustKmh = d.getJSONArray("wind_gusts_10m_max").optDouble(0, Double.NaN);
         t.uv = d.getJSONArray("uv_index_max").optDouble(0, Double.NaN);
         t.rainHour = peakRainHour(res);
-        t.what = StoredForecast.falls(t.code, t.hiC);
+        StoredForecast.course(t, d.getJSONArray("weather_code").optInt(0, -1), hoursAhead(res), res.optLong("utc_offset_seconds", 0));
         // The largest hour's chance, which runs low: as for places elsewhere (someChance in lib/day-chance.ts).
         t.some = 10;
         t.wet = d.getJSONArray("precipitation_sum").optDouble(0, 0) >= 0.1 || t.code >= 95;
         return t;
     }
 
-    /** Today's code from the hours still to come (StoredForecast.dayCode). */
-    private static int codeAhead(JSONObject f, int own) {
+    /** Today's hours still to come. */
+    private static List<StoredForecast.Hour> hoursAhead(JSONObject f) {
+        List<StoredForecast.Hour> out = new ArrayList<>();
         JSONObject h = f.optJSONObject("hourly");
         JSONArray time = h == null ? null : h.optJSONArray("time");
         JSONArray code = h == null ? null : h.optJSONArray("weather_code");
-        JSONArray pop = h == null ? null : h.optJSONArray("precipitation_probability");
-        if (time == null || code == null) return own;
-        int[] codes = new int[time.length()];
-        int[] chances = new int[time.length()];
-        for (int i = 0; i < codes.length; i++) {
-            codes[i] = time.optLong(i) * 1000 > System.currentTimeMillis() ? code.optInt(i, -1) : -1;
-            chances[i] = pop == null ? 100 : pop.optInt(i, 100);
+        for (int i = 0; time != null && code != null && i < time.length(); i++) {
+            long end = time.optLong(i) * 1000;
+            // An hour's code is for what falls up to its time.
+            if (i > 0 && end > System.currentTimeMillis()) out.add(new StoredForecast.Hour(end - 3_600_000L, code.optInt(i, -1), of(h, "precipitation_probability", i), of(h, "precipitation", i), of(h, "snowfall", i)));
         }
-        return StoredForecast.dayCode(own, codes, chances);
+        return out;
+    }
+
+    private static double of(JSONObject hourly, String key, int i) {
+        JSONArray a = hourly.optJSONArray(key);
+        return a == null ? Double.NaN : a.optDouble(i, Double.NaN);
     }
 
     /** The place's clock hour with the highest rain chance still ahead today, or -1. */

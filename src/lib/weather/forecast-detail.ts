@@ -66,7 +66,7 @@ function rough(mm: number, u: PrecipUnit): string | null {
   return v < (u === "in" ? 0.01 : 0.1) ? null : `${Number(v.toPrecision(1))}\u00a0${u}`;
 }
 
-const NAME: Record<Falls, string> = { rain: "Rain", snow: "Snow", "freezing rain": "Freezing rain", "rain or snow": "Rain or snow" };
+const NAME: Record<Falls, string> = { rain: "Rain", snow: "Snow", "freezing rain": "Freezing rain", "rain or snow": "Rain or snow", "rain or freezing rain": "Rain or freezing rain", "snow or freezing rain": "Snow or freezing rain", "rain, snow or freezing rain": "Rain, snow or freezing rain" };
 /** The rain an amount stays under in most cases; `sure` without "if it rains". */
 function limitLine(amount: string, sure: boolean, light: boolean, { t }: DetailSay): string {
   const vars = { amount };
@@ -186,6 +186,6 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));
   const name = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale).format(middayOf(d.time[i]!));
-  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t, (ms) => atHour(f.timezone, ms, t));
+  const words = dayWords(d.code[i] ?? null, dayCourse(f, i, now), t(skyName(d.code[i])), t, (ms) => atHour(f.timezone, ms, t));
   return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say, words), lines: said(lines) };
 }
