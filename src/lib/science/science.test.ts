@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import "../i18n/all";
-import { bestOutdoorWindow, pm25ToAqi, pollenLevel, usAqiCategory } from "./air";
+import { usAqiCategory } from "./air";
+import { bestOutdoorWindow, pm25ToAqi, pollenLevel } from "./air-more";
 import { dewPoint, estimateCeiling, lclHeightM } from "./atmosphere";
 import { computeDop, invert4 } from "./dop";
 import { classifyTendency, tendencyAt } from "./pressure";

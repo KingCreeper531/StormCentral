@@ -339,7 +339,7 @@ export const LIB: Record<string, string> = {
   falling: "bajando",
   "falling quickly": "bajando rápidamente",
   "falling very rapidly": "bajando muy rápidamente",
-  // science/air.ts pollen levels, feeds/flood-gauges.ts categories, science/atmosphere.ts cloud layers
+  // science/air-more.ts pollen levels, feeds/flood-gauges.ts categories, science/atmosphere.ts cloud layers
   none: "ninguna",
   low: "baja",
   mid: "media",
