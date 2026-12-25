@@ -1,6 +1,6 @@
 "use client";
 
-import { ThermometerSnowflake, ThermometerSun } from "lucide-react";
+import { ThermometerSnowflake, ThermometerSun, Wind } from "lucide-react";
 import { useKnownAlerts, useLocalAlerts } from "@/hooks/queries";
 import { useFormat } from "@/hooks/use-format";
 import type { Forecast } from "@/lib/api/open-meteo";
@@ -11,8 +11,9 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { atHour, hourSpan, oneStop } from "@/lib/weather/say-time";
-import { formatters, type UnitPrefs } from "@/lib/weather/units";
+import { formatters, type UnitPrefs, WIND_LABEL } from "@/lib/weather/units";
 import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { WIND_ALERT, windToday } from "@/lib/wind-today";
 import type { OutsideProps } from "./outside-when-needed";
 
 /**
@@ -49,15 +50,17 @@ export function coldWhen(f: Forecast, now: number, { from, to }: { from: number;
 }
 
 export interface OutsideText {
-  kind: "cold" | "heat";
+  kind: "cold" | "heat" | "wind";
   title: string;
   detail: string;
   /** The figures, for those who know them. */
   more?: string;
 }
 
+const ICON = { cold: ThermometerSnowflake, heat: ThermometerSun, wind: Wind };
+
 /** What there is to say about the cold or the heat of the coming hours, or null, also where an official alert says it. */
-export function outsideText(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText | null {
+function coldOrHeat(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText | null {
   const cold = frostbiteSpell(f, now);
   if (cold && !officially(alerts, COLD_ALERT, cold)) {
     const vars = { n: cold.worst, when: coldWhen(f, now, cold, t) };
@@ -80,15 +83,33 @@ export function outsideText(f: Forecast, now: number, alerts: readonly WeatherAl
   return null;
 }
 
+/**
+ * Everything there is to say, the most dangerous first: the cold or the heat leads the wind, unless that is the stronger
+ * of its two steps (gusts of 60 mph in the forecast) and skin doesn't freeze within ten minutes. The other follows.
+ */
+export function outsideTexts(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText[] {
+  const first = coldOrHeat(f, now, alerts, t, units);
+  const wind = windToday(f, now, units.wind);
+  if (!wind || officially(alerts, WIND_ALERT, wind)) return first ? [first] : [];
+  const blows: OutsideText = {
+    kind: "wind",
+    title: t(wind.tonight ? "Expect gusts over {speed} tonight." : "Expect gusts over {speed} today.", { speed: `${wind.over}\u00a0${WIND_LABEL[units.wind]}` }),
+    detail: t("Bring in or tie down what could blow away, and be careful under trees."),
+  };
+  if (!first) return [blows];
+  const fast = first.kind === "cold" && frostbiteSpell(f, now)!.worst <= 10;
+  return wind.stronger && !fast ? [blows, first] : [first, blows];
+}
+
 /** One line where Daily talks about today, only when it matters. None without an answer about the place's warnings, as with the snow. */
 export function OutsideLine({ f, now, className }: OutsideProps) {
   const t = useT();
   const { units } = useFormat();
   const local = useLocalAlerts();
   const { here } = useKnownAlerts(local);
-  const text = local.data ? outsideText(f, now, here, t, units) : null;
+  const [text, other] = local.data ? outsideTexts(f, now, here, t, units) : [];
   if (!text) return null;
-  const Icon = text.kind === "cold" ? ThermometerSnowflake : ThermometerSun;
+  const Icon = ICON[text.kind];
   return (
     <div className={cn("flex items-start gap-2 text-ink", className)}>
       <Icon className="mt-px size-[1.125rem] shrink-0" aria-hidden />
@@ -96,6 +117,7 @@ export function OutsideLine({ f, now, className }: OutsideProps) {
         <b className="block text-base leading-[1.3125rem] font-semibold">{text.title}</b>
         <span className="block text-[0.84375rem] leading-[1.1875rem] text-ink-2">{text.detail}</span>
         {text.more && <span className="mt-0.5 block text-xs text-ink-2">{text.more}</span>}
+        {other && <span className="mt-1 block text-[0.9375rem] leading-5 font-medium">{other.title}</span>}
       </p>
     </div>
   );

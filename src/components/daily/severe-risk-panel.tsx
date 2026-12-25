@@ -15,6 +15,7 @@ import { geometryContains, type LatLon } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
+import { categoryAt } from "@/lib/storm-risk";
 import { oneStop } from "@/lib/weather/say-time";
 import { clockIn, fmtIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
@@ -54,13 +55,6 @@ function hazardAt(features: OutlookFeature[], p: LatLon): HazardAt {
     }
   }
   return out;
-}
-
-/** Highest categorical risk containing the point. */
-function categoryAt(features: OutlookFeature[], p: LatLon): OutlookFeature | null {
-  let best: OutlookFeature | null = null;
-  for (const f of features) if ((!best || f.properties.rank > best.properties.rank) && geometryContains(f.geometry, p)) best = f;
-  return best;
 }
 
 /**

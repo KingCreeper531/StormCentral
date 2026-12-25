@@ -43,7 +43,7 @@ function boot(o: { search?: string; path?: string; state?: Record<string, unknow
     { pathname: o.path ?? "/", search: o.search ?? "", hash: "#x" },
     { deviceMemory: o.deviceMemory, languages: o.languages ?? ["en-US"] },
     fetch,
-    (q: string) => ({ matches: (o.width ?? 390) >= Number(/^\(min-width: (\d+)px\)$/.exec(q)![1]) }),
+    (q: string) => ({ matches: (o.width ?? 390) >= 16 * Number(/^\(min-width: (\d+)rem\)$/.exec(q)![1]) }),
     (type: string, f: () => void) => type === "load" && loaded.push(f),
     { now: () => 400 },
     { state: null, replaceState: (_: unknown, __: string, url: string) => (address = url) },

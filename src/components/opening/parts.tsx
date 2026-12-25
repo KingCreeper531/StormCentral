@@ -44,7 +44,7 @@ export function PlainHeading({ level = 2, ...props }: { level?: 1 | 2 | 3 } & Re
 /** How wide a letter of the headline is on average, as a part of its size. */
 const LETTER = 0.53;
 /** The size at which the longest word fills the line; wide letters (and the dot themes' ones) included. */
-const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
+export const wordFits = (text: string) => `calc(100cqi / ${(Math.max(...text.split(/\s+/).map((w) => w.length)) * 0.62).toFixed(2)})`;
 
 /** A title that only gets smaller when a word wouldn't fit on a line otherwise: large text on a small phone. In an `@container`. `whole`: a part that never breaks, like a time with its zone, so it counts as one word. */
 export const fitWords = (text: string, max: number, whole = "") => `min(${max}rem, ${wordFits(text.replace(whole, whole.replace(/\s/g, "_")))})`;

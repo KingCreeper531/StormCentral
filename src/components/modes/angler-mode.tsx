@@ -69,7 +69,7 @@ function AnglerMode() {
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: the chart shares a row with the bite panel, so it can be taller.
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const loc = useAppStore((s) => s.location);
   const setRiverGauge = useAppStore((s) => s.setRiverGauge);
   const f = forecast.data;
