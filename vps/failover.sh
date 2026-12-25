@@ -27,11 +27,20 @@ STATE=/var/lib/stormcentral/failover
 mkdir -p "$STATE"
 CF=${CF_API:-https://api.cloudflare.com/client/v4}
 
+# What a file in $STATE says. One left empty by a full disk or a power cut, or with anything else in it, counts as 0: as a
+# number it would end this script, every minute from then on.
+count() {
+  local n
+  n=$(cat "$STATE/$1" 2>/dev/null)
+  [[ $n =~ ^[0-9]{1,12}$ ]] || n=0
+  echo "$((10#$n))"
+}
+
 # Two runs at once, or right after each other (setup runs it by hand too), would count the same minute twice.
 exec 9>"$STATE/lock"
 flock -n 9 || exit 0
 now=${FAILOVER_NOW:-$(date +%s)}
-since=$((now - $(cat "$STATE/ran" 2>/dev/null || echo 0)))
+since=$((now - $(count ran)))
 [ "$since" -ge 0 ] && [ "$since" -lt 20 ] && exit 0
 echo "$now" >"$STATE/ran"
 
@@ -39,7 +48,6 @@ echo "$now" >"$STATE/ran"
 api() { curl -sS -m 20 -H @<(printf 'Authorization: Bearer %s\n' "$CF_API_TOKEN") -H "Content-Type: application/json" "$@"; }
 log() { echo "$*"; logger -t stormcentral-failover "$*" 2>/dev/null || true; }
 notify() { [ -n "${NTFY_TOPIC:-}" ] && curl -sS -m 10 -H "Title: Storm Central" -d "$*" -K <(printf 'url = "https://ntfy.sh/%s"\n' "$NTFY_TOPIC") >/dev/null || true; }
-count() { cat "$STATE/$1" 2>/dev/null || echo 0; }
 
 # The app server itself, bypassing Cloudflare (its certificate is Caddy's own, hence -k).
 health=$(curl -skf -m 10 --resolve "$APP_DOMAIN:443:$APP_IP" "https://$APP_DOMAIN/api/health")

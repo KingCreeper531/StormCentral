@@ -201,4 +201,16 @@ describe.skipIf(process.platform !== "linux")("vps/failover.sh", () => {
     minutes(1, null);
     expect(lines("state/fails")).toEqual(["2"]);
   });
+
+  it.each([["empty", ""], ["full of something else", "x y\n"], ["cut short", "0\n08"], ["a number with a zero before it", "08\n"]])("still does its work when its own files are %s", (_, left) => {
+    mkdirSync(path.join(dir, "state"));
+    const spoil = () => ["ran", "fails", "oks", "backup_fails", "backup_oks", "push_late"].forEach((f) => writeFileSync(path.join(dir, "state", f), left));
+    copy({ ok: true });
+    spoil();
+    minutes(4, null);
+    expect(lines("changed")[0]).toContain('"content":"backup.test"');
+    spoil();
+    minutes(1, push("late"));
+    expect(lines("state/fails")).toEqual(["0"]);
+  });
 });
