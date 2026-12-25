@@ -24,8 +24,8 @@ const watching = new Set<() => void>();
 const tell = () => watching.forEach((f) => f());
 
 /** CARTO's address for its tiles is in its own styles. */
-async function cartoTiles(): Promise<string> {
-  const res = await fetch(withBasemapKey(basemapUrl("dark"), KEY));
+async function cartoTiles(signal: AbortSignal): Promise<string> {
+  const res = await fetch(withBasemapKey(basemapUrl("dark"), KEY), { signal });
   if (!res.ok) throw new Error(`${res.status} for CARTO's style`);
   const { sources } = (await res.json()) as StyleSpecification;
   const url = Object.values(sources).flatMap((s) => (s.type === "vector" ? (s.tiles ?? []) : []))[0];
@@ -49,7 +49,7 @@ const shelf = () => {
       // A full disk or a private window: then it's fetched again.
       void open()
         .then((c) => c.put(at(key), new Response(data.slice(0))))
-        .then(() => (++puts % 200 === 0 ? trim() : undefined))
+        .then(() => (puts++ % 200 === 0 ? trim() : undefined))
         .catch(() => {});
     },
   };
