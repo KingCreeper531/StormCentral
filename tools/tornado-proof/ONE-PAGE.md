@@ -41,6 +41,7 @@ Before the final test these marks are also held against NOAA's Tornado Probabili
 - **Many ideas were tried and most failed.** All of them are listed with their numbers in [`LEDGER.md`](LEDGER.md). This version was the best of twelve on 140 other days. Its lead over the version before it (367 to 343 right marks at 2.7 a day) isn't proven. Its lead over ProbTor is.
 - **The first version failed its final test** ([its result](../tornado-look/RESULT.md)) and wasn't used.
 - **Limits fixed beforehand** ([`RULES.md`](RULES.md)): at least 25 of 100 marks right, 20 of 100 tornadoes and 40 of 100 of EF2 and stronger found, more right marks than ProbTor and TVS, and a tenth of the right marks before a warning or without one.
+- **An exam before the final test,** on 55 closed days with 126 tornadoes, only to catch a gross mistake: passed, 22 right marks to ProbTor's 10 at the same number of marks ([exam/README.md](exam/README.md)). That was expected and proves little. On these calm days 25 of 100 marks were right (9 to 33) and 21 of 100 tornadoes found.
 - **The final test:** 170 secret days, 104 of them in 2026. Their list was fixed before this version existed, and its checksum is public ([`blocks.json`](blocks.json)). One version, one test, once.
 - **After it, every mark and every tornado is published,** right or wrong, found or missed (`record.py`), with the program, so that anybody can count again.
 - The tests are run by a separate part of the same project, not by an outside body.
