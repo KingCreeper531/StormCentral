@@ -197,6 +197,20 @@ final class StoredForecast {
         int pop = -1;
         /** The place's clock hour rain is likeliest, of those still ahead today; -1 when unknown. */
         int rainHour = -1;
+        /** What falls: "rain", "snow", "rain or snow" or "freezing rain" (lib/weather/day-rain.ts). */
+        String what = "rain";
+        /** The forecast has an amount or thunder, however small the chance. */
+        boolean wet;
+        /** From which chance (%) on a figure is said. */
+        int some = SOME_CHANCE;
+    }
+
+    /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
+    static String falls(int code, double hiC) {
+        if (code == 56 || code == 57 || code == 66 || code == 67) return "freezing rain";
+        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return "snow";
+        if (code >= WET_CODE || Double.isNaN(hiC) || hiC > 2) return "rain";
+        return hiC <= 0 ? "snow" : "rain or snow";
     }
 
     static Today briefing(JSONObject f, long now) {
@@ -208,6 +222,9 @@ final class StoredForecast {
         t.loC = number(d, "loC");
         t.gustKmh = number(d, "gust") * 3.6;
         t.uv = number(d, "uv");
+        t.what = d.optString("what", "rain");
+        t.wet = d.optBoolean("wet");
+        t.some = f.optInt("some", SOME_CHANCE);
         double pop = number(d, "pop");
         t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);
@@ -231,7 +248,7 @@ final class StoredForecast {
         if (!Double.isNaN(rest)) {
             t.pop = (int) Math.round(rest);
             // Rain that's over goes with its chance (lib/day-chance.ts, withDayChances).
-            if (t.pop < SOME_CHANCE && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
+            if (t.pop < t.some && t.code >= WET_CODE && ahead >= 0) t.code = ahead;
         }
         return t;
     }

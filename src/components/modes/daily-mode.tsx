@@ -5,12 +5,15 @@ import { useAirQuality, useForecast } from "@/hooks/queries";
 import { useDialogPart } from "@/hooks/use-dialog-part";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useNow } from "@/hooks/use-now";
+import { useNowWord } from "@/hooks/use-now-word";
 import { useOpening } from "@/hooks/use-opening";
 import { usePart } from "@/hooks/use-part";
+import { useSoon } from "@/hooks/use-soon";
 import { dailyPage, type DailyItem } from "@/lib/daily-layout";
 import { keepView } from "@/lib/keep-view";
 import { withDayChances } from "@/lib/day-chance";
 import { useT } from "@/lib/i18n/use-t";
+import { nwsReady } from "@/lib/forecast-load";
 import { COMMUNITY_ENABLED } from "@/lib/platform";
 import { useAppStore } from "@/store/app-store";
 import { ForecastSource } from "../daily/forecast-source";
@@ -47,7 +50,7 @@ export function DailyMode() {
   const now = useNow(60_000);
   const layout = useAppStore((s) => s.dailyLayout);
   const width = useStageWidth();
-  const columns = useMediaQuery("(min-width: 1024px)");
+  const columns = useMediaQuery("(min-width: 64rem)");
   const [step, setEditing] = useState<boolean | "done">(false);
   const customizing = step === true;
   useEffect(() => keepView(() => (customizing ? null : {})), [customizing]);
@@ -58,7 +61,13 @@ export function DailyMode() {
   const editing = customizing && !!Editor;
   // Today's chance of rain is for the hours still to come: as each one ends, not only when the forecast loads again.
   const hour = now - (now % 3_600_000);
-  const f = useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]);
+  const f = useNowWord(useMemo(() => forecast.data && withDayChances(forecast.data, null, hour), [forecast.data, hour]), now);
+
+  // What stands in when Open-Meteo doesn't answer: its code is there before it's needed, or an outage of ours could keep it away.
+  const quiet = useSoon() && !!f;
+  useEffect(() => {
+    if (quiet) void nwsReady();
+  }, [quiet]);
 
   const visible = layout.filter((x) => !x.hidden);
   const has = (id: DailyItem["id"]) => visible.some((x) => x.id === id);

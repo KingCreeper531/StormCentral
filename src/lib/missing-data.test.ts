@@ -154,7 +154,7 @@ it("briefing: an unknown chance of rain isn't a little one", () => {
   const cfg = { units: { temp: "F", wind: "mph" } } as unknown as WatchConfig;
   expect(briefingText(f, cfg, NOW)).toContain("No data on the chance of rain.");
   expect(briefingText(f, { ...cfg, lang: "es" }, NOW)).toContain("Sin datos sobre la probabilidad de lluvia.");
-  expect(briefingText(forecast(), cfg, NOW)).toContain("Little chance of rain.");
+  expect(briefingText(forecast(), cfg, NOW)).toContain("No rain expected.");
 });
 
 it("widget: unknown weather isn't clear", () => {

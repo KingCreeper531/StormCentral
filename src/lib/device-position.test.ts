@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { betterFix, FRESH_MS, getFreshPosition, isUsableFix, PositionError } from "./device-position";
+import { betterFix, FRESH_MS, getFreshPosition, isUsableFix, NO_FIX_ON_LINUX, PositionError } from "./device-position";
 
 const NOW = 1_800_000_000_000;
 
@@ -119,4 +119,16 @@ describe("getFreshPosition", () => {
     vi.advanceTimersByTime(0);
     await expect(next).rejects.toBeInstanceOf(PositionError);
   });
+});
+
+it("says at once that the Linux app can't tell, and still takes a fix if one is there", async () => {
+  const nothing = fakeGeo();
+  const asked = getFreshPosition(nothing as unknown as Geolocation, { final: true, now: () => NOW });
+  nothing.fail(2);
+  await expect(asked).rejects.toThrow(NO_FIX_ON_LINUX);
+  expect(nothing.cleared).toEqual([7]);
+  const some = fakeGeo();
+  const got = getFreshPosition(some as unknown as Geolocation, { final: true, now: () => NOW });
+  some.emit(fix(42.6, 0, 30));
+  await expect(got).resolves.toMatchObject({ coords: { latitude: 42.6 } });
 });

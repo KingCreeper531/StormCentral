@@ -1,5 +1,6 @@
 import type { Forecast } from "./api/forecast-shape";
-import { chanceIn } from "./day-chance";
+import { chanceIn, someChance, SOME_CHANCE } from "./day-chance";
+import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn } from "./weather/hour-row";
 import { currentHourIndex, todayIndex } from "./weather/view";
 
@@ -20,8 +21,10 @@ export interface StoredForecast {
   nws?: true;
   /** The National Blend is mixed in: a temperature asked for later is the best match's alone (StoredForecast.blend). */
   mixed?: true;
-  /** °C, m/s; `date` is the place's local date. */
-  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
+  /** From which chance (%) on a figure is due, where that isn't the usual 20 (`someChance`). */
+  some?: number;
+  /** °C, m/s; `date` is the place's local date, `what` falls unless it's rain; `wet`: an amount or thunder in the forecast, whatever the chance. */
+  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null; what?: Falls; wet?: true }[];
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null }[];
   /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
@@ -53,7 +56,8 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   for (let i = todayIndex(f, now); i < d.time.length && days.length < DAYS; i++) {
     // Midday, so a day after a daylight-saving change still lands on its own date.
     const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
-    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null });
+    const { kind } = dayFalls(f, i);
+    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }) });
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
@@ -61,5 +65,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours, ...(f.deep != null && { deep: f.deep }) };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), ...(someChance(f) !== SOME_CHANCE && { some: someChance(f) }), days, hours, ...(f.deep != null && { deep: f.deep }) };
 }

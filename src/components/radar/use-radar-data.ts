@@ -6,6 +6,7 @@ import { NONE_MS, tellsNone } from "@/lib/none";
 import { useCallback, useMemo, useState } from "react";
 import { useCanadaWarnings, useChasers, useChaserStreams, useKnownAlerts, useLocalAlerts, useOutlook, useRadarProducts, useReportsInView, useStormReports, useTropical, useTyphoons } from "@/hooks/queries";
 import { useAutoOutlook } from "@/hooks/use-auto-outlook";
+import type { NextHourState } from "@/hooks/use-next-hour";
 import { useAviationAdvisories, useAviationMetars } from "@/hooks/use-aviation";
 import { useLiveCells } from "@/hooks/use-live-cells";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
@@ -47,11 +48,14 @@ import type { RankedAlert } from "./alert-list";
 
 const NO_ALERTS: WeatherAlert[] = [];
 
+const NEXT_HOUR_OFF: NextHourState = { status: "off", map: null };
+
 /** What an archived moment doesn't have: only the national mosaic, warnings and storm reports go back. */
 const NOT_ARCHIVED = {
   satellite: "off",
   showOutlook: false,
   showAutoOutlook: false,
+  showNextHour: false,
   showReports: false,
   showCells: false,
   showTvs: false,
@@ -231,6 +235,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const outlook = useOutlook(layers.showOutlook, radar.outlookKind);
   // An experiment has no place in the live picture.
   const autoOutlook = useAutoOutlook(layers.showAutoOutlook && !onAir);
+  // The part of the map that draws it loads it and says what may be shown (next-hour-map).
+  const [nextHour, setNextHour] = useState<NextHourState>(NEXT_HOUR_OFF);
   // Also feeds the spotter reports shown on each warning.
   const lsr = useStormReports(true, LSR_HOURS, archiveAt);
   const lsrList = useMemo(() => lsr.data?.reports ?? [], [lsr.data]);
@@ -315,6 +321,8 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     alerts: { national, warnings, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
+    nextHour,
+    setNextHour,
     lsr,
     lsrList,
     posts: postList,

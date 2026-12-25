@@ -52,7 +52,7 @@ final class Notifier {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         if (nm == null) return;
         // Names follow the app's language (Android keeps the user's sound and importance choices).
-        boolean es = Lang.spanish(context);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(context));
         nm.createNotificationChannel(channel(WARNINGS, Lang.pick(es, "Weather warnings", "Avisos meteorológicos"), Lang.pick(es, "NWS warnings for your places", "Avisos del NWS para tus lugares"), NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(channel(STORMS, Lang.pick(es, "Storms heading your way", "Tormentas que se acercan"), Lang.pick(es, "Strong storms on radar due to reach your places", "Tormentas fuertes en el radar que llegarán a tus lugares"), NotificationManager.IMPORTANCE_HIGH));
         nm.createNotificationChannel(channel(LIGHTNING, Lang.pick(es, "Lightning nearby", "Rayos cerca"), Lang.pick(es, "Lightning detected near your places", "Rayos detectados cerca de tus lugares"), NotificationManager.IMPORTANCE_HIGH));
@@ -67,7 +67,7 @@ final class Notifier {
     private static void ensureTestChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = context.getSystemService(NotificationManager.class);
-        boolean es = Lang.spanish(context);
+        boolean es = Lang.spanish(AlertsWorker.readConfig(context));
         if (nm != null) nm.createNotificationChannel(channel(TEST, Lang.pick(es, "Tests", "Pruebas"), Lang.pick(es, "Test messages from our server, never a warning", "Mensajes de prueba de nuestro servidor, nunca un aviso"), NotificationManager.IMPORTANCE_DEFAULT));
     }
 

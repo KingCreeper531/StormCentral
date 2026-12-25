@@ -2,6 +2,7 @@
  * An Open-Meteo forecast: what is asked for, and its answer in the shape every page reads. No requests and no
  * packages in here: the Android background runner uses it too.
  */
+import type { NowWord } from "../aviation/word";
 import { trueNow } from "../feeds/true-time";
 import { qs } from "./qs";
 
@@ -99,7 +100,8 @@ export interface Forecast {
   utcOffsetSeconds: number;
   fetchedAt: number;
   /** Epoch seconds of the observation-time model snapshot. */
-  current: Record<CurrentKey, number | null> & { time: number };
+  /** `falls`: something falls now, whatever the 15 minutes have (lib/weather/now-word); `thunder`: at an airport too far off to be heard. */
+  current: Record<CurrentKey, number | null> & { time: number; falls?: boolean; thunder?: NowWord["thunder"] };
   hourly: Record<HourlyKey, Series> & { time: number[] };
   /** `precipProbMax`: the chance that it rains at some time of the day (lib/day-chance); outside the US the largest hourly one. */
   daily: Record<DailyKey, Series> & { time: number[] };

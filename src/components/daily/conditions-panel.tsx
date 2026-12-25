@@ -4,6 +4,7 @@ import { useContext } from "react";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import { useFormat } from "@/hooks/use-format";
 import { isCanadianZone, isMexicanZone } from "@/lib/canada";
+import { NO_CHANCE } from "@/lib/day-chance";
 import { compassPoint } from "@/lib/geo";
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
@@ -157,7 +158,7 @@ export function ConditionsPanel({ f, air, now, feels, strip, className }: {
             label={onlyNext ? t("Precipitation tomorrow") : onlyChance ? t("Chance of precipitation today") : toCome == null ? t("Precipitation today") : frozen ? t("Rain or snow still to come") : t("Rain still to come")}
             value={onlyNext ? `${fmt.precip(later)}${nextSnows ? ` ${t("as water")}` : ""}` : onlyChance ? fmt.percent(chance) : unsaid ? t("{pct} chance", { pct: fmt.percent(chance) }) : snowy ? `${fmt.precip(toCome ?? total)} ${t("as water")}` : fmt.precip(toCome ?? total)}
             sub={[
-              chance != null && !unsaid && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
+              chance != null && chance >= NO_CHANCE && !unsaid && !onlyChance ? t("{pct} chance", { pct: fmt.percent(chance) }) : null,
               toCome != null && !unsaid && fmt.precip(toCome) !== fmt.precip(total) ? t("{amount} all day", { amount: fmt.precip(total) }) : null,
               onlyNext ? null : tomorrow,
             ]

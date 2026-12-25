@@ -3,7 +3,8 @@ import { useAddonsStore } from "@/store/addons-store";
 import { useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { useChaserStore } from "@/store/chaser-store";
-import { browserStorage, restoreStores } from "./providers";
+import { restore } from "@/store/late-store";
+import { browserStorage, restoreAll } from "./providers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,14 +21,16 @@ describe("blocked site storage", () => {
 
   it("still restores every store, from its defaults", () => {
     expect(useAppStore.persist).toBeUndefined(); // what zustand does without storage
-    expect(() => restoreStores()).not.toThrow();
+    expect(() => restoreAll()).not.toThrow();
+    // As it arrives in a browser.
+    restore(useChaserStore);
     for (const store of [useAppStore, useAlertsStore, useAddonsStore, useChaserStore]) expect(store.getState().hydrated).toBe(true);
   });
 
   it("rehydrates stores that have storage", () => {
     const rehydrate = vi.fn();
     const setState = vi.fn();
-    restoreStores([{ persist: { rehydrate }, setState }]);
+    restore({ persist: { rehydrate }, setState });
     expect(rehydrate).toHaveBeenCalledOnce();
     expect(setState).not.toHaveBeenCalled();
   });

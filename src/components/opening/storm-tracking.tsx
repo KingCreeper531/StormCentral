@@ -8,7 +8,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useT } from "@/lib/i18n/use-t";
 import type { TrackLine } from "@/lib/opening-tracks";
-import { MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
+import { actOfLead, MAX_TRACKS, mainTracks, saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { EstimateArrowIcon, StormMarkIcon } from "../map/layers/mark-icons";
 import { Skeleton } from "../ui/misc";
@@ -59,7 +59,7 @@ function Head({ line: l, className }: { line: TrackLine; className?: string }) {
 }
 
 /** One storm in the column: the time, the sign it has on the map, what it brings and where it is. */
-function Row({ line: l }: { line: TrackLine }) {
+function Row({ line: l, act }: { line: TrackLine; /** Whether it says what to do: not when the heading over it does. */ act: boolean }) {
   const t = useT();
   const fmt = useFormat();
   const s = l.storm;
@@ -72,7 +72,7 @@ function Row({ line: l }: { line: TrackLine }) {
           <Head line={l} className="min-w-0" />
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {!l.asRain && l.plain.risk} {l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
+          {!l.asRain && l.plain.risk} {act && l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>
@@ -180,7 +180,7 @@ export function StormTracking({
     ) : (
       <ul id={listId}>
         {shown.map((l) => (
-          <Row key={rowKey(l)} line={l} />
+          <Row key={rowKey(l)} line={l} act={!actOfLead(m.opening, m.tracks)} />
         ))}
       </ul>
     )

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseForecast, type Forecast } from "./api/open-meteo";
+import { isStorm } from "./day-chance";
 import { mixUs, valleyCold } from "./us-mix";
 
 const HOUR = 3600;
@@ -55,13 +56,13 @@ function agrees(m: Forecast, where = "") {
     expect(Math.max(...at.map((i) => m.hourly.gust10[i]!))).toBeLessThanOrEqual(m.daily.gustMax[k]! + 1e-9);
     expect(Math.max(...at.map((i) => m.hourly.wind10[i]!))).toBeLessThanOrEqual(m.daily.windMax[k]! + 1e-9);
     const p = m.daily.precipProbMax[k]!;
-    if (p < 20) expect(m.daily.code[k], `${where} day ${k}: rain at ${p}%`).toBeLessThan(51);
+    if (p < 20 && !isStorm(m.daily.code[k])) expect(m.daily.code[k], `${where} day ${k}: rain at ${p}%`).toBeLessThan(51);
     if (p >= 60) expect(m.daily.code[k], `${where} day ${k}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
   });
   m.hourly.time.forEach((_, i) => {
     const [p, code] = [m.hourly.precipProb[i], m.hourly.code[i]];
     if (p == null || code == null) return;
-    if (p < 20) expect(code, `${where} hour ${i}: rain at ${p}%`).toBeLessThan(51);
+    if (p < 20 && !isStorm(code)) expect(code, `${where} hour ${i}: rain at ${p}%`).toBeLessThan(51);
     if (p >= 60) expect(code, `${where} hour ${i}: sun at ${p}%`).toBeGreaterThanOrEqual(51);
     expect(m.hourly.gust10[i]!).toBeGreaterThanOrEqual(m.hourly.wind10[i]! - 1e-9);
   });
@@ -115,6 +116,9 @@ describe("the National Blend mixed into the best match", () => {
     expect(sunny.hourly.code[30]).toBe(63);
     expect(sunny.daily.code[2]).toBe(63);
     agrees(wetCodes);
+    // Thunder keeps its name: at 1%, for that hour and its day alone.
+    const storm = mixUs(forecast(), forecast({ code: (h) => (h === 48 + 16 ? 95 : 2), dayCode: 2, chance: () => 1 }));
+    expect([storm.hourly.code[48 + 16], storm.hourly.code[48 + 17], storm.daily.code[2], storm.daily.code[3]]).toEqual([95, 2, 95, 2]);
     agrees(sunny);
   });
 
