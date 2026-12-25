@@ -7,7 +7,7 @@ import type { StormCell } from "./feeds/storm-cells";
 import { destination } from "./geo";
 import { translator } from "./i18n/core";
 import {
-  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
+  alertsFor, arrivingWords, byUrgency, coverageOf, describeWarning, endsLine, FRESH_MS, insideLine, isAnswered, isOver, isTest, noArrivalLine, officialNow, openingState, passingWords, placeInSentence, threatLine, trackingRows, untilText, warningArrivalLine, warningName, whatToDo,
   type OpeningInput, type Speaking,
 } from "./opening";
 import { incomingStorms, passingStorms } from "./storm-eta";
@@ -464,6 +464,28 @@ describe("openingState", () => {
     expect(old).toMatchObject({ kind: "storm", noWarnings: null, notice: { about: "checking", title: "Checking warnings" } });
     expect(open({ storms: core, covered: false })).toMatchObject({ kind: "storm", noWarnings: null, notice: { title: "Check your national weather service" } });
     expect(open({ storms: core, local: [alert("Tornado Watch")] })).toMatchObject({ kind: "storm", noWarnings: null, notice: null });
+    // Beside the storm: whether a warning is out now, "none" only from a recent answer, and never as an all-clear.
+    const official = (o: Partial<OpeningInput>) => officialNow(open({ storms: core, ...o }), NORMAN, say);
+    const NONE_NOW = "An official warning can come any minute. None is out for Norman right now.";
+    expect(official({})).toEqual({ now: NONE_NOW, more: "", detail: "National Weather Service, checked just now." });
+    // The page asks every minute: from two on it's the last check's word, with its age.
+    expect(official({ checkedAt: NOW - 119_000 })!.now).toBe(NONE_NOW);
+    expect(official({ checkedAt: NOW - 2 * MIN })).toEqual({ now: "An official warning can come any minute. None was out for Norman at the last check, 2 min ago.", more: "" });
+    expect(official({ checkedAt: NOW - 9 * MIN })!.now).toContain("9 min ago");
+    expect(official({ checkedAt: NOW - 11 * MIN })!.now).toBe("Checking warnings.");
+    expect(official({ answered: false })).toEqual({ now: "Checking warnings.", more: "Follow official warnings." });
+    expect(official({ old: true })!.now).toBe("Checking warnings.");
+    expect(official({ covered: false })!.now).toBe("Check your national weather service.");
+    expect(official({ partial: true })!.now).toBe("We can't check all warnings right now.");
+    // A watch, an advisory or a statement below isn't a warning: readers took the silence for one.
+    for (const event of ["Tornado Watch", "Wind Advisory", "Special Weather Statement"]) expect(official({ local: [alert(event)] }), event).toEqual({ now: NONE_NOW, more: "", detail: "National Weather Service, checked just now." });
+    // One whose edge is right beside the place: nobody hears "none" there.
+    const ends = (km: number) => {
+      const [west, east] = [NORMAN.lon + km / 90.8, NORMAN.lon + 0.5];
+      return alert("Tornado Warning", { geometry: { type: "Polygon", coordinates: [[[west, 35], [east, 35], [east, 35.4], [west, 35.4], [west, 35]]] } });
+    };
+    expect(official({ national: [ends(0.5)] })).toEqual({ now: "Tornado Warning right beside Norman.", more: "Follow official warnings." });
+    expect(official({ national: [ends(4)] })!.now).toBe(NONE_NOW);
   });
 
   it("leads with a warned storm heading here, as the banner always did", () => {

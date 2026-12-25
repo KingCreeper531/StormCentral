@@ -109,6 +109,9 @@ export function mainTracks(lines: readonly TrackLine[], max = MAX_TRACKS): Track
     .sort((a, b) => a.at - b.at);
 }
 
+/** What to do about a storm that spins and leads the page: its heading says it, for all of them. */
+export const actOfLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]): string | null => (o.kind === "storm" && lines.find((l) => l.storm.id === o.storm?.storm?.id)?.plain.act) || null;
+
 /** The only storm on its way leads the page, which said all of it already: the list has nothing to add. */
 export const saidByLead = (o: Pick<Opening, "kind" | "storm">, lines: readonly TrackLine[]) => o.kind === "storm" && lines.length === 1 && lines[0]!.storm.id === o.storm?.storm?.id;
 
