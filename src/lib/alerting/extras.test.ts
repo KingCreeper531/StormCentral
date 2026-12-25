@@ -406,10 +406,52 @@ describe("storms heading your way", () => {
     return told;
   };
 
-  it("tells of lightning anew ten miles on, but not at every check on a drive along with it", async () => {
+  it("tells of another storm's lightning before the 45 minutes are over, but not at every check on a drive along one", async () => {
     // From one storm into another: before the 45 minutes are over.
-    expect(await drive((m) => m <= 12 || m >= 38, (m) => (m <= 12 ? ["a"] : m >= 38 ? ["b"] : []))).toEqual({ lightning: [0, 40, 55], storms: [0, 40] });
-    expect(await drive(() => true, () => ["a"])).toEqual({ lightning: [0, 15, 30, 45, 60], storms: [0] });
+    expect(await drive((m) => m <= 12 || m >= 38, (m) => (m <= 12 ? ["a"] : m >= 38 ? ["b"] : []))).toEqual({ lightning: [0, 40], storms: [0, 40] });
+    expect(await drive(() => true, () => ["a"])).toEqual({ lightning: [0, 30, 60], storms: [0] });
+    // Two whose lightning is a few miles apart: a check in between saw none.
+    expect((await drive((m) => m <= 10 || m >= 20, () => [])).lightning).toEqual([0, 20, 50]);
+  });
+
+  it("a place saved where My location was told isn't told again once that is told far away", async () => {
+    let now = NOW;
+    const { io: x, kv } = io({ now: () => now, fetchLightningKm: async () => 5 });
+    const check = async (minute: number, lat: number, ...places: WatchConfig["places"]) => {
+      now = NOW + minute * 60_000;
+      return (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places: [{ id: "current", name: "My location", lat, lon: -97.44 }, ...places] }), x)).map((n) => n.title);
+    };
+    const home = { id: "home", name: "Home", lat: 35, lon: -97.44 };
+    await check(0, 35);
+    expect(await check(5, 35, home)).toEqual([]);
+    expect(await check(30, 35.5, home)).toEqual(["Lightning near My location"]);
+    expect(await check(40, 35.5, home)).toEqual([]);
+    // Its own 45 minutes are over, and no older note stays for good.
+    expect(await check(46, 35.5, home)).toEqual(["Lightning near Home"]);
+    expect(Object.keys(JSON.parse(kv.get("lightning-at")!) as object).sort()).toEqual(["current", "home"]);
+  });
+
+  it("knows a check without lightning from one that failed, and doesn't look while the place stays where it was", async () => {
+    let [now, asked] = [NOW, 0];
+    let around: () => Promise<number | null> = async () => 5;
+    const { io: x } = io({ now: () => now, fetchLightningKm: () => (asked++, around()) });
+    const at = async (minute: number, mile: number) => {
+      now = NOW + minute * 60_000;
+      return (await checkLightning(cfg({ lightning: { enabled: true, radiusKm: 16 } }, { places: [{ id: "current", name: "My location", lat: 35 + mile / 69.05, lon: -97.44 }] }), x)).length;
+    };
+    expect(await at(0, 0)).toBe(1);
+    // It pauses for a while: still the same storm.
+    expect([await at(10, 0), await at(20, 5), asked]).toEqual([0, 0, 1]);
+    around = () => Promise.reject(new Error("offline"));
+    await at(22, 15);
+    around = async () => 5;
+    expect(await at(25, 15)).toBe(0);
+    around = async () => null;
+    await at(28, 18);
+    around = async () => 5;
+    expect(await at(30, 20)).toBe(1);
+    // Never sooner than about a quarter of an hour, however far.
+    expect([await at(35, 200), await at(45, 200)]).toEqual([0, 1]);
   });
 
   it("isn't kept silent by a clock that was ahead", async () => {

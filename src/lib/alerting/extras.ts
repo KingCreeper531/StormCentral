@@ -24,7 +24,7 @@ import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./form
 import { isOver } from "./told";
 import type { AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { DEFAULT_LIGHTNING, DEFAULT_RAIN, DEFAULT_SPOTTER } from "./types";
-import { homePlace, notedAt, spotOf, toldOf, watchedPlaces, type Note } from "./watch";
+import { homePlace, lightningTold, notedAt, noteLightning, spotOf, toldOf, watchedPlaces, type Note } from "./watch";
 
 export interface ExtrasIO {
   now(): number;
@@ -107,7 +107,7 @@ async function shown(io: ExtrasIO, n: AppNotification): Promise<boolean> {
   }
 }
 
-/** One notification per place while lightning keeps going, at most every 45 minutes, or 15 on a drive (toldOf). */
+/** One notification per place while lightning keeps going, at most every 45 minutes; sooner on a drive from one storm into another (lightningTold). */
 export async function checkLightning(cfg: WatchConfig, io: ExtrasIO): Promise<AppNotification[]> {
   const opts = cfg.settings.lightning;
   if (!cfg.settings.enabled || !opts?.enabled) return [];
@@ -116,13 +116,20 @@ export async function checkLightning(cfg: WatchConfig, io: ExtrasIO): Promise<Ap
   const last = readJson<Record<string, Note>>(io, LIGHTNING_KEY, {});
   const sent: AppNotification[] = [];
   for (const place of watchedPlaces(cfg)) {
-    if (toldOf(last, place, "", now, LIGHTNING_COOLDOWN_MS).length) continue;
-    const km = await io.fetchLightningKm(place.lat, place.lon, radius).catch(() => null);
-    if (km == null) continue;
+    const told = lightningTold(last, place, now, LIGHTNING_COOLDOWN_MS);
+    if (told === "yes") continue;
+    // Not knowing isn't "none".
+    const km = await io.fetchLightningKm(place.lat, place.lon, radius).catch(() => undefined);
+    const own = last[place.id];
+    if (told === "look" && km === null && Array.isArray(own)) {
+      last[place.id] = [own[0], 1, own[2]];
+      io.kvSet(LIGHTNING_KEY, JSON.stringify(last));
+    }
+    if (told === "look" || km == null) continue;
     const n = lightningNotification(place, km, miles(cfg), now, cfg);
     if (!(await shown(io, n))) continue;
     sent.push(n);
-    last[place.id] = [now, 0, spotOf(place)];
+    noteLightning(last, place, now, LIGHTNING_COOLDOWN_MS);
     io.kvSet(LIGHTNING_KEY, JSON.stringify(last));
   }
   return sent;

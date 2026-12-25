@@ -85,21 +85,37 @@ public class StormRulesTest {
         for (int mile = 0; mile <= 60; mile += 5) {
             double lat = 35 + mile / 69.05;
             long now = NOW + mile * MINUTE;
-            if ((mile > from && mile < to) || StormRules.told(last, "current", lat, -97.44, "", 0, now, 45 * MINUTE) >= 0) continue;
-            last.put("current", StormRules.note(now, 0, String.format(Locale.US, "%.3f,%.3f", lat, -97.44)));
+            boolean none = mile > from && mile < to;
+            StormRules.Told t = StormRules.lightning(last, "current", lat, -97.44, now, 45 * MINUTE);
+            if (t == StormRules.Told.LOOK && none) StormRules.clear(last, "current");
+            if (t != StormRules.Told.NO || none) continue;
+            StormRules.tellLightning(last, "current", String.format(Locale.US, "%.3f,%.3f", lat, -97.44), now, 45 * MINUTE);
             told.append(mile).append(' ');
         }
         return told.toString();
     }
 
     @Test
-    public void lightningAnewTenMilesOn() throws JSONException {
-        assertEquals("0 40 55 ", drive(12, 38));
-        assertEquals("0 15 30 45 60 ", drive(0, 0));
+    public void anotherStormsLightningIsNews() throws JSONException {
+        assertEquals("0 40 ", drive(12, 38));
+        // A few miles apart: a check in between saw none.
+        assertEquals("0 20 50 ", drive(10, 20));
+        assertEquals("0 30 60 ", drive(0, 0));
         // The same storm isn't, and another one is at once.
         assertEquals("TLX-A0", tell("current", 35, NOW, RAIN));
         assertNull(tell("current", 35.5, NOW + 40 * MINUTE, RAIN));
         assertEquals("TLX-B9", tell("current", 35.5, NOW + 40 * MINUTE, "{\"id\":\"TLX-B9\",\"level\":1}"));
+    }
+
+    @Test
+    public void aPlaceSavedWhereItWasToldStaysTold() throws JSONException {
+        JSONObject last = new JSONObject();
+        StormRules.tellLightning(last, "current", "35.000,-97.440", NOW, 45 * MINUTE);
+        StormRules.tellLightning(last, "current", "35.500,-97.440", NOW + 30 * MINUTE, 45 * MINUTE);
+        assertEquals(StormRules.Told.YES, StormRules.lightning(last, "home", 35, -97.44, NOW + 40 * MINUTE, 45 * MINUTE));
+        assertEquals(StormRules.Told.NO, StormRules.lightning(last, "home", 35, -97.44, NOW + 46 * MINUTE, 45 * MINUTE));
+        StormRules.tellLightning(last, "home", "35.000,-97.440", NOW + 46 * MINUTE, 45 * MINUTE);
+        assertEquals(2, last.length());
     }
 
     @Test

@@ -626,9 +626,14 @@ public final class AlertsWorker extends Worker {
      */
     private static boolean checkLightning(Context ctx, JSONObject cfg, Place p, double radiusKm, long now) throws Exception {
         JSONObject last = readJson(ctx, LIGHTNING_AT);
-        if (StormRules.told(last, p.id, p.lat, p.lon, "", 0, now, LIGHTNING_COOLDOWN_MS) >= 0) return false;
+        StormRules.Told told = StormRules.lightning(last, p.id, p.lat, p.lon, now, LIGHTNING_COOLDOWN_MS);
+        if (told == StormRules.Told.YES) return false;
         Double nearest = nearestLightningKm(p.lat, p.lon, radiusKm);
-        if (nearest == null) return false;
+        if (told == StormRules.Told.LOOK && nearest == null) {
+            StormRules.clear(last, p.id);
+            writeJson(ctx, LIGHTNING_AT, last);
+        }
+        if (told == StormRules.Told.LOOK || nearest == null) return false;
         boolean mi = Units.miles(cfg);
         boolean es = Lang.spanish(cfg);
         double d = mi ? nearest / 1.609 : nearest;
@@ -642,7 +647,7 @@ public final class AlertsWorker extends Worker {
                         "Se detectaron rayos {distance} en los últimos 15 minutos. Si oyes truenos, entra a un lugar cerrado."), "distance", dist));
         // Only what was shown counts as told: one Android refused comes with the next check.
         if (!shown) return false;
-        last.put(p.id, StormRules.note(now, 0, spot(p)));
+        StormRules.tellLightning(last, p.id, spot(p), now, LIGHTNING_COOLDOWN_MS);
         writeJson(ctx, LIGHTNING_AT, last);
         return true;
     }
