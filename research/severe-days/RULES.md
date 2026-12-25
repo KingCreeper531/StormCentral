@@ -147,3 +147,9 @@ the check above. The code, the inputs and the choice of years are our own.
    unless the other is better with its whole range.
 5. **Runs:** learning every 3rd day of 2000 to 2014, choosing every 2nd day of 2015 and 2016.
 6. **The final years aren't loaded** until the result of 1 to 4 is written down. If SPC is clearly better on days 2 to 7 all, it ends there.
+
+**December 25, 2026, 09:40 UTC**, details left open above, settled while the learning years were still loading and nothing was scored:
+
+7. A step that was drawn on fewer than 3 days of the other year counts together with the one below it, for SPC and for ours alike.
+8. The weighted sum for significant storms is fitted crosswise on 2015 and 2016, like the correction of the chances.
+9. The versions are tried in the order of change 4, each against the best one so far.

@@ -1,0 +1,102 @@
+cape 18
+cape 00
+cape 06
+cin 18
+cin 00
+cin 06
+srh 18
+srh 00
+srh 06
+pwat 18
+pwat 00
+pwat 06
+t2 18
+t2 00
+t2 06
+q2 18
+q2 00
+q2 06
+u10 18
+u10 00
+u10 06
+v10 18
+v10 00
+v10 06
+msl 18
+msl 00
+msl 06
+u850 18
+u850 00
+u850 06
+v850 18
+v850 00
+v850 06
+u500 18
+u500 00
+u500 06
+v500 18
+v500 00
+v500 06
+t700 18
+t700 00
+t700 06
+t500 18
+t500 00
+t500 06
+rain 18
+rain 00
+rain 06
+shear500 18
+shear500 00
+shear500 06
+shear850 18
+shear850 00
+shear850 06
+lapse 18
+lapse 00
+lapse 06
+capeshear 18
+capeshear 00
+capeshear 06
+spread cin
+near cin
+wide cin
+spread srh
+near srh
+wide srh
+spread pwat
+near pwat
+wide pwat
+spread q2
+near q2
+wide q2
+spread msl
+near msl
+wide msl
+spread shear500
+near shear500
+wide shear500
+spread shear850
+near shear850
+wide shear850
+spread lapse
+near lapse
+wide lapse
+spread sqrt cape
+near sqrt cape
+wide sqrt cape
+spread sqrt capeshear
+near sqrt capeshear
+wide sqrt capeshear
+spread sqrt rain
+near sqrt rain
+wide sqrt rain
+members storms
+near members storms
+wide members storms
+members strong
+near members strong
+wide members strong
+members strong with rain
+near members strong with rain
+wide members strong with rain
