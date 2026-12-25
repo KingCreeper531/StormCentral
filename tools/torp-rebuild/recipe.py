@@ -21,7 +21,7 @@ STATS = ("min", "p25", "med", "p75", "max")
 NAMES = [f"{f}_{k}_{s}" for f in GRADIENTS for k in ("val", "az", "ran", "tot") for s in STATS] + ["range_bin"]
 RADIUS, SHEAR, LEAST, MERGE, FAR = 2500.0, 0.006, 4, 9000.0, 160_000.0
 
-# TORP's own 62 of them (Table 2 of the paper; the table prints 63 rows with the range). az of VEL is AzShear, ran is DivShear, VEL_val is |V|.
+# TORP's own 62 of them (Table 2 of the paper, the distance included). az of VEL is AzShear, ran is DivShear, VEL_val is |V|.
 TABLE2 = (
     "VEL_az_p25 VEL_az_max VEL_az_med VEL_az_min VEL_ran_p75 VEL_ran_max VEL_ran_med VEL_ran_min PHI_az_med PHI_ran_p25 PHI_ran_p75 PHI_ran_med PHI_ran_min "
     "PHI_tot_max PHI_tot_med PHI_tot_min PHI_val_max PHI_val_min range_bin REF_az_max REF_az_med REF_az_min REF_ran_med REF_ran_min REF_tot_max REF_tot_min REF_val_max REF_val_min "
