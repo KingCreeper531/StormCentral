@@ -134,21 +134,6 @@ describe("tiles of our own map", () => {
     expect(asked.some((u) => u.includes("carto"))).toBe(false);
   });
 
-  it("fetches a square's list ahead for who zooms in, once, and only where we have one", async () => {
-    const { asked, setup } = world();
-    const tiles = new OwnTiles(setup);
-    const n = 2 ** 10;
-    const [lat, lon] = [(Math.atan(Math.sinh(Math.PI * (1 - (2 * (CELL[1] + 0.5)) / n))) * 180) / Math.PI, ((CELL[0] + 0.5) / n) * 360 - 180];
-    await Promise.all([tiles.ahead("map", lat, lon), tiles.ahead("map", lat, lon)]);
-    const file = `/${cellPath("2026-12", "m", CELL)}`;
-    expect(asked.filter((u) => u.startsWith(file))).toHaveLength(1);
-    // The first street then takes its own request at most: the list is there.
-    expect((await tiles.get("map", 11, 466, 806)).from).toBe("own");
-    expect(asked.filter((u) => u.startsWith(file)).length).toBeLessThanOrEqual(2);
-    const before = asked.length;
-    await tiles.ahead("map", 48.85, 2.35);
-    expect(asked).toHaveLength(before);
-  });
   it("asks for the world's note again a minute after it didn't come, not with every tile and not hours later", async () => {
     let t = 1_000_000;
     const { asked, setup } = world();

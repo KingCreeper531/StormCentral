@@ -6,7 +6,7 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, type Cell, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
 import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
@@ -377,18 +377,6 @@ export class OwnTiles {
     asked.catch(() => this.squares.delete(path));
     if (this.squares.size > LISTS) this.squares.delete(this.squares.keys().next().value!);
     return asked;
-  }
-
-  /**
-   * Somebody zooms in on this place: the list of its square is fetched before the first of its tiles is asked for, which
-   * saves them a way to the storage and back. The start of the file, which has the list, is fetched in any case then.
-   */
-  async ahead(what: What, lat: number, lon: number): Promise<void> {
-    if (this.now() < this.restUntil) return;
-    const n = 2 ** CELL_ZOOM;
-    const cell: Cell = [Math.floor(((lon + 180) / 360) * n), Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n)];
-    const current = await this.month();
-    if (current && covers(what === "map" ? current.cover : current.houses, cell)) await this.square(cellPath(current.month, what === "map" ? "m" : "h", cell)).catch(() => {});
   }
 
   private async piece(path: string, id: number, signal: AbortSignal): Promise<ArrayBuffer | null> {

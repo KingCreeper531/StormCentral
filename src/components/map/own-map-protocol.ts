@@ -164,9 +164,6 @@ export async function ownMapThere(signal: AbortSignal): Promise<boolean> {
   );
 }
 
-/** On the way in between these zooms, what comes next is in a file of its own: the streets from zoom 11, the houses from 14. */
-const AHEAD: readonly [from: number, to: number, what: What][] = [[10.05, 11, "map"], [13.05, 14, "houses"]];
-
 /** Names CARTO on this map once one of its tiles is on a map. `none` runs when neither its tiles nor ours come. */
 export function watchOwnMap(map: MlMap, none: () => void): () => void {
   const look = () => {
@@ -179,17 +176,7 @@ export function watchOwnMap(map: MlMap, none: () => void): () => void {
   };
   watching.add(look);
   map.on("style.load", look);
-  let zoom = Infinity;
-  const zoomed = () => {
-    const was = zoom;
-    zoom = map.getZoom();
-    if (zoom <= was) return;
-    const what = AHEAD.find(([from, to]) => zoom > from && zoom < to)?.[2];
-    if (what) void tiles?.ahead(what, map.getCenter().lat, map.getCenter().lng);
-  };
-  map.on("zoom", zoomed);
   return () => {
-    map.off("zoom", zoomed);
     watching.delete(look);
     map.off("style.load", look);
   };
