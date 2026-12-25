@@ -1,0 +1,81 @@
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Reading } from "@/components/radar/radar-reading";
+import { useDoubt } from "@/components/daily/stage";
+import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
+import { useAppStore } from "@/store/app-store";
+import { barePage } from "./test-page";
+import type { OpeningModel } from "./use-opening";
+import { setOverhead } from "./use-overhead";
+
+const said = vi.hoisted(() => ({ now: null as ReadingSaid | null }));
+vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
+vi.mock("@/components/radar/loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
+
+const MIN = 60_000;
+const NOW = Date.parse("2026-12-24T20:00:00Z");
+const HERE = useAppStore.getState().location;
+const AWAY = { ...HERE, lat: HERE.lat + 1 };
+const NO_STORM = { place: HERE, say: { now: NOW }, tracks: [], opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+
+beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  setOverhead(HERE, 0);
+});
+
+/** Daily at these minutes after `NOW`, with the storms the tracking has then: until how many minutes after `NOW` nothing dry is said, or null. */
+function daily() {
+  const root = createRoot(barePage());
+  let until: number | null = null;
+  const Page = ({ m }: { m: OpeningModel }) => ((until = useDoubt(m)), null);
+  const at = async (minutes: number, storms: { at: number; from?: string }[], place = HERE) => {
+    const tracks = storms.map((s) => ({ from: "arriving", ...s, at: NOW + s.at * MIN }));
+    const m = { place, say: { now: NOW + minutes * MIN }, tracks, opening: { warning: null, storm: null, alerts: [] } } as unknown as OpeningModel;
+    await act(async () => root.render(createElement(Page, { m })));
+    return until === null ? null : (until - NOW) / MIN;
+  };
+  return { at, close: () => act(async () => root.unmount()) };
+}
+
+it("a storm that has arrived counts for an hour after it left the tracking", async () => {
+  const { at, close } = daily();
+  expect(await at(0, [{ at: 24 }])).toBe(84);
+  expect(await at(23, [{ at: 24 }])).toBe(84);
+  expect(await at(26, [])).toBe(84);
+  expect(await at(30, [], AWAY)).toBeNull();
+  expect(await at(83, [])).toBe(84);
+  expect(await at(85, [])).toBeNull();
+  await close();
+});
+
+it("one that turned away or only passed by doesn't", async () => {
+  const { at, close } = daily();
+  expect(await at(0, [{ at: 24 }])).toBe(84);
+  expect(await at(10, [])).toBeNull();
+  expect(await at(20, [{ at: 21, from: "passing" }])).toBe(81);
+  expect(await at(23, [])).toBeNull();
+  await close();
+});
+
+it("goes by what Radar has just read over the place, until it reads that nothing falls or 15 minutes have gone", async () => {
+  const read = async (weather: Weather) => {
+    said.now = { text: weather, meaning: weather, weather };
+    const root = createRoot(barePage());
+    await act(async () => root.render(createElement(Reading, { archived: false, warned: false, model: NO_STORM })));
+    await act(async () => root.unmount());
+    const page = daily();
+    const [soon, later] = [await page.at(1, []), await page.at(16, [])];
+    await page.close();
+    return [soon, later];
+  };
+  for (const weather of ["rain", "snow", "mix", "storm"] as const) expect(await read(weather), weather).toEqual([15, null]);
+  for (const weather of ["dry", "soon", "ice", "unknown"] as const) {
+    setOverhead(HERE, 0);
+    expect(await read(weather), weather).toEqual([null, null]);
+  }
+  await read("rain");
+  expect(await read("dry")).toEqual([null, null]);
+});

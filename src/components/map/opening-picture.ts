@@ -4,6 +4,7 @@ import type { Map as MlMap } from "maplibre-gl";
 import { PbfReader } from "pbf";
 import { withBasemapKey } from "@/lib/map/basemap-key";
 import type { RadarFrame } from "@/lib/radar/frames";
+import { scaleOf } from "@/lib/radar/picture-colors";
 import type { DressedStyle } from "@/lib/map/dress";
 import { landZoom, partGoes, pictureLayers, scanTiles, shift, tilesOn, TILE_FADE_MS as FADE_MS, SETTLE_MS, type FlatView, type Tile } from "@/lib/map/opening-picture";
 import { paintLayer, type Shape } from "@/lib/map/paint2d";
@@ -592,7 +593,7 @@ const picture = (url: string, stop: AbortSignal) =>
 
 /** One in the colour-blind safe colours, as the map gets it (lib/radar/recolor-client). */
 async function repaint(image: HTMLImageElement, url: string): Promise<HTMLCanvasElement> {
-  const { recolor, scaleOf } = await import("@/lib/radar/recolor");
+  const { recolor } = await import("@/lib/radar/recolor");
   const c = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
   const ctx = c.getContext("2d", { willReadFrequently: true })!;
   ctx.drawImage(image, 0, 0);

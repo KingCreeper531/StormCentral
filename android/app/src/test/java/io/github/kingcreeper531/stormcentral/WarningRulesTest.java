@@ -211,6 +211,8 @@ public class WarningRulesTest {
             assertTrue(event, WarningRules.leads(new JSONObject().put("event", event)));
         for (String event : new String[] {"Tornado Watch", "Flood Watch", "Flash Flood Statement", "Flood Warning", "Flood Advisory", "Winter Storm Warning", "Tropical Storm Warning", "Hurricane Force Wind Warning", "Red Flag Warning", "High Wind Warning", "Extreme Heat Warning", "Special Weather Statement", ""})
             assertFalse(event, WarningRules.leads(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Tornado Watch", "Severe Thunderstorm Watch"}) assertTrue(event, WarningRules.watches(new JSONObject().put("event", event)));
+        for (String event : new String[] {"Flood Watch", "Tornado Warning", "Winter Storm Watch"}) assertFalse(event, WarningRules.watches(new JSONObject().put("event", event)));
         assertTrue(WarningRules.leads(new JSONObject().put("event", "Flash Flood Statement").put("description", "This is a FLASH FLOOD EMERGENCY for Norman.")));
         assertFalse(WarningRules.leads(new JSONObject().put("event", "Tornado Watch").put("description", "This is a PARTICULARLY DANGEROUS SITUATION.")));
     }

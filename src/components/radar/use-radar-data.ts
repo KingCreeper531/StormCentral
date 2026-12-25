@@ -34,6 +34,7 @@ import { tvsCells } from "@/lib/tvs-marks";
 import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
 import { useMapStyleStore } from "@/store/map-style-store";
+import { useSickNow } from "@/store/sick-radar-store";
 import { mapAlive } from "../map/map-view";
 import { trueTime } from "@/lib/feeds/true-time";
 import { advisoryStands } from "@/lib/feeds/typhoons-parse";
@@ -163,6 +164,9 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const [bbox, setBbox] = useState<BBox | null>(null);
 
   const product = useProduct(archived);
+  // Hills carried an hour ahead would look like storms on their way.
+  const found = useSickNow((s) => s.radar);
+  const sick = found && found.icao === product.site?.icao ? found : null;
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
@@ -175,7 +179,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     futureHours: later && radar.future && !product.isSite ? 6 : 0,
     historyMinutes: radar.history === "4h" ? 240 : radar.history === "2h" ? 120 : 0,
     // Extrapolating velocity or dual-pol means nothing: reflectivity only.
-    nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" },
+    nowcast: { map, enabled: radar.nowcast && product.family === "reflectivity" && !sick?.now, leaveOut: sick?.scans },
     archiveEnd: archiveAt,
     // Paused on air: viewers keep the scan the presenter talks about.
     stays: onAir,

@@ -390,7 +390,7 @@ public final class AlertsWorker extends Worker {
             if (props == null) continue;
             props.put(NightRules.AREA, features.optJSONObject(i).optJSONObject("geometry"));
             all.add(props);
-            if (WarningRules.inEffect(props, now) && WarningRules.leads(props)) leading++;
+            if (WarningRules.inEffect(props, now) && (WarningRules.leads(props) || WarningRules.watches(props))) leading++;
             if (WarningRules.inEffect(props, now) && WarningRules.wanted(props, settings)) alerts.add(props);
         }
         int sent = announce(ctx, cfg, p, alerts, all, now);
@@ -694,7 +694,7 @@ public final class AlertsWorker extends Worker {
         return t;
     }
 
-    /** {@code warned}: a red or orange warning is in effect there, and nothing here promises dry weather (briefingText in extras.ts). */
+    /** {@code warned}: a red or orange warning or a storm watch is in effect there, and nothing here promises dry weather (briefingText in extras.ts). */
     static String briefingText(JSONObject cfg, StoredForecast.Today t, boolean h24, boolean warned) {
         boolean f = fahrenheit(cfg);
         boolean es = Lang.spanish(cfg);

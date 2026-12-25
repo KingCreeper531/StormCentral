@@ -221,8 +221,9 @@ const nextConfig: NextConfig = {
         images: { unoptimized: true },
       }
     : { pageExtensions: ["server.tsx", "tsx", "ts"] }),
-  // Static exports can't set response headers.
-  ...(!isStaticExport && { headers }),
+  // Static exports can't set response headers, nor send anybody on.
+  // "/radar" is written by hand and guessed: the place in the address goes along.
+  ...(!isStaticExport && { headers, redirects: async () => [{ source: "/radar", destination: "/?mode=severe", permanent: false }] }),
 };
 
 export default nextConfig;

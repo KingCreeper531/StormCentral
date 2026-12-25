@@ -496,6 +496,8 @@ export interface OpeningInput {
   answered?: boolean;
   /** When the local alerts were last loaded (`dataUpdatedAt`), epoch ms; 0 for never. */
   checkedAt: number;
+  /** The device slept since then: something may have come or gone meanwhile, however short it was. */
+  slept?: boolean;
   /** False when the NWS said the place is outside the area it covers (an HTTP 400): its empty list means nothing there. */
   covered?: boolean;
   /**
@@ -562,7 +564,7 @@ export interface Opening {
   notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
-  /** A warning leads, and the place's list couldn't be refreshed: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
+  /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
   stale: string | null;
   /** All of the place's alerts, most urgent first. */
   alerts: WeatherAlert[];
@@ -663,7 +665,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const example = input.example ? place.name : null;
   const alerts = alertsFor(place, input.local, input.national ?? [], now);
   const level = alerts[0] && !example ? slabLevel(alerts[0]) : null;
-  const fresh = !input.unknown && answered && checkedAt > 0 && now - checkedAt <= FRESH_MS;
+  const fresh = !input.unknown && answered && !input.slept && checkedAt > 0 && now - checkedAt <= FRESH_MS;
   const storm = example ? null : leadingStorm(input, alerts, say);
   const name = placeInSentence(place.name);
 
@@ -727,7 +729,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: !level ? null : input.unknown ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
+    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
     example,
     unsure: example != null && (!fresh || !!input.partial || !covered),

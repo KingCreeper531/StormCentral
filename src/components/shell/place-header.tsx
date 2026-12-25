@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { useAppStore } from "@/store/app-store";
 import { fitName } from "./fit";
+import { usePagePlace } from "./page-place";
 import type { FrameTone } from "./frame-tone";
 
 const never = () => () => {};
@@ -27,6 +28,13 @@ export function useExampleTitle(): string | null {
   const t = useT();
   const place = usePlaceName();
   return useAppStore((s) => isExample(s.location)) ? t("Example: {place}", { place }) : null;
+}
+
+/** What the top of the page names: the selected place, or the one the page is about (page-place), whose clock isn't known here. */
+export function useTopPlace(): { name: string; own: boolean } {
+  const selected = usePlaceName();
+  const other = usePagePlace((s) => s.name);
+  return { name: other ?? selected, own: !other };
 }
 
 /** The time at the selected place, or null until its forecast (and so its time zone) is here. */
@@ -48,8 +56,9 @@ export function usePlaceClock(): string | null {
  */
 export function PlaceHeader({ tone = "frame", right, className }: { tone?: FrameTone; right?: React.ReactNode; className?: string }) {
   const t = useT();
-  const placeName = usePlaceName();
-  const clock = usePlaceClock();
+  const { name: placeName, own } = useTopPlace();
+  const selectedClock = usePlaceClock();
+  const clock = own ? selectedClock : null;
   const apple = useSyncExternalStore(never, appleKeyboard, () => false);
   const setPaletteOpen = useAppStore((s) => s.setPaletteOpen);
 

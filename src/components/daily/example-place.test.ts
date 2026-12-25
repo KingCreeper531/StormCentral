@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { Forecast } from "@/lib/api/open-meteo";
-import { NoDry, QuietHero, QuietWords } from "./now";
+import { Doubt } from "./doubt";
+import { QuietHero, QuietWords } from "./now";
 
 const place = vi.hoisted(() => ({ example: true }));
 vi.mock("@/lib/first-visit", async (real) => ({ ...(await real<object>()), isExample: () => place.example }));
@@ -21,7 +22,7 @@ const f = {
 } as unknown as Forecast;
 const heading = (part: typeof QuietWords, example: boolean, warned = false) => {
   place.example = example;
-  const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(NoDry, { value: warned }, createElement(part, { f, now: NOW }))));
+  const html = renderToString(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Doubt, { value: warned ? NOW + 3_600_000 : null }, createElement(part, { f, now: NOW }))));
   return { h1: /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1]!.replace(/<[^>]+>/g, "").trim(), html };
 };
 

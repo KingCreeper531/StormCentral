@@ -6,6 +6,7 @@ import { translator } from "./i18n/core";
 import { openingState, trackingRows, type Speaking } from "./opening";
 import { saidByLead, trackLines } from "./opening-tracks";
 import { stormWarned, withCanada, type StormWarned } from "./rotation-rule";
+import { pageStorm } from "./radar/reading-storm";
 import { incomingStorms, passingStorms, turningStorms } from "./storm-eta";
 import { UNIT_PRESETS } from "./weather/units";
 
@@ -151,6 +152,26 @@ describe("a rotating storm that only gets its line", () => {
     const o = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, turning }, say);
     expect([o.kind, o.calm]).toEqual(["quiet", false]);
     expect(rows({ ...SPECK, maxDbz: 47 })).toHaveLength(1);
+  });
+  it("is what Radar's spoken text tells of when nothing leads, or only one that passes: with the line's time", () => {
+    const spoken = (cells: StormCell[]) => {
+      const [storms, passing, turning] = [incomingStorms(cells, PROVIDENCE, NOW, NONE), passingStorms(cells, PROVIDENCE, NOW, NONE), turningStorms(cells, PROVIDENCE, NOW, NONE)];
+      const opening = openingState({ place: PROVIDENCE, local: [], unknown: false, checkedAt: NOW, storms, passing, turning }, say);
+      const tracks = trackLines(trackingRows(storms, passing, PROVIDENCE, say, turning), PROVIDENCE, say);
+      return { opening, tracks, said: pageStorm({ opening, tracks, place: PROVIDENCE, say }) };
+    };
+    const line = { ...SPECK, maxDbz: 47 } as StormCell;
+    const passes = { ...line, id: "BOX-P1", stormId: "P1", ...destination(destination(PROVIDENCE, 135, 13), 225, 40), maxDbz: 52, tvs: "TVS" } as StormCell;
+    const only = spoken([line]);
+    expect(only.opening.storm).toBeNull();
+    expect(only.said).toMatchObject({ title: expect.stringMatching(/^Rotating storm about/), at: only.tracks[0]!.at, turns: "The radar sees it turning. Most storms like it don't make a tornado." });
+    const both = spoken([passes, line]);
+    expect(both.opening.storm!.passes).toBe(true);
+    expect(both.said!.storm!.id).toBe(line.id);
+    // One that passes stays out, and one that leads is told as it leads.
+    expect(spoken([passes]).said).toBeNull();
+    const leads = spoken([GREENWOOD]);
+    expect(leads.said).toBe(leads.opening.storm);
   });
   it("isn't told of by a notification as rotating, nor with shelter", () => {
     // They read `storms`, on phones with older versions too.

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
+import { setOverhead, useOverhead } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
+import type { WeatherAlert } from "@/lib/api/types";
 import type { DailyPanelId } from "@/lib/daily-layout";
 import { firstScreen, stagePlan, staysArranged, type StageBlock, type StageParts, type StagePlace } from "@/lib/daily-stage";
 import type { LatLon } from "@/lib/geo";
@@ -25,6 +27,7 @@ import { Skeleton } from "../ui/misc";
 import { PanelBoundary } from "../ui/panel-boundary";
 import { PartFailed } from "../ui/part-failed";
 import { SECTION_TITLE } from "../ui/section";
+import { Doubt } from "./doubt";
 import { ForecastSource } from "./forecast-source";
 import { NowBlock, NowLine, QuietFacts, QuietHero, QuietWords, RainLine, useSay } from "./now";
 import { rainAhead, RainSection } from "./rain-section";
@@ -52,15 +55,45 @@ export function useStageWidth(): StageWidth {
 /** What leads takes the whole opening: a warning, a storm, or "we can't check warnings". */
 export const leads = (m: OpeningModel) => !!m.opening.warning || m.opening.kind === "unknown" || m.opening.kind === "storm";
 
-/** A warning to act on at the example's place: it doesn't lead, and counts for what the page says of the weather all the same. */
-const warnedExample = (m: OpeningModel) => m.opening.example != null && m.opening.alerts.some(slabLevel);
+const HOUR_MS = 3_600_000;
+/** Special Weather Statements can be about a storm, ice or fog: what one is about, or null for an alert whose name says it. */
+const statement = (a: WeatherAlert) => (/^special (weather|marine)/i.test(a.event) ? `${a.headline ?? ""} ${a.description}` : null);
+/** An alert of a storm that may come, whether or not it leads. */
+const ofStorm = (a: WeatherAlert) => a.lean || a.motion || statement(a) == null ? /tornado|thunderstorm|^special/i.test(a.event) : /thunderstorm|lightning|shower|hail|funnel/i.test(statement(a)!);
+const endOf = (a: WeatherAlert) => Date.parse(a.ends ?? a.expires) || 0;
 
-/** Whether nothing may promise dry weather (`Say.noDry`): a warning or a storm leads, which the forecast may have missed. */
-export const noDry = (m: OpeningModel) => (leads(m) && m.opening.kind !== "unknown") || warnedExample(m);
+/**
+ * What the page shows that the forecast may have missed, for `Doubt`: a warning that leads, a storm on its way or going
+ * by, also when it doesn't lead, or an alert about one. The sky goes unsaid until the warning or a storm statement ends,
+ * or an hour after the storm. Under a watch, which runs for hours, it can well be clear.
+ */
+export function doubt({ opening: { warning, storm, alerts, example }, tracks }: OpeningModel): number | null {
+  // At the example's place none leads, and they count all the same.
+  const acts = warning ? [warning.alert] : example != null ? alerts.filter(slabLevel) : [];
+  const stormy = alerts.filter(ofStorm);
+  const until = Math.max(0, ...acts.map(endOf), ...stormy.map((a) => (statement(a) == null ? 0 : endOf(a))), ...[storm, ...tracks].map((s) => (s ? s.at + HOUR_MS : 0)));
+  return acts.length || until > 0 || stormy.length ? until : null;
+}
 
-const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|special weather|\bic[ey]|freez|drizzle|sleet|hail/i;
-/** Whether nothing may be said of how hard it rains or snows: a warning leads, one of all the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || warnedExample(m) || !m.known || m.opening.alerts.some((a) => WET.test(a.event));
+/** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
+export function useDoubt(m: OpeningModel): number | null {
+  const { now } = m.say;
+  const { storm } = m.opening;
+  // The page looks every minute, and a storm stays in the list for one after its time.
+  const arrived = Math.max(0, ...[storm && !storm.passes ? storm.at : 0, ...m.tracks.map((s) => (s.from === "arriving" ? s.at : 0))].filter((at) => at - now < 2 * 60_000));
+  useEffect(() => {
+    if (arrived) setOverhead(m.place, arrived + HOUR_MS);
+  }, [arrived, m.place]);
+  const here = useOverhead(m.place, now);
+  const until = doubt(m);
+  return here || until != null ? Math.max(here, until ?? 0) : null;
+}
+
+const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|typhoon|extreme wind|avalanche|\bic[ey]|freez|drizzle|sleet|hail/i;
+/** By its name, a statement by what it speaks of. One that says nothing counts. */
+const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
+/** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
@@ -152,12 +185,13 @@ export function Stage({ model: m, f, air, airFailed, now, width, top, failed: qu
   // A warning can be known before anything is drawn (hooks/queries: readWarningsFirst). It comes first then, on its own,
   // and doesn't wait for the hours, the rain and the map to be drawn with it.
   const drawn = useDrawn(storm);
-  const warned = wary(m);
+  const unsure = useContext(Doubt) != null;
+  const warned = unsure || wary(m);
   const [under, setUnder] = useState<HTMLElement | null>(null);
   const { settled, before } = useSettled(m.opening.kind === "checking", m.place, storm && !drawn);
   const phone = width === "phone";
   const failed = query != null;
-  const rain = f && top.has("nowcast") ? rainAhead(f, now, noDry(m)) : { known: false, wet: false };
+  const rain = f && top.has("nowcast") ? rainAhead(f, now, unsure) : { known: false, wet: false };
   const hero = top.has("hero");
   const map = top.has("radar");
   const plan = stagePlan({ width, storm, hero: hero && !failed, rain: rain.known, wet: rain.wet, hours: top.has("hourly") && !failed, map });

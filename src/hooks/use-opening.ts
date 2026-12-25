@@ -15,6 +15,7 @@ import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
 import { slabLevel } from "@/lib/warning-advice";
+import { sleptSince } from "@/lib/device-clock";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
@@ -175,14 +176,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   }, [inCanada, canadaList, now, place]);
 
   const checkedAt = trueTime(knownAt(local));
+  const slept = sleptSince(local.dataUpdatedAt);
   const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, slept, covered: !uncovered, partial, othersAt, canada, canadaAt, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, slept, canada, canadaAt, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

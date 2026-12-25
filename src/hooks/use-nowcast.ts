@@ -65,6 +65,9 @@ export interface NowcastResult {
   coming: boolean;
 }
 
+/** An estimate that couldn't be worked out is tried again after this long: the next scan can be minutes away. Each time it takes twice as long, so that nobody presses a server in trouble. */
+const AGAIN_MS = 20_000;
+
 /** Older than this beside the loop's newest scan, another radar's rain is anyone's guess. */
 const MAX_BEHIND_MS = 25 * 60_000;
 
@@ -98,6 +101,20 @@ const NOTHING: NowcastResult = { frames: [], gap: null, without: [], coming: fal
 const COMING: NowcastResult = { ...NOTHING, coming: true };
 const UNSUPPORTED: NowcastResult = { ...NOTHING, gap: "none" };
 
+const NO_SCANS: readonly RadarFrame[] = [];
+
+/**
+ * The scans an estimate may be made from when some show the ground (`leaveOut`, their times): the newest, and what's 4 to
+ * 40 minutes older and doesn't. None when the newest one does: rain isn't carried on from the scan before.
+ */
+export function healthyScans(live: readonly RadarFrame[], leaveOut?: ReadonlySet<number>): readonly RadarFrame[] {
+  const newest = live.at(-1);
+  if (!newest || !leaveOut?.size) return live;
+  if (leaveOut.has(newest.time)) return NO_SCANS;
+  const old = (f: RadarFrame) => (newest.time - f.time) / 60_000;
+  return live.filter((f) => f === newest || (!leaveOut.has(f.time) && old(f) >= 4 && old(f) <= 40));
+}
+
 /**
  * Future radar for a loop: the newest scan carried 10 … 60 minutes ahead
  * along the motion measured between it and a scan ~15 minutes earlier, over
@@ -107,11 +124,12 @@ const UNSUPPORTED: NowcastResult = { ...NOTHING, gap: "none" };
  * new ones are ready, as long as they reach the middle of the map, and for the same scan they're the same frames with other
  * pictures. When there's nothing to go by it says why (`gap`).
  */
-export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null): NowcastResult {
+export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, enabled: boolean, beside: readonly NowcastBeside[], sees: Eye | null, leaveOut?: ReadonlySet<number>): NowcastResult {
+  const live = useMemo(() => healthyScans(all, leaveOut), [all, leaveOut]);
   const wanted = enabled && !!map;
   const on = wanted && nowcastSupported();
   const [view, setView] = useState<NowcastView | null>(null);
-  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string; bounds: NowcastView["bounds"] }) | null>(null);
+  const [result, setResult] = useState<(Omit<NowcastResult, "coming"> & { key: string; /** The times of the loop's scans it was made from: the one that was carried on last. */ of: number[]; bounds: NowcastView["bounds"] }) | null>(null);
 
   // Follow the view, settled for a moment after each move.
   useEffect(() => {
@@ -139,23 +157,35 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   const { layers, without } = useMemo(() => nowcastLayers(on ? live : [], beside, sees), [on, live, beside, sees]);
   const newest = live.at(-1);
   const viewKey = view ? view.bounds.map((v) => v.toFixed(3)).join(",") : null;
-  const key = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  const of = newest && layers.length && viewKey ? `${newest.id}/${layers.map((l) => l.key).join("/")}|${viewKey}` : null;
+  // How often these scans have been tried again for this view: others start anew.
+  const [again, setAgain] = useState<{ of: string | null; n: number }>({ of: null, n: 0 });
+  const tries = again.of === of ? again.n : 0;
+  const key = of && `${of}|${tries}`;
+  const failed = result?.gap === "failed" && result.key === key;
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setTimeout(() => setAgain({ of, n: tries + 1 }), AGAIN_MS * 2 ** tries);
+    return () => clearTimeout(timer);
+  }, [failed, of, tries]);
 
   useEffect(() => {
     if (!newest || !view || !key || result?.key === key) return;
     const grid = viewGrid(view.bounds);
     const job = runNowcast({ layers: layers.map(({ id, sees, older, newer, gapMin, behindMin }) => ({ id, sees, older, newer, gapMin, behindMin })), grid, view: view.bounds, tilesAt: view.tilted ? null : mapTileZoom(view.zoom), leads: NOWCAST_LEADS });
+    const scans = [...layers.filter((l) => l.id === "loop").map((l) => newest.time - l.gapMin * 60_000), newest.time];
     let alive = true;
     void job.promise.then((res) => {
       if (!alive) return;
       if (!res.ok) {
         // Nothing to extrapolate for this scan and view: don't keep asking.
-        setResult({ key, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
+        setResult({ key, of: scans, bounds: view.bounds, frames: [], gap: gapAt(res.gap ?? null, view.bounds), without: [] });
         return;
       }
       const coordinates = gridCorners(grid);
       setResult({
         key,
+        of: scans,
         bounds: view.bounds,
         gap: null,
         without: res.without,
@@ -189,11 +219,18 @@ export function useNowcast(live: readonly RadarFrame[], map: NowcastMap | null, 
   // The map is somewhere else now: there the last pictures are empty, and a storm would look like dry weather.
   const elsewhere = !!result && !!view && result.key !== key && !pictureCovers(gridCorners(viewGrid(result.bounds)), middleOf(view.bounds));
 
+  // Made from a scan that shows the ground before anybody knew, or kept from before one: the radar was sick in between.
+  const spoiled = !!result && !!leaveOut?.size && (Math.max(...leaveOut) >= result.of.at(-1)! || result.of.some((t) => leaveOut.has(t)));
+
   return useMemo(() => {
     if (wanted && !on) return UNSUPPORTED;
     if (!on || !live.length) return NOTHING;
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
-    return result && !elsewhere ? { frames: result.frames, gap: result.gap, without: [...without, ...result.without], coming: false } : COMING;
-  }, [wanted, on, live, beside, layers, without, result, elsewhere]);
+    if (!result || elsewhere || spoiled) return COMING;
+    // The worker has only heard of the radars it was given. While another is missing nobody knows that it's dry.
+    const unsure = result.gap === "dry" || result.gap === "few";
+    if (unsure && beside.some((b) => !b.frames)) return COMING;
+    return { frames: result.frames, gap: unsure && without.length ? "failed" : result.gap, without: [...without, ...result.without], coming: false };
+  }, [wanted, on, live, beside, layers, without, result, elsewhere, spoiled]);
 }

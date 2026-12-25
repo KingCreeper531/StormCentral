@@ -400,6 +400,24 @@ describe("openingState", () => {
     expect(open({ local: [tornado] }).stale).toBeNull();
   });
 
+  it("says of a warning from before the device slept when it was checked, while that's asked for again", () => {
+    const before = { checkedAt: NOW - 3 * MIN, slept: true };
+    const o = open({ local: [tornado], ...before });
+    expect(o.kind).toBe("red");
+    expect(plain(o.stale)).toBe("Last checked 7:32 PM, 3 min ago. There may be a newer warning we can't see.");
+    expect(isAnswered(o)).toBe(false);
+    // Also without having noticed any sleep, once the list is old.
+    expect(plain(open({ local: [tornado], checkedAt: NOW - 12 * MIN }).stale)).toMatch(/^Last checked 7:23 PM, 12 min ago/);
+    expect(open({ local: [tornado], checkedAt: NOW - 9 * MIN }).stale).toBeNull();
+    // "None" from before says nothing about now.
+    const none = open(before);
+    expect(none).toMatchObject({ kind: "checking", calm: false, noWarnings: null });
+    expect([none.notice!.title, plain(none.notice!.detail)]).toEqual(["Checking warnings", "Last checked 7:32 PM, 3 min ago."]);
+    const es = { ...say, t: translator("es") };
+    expect(openingState({ place: NORMAN, local: [], unknown: false, ...before }, es).notice).toMatchObject({ title: "Comprobando los avisos", detail: expect.stringMatching(/^Última comprobación .*hace 3 min\.$/) });
+    expect(openingState({ place: NORMAN, local: [tornado], unknown: false, ...before }, es).stale).toMatch(/hace 3 min\. Puede haber un aviso más reciente que no vemos\.$/);
+  });
+
   it("knows an answer from no answer, for a sheet that asks whether its warning is still listed", () => {
     expect(isAnswered(open())).toBe(true);
     expect(isAnswered(open({ storms: core }))).toBe(true);

@@ -37,9 +37,8 @@ const AIRPORT_CODE = 60;
  * "ORD" is O'Hare and not Ord, Nebraska, except to somebody within some 70 km of Ord; "Katy" is the town in Texas.
  */
 const FLIGHTS_CODE = 120;
-/** How far the FAA's position may be from the list's for the airport with that code, and for one without a code. */
-const CODED_KM = 12;
-const UNCODED_KM = 1.5;
+/** How far the FAA's position may be from the list's for the airport with that code. */
+const CODED_KM = 3;
 /** A town of a hundred people. */
 const TOWN = 60;
 const NAME_END = -55;
@@ -178,8 +177,10 @@ export function placeSearch(list: PlaceList) {
 
   /* ---------- What was typed, read every way that makes sense ---------- */
 
-  /** The biggest city of exactly this name, of 50,000 people or more. */
-  function city(name: string): (LatLon & { km: number }) | null {
+  /** The biggest city of exactly this name, of 50,000 people or more, or in these states and countries of a thousand. */
+  function city(name: string, where?: Pick<Wish, "regions" | "countries">): (LatLon & { km: number }) | null {
+    const least = where ? KNOWN : 140;
+    const there = (p: number) => !where || !!where.regions?.has(region(p)) || !!where.countries?.has(head.regions[region(p)]!.cc);
     const key = utf8.encode(spellOut(name));
     let best = -1;
     const start = bound(key, false);
@@ -187,7 +188,7 @@ export function placeSearch(list: PlaceList) {
     if (start < to) reader.open(start);
     for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
       const p = wordPlace(i);
-      if (kind[p] === KIND.place && weight[p]! >= 140 && (best < 0 || weight[p]! > weight[best]!)) best = p;
+      if (kind[p] === KIND.place && weight[p]! >= least && there(p) && (best < 0 || weight[p]! > weight[best]!)) best = p;
     }
     return best < 0 ? null : { ...at(best), km: BY_CITY_KM };
   }
@@ -208,6 +209,23 @@ export function placeSearch(list: PlaceList) {
       add(airport, { bonus: OF_KIND, kind: KIND.airport });
       const around = city(airport);
       if (around) out.push({ text: "", bonus: OF_KIND, kind: KIND.airport, around });
+    }
+    // "portland airport me", "portland me airport": the state is said of the city, so it's the one there whose airport is meant.
+    const [, name, after] = /^(.+?) (?:(?:international|intl) )?(?:airport|airfield)(?: (.+))?$/.exec(typed) ?? [];
+    // "West Virginia airport" is no town called West.
+    if (name && (after || !regionWords.has(name))) {
+      const bits = name.split(" ");
+      const splits = after ? [[name, after] as const] : [1, 2, 3].filter((k) => k < bits.length).map((k) => [bits.slice(0, -k).join(" "), bits.slice(-k).join(" ")] as const);
+      for (const [town, where] of splits) {
+        const r = regionsFor(where);
+        if (!r || (r.begun && !after)) continue;
+        const { regions, countries } = r;
+        const bonus = OF_KIND + (r.begun ? IN_REGION_BEGUN : IN_REGION);
+        add(town, { bonus, kind: KIND.airport, regions, countries });
+        const around = city(town, r);
+        // Cincinnati's is in Kentucky and Washington's in Virginia: the city has to be in the state, not its airport.
+        if (around) out.push({ text: "", bonus, kind: KIND.airport, around });
+      }
     }
     let words = typed.split(" ");
     let abroad: Set<string> | undefined;
@@ -356,10 +374,11 @@ export function placeSearch(list: PlaceList) {
     const flights = FLIGHTS.get(typed);
     if (!flights) return shown(sorted, limit);
     const { airport, towns } = byCode(typed, flights);
+    if (airport === undefined) return shown(sorted, limit);
     const [town] = towns.map((p): [number, number] => [p, weight[p]! + here(at(p), head.regions[region(p)]!.cc)]).sort((a, b) => b[1] - a[1]);
     const before = town && town[1] > FLIGHTS_CODE + here(flights, "US") ? [town] : [];
     const rest = sorted.filter(([p]) => p !== airport && p !== before[0]?.[0]);
-    const found: FoundPlace = airport === undefined ? { id: `air-${flights.code}`, name: flights.name ?? flights.code, region: flights.state ?? "", country: "United States", countryCode: "US", lat: round(flights.lat), lon: round(flights.lon) } : shown([[airport, 0]], 1)[0]!;
+    const found = shown([[airport, 0]], 1)[0]!;
     const others = shown([...before, ...rest], limit - 1);
     return [...others.slice(0, before.length), found, ...others.slice(before.length)];
   };
@@ -368,32 +387,23 @@ export function placeSearch(list: PlaceList) {
   function byCode(typed: string, flights: Flights): { airport?: number; towns: number[] } {
     const key = utf8.encode(typed);
     const towns: number[] = [];
-    const coded = new Set<number>();
+    let airport: number | undefined;
+    let least = CODED_KM;
     const to = bound(key, true);
     const start = bound(key, false);
     if (start < to) reader.open(start);
     for (let i = start; i < to && reader.length === key.length; i++, i < to && reader.next()) {
       const p = wordPlace(i);
-      if (kind[p] === KIND.airport) coded.add(p);
-      else if (wordHow[i] === WORD.name && kind[p]! <= KIND.part) towns.push(p);
-    }
-    let airport: number | undefined;
-    let least = CODED_KM;
-    for (let y = -1; y <= 1; y++)
-      for (let x = -1; x <= 1; x++) {
-        const c = cellOf(flights.lat + y, flights.lon + x);
-        for (let i = cells[c]!; i < cells[c + 1]!; i++) {
-          if (kind[i] !== KIND.airport) continue;
-          const q = inCell(c, list.lat(i), list.lon(i));
-          const km = roughKm(flights, q.lat, q.lon);
-          // The one with the code before any other: beside Philadelphia's lies the spot of an old field.
-          const far = coded.has(i) ? km - UNCODED_KM : km <= UNCODED_KM ? km : Infinity;
-          if (far < least) {
-            least = far;
-            airport = i;
-          }
+      if (kind[p] === KIND.airport) {
+        // Others abroad have some of the codes, too.
+        const q = at(p);
+        const km = roughKm(flights, q.lat, q.lon);
+        if (km < least) {
+          least = km;
+          airport = p;
         }
-      }
+      } else if (wordHow[i] === WORD.name && kind[p]! <= KIND.part) towns.push(p);
+    }
     return { airport, towns };
   }
 

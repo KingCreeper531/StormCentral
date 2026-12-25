@@ -27,10 +27,12 @@ import { useMapContext } from "../map/map-view";
 import { Button, IconButton } from "../ui/button";
 import type { ExportLoopProps } from "./export-loop-dialog";
 import { groundInView } from "./ground-note";
+import { LayerPart } from "../map/layers/layer-part";
 import { useLoop } from "./loop-context";
 import type { RadarData } from "./use-radar-data";
 
 // Parts of the page most visits never open: their code loads the first time they're wanted.
+const colorLine = () => import("./color-hint").then((m) => m.ColorLine);
 const measureTool = () => import("../map/measure-tool").then((m) => m.MeasureTool);
 const drawOverMap = () => import("../draw/draw-over-map").then((m) => m.DrawOverMap);
 const archivePanel = () => import("./archive-panel").then((m) => m.ArchivePanel);
@@ -56,6 +58,9 @@ function LoadFailed({ gone, onRetry, onClose, className }: { /** The page is fro
     </div>
   );
 }
+
+/** Whether the colors are hard to tell apart (./color-hint). It can wait: nothing says so when it can't be loaded. */
+export const ColorHint = (props: { data: RadarData }) => <LayerPart load={colorLine} props={props} />;
 
 /**
  * A tool over the map whose code comes once the page is quiet or with the first press (use-dialog-part): the tap that

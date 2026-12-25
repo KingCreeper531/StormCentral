@@ -129,6 +129,11 @@ final class WarningRules {
         return event.matches(".*(Warning|Emergency)$|.*Evacuation Immediate.*") && (dangerousSituation(props) || ACT_NOW.matcher(event).find());
     }
 
+    /** A tornado or thunderstorm watch (isStormWatch in src/lib/warning-advice.ts). */
+    static boolean watches(JSONObject props) {
+        return str(props, "event").matches("(?i)(tornado|severe thunderstorm) watch");
+    }
+
     /** Called a "particularly dangerous situation". */
     static boolean dangerousSituation(JSONObject props) {
         return is(props, "tornadoDamageThreat", "CONSIDERABLE") || text(props).contains("PARTICULARLY DANGEROUS SITUATION");

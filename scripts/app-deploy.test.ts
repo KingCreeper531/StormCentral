@@ -30,8 +30,8 @@ const git = (...args: string[]) => execFileSync("git", ["-C", repo, "-c", "user.
  * A new commit on main. `extra` names a file: "broken" doesn't build, "mistyped" has a type error, "sick" doesn't come
  * up, "mapless" has no radar map that builds. `places`: a new list.
  */
-function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless", places?: string) {
-  for (const f of ["broken", "mistyped", "sick", "mapless"]) rmSync(path.join(repo, f), { force: true });
+function commit(version: string, extra?: "broken" | "mistyped" | "sick" | "mapless" | "off-while-packed", places?: string) {
+  for (const f of ["broken", "mistyped", "sick", "mapless", "off-while-packed"]) rmSync(path.join(repo, f), { force: true });
   writeFileSync(path.join(repo, "version"), version);
   if (extra) writeFileSync(path.join(repo, extra), "");
   if (places) {
@@ -79,7 +79,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
       // As the real one, it stays while what it started runs.
       runuser: 'shift 3; if [ "$2" = clone ] && [ -f "$APP/../no-clone" ]; then exit 137; fi; "$@"',
       npm: `echo "npm $* [$DATABASE_AUTH_TOKEN$PUSH_PRIVATE_KEY]" >>${dir}/ran`,
-      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
+      npx: `echo "npx $* [$DATABASE_AUTH_TOKEN|$PUSH_PRIVATE_KEY|$NEXT_PUBLIC_X|$NODE_ENV|$NEXT_DEPLOYMENT_ID]"  >>${dir}/ran; [ "$1" = next ] && ps axww -o args >>${dir}/processes && env -0 >${dir}/got; ` + 'echo "$* types=${TYPES_CHECKED:-0} ${NODE_OPTIONS:-}" >> "$APP/../npx"; if [ "$1" = esbuild ]; then if [ -f mapless ]; then exit 1; fi; if [ -f off-while-packed ]; then touch "$APP/../map-off"; fi; cat version > .mosaic.mjs; exit 0; fi; if [ "$1" = tsc ]; then [ ! -f mistyped ]; exit; fi; if [ "$2" != build ]; then exit 0; fi; if [ -f broken ]; then exit 1; fi; mkdir -p .next/static/chunks; echo same > .next/static/chunks/shared.js; cat version > ".next/static/chunks/$(cat version).js"; mkdir -p .next/cache/turbopack; cat version >> .next/cache/turbopack/built; echo >> .next/cache/turbopack/built',
       // Our own radar map is there when a test says so.
       systemctl:
         'if [ "$2" = apt-daily-upgrade.service ]; then if [ -f "$APP/../updating" ]; then echo activating; else echo inactive; fi; exit 3; fi; case "$1" in is-enabled | is-active) [ -f "$APP/../map-installed" ] && ! { [ "$1" = is-enabled ] && [ -f "$APP/../map-off" ]; }; exit ;; stop) echo "$2 stops" >> "$APP/../paused"; exit ;; start) echo "${!#} goes on" >> "$APP/../paused"; exit ;; esac; echo "$2 $(cat "$APP/current/version")" >> "$APP/../restarted"',
@@ -356,6 +356,15 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     expect(readFileSync(paused, "utf8")).toBe("stormcentral-mosaic stops\n");
     expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
     for (const f of [paused, path.join(dir, "map-off")]) rmSync(f);
+  });
+
+  it("doesn't start it either when it's switched off while its new version is packed", () => {
+    rmSync(path.join(dir, "restarted"), { force: true });
+    commit("off while packed", "off-while-packed");
+    expect(deploy().status).toBe(0);
+    expect(readFileSync(program, "utf8")).toBe("off while packed");
+    expect(readFileSync(path.join(dir, "restarted"), "utf8")).not.toContain("mosaic");
+    for (const f of ["paused", "map-off"]) rmSync(path.join(dir, f));
   });
 
   it("waits for another update when somebody asked for one, and then does its own", () => {

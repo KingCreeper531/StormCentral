@@ -15,6 +15,7 @@ import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import { placeInSentence } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
+import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type Warned } from "@/lib/storm-course";
 import { listedCells, type StormOrder } from "@/lib/storm-list";
 import { timeAgo } from "@/lib/time";
 import { TVS_CAUTION, TVS_FAR_KM, TVS_MEANING, TVS_NEAR_KM, TVS_TITLE, tvsCells, tvsNear } from "@/lib/tvs-marks";
@@ -131,6 +132,18 @@ function useWhere(location: LatLon & { name: string }, timeZone: PlaceZone, now:
 
 const minutes = (eta: number) => Math.max(1, Math.round(eta));
 
+/**
+ * Where a tornado is, seen from the triangle: that stands at the middle of the storm, as the radar last saw it. Counted
+ * on 44 tornado days of 2022 to 2025 (some 600 tornadoes, NOAA's tracks): 5 miles away in the middle, more than 2 in 9
+ * of 10, to the right of the storm's way in 3 of 4 or more. Not "behind", though it was behind in 8 of 10 at the
+ * moment of the scan: the storm moves on under a triangle that stands still, and after 9 minutes it was in 1 of 4.
+ * Only tornadoes that had a TVS near them are in it; many never have one. In 1 of 5 it was not on the right, so the
+ * sentence ends with the warned area: nobody is safe for being beside the mark or on its other side.
+ * For a TVS only; the archive has too few of the other kind.
+ */
+const TVS_WHERE = "If there is a tornado, it usually isn't at this mark but about {distance} from it, most often to the right of the way the storm moves. In a warning, the whole warned area counts.";
+const TVS_WHERE_KM = 8;
+
 /** What a radar-detected rotation is, how sure it is this far from the radar, and the other radars' detections right around it. */
 function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & { tvs: "TVS" | "ETVS" }; others: readonly StormCell[]; timeZone: PlaceZone; onSelect?: (c: StormCell) => void }) {
   const fmt = useFormat();
@@ -141,6 +154,7 @@ function Rotation({ cell: c, others, timeZone, onSelect }: { cell: StormCell & {
       <p>
         {t(TVS_MEANING[c.tvs])} {t(TVS_CAUTION)}
       </p>
+      {c.tvs === "TVS" && <p>{t(TVS_WHERE, { distance: fmt.distanceKm(TVS_WHERE_KM).replace(/[.,]0/, "") })}</p>}
       {c.rangeKm != null && (
         <p className="text-ink-2">
           {t("It's {distance} from the {radar} radar.", { distance: fmt.distanceKm(c.rangeKm), radar: radarTown(c.radar) })}
@@ -179,6 +193,7 @@ export function StormCellDetail({
   timeZone,
   location,
   cells = NO_CELLS,
+  warned,
   onSelect,
   onClose,
   hideTitle = false,
@@ -192,6 +207,8 @@ export function StormCellDetail({
   location: { lat: number; lon: number; name: string };
   /** Every cell on the map, for the other detections around a rotation, and what picks one of them. */
   cells?: readonly StormCell[];
+  /** The warning for a storm that holds for the place (lib/storm-course `warnedAt`): that one speaks first. Never left out, or the card would calm under it. */
+  warned: Warned;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -201,7 +218,11 @@ export function StormCellDetail({
   const t = useT();
   const where = useWhere(location, timeZone, now);
   const level = cellSeverity(c);
-  const eta = cellEta(c, location, { now });
+  const going = stormCourse(c, location, now);
+  // With a slow one overhead already, the minutes until its middle comes would say it's still on its way.
+  const eta = going?.kind === "over" ? null : cellEta(c, location, { now });
+  const course = courseUnder(going, warned);
+  const comes = course && courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t));
   const { tvs } = c;
   // The minutes are bold: split the sentence around them.
   const reach = t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name }).split("{eta}");
@@ -217,7 +238,11 @@ export function StormCellDetail({
           closeLabel={t("Close storm cell")}
         />
       )}
-      <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+      <div>
+        {comes && <p className="mb-0.5 text-lg leading-6 font-semibold text-ink tabular">{comes.line}</p>}
+        <p className="text-sm leading-[1.375rem] font-medium text-ink tabular">{sentence(where(c))}</p>
+        {comes?.note && <p className="mt-1 text-[0.8125rem] leading-[1.125rem] text-ink-2">{t(COURSE_NOTE)}</p>}
+      </div>
       {ended && <p className="text-sm leading-[1.375rem] text-ink">{t("The newest radar scan no longer shows the tight rotation in this storm.")}</p>}
       {tvs && <Rotation cell={{ ...c, tvs }} others={cells} timeZone={timeZone} onSelect={onSelect} />}
       {level >= 3 && (
@@ -237,7 +262,7 @@ export function StormCellDetail({
         <Fact label={t("Max hail")}>{c.maxHailIn != null && c.maxHailIn > 0 ? fmt.precip(c.maxHailIn * 25.4) : "—"}</Fact>
         <Fact label={t("Severe hail chance")}>{c.severeHailProb != null ? `${c.severeHailProb}%` : "—"}</Fact>
         <Fact label={t("Rotation")}>{c.tvs ?? (c.meso != null ? t("Meso, rank {n}", { n: c.meso }) : sentence(t("none")))}</Fact>
-        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : t("Stationary")}</Fact>
+        <Fact label={t("Moving")}>{c.motion && c.motion.speedKt >= 1 ? `${t(compass(cellHeading(c.motion)))} ${fmt.wind(c.motion.speedKt * KT_TO_MS)}` : c.motion ? t("Stationary") : t("Not known yet")}</Fact>
         <Fact label={t("Max reflectivity")}>{c.maxDbz != null ? `${Math.round(c.maxDbz)} dBZ` : "—"}</Fact>
         <Fact label={t("Echo top")}>{c.topKft != null ? fmt.height(c.topKft * 304.8) : "—"}</Fact>
         <Fact label={t("VIL")}>{c.vil != null ? `${Math.round(c.vil)} kg/m²` : "—"}</Fact>

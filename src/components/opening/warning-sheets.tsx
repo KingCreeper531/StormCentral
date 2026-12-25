@@ -245,7 +245,7 @@ export function WarningSheets({ model: m }: { model: OpeningModel }) {
             aria-labelledby="warning-sheet-title"
             className={cn(BODY_ROOMY, "shrink-0 overscroll-contain px-5")}
           >
-            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
+            {view.kind === "do" ? <WhatToDoBody alert={a} model={m} /> : !AlertDetail ? <PlainText alert={a} /> : <AlertDetail key={a.id} alert={a} own now={now} tracked={hasTrackedTime(a, m.tracks, m.lead, m.place, now)} timeZone={m.say.timeZone} hideTitle whole className="border-t border-line pt-3 pb-4" />}
           </div>
           <div className="grid shrink-0 gap-2.5 border-t border-line px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)_+_16px)] md:pb-5">
             {view.kind === "do" ? (

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { trueTime } from "@/lib/feeds/true-time";
 import { useT } from "@/lib/i18n/use-t";
 import { hasTrackedTime } from "@/lib/opening-tracks";
+import { warnedAt } from "@/lib/storm-course";
 import { cn } from "@/lib/utils";
 import { ChaserDetail } from "../community/chaser-detail";
 import { PostCard } from "../community/post-card";
@@ -40,7 +41,7 @@ export function SelectionBody({
   const common = { now, timeZone, hideTitle, onClose, className };
   switch (a.kind) {
     case "alert":
-      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
+      return <AlertDetail alert={a.alert} {...common} timeZone={d.warningZone} reports={d.alerts.reportsFor(a.alert)} own={d.alerts.ranked.some((r) => r.inside && r.alert.id === a.alert.id)} tracked={hasTrackedTime(a.alert, opening.tracks, opening.lead, loc, now)} />;
     case "post":
       return (
         <>
@@ -60,7 +61,7 @@ export function SelectionBody({
     case "lsr":
       return <StormReportDetail report={a.report} {...common} />;
     case "cell":
-      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
+      return <StormCellDetail cell={a.cell} ended={a.ended} cells={d.cellList} warned={warnedAt(d.alerts.ranked, d.archived || !(d.alerts.warningsFailed || d.alerts.warningsLoading))} onSelect={onFocus && ((c) => onFocus("cell", c.id, c.lon, c.lat))} location={loc} {...common} />;
     case "storm":
       return <TropicalDetail storm={a.storm} now={now} timeZone={timeZone} onClose={onClose} className={className} />;
     case "chaser":

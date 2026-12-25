@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-react";
 import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStormHistory } from "@/hooks/queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useNow } from "@/hooks/use-now";
@@ -20,7 +20,8 @@ import { useLang, useT } from "@/lib/i18n/use-t";
 import { getSite } from "@/lib/radar/site-utils";
 import { cn } from "@/lib/utils";
 import { formatters, MPH_TO_MS } from "@/lib/weather/units";
-import { useAppStore } from "@/store/app-store";
+import { useAppStore, type AppLocation } from "@/store/app-store";
+import { useShowsPlace } from "../shell/page-place";
 import { PlaceCredit } from "../ui/place-credit";
 import { Button } from "../ui/button";
 import { ErrorNote, Skeleton } from "../ui/misc";
@@ -70,7 +71,7 @@ export function StormHistoryReport() {
   const router = useRouter();
   const pathname = usePathname();
   const location = useAppStore((s) => s.location);
-  const [place, setPlace] = useState<Choice>(() => (query ? choiceOf(query) : { key: "here", label: location.name, lat: location.lat, lon: location.lon }));
+  const [place, setPlace] = useState<Choice>(() => (query ? choiceOf(query) : hereOf(location)));
   const [date, setDate] = useState(query?.date ?? "");
   // Back and forward go from report to report: the form says what the page shows.
   const [last, setLast] = useState(query);
@@ -81,6 +82,19 @@ export function StormHistoryReport() {
       setDate(query.date);
     }
   }
+  useShowsPlace(isSame(place, location) ? null : place.label);
+  // Another place's report doesn't stay under the new one's name. "Back" leads to it.
+  const choose = (next: Choice) => {
+    setPlace(next);
+    if (query && !isSame(next, query)) router.push(pathname, { scroll: false });
+  };
+  // The search at the top selects a place for the whole app: then this page is about that one too. Not while the saved
+  // settings come in, and moving along with My location doesn't take away what somebody looks up.
+  const follow = useEffectEvent((next: AppLocation, chosen: boolean) => {
+    if (chosen && next.source !== "gps") choose(hereOf(next));
+    else if (place.key === "here") setPlace(hereOf(next));
+  });
+  useEffect(() => useAppStore.subscribe((s, was) => s.location !== was.location && follow(s.location, was.hydrated)), []);
   const address = (day: string) => `${pathname}?${new URLSearchParams({ lat: place.lat.toFixed(4), lon: place.lon.toFixed(4), name: place.label, date: day })}`;
   // The list moves below the report it opened, and the pressed day with it: the keyboard goes on at the report, unless it's somewhere else by then.
   const box = useRef<HTMLDivElement>(null);
@@ -92,6 +106,8 @@ export function StormHistoryReport() {
     const at = document.activeElement;
     if (!at || at === document.body) box.current?.querySelector<HTMLElement>("[data-report]")?.focus({ preventScroll: true });
   }, [ready, query]);
+  // Not for the moment either until the address has changed.
+  const shown = query && isSame(place, query) ? query : null;
   const told = !query ? null : history.isPending ? t("Loading…") : history.isError ? t("Couldn't load {what}.", { what: t("the storm history") }) : t("The report for {name} is ready.", { name: query.name });
   const openDay = (day: string) => {
     asked.current = true;
@@ -103,8 +119,8 @@ export function StormHistoryReport() {
   return (
     <div ref={box}>
       <Told>{told}</Told>
-      <QueryForm place={place} setPlace={setPlace} date={date} setDate={setDate} onSubmit={() => router.replace(address(date), { scroll: false })} />
-      {!query ? (
+      <QueryForm place={place} setPlace={choose} date={date} setDate={setDate} onSubmit={() => router.replace(address(date), { scroll: false })} />
+      {!shown ? (
         <Sections className="print:hidden">{past}</Sections>
       ) : history.isPending ? (
         <div className="space-y-3" aria-busy="true">
@@ -117,9 +133,9 @@ export function StormHistoryReport() {
           <ErrorNote error={history.error} what="the storm history" />
         </div>
       ) : (
-        <Report query={query} h={history.data} />
+        <Report query={shown} h={history.data} />
       )}
-      {query && <Sections className="print:hidden">{past}</Sections>}
+      {shown && <Sections className="print:hidden">{past}</Sections>}
     </div>
   );
 }
@@ -133,6 +149,9 @@ interface Choice {
   lon: number;
 }
 
+const hereOf = (l: { name: string; lat: number; lon: number }): Choice => ({ key: "here", label: l.name, lat: l.lat, lon: l.lon });
+/** As near as the lists are asked for. */
+const isSame = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 const choiceOf = (q: Query): Choice => ({ key: "q", label: q.name, lat: q.lat, lon: q.lon });
 
 function QueryForm({ place, setPlace, date, setDate, onSubmit }: { place: Choice; setPlace: (p: Choice) => void; date: string; setDate: (d: string) => void; onSubmit: () => void }) {
