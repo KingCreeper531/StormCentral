@@ -5,12 +5,12 @@
 import type { StormCell } from "./feeds/storm-cells";
 import { cellEta, cellSeverity } from "./feeds/cell-track";
 import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
+import { nearCanada } from "./abroad";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import type { WeatherAlert } from "./api/types";
-import { MINUTES_HOLD, rainKind } from "./only-rain";
+import { MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
 import { oneEach } from "./one-each";
-import { placeNow, stormWarned } from "./rotation-rule";
+import { placeNow } from "./rotation-rule";
 import { surelyMisses } from "./opening-tracks";
 import { stormCourse, type Warned } from "./storm-course";
 import { isNotableCell } from "./storm-eta";
@@ -20,8 +20,14 @@ const HOUR_KM = 160;
 /** Nor a slow one (under 10 knots) from farther than this. */
 const SLOW_HOUR_KM = 40;
 
-/** Whether a radar's entry is told for its rain alone (lib/only-rain). */
-export const cellOnlyRain = (c: StormCell): boolean => rainKind({ level: cellSeverity(c), maxHailIn: c.maxHailIn, maxDbz: c.maxDbz, tvs: c.tvs, ...(hailUnseen(c) && { hailUnseen: true }) });
+const cellRainKind = (c: StormCell): boolean => rainKind({ level: cellSeverity(c), maxHailIn: c.maxHailIn, maxDbz: c.maxDbz, tvs: c.tvs, ...(hailUnseen(c) && { hailUnseen: true }) });
+
+/** Whether a radar's entry is told for its rain alone (lib/only-rain): never while the warnings aren't known, for the place or for the storm. Canada's list isn't asked here. */
+export function cellOnlyRain(place: LatLon, warnings: Parameters<typeof unwarned>[0], now: number, warned: Warned): (c: StormCell) => boolean {
+  const free = unwarned(warnings, now, (at) => warned === null && !nearCanada(at));
+  const here = free(place);
+  return (c) => here && cellRainKind(c) && free(placeNow(c, now));
+}
 
 export type StormsNear =
   | { is: "over" | "later" | "close" | "near" | "none" }
@@ -30,12 +36,11 @@ export type StormsNear =
   /** Nobody can say of `n` near enough. */
   | { is: "unsure"; n: number };
 
-export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, warnings: readonly WeatherAlert[] = []): StormsNear {
+export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number, onlyRain: (c: StormCell) => boolean = () => false): StormsNear {
   // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
   const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
   const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
   const etas: { eta: number; vague: boolean }[] = [];
-  const inWarning = stormWarned(warnings, now, true).inside;
   let [over, later, close, near] = [false, false, false, false];
   let unsure = 0;
   for (const group of storms) {
@@ -44,7 +49,7 @@ export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number,
     if (some((x) => x.course!.kind === "over")) over = true;
     else if (some((x) => x.eta != null)) {
       const eta = Math.min(...seen.map((x) => x.eta ?? Infinity));
-      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && !inWarning(at) && group.every((c) => cellOnlyRain(c) && !inWarning(placeNow(c, now))) });
+      etas.push({ eta, vague: Math.round(eta) > MINUTES_HOLD && group.every(onlyRain) });
     }
     else if (some((x) => (x.course!.kind === "unknown" || x.course!.kind === "old") && x.km <= HOUR_KM) || some((x) => x.course!.kind === "slow" && x.km <= SLOW_HOUR_KM)) unsure++;
     else if (some((x) => x.course!.kind === "toward-late")) later = true;

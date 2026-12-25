@@ -171,7 +171,9 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
+  const usList = listed(national, trueTime(knownAt(national)), now);
+  const canadasList = listed(canadaList, trueTime(canadaList.dataUpdatedAt), now);
+  const { storms: arriving, passing, turning, over, overAt = NO_SPOTS, near, lost, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, usList, canadasList);
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -220,17 +222,18 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const came = useCame(place, now);
   const danger = !!overhead || wasOver > 0 || !!near || !!lost || justHere || (status !== "off" && !recent && came > 0);
   // One that is over the place has no arrival any more, wherever its middle is; by an old answer it has no place here at all.
+  const usKnown = usList.known && country.whole;
+  const canadaKnown = canadasList.known && !canadaList.data?.unsure;
   const storms = useMemo(() => {
-    const onlyRain = onlyRainAt(place, [...here, ...elsewhere], now);
+    const onlyRain = onlyRainAt(place, [...here, ...elsewhere], now, (at) => usKnown && (canadaKnown || !(ownTracks.nearCanada?.(at) ?? warnedByCanada(at, null))));
     const spins = (s: IncomingStorm) => !!turning?.some((x) => x.id === s.id);
     return arriving?.flatMap((told): IncomingStorm[] => {
-      // The server says it for the notifications: this page's own warnings decide here.
       const s = { ...told, onlyRain: undefined };
-      if (!s.over) return [onlyRain(s) && !spins(s) ? { ...s, onlyRain: true } : s];
+      if (!s.over) return [onlyRain(told) && !spins(s) ? { ...s, onlyRain: true } : s];
       const overhead = overheadNow({ tracksAt, failing, over: s.over }, now) === "surely";
       return overhead ? [{ ...s, ...(spins(s) && { turns: true }) }] : [];
     });
-  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere]);
+  }, [arriving, turning, tracksAt, failing, now, place, here, elsewhere, usKnown, canadaKnown]);
   const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const opening = useMemo(
     () =>

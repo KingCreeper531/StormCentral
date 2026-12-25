@@ -8,9 +8,8 @@
  * of the distance told 84 times in 100, on the side told 99 times. But where one was moving away, another strong storm
  * came within 10 miles in that hour 1 time in 3: the words are about this storm only, and say so.
  */
-import { neighboursInReach } from "./abroad";
+import { nearCanada, type NearAlert } from "./abroad";
 import { isClear, placeNow, stormWarned } from "./rotation-rule";
-import type { NearAlert } from "./abroad";
 import type { StormCell } from "./feeds/storm-cells";
 import { CELL_OLD_MS, cellEta, cellHeading } from "./feeds/cell-track";
 import { bearingDeg, compassWord, destination, haversineKm, type LatLon } from "./geo";
@@ -112,12 +111,10 @@ export function warnedAt(near: readonly Pick<NearAlert, "alert" | "distanceKm">[
   return known ? null : "unknown";
 }
 
-/** This near to Canada (km), its list would have to be asked too, which no card does. */
-const CANADA_KM = 10;
 /** What a storm's card may say of its rotation: "calm" only when it's known (`known`: the list is here and recent) that no official warning for a storm holds at it or right beside it, "warned" where one holds at it, null else. */
 export type AtStorm = "calm" | "warned" | null;
 export function atStorm(c: StormCell, warnings: Parameters<typeof stormWarned>[0], now: number, known: boolean): AtStorm {
-  const warned = stormWarned(warnings, now, known && !neighboursInReach(c, CANADA_KM).canada);
+  const warned = stormWarned(warnings, now, known && !nearCanada(c));
   return warned.inside(placeNow(c, now)) ? "warned" : isClear(c, now, warned) ? "calm" : null;
 }
 

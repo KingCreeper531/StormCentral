@@ -62,8 +62,8 @@ export async function GET(req: Request) {
     const warned = stormWarned(alerts, now, known);
     const turning = turningStorms(cells, at, now, warned);
     // The notifications read `storms` alone, and call such a storm by its rain or hail: they say that it turns too.
-    const onlyRain = onlyRainAt(at, alerts, now);
-    const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : known && onlyRain(s) ? { ...s, onlyRain: true as const } : s));
+    const onlyRain = onlyRainAt(at, alerts, now, () => known);
+    const storms = incomingStorms(cells, at, now, warned).map((s) => (turning.some((x) => x.id === s.id) ? { ...s, turns: true as const } : onlyRain(s) ? { ...s, onlyRain: true as const } : s));
     const body: StormEtaResponse = { storms, passing: passingStorms(cells, at, now, warned), turning, ...overhead(cells, at, now), lost: lostStorm(cells, at, now), updated };
     // One made without the warnings is only for now.
     return jsonResponse(body, ask && !known ? 15 : 120);

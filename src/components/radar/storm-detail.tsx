@@ -18,7 +18,6 @@ import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import type { WeatherAlert } from "@/lib/api/types";
 import { MINUTES_HOLD } from "@/lib/only-rain";
 import { placeInSentence, whole } from "@/lib/opening";
-import { placeNow, stormWarned } from "@/lib/rotation-rule";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
@@ -224,6 +223,7 @@ export function StormCellDetail({
   warned,
   at,
   look,
+  soft = false,
   onSelect,
   onClose,
   hideTitle = false,
@@ -243,6 +243,8 @@ export function StormCellDetail({
   at: AtStorm;
   /** Where it stands in the sky (lib/where-to-look). */
   look?: string | null;
+  /** It's told for its rain alone (lib/storms-near `cellOnlyRain`): smaller words, and its minutes only while they hold. */
+  soft?: boolean;
   onSelect?: (c: StormCell) => void;
   onClose?: () => void;
   hideTitle?: boolean;
@@ -261,7 +263,6 @@ export function StormCellDetail({
   // The weather service gives VIL out to there, and calls it too high for some storms before that already.
   const tooFar = (c.rangeKm ?? 0) > HAIL_RANGE_KM;
   // The minutes are bold: split the sentence around them.
-  const soft = cellOnlyRain(c) && at !== "warned" && warned !== "here" && warned !== "tornado" && warned !== "storm";
   const vague = soft && eta != null && minutes(eta) > MINUTES_HOLD;
   const reach = (vague ? t("Our estimate: the storm comes near {place} {eta} if it holds its course.", { place: location.name }) : soft ? t("Our estimate: the storm comes near {place} in about {eta} if it holds its course.", { place: location.name }) : t("Our estimate: the storm reaches {place} in about {eta} if it holds its course.", { place: location.name })).split("{eta}");
   return (
@@ -488,9 +489,9 @@ export function StormCellList({
   const [order, setOrder] = useState<StormOrder>("nearest");
   const where = useWhere(location, timeZone, now);
   const top = useMemo(() => listedCells(cells, location, now, order), [cells, location, now, order]);
+  const onlyRain = useMemo(() => cellOnlyRain(location, warnings, now, warned), [location, warnings, now, warned]);
   // Also those not drawn because nobody has seen them lately: where they are isn't known.
-  const coming = useMemo(() => stormsNear(known ?? cells, location, now, warnings), [known, cells, location, now, warnings]);
-  const { inside: inWarning } = useMemo(() => stormWarned(warnings, now, true), [warnings, now]);
+  const coming = useMemo(() => stormsNear(known ?? cells, location, now, onlyRain), [known, cells, location, now, onlyRain]);
   // Of those the list has: a weak storm nearby is on the map only.
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
@@ -574,7 +575,7 @@ export function StormCellList({
                   {c.maxHailIn && c.maxHailIn >= 0.5 ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : hailUnseen(c) ? ` · ${t("too far from the radar to tell hail")}` : ""}
                 </span>
               </span>
-              {eta != null && minutes(eta) > MINUTES_HOLD && cellOnlyRain(c) && level < 2 && warned !== "here" && warned !== "tornado" && warned !== "storm" && !inWarning(placeNow(c, now)) ? (
+              {eta != null && minutes(eta) > MINUTES_HOLD && level < 2 && onlyRain(c) ? (
                 <span className="max-w-20 shrink-0 text-right text-xs leading-[1.125rem] font-medium text-ink">{t("within the hour")}</span>
               ) : eta != null && (
                 <span className="shrink-0 text-xs font-medium text-ink tabular">

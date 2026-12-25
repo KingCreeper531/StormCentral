@@ -814,12 +814,16 @@ describe("an ordinary storm, told for its rain alone (lib/only-rain)", () => {
   });
   it("is one without hail, rotation or a warning, at it or for the place", () => {
     const s = rain(30);
-    const is = (o: object, warnings: WeatherAlert[] = []) => onlyRainAt(NORMAN, warnings, NOW)({ ...s, ...o });
+    const is = (o: object, warnings: WeatherAlert[] = [], known = true, told?: true) => onlyRainAt(NORMAN, warnings, NOW, () => known)({ ...s, onlyRain: told, ...o });
     expect(is({})).toBe(true);
     for (const o of [{ maxHailIn: 0.5 }, { level: 2 }, { level: 3 }, { tvs: "TVS" }, { turns: true }, { hailUnseen: true, maxDbz: 60 }]) expect(is(o), JSON.stringify(o)).toBe(false);
     expect(is({ hailUnseen: true, maxDbz: 52 })).toBe(true);
     expect(is({}, [alert("Severe Thunderstorm Warning")])).toBe(false);
     expect(is({}, [alert("Flood Warning")])).toBe(true);
     expect(is({}, [alert("Severe Thunderstorm Warning", { geometry: ELSEWHERE })])).toBe(true);
+    // While the lists aren't known, only if our server, which asked for them, said so; and not in a warning that is.
+    expect(is({}, [], false)).toBe(false);
+    expect(is({}, [], false, true)).toBe(true);
+    expect(is({}, [alert("Severe Thunderstorm Warning")], false, true)).toBe(false);
   });
 });
