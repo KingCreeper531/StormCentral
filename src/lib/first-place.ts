@@ -34,7 +34,7 @@ const tidy = (zone: string) => zone.trim().replace(/\.{2,}\s*/g, ", ").replace(/
  * One for several islands is headed by the place's own, or by what they're called together: "Guam" over a warning
  * for Saipan too would pass for somebody else's.
  */
-export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">, near: LatLon, t: Translator): string {
+export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">, near: LatLon & { name?: string }, t: Translator): string {
   const zones = a.areaDesc.split(";").map(tidy);
   const states = a.states ?? [];
   const with_ = (name: string, of: readonly string[]) => [name, of.join("/")].filter(Boolean).join(", ");
@@ -44,6 +44,10 @@ export function firstPlace(a: Pick<WeatherAlert, "areaDesc" | "states">, near: L
       const own = zones.find((z) => named.test(z));
       if (own) return with_(own, [state]);
     }
+    // "San Juan and Vicinity": a part of an island that is called after the place.
+    const town = near.name?.split(",")[0]!.trim();
+    const own = town && zones.find((z) => z.startsWith(town));
+    if (own) return with_(own, states.length > 1 ? [] : states);
     return [...new Set(states.map((s) => t(TOGETHER[s]!)))].join(", ");
   }
   return with_(zones[0]!, states);
