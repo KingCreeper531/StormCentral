@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { useDrawn } from "@/hooks/use-drawn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
-import { lookAtStorms, useOverhead } from "@/hooks/use-overhead";
+import { useOverhead, useStormsSeen } from "@/hooks/use-overhead";
 import { usePart } from "@/hooks/use-part";
 import type { AirQuality, Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -89,14 +89,11 @@ export function doubt({ opening: { warning, storm, alerts, example }, tracks, un
 /** `doubt`, also for an hour after a storm that was here has left the tracking, or shortly after Radar read rain over the place. */
 export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
-  const { storm } = m.opening;
-  const { tracksAsOf } = m;
-  useEffect(() => {
-    const coming = [...m.tracks, ...m.unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
-    lookAtStorms(m.place, coming, now, tracksAsOf);
-  }, [m.tracks, m.unshown, storm, m.place, now, tracksAsOf]);
+  useStormsSeen(m);
   const here = useOverhead(m.place, now);
-  const until = doubt(m);
+  const asked = doubt(m);
+  // A strong storm near is reason enough, also when nobody saw it coming, and so is one lost from sight with its radar.
+  const until = m.near || m.lost ? Math.max(asked ?? 0, now + HOUR_MS) : asked;
   return here || until != null ? Math.max(here || UNANSWERED, until ?? 0) : null;
 }
 
@@ -104,7 +101,7 @@ const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|ty
 /** By its name, a statement by what it speaks of. One that says nothing counts. */
 const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.overhead || m.near || m.lost || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;

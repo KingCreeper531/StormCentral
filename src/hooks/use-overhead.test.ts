@@ -3,12 +3,13 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
-import { useDoubt } from "@/components/daily/stage";
+import { useDoubt, wary } from "@/components/daily/stage";
 import { lookAtClock } from "@/lib/device-clock";
 import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
+import { PageMode } from "./poll-as";
 import { barePage } from "./test-page";
 import { useOpening, type OpeningModel } from "./use-opening";
 import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
@@ -18,6 +19,7 @@ vi.mock("./use-radar-reading", () => ({ useRadarReading: () => said.now }));
 vi.mock("@/components/radar/loop-context", () => ({ useLoop: () => ({ loop: {} }) }));
 
 const MIN = 60_000;
+const THUNDER = "If you hear thunder, stay indoors.";
 const NOW = Date.parse("2026-12-24T20:00:00Z");
 const HERE = useAppStore.getState().location;
 const AWAY = { ...HERE, lat: HERE.lat + 1 };
@@ -486,4 +488,178 @@ it("says when a storm was due here, until it's dry again, and not of one that tu
   list(30);
   expect(await look(61)).toBe(0);
   await act(async () => root.unmount());
+});
+
+it("a strong storm overhead is never a calm day, and is said also while another is on its way", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  let doubt: number | null = null;
+  const Page = () => ((m = useOpening()), (doubt = useDoubt(m)), null);
+  const coming = { id: "TLX-B", etaMin: 25, arrivesAt: NOW + 25 * MIN, level: 2, distanceKm: 20, headingDeg: 90, speedKt: 26, maxHailIn: 1, maxDbz: 60, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.2 };
+  const look = async (o: object) => {
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), ...o });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return [m.tone, m.trackNote, m.tracks.length, doubt != null];
+  };
+  expect(await look({})).toEqual(["sky", null, 0, false]);
+  expect(await look({ over: NOW - 4 * MIN })).toEqual(["frame", `A storm is over you or right beside you now. ${THUNDER}`, 0, true]);
+  // No warning is out, and that stays true.
+  expect(m.opening.noWarnings).not.toBeNull();
+  expect(await look({ over: NOW - 12 * MIN })).toEqual(["frame", `A storm may be over you now. ${THUNDER}`, 0, true]);
+  expect(await look({ over: NOW - 4 * MIN, storms: [coming] })).toEqual(["frame", `Another storm is over you now. ${THUNDER}`, 1, true]);
+  // The one overhead is the one with an arrival: it leads, without a time and without a line of its own.
+  expect(await look({ over: NOW - 4 * MIN, storms: [{ ...coming, over: NOW - 4 * MIN }] })).toEqual(["frame", null, 0, true]);
+  expect(m.opening.storm).toMatchObject({ here: true, title: "Strong storm over you now" });
+  // One that passes 5 miles off isn't overhead, and no calm sky either.
+  expect(await look({ near: true })).toEqual(["frame", null, 0, true]);
+  // The next scan doesn't have it: no calm sky at once, for it may be back with the one after.
+  expect(await look({})).toEqual(["frame", null, 0, true]);
+  // It has moved on: what falls behind it still counts for an hour.
+  await act(async () => void (await vi.advanceTimersByTimeAsync(11 * MIN)));
+  client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date().toISOString() });
+  expect(await look({})).toEqual(["sky", null, 0, true]);
+  // Its radar has stopped sending: a new answer without it doesn't say that it's gone.
+  expect(await look({ lost: { due: NOW + 25 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was due here about .* Its radar has gone silent, so we can't see it now\. If you hear thunder/), 0, true]);
+  expect(await look({ lost: { over: NOW - 12 * MIN } })).toEqual(["frame", expect.stringMatching(/^A storm was over you at .* We can't see where it is now\./), 0, true]);
+  expect(await look({ lost: {} })).toEqual(["frame", null, 0, true]);
+  await act(async () => root.unmount());
+  client.clear();
+});
+
+it("a storm overhead doesn't go away with the connection: only a new answer without it takes it away", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  const Page = () => ((m = useOpening()), useDoubt(m), null);
+  const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
+  const answer = (min: number, o: object) => client.setQueryData(key, { storms: [], passing: [], turning: [], updated: new Date(NOW + min * MIN).toISOString(), ...o }, { updatedAt: NOW + min * MIN });
+  const at = async (min: number) => {
+    await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + min * MIN - Date.now())));
+    // The warnings go on being answered: "no warnings" alone mustn't bring the calm sky back.
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: "" });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    return [m.tone, m.trackNote?.replace(/[\u202f\u00a0]/g, " ").replace(/ [AP]M( \w+)?/, "").replace(/at \d+:/, "at H:")];
+  };
+  answer(0, { over: NOW - 2 * MIN });
+  expect(await at(0)).toEqual(["frame", `A storm is over you or right beside you now. ${THUNDER}`]);
+  for (const min of [4, 10, 25, 50]) expect(await at(min), `${min}`).toEqual(["frame", `A storm was over you at H:00. We can't see where it is now. ${THUNDER}`]);
+  answer(51, {});
+  expect(await at(51)).toEqual(["sky", undefined]);
+  await act(async () => root.unmount());
+  client.clear();
+});
+
+it("an ordinary storm keeps its time while the country's warnings aren't here, unless our server has asked them", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  const Page = () => ((m = useOpening()), null);
+  const storm = { id: "TLX-B", etaMin: 32, arrivesAt: NOW + 32 * MIN, level: 0, distanceKm: 30, headingDeg: 90, speedKt: 30, maxHailIn: null, maxDbz: 57, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.33 };
+  const [w, e] = [storm.lon - 0.1, storm.lon + 0.1];
+  const warning = { id: "w", event: "Severe Thunderstorm Warning", source: "nws", severity: "Severe", tags: [], sent: new Date(NOW).toISOString(), ends: null, expires: new Date(NOW + 40 * MIN).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, HERE.lat - 0.1], [e, HERE.lat - 0.1], [e, HERE.lat + 0.1], [w, HERE.lat + 0.1], [w, HERE.lat - 0.1]]] } };
+  const title = async (told: object, national?: object[]) => {
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...told }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    if (national) client.setQueryData(qk.nationalAlerts, { alerts: national, updated: new Date(NOW).toISOString() });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return m.opening.storm!.title;
+  };
+  expect(await title({})).toMatch(/^Strong storm about \d/);
+  expect(await title({ onlyRain: true })).toBe("Storm with rain near you within the hour");
+  expect(await title({}, [])).toBe("Storm with rain near you within the hour");
+  // The page's own warnings know better than an answer from before.
+  expect(await title({ onlyRain: true }, [warning])).toMatch(/^Strong storm about \d/);
+  await act(async () => root.unmount());
+  client.clear();
+});
+
+describe("under a tornado warning a storm seen earlier never takes \"any minute\" away", () => {
+  const ANY = "It can be here any minute.";
+  const WAS = /A storm was over you at .* We can't see where it is now\.$/;
+  /** The page with a warning over the place, minutes after `NOW`; `motion`: how the warned storm moves, by the warning. */
+  async function film(motion: object | null) {
+    useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let root = createRoot(barePage());
+    let m!: OpeningModel;
+    const Page = () => ((m = useOpening()), useDoubt(m), null);
+    const key = ["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100];
+    const ring = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4], [-0.4, -0.4]].map(([x, y]) => [HERE.lon + x!, HERE.lat + y!]);
+    const warning = { id: "w", event: "Tornado Warning", source: "nws", severity: "Extreme", urgency: "Immediate", certainty: "Observed", headline: null, description: "", instruction: null, areaDesc: "", sender: "NWS", hazards: {}, tags: [], color: "#f00", rank: 120, sent: new Date(NOW).toISOString(), effective: new Date(NOW).toISOString(), expires: new Date(NOW + 90 * MIN).toISOString(), ends: new Date(NOW + 90 * MIN).toISOString(), motion, geometry: { type: "Polygon", coordinates: [ring] } };
+    const at = async (min: number) => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(NOW + min * MIN - Date.now())));
+      client.setQueryData(qk.localAlerts(HERE), { alerts: [warning], updated: new Date(NOW + min * MIN).toISOString() });
+      await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+      return { soon: m.soon, note: m.trackNote, brief: m.trackNoteBrief, minutes: m.tracks.map((l) => l.minutes), status: m.trackStatus };
+    };
+    const answer = (o: object) => client.setQueryData(key, { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), ...o }, { updatedAt: NOW });
+    const again = async () => {
+      await act(async () => root.unmount());
+      client.removeQueries({ queryKey: key });
+      root = createRoot(barePage());
+    };
+    return { at, answer, again, close: () => act(async () => (root.unmount(), client.clear())) };
+  }
+
+  it("beside the time of another one on its way", async () => {
+    const { at, answer, close } = await film(null);
+    answer({ over: NOW - MIN, near: true, storms: [{ id: "TLX-B", etaMin: 25, arrivesAt: NOW + 25 * MIN, level: 2, distanceKm: 20, headingDeg: 90, speedKt: 26, maxHailIn: 1, maxDbz: 60, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.2 }] });
+    // Surely overhead: that says more.
+    expect(await at(0)).toMatchObject({ note: expect.stringContaining("storm is over you") });
+    const later = await at(18);
+    expect(later).toMatchObject({ soon: ANY, note: expect.stringMatching(WAS) });
+    expect(later.minutes).toEqual([7]);
+    await close();
+  });
+
+  it("with the warned storm minutes away", async () => {
+    // Due at minute 48, at 30 knots from the west.
+    const km = (48 * 30 * 1.852) / 60;
+    const { at, answer, close } = await film({ time: new Date(NOW).toISOString(), headingDeg: 90, speedKt: 30, positions: [[HERE.lon - km / (111.2 * Math.cos((HERE.lat * Math.PI) / 180)), HERE.lat]] });
+    answer({ over: NOW - MIN, overAt: [HERE], near: true });
+    await at(0);
+    for (const min of [30, 41, 47]) {
+      const { note, brief } = await at(min);
+      expect(note, `${min}`).toMatch(/^(It can be here any minute\.|The storm is arriving now)/);
+      expect(note, `${min}`).toMatch(WAS);
+      expect(brief, `${min}`).toMatch(/^(It can be here any minute\.|The storm is arriving now)/);
+    }
+    await close();
+  });
+
+  it("while the tracking is still on its way after the page was loaded again", async () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    const { at, answer, again, close } = await film(null);
+    answer({ over: NOW - MIN, near: true });
+    await at(0);
+    await again();
+    expect(await at(12)).toMatchObject({ status: "loading", soon: ANY });
+    await close();
+  });
+});
+
+it("says nothing dry on a page opened after a storm's radar went silent", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  for (const [lost, unsure] of [[undefined, false], [{ over: NOW - 22 * MIN }, true], [{ due: NOW + 8 * MIN }, true], [{}, true]] as const) {
+    const client = new QueryClient();
+    const root = createRoot(barePage());
+    let seen: [doubt: boolean, wary: boolean] | undefined;
+    const Page = () => {
+      const m = useOpening();
+      seen = [useDoubt(m) != null, wary(m)];
+      return null;
+    };
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), lost });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    expect(seen, JSON.stringify(lost)).toEqual([unsure, unsure]);
+    await act(async () => (root.unmount(), client.clear()));
+  }
 });
