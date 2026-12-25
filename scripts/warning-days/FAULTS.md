@@ -1,0 +1,27 @@
+# The biggest warning days, through the app's own code
+
+Written on 2026-12-25, before any of these days was run. Days: April 27, 2011; May 20, 2013; December 10, 2021; August 26 to 29, 2017; September 26 and 27, 2024; one big winter day.
+
+## How
+- **Texts only,** from Iowa State's archive, one request for each kind of bulletin and day, kept on disk. No radar file.
+- **The app's side:** the bulletins become the messages the weather service's own server would send (`as-api.ts`), and go minute by minute into the real functions: `readAlerts`, `alertsFor`, `openingState`, `checkWarnings`, the phones' watcher (`inForce`, `noteNews`), and the order of the lists.
+- **The other side:** a plain reader in Python (`reader.py`) that shares no code with the app. It goes by the bulletins' event lines, corners and words alone.
+- Where the two differ, the bulletin is read by hand before it counts.
+
+## What counts as a fault of the app
+1. **Lost:** a warning in effect isn't in the app's list, at any minute.
+2. **Late:** it's there more than a minute after its bulletin.
+3. **Too long:** it's still there a minute after its end or after the bulletin that cancels it.
+4. **Wrong place:** the app says inside and the corners say outside, or the other way round. Not counted within 100 m of the line.
+5. **Wrong order:** an emergency stands below something milder; or a tornado that was seen below a radar-indicated one of the same kind; or anything milder leads a place's page.
+6. **Told twice:** a notification that says nothing new: the same event at the same place, no more dangerous than before.
+7. **Not told:** a warning reaches a place, or becomes an emergency there, and no notification says so.
+8. **Wrong time:** the end the app writes isn't the one the bulletin writes for that place, also over a time zone line and midnight.
+9. **Wrong danger:** the app says emergency, "particularly dangerous" or observed where the bulletin doesn't, or misses it.
+10. **Broken shape:** an outline that can't be drawn, or isn't the bulletin's.
+11. **Slow:** at 300 or more warnings, one step of the page's work keeps a phone slowed down 4 to 6 times busy for more than 200 ms, or memory grows from hour to hour.
+
+## What doesn't count, but is told
+- What the old bulletins didn't have yet (tags for "observed" came in 2012 and later) and the app therefore can't know.
+- Mistakes in the bulletins themselves. If a mistake could come again today and the app does something dangerous with it, it counts.
+- What my own translation into messages may get wrong. The real server's messages of those days don't exist.
