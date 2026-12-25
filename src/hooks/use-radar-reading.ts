@@ -10,6 +10,7 @@ import type { LatLon } from "@/lib/geo";
 import type { PageStorm } from "@/lib/radar/reading-storm";
 import { areaAt, farFromRadar, SEES_WELL_KM } from "@/lib/radar/areas";
 import { iemSiteId, type RadarFrame } from "@/lib/radar/frames";
+import { intlRadarsInView } from "@/lib/radar/intl";
 import { noaaFrames, noaaLayerFor, noaaTilesUsable } from "@/lib/radar/noaa";
 import { nowcastSupported, runReading } from "@/lib/radar/nowcast-client";
 import { motionPair, OLD_MIN, type NowcastSource } from "@/lib/radar/nowcast-view";
@@ -131,7 +132,7 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const around = { temp, tempOld, code, airports: reports, km, t };
     const full = (said: ReadingSaid): ReadingSaid => (waiting ? { ...said, waiting } : said);
     const without = (text: string, meaning: string) => full(withIce({ text, meaning, weather: "unknown" }, around));
-    if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: t("No radar here that can be told in words."), meaning: "blind", weather: "unknown", spoken: true };
+    if (!near) return area ? without(t("No radar is near enough to tell what falls here."), "far") : { text: intlRadarsInView([lon, lat, lon, lat]).length ? t("The radar here can't be told in words.") : t("No radar reaches here."), meaning: "blind", weather: "unknown", spoken: true };
     // The last scan's words stay until the next one is read, but never another place's.
     const last = read?.place === place ? read : null;
     if (!last) return broken ? without(t("The radar picture couldn't be loaded."), "failed") : down && iceAlone(around) ? full(iceAlone(around)!) : null;
@@ -139,5 +140,5 @@ export function useRadarReading(loop: RadarLoop, archived: boolean, arrives: Pag
     const ageMin = Math.max(0, (now - last.time) / 60_000);
     if (ageMin > OLD_MIN) return without(oneStop(t("The newest radar picture is from {time}. It doesn't tell what's here now.", { time: atHour(timeZone, last.time, t) })), "old");
     return full(readingWords(last.reading, { ...around, ageMin, silent, far, rainAlert, island: area === "hawaii" || area === "carib" || area === "guam" ? area : null, clock, track }));
-  }, [archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
+  }, [lat, lon, archived, near, far, area, read, place, broken, down, now, timeZone, units.distance, temp, tempOld, rainAlert, code, reports, waiting, silent, arrives, t]);
 }

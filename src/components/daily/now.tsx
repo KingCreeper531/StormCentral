@@ -82,7 +82,7 @@ export function NowBlock({ f, now, className }: Props) {
         <p className="display-num -ml-[0.3125rem] text-[5rem] leading-[4.125rem] font-semibold tracking-[-0.055em] whitespace-nowrap text-ink tabular">{fmt.temp(c.temp)}</p>
         <div className="min-w-0 pb-px">
           <p className="text-lg leading-[1.4375rem] font-[650] tracking-[-0.01em] text-ink">{t(describeCode(c.code).label)}</p>
-          <p className="leading-5">{rich(t("Feels like {temp}"), { temp: <B>{fmt.temp(c.feelsLike)}</B> })}</p>
+          {c.feelsLike != null && <p className="leading-5">{rich(t("Feels like {temp}"), { temp: <B>{fmt.temp(c.feelsLike)}</B> })}</p>}
         </div>
       </div>
       <p className="mt-[1.0625rem]">
@@ -112,7 +112,8 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
   const c = f.current;
   const d = todayIndex(f, now);
   const sky = t(describeCode(c.code).label);
-  const feels = t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
+  const feels = c.feelsLike == null ? null : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) });
+  const low = fmt.temp(f.daily.tMin[d]);
   const line = rainAndTonight(f, say) ?? tonightLow(f, say);
   return (
     <section aria-label={t("Current conditions")} className={className}>
@@ -121,7 +122,7 @@ export function NowLine({ f, now, all, className }: Props & { all?: boolean }) {
         <div className="min-w-min flex-1 basis-36">
           <p className="text-base leading-[1.3125rem] font-semibold text-ink">{t("{sky}, high {temp}", { sky, temp: fmt.temp(f.daily.tMax[d]) })}</p>
           <p className="text-[0.90625rem] leading-5 text-ink-2">
-            {line ? (all ? `${feels}. ${line}` : line) : t("{first}, low {temp}", { first: feels, temp: fmt.temp(f.daily.tMin[d]) })}
+            {line ? (all && feels ? `${feels}. ${line}` : line) : feels ? t("{first}, low {temp}", { first: feels, temp: low }) : t("Low {temp}", { temp: low })}
           </p>
         </div>
       </div>
@@ -171,7 +172,7 @@ export function QuietHero({ f, now, className }: Props) {
         {!(say.noDry && (c.code ?? 0) < 50) && <SkyIcon name={iconName(c.code, c.isDay === 1, { gustMs: c.windGust ?? undefined })} size={131} label={sky} className="absolute -top-0.5 -right-[min(2rem,11cqi)] w-[min(8.1875rem,45cqi)] in-data-[icons=dot]:top-2 in-data-[icons=dot]:-right-1 in-data-[icons=dot]:w-[min(6rem,33cqi)] md:[@media(max-height:499px)]:-right-6 md:[@media(max-height:499px)]:w-[6.5rem]" />}
       </div>
       <p className="mt-3.5 text-base leading-[1.3125rem] text-ink-2 md:mt-[1.625rem] md:text-[1.0625rem] md:[@media(max-height:499px)]:mt-3 md:leading-[1.4375rem]">
-        {heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
+        {c.feelsLike == null ? (heading || say.noDry) && sky : heading || say.noDry ? t("{sky}, feels like {temp}", { sky, temp: fmt.temp(c.feelsLike) }) : t("Feels like {temp}", { temp: fmt.temp(c.feelsLike) })}
       </p>
       {(example || heading || !say.noDry) && <h1 className="mt-0.5 mb-3 text-[1.6875rem] leading-8 font-[650] tracking-[-0.025em] text-balance text-ink md:mt-3.5 md:mb-5 md:[@media(max-height:499px)]:mt-1 md:[@media(max-height:499px)]:mb-2 md:text-[1.75rem] md:leading-9 xl:text-[1.875rem]">
         {example ?? (heading ? <Sentences>{heading}</Sentences> : sky)}
@@ -236,7 +237,9 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
   const uv = f.daily.uvMax[d];
   const rain = nextRain(f, say);
   const soon = rainHeading(f, say);
-  const nothing = say.noDry && !rain && !soon && isLittle(f.daily.precipSum[d]) && (f.daily.precipProbMax[d] ?? 0) < 50;
+  const [sum, chance] = [f.daily.precipSum[d], f.daily.precipProbMax[d]];
+  // Environment Canada says how likely, not how much: there a small chance alone would promise dry weather.
+  const nothing = say.noDry && !rain && !soon && (sum == null ? chance != null : isLittle(sum)) && (chance ?? 0) < 50;
   const facts: [typeof Wind, FactLine][] = [
     [
       Wind,
@@ -258,7 +261,7 @@ export function QuietFacts({ f, air, airFailed, now, className }: Props & { air:
         ? { title: rain.title, detail: rain.detail ?? "" }
         : soon
           ? { title: soon.title, detail: oneStop([soon.starts, soon.over].filter(Boolean).join(". ")) }
-          : { title: t("Precipitation today"), detail: `${fmt.precip(f.daily.precipSum[d])}, ${t("{pct} chance", { pct: fmt.percent(f.daily.precipProbMax[d]) })}` },
+          : { title: t("Precipitation today"), detail: [sum != null && fmt.precip(sum), chance != null && t("{pct} chance", { pct: fmt.percent(chance) })].filter(Boolean).join(", ") || t("No data") },
     ],
     [Leaf, airLine(air, say) ?? { title: t("Air quality"), detail: air || airFailed ? t("No data") : t("Loading…") }],
   ];
