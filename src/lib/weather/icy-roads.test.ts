@@ -17,7 +17,7 @@ it("roads may still be icy after freezing rain, as long as it hasn't thawed", ()
   expect(icyUntil(forecast({ chance: 30 }), at)).toBeNull();
   // More is about to fall: the day's words and the heading have that.
   expect(icyUntil(forecast({ next: 66 }), at)).toBeNull();
-  // An evening's ice is there in the morning, a day later it isn't told any more.
-  expect(icyUntil(forecast(), START + 20 * H)).toBe(START + 7 * H);
-  expect(icyUntil(forecast(), START + 32 * H)).toBeNull();
+  // An evening's ice is there in the morning, and through the next day.
+  expect(icyUntil(forecast(), START + 40 * H)).toBe(START + 7 * H);
+  expect(icyUntil(forecast(), START + 44 * H)).toBeNull();
 });
