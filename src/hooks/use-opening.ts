@@ -9,7 +9,7 @@ import { isExample } from "@/lib/first-visit";
 import { distanceToGeometryKm, geometryContains } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import type { StormMark } from "@/lib/map-marks";
-import { FRESH_MS, isAnswered, noArrivalLine, openingState, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
+import { FRESH_MS, isAnswered, noArrivalLine, openingState, overheadLine, overheadNow, trackingRows, warningArrival, type Opening, type Place, type Speaking, type StormWords } from "@/lib/opening";
 import { ownTracks } from "@/lib/own-tracks";
 import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@/lib/opening-tracks";
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
@@ -57,7 +57,9 @@ export interface OpeningModel {
   trackStatus: TrackStatus;
   /** When the list of storms was made, which may be long ago: the server gives out an old one while its source fails. 0 without one: no answer, or not asked for. */
   tracksAsOf: number;
-  /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
+  /** A strong storm is, or may be, over the place now. */
+  overhead: boolean;
+  /** Above the list: that a storm is overhead. In place of it: why there's no arrival time under a storm warning. */
   trackNote: string | null;
   /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
   marks: readonly StormMark[];
@@ -87,7 +89,7 @@ export function listed(q: { data?: { alerts: readonly WeatherAlert[]; failed?: r
 }
 
 /** The storms heading for the place and passing it, without asking for anything today's page doesn't ask for. */
-function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
+function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canada: Listed): { storms?: IncomingStorm[]; passing?: PassingStorm[]; turning?: (IncomingStorm | PassingStorm)[]; over?: number; near?: boolean; status: TrackStatus; asOf: number; /** For `noArrivalLine`. */ tracksAt: number; failing: boolean; retry: () => void } {
   const mode = usePageMode();
   const loaded = useAppStore((s) => s.radar.showCells || s.radar.showTvs);
   const archived = useAppStore((s) => s.archiveAt != null);
@@ -116,7 +118,7 @@ function useTracks(place: Place, wanted: boolean, now: number, us: Listed, canad
   const retry = useCallback(() => {
     if (from === "server") void refetch();
   }, [from, refetch]);
-  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning, over: answer?.over }), status, asOf, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
+  return { ...(status === "ready" && { storms: answer?.storms, passing: answer?.passing, turning: answer?.turning, over: answer?.over, near: answer?.near }), status, asOf, tracksAt: trueTime(q.dataUpdatedAt), failing: q.isError || q.fetchStatus === "paused", retry };
 }
 
 /**
@@ -163,7 +165,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const canadaList = useCanadaWarnings(inCanada);
   const own = (inCanada && canadaList.data?.alerts) || NO_ALERTS;
   const say = useMemo<Speaking & { clock: number }>(() => ({ t, units, now, timeZone, clock }), [t, units, now, timeZone, clock]);
-  const { storms, passing, turning, over, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
+  const { storms, passing, turning, over, near, status, asOf, tracksAt, failing, retry: retryTracks } = useTracks(place, estimate, now, listed(national, trueTime(knownAt(national)), now), listed(canadaList, trueTime(canadaList.dataUpdatedAt), now));
 
   const unknown = usePlaceUnknown(local, answered, now);
   // A list kept from an earlier visit to Radar may hold warnings cancelled since: it counts while it's recent, or
@@ -195,14 +197,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const nationalAt = national.data ? trueTime(knownAt(national)) : 0;
   // Not from the archive that stands in for it, which may lack one.
   const country = useMemo(() => ({ at: nationalAt, whole: nationalAt > 0 && !nationalOld && !national.data?.from }), [nationalAt, nationalOld, national.data]);
+  const overhead = overheadNow({ over, tracksAt, failing }, now);
   const canadaAt = trueTime(canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, mexico, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, othersAt, canada, canadaAt, mexico, storms, passing, turning, overhead: !!overhead, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, country, unknown, storms, passing, turning, overhead, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
@@ -222,10 +225,13 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   if (drawn !== fresh && !sameMarks(drawn.marks, fresh.marks)) setDrawn(fresh);
 
   const came = useCame(place, now);
+  const warned = opening.warning && warningArrival(opening.warning.alert, place, now);
   const trackNote =
     aboutStorm && !tracks.length && (status === "ready" || status === "failed")
-      ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now) })
-      : null;
+      ? noArrivalLine(say, { tracksAt, failing, over, near, came, warned })
+      : overhead && !example
+        ? overheadLine(overhead, tracks.length > 0, say)
+        : null;
 
   const refetchLocal = local.refetch;
   const retry = useCallback(() => {
@@ -241,6 +247,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     unshown,
     trackStatus: status,
     tracksAsOf: asOf,
+    overhead: !!overhead,
     trackNote,
     marks: drawn.marks,
     marksAt: drawn.at,

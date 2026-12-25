@@ -9,6 +9,7 @@ import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
 import { useAppStore } from "@/store/app-store";
 import { qk } from "./queries";
+import { PageMode } from "./poll-as";
 import { barePage } from "./test-page";
 import { useOpening, type OpeningModel } from "./use-opening";
 import { lookAtStorms, setOverhead, useCame } from "./use-overhead";
@@ -486,4 +487,31 @@ it("says when a storm was due here, until it's dry again, and not of one that tu
   list(30);
   expect(await look(61)).toBe(0);
   await act(async () => root.unmount());
+});
+
+it("a strong storm overhead is never a calm day, and is said also while another is on its way", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  let doubt: number | null = null;
+  const Page = () => ((m = useOpening()), (doubt = useDoubt(m)), null);
+  const coming = { id: "TLX-B", etaMin: 25, arrivesAt: NOW + 25 * MIN, level: 2, distanceKm: 20, headingDeg: 90, speedKt: 26, maxHailIn: 1, maxDbz: 60, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.2 };
+  const look = async (o: object) => {
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), ...o });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return [m.tone, m.trackNote, m.tracks.length, doubt != null];
+  };
+  expect(await look({})).toEqual(["sky", null, 0, false]);
+  expect(await look({ over: NOW - 4 * MIN })).toEqual(["frame", "A storm is over you or right beside you now.", 0, true]);
+  // No warning is out, and that stays true.
+  expect(m.opening.noWarnings).not.toBeNull();
+  expect(await look({ over: NOW - 12 * MIN })).toEqual(["frame", "A storm may be over you now.", 0, true]);
+  expect(await look({ over: NOW - 4 * MIN, storms: [coming] })).toEqual(["frame", "Another storm is over you now.", 1, true]);
+  // It has moved on: what falls behind it still counts for an hour.
+  expect(await look({})).toEqual(["sky", null, 0, true]);
+  await act(async () => root.unmount());
+  client.clear();
 });

@@ -472,6 +472,26 @@ const OVER_MS = 3 * MIN;
 const SEEN_MS = 10 * MIN;
 /** This long after its time a storm may well still be overhead: its rain and hail go on behind its middle. Our choice, not a counted number, so the words stay careful. */
 export const STAYS_MS = 30 * MIN;
+/** With a recent answer only so long, and while it has a strong storm near: one it shows far off isn't overhead. */
+const STAYS_SEEN_MS = 10 * MIN;
+
+/** An answer of the storm tracking, for what is overhead: `StormEtaResponse.over` and `near`, when it was had (0 for never), and whether asking again fails. */
+interface Overhead {
+  tracksAt: number;
+  failing: boolean;
+  over?: number;
+  near?: boolean;
+}
+const isRecent = ({ tracksAt, failing }: Overhead, now: number) => !failing && now - tracksAt <= OVER_MS;
+
+/** Whether a strong storm is over the place now: surely, maybe, or not that anyone knows. */
+export const overheadNow = (o: Overhead, now: number): "surely" | "maybe" | null => (!o.over || !isRecent(o, now) ? null : now - o.over <= SEEN_MS ? "surely" : "maybe");
+
+/** That in words. `another`: a second one is spoken of beside it, by a warning or in the list below. */
+export function overheadLine(here: "surely" | "maybe", another: boolean, { t }: Speaking): string {
+  if (another) return here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now.");
+  return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
+}
 
 /**
  * What a page under a storm warning says of the storm when the tracking has no arrival for it, from the last answer:
@@ -480,16 +500,17 @@ export const STAYS_MS = 30 * MIN;
  * place, only a sentence beside it. `over`: when the radar saw a storm that is overhead by that answer. `came`: when one
  * was due here that has left the tracking since (0 for none): nobody saw it arrive, it may have turned.
  */
-export function noArrivalLine(say: Speaking, { tracksAt, failing, over, came, warned }: { tracksAt: number; failing: boolean; over?: number; came?: number; warned?: number | null }): string {
+export function noArrivalLine(say: Speaking, { came, warned, ...answer }: Overhead & { came?: number; warned?: number | null }): string {
   const { t, now } = say;
+  const { tracksAt, failing } = answer;
   const late = failing || now - tracksAt > TRACKS_DUE_MS;
-  const here = !over || failing || now - tracksAt > OVER_MS ? null : now - over <= SEEN_MS ? "surely" : "maybe";
+  const here = overheadNow(answer, now);
   if (warned != null) {
-    if (warned >= 1) return [warningArrivalLine(warned, say), here && (here === "surely" ? t("Another storm is over you now.") : t("Another storm may be over you now."))].filter(Boolean).join(" ");
+    if (warned >= 1) return [warningArrivalLine(warned, say), here && overheadLine(here, true, say)].filter(Boolean).join(" ");
     if (here !== "surely") return warningArrivalLine(warned, say);
   }
-  if (here) return here === "surely" ? t("A storm is over you or right beside you now.") : t("A storm may be over you now.");
-  if (came && now - came <= STAYS_MS) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
+  if (here) return overheadLine(here, false, say);
+  if (came && (isRecent(answer, now) ? !!answer.near && now - came <= STAYS_SEEN_MS : now - came <= STAYS_MS)) return oneStop(t("A storm was due here about {time}. It may be over you now.", { time: aboutTime(came, say) }));
   if (!tracksAt) return t("No arrival time right now. Storm tracking couldn't be loaded.");
   return late ? t("No arrival time right now. Storm tracking couldn't be updated.") : t("No arrival time right now. The radar track is not clear enough.");
 }
@@ -553,6 +574,8 @@ export interface OpeningInput {
   passing?: readonly PassingStorm[];
   /** Rotating ones that don't lead, and are in the storm tracking. */
   turning?: readonly (IncomingStorm | PassingStorm)[];
+  /** A strong storm is, or may be, over the place now (`overheadNow`). */
+  overhead?: boolean;
   /** The map looks back at an old storm, with that day's warnings beside this, which is always about now. */
   lookingBack?: boolean;
   /** Nobody chose the place (lib/first-visit): nothing here may read as the reader's own answer. */
@@ -823,7 +846,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
 
   return {
     kind,
-    calm: kind === "quiet" && out.is !== "beside" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
+    calm: kind === "quiet" && !input.overhead && out.is !== "beside" && covered && !coming && !input.turning?.length && !(example && (alerts.length || !fresh)),
     warning: level ? describeWarning(alerts[0]!, place, say, { applies: true, alerts }) : null,
     rows,
     more,

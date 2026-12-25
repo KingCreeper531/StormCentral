@@ -95,6 +95,8 @@ export interface StormEtaResponse {
   turning?: (IncomingStorm | PassingStorm)[];
   /** A strong storm is over the place or right beside it (`stormOver`): when the radar saw it, epoch ms. It has no arrival any more. */
   over?: number;
+  /** A strong storm is within `PASS_KM` of the place now: one that was due here may still be. */
+  near?: boolean;
   /** When the radar data was fetched. */
   updated: string;
 }
@@ -109,9 +111,9 @@ function worth<T extends { level: CellLevel }>(soonest: readonly T[], limit: num
   return soonest.filter((s) => kept.has(s));
 }
 
-/** When a radar last saw a notable cell that, moved on to where it is now, is over the place or right beside it (epoch ms); nothing without one. */
-export function stormOver(cells: readonly StormCell[], p: LatLon, now: number): number | undefined {
-  const seen = cells.filter((c) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= OVER_KM).map((c) => Date.parse(c.time));
+/** When a radar last saw a notable cell that, moved on to where it is now, is over the place or right beside it (epoch ms); nothing without one. `km`: or this near. */
+export function stormOver(cells: readonly StormCell[], p: LatLon, now: number, km = OVER_KM): number | undefined {
+  const seen = cells.filter((c) => isNotableCell(c) && now - Date.parse(c.time) <= CELL_OLD_MS && haversineKm(placeNow(c, now), p) <= km).map((c) => Date.parse(c.time));
   return seen.length ? Math.max(...seen) : undefined;
 }
 

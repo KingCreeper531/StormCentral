@@ -353,11 +353,15 @@ describe("storms in words", () => {
     expect(line({ over: seen, tracksAt: NOW - 4 * MIN })).toContain("not clear enough");
     expect(line({ over: seen, failing: true })).toContain("couldn't be updated");
     expect(line({ over: seen, tracksAt: NOW - 14 * MIN })).toContain("couldn't be updated");
-    expect(line({ came: NOW - 12 * MIN })).toBe("A storm was due here about 7:23 PM. It may be over you now.");
+    // By a recent answer only while it has one near, and not for long; without one it may be here for half an hour.
+    expect(line({ came: NOW - 8 * MIN, near: true })).toBe("A storm was due here about 7:27 PM. It may be over you now.");
+    expect(line({ came: NOW - 8 * MIN, near: false })).toContain("not clear enough");
+    expect(line({ came: NOW - 12 * MIN, near: true })).toContain("not clear enough");
+    expect(line({ came: NOW - 12 * MIN, tracksAt: NOW - 14 * MIN })).toBe("A storm was due here about 7:23 PM. It may be over you now.");
     expect(line({ came: NOW - 12 * MIN, failing: true })).toContain("was due here about");
     expect(line({ came: NOW - 12 * MIN, warned: 0.4 })).toBe("The storm is arriving now, by its motion in the warning.");
-    expect(line({ came: NOW - 31 * MIN })).toContain("not clear enough");
-    expect(line({ came: NOW - 12 * MIN }, { ...say, t: es })).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
+    expect(line({ came: NOW - 31 * MIN, failing: true })).toContain("couldn't be updated");
+    expect(line({ came: NOW - 12 * MIN, failing: true }, { ...say, t: es })).toMatch(/^Una tormenta debía llegar a eso de las 7:23 p\.\s?m\. Puede que ahora esté sobre ti\.$/);
   });
   it("never lets another storm overhead take the warned storm's time away", () => {
     const warned = /^The storm arrives about 7:57 PM, by its motion in the warning\./;

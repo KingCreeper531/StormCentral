@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { create } from "zustand";
 import { clockIsSure, isPast, surelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { LatLon } from "@/lib/geo";
 import { saveHere } from "@/lib/make-room";
 import { NONE_MS } from "@/lib/none";
 import { useAppStore } from "@/store/app-store";
+import type { OpeningModel } from "./use-opening";
 
 /** What was seen at a place. */
 interface Seen {
@@ -110,5 +112,14 @@ export const useOverhead = (place: LatLon, now: number) =>
     return Math.max(0, ...ends.filter((end) => end > now && end < atMost));
   });
 
-/** When a storm that Daily saw on its way was due here, the last one whose time has passed; 0 for none (lib/opening `noArrivalLine`). */
+/** The model's storms, as `lookAtStorms` wants them, and one that is here by the tracking. On Daily and on Radar: whoever has one of them open knows later what was due. */
+export function useStormsSeen({ tracks, unshown, opening: { storm }, place, say: { now }, tracksAsOf, overhead }: OpeningModel) {
+  useEffect(() => {
+    const coming = [...tracks, ...unshown, ...(storm ? [storm] : [])].filter((s) => s.from !== "passing" && !("passes" in s && s.passes));
+    lookAtStorms(place, coming, now, tracksAsOf);
+    if (overhead) change(place, ({ until }) => ({ until: Math.max(until, now + HOUR_MS) }));
+  }, [tracks, unshown, storm, place, now, tracksAsOf, overhead]);
+}
+
+/** When a storm that Daily or Radar saw on its way was due here, the last one whose time has passed; 0 for none (lib/opening `noArrivalLine`). */
 export const useCame = (place: LatLon, now: number) => useStore(({ seen }) => Math.max(0, ...seen.filter((s) => same(s.place, place)).flatMap((s) => s.times).filter((at) => at <= now)));

@@ -152,7 +152,7 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
 
 /** The sheet at rest gives the storms' times. Also when a storm warning leads and there's no time to give: the slab has said which warning, the sheet says that. */
 const stormsLead = (d: RadarData, opening: OpeningModel, detail: ActiveSelection | null) =>
-  !detail && !d.archived && !saidByLead(opening.opening, opening.tracks) && (opening.tracks.length > 0 || !!opening.trackNote);
+  !detail && !d.archived && (!!opening.trackNote || (opening.tracks.length > 0 && !saidByLead(opening.opening, opening.tracks)));
 
 function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneSheetProps, "data" | "opening" | "mapped" | "detail" | "actions" | "onOpen">) {
   const t = useT();
