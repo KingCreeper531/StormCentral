@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { barePage } from "@/hooks/test-page";
 import type { Place } from "@/lib/api/open-meteo";
+import { MAX_PLACES, useAlertsStore } from "@/store/alerts-store";
 import { useAppStore } from "@/store/app-store";
 import { PlaceResults } from "./place-results";
 
@@ -15,7 +16,7 @@ const BOSTON = place("Boston", "Massachusetts", 42.36);
 const OTHER = place("Bostonia", "California", 32.81);
 
 interface Fiber {
-  memoizedProps: { role?: string; "aria-selected"?: boolean; onPointerDown?: (e: object) => void; onClickCapture?: (e: object) => void; onClick?: () => void } | null;
+  memoizedProps: { role?: string; "aria-label"?: string; "aria-selected"?: boolean; onPointerDown?: (e: object) => void; onClickCapture?: (e: object) => void; onClick?: (e?: object) => void } | null;
   child: Fiber | null;
   sibling: Fiber | null;
 }
@@ -24,13 +25,16 @@ let page: Element;
 let root: ReturnType<typeof createRoot>;
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+type Props = NonNullable<Fiber["memoizedProps"]>;
 /** What's on the page with this role, as React has it. */
-function all(role: string): NonNullable<Fiber["memoizedProps"]>[] {
+const all = (role: string) => every((p) => p.role === role);
+const find = (is: (p: Props) => boolean) => every(is)[0]!;
+function every(is: (p: Props) => boolean): Props[] {
   const start = Object.entries(page).find(([k]) => k.startsWith("__reactContainer$"))![1] as Fiber & { stateNode: { current: Fiber } };
   const found: NonNullable<Fiber["memoizedProps"]>[] = [];
   const walk = (f: Fiber | null) => {
     for (; f; f = f.sibling) {
-      if (f.memoizedProps?.role === role) found.push(f.memoizedProps);
+      if (f.memoizedProps && is(f.memoizedProps)) found.push(f.memoizedProps);
       walk(f.child);
     }
   };
@@ -47,16 +51,24 @@ const type = async (term: string) => {
 };
 const keys: { current: ((e: object) => void) | null } = { current: null };
 const key = (name: string) => act(async () => (keys.current!({ key: name, preventDefault() {} }), void (await vi.advanceTimersByTimeAsync(0))));
+const on = (i: number) => ({ target: i, currentTarget: { querySelectorAll: () => rows().map((_, n) => ({ contains: (el: unknown) => el === n })) } });
 /** A finger or a mouse button goes down on a row. */
-const down = (i: number, button = 0) => act(async () => all("listbox")[0]!.onPointerDown!({ button, target: i, currentTarget: { querySelectorAll: () => rows().map((_, n) => ({ contains: (el: unknown) => el === n })) } }));
+const down = (i: number, button = 0) => act(async () => all("listbox")[0]!.onPointerDown!({ button, ...on(i) }));
 /** And is lifted there. The click goes through the list first. */
-const up = (i: number) =>
+const up = async (i: number) => {
+  await act(async () => windowHears.get("pointerup")?.());
+  await click(i);
+};
+const click = (i: number, detail = 1) =>
   act(async () => {
-    windowHears.get("pointerup")?.();
     let goesOn = true;
-    all("listbox")[0]!.onClickCapture!({ stopPropagation: () => void (goesOn = false) });
+    all("listbox")[0]!.onClickCapture!({ detail, stopPropagation: () => void (goesOn = false), ...on(i) });
     if (goesOn) all("option")[i]!.onClick!();
   });
+const tap = async (i: number) => {
+  await down(i);
+  await up(i);
+};
 const marked = () => rows().filter((_, i) => all("option")[i]!["aria-selected"]);
 const chosen = () => useAppStore.getState().location.name;
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
@@ -164,20 +176,56 @@ describe("2. what is under a finger doesn't change", () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it("a press on a row that held another place a moment before chooses nothing, nor does the second one of a double tap", async () => {
+  /** The first row held Boston until just now. */
+  const changed = async () => {
     await waiting([BOSTON, OTHER]);
     await wait(1000);
     await answer("boston", [OTHER, BOSTON]);
-    await wait(500);
+  };
+
+  it("a press on a row that held another place a moment before only marks it, and so does the second one of a double tap", async () => {
+    await changed();
+    await key("ArrowDown");
+    await wait(600);
     for (let taps = 0; taps < 2; taps++) {
-      await down(0);
-      await up(0);
-      expect([chosen(), closed.mock.calls.length]).toEqual(["Norman, OK", 0]);
+      await tap(0);
+      expect([chosen(), closed.mock.calls.length, marked()]).toEqual(["Norman, OK", 0, [CALIFORNIA]]);
       await wait(200);
     }
-    await wait(750);
+    await wait(200);
+    await tap(0);
+    expect(chosen()).toBe("Bostonia, California");
+  });
+
+  it.each([100, 200, 300, 450, 600])("taps every %d ms end in a choice about a second after the change", async (every) => {
+    await changed();
+    const start = performance.now();
+    do {
+      await wait(every);
+      await tap(0);
+    } while (chosen() === "Norman, OK" && performance.now() - start < 5000);
+    expect(chosen()).toBe("Bostonia, California");
+    expect(performance.now() - start).toBeLessThanOrEqual(1050 + every);
+  });
+
+  it("Enter takes the row that such a press marked", async () => {
+    await changed();
+    await wait(300);
+    await tap(1);
+    await key("Enter");
+    expect(chosen()).toBe("Boston, Massachusetts");
+  });
+
+  it("a click that comes late, on another place than was pressed, only marks it; a screen reader's needs no press", async () => {
+    await waiting([BOSTON, OTHER]);
+    await wait(1000);
     await down(0);
-    await up(0);
+    await answer("boston", [OTHER, BOSTON]);
+    await act(async () => (windowHears.get("pointerup")!(), void (await vi.advanceTimersByTimeAsync(150))));
+    await click(0);
+    expect([chosen(), marked()]).toEqual(["Norman, OK", [CALIFORNIA]]);
+    await down(1);
+    await click(0, 0);
     expect(chosen()).toBe("Bostonia, California");
   });
 
@@ -192,6 +240,18 @@ describe("2. what is under a finger doesn't change", () => {
       expect(rows()).toHaveLength(1);
     }
   });
+});
+
+it("says it when there's no room for one more saved place", async () => {
+  useAlertsStore.setState({ places: Array.from({ length: MAX_PLACES }, (_, i) => ({ id: `${i}`, name: `Town ${i}`, lat: 30 + i, lon: -100 })) });
+  await type("bosto");
+  await answer("bosto", [BOSTON]);
+  await act(async () => find((p) => p["aria-label"] === "Save Boston, Massachusetts").onClick!({ stopPropagation() {} }));
+  expect(useAlertsStore.getState().places).toHaveLength(MAX_PLACES);
+  expect(status()).toBe("Up to 10 places");
+  await type("boston");
+  expect(status()).not.toContain("Up to");
+  useAlertsStore.setState({ places: [] });
 });
 
 describe("3. Enter means the marked row, or what is typed now", () => {

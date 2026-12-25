@@ -7,11 +7,13 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -353,25 +355,32 @@ final class WarningRules {
 
     /**
      * {@code place} has been told what was told here under another id (takeOverTold in src/lib/alerting/watch.ts), and only
-     * that: My location brings along what it was told at work. {@code watched}: where those places are that are told about
-     * themselves.
+     * that: My location brings along what it was told at work. Of several notes the one told the worst. {@code watched}:
+     * where those places are that are told about themselves.
      */
     static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, double lat, double lon, Map<String, double[]> watched) throws JSONException {
         List<String> keys = new ArrayList<>();
         for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
+        Set<String> taken = new HashSet<>();
         for (String key : keys) {
             int at = key.lastIndexOf('@');
             String id = key.substring(at + 1);
             String mine = key.substring(0, at + 1) + place;
             String spot = spots.optString(key);
-            if (id.equals(place) || told.has(mine)) continue;
+            if (id.equals(place) || (told.has(mine) && !(taken.contains(mine) && levels.optDouble(key, 0) > levels.optDouble(mine, 0)))) continue;
             double[] now = watched.get(id);
             boolean here = kmFrom(spot, lat, lon) < HERE_KM && (now == null || kmFrom(spot, now[0], now[1]) >= THERE_KM);
             if (!here) continue;
+            taken.add(mine);
             told.put(mine, told.optLong(key));
             levels.put(mine, levels.optDouble(key, 0));
             spots.put(mine, spot);
         }
+    }
+
+    /** For every watched place at once, before anything is told or taken down: the checks go place by place. */
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, Map<String, double[]> watched) throws JSONException {
+        for (Map.Entry<String, double[]> p : watched.entrySet()) takeOver(told, levels, spots, p.getKey(), p.getValue()[0], p.getValue()[1], watched);
     }
 
     /**
@@ -415,6 +424,24 @@ final class WarningRules {
             if (over && !taken) out.add(key);
         }
         return out;
+    }
+
+    /**
+     * The place's notification is gone, and nobody watches it: watched again, it's told again (untell in
+     * src/lib/alerting/watch.ts), also of what is only noted by the messages' ids. {@code key}: one of {@link #leftBehind}.
+     */
+    static void untell(JSONObject told, JSONObject levels, JSONObject spots, String key) {
+        String place = key.substring(key.lastIndexOf('@'));
+        List<String> gone = new ArrayList<>();
+        for (Iterator<String> it = told.keys(); it.hasNext(); ) {
+            String k = it.next();
+            if (k.equals(key) || (k.endsWith(place) && !spots.has(k))) gone.add(k);
+        }
+        for (String k : gone) {
+            told.remove(k);
+            levels.remove(k);
+        }
+        spots.remove(key);
     }
 
     /**

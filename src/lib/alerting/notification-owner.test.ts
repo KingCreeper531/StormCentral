@@ -107,6 +107,41 @@ describe("whose a notification is", () => {
     expect((await d.check([boston], 60)).screen).toEqual([]);
   });
 
+  it("a place deleted by mistake and saved again is told again, and keeps its notification when the warning leaves the other", async () => {
+    const d = device();
+    const school = { id: "school", name: "School", lat: 35.2316, lon: -97.4392 };
+    d.lists(() => [tornado()]);
+    await d.check([home(35.2226), school]);
+    expect((await d.check([school])).screen).toEqual(["Tornado Warning: School, 9:45 PM"]);
+    const both = [home(35.2226), school];
+    expect((await d.check(both)).sounds).toEqual(["Tornado Warning: Home"]);
+    d.lists(({ lat }) => (lat > 35.23 ? [] : [tornado()]));
+    await d.check(both);
+    expect(await d.check(both)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 9:45 PM"] });
+  });
+
+  it("a spot saved during a warning keeps its notification though another place near it was told too", async () => {
+    const d = device();
+    const norman = { id: "norman", name: "Norman", lat: 35.2289, lon: -97.4392 };
+    d.lists(() => [tornado()]);
+    expect((await d.check([norman, here(35.2226)])).sounds).toHaveLength(2);
+    d.lists(({ lat }) => (lat > 35.225 ? [] : [tornado()]));
+    const saved = [norman, here(35.2226), home(35.2226)];
+    await d.check(saved);
+    expect(await d.check(saved)).toEqual({ sounds: [], screen: ["Tornado Warning: Home, 9:45 PM"] });
+  });
+
+  it("of two older notes for one spot the worse one is taken over: an emergency told here isn't told again", async () => {
+    const d = device();
+    d.lists(() => [tornado()]);
+    // Home is deleted: My location goes on with its notification, and home's note is still there.
+    await d.check([here(35.2226), home(35.2226)]);
+    await d.check([here(35.2226)]);
+    d.lists(() => [tornado(["TORNADO EMERGENCY"])]);
+    expect((await d.check([here(35.2226)])).sounds).toEqual(["Tornado Emergency: My location"]);
+    expect(await d.check([here(35.2226), { ...home(35.2226), id: "again" }])).toEqual({ sounds: [], screen: ["Tornado Emergency: Home, 9:45 PM"] });
+  });
+
   it("two places have two when it gets worse, also after one took over the other's", async () => {
     const d = device();
     d.lists(() => [tornado()]);
