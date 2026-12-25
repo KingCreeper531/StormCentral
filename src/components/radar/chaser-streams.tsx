@@ -1,5 +1,6 @@
 "use client";
 
+import { whyNone } from "@/lib/none";
 import { ExternalLink, MapPin, X } from "lucide-react";
 import { useState } from "react";
 import type { ChaserStreamsResponse, LiveChaserStream } from "@/lib/chaser-streams";
@@ -18,14 +19,13 @@ const LIVE_PILL = "rounded-[3px] bg-nogo px-1 text-[0.625rem] leading-4 font-bol
  * Central; then every chaser channel on the list, to open on YouTube.
  */
 export function ChaserStreams({
-  data,
-  error,
+  streams,
   chaserFor,
   onShowOnMap,
   now,
 }: {
-  data: ChaserStreamsResponse | undefined;
-  error: unknown;
+  /** useChaserStreams. */
+  streams: Parameters<typeof whyNone>[0] & { data: ChaserStreamsResponse | undefined };
   /** The Storm Central chaser streaming this, when they're sharing their position. */
   chaserFor: (s: LiveChaserStream) => ChaserDto | null;
   onShowOnMap: (c: ChaserDto) => void;
@@ -33,6 +33,8 @@ export function ChaserStreams({
 }) {
   const t = useT();
   const [playing, setPlaying] = useState<string | null>(null);
+  const { data } = streams;
+  const error = whyNone(streams);
   const live = data?.live ?? [];
   const current = live.find((s) => s.videoId === playing) ?? null;
   const liveNames = new Set(live.map((s) => s.channelName.toLowerCase()));

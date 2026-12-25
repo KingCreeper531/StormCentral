@@ -16,6 +16,13 @@ export function tellsNone(q: { data?: unknown; dataUpdatedAt: number; isPlacehol
   return now - trueTime(q.dataUpdatedAt) <= atMost && !(now - made > atMost);
 }
 
+/**
+ * Why there's no answer, once a question has failed: also while it's asked again, when its error is gone for the moment.
+ * With "Loading" in between nobody would learn that the source refuses.
+ */
+export const whyNone = (q: { data?: unknown; error: unknown; errorUpdateCount: number; failureCount: number; failureReason?: unknown }): unknown =>
+  q.error ?? (q.data === undefined && (q.errorUpdateCount > 0 || q.failureCount > 1) ? (q.failureReason ?? new Error("no answer")) : null);
+
 type Search = { data?: readonly unknown[]; isError: boolean; isPending: boolean; fetchStatus: string };
 /** What a search box may say of the places it asked for: "none" only when everybody who was asked has answered. */
 export function searchState(asked: readonly Search[]): "waits" | "found" | "failed" | "none" {

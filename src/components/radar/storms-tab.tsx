@@ -1,5 +1,6 @@
 "use client";
 
+import { whyNone } from "@/lib/none";
 import { memo } from "react";
 import { useIn48 } from "@/hooks/use-in48";
 import { haversineKm } from "@/lib/geo";
@@ -45,7 +46,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
   // The storms overhead first: "No active tropical cyclones" at the top read as "no storm". One out near the place leads.
   const near = d.storms.some((s) => haversineKm(s, loc) <= NEAR_CYCLONE_KM);
   const cyclones = layers.showTropical && (
-    <Section title="Tropical cyclones" pending={!d.storms.length && (west ? !d.none.typhoons && !d.typhoons.isError : !d.none.tropical)} error={west ? null : d.tropical.error} what="the NHC storms">
+    <Section title="Tropical cyclones" pending={!d.storms.length && (west ? !d.none.typhoons && !d.typhoons.isError : !d.none.tropical)} error={west ? null : whyNone(d.tropical)} what="the NHC storms">
       <TropicalList
         storms={d.storms}
         west={west}
@@ -65,19 +66,19 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
   return (
     <div className="md:px-2">
       {layers.showCams && (
-        <Section title="Live cameras nearby" pending={d.webcams.isPending} error={d.webcams.error} what="the live cameras">
+        <Section title="Live cameras nearby" pending={d.webcams.isPending} error={whyNone(d.webcams)} what="the live cameras">
           <WebcamList cams={d.camList} location={loc} selectedId={picked("cam")} onSelect={(c) => onFocus("cam", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {near && cyclones}
       {(layers.showCells || layers.showTvs) && (
-        <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isPending} error={d.cells.error} what="the NEXRAD storm cells">
+        <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isPending} error={whyNone(d.cells)} what="the NEXRAD storm cells">
           <StormCellList known={d.none.cells} cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {!near && cyclones}
       {radar.showStormReports && (
-        <Section title="Storm reports, last {n} h" pending={d.lsr.isPending || d.lsr.isPlaceholderData} error={d.lsr.error} what="the NWS storm reports">
+        <Section title="Storm reports, last {n} h" pending={d.lsr.isPending || d.lsr.isPlaceholderData} error={whyNone(d.lsr)} what="the NWS storm reports">
           <StormReportsList known={d.none.lsr} reports={d.lsrList} hours={LSR_HOURS} now={now} timeZone={timeZone} location={loc} selectedId={picked("lsr")} onSelect={(r) => onFocus("lsr", r.id, r.lon, r.lat)} />
         </Section>
       )}

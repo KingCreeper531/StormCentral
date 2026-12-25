@@ -1,5 +1,6 @@
 "use client";
 
+import { whyNone } from "@/lib/none";
 import type { PlaceZone } from "@/lib/clock";
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
@@ -65,19 +66,20 @@ export const ReportsTab = memo(function ReportsTab({ data: d, selection, onFocus
   const official = layers.showStormReports;
   const spotters = layers.showReports && COMMUNITY_ENABLED;
   const waiting = (official && !d.none.lsr) || (spotters && !d.none.posts);
-  const failed = (official && !!d.lsr.error) || (spotters && !!d.nearPosts.error);
+  const [noLsr, noPosts] = [official ? whyNone(d.lsr) : null, spotters ? whyNone(d.nearPosts) : null];
+  const failed = !!(noLsr || noPosts);
   const pick = (r: NearbyReport) => (r.kind === "lsr" ? onFocus("lsr", r.id, r.report.lon, r.report.lat) : onFocus("post", r.id, r.post.lon, r.post.lat));
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };
   return (
     <div className="pt-1">
-      {official && !!d.lsr.error && (
+      {!!noLsr && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.lsr.error} what="the NWS storm reports" />
+          <ErrorNote error={noLsr} what="the NWS storm reports" />
         </div>
       )}
-      {spotters && !!d.nearPosts.error && (
+      {!!noPosts && (
         <div className="px-4 pt-2 pb-1 md:px-6">
-          <ErrorNote error={d.nearPosts.error} what="the spotter posts" />
+          <ErrorNote error={noPosts} what="the spotter posts" />
         </div>
       )}
       {nearby.length > 0 ? (

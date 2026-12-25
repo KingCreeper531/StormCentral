@@ -202,8 +202,22 @@ describe("the same of storms, reports and the rest", () => {
       expect(draw("severe", page, seed, 1)).toMatch(says);
       expect(draw("severe", page, seed, null)).not.toMatch(says);
     }
-    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { data, error: null, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
+    const streams = (data?: object) => words(renderToStaticMarkup(createElement(ChaserStreams, { streams: { data, error: null, errorUpdateCount: 0, failureCount: 0 }, chaserFor: () => null, onShowOnMap: () => {}, now: NOW } as unknown as React.ComponentProps<typeof ChaserStreams>)));
     expect(streams({ live: [], channels: [] })).toContain("No storm chasers on the list are live");
     expect(streams()).not.toContain("No storm chasers");
   });
+});
+
+it("a source that has refused says so on Radar while it's asked once more: storms, reports and live chasers", () => {
+  onlineManager.setOnline(true);
+  const refused = (key: readonly unknown[], page: () => React.ReactNode) => {
+    const client = new QueryClient();
+    client.getQueryCache().build(client, { queryKey: key }).setState({ status: "pending", fetchStatus: "fetching", error: null, errorUpdateCount: 1 });
+    return words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "severe" as ModeId }, createElement(page)))));
+  };
+  const storms = radar((data) => createElement(StormsTab, { data, ...tabProps }));
+  expect(refused(qk.stormCells, storms)).toContain("Couldn't load the NEXRAD storm cells.");
+  expect(refused(qk.stormReports(LSR_HOURS), radar((data) => createElement(ReportsTab, { data, ...tabProps })))).toContain("Couldn't load the NWS storm reports.");
+  const streams = { data: undefined, error: null, errorUpdateCount: 1, failureCount: 0 };
+  expect(words(renderToStaticMarkup(createElement(ChaserStreams, { streams, chaserFor: () => null, onShowOnMap: () => {}, now: NOW })))).toContain("Couldn't load the storm chaser streams.");
 });
