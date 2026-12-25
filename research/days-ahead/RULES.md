@@ -30,6 +30,8 @@ it shorter or longer? Should an app show days 8 to 10 as less sure, and how wide
 ## Open and closed
 - **Open: 2021, 2023, 2025.** Everything is tried and chosen there.
 - **Closed: 2022, 2024.** Not downloaded before the open result is written down and pushed. Opened once.
+- A forecast counts for the year of the day it's for. No measurement of a closed year is downloaded with an open one, and forecasts made in late
+  December for January are thrown away as they come in.
 - 2026 isn't used, as long as the keeper of the days doesn't say otherwise.
 
 ## What is counted, for each day ahead

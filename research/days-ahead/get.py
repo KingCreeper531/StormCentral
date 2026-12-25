@@ -27,7 +27,7 @@ for p in P:
         def forecast():
             t = get(f'{B}mos.py?station=K{s}&model=NBE&year1={y}&month1=1&day1=1&hour1=0&year2={y+1}&month2=1&day2=1&hour2=0&format=csv')
             if not t: return
-            return [','.join([r['runtime'][:13], r['ftime'][:13], r['txn'], r['xnd'], r['p12']]) for r in csv.DictReader(io.StringIO(t)) if r['runtime'][11:13] == '01']
+            return [','.join([r['runtime'][:13], r['ftime'][:13], r['txn'], r['xnd'], r['p12']]) for r in csv.DictReader(io.StringIO(t)) if r['runtime'][11:13] == '01' and r['ftime'][:13] <= f'{y+1}-01-01 00']
         def day():
             t = get(f'{B}daily.py?network={st}_ASOS&stations={s}&year1={y}&month1=1&day1=1&year2={y}&month2=12&day2=31&var=max_temp_f&var=min_temp_f&na=blank&format=csv')
             return t and [','.join(l.split(',')[1:4]) for l in t.splitlines()[1:]]
