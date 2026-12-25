@@ -79,3 +79,15 @@ the forecast has 60 mph or more and skin doesn't freeze within ten minutes. This
 
 To repeat: the list of stations from IEM (`net.json`), then `get.py 0 1` (NOAA's archives on S3), `ob.py` (IEM, some minutes), `an.py`,
 `more.py`, `knots.py`, `rule40.py`; for the rest of the day `late.py 0 1`, `obs.py` (IEM, hours), `late_an.py`.
+
+## A second count, by a reader of this one
+
+Thirty other days of 2026 (January to May, October to December), counted anew; in brackets the reader's own range:
+
+| Forecast gust (mph) | Gusts of 40 came, of 100 | Of 50 | Cases |
+|---|---|---|---|
+| 45–49 | 74 (66–83) | | 272 |
+| 50–59 | 91 (83–97) | 53 | 142 |
+| 60 and more | | 83 (45–100) | 24, on 10 days |
+
+By the forecast's run, from 50 mph on: 91 (85–96) of 100 at 18 UTC (114 cases), 88 (77–95) at 0 UTC (48 cases).
