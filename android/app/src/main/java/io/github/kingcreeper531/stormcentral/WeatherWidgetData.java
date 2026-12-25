@@ -508,6 +508,8 @@ final class WeatherWidgetData {
             JSONObject day = new JSONObject();
             day.put("date", date.substring(0, 10));
             int code = at(daily, "weather_code", i) >= 0 ? (int) at(daily, "weather_code", i) : -1;
+            // Today's from its hours, which are here from now on. The other days' hours aren't.
+            if (i == 0 && code >= 0) code = codeToday(body, date.substring(0, 10), code);
             if (code >= 0) day.put("code", code);
             double hi = at(daily, "temperature_2m_max", i);
             double lo = at(daily, "temperature_2m_min", i);
@@ -516,6 +518,21 @@ final class WeatherWidgetData {
             out.put(day);
         }
         return out;
+    }
+
+    private static int codeToday(JSONObject body, String date, int own) {
+        JSONObject hourly = body.optJSONObject("hourly");
+        JSONArray times = hourly == null ? null : hourly.optJSONArray("time");
+        if (times == null) return own;
+        int[] codes = new int[times.length()];
+        int[] chances = new int[times.length()];
+        for (int i = 0; i < codes.length; i++) {
+            // The first hour's code is for what fell up to now.
+            double code = i > 0 && times.optString(i, "").startsWith(date) ? at(hourly, "weather_code", i) : Double.NaN;
+            codes[i] = Double.isNaN(code) ? -1 : (int) code;
+            chances[i] = 1;
+        }
+        return StoredForecast.dayCode(own, codes, chances);
     }
 
     /** Hourly forecast as snapshot "hours": instants, code and temperature. */

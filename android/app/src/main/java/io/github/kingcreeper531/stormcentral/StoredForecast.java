@@ -117,7 +117,10 @@ final class StoredForecast {
         for (int i = 0; allDays != null && i < allDays.length() && days.length() < DAYS; i++) {
             JSONObject d = allDays.optJSONObject(i);
             if (d == null || d.optString("date").compareTo(date) < 0) continue;
-            days.put(copy(d, "date", "code", "hiC", "loC"));
+            JSONObject day = copy(d, "date", "code", "hiC", "loC");
+            JSONObject left = date.equals(d.optString("date")) ? left(f, now) : null;
+            if (left != null) day.put("code", left.optInt("code"));
+            days.put(day);
         }
         JSONArray hours = new JSONArray();
         JSONArray allHours = f.optJSONArray("hours");
@@ -184,6 +187,55 @@ final class StoredForecast {
         return out;
     }
 
+    /** What the rest of today is called where that isn't the day's name any more: snow, once the morning's rain is over (DayLeft in lib/stored-forecast.ts). */
+    private static JSONObject left(JSONObject f, long now) {
+        JSONArray hours = f.optJSONArray("hours");
+        for (int i = 0; hours != null && i < hours.length(); i++) {
+            JSONObject h = hours.optJSONObject(i);
+            long at = h == null ? IsoTime.NONE : IsoTime.parse(h.optString("time"));
+            if (at != IsoTime.NONE && at <= now && now < at + HOUR) return h.optJSONObject("left");
+        }
+        return null;
+    }
+
+    private static boolean isIce(int code) {
+        return code == 56 || code == 57 || code == 66 || code == 67;
+    }
+
+    private static boolean isSnow(int code) {
+        return (code >= 71 && code <= 77) || code == 85 || code == 86;
+    }
+
+    /**
+     * A day's code from its hours, for a forecast of our own: Open-Meteo's is the highest hour's, and one hour of snow makes a
+     * day of rain "Snow". Thunder and ice lead, else what falls longest, by the chances (dayCourse in lib/day-course.ts).
+     * {@code own}: the day's, for one without rain or snow in its hours.
+     */
+    static int dayCode(int own, int[] codes, int[] chances) {
+        int storm = -1;
+        int ice = -1;
+        int snow = -1;
+        int rain = -1;
+        double balance = 0;
+        for (int i = 0; i < codes.length; i++) {
+            int c = codes[i];
+            if (c < WET_CODE) continue;
+            if (c >= 95) storm = Math.max(storm, c);
+            else if (isIce(c)) ice = Math.max(ice, c);
+            else if (isSnow(c)) {
+                snow = Math.max(snow, c);
+                balance += chances[i];
+            } else {
+                rain = Math.max(rain, c);
+                balance -= chances[i];
+            }
+        }
+        if (storm >= 0) return storm;
+        if (ice >= 0) return ice;
+        if (snow < 0 && rain < 0) return own;
+        return rain < 0 || (snow >= 0 && balance > 0) ? snow : rain;
+    }
+
     /** What the morning briefing says about today. */
     static final class Today {
         /** WMO weather code, or -1. */
@@ -203,12 +255,15 @@ final class StoredForecast {
         boolean wet;
         /** From which chance (%) on a figure is said. */
         int some = SOME_CHANCE;
+        /** What comes one after the other, "rain", "snow", "ice" or "storm", where that changes; and the place's clock hours it begins at. */
+        String[] runs = {};
+        int[] runHours = {};
     }
 
     /** What falls on a day of this code and high, for a forecast of our own (kindAt in lib/weather/day-rain.ts). */
     static String falls(int code, double hiC) {
-        if (code == 56 || code == 57 || code == 66 || code == 67) return "freezing rain";
-        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return "snow";
+        if (isIce(code)) return "freezing rain";
+        if (isSnow(code)) return "snow";
         if (code >= WET_CODE || Double.isNaN(hiC) || hiC > 2) return "rain";
         return hiC <= 0 ? "snow" : "rain or snow";
     }
@@ -225,6 +280,21 @@ final class StoredForecast {
         t.what = d.optString("what", "rain");
         t.wet = d.optBoolean("wet");
         t.some = f.optInt("some", SOME_CHANCE);
+        JSONObject left = left(f, now);
+        if (left != null) {
+            t.code = left.optInt("code", t.code);
+            t.what = left.optString("what", t.what);
+        }
+        JSONArray runs = (left != null ? left : d).optJSONArray("runs");
+        if (runs != null) {
+            t.runs = new String[runs.length()];
+            t.runHours = new int[runs.length()];
+            for (int i = 0; i < t.runs.length; i++) {
+                JSONObject r = runs.optJSONObject(i);
+                t.runs[i] = r == null ? "" : r.optString("kind");
+                t.runHours[i] = r == null ? 0 : clockHour(r.optLong("at"), f.optLong("utcOffsetSeconds", 0));
+            }
+        }
         double pop = number(d, "pop");
         t.pop = Double.isNaN(pop) ? -1 : (int) Math.round(pop);
         String date = dateAt(f, now);

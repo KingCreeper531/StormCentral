@@ -798,12 +798,12 @@ public final class AlertsWorker extends Worker {
     private static StoredForecast.Today fetchToday(Place p, String model) throws Exception {
         String url = "https://api.open-meteo.com/v1/forecast?latitude=" + fmt(p.lat) + "&longitude=" + fmt(p.lon)
                 + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_gusts_10m_max,uv_index_max"
-                + "&hourly=precipitation_probability&timezone=auto&forecast_days=1&timeformat=unixtime"
+                + "&hourly=precipitation_probability,weather_code&timezone=auto&forecast_days=1&timeformat=unixtime"
                 + (model != null && model.matches("[a-z0-9_]{1,40}") ? "&models=" + model : "");
         JSONObject res = new JSONObject(get(url, "application/json"));
         JSONObject d = res.getJSONObject("daily");
         StoredForecast.Today t = new StoredForecast.Today();
-        t.code = d.getJSONArray("weather_code").optInt(0, -1);
+        t.code = codeAhead(res, d.getJSONArray("weather_code").optInt(0, -1));
         t.hiC = d.getJSONArray("temperature_2m_max").optDouble(0, Double.NaN);
         t.loC = d.getJSONArray("temperature_2m_min").optDouble(0, Double.NaN);
         t.pop = d.getJSONArray("precipitation_probability_max").optInt(0, -1);
@@ -815,6 +815,22 @@ public final class AlertsWorker extends Worker {
         t.some = 10;
         t.wet = d.getJSONArray("precipitation_sum").optDouble(0, 0) >= 0.1 || t.code >= 95;
         return t;
+    }
+
+    /** Today's code from the hours still to come (StoredForecast.dayCode). */
+    private static int codeAhead(JSONObject f, int own) {
+        JSONObject h = f.optJSONObject("hourly");
+        JSONArray time = h == null ? null : h.optJSONArray("time");
+        JSONArray code = h == null ? null : h.optJSONArray("weather_code");
+        JSONArray pop = h == null ? null : h.optJSONArray("precipitation_probability");
+        if (time == null || code == null) return own;
+        int[] codes = new int[time.length()];
+        int[] chances = new int[time.length()];
+        for (int i = 0; i < codes.length; i++) {
+            codes[i] = time.optLong(i) * 1000 > System.currentTimeMillis() ? code.optInt(i, -1) : -1;
+            chances[i] = pop == null ? 100 : pop.optInt(i, 100);
+        }
+        return StoredForecast.dayCode(own, codes, chances);
     }
 
     /** The place's clock hour with the highest rain chance still ahead today, or -1. */
