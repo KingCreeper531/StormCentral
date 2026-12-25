@@ -13,11 +13,11 @@ A little better it still is on day 11, where this forecast ends. Tomorrow is day
 |---|---|---|---|---|---|---|
 | 1 | 2.0 | | 94 of 100 | 72% (71–73) | | 52% (48–55) |
 | 3 | 2.5 | 2.7 | 90 | 65% (63–66) | 57% (55–59) | 41% (39–44) |
-| 5 | 3.2 | 3.1 | 82 | 54% (52–56) | 50% (48–52) | 30% (28–33) |
+| 5 | 3.2 | 3.1 | 82 | 54% (52–56) | 50% (48–52) | 30% (28–32) |
 | 7 | 4.3 | 3.7 | 71 | 39% (37–42) | 40% (37–43) | 18% (16–20) |
 | 8 | 4.8 | 4.0 | 67 | 32% (29–35) | 34% (31–37) | 13% (11–15) |
-| 9 | 5.2 | 4.4 | 63 | 26% (23–29) | 29% (26–33) | 9% (8–11) |
-| 10 | 5.7 | 4.7 | 59 | 20% (16–22) | 24% (20–27) | 6% (5–8) |
+| 9 | 5.2 | 4.4 | 63 | 26% (23–29) | 29% (25–33) | 9% (8–11) |
+| 10 | 5.7 | 4.7 | 59 | 19.5% (16–22) | 24% (20–27) | 6% (5–8) |
 | the usual | 7.1 | 6.2 | 45 | | | |
 
 (2022 and 2024; 95% ranges.)
@@ -53,15 +53,17 @@ In San Diego, Los Angeles and San Francisco the forecast isn't bad (3.5 to 4.1 �
    The test was for all seasons together; by season it's shown only. All places have the same range here: most likely too wide for the coast and too narrow for the plains.
 3. **Rain from day 9 on** says little more than how often it rains there at that time of year (in summer from day 7 on). The chances themselves are honest: on day 7 it rained after
    "15 to 24%" 20 of 100 times, after "45 to 54%" 50. That's for 12 hours, not for a whole day.
-4. **The Blend's own spread** can say which days are surer: on day 8 the high is off by 6.2 °F in the third where it's least sure, by 4.0 in the surest. Ranges made from it weren't tested.
+4. **The Blend's own spread** can say which days are surer: on day 8 the high is off by 6.2 °F in the third where it's least sure, by 4.0 in the surest. Ranges made from it weren't tested, nor ranges by region; each would need a small test of its own.
 
 ## Proposed for the Discoveries page
 > **How far ahead can you trust a forecast?** We compared five years of the National Weather Service's blended forecast with what really came at 104 US airports. Tomorrow's high is off by 2 °F on
 > average, the one in a week by about 4, the one in ten days by almost 6. Just taking what's usual for the date is off by 7. So the forecast is clearly better than the calendar until about day 9 for highs and
-> day 8 for rain, by the bar we set beforehand. In San Diego, Los Angeles and San Francisco it's less: the days there are so alike that the calendar is nearly as good. We set the rules first
-> and tested them on two years we hadn't looked at.
+> day 8 for the chance of rain in 12 hours. By "clearly" we mean misses at least a fifth smaller than the calendar's (for rain, a score at least a tenth better). In San Diego, Los Angeles and San Francisco it's
+> only until day 5 or 6 for highs: the days there are so alike that the calendar is nearly as good. We set the rules first and tested them on two years we hadn't looked at.
 
 ## Not tested, and weak spots
 Other forecasts than the Blend; towns away from an airport; Alaska, Hawaii, Puerto Rico; rain for a whole day. The bulletin's low is the night's, the airport's the calendar day's: at 8 places of the open years that
 made day 2 look 0.3 °F worse than it is. Gauges catch snow badly. 31 forecasts or measurements over 60 °F from the usual were left out in the closed years. The published work we read (Brooks and others, 1997, Oklahoma City)
 found TV rain chances hardly better than the usual by day 3 and 4; here it's day 8, 25 years and more later, with another forecast and another measure, so the two can't be set side by side as progress.
+
+Checked by a second session with its own code, from the archive: San Diego, Chicago, Abilene and New Orleans, highs of the closed years, no difference. Lows, rain, ranges and spread weren't counted a second time.
