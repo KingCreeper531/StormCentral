@@ -1,0 +1,6 @@
+3420 reports of 1.5 inches or more without a listed storm within 10 km
+  nearest radar under 10 km away: 319 ; over 200 km: 290
+  largest listed size at any radar within 10 km, 20 minutes before to 5 after: {'no cell': 1425, 'up to 0.75': 137, '1.00': 52, '1.25-1.50': 208, '1.75-2.00': 333, '2.25-2.75': 464, '3.00+': 446}
+  largest listed size at any radar within 20 km, 20 minutes before to 5 after: {'no cell': 1115, 'up to 0.75': 122, '1.00': 46, '1.25-1.50': 234, '1.75-2.00': 364, '2.25-2.75': 624, '3.00+': 728}
+  largest listed size at any radar within 30 km, 20 minutes before to 5 after: {'no cell': 1023, 'up to 0.75': 104, '1.00': 54, '1.25-1.50': 204, '1.75-2.00': 394, '2.25-2.75': 655, '3.00+': 818}
+  by year: {2016: 432, 2017: 334, 2018: 175, 2019: 560, 2020: 610, 2021: 227, 2022: 272, 2023: 354, 2024: 173, 2025: 283} ; days with the most: {'2020-04-28': 110, '2025-04-17': 65, '2024-04-30': 57, '2023-07-11': 43, '2025-04-18': 42, '2016-05-29': 39} (no cell within 30 km)
