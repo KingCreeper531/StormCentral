@@ -9,7 +9,7 @@
  * person's clock settings (lib/clock), like every other time in the app.
  */
 import type { AirQuality, Forecast } from "../api/open-meteo";
-import { chanceIn, isIce, isStorm as isStormCode, NO_CHANCE, someChance, SOME_CHANCE, worksOutDays } from "../day-chance";
+import { chanceIn, ICE_SAID, isIce, isStorm as isStormCode, NO_CHANCE, SOME_CHANCE, someChance, worksOutDays } from "../day-chance";
 import type { Translator } from "../i18n/core";
 import { usAqiCategory } from "../science/air";
 import { intensityOf, precipKind, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
@@ -346,9 +346,9 @@ function chanceSentence(p: number, what: string, night: boolean, morning: boolea
   return morning ? t("{p}% chance of {what} today.", vars) : t("{p}% chance of {what} for the rest of the day.", vars);
 }
 
-/** Thunder and ice in these hours that `lead` isn't: the first hour of each. */
+/** Thunder, and ice from `ICE_SAID` on, in these hours that `lead` isn't: the first hour of each. */
 const dangersIn = (f: Forecast, list: readonly Hour[], lead: Kind | null): Hour[] =>
-  (["storm", "freezing"] as const).flatMap((k) => (k === lead ? [] : (list.find((h) => kindOf(f, [h]) === k) ?? []))).sort((a, b) => a.from - b.from);
+  (["storm", "freezing"] as const).flatMap((k) => (k === lead ? [] : (list.find((h) => kindOf(f, [h]) === k && (k === "storm" || (h.chance ?? 100) >= ICE_SAID)) ?? []))).sort((a, b) => a.from - b.from);
 
 /** "Rain now, freezing rain from 4 PM.": each danger with its own time, not that of the rain before it. */
 const withDangers = (text: string, f: Forecast, then: readonly Hour[], t: Translator): string =>
@@ -357,7 +357,7 @@ const withDangers = (text: string, f: Forecast, then: readonly Hour[], t: Transl
 interface FirstRain {
   at: number;
   kind: Kind;
-  /** The hours in which it turns to thunder or ice. */
+  /** The first hours of thunder and of ice, where it isn't that itself. */
   then: Hour[];
 }
 
@@ -378,7 +378,9 @@ function firstRain(f: Forecast, now: number, list: readonly Hour[], end: number)
   }
   const turns = run.findIndex((h, i) => i >= start.length && dangersIn(f, [h], kindOf(f, start)).length > 0);
   const kind = kindOf(f, over.length ? over : turns < 0 ? run : run.slice(0, turns));
-  return { at: over.length ? q!.from : hour!.from, kind, then: turns < 0 ? [] : dangersIn(f, run.slice(turns), kind) };
+  // Dangers count in the whole period, also after a pause.
+  const later = [...(turns < 0 ? [] : run.slice(turns)), ...list.filter((h) => h.to > start.at(-1)!.to || h.to <= start[0]!.from)].sort((a, b) => a.from - b.from);
+  return { at: over.length ? q!.from : hour!.from, kind, then: dangersIn(f, later, kind) };
 }
 
 /** Whether hours before this rain add this much (%) to the chance: "92% from about 11 PM" was 54% from then on. */

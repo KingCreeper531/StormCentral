@@ -10,7 +10,7 @@ import { isStorm, NO_CHANCE, someChance } from "../day-chance";
 import { dayCourse } from "../day-course";
 import { compassWord } from "../geo";
 import type { Translator } from "../i18n/core";
-import { convertBack, dayLimit, rough, under } from "./amounts";
+import { convertBack, dayLimit, IN, rough, under } from "./amounts";
 import { dayFalls, dayWords, kindAt, maybeWet, type Falls } from "./day-rain";
 import { fallsIn, skyName } from "./hour-row";
 import { forceWords, harms } from "./rain-total";
@@ -70,7 +70,7 @@ const fallsNow = (f: Forecast, now: number) => !!f.minutely15?.time.some((s, k) 
 function rainLines(mm: number, tempC: number | null | undefined, sure: boolean, light: boolean, say: DetailSay, harm = false): string[] {
   const u = say.units.precip;
   const heavy = mm >= 5 ? [say.t("It may be heavy.")] : mm >= 2 && !harm ? [say.t("Light to moderate, by the forecast.")] : [];
-  return mm >= 7.6 ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
+  return mm >= 7.6 || harm ? heavy : [...heavy, limitLine(`${hourLimit(mm, tempC, u)}\u00a0${u}`, sure, light, say)];
 }
 
 /** Null for a small chance that a warning, or rain that falls already, says otherwise about. */
@@ -171,8 +171,10 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   if (finite(mm) && !warned && !harm && (pop ?? 100) >= some && !snows && kind !== "snow") {
     const amount = rough(mm, units.precip);
     if (f.mixed && amount) lines.push(t("The forecast has about {amount}.", { amount }));
-    if (f.mixed) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
-    else if (amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
+    // From 68 °F on too many days bring more: 24 of 100, and 36 with less than 0.1 in forecast (40 airports, 2024 and 2025).
+    const warm = toCome.some((j) => (f.hourly.temp[j] ?? 0) >= 20) && (ahead === 0 || mm < 0.25 * IN);
+    if (f.mixed && !warm) lines.push(limitLine(under(dayLimit(mm, ahead), units.precip), (ahead === 0 && fallsNow(f, now)) || (pop ?? 0) >= SURE, false, say));
+    else if (!f.mixed && amount) lines.push(t("The forecast has about {amount} in all.", { amount }));
   }
   if (finite(d.tMax[i]) && finite(d.tMin[i])) lines.push(t("High {hi}, low {lo}.", { hi: fmt.temp(d.tMax[i]), lo: fmt.temp(d.tMin[i]) }));
   const wind = finite(d.windMax[i]) ? fmt.wind(d.windMax[i]) : null;

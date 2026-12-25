@@ -95,7 +95,7 @@ function coldOrHeat(f: Forecast, now: number, alerts: readonly WeatherAlert[], t
  */
 export function outsideTexts(f: Forecast, now: number, alerts: readonly WeatherAlert[], t: Translator, units: UnitPrefs): OutsideText[] {
   const until = icyUntil(f, now);
-  const ice: OutsideText[] = until == null ? [] : [{ kind: "ice", title: t("Roads may still be icy."), detail: t("Freezing rain fell until about {time}, and it's still near freezing.", { time: atHour(f.timezone, until, t) }) }];
+  const ice: OutsideText[] = until == null ? [] : [{ kind: "ice", title: t("Roads may still be icy."), detail: t("The forecast had freezing rain until about {time}, and it's still near freezing.", { time: atHour(f.timezone, until, t) }) }];
   return [...ice, ...weatherTexts(f, now, alerts, t, units)];
 }
 
