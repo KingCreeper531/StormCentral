@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Reading } from "@/components/radar/radar-reading";
-import { useDoubt } from "@/components/daily/stage";
+import { useDoubt, wary } from "@/components/daily/stage";
 import { lookAtClock } from "@/lib/device-clock";
 import { setClock, setSurelyPast, trueNow } from "@/lib/feeds/true-time";
 import type { ReadingSaid, Weather } from "@/lib/radar/reading-words";
@@ -643,4 +643,23 @@ describe("under a tornado warning a storm seen earlier never takes \"any minute\
     expect(await at(12)).toMatchObject({ status: "loading", soon: ANY });
     await close();
   });
+});
+
+it("says nothing dry on a page opened after a storm's radar went silent", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  for (const [lost, unsure] of [[undefined, false], [{ over: NOW - 22 * MIN }, true], [{ due: NOW + 8 * MIN }, true], [{}, true]] as const) {
+    const client = new QueryClient();
+    const root = createRoot(barePage());
+    let seen: [doubt: boolean, wary: boolean] | undefined;
+    const Page = () => {
+      const m = useOpening();
+      seen = [useDoubt(m) != null, wary(m)];
+      return null;
+    };
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [], passing: [], turning: [], updated: new Date(NOW).toISOString(), lost });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    expect(seen, JSON.stringify(lost)).toEqual([unsure, unsure]);
+    await act(async () => (root.unmount(), client.clear()));
+  }
 });

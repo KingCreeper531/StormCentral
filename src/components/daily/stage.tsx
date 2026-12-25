@@ -81,8 +81,8 @@ export function useDoubt(m: OpeningModel): number | null {
   const { now } = m.say;
   useStormsSeen(m);
   const here = useOverhead(m.place, now);
-  // A strong storm near is reason enough, also when nobody saw it coming.
-  const until = m.near ? Math.max(doubt(m) ?? 0, now + HOUR_MS) : doubt(m);
+  // A strong storm near is reason enough, also when nobody saw it coming, and so is one lost from sight with its radar.
+  const until = m.near || m.lost ? Math.max(doubt(m) ?? 0, now + HOUR_MS) : doubt(m);
   return here || until != null ? Math.max(here, until ?? 0) : null;
 }
 
@@ -90,7 +90,7 @@ const WET = /flood|storm|rain|snow|winter|blizzard|hurricane|tornado|tropical|ty
 /** By its name, a statement by what it speaks of. One that says nothing counts. */
 const isWet = (a: WeatherAlert) => ofStorm(a) || !(statement(a) ?? a.event).trim() || WET.test(statement(a) ?? a.event);
 /** Whether nothing may be said of how hard it rains or snows: a warning leads, a storm is near, one of all the alerts the page shows is about it, or they aren't known in full. */
-export const wary = (m: OpeningModel) => leads(m) || !m.known || m.overhead || m.near || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
+export const wary = (m: OpeningModel) => leads(m) || !m.known || m.overhead || m.near || m.lost || m.tracks.length + m.unshown.length > 0 || m.opening.storm != null || m.opening.alerts.some(isWet);
 
 /** Asking for warnings usually takes a moment. This long the page waits to be told how to arrange itself, with only the temperature shown. */
 const WAIT_MS = 2000;
