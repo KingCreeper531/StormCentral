@@ -40,3 +40,6 @@ Any mention in the text or the headline counts, but for: "will / may be issued",
 - TypeScript and Java say the same for all 19,830. 7,553 tests of the page and 54 of Android pass (the latter with plain Java, not with Gradle or on a phone).
 
 **Not tested:** a real phone; emergencies in other products (flood warnings, tropical statements, civil emergency messages); texts in Spanish; how the interface splits old texts.
+
+## Does an emergency come with the warning or as an update? (added 2026-12-25 08:54 UTC, `upd.py`)
+Of 1,130 warnings that were an emergency at some time and whose start is known, 459 (41 of 100) became one by an update of the same number: tornado 170 of 276, flash flood 289 of 854. Since 2020: 44 of 86 and 117 of 350. Minutes after the warning's start, middle (25 to 75 of 100): tornado 14 (8 to 23), flash flood 96 (51 to 173). An office often declares one with a new warning and number for an area that was warned already; those count as "with the warning", so the share of people who had been told before is higher.
