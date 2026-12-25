@@ -2,7 +2,7 @@
 
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Crosshair, MapPin } from "lucide-react";
-import { Fragment, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preconnect } from "react-dom";
 import { PLACE_HOSTS, searchPlaces, type Place } from "@/lib/api/open-meteo";
 import { useGeolocate } from "@/hooks/use-geolocate";
@@ -27,7 +27,13 @@ const geocode = (term: string, near: { lat: number; lon: number }) =>
     queryKey: ["geocode", term.toLowerCase(), Math.round(near.lat), Math.round(near.lon)],
     queryFn: ({ signal }) => searchPlaces(term, signal, near),
     staleTime: 24 * 3_600_000,
+    // What was found so far stays while the next letter is looked up. With nothing there for that moment, a press on a
+    // place that was just seen fell on what's behind the search, and only closed it.
+    placeholderData: (before: Place[] | undefined, asked) => (asked && goesOn(asked.queryKey[1] as string, term.toLowerCase()) ? before : undefined),
   });
+
+/** The same words with more typed, or some taken away. */
+export const goesOn = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
 
 /** Save or unsave a place without choosing it (the row itself picks it). */
 function BookmarkButton({ saved, label, onToggle }: { saved: boolean; label: string; onToggle: () => void }) {
@@ -58,6 +64,31 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
+/** The click comes with the finger lifting, or right after it. */
+const CLICK_MS = 100;
+
+/**
+ * What stands under a finger stays there until it's lifted: an answer that comes in between waits. Else the browser finds
+ * another row under it than the one that was pressed, and clicks neither.
+ */
+function useHeld<T>(): [T | null, (shown: T) => void] {
+  const [held, setHeld] = useState<T | null>(null);
+  useEffect(() => {
+    if (held === null) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const free = () => setHeld(null);
+    const lifted = () => (timer = setTimeout(free, CLICK_MS));
+    window.addEventListener("pointerup", lifted);
+    window.addEventListener("pointercancel", free);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerup", lifted);
+      window.removeEventListener("pointercancel", free);
+    };
+  }, [held]);
+  return [held, setHeld];
+}
+
 export interface PlaceResultsProps {
   /** What's typed (./command-palette has the box, so it's there before this). */
   term: string;
@@ -84,6 +115,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   const qc = useQueryClient();
   const { locate, state: gps, error: gpsError, clearError } = useGeolocate();
   const [cursor, setCursor] = useState(0);
+  const [held, hold] = useHeld<Item[]>();
+  const list = useRef<HTMLUListElement>(null);
   const q = useDebounced(term.trim(), 120);
   const here = useAppStore((s) => s.location);
   const places = useQuery({ ...geocode(q, here), enabled: q.length >= 2 });
@@ -103,7 +136,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
   }, [term]);
 
   // Empty search: your location and saved places. Typing: matching saved places, then search results.
-  const items = useMemo<Item[]>(() => {
+  const found = useMemo<Item[]>(() => {
     const needle = term.trim().toLowerCase();
     // From the start of a word: "york" finds New York, "ames" is not Jamestown.
     const savedHits = saved.filter((p) => !needle || ` ${p.name.toLowerCase()}`.includes(` ${needle}`)).map<Item>((place) => ({ kind: "saved", place }));
@@ -111,6 +144,12 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     // Only with nothing typed: first in the list, Enter would pick it instead of the place typed.
     return needle ? [...savedHits, ...results] : [{ kind: "gps" }, ...savedHits];
   }, [places.data, term, saved]);
+  const items = held ?? found;
+  // It never gets smaller while it's open: what is pressed is inside, whatever has just changed.
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (el?.offsetHeight && el.offsetHeight > parseFloat(el.style.getPropertyValue("--tallest") || "0")) el.style.setProperty("--tallest", `${el.offsetHeight}px`);
+  });
 
   const isSaved = (p: Place) => saved.find((s) => near(s, p));
   const toggleSave = (p: Place) => {
@@ -142,8 +181,8 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
     const typed = term.trim();
     const item = items[cursor];
     if (cursor > 0 || item?.kind === "saved" || typed.length < 2 || (typed === q && !places.isFetching && (item || !places.isError))) return choose(item);
-    const found = await qc.fetchQuery(geocode(typed, here)).catch(() => null);
-    if (found?.[0] && isTyped(typed)) choose({ kind: "place", place: found[0] });
+    const first = await qc.fetchQuery(geocode(typed, here)).catch(() => null);
+    if (first?.[0] && isTyped(typed)) choose({ kind: "place", place: first[0] });
   };
 
   useImperativeHandle(keys, () => (e: React.KeyboardEvent) => {
@@ -179,16 +218,18 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
 
   return (
     <>
-      {/* Always mounted (zero height when empty) so screen readers announce changes. */}
-      <p role="status" aria-live="polite" className={cn("px-4 text-xs text-ink-2", status && "pt-2.5 pb-1")}>
+      {/* Always mounted (zero height when empty) so screen readers announce changes. Under the list, so that it moves no row away from the finger. */}
+      <p role="status" aria-live="polite" className={cn("px-4 text-xs text-ink-2", items.length > 0 && "order-1", status && (items.length ? "pt-1 pb-2.5" : "pt-2.5 pb-1"))}>
         {status}
       </p>
 
       <ul
+        ref={list}
         id="palette-list"
         role="listbox"
         aria-label={t("Results")}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5"
+        onPointerDown={() => hold(items)}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:min-h-[min(var(--tallest,0px),440px,60vh)] md:max-h-[min(440px,60vh)] md:flex-none md:pb-1.5"
       >
         {items.map((item, i) => {
           const heading =
@@ -247,7 +288,7 @@ export function PlaceResults({ term, entered, isTyped, visit, keys, onActive, on
           );
         })}
       </ul>
-      {items.some((i) => i.kind === "place") && <PlaceCredit className="shrink-0 text-[min(0.75rem,15px)] leading-[1.35] border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
+      {items.some((i) => i.kind === "place") && <PlaceCredit className="order-1 shrink-0 text-[min(0.75rem,15px)] leading-[1.35] border-t border-line px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)_+_8px)] md:pb-2" />}
     </>
   );
 }
