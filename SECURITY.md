@@ -3,7 +3,7 @@
 Found a way to get at someone's account, data or device through Storm Central? Please report it privately, not in a public issue.
 
 1. Open the repository's [Security tab](https://github.com/KingCreeper531/StormCentral/security) and choose **Report a vulnerability**.
-2. Say what someone could do with it, the steps to repeat it, and which version you used (web, Windows, Mac or Android).
+2. Say what someone could do with it, the steps to repeat it, and which version you used (web, Windows, Mac, Linux or Android).
 
 No such button there? Open an issue that only says you found a security problem, without any details, and you'll be asked for them in private.
 

@@ -25,6 +25,7 @@ npm run dev                  # http://localhost:3000
 | `npm run build` / `npm start` | Production build of the web app |
 | `npm run desktop:build`, `desktop:dist` | Windows app (Electron) |
 | `npm run desktop:dist:mac` | Mac app (.dmg), on a Mac |
+| `npm run desktop:dist:linux` | Linux app (AppImage and .deb), on a Linux computer with the processor it's for |
 | `npm run android:build` | Android app (static export + Capacitor) |
 
 Without a database setting, accounts and spotter reports use a local SQLite file in `data/`. A host without a writable disk needs `DATABASE_URL` to point at a libSQL (Turso) database.
@@ -39,7 +40,7 @@ Without a database setting, accounts and spotter reports use a local SQLite file
 |---|---|
 | `src/` | The app (Next.js): `app/` pages and API routes, `components/`, `lib/` (feeds, radar, science, server code), `hooks/`, `store/`, `modes/`, `types/`, `native/` (Android-only code) |
 | `public/` | Static files the app serves: icons, the service worker, vendored map data |
-| `desktop/` | The Windows and Mac app (Electron) |
+| `desktop/` | The Windows, Mac and Linux app (Electron) |
 | `android/` | The Android app (Capacitor), including its widgets and Glyph support |
 | `outlook/` | The hourly automatic storm outlook ([README](outlook/README.md)) |
 | `pro-server/` | The optional Pro data server (GOES and MRMS grids) |
