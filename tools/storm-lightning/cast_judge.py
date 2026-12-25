@@ -1,5 +1,5 @@
 """
-Ours against LightningCast by the rules of LIGHTNINGCAST.md:  PEOPLE=<census file> python cast_judge.py <tables> <chances of the frozen version> <cast.py's folder> <cast_truth.py's folder>
+Ours against LightningCast by the rules of LIGHTNINGCAST.md:  PEOPLE=<census file> python cast_judge.py <tables> <chances of the frozen version> <cast.py's folder> <cast_truth.py's folder> [list of days]
 """
 import os
 import sys
@@ -19,7 +19,7 @@ ASKS = ("S, a flash in 60 minutes (its own)", "M, a stroke in 60 minutes", "A, a
 WHERE = ("all", "18 to 22 UTC", "02 and 04 UTC", "no flash within 25 km yet")
 GROUNDS = ("MRMS 50%", "LightningCast 50%")
 L = np.unique(np.r_[0.0005, np.geomspace(0.001, 0.1, 80), np.linspace(0.1, 0.95, 171), 1 - np.geomspace(0.05, 0.0005, 60)])
-days = [d for d in open(f"{G.HERE}/cast-days.txt").read().split()]
+days = [d for d in open(sys.argv[5] if len(sys.argv) > 5 else f"{G.HERE}/cast-days.txt").read().split()]
 G.R.allowed(days)
 size, lost, used = len(G.Places().lat), {"no truth": 0, "no picture": 0, "ours has no number": 0}, 0
 n = np.zeros((len(NAMES), len(WHERE), 4, len(L), len(days)))  # ground, then first ones of the three questions
@@ -63,7 +63,7 @@ free = [d for d in G.R.free() if d >= "2022-08-01"]
 w = np.array([sum(warm(f) == warm(d) for f in free) / sum(warm(e) == warm(d) for e in days) for d in days])
 W = C.draws(days) * w[:, None]
 rate = lambda a, b, k=slice(None): f"{100 * (a[k] @ w[k]) / (b[k] @ w[k]):.1f} [{', '.join(f'{100 * v:.1f}' for v in C.between((a[k] @ W[k]) / np.maximum(b[k] @ W[k], 1e-9)))}]"
-print(f"{len(days)} open days, {used} times counted, left out for both: {lost}. 99% ranges. Places at a moment, not storms.")
+print(f"{len(days)} days, {used} times counted, left out for both: {lost}. 99% ranges. Places at a moment, not storms.")
 for o, ask in enumerate(ASKS):
     for wh, name in enumerate(WHERE):
         for g, ground in enumerate(GROUNDS):
