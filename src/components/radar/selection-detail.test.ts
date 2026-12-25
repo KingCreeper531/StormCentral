@@ -21,3 +21,14 @@ it("sends nobody to a window for a storm far off while one was overhead when its
   // Too old to be drawn.
   expect(card([far, storm("UEX-C3", 1, 24)])).not.toContain("From a window");
 });
+
+it("keeps a storm's minutes while the warnings aren't known", () => {
+  const cell = { ...storm("GLD-N1", 30, 4), motion: { fromDeg: 225, speedKt: 30 } } as StormCell;
+  const card = (warningsLoading: boolean) => {
+    const alerts = { ranked: [], holding: [], warningsFailed: false, warningsLoading, warningsOld: false };
+    const data = { now: NOW, timeZone: "America/Chicago", loc, archived: false, alerts, cellList: [cell], allCells: [cell] };
+    return renderToString(createElement(SelectionBody, { active: { kind: "cell", id: cell.id, cell }, data, opening: {} } as unknown as React.ComponentProps<typeof SelectionBody>)).replace(/<[^>]+>/g, "");
+  };
+  expect(card(true)).toMatch(/reaches Culbertson, NE in about \d+ min/);
+  expect(card(false)).toMatch(/comes near Culbertson, NE within the hour/);
+});

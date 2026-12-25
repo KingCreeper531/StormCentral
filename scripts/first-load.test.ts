@@ -19,18 +19,21 @@ const HOME = [...EVERY_PAGE, "src/components/shell/app-shell.tsx", "src/lib/feed
 const PAGES = {
   news: { files: [...EVERY_PAGE, "src/app/news/page.tsx"], limit: 107 },
   settings: { files: [...EVERY_PAGE, "src/app/settings/page.tsx"], limit: 127.5 },
-  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 173 },
+  daily: { files: [...HOME, "src/components/modes/daily-mode.tsx"], limit: 172 },
   // The red warning's bar shares the opening's code from Pro's side: cut into more files that packs 1.7 KB worse here.
   // 0.5 KB decide which rotation leads and whether our estimate may lead (lib/rotation-rule): before the first word, or it frightens.
   // 12 KB of it draw the picture the radar opens with (map/opening-picture.ts): warnings and rain are there some two seconds sooner.
   // This limit doesn't go up any more, whatever a new layer needs: its code comes with its switch, or room is made first.
-  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 528 },
+  radar: { files: [...HOME, "src/components/modes/severe-mode.tsx"], limit: 527 },
 } as const;
 type Page = keyof typeof PAGES;
 const NAMES = Object.keys(PAGES) as Page[];
 
 /** Left out of every page's first load on purpose; with what they would bring along. One to a line, so that two updates don't clash here. */
 const NOWHERE_AT_FIRST = [
+  /shell\/user-menu-panel/,
+  /weather\/dot-icons/,
+  /addons\/featured/,
   /(components|lib)\/practice\//,
   /community\/chaser-beacon\.tsx/,
   /lib\/alerting\/(engine|extras)/,
@@ -98,6 +101,7 @@ const NOT_AT_FIRST: Record<Page, RegExp[]> = {
     /places\/(credits|answer|squares|load|format|gaps)/,
     /radar\/(archive-|chaser-streams|flood-key)/,
     /radar\/alert-detail/,
+    /layers\/storm-path-layer/,
     /radar\/storms-tab/,
     /signs-(layer|style)/,
     /lib\/pro\/scales/,

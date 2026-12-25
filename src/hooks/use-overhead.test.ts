@@ -553,3 +553,29 @@ it("a storm overhead doesn't go away with the connection: only a new answer with
   await act(async () => root.unmount());
   client.clear();
 });
+
+it("an ordinary storm keeps its time while the country's warnings aren't here, unless our server has asked them", async () => {
+  useAppStore.setState({ location: { ...HERE, source: "search" }, hydrated: false });
+  const client = new QueryClient();
+  const root = createRoot(barePage());
+  let m!: OpeningModel;
+  const Page = () => ((m = useOpening()), null);
+  const storm = { id: "TLX-B", etaMin: 32, arrivesAt: NOW + 32 * MIN, level: 0, distanceKm: 30, headingDeg: 90, speedKt: 30, maxHailIn: null, maxDbz: 57, tvs: null, meso: null, radar: "TLX", stormId: "B", lat: HERE.lat, lon: HERE.lon - 0.33 };
+  const [w, e] = [storm.lon - 0.1, storm.lon + 0.1];
+  const warning = { id: "w", event: "Severe Thunderstorm Warning", source: "nws", severity: "Severe", tags: [], sent: new Date(NOW).toISOString(), ends: null, expires: new Date(NOW + 40 * MIN).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, HERE.lat - 0.1], [e, HERE.lat - 0.1], [e, HERE.lat + 0.1], [w, HERE.lat + 0.1], [w, HERE.lat - 0.1]]] } };
+  const title = async (told: object, national?: object[]) => {
+    client.setQueryData(qk.localAlerts(HERE), { alerts: [], updated: new Date(NOW).toISOString() });
+    client.setQueryData(["stormEta", Math.round(HERE.lat * 100) / 100, Math.round(HERE.lon * 100) / 100], { storms: [{ ...storm, ...told }], passing: [], turning: [], updated: new Date(NOW).toISOString() });
+    if (national) client.setQueryData(qk.nationalAlerts, { alerts: national, updated: new Date(NOW).toISOString() });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(Page)))));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    return m.opening.storm!.title;
+  };
+  expect(await title({})).toMatch(/^Strong storm about \d/);
+  expect(await title({ onlyRain: true })).toBe("Storm with rain near you within the hour");
+  expect(await title({}, [])).toBe("Storm with rain near you within the hour");
+  // The page's own warnings know better than an answer from before.
+  expect(await title({ onlyRain: true }, [warning])).toMatch(/^Strong storm about \d/);
+  await act(async () => root.unmount());
+  client.clear();
+});

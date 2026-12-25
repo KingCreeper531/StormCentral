@@ -19,7 +19,7 @@ function useShowReal(onShown: () => void) {
   const setMode = useAppStore((s) => s.setMode);
   const setLocation = useAppStore((s) => s.setLocation);
   return ({ alert, place }: RealWarning) => {
-    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, source: "search" });
+    if (!place.selected) setLocation({ name: place.name, lat: place.lat, lon: place.lon, country: place.country, source: "search" });
     setMode("daily");
     openWarningText(alert);
     router.push("/");

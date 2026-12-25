@@ -320,13 +320,14 @@ function tickModel(a: WeatherAlert, n: number, i: AirInput, text?: string | null
   const end = Date.parse(a.ends ?? a.expires);
   const beside = zoneBeside(i, !i.radar && !(i.lead && i.parts.lower));
   // Without an end that can be read there's only where it is.
-  const ends = Number.isFinite(end);
-  const time = ends ? airTime(end, timeZone, t) + beside : "";
-  const day = !ends || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
+  const open = openEnded(a);
+  const ends = open || Number.isFinite(end);
+  const time = ends && !open ? airTime(end, timeZone, t) + beside : "";
+  const day = !time || dayKey(end, timeZone) === dayKey(i.now, timeZone) ? "" : weekday(end, timeZone, t);
   // "hasta la 1:00", "hasta el mié a las 5:45".
   const clock = timeWords(time, t);
   const midnight = midnightOf(end, i.now, timeZone, t);
-  const when = midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
+  const when = open ? t("until further notice").replace(/^(?:until|hasta) /, "") : midnight ? midnightWords(midnight, t.lang) + beside : !day ? clock : t.lang === "es" ? `el ${day} a ${clock}` : `${day} ${clock}`;
   const places = placeLines(warnedPlaces(a, text), t, { max: 1, short: true });
   const code = i.look.tickerCodes && a.event in CODES && a.source !== "eccc" ? (a.tags.some((x) => /EMERGENCY/.test(x)) ? "EMERG" : a.tags.includes("PDS") ? `PDS ${CODES[a.event as BroadcastEvent]}` : CODES[a.event as BroadcastEvent]) : null;
   return {

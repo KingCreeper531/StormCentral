@@ -1,4 +1,4 @@
-/** The plugins among the add-ons made for Storm Central (./featured has the themes too): every page checks the ones that are switched on against these. */
+/** The plugins among the add-ons made for Storm Central (./featured has the themes too): the ones somebody has are checked against these once the page is there (store/addons-store). */
 import pluginRainfall from "../../../examples/addons/plugins/rainfall/stormcentral.json";
 import pluginWildfires from "../../../examples/addons/plugins/wildfires/stormcentral.json";
 import pluginEarthquakes from "../../../examples/addons/plugins/earthquakes/stormcentral.json";

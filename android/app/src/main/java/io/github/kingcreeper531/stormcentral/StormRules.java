@@ -5,6 +5,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -33,7 +34,7 @@ final class StormRules {
         return s.optBoolean("onlyRain") && s.optInt("etaMin", 0) > 15;
     }
 
-    /** When a storm was announced: [time, how dangerous it looked], or only the time from versions before that was kept. */
+    /** When a storm or lightning was announced: [time, how dangerous it looked, where], or only the time from versions before that was kept. */
     static long seenAt(JSONObject seen, String key) {
         JSONArray v = seen.optJSONArray(key);
         return v != null ? v.optLong(0, 0) : seen.optLong(key, 0);
@@ -49,36 +50,55 @@ final class StormRules {
     }
 
     /** How dangerous a storm looked when it was announced, -1 when it wasn't. */
-    private static int told(JSONObject seen, String placeId, JSONObject s, long now) {
+    private static int told(JSONObject seen, String placeId, double lat, double lon, JSONObject s, long now) {
         int told = -1;
         for (String name : names(s)) {
-            String key = placeId + ":" + name;
-            if (now - seenAt(seen, key) >= REPEAT_MS) continue;
-            JSONArray v = seen.optJSONArray(key);
-            told = Math.max(told, v != null ? v.optInt(1, 0) : danger(s));
+            told = Math.max(told, told(seen, placeId, lat, lon, ":" + name, danger(s), now - REPEAT_MS));
         }
         return told;
     }
 
-    static void tell(JSONObject seen, String placeId, JSONObject s, long now) throws JSONException {
-        for (String name : names(s)) seen.put(placeId + ":" + name, new JSONArray().put(now).put(danger(s)));
+    static void tell(JSONObject seen, String placeId, String spot, JSONObject s, long now) throws JSONException {
+        for (String name : names(s)) seen.put(placeId + ":" + name, note(now, danger(s), spot));
+    }
+
+    static JSONArray note(long now, int danger, String spot) {
+        return new JSONArray().put(now).put(danger).put(spot);
+    }
+
+    /**
+     * What a place was told of lightning ({@code what} "") or a storm (":storm") after {@code since}, itself or where it is
+     * under another id: a place that was just saved isn't told again (toldOf in lib/alerting/watch.ts). How dangerous it
+     * looked, {@code unknown} where that wasn't kept, or -1.
+     */
+    static int told(JSONObject notes, String place, double lat, double lon, String what, int unknown, long since) {
+        int told = -1;
+        for (Iterator<String> it = notes.keys(); it.hasNext(); ) {
+            String key = it.next();
+            if (seenAt(notes, key) <= since) continue;
+            JSONArray v = notes.optJSONArray(key);
+            String spot = v == null ? "" : v.optString(2);
+            if (!key.equals(place + what) && !(key.endsWith(what) && !spot.isEmpty() && WarningRules.isAt(spot, lat, lon))) continue;
+            told = Math.max(told, v != null ? v.optInt(1, 0) : unknown);
+        }
+        return told;
     }
 
     /**
      * The storm to tell a place about: of the soonest and those more dangerous than what was announced, the most
      * dangerous, of equal ones the first to come (stormToAnnounce in lib/alerting/extras.ts).
      */
-    static JSONObject toAnnounce(JSONArray storms, JSONObject seen, String placeId, long now) {
+    static JSONObject toAnnounce(JSONArray storms, JSONObject seen, String placeId, double lat, double lon, long now) {
         int most = -1;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
-            if (s != null) most = Math.max(most, told(seen, placeId, s, now));
+            if (s != null) most = Math.max(most, told(seen, placeId, lat, lon, s, now));
         }
         JSONObject worst = null;
         for (int i = 0; storms != null && i < storms.length(); i++) {
             JSONObject s = storms.optJSONObject(i);
             if (s == null) continue;
-            int told = told(seen, placeId, s, now);
+            int told = told(seen, placeId, lat, lon, s, now);
             boolean news = told >= 0 ? told < TORNADO_SIGNATURE && danger(s) >= TORNADO_SIGNATURE : i == 0 || danger(s) > most;
             if (news && (worst == null || danger(s) > danger(worst))) worst = s;
         }
@@ -86,8 +106,8 @@ final class StormRules {
     }
 
     /** The soonest storm, when it isn't the one that is told and wasn't told yet: it's named beside it. Null else. */
-    static JSONObject toldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, long now) {
+    static JSONObject toldFirst(JSONArray storms, JSONObject told, JSONObject seen, String placeId, double lat, double lon, long now) {
         JSONObject s = storms.optJSONObject(0);
-        return s != null && s != told && told(seen, placeId, s, now) < 0 ? s : null;
+        return s != null && s != told && told(seen, placeId, lat, lon, s, now) < 0 ? s : null;
     }
 }

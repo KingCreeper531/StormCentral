@@ -157,9 +157,6 @@ export function buildClimate(records: unknown, normals: unknown, station: AcisSt
   };
 }
 
-/** Whether the table has the normal temperatures: ACIS can fail to send them while it sends the records. */
-export const hasNormals = (c: ClimateTable) => c.hi.some((v) => v != null);
-
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
 /**

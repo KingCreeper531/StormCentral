@@ -15,6 +15,8 @@ import type { LatLon } from "./geo";
 import type { IncomingStorm } from "./storm-eta";
 import { stormPosition } from "./storm-position";
 
+type Warning = Pick<WeatherAlert, "event" | "geometry" | "source" | "ends" | "expires">;
+
 /** Up to this many minutes ahead a storm's minutes hold. */
 export const MINUTES_HOLD = 15;
 
@@ -27,11 +29,29 @@ const LIKE_HAIL_DBZ = 58;
 export const rainKind = (s: Pick<IncomingStorm, "level" | "maxHailIn" | "maxDbz" | "tvs"> & Pick<Partial<IncomingStorm>, "turns" | "hailUnseen">): boolean =>
   s.level < 2 && !s.tvs && !s.turns && (s.maxHailIn ?? 0) < HAIL_IN && !(s.hailUnseen && (s.maxDbz ?? 0) >= LIKE_HAIL_DBZ);
 
-/** Whether a storm on its way to `place` is told for its rain alone, with these warnings for storms in effect. */
-export function onlyRainAt(place: LatLon, warnings: readonly Pick<WeatherAlert, "event" | "geometry" | "source" | "ends" | "expires">[], now: number): (s: IncomingStorm) => boolean {
+/**
+ * Whether it's known that no official warning for a storm holds at a spot. Only then may its words be smaller: a warned
+ * storm half an hour off read as rain sometime in the hour while the list was still loading. `known`: the list that
+ * counts there is here and recent, near Canada its own too.
+ */
+export function unwarned(warnings: readonly Warning[], now: number, known: (at: LatLon) => boolean): (at: LatLon) => boolean {
   const { inside } = stormWarned(warnings, now, true);
-  const here = inside(place);
-  return (s) => !here && rainKind(s) && !inside(stormPosition(s, place, now));
+  return (at) => known(at) && !inside(at);
+}
+
+/**
+ * Whether a storm on its way to `place` is told for its rain alone, with these warnings for storms in effect. Until the
+ * lists are known it's as our server said, which asked for them itself.
+ */
+export function onlyRainAt(place: LatLon, warnings: readonly Warning[], now: number, known: (at: LatLon) => boolean): (s: IncomingStorm) => boolean {
+  const { inside } = stormWarned(warnings, now, true);
+  const free = unwarned(warnings, now, known);
+  const [here, freeHere] = [inside(place), free(place)];
+  return (s) => {
+    if (here || !rainKind(s)) return false;
+    const at = stormPosition(s, place, now);
+    return (freeHere && free(at)) || (!!s.onlyRain && !inside(at));
+  };
 }
 
 /** Its minutes don't hold: "within the hour". */

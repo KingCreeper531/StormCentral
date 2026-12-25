@@ -91,9 +91,12 @@ describe("replaceWebNotification", () => {
   it("doesn't take one down by a list from before it was shown, or of no known time", async () => {
     const made = browser("granted", true);
     await showWebNotification(n);
-    await replaceWebNotification(7, null, Date.now() - 60_000);
-    await replaceWebNotification(7, null, NaN);
+    expect(await replaceWebNotification(7, null, Date.now() - 60_000)).toBe(false);
+    expect(await replaceWebNotification(7, null, NaN)).toBe(false);
     expect(made[0]!.closed).toBe(false);
+    // It's still up, so it isn't forgotten: a list from after it takes it down.
+    expect(await replaceWebNotification(7, null, Date.now() + 1)).toBe(true);
+    expect(made[0]!.closed).toBe(true);
   });
 
   it("leaves one alone that was closed or never shown", async () => {

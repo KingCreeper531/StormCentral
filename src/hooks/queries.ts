@@ -41,7 +41,7 @@ import { pollAgain, pollFor, type Feed, type ModeId } from "@/modes/registry";
 import type { IntlTimesResponse, NoaaTimesResponse } from "@/lib/feeds/radar";
 import type { IntlRadarId } from "@/lib/radar/intl";
 import { askedEarly, LSR_HOURS, noaaTimesPath, peekEarly, placeAlertsPath, pointAlertsUrl, STORM_CELLS_PATH, stormReportsPath, whenRestAsked } from "@/lib/early";
-import { hasNormals } from "@/lib/climate";
+import { hasNormals } from "@/lib/climate-normals";
 import type { ClimateResponse } from "@/lib/feeds/climate";
 import type { OutlookRecord } from "@/lib/auto-outlook/record-file";
 import type { ForecastRecord } from "@/lib/forecast-record";

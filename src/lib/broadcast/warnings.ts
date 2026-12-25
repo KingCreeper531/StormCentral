@@ -1,4 +1,5 @@
 /** The warnings the on-air graphics follow: the counts, the ticker and the one that leads (lead.ts). */
+import { endsAt } from "../alerting/told";
 import { hasEnded, inEffect, withoutCopies } from "../alerts";
 import type { AlertsResponse, WeatherAlert } from "../api/types";
 import { canadaColor } from "../canada";
@@ -34,7 +35,7 @@ export function broadcastWarnings(alerts: readonly WeatherAlert[], now: number):
   const seen = new Set(alerts.flatMap((a) => a.references ?? []));
   return withoutCopies(alerts)
     .filter((a) => isEvent(a.event) && (a.source ?? "nws") === "nws" && !hasEnded(a, now) && !seen.has(a.id) && !!seen.add(a.id))
-    .sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires));
+    .sort((x, y) => byDanger(x, y) || (endsAt(x) - endsAt(y) || 0));
 }
 
 /**
@@ -46,7 +47,7 @@ const leadsInCanada = (a: WeatherAlert) => a.source === "eccc" && a.category ===
 
 /** Both countries', in the order of `broadcastWarnings`. */
 export const together = (us: WeatherAlert[], canada: WeatherAlert[]): WeatherAlert[] =>
-  canada.length ? [...us, ...canada].sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : us;
+  canada.length ? [...us, ...canada].sort((x, y) => byDanger(x, y) || (endsAt(x) - endsAt(y) || 0)) : us;
 
 /** Orders for the people there, whose names don't say "warning". */
 const ORDERS = ["Evacuation Immediate", "Civil Emergency Message"];

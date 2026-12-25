@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { DOT_COLS, DOT_ROWS, dotIconFor, dotsOf } from "@/lib/weather/dot-icons";
+import { usePart } from "@/hooks/use-part";
 import { iconUrl } from "@/lib/weather/wmo";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,9 @@ function subscribeIcons(onChange: () => void) {
   return () => mo.disconnect();
 }
 const dotSnapshot = () => document.documentElement.dataset.icons === "dot";
+
+/** Their code comes with the theme: nobody else loads it. */
+const loadDots = () => import("./dot-weather-icon").then((m) => m.IconDots);
 
 /**
  * Makin-Things weather icon. Rendered through <img> on purpose: each SVG
@@ -36,10 +39,12 @@ export function WeatherIcon({
   fluid?: boolean;
 }) {
   const dots = useSyncExternalStore(subscribeIcons, dotSnapshot, () => false);
-  if (dots) {
+  const { Part: Dots, failed } = usePart(loadDots, dots);
+  // Without them the usual icon says it: a gap would say nothing.
+  if (dots && !failed) {
     return (
       <svg
-        viewBox={`0 0 ${DOT_COLS} ${DOT_ROWS}`}
+        viewBox="0 0 15 11"
         width={size}
         height={Math.round(size * 0.75)}
         role={label ? "img" : undefined}
@@ -48,9 +53,7 @@ export function WeatherIcon({
         className={cn("pointer-events-none shrink-0 select-none", className)}
         style={fluid ? { height: "auto" } : { width: size, height: "auto" }}
       >
-        {dotsOf(dotIconFor(name)).map(([x, y, accent]) => (
-          <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r={0.36} fill={accent ? "var(--color-accent)" : "var(--color-ink)"} />
-        ))}
+        {Dots && <Dots name={name} />}
       </svg>
     );
   }

@@ -260,8 +260,8 @@ export const PRO: Record<string, string> = {
   "The polygon is too big for a storm-based warning": "El polígono es demasiado grande para un aviso por tormenta",
   "Pick a duration from the list": "Elige una duración de la lista",
   "That damage threat isn't available for this product": "Esa amenaza de daños no está disponible para este producto",
-  "A severe thunderstorm warning needs 1 inch hail or 58 mph wind": "Un aviso de tormenta severa necesita granizo de 1 pulgada o viento de 58 mph",
-  "Severe hail or wind needs a severe thunderstorm warning": "El granizo o viento severo necesita un aviso de tormenta severa",
+  "A severe thunderstorm warning needs 1 inch hail or 58 mph wind": "Un aviso de tormenta eléctrica severa necesita granizo de 1 pulgada o viento de 58 mph",
+  "Severe hail or wind needs a severe thunderstorm warning": "El granizo o viento severo necesita un aviso de tormenta eléctrica severa",
 
   // ─── radar archive ─────────────────────────────────────────────────────────
   "The Level III archive starts in April 2020. Level II goes back to 1995.": "El archivo Level III empieza en abril de 2020. Level II llega hasta 1995.",

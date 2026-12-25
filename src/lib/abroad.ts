@@ -65,6 +65,9 @@ export function neighboursInReach(at: LatLon, radiusKm: number): { canada: boole
   return out;
 }
 
+/** This near to Canada (10 km) its warnings count too, which a storm's card and list don't ask for. */
+export const nearCanada = (at: LatLon): boolean => neighboursInReach(at, 10).canada;
+
 /**
  * What an empty list that only has the US (its wildfires, its weather service's reports) says about the `radiusKm` around
  * a place: "all" that there is nothing; "us" that there's nothing in the US part; null nothing at all, for the US is out
