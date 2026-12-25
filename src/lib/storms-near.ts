@@ -8,7 +8,7 @@ import { cellDanger, hailUnseen } from "./feeds/hail-unseen";
 import { nearCanada } from "./abroad";
 import { haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
-import { MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
+import { maybeSoon, MINUTES_HOLD, rainKind, unwarned } from "./only-rain";
 import { oneEach } from "./one-each";
 import { placeNow } from "./rotation-rule";
 import { surelyMisses } from "./opening-tracks";
@@ -77,6 +77,7 @@ export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, wh
     case "over":
       return { line: t("A storm is over you or right beside you now."), note: null };
     case "comes":
+      if (s.vague && maybeSoon(s.eta)) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour, maybe soon.") : t("{n} storms are coming toward you, the first within the hour, maybe soon.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       if (s.vague) return { line: s.n === 1 ? t("A storm is coming toward you, near you within the hour.") : t("{n} storms are coming toward you, the first within the hour.", { n: s.n }), note: t("Our estimate. Follow official warnings.") };
       return { line: s.n === 1 ? t("A storm is coming toward you, in about {n} min.", { n: s.eta }) : t("{n} storms are coming toward you, the first in about {m} min.", { n: s.n, m: s.eta }), note: t("Our estimate. Follow official warnings.") };
     case "unsure":

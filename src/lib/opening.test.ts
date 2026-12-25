@@ -829,7 +829,10 @@ describe("an ordinary storm, told for its rain alone (lib/only-rain)", () => {
     expect([near.title, near.detail].map(plain)).toEqual([expect.stringMatching(/^Storm with rain near you about 7:46 PM$/), expect.stringMatching(/ now, near you in about 11 min\. Our estimate from radar\.$/)]);
     expect(plain(open({ storms: [rain(15)] }).storm!.title)).toContain("about 7:50 PM");
     const far = open({ storms: [rain(16)] }).storm!;
-    expect(far.title).toBe("Storm with rain near you within the hour");
+    expect(far.title).toBe("Storm with rain near you within the hour, maybe soon");
+    expect(open({ storms: [rain(30)] }).storm!.title).toMatch(/maybe soon$/);
+    expect(open({ storms: [rain(31)] }).storm!.title).toBe("Storm with rain near you within the hour");
+    expect(trackingRows([rain(24)], undefined, NORMAN, say)[0]).toMatchObject({ vague: true, time: "Within the hour, maybe soon" });
     expect(plain(`${far.title} ${far.detail}`)).not.toMatch(/\d+ min|:\d\d/);
     const [row] = trackingRows([rain(47)], undefined, NORMAN, say);
     expect(row).toMatchObject({ title: "Storm with rain", vague: true, time: "Within the hour" });

@@ -16,7 +16,7 @@ import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, repo
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import type { WeatherAlert } from "@/lib/api/types";
-import { MINUTES_HOLD } from "@/lib/only-rain";
+import { maybeSoon, MINUTES_HOLD } from "@/lib/only-rain";
 import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
@@ -296,7 +296,7 @@ export function StormCellDetail({
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
-          <span className="font-semibold tabular">{vague ? t("within the hour") : `${minutes(eta)} min`}</span>
+          <span className="font-semibold tabular">{vague ? t(maybeSoon(minutes(eta)) ? "within the hour, maybe soon" : "within the hour") : `${minutes(eta)} min`}</span>
           {reach[1]}
         </p>
       )}
@@ -577,7 +577,7 @@ export function StormCellList({
                 </span>
               </span>
               {eta != null && minutes(eta) > MINUTES_HOLD && level < 2 && onlyRain(c) ? (
-                <span className="max-w-20 shrink-0 text-right text-xs leading-[1.125rem] font-medium text-ink">{t("within the hour")}</span>
+                <span className="max-w-20 shrink-0 text-right text-xs leading-[1.125rem] font-medium text-ink">{t(maybeSoon(minutes(eta)) ? "within the hour, maybe soon" : "within the hour")}</span>
               ) : eta != null && (
                 <span className="shrink-0 text-xs font-medium text-ink tabular">
                   <span aria-hidden>{minutes(eta)} min</span>
