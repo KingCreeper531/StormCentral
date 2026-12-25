@@ -199,11 +199,4 @@ final class Rivers {
                         {"early this afternoon", "early tomorrow afternoon", "early % afternoon"}};
         return says[(int) c[2]][ahead].replace("%", (es ? DIAS : DAYS)[weekday]);
     }
-
-    /** Whether two flood warnings are about the same river, at two gauges. */
-    static boolean same(JSONObject a, JSONObject b) {
-        String[] one = river(a);
-        String[] other = river(b);
-        return one != null && other != null && one[0].equals(other[0]);
-    }
 }
