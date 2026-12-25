@@ -33,6 +33,10 @@ Yes. The four limits stay as they are.
 | **Choosing** between the forms and settings | The 140 days of `storms/chosen-140.txt` | Idea 6 was picked on them too, so both have the same advantage |
 | **The count against idea 6** | The 420 open days that chose nothing, once | Named here: right marks at idea 6's own number at level 0.25 (2.9 a day), 95% range |
 
+The days as plain lists, nothing else in them: `torp-days/learn.txt` (669, the last one 5 days before the first exam day), `choose.txt` (140), `count.txt` (420, only to keep away from them).
+
+**Truth.** For the published form as in the paper: single rows of Storm Events, laid out minute by minute, with their source ("NWS Storm Survey" or not), and the hail and wind reports beside them. For the second form, the choice and the count: `../tornado-look/truth.py`, joined over county lines, as in the proof. It reads the files of 2011, 2014 and 2018 without a change (tried). NOAA keeps several files for a year: take the newest.
+
 Not for the rebuild: the compare days, the builders' 120 closed days, the 420 days before its form is fixed, and anything off limits.
 
 **Is it faithful?** On 2017 and 2018, at 50%: 56 of 100 found, 50 of 100 false, CSI 0.36. The 18,067 storms that were picked by hand can't be rebuilt; the paper says that they move the false share by 2 to 3 points only. The limits for "faithful" are written down before the numbers are seen.
