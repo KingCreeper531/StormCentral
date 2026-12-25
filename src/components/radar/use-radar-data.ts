@@ -121,13 +121,18 @@ function usePosts(bbox: BBox | null, loc: LatLon, radiusKm: number, on: boolean,
   return { inView, near };
 }
 
+/** As far as a radar sees at all. */
+const REACH_KM = 460;
+
 /** Which radar and product the loop shows, from the settings and what the radars actually have. */
 function useProduct(archived: boolean) {
   const loc = useAppStore((s) => s.location);
   const radar = useAppStore((s) => s.radar);
   // The archive has no single-site tiles (Professional mode has the radars' own volumes).
-  const isSite = radar.source === "site" && !archived;
   const nearest = useMemo(() => nearestSites(loc, 1)[0]!, [loc]);
+  // At Pago Pago the nearest is Hawaii's: its picture alone would be an empty map. One the person picked is theirs to see.
+  const farOff = !getSite(radar.site) && nearest.distanceKm > REACH_KM;
+  const isSite = radar.source === "site" && !archived && !farOff;
   // What the site (or, on the mosaic, the one a product button switches to: the person's own choice, else the nearest) actually has.
   const productSite = useMemo(() => getSite(radar.site) ?? nearest, [radar.site, nearest]);
   const site = isSite ? productSite : null;
@@ -142,6 +147,8 @@ function useProduct(archived: boolean) {
     site,
     /** The radar the other products switch to from the national mosaic. */
     productSite,
+    /** No radar reaches the place, and none was picked. */
+    farOff,
     available,
     family: isSite ? radarFamily : ("reflectivity" as const),
     productCode: isSite ? (tilt?.code ?? `N0${FAMILIES[radarFamily].letters[0]}`) : "N0Q",

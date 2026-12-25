@@ -106,6 +106,8 @@ export const DAILY: Record<string, string> = {
   "Rain still to come": "Lluvia por venir",
   "Rain or snow still to come": "Lluvia o nieve por venir",
   "{amount} all day": "{amount} en todo el día",
+  "The sun doesn't rise today": "Hoy no sale el sol",
+  "The sun doesn't set today": "Hoy no se pone el sol",
   "Sunrise in {n} min": "Amanece en {n} min",
   "Sunset in {n} min": "Atardece en {n} min",
   "sunrise {time}": "amanecer {time}",

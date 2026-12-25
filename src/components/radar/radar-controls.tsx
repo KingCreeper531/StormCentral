@@ -147,6 +147,7 @@ export function RadarControls({
               )}
             </select>
             <p id="radar-site-hint" className="label mt-1.5">
+              {!site && !archived && `${t("No radar reaches here.")} `}
               {t("You can also select a site on the map.")}
             </p>
           </Field>
