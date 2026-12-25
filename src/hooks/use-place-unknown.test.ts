@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AlertsResponse } from "@/lib/api/types";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { lookAtClock } from "@/lib/device-clock";
 import { barePage } from "./test-page";
 import { usePlaceUnknown } from "./use-place-unknown";
 
@@ -42,6 +43,20 @@ describe("that the place's warnings can't be checked", () => {
     expect([await after(19), await after(1.5), await after(60)]).toEqual([false, true, true]);
     await show({ ...waiting, data: { alerts: [], updated: "" }, dataUpdatedAt: NOW, fetchStatus: "idle" } as unknown as Local, true);
     expect([heard.said, await after(60)]).toEqual([false, false]);
+  });
+
+  it("is said as soon after a sleep, when nobody answers and the last answer is from before it", async () => {
+    const before = { ...waiting, data: { alerts: [], updated: "" }, dataUpdatedAt: Date.now() } as unknown as Local;
+    lookAtClock();
+    await show(before, true);
+    expect(await after(60)).toBe(false);
+    // Only the clock on the wall went on.
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    lookAtClock();
+    await show({ ...before }, true);
+    expect([await after(19), await after(1.5)]).toEqual([false, true]);
+    await show({ ...before, dataUpdatedAt: Date.now() } as Local, true);
+    expect(heard.said).toBe(false);
   });
 
   it("is said sooner when two tries have failed", async () => {
