@@ -225,7 +225,7 @@ export const ALERTS: Record<string, string> = {
   // The alarm for tornado warnings (alerts/night-alarm.tsx). Its name and its button are NightRules.java's.
   "Wake me for tornado warnings": "Despiértame con los avisos de tornado",
   "An alarm that rings over the lock screen, also on silent, when one of your saved places in the U.S. is inside a tornado warning, an extreme wind warning or a flash flood emergency. Day and night, until you press “I'm awake” or for 5 minutes.":
-    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundación repentina. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
+    "Una alarma que suena sobre la pantalla de bloqueo, también en silencio, cuando uno de tus lugares guardados en EE. UU. está dentro de un aviso de tornado, un aviso de vientos extremos o una emergencia de inundaciones repentinas. De día y de noche, hasta que tocas «Ya desperté» o durante 5 minutos.",
   "Only an extra. The alarm can come late or not at all.": "Es solo una ayuda más. La alarma puede llegar tarde o no sonar.",
   "Warnings usually reach this phone a minute or two after they're issued, but not always.":
     "Los avisos suelen llegar a este teléfono uno o dos minutos después de emitirse, pero no siempre.",

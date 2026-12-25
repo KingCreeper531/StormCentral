@@ -80,7 +80,7 @@ final class WarningText {
         }
         if (!other) return "";
         if (es) {
-            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundación repentina" : "tornado");
+            String name = (emergency ? "Emergencia de " : "Aviso de ") + (tornado ? "inundaciones repentinas" : "tornado");
             return "También vigente: " + name + ". " + (tornado ? "Piso más bajo que siga seco, lejos de ventanas. " : "Refúgiate en el piso más bajo que siga seco. ");
         }
         String name = (tornado ? "Flash Flood " : "Tornado ") + (emergency ? "Emergency" : "Warning");
@@ -107,7 +107,7 @@ final class WarningText {
         if (!emergency && WarningRules.dangerousSituation(props)) s.append(es ? "Situación particularmente peligrosa." : "Particularly dangerous situation.");
         StringBuilder tags = new StringBuilder();
         if (WarningRules.floodEmergency(props)) {
-            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundación repentina" : "Flash flood emergency");
+            if (!event(props).equals("Flash Flood Emergency")) tag(tags, es ? "Emergencia de inundaciones repentinas" : "Flash flood emergency");
         } else if (WarningRules.is(props, "flashFloodDamageThreat", "CONSIDERABLE")) tag(tags, "Considerable");
         if (WarningRules.is(props, "tornadoDetection", "OBSERVED")) tag(tags, es ? "Tornado observado" : "Tornado observed");
         else if (WarningRules.tornadoPossible(props)) tag(tags, es ? "Posible tornado" : "Tornado possible");

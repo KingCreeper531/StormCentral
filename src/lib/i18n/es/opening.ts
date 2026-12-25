@@ -76,7 +76,7 @@ export const OPENING: Record<string, string> = {
   "Wind to {wind}.": "Viento de hasta {wind}.",
   "Destructive damage is possible.": "Puede haber daños destructivos.",
   "Considerable damage is possible.": "Puede haber daños considerables.",
-  "Considerable flash flood damage is possible.": "Puede haber daños considerables por inundación repentina.",
+  "Considerable flash flood damage is possible.": "Puede haber daños considerables por inundaciones repentinas.",
   "{agency}: {text}": "{agency}: {text}",
   "Spotter network, not an official warning": "Red de observadores, no es un aviso oficial",
   "Steps without an agency's name are general safety advice, not part of the warning.":
@@ -347,7 +347,7 @@ export const OPENING: Record<string, string> = {
     "Ve rápido a un lugar seguro fuera de la zona de evacuación. Si no tienes uno, ve lo más alto o lo más tierra adentro que puedas.",
   "Stay out until officials say it is safe. The first wave may not be the last or the largest.":
     "No regreses hasta que las autoridades digan que es seguro. La primera ola puede no ser la última ni la más grande.",
-  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
+  "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundaciones repentinas",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
   "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
   "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
