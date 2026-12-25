@@ -347,6 +347,16 @@ describe("what a browser shows", () => {
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
     const e = device();
     expect((await e.push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
+    // Across the border the NWS has no zones: a warning next door isn't that place's. Any other 404 says nothing.
+    const answers = (type: string) => vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ type }), { status: 404 }));
+    answers("https://api.weather.gov/problems/InvalidPoint");
+    const windsor = device();
+    expect((await windsor.push(JSON.stringify(winter)))[0]).toMatch(/^Winter Storm Warning near Home|^!?Winter Storm Warning near Home/);
+    expect(windsor.kept.zones).toEqual({ [zoneKey(HOME)]: [] });
+    const check = await windsor.push(JSON.stringify({ v: 1, t: "check", at: NOW }));
+    expect(check[0]).not.toContain("Home");
+    answers("https://api.weather.gov/problems/NotFound");
+    expect((await device().push(JSON.stringify(winter)))[0]).toMatch(/^!Winter Storm Warning: Home/);
     vi.unstubAllGlobals();
   });
 

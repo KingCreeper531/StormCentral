@@ -93,6 +93,9 @@ export function nobodyWarns(p: LatLon): boolean {
   return silent(p) || usListTells(p, 400, false) === null;
 }
 
+/** Whether a place is surely outside the area the NWS warns for, in Canada or anywhere else. False while that isn't sure. */
+export const outsideUs = (p: LatLon): boolean => in48(p.lat, p.lon) === false && (inCanada(p) || inIslands(p) || !ELSEWHERE_US.some(([s, w, n, e]) => p.lat >= s && p.lat <= n && p.lon >= w && p.lon <= e));
+
 export interface NearAlert {
   alert: WeatherAlert;
   distanceKm: number;

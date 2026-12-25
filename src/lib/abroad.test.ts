@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { allAsked, knownAbroad, nearAlerts, neighboursInReach, nobodyWarns, usListTells } from "./abroad";
+import { allAsked, knownAbroad, nearAlerts, neighboursInReach, nobodyWarns, outsideUs, usListTells } from "./abroad";
 import type { WeatherAlert } from "./api/types";
 import { loadOutline } from "./us-outline";
 
@@ -39,6 +39,13 @@ it("nobodyWarns: neither for a place the US or Canada warns for, nor while that 
   for (const [k, p] of Object.entries({ ...far, tijuana: P.tijuana, juarez: P.juarez })) expect([k, nobodyWarns(p)]).toEqual([k, true]);
   const theirs = { ...P, anchorage: { lat: 61.2, lon: -149.9 }, juneau: { lat: 58.3, lon: -134.4 }, adak: { lat: 51.88, lon: -176.65 }, sanJuan: { lat: 18.45, lon: -66.1 }, pagoPago: { lat: -14.28, lon: -170.7 }, iqaluit: { lat: 63.75, lon: -68.52 }, offshore: { lat: 32, lon: -78 } };
   for (const [k, p] of Object.entries(theirs)) if (!["tijuana", "juarez", "matamoros"].includes(k)) expect([k, nobodyWarns(p)]).toEqual([k, false]);
+});
+
+it("outsideUs: Canada and everywhere else, but nowhere the NWS warns, nor while that isn't sure", () => {
+  const abroad = { windsor: [42.3, -83.02], toronto: [43.65, -79.38], whitehorse: [60.72, -135.05], vancouver: [49.28, -123.12], berlin: [52.52, 13.4], nassau: [25.05, -77.35], mexico: [19.43, -99.13] };
+  const ours = { detroit: [42.33, -83.05], norman: [35.22, -97.44], juneau: [58.3, -134.42], anchorage: [61.2, -149.9], honolulu: [21.3, -157.86], sanJuan: [18.4, -66.1], guam: [13.47, 144.75] };
+  for (const [k, [lat, lon]] of Object.entries(abroad)) expect([k, outsideUs({ lat: lat!, lon: lon! })]).toEqual([k, true]);
+  for (const [k, [lat, lon]] of Object.entries(ours)) expect([k, outsideUs({ lat: lat!, lon: lon! })]).toEqual([k, false]);
 });
 
 describe("neighboursInReach", () => {
