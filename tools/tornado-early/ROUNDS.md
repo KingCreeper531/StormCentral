@@ -199,3 +199,19 @@ At 4 marks a day by years: 2023 +1.5 [-1.5 to 4.6], 2024 +3.5 [-2.3 to 5.9], 202
 - **What speaks for them all the same:** the difference is above zero at all five numbers of marks and in every year at 4 marks a day, and at the four other numbers the 90% range is above zero, also without the three biggest days. None of those was named, so that isn't a pass. If they help, then by 1 to 4 more right of 100, not by a leap.
 - **They hardly find more tornadoes** (36.9 of 100 against 34.8 at 4 marks a day) and don't give more early marks (7.0 of 100 right 10 minutes or more ahead, against 7.4). Those two are what a candidate lacks.
 - **Dropped as the base for the next ideas:** from here on an idea is judged on the trees alone, which learn in 17 minutes instead of 83. The joining path still gets both columns, trees and blend, and decides by its own rule.
+
+**Learning curve again, the trees alone** (on the 102 open days of rounds 1 to 12 that aren't reserve days, right of 100 at 4 marks a day): 200 days 20.3, 285 days 21.9, 368 days 22.3. From 200 to 368: +2.1 [-1.0 to 3.9], without the three biggest days +2.6 [0.5 to 5.0]. Still rising, but slowly: it only says that the 208 days left on the list are worth reading, and it isn't a try.
+
+**What the trees alone find** (252 open days, every tornado once, 2.7 marks a day): 29 of 100. EF0 or unknown 18, EF1 32, EF2 and stronger 59. Radar under 60 km away 30, 60 to 120 km 32, farther 20. Under 60 km by the strongest low rotation before: under 0.006/s 5, 0.006 to 0.010/s 13, stronger 48. Outline's middle 10 to 25 km off (2020 to 2022): 16.
+
+## Round 14: how the radars see the place (try 3 of 10)
+
+Written 2026-12-25 02:21 UTC, before anything is learned.
+
+**Why.** The trees have never been told how far the radar is. On five large days, rows with a tornado have a middle low rotation of 0.010/s within 60 km of a radar and 0.006/s at 120 to 160 km, while the strongest tenth of the rows without one begins at 0.006/s near and at 0.011/s beyond 160 km. So the same number means something else near and far.
+
+**The idea.** Four more columns (`few-view` in `learn.py`): km to the nearest radar and to the second nearest, and the place's motion toward the nearest one and across. They come from the list of radars alone, so they are there live at once. A radar that is out of service isn't noticed.
+
+**Gate:** the 102 open days above, trees alone with and without the columns, four runs each, both learned from the same 368 days. It goes on when right of 100 at 4 marks a day is higher by 1.0 or more, and not lower without the three biggest days.
+
+**The one count, only if the gate is passed:** the 150 days of `to-read/try-2.txt` and all days of the reading list that are read by then (up to 358 in all), learned again with those days. Right of 100 at 4 marks a day; passed when the 99.5% range is above zero and the middle stays above zero without the three biggest days (GAIN.md since 22:11 UTC). Between 90% and 99.5% it is a lead and goes to the joining path as columns.

@@ -10,6 +10,7 @@ tornadoes were read first, so days get the weight that makes up for it (free-day
 import collections
 import datetime as dt
 import glob
+import json
 import os
 import sys
 import time
@@ -46,6 +47,21 @@ def weights(days, work):
 BESIDE = ("env", "near")  # the folders of surroundings.py and nearest.py, next to the tables' folder
 
 
+SITES = np.array(list(json.load(open(os.path.join(HERE, "../tornado-look/radars.json"))).values()), float)[:, :2]
+VIEW = ("r_km", "r_km2", "r_in", "r_side")
+
+
+def view(lat, lon, east, north):
+    """How the radars see each place: km to the nearest and to the second nearest one, and its motion toward the nearest and across, m/s."""
+    dy = 111.2 * (SITES[:, 0] - lat[:, None])
+    dx = 111.2 * (SITES[:, 1] - lon[:, None]) * np.cos(np.radians((SITES[:, 0] + lat[:, None]) / 2))
+    r = np.hypot(dx, dy)
+    k, i = np.argsort(r, 1)[:, :2], np.arange(len(r))
+    a, b = r[i, k[:, 0]], r[i, k[:, 1]]
+    x, y = dx[i, k[:, 0]] / np.maximum(a, 1), dy[i, k[:, 0]] / np.maximum(a, 1)
+    return dict(zip(VIEW, (v.astype(np.float32) for v in (a, b, east * x + north * y, east * y - north * x))))
+
+
 def beside(folder, day):
     return [f for f in (f"{os.path.dirname(os.path.abspath(folder))}/{k}/{day}.parquet" for k in BESIDE) if os.path.exists(f)]
 
@@ -59,7 +75,12 @@ def load(folder, day, names=None):
     have, more = columns(folder, day)
     names = [*have, *(c for c in more if c[0] != "_")] if names is None else names
     t = pq.read_table(f"{folder}/{day}.parquet", columns=[c for c in names if c in have])
-    want = [c for c in names if c not in have]
+    if any(c in VIEW for c in names):
+        spot = pq.read_table(f"{folder}/{day}.parquet", columns=["_lat", "_lon", "_east", "_north"])
+        for c, v in view(*(spot.column(k).to_numpy().astype(float) for k in ("_lat", "_lon", "_east", "_north"))).items():
+            if c in names:
+                t = t.append_column(c, pa.array(v))
+    want = [c for c in names if c not in have and c not in VIEW]
     if want:
         row, found = pq.read_table(f"{folder}/{day}.parquet", columns=["_row"]).column(0).to_numpy(), {}
         for f in beside(folder, day):
@@ -158,6 +179,7 @@ IDEAS = {
     "all": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
     "air": lambda n: [c for c in n if c not in CLOCK],
     "few": lambda n: [c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)],
+    "few-view": lambda n: [*(c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)), *VIEW],
     "few-up": lambda n: [c for c in n if c not in CLOCK and (not AIR(c) or c in FEW)],
     "all-up": lambda n: [c for c in n if c not in CLOCK and not AIR(c)],
     "air-clock": lambda n: n,
