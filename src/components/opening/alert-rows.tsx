@@ -52,7 +52,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
           {t("Read it")}
         </button>
       ) : (
-        (more ?? <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />)
+        (more || <ChevronRight className="size-[1.125rem] shrink-0 opacity-85 print:hidden" aria-hidden />)
       )}
       {row.level && <PrintedText alert={row.alert} className="mt-0 basis-full" />}
     </div>
@@ -136,11 +136,12 @@ export function OtherAlerts({
       </span>
     </button>
   );
+  const line = (r: Row, i = -1) => (
+    <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={i === shown - 1 && plus} {...(onPress && !i && !o.warning && { onPress, pressLabel })} {...act(r)} />
+  );
   return (
     <div className="[--focus-offset:-3px]">
-      {rows.slice(0, shown).map((r, i) => (
-        <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} more={(i === shown - 1 && plus) || undefined} {...(onPress && i === 0 && !o.warning && { onPress, pressLabel })} {...act(r)} />
-      ))}
+      {rows.slice(0, shown).map(line)}
       {rest.length > 0 && (
         <>
           {!plus && (
@@ -154,9 +155,7 @@ export function OtherAlerts({
           )}
           {/* On paper all of them. */}
           <div id={id} className={cn(!open && "hidden print:block")}>
-            {rest.map((r) => (
-              <AlertRow key={r.alert.id} row={r} meaning={meaning(r)} inline={inline} {...act(r)} />
-            ))}
+            {rest.map((r) => line(r))}
           </div>
         </>
       )}

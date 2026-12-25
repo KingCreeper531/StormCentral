@@ -56,7 +56,7 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
   const [gone, setGone] = useState(false);
   const [lineRef, measured] = useHeight<HTMLDivElement>();
   const warning = opening.opening.warning;
-  const line = warning && lineOf(warning, opening.say);
+  const line = warning && <AlertRow row={lineOf(warning, opening.say)} inline className="min-h-11 shrink-0 md:px-6" />;
 
   // Whether the slab is still in view.
   const leads = !!warning;
@@ -117,12 +117,12 @@ export function RadarColumn({ data: d, opening, mapped, items, tab, onTab, selec
         </div>
         {line && gone && !detail && (
           <div ref={lineRef} className="absolute inset-x-0 top-0 z-[3]">
-            <AlertRow row={line} inline className="min-h-11 md:px-6" />
+            {line}
           </div>
         )}
         {detail && (
           <div className="on-frame absolute inset-0 flex min-h-0 flex-col">
-            {line && <AlertRow row={line} inline className="min-h-11 shrink-0 md:px-6" />}
+            {line}
             <div className="shrink-0 border-b border-line">
               <DetailHeader active={detail} onBack={onBack} />
             </div>

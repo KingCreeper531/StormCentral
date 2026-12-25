@@ -47,10 +47,11 @@ export function OpeningLead({
   pressLabel?: string;
 }) {
   const short = useShortScreen();
-  const as = size === "auto" ? (short ? "bar" : "full") : size;
+  const bar = size === "bar" || (size === "auto" && short);
+  const as = bar ? "bar" : "full";
   const o = m.opening;
   const { Part: Near } = usePart(loadNear, useQuiet());
-  const press = as === "bar" ? { onPress, pressLabel } : {};
+  const press = bar ? { onPress, pressLabel } : {};
   return (
     <>
       <WarningsAge model={m} />
@@ -61,9 +62,9 @@ export function OpeningLead({
       ) : o.kind === "storm" ? (
         <StormLead model={m} size={as} mapped={mapped} {...press} />
       ) : null}
-      <OtherAlerts opening={o} say={m.say} show={as === "bar" ? 1 : 2} inline={as === "bar"} {...(!o.warning && o.kind !== "storm" && press)} />
+      <OtherAlerts opening={o} say={m.say} show={bar ? 1 : 2} inline={bar} {...(!o.warning && o.kind !== "storm" && press)} />
       {o.storm && o.kind !== "storm" && <ApproachingRow storm={o.storm} />}
-      {as === "full" && Near && <Near model={m} Row={AlertRow} />}
+      {!bar && Near && <Near model={m} Row={AlertRow} />}
     </>
   );
 }

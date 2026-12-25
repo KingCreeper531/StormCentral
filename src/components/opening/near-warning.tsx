@@ -3,8 +3,8 @@
 import type { OpeningModel } from "@/hooks/use-opening";
 import { bearingDeg, compassWord, geometryContains, haversineKm, type LatLon, type PolygonalGeometry } from "@/lib/geo";
 import { startsAt } from "@/lib/alert-when";
+import { hasEnded } from "@/lib/alerts";
 import type { WeatherAlert } from "@/lib/api/types";
-import { isOver } from "@/lib/alerting/told";
 import { alertRow, isTest, placeInSentence } from "@/lib/opening";
 import { byDanger, dangerRank, slabLevel, warningKind } from "@/lib/warning-advice";
 import { atSide } from "@/lib/weather/say-time";
@@ -43,7 +43,7 @@ export function warningBeside({ opening: o, around, place, say }: Pick<OpeningMo
   const kinds = new Set(own.map(warningKind));
   const named = new Set([...o.alerts, ...(o.storm?.alert ? [o.storm.alert] : [])].map((a) => a.id));
   for (const alert of [...around].sort(byDanger)) {
-    if (!alert.geometry || (alert.source ?? "nws") !== "nws" || !slabLevel(alert) || dangerRank(alert) <= here || kinds.has(warningKind(alert)) || named.has(alert.id) || isOver(alert, say.now) || isTest(alert) || startsAt(alert, say.now) != null || geometryContains(alert.geometry, place)) continue;
+    if (!alert.geometry || (alert.source ?? "nws") !== "nws" || !slabLevel(alert) || dangerRank(alert) <= here || kinds.has(warningKind(alert)) || named.has(alert.id) || hasEnded(alert, say.now) || isTest(alert) || startsAt(alert, say.now) != null || geometryContains(alert.geometry, place)) continue;
     const edge = nearest(alert.geometry, place);
     const km = haversineKm(place, edge);
     if (km <= NEAR_KM) return { alert, km, edge };
@@ -60,15 +60,13 @@ export function warningBeside({ opening: o, around, place, say }: Pick<OpeningMo
 export function NearWarning({ model: m, Row }: { model: OpeningModel; Row: typeof AlertRow }) {
   const me = useAppStore((s) => s.location.source === "gps");
   const near = warningBeside(m);
-  if (!near) return null;
+  return near && <Row row={{ ...alertRow(near.alert, m.say), level: null }} meaning={edgeLine(near, m, me)} />;
+}
+
+/** `me`: the place is the phone's own position. */
+export function edgeLine(near: { km: number; edge: LatLon }, m: Pick<OpeningModel, "place" | "say">, me: boolean): string {
   const { t, units } = m.say;
-  const row = alertRow(near.alert, m.say);
   const place = placeInSentence(m.place.name) ?? t("your place");
   const vars = { place, distance: formatters(units).distanceKm(near.km), side: atSide(t(compassWord(bearingDeg(m.place, near.edge))), t) };
-  return (
-    <Row
-      row={{ ...row, level: null }}
-      meaning={me ? t("Its edge is {distance} {side} of you", vars) : t("Its edge is {distance} {side} of the point we check for {place}. If you're out that way, check the map", vars)}
-    />
-  );
+  return me ? t("Its edge is {distance} {side} of you", vars) : t("Its edge is {distance} {side} of the point we check for {place}. If you're out that way, check the map", vars);
 }

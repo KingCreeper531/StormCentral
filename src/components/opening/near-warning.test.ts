@@ -1,14 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import "@/lib/i18n/all";
 import type { OpeningModel } from "@/hooks/use-opening";
 import type { WeatherAlert } from "@/lib/api/types";
 import { translator } from "@/lib/i18n/core";
 import { UNIT_PRESETS } from "@/lib/weather/units";
-import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
 import { AlertRow } from "./alert-rows";
-import { NearWarning, warningBeside } from "./near-warning";
+import { edgeLine, NearWarning, warningBeside } from "./near-warning";
 
 const NOW = Date.parse("2026-12-25T06:30:00Z");
 const PLACE = { name: "Willimantic, Connecticut", lat: 41.71, lon: -72.21 };
@@ -24,8 +23,6 @@ describe("a warning whose outline ends just beside the place", () => {
   let near: WeatherAlert;
   beforeEach(() => void (near = warning("near", 0.06)));
 
-  afterEach(() => vi.restoreAllMocks());
-
   it("is named with where its edge is from the point we check: part of a searched town may be in it", () => {
     expect(text(model([near]))).toContain("until 2:45 AM EST Its edge is 3.1 mi east of the point we check for Willimantic. If you're out that way, check the map");
     expect(text(model([near], {}, "es"))).toContain("Su borde está a 3.1 mi al este del punto que revisamos para Willimantic.");
@@ -33,10 +30,9 @@ describe("a warning whose outline ends just beside the place", () => {
   });
 
   it("is measured from the person when the phone's own position is used", () => {
-    // What a page drawn on the server reads.
-    vi.spyOn(useAppStore, "getInitialState").mockReturnValue({ ...useAppStore.getState(), location: { ...DEFAULT_LOCATION, source: "gps" } });
-    expect(text(model([near]))).toMatch(/Its edge is 3\.1 mi east of you\b/);
-    expect(text(model([near], {}, "es"))).toMatch(/Su borde está a 3\.1 mi al este de ti\b/);
+    const m = model([near]);
+    expect(edgeLine(warningBeside(m)!, m, true).replace(/\u00a0/g, " ")).toBe("Its edge is 3.1 mi east of you");
+    expect(edgeLine(warningBeside(m)!, model([], {}, "es"), true).replace(/\u00a0/g, " ")).toBe("Su borde está a 3.1 mi al este de ti");
   });
 
   it("has the true distance beside a long edge too", () => {
