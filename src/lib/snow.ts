@@ -6,7 +6,7 @@
  * weak spot: of 101 cases with 6 inches or more, 21 went over the top of the range.
  */
 import type { Forecast } from "./api/open-meteo";
-import { todayIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /** In inches of the amount, tomorrow and the day after: [slope, add] of the line one in ten stays under, and of the one nine in ten do. */
 const LINES = [

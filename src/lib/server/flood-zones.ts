@@ -2,7 +2,8 @@ import "server-only";
 import { gzipSync } from "node:zlib";
 import { USER_AGENT } from "../feeds/upstream";
 import { askFema, type Tile } from "../flood-zones/fema";
-import { MASK_ZOOM, packZones } from "../flood-zones/mask";
+import { MASK_ZOOM } from "../flood-zones/mask";
+import { packZones } from "../flood-zones/mask-pack";
 import { LruCache } from "../lru";
 import { decodePng } from "./png";
 

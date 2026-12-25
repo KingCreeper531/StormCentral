@@ -6,7 +6,7 @@ import { dayCourse, type DayCourse, type DayRun } from "../day-course";
 import type { Vars } from "../i18n/core";
 import { precipKind, WET_MM } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
-import { todayIndex } from "./view";
+import { todayIndex } from "./day-view";
 import { describeCode } from "./wmo";
 
 export type Falls = "rain" | "snow" | "freezing rain" | "rain or snow" | "rain or freezing rain" | "snow or freezing rain" | "rain, snow or freezing rain";

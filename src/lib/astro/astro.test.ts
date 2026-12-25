@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { moonIllumination } from "./moon";
 import { solunarForecast } from "./solunar";
-import { skyPhase, sunCrossings, sunPosition } from "./sun";
+import { sunPosition } from "./sun";
+import { skyPhase, sunCrossings } from "./sun-day";
 
 describe("moon", () => {
   it("is full at the April 2024 full moon (23 Apr 23:49 UTC)", () => {

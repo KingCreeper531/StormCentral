@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { Fragment, memo } from "react";
-import { useIntlTimes } from "@/hooks/queries";
+import { useIntlTimes } from "@/hooks/radar-queries";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useIn48 } from "@/hooks/use-in48";
 import { useT } from "@/lib/i18n/use-t";

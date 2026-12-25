@@ -6,14 +6,15 @@ import { ExternalLink, Link2, MapPin, Printer, Radar, Search } from "lucide-reac
 import Link from "@/components/ui/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useStormHistory } from "@/hooks/queries";
+import { useStormHistory } from "@/hooks/later-queries";
 import { useFocusAfter } from "@/hooks/use-focus-after";
 import { useNow } from "@/hooks/use-now";
 import { getJson } from "@/lib/api/http";
-import { searchPlaces } from "@/lib/api/open-meteo";
+import { searchPlaces } from "@/lib/api/open-meteo-more";
 import { looksLikeAddress, titleCase, type AddressResponse } from "@/lib/feeds/address";
 import { FIRST_DATE, NEAR_KM, REPORT_RADIUS_MI, hailSizeName, radarImageUrl, timelineSlots, type StormHistory } from "@/lib/feeds/storm-history-parse";
-import { placeName, reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words";
+import { placeName } from "@/lib/feeds/report-words";
+import { reportCounty, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import { withClock } from "@/lib/clock";
 import { eventName } from "@/lib/i18n/nws-events";
 import { localeFor, type Lang } from "@/lib/i18n/lang";

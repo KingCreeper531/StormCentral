@@ -19,7 +19,8 @@ import { floodLead, floodOf, NOT_THROUGH } from "../rivers";
 import { toldOfRiver } from "../rivers-told";
 import { describeCode } from "../weather/wmo";
 import { fallsIn } from "../weather/hour-row";
-import { currentHourIndex, todayIndex } from "../weather/view";
+import { currentHourIndex } from "../weather/view";
+import { todayIndex } from "../weather/day-view";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
@@ -27,7 +28,8 @@ import { headlineOf } from "../statement-headline";
 import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
-import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, forget, forgetDown, goneForGood, isOver, LEVELS, newsFor, noteRuns, remember, sinceTold, spotTold, stillListed, wasTakenDown, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { LISTED_TO_THE_END, dangerLevel, eventOf, floodLevel, forgetDown, isOver, LEVELS, newsFor, noteRuns, remember, stillListed, wasTakenDown, type Down, type Missing, type News, type Runs, type Spots, type Told } from "./told";
+import { forget, goneForGood, sinceTold, spotTold } from "./told-more";
 import { isAnothers, isAt, leftBehind, spotFor, spotOf, takeOverTold, untell, watchedPlaces } from "./watch";
 
 export interface EngineIO {

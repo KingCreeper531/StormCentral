@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import type { RadarSettings } from "@/store/app-store";
 import { useMapStyleStore } from "@/store/map-style-store";
 import Link from "../ui/link";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { SignInNote } from "../ui/sign-in-note";
 import { AlertKindsPicker } from "./alert-kinds";
 import { Segmented } from "../ui/segmented";

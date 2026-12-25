@@ -5,9 +5,7 @@ import { saveHere } from "@/lib/make-room";
 import { mergeChanges, sameJson } from "@/lib/merge";
 
 /** The stores whose last change found no room. */
-const unsaved = new Set<string>();
-/** Whether something changed on this page that only the page itself still knows. */
-export const hasUnsaved = (): boolean => unsaved.size > 0;
+export const unsaved = new Set<string>();
 
 /**
  * The stores of `sharedSettings` that haven't read what's saved yet. Until they do, they hold only the defaults: saved
@@ -109,33 +107,6 @@ export interface TakingStore {
     setOptions(o: object): void;
     rehydrate(): unknown;
   };
-}
-
-/**
- * Takes over another window's copy of these settings (`partialize`d), as if
- * they had just been loaded: through the store's own checks, with nothing
- * written, and none of it counting as changed in this window.
- */
-export function takeSettings(store: TakingStore, state: unknown) {
-  const { persist } = store;
-  const { storage, version = 0 } = persist?.getOptions() ?? {};
-  if (!persist || !storage) return;
-  persist.setOptions({
-    storage: {
-      ...storage,
-      getItem: (name: string) => {
-        // So that sharedSettings knows it's a load.
-        void (storage as PersistStorage<unknown>).getItem(name);
-        return { state, version };
-      },
-    },
-  });
-  try {
-    // At once: this storage answers without a promise.
-    void persist.rehydrate();
-  } finally {
-    persist.setOptions({ storage });
-  }
 }
 
 interface FollowingStore<S> {
