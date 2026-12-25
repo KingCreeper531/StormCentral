@@ -79,6 +79,9 @@ export interface PathPlace extends LatLon {
   size: number;
 }
 
+/** Map tiles round a town's spot each in their own way, and one may have it twice: the same name this near is the same town. */
+const SAME_TOWN_KM = 2;
+
 /** Whether two lists name the same towns (in any order: map tiles arrive in no fixed one). */
 export function samePlaces(a: readonly PathPlace[], b: readonly PathPlace[]): boolean {
   if (a.length !== b.length) return false;
@@ -123,5 +126,8 @@ export function townsInPath(m: StormMotion, places: readonly PathPlace[], now: n
       if (!prev || Number(here) > Number(prev.here) || (here === prev.here && min < prev.minutes)) best.set(key, { ...p, minutes: min, at: now + min * 60_000, here });
     }
   }
-  return [...best.values()].sort((a, b) => a.minutes - b.minutes || a.size - b.size);
+  const out: PathTown[] = [];
+  for (const town of [...best.values()].sort((a, b) => Number(b.here) - Number(a.here) || a.minutes - b.minutes || a.size - b.size))
+    if (!out.some((o) => o.name === town.name && haversineKm(o, town) < SAME_TOWN_KM)) out.push(town);
+  return out.sort((a, b) => a.minutes - b.minutes || a.size - b.size);
 }
