@@ -13,10 +13,36 @@ const same = (a: LatLon | null, b: LatLon) => a != null && Math.abs(a.lat - b.la
 /** The storms still to come at Daily's last look at a place. Not in the page: somebody may be on Radar when one arrives. */
 let due: { place: LatLon; times: number[] } | null = null;
 
+/** Phones load an app anew that was put away: both are kept on the device too, for as long as they count. */
+const KEY = "stormcentral:overhead";
+let read = false;
+function restore() {
+  if (read) return;
+  read = true;
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: LatLon | null; until: number; due: typeof due } | null;
+    due = kept?.due?.times.length ? kept.due : null;
+    if (kept && kept.until > trueNow()) useStore.setState({ at: kept.at, until: kept.until });
+  } catch {
+    // No storage, or something else in it: then only this page's own looks count.
+  }
+}
+function keep() {
+  const { at, until } = useStore.getState();
+  try {
+    if (due?.times.length || until > trueNow()) localStorage.setItem(KEY, JSON.stringify({ at, until, due }));
+    else localStorage.removeItem(KEY);
+  } catch {
+    // As above.
+  }
+}
+
 /** Of two the later counts; 0: nothing falls here any more, and what was to have arrived by now is forgotten. */
 export function setOverhead(place: LatLon, until: number) {
+  restore();
   if (!until && due) due.times = due.times.filter((at) => at > trueNow());
   useStore.setState((s) => (!until || !same(s.at, place) || until > s.until ? { at: place, until } : s));
+  keep();
 }
 
 const HOUR_MS = 3_600_000;
@@ -28,11 +54,13 @@ const SOON_MS = 2 * 60_000;
  * isn't in it any more has turned away.
  */
 export function lookAtStorms(place: LatLon, times: readonly number[], now: number, known: boolean) {
+  restore();
   const before = due && same(due.place, place) ? due.times : [];
   const all = [...new Set([...before, ...times])];
   const arrived = Math.max(0, ...all.filter((at) => at - now < SOON_MS));
   due = { place, times: (known ? [...times] : all).filter((at) => at - now >= SOON_MS) };
   if (arrived) setOverhead(place, arrived + HOUR_MS);
+  else keep();
 }
 
 /**

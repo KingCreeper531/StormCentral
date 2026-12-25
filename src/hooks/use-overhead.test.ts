@@ -134,3 +134,31 @@ it("goes by what Radar has just read over the place, until it reads that nothing
   await read("rain");
   expect(await read("dry")).toEqual([null, null]);
 });
+
+it("a page loaded anew remembers what was here, and what was on its way, for an hour", async () => {
+  const kept = new Map<string, string>();
+  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+  /** The app as it starts: its modules have nothing in them yet. */
+  const start = async () => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", storage);
+    return await import("./use-overhead");
+  };
+  const until = async (o: typeof import("./use-overhead"), minutes: number, place = HERE) => {
+    vi.setSystemTime(NOW + minutes * MIN);
+    o.lookAtStorms(place, [], NOW + minutes * MIN, true);
+    return kept.size ? ((JSON.parse([...kept.values()][0]!) as { until: number }).until - NOW) / MIN : null;
+  };
+  const first = await start();
+  first.lookAtStorms(HERE, [NOW + 16 * MIN], NOW, true);
+  // Loaded anew after it arrived, and once more within the hour.
+  expect(await until(await start(), 20)).toBe(76);
+  expect(await until(await start(), 60)).toBe(76);
+  // Then nothing is left of it on the device.
+  expect(await until(await start(), 77)).toBeNull();
+  // A look at another place in between doesn't clear it, nor does the other place get it.
+  (await start()).lookAtStorms(HERE, [NOW + 80 * MIN], NOW + 79 * MIN, true);
+  expect(await until(await start(), 85, AWAY)).toBe(140);
+  kept.set("stormcentral:overhead", "{");
+  expect(await until(await start(), 90)).toBeNull();
+});
