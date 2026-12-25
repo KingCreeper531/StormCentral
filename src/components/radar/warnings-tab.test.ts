@@ -51,9 +51,9 @@ describe("Radar's list of warnings", () => {
 });
 
 /** What the tab says with these lists, the nearby ones or the whole country's, as squares or as a list. */
-function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean; partial?: boolean }, view: object) {
+function said(alerts: { national: object; warningsLoading?: boolean; warningsFailed?: boolean; partial?: boolean; lacking?: boolean; noOutline?: object[] }, view: object) {
   const data = {
-    alerts: { warnings: [], ranked: [], reportsFor: () => [], warningsLoading: false, warningsFailed: false, nationalFailed: false, hazardsFailed: false, error: null, ...alerts },
+    alerts: { warnings: [], noOutline: [], ranked: [], reportsFor: () => ({ reports: [] }), warningsLoading: false, warningsFailed: false, nationalFailed: false, hazardsFailed: false, error: null, ...alerts },
     radar: { warningsView: "squares", warningsScope: "nearby", ...view },
     setRadar: () => {}, now: Date.UTC(2026, 11, 24), warningZone: "America/Chicago", archived: false, radiusKm: 400, placeName: "Norman",
   } as unknown as RadarData;
@@ -77,6 +77,19 @@ describe("the Warnings tab with nothing to list", () => {
       expect(text).toContain("Watches and county-wide alerts couldn&#x27;t be loaded.");
       expect(text).not.toMatch(/No (active )?(US )?warnings/);
     }
+  });
+
+  it("never says none, and that the map may be missing some, with a message nobody can read or a storm's warning without its outline", () => {
+    for (const view of views) {
+      const text = said({ national: { data: { alerts: [] }, isLoading: false }, lacking: true }, view);
+      expect(text, JSON.stringify(view)).toContain("The map may be missing some warnings.");
+      expect(text, JSON.stringify(view)).not.toMatch(/No (active |US |storm )*warnings/);
+    }
+    // In the country's list by its counties, and counted.
+    const all = said({ national: { data: { alerts: [] }, isLoading: false }, lacking: true, noOutline: [{ ...warning, id: "bare", geometry: null }] }, { warningsScope: "all" });
+    expect(all).toContain("no outline");
+    expect(all).toContain("All US (1)");
+    expect(all).toContain("The map may be missing some warnings.");
   });
 
   it("says there are none once it knows", () => {

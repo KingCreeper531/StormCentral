@@ -66,7 +66,7 @@ if notes=$(ask /trouble) && at=$(head -1 <<<"$notes") && [[ $at =~ ^[0-9]+$ ]]; 
     known+=" memory disk build"
     kinds="memory disk build"
     if grep -qx forecast <<<"$notes"; then known+=" forecast-old forecast-load" kinds+=" forecast-old forecast-load"; fi
-    for t in $kinds; do if grep -qx "$t" <<<"$notes"; then there+=" $t"; fi; done
+    for t in $kinds; do if grep -qx -- "$t" <<<"$notes"; then there+=" $t"; fi; done
   fi
 fi
 

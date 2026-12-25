@@ -35,7 +35,7 @@ afterEach(() => {
   setClock(0, false);
 });
 
-type List = { alerts?: WeatherAlert[]; age?: number; from?: "iem"; covered?: false; partial?: true } | null;
+type List = { alerts?: WeatherAlert[]; age?: number; from?: "iem"; covered?: false; partial?: true; unread?: number; noOutline?: WeatherAlert[] } | null;
 /** What stands beside a storm that comes in 20 minutes, on both pages. A client of its own each time: a tab knows only its own answers. */
 function says({ own = {}, country = {}, canada, at = NORMAN }: { own?: List; country?: List; canada?: WeatherAlert[]; at?: typeof NORMAN }) {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -65,6 +65,10 @@ it("Daily and Radar say the same, and none only with both lists", () => {
   expect(says({})).toBe(NONE);
   expect(says({ country: null })).toBe(UNKNOWN);
   expect(says({ own: { partial: true } })).toBe(UNKNOWN);
+  // With a message in either that nobody can read, or a storm's warning somewhere in the country that doesn't say where.
+  expect(says({ own: { unread: 1 } })).toBe(UNKNOWN);
+  expect(says({ country: { unread: 1 } })).toBe(UNKNOWN);
+  expect(says({ country: { noOutline: [alert("Tornado Warning")] } })).toBe(UNKNOWN);
   expect(says({ own: { alerts: [alert("Tornado Watch")] } })).toBe(`${CAN} No warning is out for Norman right now.`);
   expect(says({ country: { alerts: [alert("Tornado Warning", { geometry: beside(NORMAN) })] } })).toBe("Tornado Warning right beside Norman. Follow official warnings.");
 });

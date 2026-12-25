@@ -15,23 +15,13 @@
  * (`/legend?f=json`), read at run time: it always matches what's drawn.
  */
 
+import { isSnowMap, isSnowThreshold, SNOW_MAPS, SNOW_THRESHOLDS, type SnowDay, type SnowMap, type SnowThreshold } from "../setting-values";
+
 const SERVICES = "https://mapservices.weather.noaa.gov";
 export const WPC_WINTER = `${SERVICES}/vector/rest/services/precip/wpc_prob_winter_precip/MapServer`;
 export const NOHRSC_SNOW = `${SERVICES}/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer`;
 
-/**
- * What the snow overlay shows: off, the chance of snow in WPC's Day 1, 2 or 3
- * (the 24 hours from about now, the 24 after, the 24 after that), or the depth now.
- */
-export type SnowMap = "off" | "day1" | "day2" | "day3" | "depth";
-export type SnowDay = Exclude<SnowMap, "off" | "depth">;
-export const SNOW_MAPS: readonly SnowMap[] = ["off", "day1", "day2", "day3", "depth"];
-/** WPC's snowfall thresholds, inches. */
-export type SnowThreshold = 4 | 8 | 12;
-export const SNOW_THRESHOLDS: readonly SnowThreshold[] = [4, 8, 12];
-
-export const isSnowMap = (v: unknown): v is SnowMap => (SNOW_MAPS as readonly unknown[]).includes(v);
-export const isSnowThreshold = (v: unknown): v is SnowThreshold => (SNOW_THRESHOLDS as readonly unknown[]).includes(v);
+export { isSnowMap, isSnowThreshold, SNOW_MAPS, SNOW_THRESHOLDS, type SnowDay, type SnowMap, type SnowThreshold };
 
 /**
  * WPC's layers: a group per day (0, 5, 10), then within it ≥4", ≥8", ≥12"

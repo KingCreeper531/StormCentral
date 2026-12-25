@@ -168,7 +168,7 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   // The preview's own clock stands still while it follows the picture's.
   const runs = useMemo(() => (mirrors ? { ...loop, playing: playing && !loop.unavailable } : loop), [mirrors, loop, playing]);
   const zoom = openingZoom(d) + out;
-  const { lead, warnings, state, motion, named, now, archived, still, moved, format, layout, overlay } = useAir({
+  const { lead, warnings, state, nearby, motion, named, now, archived, still, moved, format, layout, overlay } = useAir({
     map,
     loop: runs,
     family: d.product.family,
@@ -198,8 +198,8 @@ function Picture({ size, preview, tours, below }: { size: { width: number; heigh
   );
   const estimate = path && radar.showTracks;
   useEffect(() => {
-    useAirShared.setState({ lead, motion: motion ?? null, named, warnings, state, place: here, dark, estimate, archived, timeZone, now, frame });
-  }, [lead, motion, named, warnings, state, here, dark, estimate, archived, timeZone, now, frame]);
+    useAirShared.setState({ lead, motion: motion ?? null, named, warnings, state, nearby, scene: scene?.name ?? null, place: here, dark, estimate, archived, timeZone, now, frame });
+  }, [lead, motion, named, warnings, state, nearby, scene?.name, here, dark, estimate, archived, timeZone, now, frame]);
   useEffect(() => () => useAirShared.setState(NOTHING_SHARED, true), []);
 
   const select = useCallback((kind: SelectionKind, id: string) => {

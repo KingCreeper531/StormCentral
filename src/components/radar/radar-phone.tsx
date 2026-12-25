@@ -8,6 +8,7 @@ import { useHeight } from "@/hooks/use-height";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { OpeningModel } from "@/hooks/use-opening";
 import { startsAt, whenLine, whenText } from "@/lib/alert-when";
+import { lacksOutline } from "@/lib/alerts";
 import { untilIn } from "@/lib/weather/view";
 import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE } from "@/lib/first-visit";
@@ -163,7 +164,8 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
     // The peek has one line: of one that hasn't begun, when it does.
     const begins = startsAt(r.alert, d.now);
     const when = begins != null ? t("from {start}", { start: untilIn(d.warningZone, begins, d.now, t) }) : (whenText(r.alert, d.warningZone, d.now, t) ?? "");
-    return r.inside ? (example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when });
+    // (No time where its end can't be read.)
+    return (r.inside ? (lacksOutline(r.alert) && !example ? t("For your county, {when}", { when }) : example ? t("Over {place}, {when}", { place: d.placeName, when }) : t("Over your location, {when}", { when })) : t("{distance} away, {when}", { distance: fmt.distanceKm(r.distanceKm), when })).replace(/, $/, "");
   };
   // With no warnings about, what the radar shows says more than how far the list reaches; that's in the open sheet.
   const reading = useReadingText(opening);
@@ -197,6 +199,7 @@ function Peek({ data: d, opening, mapped, detail, actions, onOpen }: Pick<PhoneS
   else if ((notice?.about === "uncovered" || notice?.about === "partial" || notice?.about === "beside" || (notice?.about === "ended" && opening.opening.kind !== "storm")) && !(warningsFailed && notice.about === "partial")) line = { title: notice.title, sub: notice.detail, press: () => onOpen("alerts") };
   else if (warningsFailed || notice?.about === "unknown" || notice?.about === "ended") line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   else if (!national.data || warningsOld || notice) line = { title: t("Loading warnings"), sub: t("NWS active alerts"), press: () => onOpen("alerts") };
+  else if (d.alerts.lacking) line = { title: t("The map may be missing some warnings."), press: () => onOpen("alerts") };
   // Nor from an archive that stands in for the NWS's list.
   else if (!d.archived && national.data?.from) line = { title: t("Warnings unavailable"), sub: t("NWS alerts could not be loaded"), press: () => onOpen("alerts") };
   // Beside the storm that leads stands whether a warning is out here: "none nearby" under it would play that down.

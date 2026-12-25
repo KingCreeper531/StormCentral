@@ -53,7 +53,7 @@ export function openingBootScript(o: { ask: boolean; maptilerKey?: string; basem
   const askOwnMap =
     ownMap &&
     `var O=q.get("ownmap");if(O!=="on"&&O!=="off")try{O=localStorage.getItem(${JSON.stringify(OWN_MAP_KEY)})}catch(e){}
-window.__ownMap=O==="on"||O!=="off"&&${ownMap.forAll};`;
+window.__ownMap=O!=="off"&&${ownMap.forAll};`;
   const style = (id: Exclude<BasemapId, "auto">) => withBasemapKey(basemapUrl(id, o.maptilerKey), o.basemapKey);
   const askWarnings = `
 var E=window.__early={},N={headers:{Accept:"application/geo+json"},cache:"no-store"};
