@@ -1,4 +1,5 @@
 /** The lifeboat page (page.html beside this; `npm run lifeboat` makes website/lifeboat.html of both). No framework: it has to open on an old phone over a bad line. */
+import "./old-phones";
 import { alertCategory } from "../lib/alerts";
 import type { WeatherAlert } from "../lib/api/types";
 import { trueNow } from "../lib/feeds/true-time";

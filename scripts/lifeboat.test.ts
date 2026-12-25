@@ -48,6 +48,26 @@ describe("the lifeboat page", () => {
     expect(made.html).not.toMatch(/\(\?<[=!]|\?\?=|\|\|=|\.replaceAll\(|\.at\(-|structuredClone|AbortSignal\.(timeout|any)|\.toSorted|\.findLast|Object\.hasOwn/);
   });
 
+  it("finds what a flood's and an emergency's text says on a phone without matchAll, too (iOS 12)", async () => {
+    const own = String.prototype.matchAll;
+    const texts = ["", "aXbXc", "- At 4:30 AM EST Friday the stage was 20.0 feet. - At 5 AM EST Friday the stage was 21 feet.", "FLASH FLOOD EMERGENCY FOR HUNT... TORNADO EMERGENCY FOR MOORE"];
+    const patterns = [/X/g, /(?:)/g, /At (\d+)(?::(\d\d))? AM/g, /(FLOOD|TORNADO) EMERGENCY/gi];
+    const all = () => texts.map((s) => patterns.map((re) => [...s.matchAll(re)].map((m) => [m.index, ...m])));
+    const right = all();
+    try {
+      // @ts-expect-error a phone that doesn't have it
+      delete String.prototype.matchAll;
+      vi.resetModules();
+      await import("../src/lifeboat/old-phones");
+      expect(String.prototype.matchAll).not.toBe(own);
+      expect(all()).toEqual(right);
+    } finally {
+      Object.defineProperty(String.prototype, "matchAll", { configurable: true, writable: true, value: own });
+    }
+    // First of all: before the code that needs it.
+    expect(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/main.ts"), "utf8").match(/^import .*$/m)![0]).toBe('import "./old-phones";');
+  });
+
   it("has Spanish for all it says", () => {
     const main = readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/main.ts"), "utf8") + readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/page.html"), "utf8").replaceAll('data-t="', 't("');
     const said = [...main.matchAll(/\bt\("([^"]+)"/g)].map((m) => m[1]!).concat([...main.matchAll(/[?:] "([A-Z][^"]+ [^"]+)"/g)].map((m) => m[1]!));
