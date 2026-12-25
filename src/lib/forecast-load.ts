@@ -4,7 +4,6 @@ import { fetchBlend, fetchBlendRun, fetchForecast, type Forecast } from "./api/o
 import { trueNow } from "./feeds/true-time";
 import { forecastSource, hasForecastData, type ForecastSourceId } from "./forecast-sources";
 import { translator, type Translator } from "./i18n/core";
-import { fetchNwsForecast } from "./nws-forecast";
 import { nwsPoint } from "./nws-point";
 import { dataFrom } from "./own-age";
 import { OWN_WAIT_MS, ownServes, ownStandsIn, ownUrl, readOwn, STAND_IN_OLDEST_MS } from "./own-forecast";
@@ -14,6 +13,8 @@ import { inTime } from "./in-time";
 
 /** Few people have a key of their own: this code only loads for them. */
 const googleCode = inTime(() => import("./google-weather"));
+/** For when Open-Meteo doesn't answer: asked for along with it, so it's here by then. */
+const nwsCode = inTime(() => import("./nws-forecast"));
 /** Comes with the first forecast, not with the page. */
 const valleyCode = inTime(() => import("./valley"));
 
@@ -95,6 +96,7 @@ const OWN_HEAD_START_MS = 1_000;
  * up, no connection), and elsewhere it's the only source.
  */
 export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: Translator = translator("en")): Promise<Forecast> {
+  void nwsCode();
   const askOurs = async (s: AbortSignal): Promise<Forecast> => {
     const f = await askOwn(lat, lon, s, STAND_IN_OLDEST_MS);
     const time = dataFrom(f, trueNow(), t);
@@ -106,10 +108,14 @@ export function fetchSteady(lat: number, lon: number, signal?: AbortSignal, t: T
   const own: Try<Forecast>[] = ownStandsIn(lat, lon) ? [{ after: OTHER_MS, run: askOurs }] : [];
   const nws: Try<Forecast> = {
     after: OTHER_MS + (own.length ? OWN_HEAD_START_MS : 0),
-    run: async (s) => ({
-      ...(await fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
-      notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
-    }),
+    run: async (s) => {
+      const code = await nwsCode();
+      if (!code) throw new Error("no connection");
+      return {
+        ...(await code.fetchNwsForecast(lat, lon, s, { point: nwsPoint })),
+        notice: t("Open-Meteo isn't answering right now, so this is the National Weather Service's forecast."),
+      };
+    },
   };
   // Only once the National Weather Service has said no: Alaska's southeast lies among Canada's cities.
   const canada: Try<Forecast> = {
