@@ -95,6 +95,16 @@ describe("GET /api/storm-eta", () => {
     expect(askedCanada).not.toHaveBeenCalled();
   });
 
+  it("marks a storm that turns but is told for its rain or hail, for the notifications", async () => {
+    warnings = async () => ({ alerts: [], updated: SCAN });
+    cells = [{ ...arriving, tvs: null, maxDbz: 52, topKft: 20 }];
+    const body = (await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse;
+    expect(body.storms[0]).toMatchObject({ id: "TLX-A0", tvs: null, meso: null, turns: true });
+    expect(body.turning).toHaveLength(1);
+    cells = [arriving];
+    expect(((await (await get(`lat=${HOME.lat}&lon=${HOME.lon}`)).json()) as StormEtaResponse).storms[0]!.turns).toBeUndefined();
+  });
+
   it("still refuses a request without a place", async () => {
     expect((await get("lat=x&lon=1")).status).toBe(400);
   });

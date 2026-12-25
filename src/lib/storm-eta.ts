@@ -38,6 +38,8 @@ export interface IncomingStorm {
   lon: number;
   /** For a rotating one: it's known that no official warning for a storm holds at it or beside it. Missing when one does, or nobody knows. */
   unwarned?: true;
+  /** From the server, for the notifications: it turns, but not so that it may lead as a rotating storm (`turning` has it too). */
+  turns?: true;
 }
 
 /**

@@ -190,8 +190,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
   const tracks = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
-    return trackLines(trackingRows(storms ?? [], passing, place, say, turning), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
-  }, [storms, passing, turning, place, say, calmly, elsewhere, now]);
+    return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
+  }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
 
   // The map only hears of it when a storm, a word or a time changed: the minute ticking by isn't a reason to draw.
   const fresh = useMemo(() => ({ marks: stormMarks(mainTracks(tracks), place, now), at: now }), [tracks, place, now]);
