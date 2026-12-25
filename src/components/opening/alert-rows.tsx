@@ -38,7 +38,7 @@ export function AlertRow({ row, urgent, meaning, inline = false, onPress, pressL
         className,
       )}
     >
-      <AlertIcon event={row.alert.event} className={cn("size-5 shrink-0", inline && "max-[15rem]:hidden")} />
+      <AlertIcon event={row.alert.event} className={cn("size-5 shrink-0", inline ? "max-[15rem]:hidden" : "max-[11rem]:hidden")} />
       <button type="button" onClick={onPress ?? read} className={cn("flex-1 text-left", onPress ? "min-w-[min(10rem,calc(100%-2.5rem))]" : more ? "min-w-min" : "min-w-0", COVER)}>
         <span className={cn("block text-sm leading-[1.125rem] break-words", inline && "flex flex-wrap gap-x-2")}>
           <span className={cn("font-[650]", !inline && "block")}>{row.name}</span> {row.until && <span>{row.until}</span>}
