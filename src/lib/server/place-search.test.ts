@@ -63,8 +63,6 @@ describe("our own place search", () => {
     ["Norman airport OK", "University of Oklahoma Westheimer Airport, Oklahoma"],
     ["Enterprise airport AL", "Enterprise Municipal Airport, Alabama"],
     ["Petaluma airport CA", "Petaluma Municipal Airport, California"],
-    ["Arlington airport TX", "Arlington Municipal Airport, Texas"],
-    ["Henderson airport NV", "Henderson Executive Airport, Nevada"],
     ["Omaha airport", "Eppley Airfield, Nebraska"],
     ["Honolulu airport", "Daniel K. Inouye International Airport, Hawaii"],
     ["Virginia Beach airport", "Norfolk International Airport, Virginia"],
@@ -181,6 +179,10 @@ describe("our own place search", () => {
     expect((await findPlaces("London Heathrow", null)).map((p) => p.name).join()).not.toMatch(/Terminal \d/);
     // The old field, 10 km away, was closed when this one opened.
     expect(haversineKm((await findPlaces("SGU", NORMAN))[0]!, { lat: 37.036, lon: -113.51 })).toBeLessThan(1);
+  });
+
+  it("has a big city's own field second, behind the airport people fly from", async () => {
+    for (const [q, flown, own] of [["Arlington airport TX", "Dallas/Fort Worth International Airport", "Arlington Municipal Airport"], ["Henderson airport NV", "McCarran International Airport", "Henderson Executive Airport"], ["Riverside airport CA", "Ontario International Airport", "Riverside Municipal Airport"], ["Chandler airport AZ", "Phoenix Sky Harbor International Airport", "Chandler Municipal Airport"]] as const) expect((await findPlaces(q, NORMAN)).slice(0, 2).map((p) => p.name)).toEqual([flown, own]);
   });
 
   it("answers the first search for an airport like every later one", async () => {

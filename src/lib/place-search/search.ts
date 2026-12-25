@@ -64,6 +64,8 @@ const PER_TENFOLD = 12;
 const CALLED_SO = 60;
 /** A town's own field, where nobody flies from the town: before any with flights elsewhere, but not before another town's of the name next door. */
 const OWN_FIELD = 122;
+/** Whoever types a city of this weight (200,000 people) and "airport" is nearly always asking about a flight: "Arlington airport" is Dallas/Fort Worth, and Arlington's own field second. */
+const FLIGHT_MEANT = 159;
 /** Fields anybody may land on have these names or weigh this much. The rest are mostly private strips: in a small town one may be the field all the same, in a city it isn't. */
 const OPEN = /\b(?:Municipal|Regional|County|Executive|City|Metropolitan|International|Memorial)\b/;
 const KNOWN_FIELD = 60;
@@ -102,8 +104,8 @@ interface Wish {
   bonus: number;
   regions?: Set<number>;
   countries?: Set<string>;
-  /** Around a city: the middle, how far, its country and its name, and how far (km) it reaches itself. */
-  around?: LatLon & { km: number; cc: string; name: string; wide: number };
+  /** Around a city: the middle, how far, its country and its name, how far (km) it reaches itself, and whether it has 200,000 people. */
+  around?: LatLon & { km: number; cc: string; name: string; wide: number; big: boolean };
   kind?: Kind;
   /** The towns of the name in `text`, where an airport is asked for. */
   homes?: LatLon[];
@@ -210,7 +212,7 @@ export function placeSearch(list: PlaceList) {
       const p = wordPlace(i);
       if (kind[p] === KIND.place && weight[p]! >= least && there(p) && (best < 0 || weight[p]! > weight[best]!)) best = p;
     }
-    return best < 0 ? null : { ...at(best), km: BY_CITY_KM, cc: head.regions[region(best)]!.cc, name, wide: IN_TOWN_KM + WIDER_KM * Math.max(0, weight[best]! - SURE) };
+    return best < 0 ? null : { ...at(best), km: BY_CITY_KM, cc: head.regions[region(best)]!.cc, name, wide: IN_TOWN_KM + WIDER_KM * Math.max(0, weight[best]! - SURE), big: weight[best]! >= FLIGHT_MEANT };
   }
 
   function readings(typed: string, comma: number): Wish[] {
@@ -483,10 +485,13 @@ export function placeSearch(list: PlaceList) {
         }
       }
     const flownHere = city.cc !== "US" || !found.some((a) => a.own) || found.some((a) => a.flights && a.own);
+    const byFlights = (flights: number, named: boolean) => flights + (named ? CALLED_SO : 0);
+    const first = city.big ? Math.max(0, ...found.map((a) => (a.flights ? byFlights(a.flights, a.named) : 0))) : 0;
     return found.map(({ place, km, flights, named, open, own }) => {
       // Of an airport over the border from one of our cities it isn't known here whether people fly from it: Laredo's own comes first.
       const known = city.cc === "US" ? Math.min(weight[place]!, FLOWN_FROM - 1) : weight[place]!;
-      if (flownHere) return [place, flights ? flights + (named ? CALLED_SO : 0) : known];
+      if (!flownHere && first && own) return [place, first - 1 + known / 1000];
+      if (flownHere || first) return [place, flights ? byFlights(flights, named) : known];
       if (flights) return [place, OWN_FIELD - 1 - km]; // at least 69, more than what follows
       return [place, own ? OWN_FIELD + (known + (named ? 60 : 0) + (open ? 40 : 0) - 2 * km) / 8 : known / 2.5];
     });
