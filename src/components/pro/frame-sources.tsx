@@ -12,7 +12,8 @@ import { decodedFrame, decodedVersion, hasTrail, holdDecodes, jobKey, liveJob, m
 import type { TdsMark } from "@/lib/pro/nexrad/derive";
 import type { DeriveSpec } from "@/lib/pro/nexrad/protocol";
 import { archiveNote, l3CodeFor, mrmsLayer, PRO_PRODUCTS, satelliteFrames, type ProProductId } from "@/lib/pro/products";
-import { sweepColors, type Sweep } from "@/lib/pro/nexrad/sweep";
+import type { Sweep } from "@/lib/pro/nexrad/sweep";
+import { sweepColors } from "@/lib/pro/nexrad/sweep-colors";
 import { paletteScale, type Palette } from "@/lib/pro/palettes";
 import type { DecodedScaleId, ValueScale } from "@/lib/pro/scales";
 import { fetchServerIndex, PRO_SERVER, serverFrames } from "@/lib/pro/server";
