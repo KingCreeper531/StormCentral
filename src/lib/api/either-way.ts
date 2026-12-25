@@ -1,4 +1,5 @@
 import { inTime, soon } from "../in-time";
+import { held } from "../until-there";
 import { HttpError } from "./http-error";
 
 /** Warnings wait this long for the code. The rest can be the whole warning map, which a slow line had better not load for nothing. */
@@ -13,19 +14,21 @@ const LAST_MS = 5_000;
  * that can't answer. Of an urgent question both go on side by side, and whichever answers first counts.
  */
 export function eitherWayWith<C>(load: () => Promise<C>) {
-  const [inUrgent, inCalm] = [inTime(load, URGENT_MS), inTime(load, CALM_MS)];
+  // The warnings for the place ask for the file with every question; the map asks many, and waits its turn.
+  const file = held(load);
+  const [inUrgent, inCalm] = [inTime(() => file(true), URGENT_MS), inTime(() => file(), CALM_MS)];
   return async function eitherWay<T>(urgent: boolean, ask: (code: C) => Promise<T>, server: () => Promise<T>): Promise<T> {
     const code = await (urgent ? inUrgent : inCalm)();
     if (code) return ask(code);
     // A file that failed is asked for again here.
-    const file = load();
-    file.catch(() => {}); // it's waited for below, maybe
+    const again = file(urgent);
+    again.catch(() => {}); // it's waited for below, maybe
     let own: Promise<T> | undefined;
-    const through = () => (own ??= file.then(ask));
+    const through = () => (own ??= again.then(ask));
     const asked = server();
     const ours = asked.catch(async (err: unknown) => {
       // "Not a question I can answer" stays the answer.
-      if ((err instanceof HttpError && err.status === 400) || !(await soon(file, LAST_MS))) throw err;
+      if ((err instanceof HttpError && err.status === 400) || !(await soon(again, LAST_MS))) throw err;
       return through().catch(() => {
         throw err;
       });
@@ -36,6 +39,6 @@ export function eitherWayWith<C>(load: () => Promise<C>) {
     // dropped. So an old list can't come after a new one here. Of the lists of two questions, the page keeps the newer
     // (lib/warnings-age: `newest`).
     let done = false;
-    return Promise.race([ours, file.then(() => (done ? asked : through())).catch(() => ours)]).finally(() => (done = true));
+    return Promise.race([ours, again.then(() => (done ? asked : through())).catch(() => ours)]).finally(() => (done = true));
   };
 }

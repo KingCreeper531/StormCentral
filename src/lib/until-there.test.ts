@@ -136,6 +136,30 @@ describe("files that didn't come", () => {
   });
 });
 
+it("code that's wanted with every question is asked for with the other missing files, or when a question can't wait", async () => {
+  let tries = 0;
+  const get = lib.held(async () => {
+    tries++;
+    if (!server) throw new Error("ChunkLoadError");
+    return "code";
+  });
+  for (let i = 0; i < 5; i++) await expect(get()).rejects.toThrow("ChunkLoadError");
+  expect(tries).toBe(1);
+  await expect(get(true)).rejects.toThrow();
+  expect(tries).toBe(2);
+  server = true;
+  await expect(get()).rejects.toThrow();
+  await s(5);
+  await expect(get()).resolves.toBe("code");
+  expect([tries, questions]).toEqual([3, [5]]);
+  // One that couldn't wait has brought it for all.
+  server = false;
+  await expect(get()).rejects.toThrow();
+  server = true;
+  await get(true);
+  await expect(get()).resolves.toBe("code");
+});
+
 describe("code the app can't do without", () => {
   let tries: number;
   const get = (urgent = false) =>

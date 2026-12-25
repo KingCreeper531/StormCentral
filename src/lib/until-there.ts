@@ -1,5 +1,3 @@
-import { IS_STATIC_BUNDLE } from "./platform";
-
 /**
  * Files of the app that didn't come, and when they're asked for again. While our server is away every open page misses
  * some, and thousands of pages asking for each of theirs every few seconds would fall on it just as it starts. So a page
@@ -25,8 +23,8 @@ let asking = false;
 
 const offline = () => globalThis.navigator?.onLine === false;
 
-/** Whether our server is there. The Android app has its files with it. */
-const answers = async () => IS_STATIC_BUNDLE || turn % ANYWAY === 0 || (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) }).then((r) => r.ok, () => false));
+/** Whether our server is there. The Android app has its files with it. (Looked up only here: its background runner, which has this code too, knows no `process`.) */
+const answers = async () => process.env.NEXT_PUBLIC_BUILD_TARGET === "mobile" || turn % ANYWAY === 0 || (await fetch("/api/health", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(PATIENCE_MS) }).then((r) => r.ok, () => false));
 
 function plan() {
   if (timer || asking || !waiting.size) return;
@@ -107,3 +105,22 @@ export const untilThere =
       }
     }
   };
+
+/**
+ * A `load` for code that's wanted with every question to the server, several a minute: once its file has failed it fails
+ * at once, and is asked for again with the page's other missing ones. `anyway`: a question that can't wait for that.
+ */
+export function held<T>(load: () => Promise<T>): (anyway?: boolean) => Promise<T> {
+  let missing: unknown;
+  return async (anyway) => {
+    if (missing && !anyway) throw missing;
+    try {
+      const code = await load();
+      missing = undefined;
+      return code;
+    } catch (err) {
+      if (!missing) askAgain(() => (missing = undefined));
+      throw (missing = err ?? new Error("The file didn't come"));
+    }
+  };
+}
