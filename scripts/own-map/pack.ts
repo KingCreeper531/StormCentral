@@ -23,7 +23,11 @@ export interface Packed {
   numbers: number;
   /** House numbers whose license isn't public domain. */
   left: number;
+  /** Tiles with so many houses that people live close together there (TOWN_HOUSES). */
+  towns?: number[];
 }
+
+export const TOWN_HOUSES = 100;
 
 const zip = (b: Uint8Array) => gzipSync(b, { level: 9 });
 const same = (b: Uint8Array) => createHash("sha1").update(b).digest("base64");
@@ -63,6 +67,7 @@ export function pack(job: Job): Packed {
   for (const id of [...new Set([...buildings.keys(), ...addresses.keys()])].sort((a, b) => a - b)) {
     const [b, a] = [buildings.get(id), addresses.get(id)];
     const { tile, houses, numbers, left } = trimHouses(b ? gunzipSync(b) : null, a ? gunzipSync(a) : null);
+    if (houses >= TOWN_HOUSES) (out.towns ??= []).push(id);
     out.houses += houses;
     out.numbers += numbers;
     out.left += left;

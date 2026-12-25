@@ -1,8 +1,8 @@
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { covers, readWorld, type Cell } from "../../src/lib/own-map/cells";
-import { writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
-import { idsUnder, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
+import { readTile, writeTile, type Kind, type Props } from "../../src/lib/own-map/mvt";
+import { idsUnder, readEntries, readHeader, tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { OwnTiles } from "../../src/lib/own-map/tiles";
 import { readJson } from "./build";
 import { pack } from "./pack";
@@ -13,6 +13,11 @@ const layer = (name: string, type: Kind, props: Props) => ({ name, extent: 4096,
 const packed = (...l: ReturnType<typeof layer>[]) => new Uint8Array(gzipSync(writeTile(l)));
 /** Four towns abroad, one of them just desert, and one in the US. */
 const TOWNS: Cell[] = [[547, 320], [548, 320], [600, 500], [233, 403]];
+/** The zooms a file has. */
+const tilesOf = (b: Uint8Array) => {
+  const h = readHeader(b);
+  return [...new Set(readEntries(gunzipSync(b.subarray(h.rootOffset, h.rootOffset + h.rootLength))).map((e) => tileOf(e.id)[0]))].sort((a, c) => a - c);
+};
 const DESERT: Cell = [560, 440];
 const F = "world-2026-12";
 
@@ -91,7 +96,10 @@ describe("the world outside the US, on many machines", () => {
     const from = async (what: "map" | "houses", z: number, [x, y]: Cell) => (await tiles.get(what, z, x, y)).from;
     expect(await from("map", 10, [547, 320])).toBe("own");
     expect(await from("map", 12, [560 * 4, 440 * 4])).toBe("own");
+    // Hardly a house: zoom 15 isn't stored, and zoom 14 is drawn larger.
     expect(await from("map", 15, [547 * 32, 320 * 32])).toBe("own");
+    expect(readTile(new Uint8Array((await tiles.get("map", 15, 547 * 32, 320 * 32)).data)).map((l) => l.name)).toEqual(["roads"]);
+    expect(tilesOf(files.get(`${F}/m/547-320.bin`)!)).toEqual([13, 14]);
     expect(await from("houses", 14, [547 * 16, 320 * 16])).toBe("own");
     // Close in on the desert it's CARTO's, who has nothing here.
     expect(await from("map", 14, [560 * 16, 440 * 16])).toBe("none");
@@ -139,6 +147,12 @@ describe("the world outside the US, on many machines", () => {
     expect([...files.keys()].some((k) => k.startsWith("world-2026-09"))).toBe(false);
     expect((await store.list(`${F}/`)).length).toBeGreaterThan(5);
     expect(await cleanWorld(tools)).toBe(false);
+  });
+
+  it("keeps the closest zoom where many houses are", () => {
+    const many = new Uint8Array(gzipSync(writeTile([{ name: "building", extent: 4096, features: Array.from({ length: 100 }, () => ({ type: 3 as Kind, props: {}, shape: Uint8Array.of(9, 50, 34) })) }])));
+    const tiles = [{ id: tileId(14, 8752, 5120), data: many }, { id: tileId(14, 8753, 5120), data: packed(layer("building", 3, {})) }];
+    expect(pack({ kind: "houses", cell: [547, 320], tiles, addresses: [] }).towns).toEqual([tileId(14, 8752, 5120)]);
   });
 
   it("knows an area", async () => {

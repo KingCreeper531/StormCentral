@@ -6,7 +6,8 @@
  * thin line, isn't one of them. A line that hangs never says so: after GIVE_UP_MS without a single byte it has failed.
  * The browser's side is passed in, so all of it can be tested; components/map/own-map-protocol.ts gives it to MapLibre.
  */
-import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { CELL_ZOOM, cellOf, cellPath, covers, coversTile, FAR_ZOOM, FAR_ZOOMS, NEAR_ZOOMS, readCurrent, readWorld, tilePath, type Current, type WorldNote } from "./cells";
+import { closer } from "./mvt";
 import { findEntry, readEntries, readHeader, START_BYTES, tileId, type Entry } from "./pmtiles";
 
 export type What = "map" | "houses";
@@ -262,7 +263,13 @@ export class OwnTiles {
     const square = far ? ([x >> (z - FAR_ZOOM), y >> (z - FAR_ZOOM)] as const) : cellOf(z, x, y);
     if (!covers(far ? world.far : world.near, square)) return null;
     try {
-      const data = await this.piece(cellPath(world.folder, far ? "f" : what === "map" ? "m" : "h", square), tileId(z, x, y), signal);
+      const path = cellPath(world.folder, far ? "f" : what === "map" ? "m" : "h", square);
+      let data = await this.piece(path, tileId(z, x, y), signal);
+      // The closest zoom is only there where many people live: elsewhere the one before it is drawn larger.
+      if (!data && z === NEAR_ZOOMS.at(-1) && what === "map") {
+        const wide = await this.piece(path, tileId(z - 1, x >> 1, y >> 1), signal);
+        if (wide) data = closer(new Uint8Array(wide), (x & 1) as 0 | 1, (y & 1) as 0 | 1).slice().buffer as ArrayBuffer;
+      }
       return data ? { data, from: "own" } : { data: new ArrayBuffer(0), from: "none" };
     } catch (err) {
       // Renewed since: with the next tile it's looked up again.

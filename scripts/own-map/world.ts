@@ -5,7 +5,7 @@
  * has noted as done stays done. The layout is in src/lib/own-map/cells.ts, the US has its own build (./build).
  */
 import { CELL_ZOOM, cellPath, coverOf, FAR_ZOOM, FAR_ZOOMS, HOUSE_ZOOM, NEAR_ZOOMS, readWorld, WORLD_FOLDER, type Cell, type WorldNote } from "../../src/lib/own-map/cells";
-import { tileOf } from "../../src/lib/own-map/pmtiles";
+import { tileId, tileOf } from "../../src/lib/own-map/pmtiles";
 import { each, inside, json, NOTHING, NOTICE, plus, readJson, type Count, type Sources, type Tools } from "./build";
 import type { Source } from "./source";
 import type { Put, Store } from "./store";
@@ -130,12 +130,13 @@ async function doPart(step: WorldStep, folder: string, src: Record<keyof Sources
     for (const f of files) await store.put(f);
     if (!files.length) none.push(path);
     count = plus(count, { files: files.length, bytes: files.reduce((n, f) => n + f.data.length, 0), tiles: p.tiles, houses: p.houses, numbers: p.numbers, left: p.left });
+    return p;
   };
   const name = (what: "m" | "h" | "f", square: Cell) => cellPath("", what, square).slice(1);
   const [sx, sy] = step.id.split("-").map(Number) as [number, number];
   if (step.far.length) {
     const tiles = await Promise.all(FAR_ZOOMS.map(async (z) => [z, await src.map.under(z, [STEP_ZOOM, sx, sy])] as const));
-    await each(step.far, 4, (square) => write({ kind: "streets", cell: square, zoom: FAR_ZOOM, tiles: tiles.flatMap(([z, t]) => inside(t, z, square, FAR_ZOOM)) }, name("f", square)));
+    await each(step.far, 4, async (square) => void (await write({ kind: "streets", cell: square, zoom: FAR_ZOOM, tiles: tiles.flatMap(([z, t]) => inside(t, z, square, FAR_ZOOM)) }, name("f", square))));
   }
   // 16 squares are fetched together: their tiles lie next to each other in the big files.
   const groups = new Map<string, Cell[]>();
@@ -144,9 +145,11 @@ async function doPart(step: WorldStep, folder: string, src: Record<keyof Sources
     const under: [number, number, number] = [FAR_ZOOM, cells[0]![0] >> 2, cells[0]![1] >> 2];
     const [streets, buildings] = await Promise.all([Promise.all(NEAR_ZOOMS.map(async (z) => [z, await src.map.under(z, under)] as const)), src.buildings.under(HOUSE_ZOOM, under)]);
     await each(cells, 6, async (cell) => {
-      await write({ kind: "streets", cell, tiles: streets.flatMap(([z, t]) => inside(t, z, cell)) }, name("m", cell));
       // Overture's addresses outside the US aren't public domain.
-      await write({ kind: "houses", cell, tiles: inside(buildings, HOUSE_ZOOM, cell), addresses: [] }, name("h", cell));
+      const towns = new Set((await write({ kind: "houses", cell, tiles: inside(buildings, HOUSE_ZOOM, cell), addresses: [] }, name("h", cell))).towns);
+      // The closest zoom is a third of it all, and only where many houses are it has much that zoom 14 hasn't: elsewhere the app draws zoom 14 larger.
+      const kept = ({ id }: { id: number }, z: number) => z < 15 || towns.has(tileId(14, ...(tileOf(id).slice(1).map((v) => v >> 1) as [number, number])));
+      await write({ kind: "streets", cell, tiles: streets.flatMap(([z, t]) => inside(t, z, cell).filter((q) => kept(q, z))) }, name("m", cell));
     });
   });
   return { count, none };
