@@ -20,6 +20,8 @@ const RANDOM = Float32Array.from({ length: DROPS * 4 }, (_, i) => {
 export interface Drops {
   /** `light`: the ground under them is light. */
   set: (cut: RadarCut | null, light: boolean) => void;
+  /** A person's own button: what moves by itself for long has to have one. */
+  pause: (on: boolean) => void;
   remove: () => void;
   /** Milliseconds of the last pictures, and how many drops were in the last one. */
   stats: () => { ms: number[]; drops: number };
@@ -35,6 +37,7 @@ export function drops(map: MlMap, now: () => number, matrix: () => ArrayLike<num
   let cut: RadarCut | null = null;
   let onLight = false;
   let raf = 0;
+  let paused = false;
   let drawnAt = 0;
   let there = 1;
   let speed = 0;
@@ -56,7 +59,7 @@ export function drops(map: MlMap, now: () => number, matrix: () => ArrayLike<num
 
   const draw = (t: number) => {
     raf = 0;
-    if (document.hidden || !cut) return;
+    if (document.hidden || !cut || paused) return;
     if (now() - cut.time > OLDEST_MS) return clear();
     raf = requestAnimationFrame(draw);
     if (t - drawnAt < FRAME_MS - 2) return;
@@ -138,7 +141,7 @@ export function drops(map: MlMap, now: () => number, matrix: () => ArrayLike<num
     count = 0;
   };
   const start = () => {
-    if (!raf && !document.hidden && cut) raf = requestAnimationFrame(draw);
+    if (!raf && !document.hidden && cut && !paused) raf = requestAnimationFrame(draw);
   };
   map.on("move", move);
   document.addEventListener("visibilitychange", start);
@@ -146,6 +149,11 @@ export function drops(map: MlMap, now: () => number, matrix: () => ArrayLike<num
     set: (c, light) => {
       [cut, onLight] = [c, light];
       if (!c) clear();
+      start();
+    },
+    pause: (on) => {
+      paused = on;
+      if (on) clear();
       start();
     },
     remove: () => {

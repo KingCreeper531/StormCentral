@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { writeTile } from "../../src/lib/own-map/mvt";
 import { sunCrossings } from "../../src/lib/astro/sun";
-import { afterMoving, allowed, PICTURES, type Device } from "./allowed";
+import { allowed, PICTURES, tooSlow, type Device } from "./allowed";
 import { prisms, rings } from "./prisms";
 import { fallingAt, kindOf, NO_RADAR, OLDEST_MS, RAIN, sayFalling, shareOf, SNOW, type RadarCut, UNSURE } from "./radar-cut";
 import { sunlight } from "./sunlight";
@@ -122,15 +122,14 @@ describe("the buildings' shapes", () => {
 describe("what a device gets", () => {
   const good: Device = { lessMotion: false, saveData: false, battery: 0.8, charging: false, memory: 8, cores: 8 };
   it("turns off by itself", () => {
-    expect(allowed(good)).toBe("all");
-    for (const bad of [{ lessMotion: true }, { saveData: true }, { battery: 0.15 }, { memory: 2 }, { cores: 2 }]) expect(allowed({ ...good, ...bad })).toBe("none");
-    expect(allowed({ ...good, battery: 0.15, charging: true })).toBe("all");
-    expect(allowed({ ...good, memory: 4 })).toBe("still");
-    expect(allowed({ ...good, battery: null, memory: null, cores: null })).toBe("all");
+    expect(allowed(good)).toBe(true);
+    for (const bad of [{ lessMotion: true }, { saveData: true }, { battery: 0.15 }, { memory: 2 }, { cores: 2 }]) expect(allowed({ ...good, ...bad })).toBe(false);
+    expect(allowed({ ...good, battery: 0.15, charging: true })).toBe(true);
+    expect(allowed({ ...good, battery: null, memory: null, cores: null })).toBe(true);
   });
-  it("gives a slow one less, step by step, and never more again", () => {
+  it("counts as slow only after enough pictures", () => {
     const gaps = (ms: number, n = PICTURES) => Array<number>(n).fill(ms);
-    expect([afterMoving("all", gaps(40)), afterMoving("still", gaps(40)), afterMoving("none", gaps(5))]).toEqual(["still", "none", "none"]);
-    expect([afterMoving("all", gaps(17)), afterMoving("all", gaps(90, 10))]).toEqual(["all", "all"]);
+    expect([gaps(17), gaps(33), gaps(90, 10)].map(tooSlow)).toEqual([false, true, false]);
+    expect(tooSlow([...gaps(17), 400, 400])).toBe(false); // a hiccup
   });
 });

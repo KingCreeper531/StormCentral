@@ -10,7 +10,7 @@ const { chromium } = require("playwright");
   const pages = {};
   await Promise.all(Object.entries(VARIANTS).map(async ([name, v]) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 }); const p = await c.newPage(); p.on("pageerror", (e) => console.log("ERR", name, String(e)));
-    await p.goto(`http://127.0.0.1:3291/?keep=0&${base}&${v}`); await p.waitForFunction(() => document.title === "ready", null, { timeout: 60000 }); pages[name] = { p, cdp: await c.newCDPSession(p), js: [], all: [] }; }));
+    await p.goto(`http://127.0.0.1:3291/?keep=0&rules=0&${base}&${v}`); await p.waitForFunction(() => document.title === "ready", null, { timeout: 60000 }); pages[name] = { p, cdp: await c.newCDPSession(p), js: [], all: [] }; }));
   const stats = await pages["morning sun, shadows"].p.evaluate(() => city3d.stats()); console.log("in view", JSON.stringify(stats));
   for (let r = 0; r < rounds; r++) for (const o of Object.values(pages)) {
     await o.p.bringToFront(); await o.cdp.send("Emulation.setCPUThrottlingRate", { rate: slow });

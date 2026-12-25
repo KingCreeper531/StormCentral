@@ -20,6 +20,8 @@ interface Tile {
   z: number;
   x: number;
   y: number;
+  /** Kept for the next time the layers are added: the map doesn't ask for its tiles again. */
+  made: Prisms;
   buildings: number;
   metersPerUnit: number;
   walls: WebGLBuffer;
@@ -44,29 +46,32 @@ precision lowp float; out vec4 color; void main() { color = vec4(1.0); }`;
 const GROUND = `#version 300 es
 uniform mat4 u_matrix; void main() { gl_Position = u_matrix * vec4(gl_VertexID % 2 == 1 ? 1.0 : -1.0, gl_VertexID / 2 == 1 ? 1.0 : -1.0, 0.0, 1.0); }`;
 const TINT = `#version 300 es
-precision mediump float; uniform sampler2D u_mask; uniform highp vec2 u_size; uniform vec4 u_lit; uniform vec4 u_shade; out vec4 color;
-void main() { color = mix(u_lit, u_shade, texture(u_mask, gl_FragCoord.xy / u_size).r); }`;
+precision mediump float; uniform sampler2D u_mask; uniform highp vec2 u_size; uniform vec4 u_lit; uniform vec4 u_shade; uniform float u_there; out vec4 color;
+void main() { color = mix(u_lit, u_shade, texture(u_mask, gl_FragCoord.xy / u_size).r * u_there); }`;
 const WINDOW_WALL = `#version 300 es
 in ivec4 a_ends; in uvec4 a_wall; uniform mat4 u_matrix; uniform float u_out; out highp vec2 v_at; flat out highp uvec2 v_wall;
 void main() { if (a_wall.w < 36u || a_wall.y < a_wall.x + 20u) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   bool far = gl_VertexID % 2 == 1; float h = float(gl_VertexID / 2 == 1 ? a_wall.y : a_wall.x) * 0.1; float l = float(a_wall.w) * 0.1;
   v_at = vec2(far ? l : 0.0, h); v_wall = uvec2(a_wall.z, a_wall.w);
   gl_Position = u_matrix * vec4(vec2(far ? a_ends.zw : a_ends.xy), h, 1.0); gl_Position.z -= u_out * gl_Position.w; }`;
-// A window is about 3.6 m by 3.4 m of wall. Which are lit goes by the building and the window's place in the wall alone.
+// A window is about 3.6 m by 3.4 m of wall. Lights come by floors: in some floors of a building a stretch of each wall is
+// lit, with a dark window here and there. Which ones goes by the building, the floor and the wall alone.
 const WINDOW = `#version 300 es
 precision highp float; precision highp int; in highp vec2 v_at; flat in highp uvec2 v_wall; uniform float u_share; uniform float u_glow; out vec4 color;
 uint mixed(uint n) { n = (n ^ 61u) ^ (n >> 16); n *= 9u; n ^= n >> 4; n *= 0x27d4eb2du; return n ^ (n >> 15); }
+float part(uint n) { return float(n & 65535u) / 65535.0; }
 void main() {
   float l = float(v_wall.y) * 0.1; float across = floor(l / 3.6); if (across < 1.0) discard;
   vec2 at = vec2((v_at.x - (l - across * 3.6) * 0.5) / 3.6, (v_at.y - 0.3) / 3.4);
   vec2 wide = fwidth(at); if (at.x < 0.0 || at.x >= across || at.y < 0.0) discard;
-  uvec2 cell = uvec2(at); uint r = mixed(mixed(v_wall.x * 7919u + v_wall.y) + cell.x * 131u + cell.y * 7717u);
-  float lit = step(float(r & 65535u) / 65535.0, u_share);
+  uvec2 cell = uvec2(at); uint floor_ = mixed(v_wall.x * 7919u + cell.y * 7717u); uint wall = mixed(floor_ + v_wall.y * 131u); uint one = mixed(wall + cell.x * 31u);
+  float many = max(2.0, across * mix(0.25, 0.65, part(wall))); float from = floor(max(0.0, across - many) * part(wall >> 8));
+  float lit = step(part(floor_), u_share) * step(from, float(cell.x)) * step(float(cell.x), from + many - 0.5) * step(0.18, part(one));
   vec2 in_ = fract(at) - vec2(0.5, 0.55); vec2 edge = smoothstep(vec2(0.26, 0.3) + wide * 0.5, vec2(0.26, 0.3) - wide * 0.5, abs(in_));
   float near = 1.0 - smoothstep(0.25, 0.7, max(wide.x, wide.y));
-  float a = mix(u_share * 0.3, lit * edge.x * edge.y, near) * u_glow; if (a < 0.01) discard;
-  float tone = float((r >> 16) & 255u) / 255.0; vec3 c = tone < 0.55 ? vec3(1.0, 0.80, 0.50) : tone < 0.88 ? vec3(1.0, 0.90, 0.72) : vec3(0.80, 0.88, 1.0);
-  a *= 0.6 + 0.4 * fract(tone * 7.0); color = vec4(mix(vec3(1.0, 0.85, 0.6), c, near) * a, a); }`;
+  float a = mix(u_share * 0.12, lit * edge.x * edge.y, near) * u_glow; if (a < 0.01) discard;
+  float tone = part(floor_ >> 7); vec3 c = tone < 0.6 ? vec3(1.0, 0.80, 0.50) : tone < 0.9 ? vec3(1.0, 0.90, 0.72) : vec3(0.80, 0.88, 1.0);
+  a *= 0.65 + 0.35 * part(one >> 5); color = vec4(mix(vec3(1.0, 0.85, 0.6), c, near) * a, a); }`;
 
 function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const p = gl.createProgram();
@@ -106,7 +111,7 @@ export interface CityLight {
   windows: CustomLayerInterface;
   /** A tile of buildings as it came, for the map's own source too. */
   tile: (z: number, x: number, y: number, data: ArrayBuffer) => void;
-  /** `share`: how many windows are lit, 0 to 1. 0 leaves them out. */
+  /** `share`: in how many floors there's light, 0 to 1. 0 leaves the windows out. */
   set: (light: Sunlight, share: number) => void;
   /** For slow devices: no shadows and no windows while the map moves. */
   onlyStill: (on: boolean) => void;
@@ -125,7 +130,17 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
   let light: Sunlight | null = null;
   let share = 0;
   let still = false;
-  const resting = () => still && !!map?.isMoving();
+  /** How much of the shadows and windows is there, 0 to 1: they go quickly when the map moves and come back softly. */
+  let there = 1;
+  let looked = 0;
+  const fade = () => {
+    const at = performance.now();
+    const passed = Math.min(100, at - looked);
+    looked = at;
+    const away = still && !!map?.isMoving();
+    there = Math.max(0, Math.min(1, there + (away ? -passed / 120 : passed / 400)));
+    if (there < 1 && !away) map?.triggerRepaint();
+  };
   let drawn = { tiles: 0, buildings: 0, walls: 0 };
   let makeMs = 0;
   let last: ArrayLike<number> | null = null;
@@ -180,7 +195,7 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       const old = tiles.get(key);
       if (old) drop(old);
       tiles.delete(key);
-      tiles.set(key, { key, z, x, y, buildings: made.buildings, metersPerUnit, walls, nWalls: made.nWalls, shadowWalls, windowWalls, roof, roofs, corners, nCorners: made.corners.length });
+      tiles.set(key, { key, z, x, y, made, buildings: made.buildings, metersPerUnit, walls, nWalls: made.nWalls, shadowWalls, windowWalls, roof, roofs, corners, nCorners: made.corners.length });
     }
     for (const [key, t] of tiles) {
       if (tiles.size <= KEPT) break;
@@ -223,7 +238,10 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       empty = gl.createVertexArray();
     },
     onRemove() {
-      for (const t of tiles.values()) drop(t);
+      for (const t of tiles.values()) {
+        waiting.set(t.key, t);
+        drop(t);
+      }
       tiles.clear();
       if (gl && programs) for (const q of Object.values(programs)) gl.deleteProgram(q.p);
       if (gl && mask) {
@@ -239,8 +257,9 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       take(g, programs);
       const m = input.defaultProjectionData.mainMatrix as ArrayLike<number>;
       last = Array.from(m);
+      fade();
       drawn = { tiles: 0, buildings: 0, walls: 0 };
-      if (!light.shadow || resting()) return;
+      if (!light.shadow || !there) return;
       const [w, h] = [Math.ceil(g.drawingBufferWidth / coarser()), Math.ceil(g.drawingBufferHeight / coarser())];
       if (mask?.w !== w || mask.h !== h) {
         if (mask) {
@@ -286,7 +305,8 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       const g = g_ as WebGL2RenderingContext;
       if (!programs || !light || !map || (!light.lit[3] && !light.shade[3])) return;
       // By day the tint is too faint to miss while the map moves, and it covers the whole screen.
-      if (resting() && light.lit[3] < 0.14) return;
+      const faint = light.lit[3] < 0.14 ? there : 1;
+      if (!there && !(faint * light.lit[3])) return;
       const { p, at } = programs.tint;
       g.useProgram(p);
       const c = map.getCenter();
@@ -296,8 +316,9 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       g.uniformMatrix4fv(at.u_matrix!, false, placed(input.defaultProjectionData.mainMatrix as ArrayLike<number>, x, y, 0.004, 0.004, 1));
       g.uniform2f(at.u_size!, g.drawingBufferWidth, g.drawingBufferHeight);
       const many = ([r, gr, b, a]: readonly number[]) => [r! * a!, gr! * a!, b! * a!, a!] as const;
-      g.uniform4f(at.u_lit!, ...many(light.lit));
-      g.uniform4f(at.u_shade!, ...many(light.shadow && !resting() ? light.shade : light.lit));
+      g.uniform4f(at.u_lit!, ...many([light.lit[0], light.lit[1], light.lit[2], light.lit[3] * faint]));
+      g.uniform1f(at.u_there!, there);
+      g.uniform4f(at.u_shade!, ...many(light.shadow ? light.shade : light.lit));
       g.activeTexture(g.TEXTURE0);
       g.bindTexture(g.TEXTURE_2D, light.shadow && mask ? mask.texture : null);
       g.uniform1i(at.u_mask!, 0);
@@ -313,7 +334,7 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
     renderingMode: "3d",
     render(g_, input: CustomRenderMethodInput) {
       const g = g_ as WebGL2RenderingContext;
-      if (!programs || !light || !map || !share || !light.windows || light.night < 0.02 || resting()) return;
+      if (!programs || !light || !map || !share || !light.windows || light.night < 0.02 || !there) return;
       const m = input.defaultProjectionData.mainMatrix as ArrayLike<number>;
       const c = map.getCenter();
       const far = (t: Tile) => {
@@ -329,7 +350,7 @@ export function cityLight(make: (tile: ArrayBuffer, metersPerUnit: number) => Pr
       g.cullFace(g.BACK);
       g.frontFace(g.CCW);
       g.uniform1f(at.u_share!, share);
-      g.uniform1f(at.u_glow!, light.night * 0.7);
+      g.uniform1f(at.u_glow!, light.night * 0.75 * there);
       g.uniform1f(at.u_out!, 0.00002);
       for (const t of near) {
         g.uniformMatrix4fv(at.u_matrix!, false, matrixOf(m, t));
