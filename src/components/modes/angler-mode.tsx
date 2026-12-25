@@ -226,7 +226,7 @@ function Solunar({ solunar, now, timeZone }: { solunar: SolunarForecast; now: nu
           <p className="note tabular">
             {t("{pct}% illuminated, day {day} of the cycle", { pct: Math.round(moon.fraction * 100), day: moon.age.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}
           </p>
-          <p className="note mt-1.5 flex items-center gap-2">
+          <p className="note mt-1.5 flex items-center gap-2 max-[17rem]:flex-wrap">
             <span className="flex gap-0.5" aria-hidden>
               {Array.from({ length: 4 }, (_, k) => (
                 <span key={k} className={cn("size-2 rounded-[1px]", k < solunar.dayRating ? "bg-ink-2" : "bg-surface-3")} />

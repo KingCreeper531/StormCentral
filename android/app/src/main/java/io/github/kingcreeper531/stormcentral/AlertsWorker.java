@@ -166,12 +166,15 @@ public final class AlertsWorker extends Worker {
         final String name;
         final double lat;
         final double lon;
+        /** Nobody chose it: the example's, for whoever has had its warnings all along (src/lib/alerting/named-place.ts). */
+        final boolean example;
 
-        Place(String id, String name, double lat, double lon) {
+        Place(String id, String name, double lat, double lon, boolean example) {
             this.id = id;
             this.name = name;
             this.lat = lat;
             this.lon = lon;
+            this.example = example;
         }
     }
 
@@ -192,7 +195,7 @@ public final class AlertsWorker extends Worker {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject p = arr.optJSONObject(i);
             if (p == null || !p.has("lat") || !p.has("lon")) continue;
-            out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon")));
+            out.add(new Place(p.optString("id", "p" + i), p.optString("name", "Your location"), p.optDouble("lat"), p.optDouble("lon"), p.optBoolean("example")));
         }
         return out;
     }
@@ -441,7 +444,7 @@ public final class AlertsWorker extends Worker {
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
-                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, p, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.id, spot);
@@ -492,7 +495,7 @@ public final class AlertsWorker extends Worker {
                     if (level < n.level || (n.props == null && shown.since < changed)) {
                         Notifier.takeDown(ctx, id);
                     } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
-                        String body = warningBody(ctx, cfg, n.props, all, now);
+                        String body = warningBody(ctx, cfg, n.props, p, all, now);
                         String title = warningTitle(cfg, n.props, p);
                         if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true);
                     }
@@ -512,7 +515,9 @@ public final class AlertsWorker extends Worker {
     }
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
-        return CanadaText.is(props) ? CanadaText.title(props, p.name) : Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
+        if (CanadaText.is(props)) return CanadaText.title(props, p.name);
+        String event = Lang.event(Lang.spanish(cfg), WarningText.event(props));
+        return p.example ? p.name + ": " + event : event + ": " + p.name;
     }
 
     /** What a tap opens, or null for the app as it was left. */
@@ -520,8 +525,8 @@ public final class AlertsWorker extends Worker {
         return CanadaText.is(props) ? CanadaText.page(props, serverBase(cfg), p.lat, p.lon, p.name) : null;
     }
 
-    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, List<JSONObject> all, long now) {
-        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx));
+    private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, Place p, List<JSONObject> all, long now) {
+        return WarningText.body(props, all, now, Lang.spanish(cfg), WeatherWidgetData.use24Hour(ctx), p.example);
     }
 
     /** Waits until it's on the phone's storage: what follows may be the end of the app. */

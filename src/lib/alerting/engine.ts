@@ -21,6 +21,7 @@ import { currentHourIndex, todayIndex } from "../weather/view";
 import { canadaNotification } from "./canada-words";
 import { clockAt, dayKeyAt, endFromIso, formatTemp, hashId, untilFromIso } from "./format";
 import { describeRule, firstHit, formatMetric, metricDef, metricSeries } from "./metrics";
+import { ASK, namedAction, namedTitle } from "./named-place";
 import type { AlertCategory, AlertRule, AppNotification, SavedPlace, Shown, WatchConfig } from "./types";
 import { CURRENT_PLACE_ID } from "./types";
 import { dangerLevel, floodLevel, forget, goneForGood, isAnothers, isOver, LEVELS, newsFor, remember, sinceTold, spotTold, type Missing, type News, type Spots, type Told } from "./told";
@@ -143,10 +144,11 @@ export function warningNotification(news: Pick<News, "a" | "event" | "level">, l
     tags.length ? `${tags.map((t) => translate(lang, t)).join(", ")}.` : "",
   ].filter(Boolean).join(" ");
   const detail = (a.headline ?? a.areaDesc ?? "").replace(/\s+/g, " ").trim();
+  const both = alsoOn(a, listed, now, lang);
   return {
     id: hashId(idOf(news, spot)),
-    title: translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
-    body: [lead, oneStop(when), alsoOn(a, listed, now, lang), detail.length > 140 ? `${detail.slice(0, 137)}…` : detail].filter(Boolean).join(" "),
+    title: place.example ? namedTitle(a, place.name, lang) : translate(lang, "{event}: {place}", { event: eventName(lang, called), place: place.name }),
+    body: [lead, oneStop(when), place.example && !from ? namedAction(a, !!both, lang) : "", both, detail.length > 140 ? `${detail.slice(0, 137)}…` : place.example && /\w$/.test(detail) ? `${detail}.` : detail, place.example ? translate(lang, ASK) : ""].filter(Boolean).join(" "),
     kind: "warning",
   };
 }
@@ -158,7 +160,7 @@ function restNotification(rest: { news: News; place: SavedPlace }[], lang: Lang)
   for (const { news, place } of rest) places.set(nameOf(news.a), (places.get(nameOf(news.a)) ?? new Set()).add(place.name));
   return {
     id: hashId(`more:${rest.map(({ news, place }) => idOf(news, spotOf(place))).join()}`),
-    title: translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
+    title: rest.some(({ place }) => place.example) ? translatePlural(lang, rest.length, "{n} more warning", "{n} more warnings") : translatePlural(lang, rest.length, "{n} more warning for your places", "{n} more warnings for your places"),
     body: [...places].map(([event, names]) => `${event}: ${[...names].join("; ")}.`).join(" "),
     kind: "warning",
   };

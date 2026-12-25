@@ -9,6 +9,8 @@ export interface SavedPlace {
   name: string;
   lat: number;
   lon: number;
+  /** Nobody chose it: the example's, for whoever has had its warnings all along (./named-place). */
+  example?: true;
 }
 
 /** Id of the pseudo-place that follows the app's selected location. */

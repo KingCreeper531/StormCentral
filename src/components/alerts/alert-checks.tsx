@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { knownAlerts, onNewAlert, qk, riversQuery, useSession, waterTempsQuery } from "@/hooks/queries";
+import { isExample } from "@/lib/first-visit";
 import { measuredFrom } from "@/lib/geo";
 import { newest } from "@/lib/warnings-age";
 import { getJson } from "@/lib/api/http";
@@ -59,6 +60,7 @@ export function useWatchConfig(): WatchConfig | null {
   const settings = useAlertsStore((s) => s.settings);
   const rules = useAlertsStore((s) => s.rules);
   const location = useAppStore((s) => s.location);
+  const exampleWatched = useAppStore((s) => s.exampleWatched);
   const units = useAppStore((s) => s.units);
   const drone = useAppStore((s) => s.drone);
   const clock = useAppStore((s) => s.clock);
@@ -75,8 +77,10 @@ export function useWatchConfig(): WatchConfig | null {
   const lang = useLang();
   return useMemo(() => {
     if (!hydrated) return null;
-    const usesCurrent = settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID);
-    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon }, ...places] : places;
+    // Of the example's place (lib/first-visit) only those are told who were before: by the page, the phone and our server, which all go by this.
+    const example = isExample(location);
+    const usesCurrent = (!example || exampleWatched) && (settings.watchCurrent || rules.some((r) => r.placeId === CURRENT_PLACE_ID));
+    const known = usesCurrent ? [{ id: CURRENT_PLACE_ID, name: location.name, lat: location.lat, lon: location.lon, ...(example && { example }) }, ...places] : places;
     return {
       settings,
       // The selected location is watched only when asked (lib/alerting/watch); custom alerts may still use it.
@@ -93,7 +97,7 @@ export function useWatchConfig(): WatchConfig | null {
       server: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) ? window.location.origin : null,
       lang,
     };
-  }, [hydrated, places, settings, rules, location, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
+  }, [hydrated, places, settings, rules, location, exampleWatched, units.temp, units.wind, units.distance, units.precip, clock, drone.altitudeM, drone.profileId, username, mutedKey, lang]);
 }
 
 /** The widget snapshot for the selected location from whatever the app has loaded, with today's highlight. */
