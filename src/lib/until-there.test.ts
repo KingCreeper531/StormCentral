@@ -146,16 +146,20 @@ it("code that's wanted with every question is asked for with the other missing f
   for (let i = 0; i < 5; i++) await expect(get()).rejects.toThrow("ChunkLoadError");
   expect(tries).toBe(1);
   await expect(get(true)).rejects.toThrow();
+  expect(tries).toBe(1);
+  await s(10);
+  await expect(get(true)).rejects.toThrow();
   expect(tries).toBe(2);
   server = true;
   await expect(get()).rejects.toThrow();
   await s(5);
   await expect(get()).resolves.toBe("code");
-  expect([tries, questions]).toEqual([3, [5]]);
+  expect([tries, questions]).toEqual([3, [5, 15]]);
   // One that couldn't wait has brought it for all.
   server = false;
   await expect(get()).rejects.toThrow();
   server = true;
+  vi.setSystemTime(Date.now() + 10_000);
   await get(true);
   await expect(get()).resolves.toBe("code");
 });

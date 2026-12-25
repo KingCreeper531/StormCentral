@@ -106,14 +106,19 @@ export const untilThere =
     }
   };
 
+const HELD_MS = 10_000;
+
 /**
  * A `load` for code that's wanted with every question to the server, several a minute: once its file has failed it fails
- * at once, and is asked for again with the page's other missing ones. `anyway`: a question that can't wait for that.
+ * at once, and is asked for again with the page's other missing ones. `anyway`: a question that can't wait for that, though
+ * not within ten seconds of the last try: a failed question is asked anew after one, two and four.
  */
 export function held<T>(load: () => Promise<T>): (anyway?: boolean) => Promise<T> {
   let missing: unknown;
+  let tried = 0;
   return async (anyway) => {
-    if (missing && !anyway) throw missing;
+    if (missing && !(anyway && Date.now() - tried >= HELD_MS)) throw missing;
+    tried = Date.now();
     try {
       const code = await load();
       missing = undefined;

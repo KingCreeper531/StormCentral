@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useDeferredValue, useLayoutEffect, useRef } from "react";
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useRef } from "react";
 import { useForecast } from "@/hooks/queries";
 import { useBootBroadcast } from "@/hooks/use-boot-broadcast";
 import { useNow } from "@/hooks/use-now";
@@ -13,6 +13,7 @@ import { useUrlSync } from "@/hooks/use-url-sync";
 import { askForPlace, linkedPlace } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
 import { COMMUNITY_ENABLED, PUSH_OFFERED } from "@/lib/platform";
+import { askAgain } from "@/lib/until-there";
 import { cn } from "@/lib/utils";
 import { currentHourIndex } from "@/lib/weather/view";
 import { MODES, type ModeId } from "@/modes/registry";
@@ -64,6 +65,10 @@ const Mode = memo(function Mode({ id }: { id: ModeId }) {
   const { Part, failed, gone, retry } = usePart(MODE_CODE[id]);
   const Loading = LOADING[id];
   const tried = useRef(false);
+  // By itself too, once our server answers again.
+  useEffect(() => {
+    if (failed && !gone) return askAgain(retry);
+  }, [failed, gone, retry]);
   if (Part) return <Part />;
   if (!failed && id === "severe") return <RadarLoading />;
   const def = MODES[id];

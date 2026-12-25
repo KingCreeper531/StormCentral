@@ -64,8 +64,11 @@ describe("a question the browser answers itself, or our server", () => {
     // It fails for the first question, which doesn't ask for it twice, and is there for the second.
     const { ask, viaServer } = page([() => fails(0), () => comes(0)]);
     expect((await ask())[0]).toBe("server");
+    // Not with each quick repeat of a question.
+    expect((await ask())[0]).toBe("server");
+    await vi.advanceTimersByTimeAsync(10_000);
     expect((await ask())[0]).toBe("own");
-    expect(viaServer).toHaveBeenCalledTimes(1);
+    expect(viaServer).toHaveBeenCalledTimes(2);
   });
 
   it("takes whichever answers first once both are on their way", async () => {
