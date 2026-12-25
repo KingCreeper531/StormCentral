@@ -100,6 +100,12 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
       </PageHead>
       <Sections>
         <Section>
+          {/* With very large text the map lies screens below. In rem, so it goes by the size of the text. */}
+          {x.path && (
+            <a href="#tornado-map" className={cn(LINK, "mb-2 hidden min-h-11 items-center max-[17rem]:inline-flex print:hidden")}>
+              {t("To the map")}
+            </a>
+          )}
           {/* The people first, and not between two measurements. How many is in the official entry. */}
           {x.h && <p className={cn(TEXT, "mb-2")}>{x.h === 3 ? t("People lost their lives in this tornado.") : x.h === 2 ? t("A person lost their life in this tornado.") : t("People were hurt in this tornado.")}</p>}
           <p className={TEXT}>
@@ -112,11 +118,10 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
             {x.r < 0 ? t("It met nothing it could be rated by.") : t("The strongest damage was rated {rating}.", { rating: ratingName(x, t) })}{" "}
             {top && x.path && top.rating > 0 && t("{rating} damage was found between {from} and {to} from its start.", { rating: `EF${top.rating}`, from: km(top.from * x.l * 1.609344), to: km(top.to * x.l * 1.609344) })}
           </p>
-          <Warned x={x} w={w} />
           {!x.path ? (
             <p className={cn(TEXT, "mt-3")}>{t("We have no map of this tornado, because the survey's path isn't in the archive we use.")}</p>
           ) : (
-            <div className="mt-4">
+            <div id="tornado-map" tabIndex={-1} className="mt-4 scroll-mt-24 outline-none">
               {Map ? (
                 <Map x={x} moment={moment} time={time} blocks={blocks} onBlocks={setBlocks} />
               ) : failed ? (
@@ -129,6 +134,7 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
               )}
             </div>
           )}
+          <Warned x={x} w={w} />
         </Section>
 
         {moment && x.d[1] > x.d[0] && (
@@ -138,7 +144,10 @@ function Tornado({ x, back }: { x: PastTornado; back: { href: string; label: str
             <p className="note max-w-[68ch]">
               {moment.known
                 ? t("This time and place are in the official record.")
-                : t("Worked out evenly between {from} and {to}, the times in the official record. The tornado may have been faster or slower here.", { from: w.clock(moment.between[0]), to: w.clock(moment.between[1]) })}
+                : t("Worked out evenly between two times in the official record: {from} and {to}. The tornado may have been faster or slower here.", {
+                    from: `${w.clock(moment.between[0])} (${moment.between[0] === x.d[0] ? t("its start") : t("a county line it crossed")})`,
+                    to: `${w.clock(moment.between[1])} (${moment.between[1] === x.d[1] ? t("its end") : t("a county line it crossed")})`,
+                  })}
             </p>
             {moment.warned != null && (
               <p className={cn(TEXT, "mt-2")}>
@@ -218,7 +227,7 @@ function Warned({ x, w }: { x: PastTornado; w: ReturnType<typeof tornadoWords> }
   const at = x.k[0];
   if (at == null) return null;
   return (
-    <p className={cn(TEXT, "mt-2")}>
+    <p className={cn(TEXT, "mt-3")}>
       {at > 0
         ? t("Where it touched down, a tornado warning had been in effect for {minutes}.", { minutes: w.minutes(at) })
         : at === 0

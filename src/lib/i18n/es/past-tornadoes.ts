@@ -44,8 +44,12 @@ export const PAST_TORNADOES: Record<string, string> = {
   "about {time}": "hacia las {time}",
   "Its path and times": "Su trayectoria y sus horas",
   "This time and place are in the official record.": "Esta hora y este lugar están en el registro oficial.",
-  "Worked out evenly between {from} and {to}, the times in the official record. The tornado may have been faster or slower here.":
-    "Calculado de manera uniforme entre las {from} y las {to}, las horas del registro oficial. Aquí el tornado pudo ir más rápido o más lento.",
+  "Worked out evenly between two times in the official record: {from} and {to}. The tornado may have been faster or slower here.":
+    "Calculado de manera uniforme entre dos horas del registro oficial: las {from} y las {to}. Aquí el tornado pudo ir más rápido o más lento.",
+  "its start": "su comienzo",
+  "its end": "su final",
+  "a county line it crossed": "un límite de condado que cruzó",
+  "To the map": "Ir al mapa",
   "This place was under no tornado warning when the tornado came.": "Este lugar no tenía aviso de tornado cuando llegó el tornado.",
   "The tornado warning for this place was issued in the same minute.": "El aviso de tornado para este lugar se emitió en el mismo minuto.",
   "The tornado warning for this place was issued {minutes} before the tornado came.": "El aviso de tornado para este lugar se emitió {minutes} antes de que llegara el tornado.",
