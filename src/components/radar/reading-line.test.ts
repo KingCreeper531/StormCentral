@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+// Radar has the sums for its own storm cells from there.
+import "@/hooks/use-live-cells";
 import { PageMode } from "@/hooks/poll-as";
 import { qk } from "@/hooks/queries";
 import { barePage } from "@/hooks/test-page";
