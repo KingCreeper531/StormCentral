@@ -81,3 +81,7 @@ Rows with a first chance of 0.004 or more in either version (`second` or `second
 ## The models of idea 6 (`models/both-places-…`)
 
 `both-places-first-final.txt` and `both-places-second-fold0.txt` to `4`: LightGBM text files that give `first6` and `second6` of `newer-days.parquet` (checked: the same to 0.00000003). The second step's inputs in order are `stack.USE["2net-turn"]` in `tools/tornado-look/v2/stack.py` with `NETS2` set. Everything to run it: `tools/tornado-ai/both-places/` on branch `tornado-ai-2`.
+
+## `newer-days-both.parquet`: every row that either version scores
+
+The 420 newer days with all rows whose first chance is 0.004 or more in "net-line" (`first`) or in idea 6 (`first6`); `newer-days.parquet` only has the first kind. `second` and `second6` are the second steps' chances from the usual folds (0 where that version has none). `right`: at the list's own place, as in the other files; `right_there`: a mark begun then where the storm's tornado usually is (`at_tornado`) would be right. Both are never an input. `lat`, `lon` are the list's own place. For counting idea 6 take this file.
