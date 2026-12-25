@@ -25,15 +25,15 @@ In the newest scan that was there (its last ray plus 15 seconds, its files, plus
 Settings are picked on the learning days by right marks, in the usual five folds, 3 days clear; what counts is the left-out folds together.
 
 ## Tries
-a, b and c are tries 3, 4 and 5 of ten. They are decided on the learning days alone. **What has more right marks there on the left-out folds, also without the three biggest days, goes into one version, try 6.** Only that meets the 140 days, once. If nothing does, or if together they bring less than 3 more on 100 marks there, it stops here.
+a, b and c are tries 3, 4 and 5 of ten. They are decided on the learning days alone. **What has more right marks there on the left-out folds, also without the three biggest days, goes into one version, try 6.** Only that meets the 140 days, once. If nothing does, or if together they bring less than 5 of 100 more right marks than today's place does there, it stops here and the 140 days stay unopened. At most two hours in all.
 
 ## The bar for try 6 (named before)
 Right marks at 2.7 a day on the 140 days, new minus idea 6, by the common `gain.py`:
-1. at least 5 more on 100 marks: 19 of 378;
+1. at least 5 of 100 more than idea 6's right ones: **10 more than 199** (settled by the parent session, 03:32 UTC, before anything was read);
 2. the 95% range above zero (10,000 draws of blocks of 5 days);
 3. above zero without the three biggest days;
 4. "to come" doesn't fall, with and without those days.
 
 ProbTor's marks get the same rule beside it. **Whatever comes out is a gain of the place, not of the forecast** (GAIN.md, point 6).
 
-**Expected:** a no. 19 is about two thirds of the ceiling.
+**Expected:** rather a no. 10 is a third of the ceiling, and every wrong move costs a right mark.
