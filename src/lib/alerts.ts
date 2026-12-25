@@ -464,6 +464,43 @@ function hailTag(v: string | undefined): string | undefined {
 /** The wind tag as sent ("60 MPH", "34 knots"), unless it's zero. */
 const windTag = (v: string | undefined) => (v && /[1-9]/.test(v) ? v : undefined);
 
+/** Looked for first, in the text as sent: most have none of it, and the whole country's list is long. */
+const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergency\s+flooding/i;
+const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
+/** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency". */
+const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER IN THE) (?:FLASH )?$/;
+/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
+/** A flash flood warning's own words for it, mostly where a dam fails. */
+const PLAIN_EMERGENCY = /\b(?:THIS IS AN EMERGENCY|EMERGENCY FLOODING CONDITIONS|PUBLIC EMERGENCY)\b/;
+/** How an office declares one, mostly with the tag. */
+const announced = (kind: string) => new RegExp(`\\bTHIS IS AN? ${kind} EMERGENCY\\b|(?:^\\W*|\\.\\.\\. ?|[.,*] )${kind} EMERGENCY FOR\\b(?![^.]*\\bCANCEL)`);
+const ANNOUNCED = { tornado: announced("TORNADO"), flood: announced("FLASH FLOOD") };
+
+/**
+ * Whether a warning is an emergency. "declared": the NWS's tag says so, or its text or headline announces it, "...FLASH
+ * FLOOD EMERGENCY FOR ROSWELL...", "This is a FLASH FLOOD EMERGENCY for". "named": by its words all the same, for all of
+ * its area or a part, "remains in effect for areas along the Guadalupe River". Both are one, with the sound and the
+ * alarm at night. Only, a declared one is news again after one that was named (NAMED_ONLY in alerting/told.ts).
+ *
+ * Any mention counts but those that say it's over or not there yet: one too many is better than one too few. What it has
+ * to answer is in alerting/emergency-checks.json. WarningRules.java has the same for Android.
+ */
+export type Emergency = "declared" | "named" | null;
+export function emergencyIn(event: string, threat: { tornado?: string; flood?: string }, ...says: readonly (string | undefined)[]): { tornado: Emergency; flood: Emergency } {
+  const found: { tornado: Emergency; flood: Emergency } = { tornado: null, flood: null };
+  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const texts = says.flatMap((words) => (words && WORDS.test(words) ? words.toUpperCase().replace(/\s+/g, " ") : []));
+  for (const s of texts) {
+    for (const m of s.matchAll(EMERGENCY)) {
+      if (!NOT_BEFORE.test(s.slice(0, m.index)) && !NOT_AFTER.test(s.slice(m.index + m[0].length))) found[m[1] === "FLOOD" ? "flood" : "tornado"] = "named";
+    }
+    if (/flood/i.test(event) && PLAIN_EMERGENCY.test(s)) found.flood = "named";
+  }
+  for (const kind of ["tornado", "flood"] as const) if (threat[kind] === "CATASTROPHIC" || (found[kind] && texts.some((s) => ANNOUNCED[kind].test(s)))) found[kind] = "declared";
+  return found;
+}
+
 /** A warning's impact-based tags (damage threat, tornado detection), however they were sent. */
 export interface ImpactTags {
   event: string;
@@ -523,15 +560,18 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   const tstmThreat = first(params, "thunderstormDamageThreat");
   const ffThreat = first(params, "flashFloodDamageThreat");
   const description = p.description ?? "";
-  // The text is sent in lines of 69 letters: any of these can be split over two.
+  const nwsHeadline = first(params, "NWSheadline");
+  const { tornado, flood } = emergencyIn(p.event, { tornado: tornadoThreat, flood: ffThreat }, description, nwsHeadline);
+  const onlyNamed = [...(tornado === "named" ? ["TORNADO EMERGENCY"] : []), ...(flood === "named" ? ["FLASH FLOOD EMERGENCY"] : [])];
   const { tags, bonus } = impactTags({
     event: p.event,
     tornadoThreat,
     tstmThreat,
     ffThreat,
     tornadoDetection,
-    tornadoEmergency: /TORNADO\s+EMERGENCY/i.test(description),
-    ffEmergency: /FLASH\s+FLOOD\s+EMERGENCY/i.test(description),
+    tornadoEmergency: !!tornado,
+    ffEmergency: !!flood,
+    // Can be split over two lines.
     pds: /PARTICULARLY\s+DANGEROUS\s+SITUATION/i.test(description),
   });
   const rank = baseRank(p.event) + (SEVERITY_RANK[p.severity ?? ""] ?? 0) + bonus;
@@ -546,7 +586,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
   return {
     id: p.id,
     event: p.event,
-    headline: first(params, "NWSheadline") || p.headline || null,
+    headline: nwsHeadline || p.headline || null,
     severity: p.severity ?? "Unknown",
     urgency: p.urgency ?? "Unknown",
     certainty: p.certainty ?? "Unknown",
@@ -567,6 +607,7 @@ export function asAlert(f: RawAlertFeature): WeatherAlert {
       damageThreat: tornadoThreat ?? tstmThreat ?? ffThreat,
     },
     tags,
+    ...(onlyNamed.length ? { onlyNamed } : {}),
     color: hazardColor(p.event),
     rank,
     motion: parseEventMotion(first(params, "eventMotionDescription")),
