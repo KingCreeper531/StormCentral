@@ -398,9 +398,11 @@ public class WeatherWidgetProvider extends AppWidgetProvider {
         if (event == null) return null;
         nowMs = WarningRules.widgetNow(alert, nowMs);
         long until = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "until"));
-        boolean open = alert.optBoolean("open");
+        // Until further notice, and shown for a day after the list was last read.
+        long shown = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "open"));
+        boolean open = shown != WeatherWidgetData.NO_TIME;
         if (until == WeatherWidgetData.NO_TIME && !open) return event; // no end time given
-        if (!open && until <= nowMs) return null;
+        if ((open ? shown : until) <= nowMs) return null;
         long from = WeatherWidgetData.parseIso(WeatherWidgetData.string(alert, "from"));
         if (from != WeatherWidgetData.NO_TIME && from > nowMs) {
             return context.getString(R.string.widget_alert_from, event, WeatherWidgetData.formatWhen(context, from, nowMs));
