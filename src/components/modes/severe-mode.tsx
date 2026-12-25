@@ -410,7 +410,7 @@ export function SevereMode() {
               style={sheetOver ? { bottom: sheetOver + 10 } : undefined}
             >
               <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                {!sheetOver && <ColorHint data={data} />}
+                {!sheetOver && !(large && barCovered) && <ColorHint data={data} />}
                 <MapNotes data={data} legends={desktop && !short} calm={!!calm && !wanted} led={!!opening.opening.storm || opening.opening.alerts.length > 0} onPickDate={pickDate} className="w-full" />
               </div>
               {(!desktop || short) && (
