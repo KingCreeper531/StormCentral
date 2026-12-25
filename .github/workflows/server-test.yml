@@ -149,7 +149,9 @@ jobs:
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "page: %{http_code} %{size_download} bytes\n" "https://app.test/?mode=severe"
           curl -skf --resolve app.test:443:127.0.0.1 -o /dev/null -w "feed: %{http_code}\n" https://app.test/api/outlook || true
           # It knows its version, from a file that systemd doesn't read as root.
-          test "$(curl -sf http://127.0.0.1:3000/api/health | jq -r .version)" = "$(cat /opt/stormcentral/app/deployed)"
+          # (The one it runs from: an update that was stopped halfway, as above, hasn't written down yet what is deployed.)
+          runs=$(basename "$(sudo readlink "/proc/$(systemctl show -p MainPID --value stormcentral-app)/cwd")")
+          test "$(curl -sf http://127.0.0.1:3000/api/health | jq -r .version)" = "$runs"
           sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy && echo "deploy again: nothing to do"
           systemctl status stormcentral-app --no-pager | head -5
           systemctl list-timers stormcentral-app-deploy.timer --no-pager | head -3
