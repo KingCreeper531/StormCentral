@@ -35,6 +35,16 @@ export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: 
 /** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to them. */
 export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching, exampleWatched: boolean) => isExample(l) && !exampleWatched && settings.watchCurrent && !places.length;
 
+/** Whether the settings as they lie in storage say that notifications are on and there's no place but the example: then the question for one will be asked. */
+export function mayNeedPlace(app: string | null, alerts: string | null): boolean {
+  try {
+    const place = app && (JSON.parse(app) as { state?: { location?: Pick<AppLocation, "source"> } }).state?.location;
+    return !!alerts && (!place || isExample(place)) && (JSON.parse(alerts) as { state?: Partial<Watching> }).state?.settings?.enabled === true;
+  } catch {
+    return false;
+  }
+}
+
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4;
 
 /**
