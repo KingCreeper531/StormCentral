@@ -74,8 +74,8 @@ async function askCountry() {
 /** The last list the weather service gave, however long ago, and how often in a row it has given none since. */
 let last: AlertsResponse | undefined;
 let failed = 0;
-const nwsNational = async (): Promise<AlertsResponse> =>
-  withAge(await cached("alerts:national", 45_000, async () => {
+const nwsNational = async (ttlMs = 45_000): Promise<AlertsResponse> =>
+  withAge(await cached("alerts:national", ttlMs, async () => {
     try {
       const raw = await askCountry();
       hearList(raw.updated);
@@ -103,8 +103,9 @@ const LATE_WAIT_MS = 1_000;
 /** One that hasn't may only be slow: the archive has neither the warnings' texts nor special weather statements. */
 const FIRST_WAIT_MS = 5_000;
 /** Everybody's storm-based warnings: the weather service's, or while it doesn't answer for over 2 minutes, on our server, those of an archive (`from`). */
-export async function national(): Promise<AlertsResponse> {
-  if (typeof window !== "undefined") return nwsNational();
+/** `now`: a page asks for one it hasn't kept. Our server's is for everybody and stays as it is. */
+export async function national(now = false): Promise<AlertsResponse> {
+  if (typeof window !== "undefined") return nwsNational(now ? NOW_MS : undefined);
   let mine = nwsNational();
   /** Its list, or null: it failed or takes too long. */
   const ask = async () => {
@@ -207,7 +208,7 @@ export const alertsFeed: Feed<AlertsResponse | AlertTextResponse> = {
       if (!/^\d{12}-[A-Z]{4}-[A-Z0-9]{6}-[A-Z0-9]{3,8}(?:-[A-Z0-9]{3})?$/.test(product)) throw badParams("invalid product id");
       return cached(`product:${product}`, 3_600_000, async () => ({ alert: null, text: (await upstreamText(`https://mesonet.agron.iastate.edu/api/1/nwstext/${product}`, { picked: true })).trim() }));
     }
-    if (sp.get("scope") === "national") return national();
+    if (sp.get("scope") === "national") return national(asksForNow(sp));
 
     const p = parseLatLon(sp);
     if (!p) throw badParams("lat/lon required");
