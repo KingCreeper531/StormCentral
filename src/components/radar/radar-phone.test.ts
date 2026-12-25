@@ -80,6 +80,10 @@ it("with large text says under a storm warning that it can be any minute, not th
   expect(seen(html)).not.toContain("24");
   // The open sheet has it, and a screen reader is told.
   expect(html).toContain("Storm in 24\u00a0min. Our estimate. Follow official warnings.");
+  // One overhead comes before either.
+  const over = atRest({ ...warned, trackNote: "Another storm is over you now.", trackNoteBrief: "Another storm is over you now.", soon: "It can be here any minute.", tracks: [storm] } as unknown as OpeningModel);
+  expect(seen(over)).toContain("Another storm is over you now.");
+  expect(over).toContain("Storm in 24\u00a0min. Our estimate. Follow official warnings.");
 });
 
 it("with large text under a storm that leads without a warning names the next one, not the same again", () => {

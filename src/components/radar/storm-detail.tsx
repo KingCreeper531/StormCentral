@@ -15,10 +15,11 @@ import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
 import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
-import { placeInSentence } from "@/lib/opening";
+import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
-import { listedCells, type StormOrder } from "@/lib/storm-list";
+import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
+import { stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
 import { TVS_FAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
 import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, TVS_NEAR_KM, tvsNear } from "@/lib/tvs-words";
@@ -449,8 +450,14 @@ export function StormCellList({
   abroad = false,
   selectedId,
   waits,
+  warned,
+  known,
   onSelect,
 }: {
+  /** Every storm the page knows of, `cells` or more. */
+  known?: readonly StormCell[];
+  /** As for a storm's card (lib/storm-course `warnedAt`): nothing here may calm under a warning. */
+  warned: Warned;
   /** What stands in place of "none" while that isn't known. Without it the list is a recent answer, and may say so. */
   waits?: React.ReactNode;
   cells: readonly StormCell[];
@@ -472,21 +479,57 @@ export function StormCellList({
   const focusOn = useFocusAfter(box);
   const [order, setOrder] = useState<StormOrder>("nearest");
   const where = useWhere(location, timeZone, now);
-  const top = listedCells(cells, location, now, order);
+  const top = useMemo(() => listedCells(cells, location, now, order), [cells, location, now, order]);
+  // Also those not drawn because nobody has seen them lately: where they are isn't known.
+  const coming = useMemo(() => stormsNear(known ?? cells, location, now), [known, cells, location, now]);
   // Of those the list has: a weak storm nearby is on the map only.
   const far = abroad && top.every((x) => x.km > NEAR_CELL_KM);
   const weak = far && !rotationsOnly && cells.some((c) => haversineKm(location, c) <= NEAR_CELL_KM);
-  if (waits && (!top.length || (far && !shown))) return waits;
+  const none = coming.is === "none";
+  const said = stormsNearWords(coming, t, warned, !waits && !rotationsOnly);
+  const answer = said && (
+    <div className="px-4 pt-0.5 pb-2.5">
+      <p className="text-[0.9375rem] leading-[1.3125rem] font-semibold text-ink">{said.line}</p>
+      {said.note && <p className="mt-0.5 text-xs leading-[1.125rem] text-ink-2">{said.note}</p>}
+    </div>
+  );
+  // A storm that the list has no row for may be the one that comes: the answer stands above a list that's empty or put away, too.
+  const above = !none && answer;
+  if (waits && (!top.length || (far && !shown)))
+    return (
+      <>
+        {above}
+        {waits}
+      </>
+    );
   if (far && !shown) {
     return (
-      <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={top.length}>
-        {t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : weak ? "Only weak storms near {place}; they are on the map. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}
-      </Folded>
+      <>
+        {above}
+        <Folded onShow={(e) => (focusOn(e, "[role=radio][aria-checked=true], li button"), setShown(true))} n={top.length}>
+          {t(rotationsOnly ? "No detected rotation near {place}. The list covers US radars." : !none ? "The storms are on the map. The list covers US radars." : weak ? "Only weak storms near {place}; they are on the map. The list covers US radars." : "No storm cells near {place}. The list covers US radars.", { place: placeInSentence(location.name) ?? t("your place") })}
+        </Folded>
+      </>
     );
   }
-  if (!top.length) return <p className="px-4 py-3 text-xs text-ink-3">{rotationsOnly ? t("No radar has detected this kind of rotation right now.") : t("No radar cells with rotation or severe hail right now.")}</p>;
+  if (!top.length)
+    return (
+      <>
+        {above}
+        {(rotationsOnly || none || !above) && <p className="px-4 py-3 text-xs text-ink-3">{t(rotationsOnly ? "No radar has detected this kind of rotation right now." : none ? "No radar cells with rotation or severe hail right now." : "The storms are on the map.")}</p>}
+      </>
+    );
+  const isPicked = (x: ListedCell) => selectedId != null && (x.c.id === selectedId || x.also.includes(selectedId));
+  // By strength is a look at the whole country. Else what's far off and not on its way waits behind a button.
+  const courses = new Map(top.map((x) => [x, stormCourse(x.c, location, now)]));
+  const folds = (x: ListedCell) => order === "nearest" && x.km > NEAR_LIST_KM && x.eta == null && courses.get(x)?.kind !== "toward-late";
+  const away = top.filter(folds);
+  const open = shown || away.some(isPicked);
+  const rows = open ? top : top.filter((x) => !folds(x));
   return (
     <div ref={box}>
+      {answer ||
+        (waits && <p className="px-4 pt-0.5 pb-2.5 text-xs leading-[1.125rem] text-ink-2">{t("This list isn't up to date. Newer storms may be missing.")}</p>)}
       {top.length > 1 && (
         <Segmented
           ariaLabel={t("Order of the storms")}
@@ -501,20 +544,24 @@ export function StormCellList({
         />
       )}
       <ul className="divide-y divide-line">
-        {top.map(({ c, level, eta }) => (
+        {rows.map((x) => {
+          const { c, level, tvs, eta } = x;
+          const picked = isPicked(x);
+          const course = courseUnder(courses.get(x) ?? null, warned);
+          return (
           <li key={c.id}>
             <button
               type="button"
               onClick={() => onSelect(c)}
-              aria-current={selectedId === c.id || undefined}
-              className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2", selectedId === c.id && "bg-surface-2")}
+              aria-current={picked || undefined}
+              className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2", picked && "bg-surface-2")}
             >
-              {c.tvs ? <TvsIcon kind={c.tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
+              {tvs ? <TvsIcon kind={tvs} size={18} className="-mx-1 shrink-0 text-ink" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: CELL_COLORS[level] }} aria-hidden />}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.8125rem] font-medium text-ink">{t(c.tvs ? TVS_TITLE[c.tvs] : CELL_LEVEL_LABEL[level])}</span>
-                <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">{sentence(where(c))}</span>
-                <span className="block truncate text-xs leading-[1.125rem] text-ink-3 tabular">
-                  {c.radar} {c.stormId}
+                <span className="block text-[0.8125rem] leading-[1.125rem] font-medium break-words text-ink">{t(tvs ? "Rotating storm, tight and fast" : CELL_LEVEL_LABEL[level])}</span>
+                {course && <span className="block text-xs leading-[1.125rem] font-medium break-words text-ink">{courseWords(course, t, fmt.distanceKm, untilIn(timeZone, c.time, now, t)).line}</span>}
+                <span className="block text-xs leading-[1.125rem] text-ink-2 tabular">
+                  {sentence(where(c))}
                   {c.maxHailIn && c.maxHailIn >= 0.5 ? ` · ${t("hail {size}", { size: fmt.precip(c.maxHailIn * 25.4) })}` : hailUnseen(c) ? ` · ${t("too far from the radar to tell hail")}` : ""}
                 </span>
               </span>
@@ -526,8 +573,16 @@ export function StormCellList({
               )}
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
+      {away.length > 0 && !open && (
+        <div className="px-4 pt-1.5 pb-3">
+          <Button size="sm" aria-expanded={false} onClick={(e) => (focusOn(e, `li:nth-child(${rows.length + 1}) button`), setShown(true))}>
+            {t("Farther than {distance} ({n})", { distance: whole(fmt.distanceKm(NEAR_LIST_KM)), n: away.length })}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

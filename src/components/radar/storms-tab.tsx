@@ -5,6 +5,7 @@ import { useIn48 } from "@/hooks/use-in48";
 import { haversineKm } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { LSR_HOURS } from "@/lib/nearby-reports";
+import { warnedAt } from "@/lib/storm-course";
 import { inTyphoonWaters } from "@/lib/radar/beyond";
 import type { Selection, SelectionKind } from "./radar-selection";
 import { StormCellList, StormReportsList } from "./storm-detail";
@@ -68,7 +69,7 @@ export const StormsTab = memo(function StormsTab({ data: d, selection, onFocus }
       {near && cyclones}
       {(layers.showCells || layers.showTvs) && (
         <Section title={layers.showCells ? "Radar storm cells" : "Radar-detected rotation"} pending={d.cells.isPending} query={d.cells} what={CELLS}>
-          <StormCellList waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
+          <StormCellList warned={warnedAt(d.alerts.ranked, !(d.alerts.warningsFailed || d.alerts.warningsLoading))} waits={!d.none.cells && <Waits query={d.cells} what={CELLS} />} cells={d.cellList} known={d.allCells} rotationsOnly={!layers.showCells} abroad={d.abroad || outside} now={now} timeZone={d.timeZone} location={loc} selectedId={picked("cell")} onSelect={(c) => onFocus("cell", c.id, c.lon, c.lat)} />
         </Section>
       )}
       {!near && cyclones}

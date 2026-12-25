@@ -38,4 +38,13 @@ describe("the list of storms", () => {
     expect(order(many)).toHaveLength(13);
     expect(order(many).at(-1)).toBe("far-tvs");
   });
+  it("has a storm that several radars list once, and still every detected rotation", () => {
+    const twin = (id: string, radar: string, km: number, more: Partial<StormCell> = {}) => cell(id, km, { radar, ...more });
+    const [one, ...rest] = listedCells([twin("a", "BOS", 120, { meso: 9 }), twin("b", "OKX", 123), twin("c", "GYX", 117)], NORMAN, NOW, "nearest");
+    expect(rest).toEqual([]);
+    expect(one).toMatchObject({ c: { id: "a" }, level: 3 });
+    expect([...one!.also].sort()).toEqual(["b", "c"]);
+    // The soonest to come stands for it; a triangle on the map that its card doesn't lead to keeps its line.
+    expect(order([twin("tvs", "BOS", 40, { tvs: "TVS" }), cell("comes", 38, { radar: "OKX" }, true)]).sort()).toEqual(["comes", "tvs"]);
+  });
 });

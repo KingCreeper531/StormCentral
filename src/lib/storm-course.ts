@@ -30,7 +30,7 @@ const REACH_KM = 240;
 
 export type StormCourse =
   | { kind: "toward" | "toward-late" | "over" | "closest" | "near" | "away" | "slow" | "unknown" | "old" }
-  | { kind: "pass" | "pass-late"; /** How far from the place it's closest, and on which side of it. */ missKm: number; sideDeg: number };
+  | { kind: "pass" | "pass-late"; /** How far from the place it's closest, and on which side of it; and in how many minutes from now, below 0 once it was. */ missKm: number; sideDeg: number; minutes: number };
 
 /** Null for a storm too far away to ask. */
 export function stormCourse(c: Pick<StormCell, "lat" | "lon" | "time" | "motion">, p: LatLon, now: number): StormCourse | null {
@@ -53,11 +53,16 @@ export function stormCourse(c: Pick<StormCell, "lat" | "lon" | "time" | "motion"
   if (along < 0 && -along <= kmPerMin && missKm <= PASS_KM) return { kind: "closest" };
   // The page tells of a rotating one that passes this near, however slow it is: then so does its card. (Followed past the place, 88% of slow ones kept within 5 miles of the distance told.)
   if (c.motion.speedKt < SLOW_KT && cellEta(c, p, { now, corridorKm: PASS_KM }) == null) return { kind: "slow" };
-  if (along < 0) return { kind: km <= NEAR_KM ? "near" : "away" };
-  const late = along / kmPerMin > 60;
+  // One that never comes near is told by where the radar saw it, until the next scan: by the clock alone "passes 121 mi
+  // southeast of you" became "moving away" within seconds, two answers from one scan.
+  const scan = missKm > PASS_KM ? c : at;
+  const from = haversineKm(scan, p);
+  const turn = ((bearingDeg(scan, p) - heading) * Math.PI) / 180;
+  const ahead = from * Math.cos(turn);
+  if (ahead < 0) return { kind: from <= NEAR_KM ? "near" : "away" };
   // Within the corridor and inside the hour it has an arrival, which was told above.
   if (missKm <= CORRIDOR_KM) return { kind: "toward-late" };
-  return { kind: late ? "pass-late" : "pass", missKm, sideDeg: bearingDeg(p, destination(at, heading, along)) };
+  return { kind: ahead / kmPerMin > 60 ? "pass-late" : "pass", missKm: Math.abs(from * Math.sin(turn)), sideDeg: bearingDeg(p, destination(scan, heading, ahead)), minutes: along / kmPerMin };
 }
 
 /** The course in words (`seen`: the time of its scan), and whether they need the note that it's about this storm only. */

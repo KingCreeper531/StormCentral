@@ -1,0 +1,78 @@
+/**
+ * The one sentence above the list of storms: whether any of them comes to the place. "None" only where every storm that
+ * could matter has a known course, and that course rules it out; what isn't known is never the same as none.
+ */
+import type { StormCell } from "./feeds/storm-cells";
+import { cellEta, cellSeverity } from "./feeds/cell-track";
+import { cellDanger } from "./feeds/hail-unseen";
+import { haversineKm, type LatLon } from "./geo";
+import type { Translator } from "./i18n/core";
+import { oneEach } from "./one-each";
+import { surelyMisses } from "./opening-tracks";
+import { stormCourse, type Warned } from "./storm-course";
+import { isNotableCell } from "./storm-eta";
+
+/** From farther than this (100 miles) no storm is here within the hour, however it moves: at 85 knots. */
+const HOUR_KM = 160;
+/** Nor a slow one (under 10 knots) from farther than this. */
+const SLOW_HOUR_KM = 40;
+
+export type StormsNear =
+  | { is: "over" | "later" | "close" | "near" | "none" }
+  /** `n` storms arrive within the hour, the first in so many minutes. */
+  | { is: "comes"; n: number; eta: number }
+  /** Nobody can say of `n` near enough. */
+  | { is: "unsure"; n: number };
+
+export function stormsNear(cells: readonly StormCell[], at: LatLon, now: number): StormsNear {
+  // Every storm the list has a row for (lib/storm-list), also an ordinary one on its way here, and the strong ones it leaves out.
+  const counts = (c: StormCell) => isNotableCell(c) || cellSeverity(c) >= 1 || cellDanger(c) >= 2 || cellEta(c, at, { now }) != null;
+  const storms = oneEach(cells.filter((c) => Math.abs(c.lat - at.lat) < 3 && counts(c)), now);
+  const etas: number[] = [];
+  let [over, later, close, near] = [false, false, false, false];
+  let unsure = 0;
+  for (const group of storms) {
+    const seen = group.map((c) => ({ course: stormCourse(c, at, now), eta: cellEta(c, at, { now }), km: haversineKm(c, at) })).filter((x) => x.course);
+    const some = (is: (x: (typeof seen)[number]) => boolean) => seen.some(is);
+    if (some((x) => x.course!.kind === "over")) over = true;
+    else if (some((x) => x.eta != null)) etas.push(Math.min(...seen.map((x) => x.eta ?? Infinity)));
+    else if (some((x) => (x.course!.kind === "unknown" || x.course!.kind === "old") && x.km <= HOUR_KM) || some((x) => x.course!.kind === "slow" && x.km <= SLOW_HOUR_KM)) unsure++;
+    else if (some((x) => x.course!.kind === "toward-late")) later = true;
+    else if (some((x) => x.course!.kind === "closest")) close = true;
+    else if (some(({ course: c }) => (c!.kind === "pass" || c!.kind === "pass-late") && "missKm" in c! && c.minutes > 0 && !surelyMisses(c.missKm, c.minutes))) close = true;
+    else if (some((x) => x.course!.kind === "near")) near = true;
+  }
+  if (over) return { is: "over" };
+  if (etas.length) return { is: "comes", n: etas.length, eta: Math.max(1, Math.round(Math.min(...etas))) };
+  if (unsure) return { is: "unsure", n: unsure };
+  return { is: later ? "later" : close ? "close" : near ? "near" : "none" };
+}
+
+/**
+ * That in words, and a note under it. Null where a warning speaks: under a tornado's nothing, under another storm's, or
+ * while it isn't known whether there is one, nothing that calms. `whole`: the list is recent and has every storm, not
+ * only detected rotations; without that nobody says "none".
+ */
+export function stormsNearWords(s: StormsNear, t: Translator, warned: Warned, whole: boolean): { line: string; note: string | null } | null {
+  if (warned === "here" || warned === "tornado") return null;
+  switch (s.is) {
+    case "over":
+      return { line: t("A storm is over you or right beside you now."), note: null };
+    case "comes":
+      return { line: s.n === 1 ? t("A storm is coming toward you, in about {n} min.", { n: s.eta }) : t("{n} storms are coming toward you, the first in about {m} min.", { n: s.n, m: s.eta }), note: t("Our estimate. Follow official warnings.") };
+    case "unsure":
+      return { line: s.n === 1 ? t("Of one storm near enough to reach you it isn't known where it goes.") : t("Of {n} storms near enough to reach you it isn't known where they go.", { n: s.n }), note: null };
+  }
+  if (warned || !whole) return null;
+  const note = t("By their motion now. Storms turn, and new ones form.");
+  switch (s.is) {
+    case "later":
+      return { line: t("A storm is moving toward you, more than an hour away."), note };
+    case "close":
+      return { line: t("A storm may pass close by you."), note };
+    case "near":
+      return { line: t("A storm is near you and moving away. None on the list is coming toward you."), note };
+    case "none":
+      return { line: t("None of the storms on the list is coming toward you."), note };
+  }
+}
