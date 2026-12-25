@@ -192,6 +192,10 @@ function Big({ icon, on, children, ...rest }: React.ButtonHTMLAttributes<HTMLBut
   );
 }
 
+/** A phone lying on its side: there the buttons stand beside the picture, `BESIDE` wide, and it gets the rest (broadcast-page.tsx). */
+export const useFlat = () => useMediaQuery("(orientation: landscape) and (max-height: 600px)");
+export const BESIDE = "clamp(300px, 50%, 380px)";
+
 /** Under a finger: a panel over the foot of the picture (beside it on a phone lying on its side, over the map on a tablet, never over the warning's box), gone until the picture is tapped. */
 function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const t = useT();
@@ -201,7 +205,7 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
   const { playing, tour, scene, goScene, held, heldSince } = useAirStore();
   const scenes = useBroadcastStore((s) => s.scenes);
   const now = useNow(15_000);
-  const flat = useMediaQuery("(orientation: landscape) and (max-height: 600px)");
+  const flat = useFlat();
   const lying = useMediaQuery("(orientation: landscape)");
   const [ref, height] = useHeight<HTMLDivElement>();
   const main = !panel && !drawing;
@@ -236,10 +240,11 @@ function TouchPanel({ open, full, onFull, onBelow, onExport }: Own) {
       ref={ref}
       role="region"
       aria-label={t("Broadcast controls")}
+      style={flat ? { width: BESIDE } : undefined}
       className={cn(
         "absolute z-40 flex flex-col border-line-strong bg-surface-2 px-3 pt-2.5 text-ink",
         flat
-          ? "inset-y-0 right-0 w-[min(380px,60%)] overflow-y-auto border-l pr-[max(12px,env(safe-area-inset-right))] pb-3"
+          ? "inset-y-0 right-0 overflow-y-auto border-l pr-[max(12px,env(safe-area-inset-right))] pb-3"
           : lying
             ? "top-[max(12px,env(safe-area-inset-top))] right-3 w-[420px] rounded-[var(--radius-panel)] border pb-3"
             : "inset-x-0 bottom-0 mx-auto max-w-[600px] border-t pb-[max(14px,env(safe-area-inset-bottom))] sm:rounded-t-[var(--radius-panel)] sm:border-x",

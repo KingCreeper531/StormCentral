@@ -75,3 +75,12 @@ describe("the time bar", () => {
     expect(timeLeftPct({ ...severe, expires: "nonsense" }, at("00"))).toBeNull();
   });
 });
+
+it("the place's own warning without its outline leads there, and nowhere else", () => {
+  const bare = { ...tornado, id: "bare", geometry: null };
+  const given = { now: NOW, pick: "auto" as const, warnings: [bare], place: HERE };
+  expect(pickLead({ ...given, own: new Set(["bare"]) })).toBe(bare);
+  expect(pickLead(given)).toBeNull();
+  expect(pickLead({ ...given, own: new Set(["bare"]), view: { west: -100, east: -90, south: 30, north: 40 } })).toBeNull();
+  expect(nearWarnings({ ...given, own: new Set(["bare"]) })).toHaveLength(1);
+});

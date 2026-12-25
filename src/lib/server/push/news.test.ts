@@ -26,6 +26,7 @@ const message = (event: string, more: Partial<Props> = {}, geometry: NwsMessage[
     sent: "2026-12-23T17:59:00Z",
     effective: "2026-12-23T17:59:00Z",
     expires: "2026-12-23T19:00:00Z",
+    ends: more.expires ?? "2026-12-23T19:00:00Z",
     messageType: "Alert",
     headline: `${event} issued December 23`,
     ...more,

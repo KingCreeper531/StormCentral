@@ -29,11 +29,11 @@ export interface Answer {
   at: Moment | null;
 }
 
-const isPart = (data: AlertsResponse) => !!data.partial || !!data.from;
+const isPart = (data: AlertsResponse) => !!data.partial || !!data.from || !!data.unread;
 
 /**
  * What's known of a place after another answer. One that is only a part of its list (`partial`: watches and more may be
- * missing) counts for what is in it, but not as an answer: the time of the last whole one stays. So does one from the
+ * missing) or has a message nobody can read counts for what is in it, but not as an answer: the time of the last whole one stays. So does one from the
  * archive (`from`), which never says that there are none.
  */
 export const heard = (before: Answer | undefined, data: AlertsResponse, at: Moment): Answer => ({ data, at: isPart(data) ? (before?.at ?? null) : at });
