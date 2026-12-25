@@ -18,6 +18,7 @@ import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
 import { PhoneLead, VERY_LARGE } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
+import { namesRiver } from "@/lib/flood-part";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
 import { FloodZonesKey, LayerLegends, MapNotes } from "../radar/map-notes";
@@ -223,7 +224,8 @@ export function SevereMode() {
         select("alert", a.id);
         if (!a.geometry) return;
         touched();
-        showArea(a.geometry);
+        // A river's stretch is small, and its line is what counts there.
+        showArea(a.geometry, namesRiver(a) ? 12 : undefined);
       },
       focusPoint: (kind, id, lon, lat) => {
         select(kind, id);

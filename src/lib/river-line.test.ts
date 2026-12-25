@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { loadRivers, namesRiver } from "./flood-part";
 import type { PolygonalGeometry } from "./geo";
 import { inside, sameRiver } from "./river-line";
 
 describe("the river a flood warning is about, on the map", () => {
   it("is known by its whole name, however it's written", () => {
-    for (const [told, drawn] of [["Passaic River", "Passaic River"], ["St Johns River", "Saint Johns River"], ["St. Mary's River", "Saint Marys River"], ["Rio Grande River", "Río Grande River"], ["N Fork Flathead River", "North Fork Flathead River"]] as const) expect(sameRiver(told)([undefined, drawn]), told).toBe(true);
+    for (const [told, drawn] of [["Passaic River", "Passaic River"], ["St Johns River", "Saint Johns River"], ["St. Mary's River", "Saint Marys River"], ["South Branch of the Rancocas Creek", "South Branch Rancocas Creek"], ["Rio Grande River", "Río Grande River"], ["N Fork Flathead River", "North Fork Flathead River"]] as const) expect(sameRiver(told)([undefined, drawn]), told).toBe(true);
   });
   it("is never the nearest one, or one that only sounds like it", () => {
     for (const drawn of ["Little Red River", "Red River South", "Red", "Red Creek", ""]) expect(sameRiver("Red River")([drawn, undefined]), drawn).toBe(false);
@@ -21,4 +22,14 @@ describe("the river a flood warning is about, on the map", () => {
     const two: PolygonalGeometry = { type: "MultiPolygon", coordinates: [[square.coordinates[0]!, [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]], [[[20, 0], [30, 0], [30, 10], [20, 10], [20, 0]]]] };
     expect(inside([[2, 5], [25, 5]], two).map((l) => l.map(([x]) => x))).toEqual([[2, 4], [6, 10], [20, 25]]);
   });
+});
+
+it("only a warning that names one river opens closer, once its words can be read", async () => {
+  const a = (where: string, event = "Flood Warning") => ({ event, sent: "2026-12-25T10:10:00Z", description: `* WHAT...Major flooding is forecast.\n\n* WHERE...${where}.\n\n* WHEN...Until further notice.` });
+  expect(namesRiver(a("Passaic River at Pine Brook"))).toBe(false);
+  await loadRivers();
+  expect(namesRiver(a("Passaic River at Pine Brook"))).toBe(true);
+  expect(namesRiver(a("Portions of northeast New Jersey, including Essex County"))).toBe(false);
+  expect(namesRiver(a("Passaic River at Pine Brook", "Flash Flood Warning"))).toBe(false);
+  expect(namesRiver({ event: "Flood Warning" })).toBe(false);
 });

@@ -27,6 +27,8 @@ export function useRivers(alerts: readonly Read[]) {
 const readable = (a: Read): a is WeatherAlert => !!a.description;
 /** "Major flooding forecast: Passaic River at Pine Brook", or the name as it is. */
 export const withRiver = (name: string, a: Read, t: Translator) => (part && readable(a) ? part.withRiver(name, a, t) : name);
+/** It names one river, whose line the map lights (map/layers/river-layer). */
+export const namesRiver = (a: Read) => !!part && readable(a) && !!part.riverOf(a);
 /** What stands under that: the warning's official name, when it's highest, and what that means. Null where it isn't known. */
 export function floodMeaning(a: Read, now: number, t: Translator) {
   const under = part && readable(a) && part.underName(a, now, t);
