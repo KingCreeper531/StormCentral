@@ -131,7 +131,7 @@ export function Sheet({ detent, onDetentChange, header, children, ariaLabel, pee
           {accessory}
         </div>
       )}
-      <section aria-label={ariaLabel} className={cn("flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line", tone === "frame" ? "on-frame-2" : "bg-surface-1")}>
+      <section aria-label={ariaLabel} className={cn("flex h-full flex-col overflow-hidden rounded-t-[var(--radius-sheet)] border-t border-line safe-x", tone === "frame" ? "on-frame-2" : "bg-surface-1")}>
         <div ref={headerRef} className="shrink-0 touch-none select-none" onPointerDown={grab}>
           <button
             type="button"

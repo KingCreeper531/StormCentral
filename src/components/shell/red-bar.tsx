@@ -20,7 +20,7 @@ import { useModeNav } from "./use-mode-nav";
 
 const BAR =
   "fixed max-[17rem]:absolute top-[var(--topbar-h)] right-0 left-[var(--rail-w)] z-[35] transition-transform duration-200 starting:-translate-y-full print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]";
-const SIDES = "pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,var(--safe-l))] sm:pl-6";
+const SIDES = "pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,var(--safe-l))] sm:pl-[max(24px,var(--safe-l))]";
 
 /** An answer is usually here by then, and the bar would only flash. */
 const CHECKING_MS = 800;
