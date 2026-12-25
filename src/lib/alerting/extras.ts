@@ -316,10 +316,9 @@ export async function checkRainSoon(cfg: WatchConfig, io: ExtrasIO): Promise<App
 
 /* ---------- Storms heading your way ---------- */
 
-/** Title by what the radar sees; body with arrival time, hail and motion. */
-export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm): AppNotification {
-  const time = clock(cfg, s.arrivesAt, deviceOffsetSec(s.arrivesAt));
-  const n = Math.max(1, s.etaMin);
+/** Title by what the radar sees; body with arrival time, hail and motion. `first`: one that gets here before it and wasn't told yet. */
+export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: IncomingStorm, first?: IncomingStorm): AppNotification {
+  const when = (x: IncomingStorm) => ({ time: clock(cfg, x.arrivesAt, deviceOffsetSec(x.arrivesAt)), n: roundMinutes(Math.max(1, x.etaMin)) });
   const vars = { place: place.name };
   const title = s.tvs
     ? tr(cfg, "Storm with rotation heading for {place}", vars)
@@ -328,7 +327,8 @@ export function stormNotification(cfg: WatchConfig, place: SavedPlace, s: Incomi
       : (s.maxHailIn ?? 0) >= 1 || s.level === 2
         ? tr(cfg, "Hailstorm heading for {place}", vars)
         : tr(cfg, "Strong storm heading for {place}", vars);
-  const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", { time, n: roundMinutes(n) }).replace(/\.\.$/, ".")];
+  const parts = [tr(cfg, "Arriving around {time} (in about {n} min).", when(s)).replace(/\.\.$/, ".")];
+  if (first) parts.push(tr(cfg, "Another storm gets here first, around {time} (in about {n} min).", when(first)));
   if (s.maxHailIn && s.maxHailIn >= 0.5) {
     const size = inches(cfg) ? `${Math.round(s.maxHailIn * 100) / 100} in` : `${Math.round(s.maxHailIn * 25.4)} mm`;
     parts.push(tr(cfg, "Hail up to {size} possible.", { size }));
@@ -377,14 +377,17 @@ export async function checkStorms(cfg: WatchConfig, io: ExtrasIO): Promise<AppNo
   const sent: AppNotification[] = [];
   for (const place of watchedPlaces(cfg)) {
     const storms: IncomingStorm[] = await fetchStorms(place.lat, place.lon).catch(() => []);
-    const s = stormToAnnounce(storms, (x) => {
+    const told = (x: IncomingStorm) => {
       const v = seen[`${place.id}:${x.id}`];
       if (now - seenAt(v) >= STORM_REPEAT_MS) return null;
       return Array.isArray(v) ? v[1] : stormDanger(x);
-    });
+    };
+    const s = stormToAnnounce(storms, told);
     if (!s) continue;
-    seen[`${place.id}:${s.id}`] = [now, stormDanger(s)];
-    const n = stormNotification(cfg, place, s);
+    // The soonest may be here before the next check: one notification names both.
+    const first = storms[0] !== s && told(storms[0]!) == null ? storms[0] : undefined;
+    for (const x of first ? [s, first] : [s]) seen[`${place.id}:${x.id}`] = [now, stormDanger(x)];
+    const n = stormNotification(cfg, place, s, first);
     await io.notify(n);
     sent.push(n);
   }

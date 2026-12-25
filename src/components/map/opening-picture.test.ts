@@ -374,3 +374,20 @@ it("adds each tile of land that comes later to those there are, and draws it all
   expect(land()).toBe(8);
   expect(canvases.land!.style.height).toBe("440px");
 });
+
+it("draws the land in every place where the world shows again, zoomed far out on a large window", async () => {
+  const { p, map } = open();
+  const scale = 512 * 2;
+  const x = (lon: number) => ((lon + 180) / 360) * scale;
+  const y = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * scale;
+  const at = (q: number[] | { lng: number; lat: number }) => (Array.isArray(q) ? q : [q.lng, q.lat]);
+  Object.assign(map, {
+    getZoom: () => 1,
+    getCanvas: () => ({ before: () => {}, after: () => {}, clientWidth: 2560, clientHeight: 1000 }),
+    project: (q: number[] | { lng: number; lat: number }) => ({ x: 1280 + x(at(q)[0]!) - x(-90), y: 500 + y(at(q)[1]!) - y(0) }),
+  });
+  p.setStyle(DRESSED);
+  await tiles(/./);
+  // Four tiles make up the world here, 1024 px wide: 2560 px show five columns of two rows.
+  expect(canvases.land!.tiles).toBe(10);
+});
