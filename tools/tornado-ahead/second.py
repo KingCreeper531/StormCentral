@@ -27,15 +27,16 @@ def main(out, *files):
     if os.environ.get("OPEN_COUNT") == "1":
         every = sorted(open(f"{B.DATA}/newer-days.txt").read().split())
         ds = sorted(set(every) - set(chosen))
-    d = pd.read_parquet(f"{B.DATA}/newer-days.parquet", columns=["day", "storm", "known", "lat", "lon", "east", "north", "first", "second6"], filters=[("day", "in", every)])
+    d = pd.read_parquet(f"{B.DATA}/newer-days-both.parquet", columns=["day", "storm", "known", "lat", "lon", "east", "north", "first", "second6", "right_there"], filters=[("day", "in", every)])
     d["day"], d["t"], d["id"], d["s"] = d.day.astype(str), d.known.astype("int64") / 1000.0, d.storm.astype(str), d.second6.astype(float)
     for c in ("lat", "lon", "east", "north"):
         d[c] = d[c].astype(float)
-    a = pd.concat([pd.read_parquet(f, columns=["day", "storm", "t", "A"]) for f in files])
+    d = d[d.second6 > 0].reset_index(drop=True)  # 0: idea 6 doesn't score this storm
+    a = pd.concat([pd.read_parquet(f, columns=["day", "storm", "t", "first", "lat", "lon", "A"]) for f in files]).rename(columns={"first": "first_a", "lat": "lat_a", "lon": "lon_a"})
     assert set(a.day) <= set(every)
     # What `second6` was learned towards: a mark right at the place where the storm's tornado usually is, which is where marks stand.
     # (The table's `right` is judged at the list's own place and says less often yes.)
-    y = B.labelled(B.table("newer-days.parquet", every, []))
+    y = B.labelled(B.J.at_tornado(d))
     y = y.assign(right=(y.y != 0).astype(int)).drop_duplicates(["day", "storm", "t"])[["day", "storm", "t", "right"]]
     # Two list files that came at the same moment give two rows of one storm (81 of 414,218): both take the first one's score.
     a, n = a.drop_duplicates(["day", "storm", "t"]), len(d)
@@ -43,8 +44,14 @@ def main(out, *files):
     d = d.merge(y, on=["day", "storm", "t"], how="left", validate="many_to_one")
     d["right"] = d.right.fillna(-1).astype(int)  # rows outside their day's 24 hours have no verdict and aren't learned from
     have, could = d.A.notna().to_numpy(), ((d["first"] >= 0.02) & (d.second6 >= 0.05)).to_numpy()
-    assert len(d) == n and len(d[have].drop_duplicates(["day", "storm", "t"])) == len(a) and could[have].all()
-    print(f"{len(every)} days, {n} rows, {could.sum()} should have a score, {have.sum()} do")
+    assert len(d) == n and len(d[have].drop_duplicates(["day", "storm", "t"])) == len(a)
+    # Every scored row is found again with its first chance (the tables round it differently) and place (the scores' is moved already).
+    q = B.J.at_tornado(d[have]).drop_duplicates(["day", "storm", "t"])
+    print("found again: largest difference in first chance %.5f, in place %.5f degrees; scored but just under the cut now: %d" % (np.abs(q["first"] - q.first_a).max(), max(np.abs(q.lat - q.lat_a).max(), np.abs(q.lon - q.lon_a).max()), (have & ~could).sum()))
+    assert np.abs(q["first"] - q.first_a).max() < 1e-4 and max(np.abs(q.lat - q.lat_a).max(), np.abs(q.lon - q.lon_a).max()) < 1e-4
+    known = (d.right >= 0).to_numpy()
+    print(f"truth here and in path 1's table: the same for {(d.right[known] == d.right_there[known]).sum()} of {known.sum()} rows")
+    print(f"{len(every)} days, {n} rows, {could.sum()} should have a score, {(could & ~have).sum()} of them have none")
     x = np.c_[lab(np.clip(d.s, 1e-5, 1 - 1e-5)), d.A.fillna(0)]
     y, f, new = d.right.to_numpy(int), d.day.map(B.fold).to_numpy(), d.s.to_numpy().copy()
     for k in range(5):
