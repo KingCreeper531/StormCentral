@@ -13,6 +13,7 @@ import { lookAtClock } from "@/lib/device-clock";
 import { boxAround, LSR_HOURS } from "@/lib/nearby-reports";
 import { DEFAULT_RADAR, MAX_GAUGE_RADIUS_KM, useAppStore } from "@/store/app-store";
 import type { ModeId } from "@/modes/registry";
+import { useAir } from "./broadcast/use-air";
 import { useAirWarnings } from "./broadcast/use-air-warnings";
 import { ModerationQueue } from "./community/moderation-queue";
 import { Feed } from "./community/feed";
@@ -31,6 +32,7 @@ import { WarningsTab } from "./radar/warnings-tab";
 
 // The phone's sheet has the play button; nothing here is about the loop.
 vi.mock("./radar/loop-context", () => ({ useLoop: () => ({ loop: { frames: [], index: 0, ready: [], playing: false } }), useLoopMaybe: () => null }));
+vi.mock("./broadcast/use-air-measure", () => ({ useAirMeasure: () => ({ measure: (s: string) => s.length * 8, family: "x", loaded: true }) }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: () => {} }), useSearchParams: () => new URLSearchParams() }));
 
 /**
@@ -137,10 +139,24 @@ describe("warnings", () => {
     expect(read(usePro, lists, 0).warned).toBeNull();
     sleep();
     expect(draw("severe", tab, lists, 0)).not.toMatch(/No (US )?storm warnings/);
-    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: true, local: { all: false } });
+    expect(read(useAirWarnings, lists, 0)).toMatchObject({ state: "loading", standsIn: false, old: true, local: { all: false } });
     expect(read(usePro, lists, 0).warned).toBe("unknown");
     // Asked again since: as before.
-    expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false });
+    expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false, old: false });
+  });
+
+  it("on air, an old list with a warning far away says nothing calming of the place, and is still the weather service's, not an archive's", () => {
+    onlineManager.setOnline(true);
+    const far = { id: "w", event: "Tornado Warning", severity: "Extreme", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", expires: "2026-12-24T19:00:00Z", ends: "2026-12-24T19:00:00Z", areaDesc: "Miami-Dade, FL", description: "x", hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: { type: "Polygon", coordinates: [[[-81, 25], [-80, 25], [-80, 26], [-81, 25]]] } };
+    const useAired = () => useAir({ map: null, loop: null, panels: { playing: true, newest: NOW }, family: "reflectivity", place: { ...place, name: "Norman, OK" }, openingZoom: 7, scene: null, dark: false, size: { width: 1280, height: 720 } } as unknown as Parameters<typeof useAir>[0]);
+    const says = (min: number) => JSON.stringify(read(useAired, [[qk.localAlerts(place), noAlerts], [qk.nationalAlerts, { alerts: [far], updated: "" }]], min).layout);
+    expect(says(1)).toContain("No warnings for Norman");
+    expect(says(11)).toContain("Warnings unavailable,");
+    for (const picture of [says(1), says(11)]) {
+      expect(picture).toContain("Miami-Dade County");
+      expect(picture).toContain("radar NOAA");
+      expect(picture).not.toContain("Iowa");
+    }
   });
 });
 
