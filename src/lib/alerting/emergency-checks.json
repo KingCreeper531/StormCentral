@@ -72,6 +72,10 @@
   {"event": "Tornado Warning", "is": "", "description": "The tornado emergency for Moore has now ended.", "from": "made up"},
   {"event": "Flash Flood Warning", "is": "", "description": "...FLASH FLOOD EMERGENCY FOR DWARF HAS EXPIRED...", "from": "Jackson, 2015"},
   {"event": "Flash Flood Warning", "is": "", "description": "The Flash Flood Emergency for the towns of Augusta, Mulvane, Douglas and Rose Hill has expired. A Flash Flood Warning remains in effect", "from": "Wichita, 2019"},
-  {"event": "Flash Flood Warning", "is": "", "description": "...FLASH FLOOD EMERGENCY IS OVER FOR GREENE COUNTY...", "from": "Sterling, 2025"}
+  {"event": "Flash Flood Warning", "is": "", "description": "...FLASH FLOOD EMERGENCY IS OVER FOR GREENE COUNTY...", "from": "Sterling, 2025"},
+  {"event": "Flash Flood Warning", "is": "", "description": "The Flash Flood Emergency is also cancelled. While the heavy rain has ended, widespread flooding will remain", "from": "Huntsville, 2019"},
+  {"event": "Tornado Warning", "is": "", "description": "The tornado emergency situation has ended for now. A Tornado Warning remains in effect for eastern Hopkins", "from": "Paducah, 2024"},
+  {"event": "Flash Flood Warning", "is": "", "description": "As a result, the previous Flash Flood Emergency has been allowed to expire.", "from": "Greenville-Spartanburg, 2018"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR HUNT THE PARADE HAS BEEN CANCELLED", "from": "made up"}
  ]
 }

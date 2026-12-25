@@ -481,12 +481,12 @@ const WORDS = /(?:torna[dg]o|flood|an|public)\s+(?:warning\s+)?emergenc|emergenc
 const EMERGENCY = /\b(TORNA[DG]O|FLOOD)(?: WARNING)? EMERGENC(?:Y|IES)\b/g;
 /** What stands before one that isn't there, or not any more: "may need a Flash Flood Emergency", "this is no longer a". */
 const NOT_BEFORE = /\b(?:NEED A|FOLLOWED BY A|UPGRADE TO A|POTENTIAL FOR A|REPLACES THE|NO LONGER (?:IN |UNDER )?(?:AN?|THE)|(?:IS|WAS) NOT (?:YET )?(?:AN?|THE)) (?:FLASH )?$/;
-/** And after it: "will be issued", "for Haywood County is cancelled". What is said of another warning doesn't count. */
-const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW|(?:(?! WARNING|\.).){0,150} (?:CANCELL?ED|NO LONGER IN EFFECT|HAS ENDED))\b/;
-/** That it's over, right after it or after its own place, "for Kerr County has expired": farther on that's said of a watch, of the rain or of another place. */
-const ENDED = /^(?: FOR (?:(?!\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|ALTHOUGH|BUT|IS|ARE|WAS|HAS|HAVE|RAIN|FLOOD|FLOODING|WATER|THREAT)\b|\.).){1,80})? (?:HAS (?:NOW )?(?:ENDED|EXPIRED|BEEN DOWNGRADED)|WAS ALLOWED TO EXPIRE|IS (?:NOW )?OVER(?=$|\.(?!\.)|,| BUT | FOR ))\b/;
+/** And after it: "may be issued". */
+const NOT_AFTER = /^(?: (?:MAY|WILL|MIGHT|COULD|WOULD) (?:BE (?:ISSUED|NECESSARY|NEEDED|DECLARED)|FOLLOW)| TO FOLLOW)\b/;
+/** That it's over, said of the emergency itself: right after it, or after its own place, "for Kerr County has expired". Farther on that's said of a watch, of the rain or of another place, and in doubt it stands. */
+const ENDED = /^(?: CANCELL?ED\b|(?: SITUATION)?(?: FOR (?:THE )?(?: (?:AND|OF) THE\b|(?! THE\b|\b(?:TORNADO|STORM|WARNING|WATCH|ADVISORY|STATEMENT|EMERGENC(?:Y|IES)|CONTINUES?|REMAINS?|UNTIL|WHERE|WHILE|WHEN|ALTHOUGH|BUT|IS|ARE|WAS|WERE|HAS|HAVE|WILL|ALL|RAIN|FLOOD|FLOODING|WATER|THREAT)\b|\.).){1,120})?,? (?:HAS (?:NOW |ALSO )?(?:ENDED|EXPIRED|BEEN (?:CANCELL?ED|DOWNGRADED|ALLOWED TO EXPIRE))|WAS (?:CANCELL?ED|ALLOWED TO EXPIRE)|IS (?:NOW |ALSO )?(?:CANCELL?ED|NO LONGER IN EFFECT|OVER(?=$|\.(?!\.)|,| BUT | FOR )))\b)/;
 /** "For a flood emergency call 911." But "This is a FLASH FLOOD EMERGENCY, call 911" is one. */
-const ANY = /(?:^|\. )FOR AN? (?:FLASH )?$/;
+const ANY = /(?:^|\. )(?:FOR|IN) AN? (?:FLASH )?$/;
 const CALL = /^,? (?:PLEASE )?(?:CALL|DIAL)\b/;
 /** Whether a mention with this before and after it says that there is one. */
 const isOn = (before: string, after: string) => !NOT_BEFORE.test(before) && !NOT_AFTER.test(after) && !ENDED.test(after) && !(ANY.test(before) && CALL.test(after));
