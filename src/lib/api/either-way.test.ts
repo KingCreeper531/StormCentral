@@ -61,8 +61,8 @@ describe("a question the browser answers itself, or our server", () => {
   });
 
   it("goes back to the browser's own way once the file can be had", async () => {
-    // It fails twice for the first question, and is there for the second.
-    const { ask, viaServer } = page([() => fails(0), () => fails(0), () => comes(0)]);
+    // It fails for the first question, which doesn't ask for it twice, and is there for the second.
+    const { ask, viaServer } = page([() => fails(0), () => comes(0)]);
     expect((await ask())[0]).toBe("server");
     expect((await ask())[0]).toBe("own");
     expect(viaServer).toHaveBeenCalledTimes(1);

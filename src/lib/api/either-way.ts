@@ -16,12 +16,14 @@ const LAST_MS = 5_000;
 export function eitherWayWith<C>(load: () => Promise<C>) {
   // The warnings for the place ask for the file with every question; the map asks many, and waits its turn.
   const file = held(load);
-  const [inUrgent, inCalm] = [inTime(() => file(true), URGENT_MS), inTime(() => file(), CALM_MS)];
+  let last: Promise<C>;
+  const [inUrgent, inCalm] = [inTime(() => (last = file(true)), URGENT_MS), inTime(() => (last = file()), CALM_MS)];
   return async function eitherWay<T>(urgent: boolean, ask: (code: C) => Promise<T>, server: () => Promise<T>): Promise<T> {
-    const code = await (urgent ? inUrgent : inCalm)();
+    const within = (urgent ? inUrgent : inCalm)();
+    // One try for each question: a late file may still come.
+    const again = last;
+    const code = await within;
     if (code) return ask(code);
-    // A file that failed is asked for again here.
-    const again = file(urgent);
     again.catch(() => {}); // it's waited for below, maybe
     let own: Promise<T> | undefined;
     const through = () => (own ??= again.then(ask));
