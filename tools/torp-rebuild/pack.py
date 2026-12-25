@@ -1,7 +1,7 @@
 """
 Packs what run.py has written into parts for the branch torp-rebuild-data, or unpacks them again as one folder that learn.py reads.
 
-  python pack.py <run folder> <out folder> <name> <volumes in all>   one part for every 100 finished pieces, only the inputs in use, numbers rounded by under 0.03 of 100
+  python pack.py <run folder> <out folder> <name> <volumes in all>   one part for every 100 finished pieces, only the inputs in use, numbers rounded by at most 0.05 of 100
   python pack.py unpack <folder with the parts> <name> <run folder>
 """
 import glob

@@ -19,7 +19,7 @@ Every try, also the failed ones. Times UTC.
 - **Paused at 04:55 UTC on 2026-12-25** by the parent session, until it writes again (after December 28). The reading of the 86,700 volumes runs to its end; nothing is chosen, learned or tested. The choice of mask and learning way had not begun to count.
 
 # What comes next
-1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.03 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
+1. **Fetch the tables**, if the machine is gone: branch `torp-rebuild-data`, `python pack.py unpack <folder> train <run>` (and `test`). Checked: the same rows and labels as before packing, numbers within 0.05 of 100. Storm Events files newest edition per year (2026-11-19 for 2011, 2012 and 2016 to 2018, 2026-03-23 for 2013 to 2015).
 2. **Choose** the mask and the learning way: `learn.py table` for 2011-2016, then `settle.py <table> 40 15000 <year>` for each year. The rule and the deciding number are in settle.py.
 3. **Learn** on all of 2011 to 2016 in the chosen way and in the paper's, 500 trees each. `learn.py` still has to be given the mask (settle.py `at_mask`) and the learning way.
 4. **Test once** on 2017 and 2018 against FAITHFUL.md, both ways, by region, with the reports that have no row; beside it the 5,000 left-out scans (`rest.jsonl.gz`, 10 minutes of reading).
