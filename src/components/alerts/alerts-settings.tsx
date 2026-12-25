@@ -199,7 +199,7 @@ function NotificationsPanel({ notifications: { native, perm, request } }: { noti
       : native
         ? t("Checked about every 15 minutes, even when the app is closed.")
         : t(
-            "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (the Windows app keeps checking from the tray).",
+            "While Storm Central is open, warnings are checked every 2 minutes, custom alerts every 30 and the rest every 5 (installed on a computer, the app can keep checking from the tray).",
           );
 
   return (
