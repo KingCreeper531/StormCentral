@@ -92,7 +92,6 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
     [peekRef],
   );
   const showDetail = detail && !tabsInFront;
-  const storms = stormsLead(d, opening, detail);
   const peek = (
     <div ref={measure} {...FIXED_WARNING_LINE} className="flex items-center gap-1 [--spacing:4px] pr-2">
       <Peek data={d} opening={opening} mapped={mapped} detail={detail} actions={actions} onOpen={onOpen} />
@@ -129,8 +128,8 @@ export function PhoneSheet({ data: d, opening, mapped, items, tab, onTab, select
       peekHeight={(peekH || PEEK_LINE) + handle - (coarse ? TOUCH_HANDLE_EXTRA : 0)}
       header={detent === "peek" ? peek : open}
       onLayout={onLayout}
-      // With the storm times the sheet rests 7 px under the time bar's slider, which keeps its whole height.
-      handleReach={detent === "peek" && storms && !barCovered ? 6 : undefined}
+      // At rest the time bar ends close above: its slider keeps its whole height, and the word "Now" can be pressed.
+      handleReach={detent === "peek" && !barCovered ? 6 : undefined}
     >
       {showDetail && (
         <DetailBox active={detail} scrollBack>

@@ -78,6 +78,37 @@ describe("frameAt", () => {
   });
 });
 
+describe("a pull to Now", () => {
+  const at = (bar: ReturnType<typeof layoutBar>, min: number) => xOf(bar, T0 + min * MIN)!;
+  /** Loops of 1, 2 and 6 hours, and how wide the bar is on a phone and a large screen. */
+  for (const n of [12, 24, 72]) for (const [px, hold] of [[330, 16], [2000, 8]] as const)
+    it(`is on the newest scan, ${n / 12} h on ${px} px`, () => {
+      const bar = layoutBar([...scans(n), ...nowcast, ...hrrr]);
+      // The newest scan is up to ten minutes old.
+      for (const age of [0, 3, 6, 9]) {
+        const now = { x: at(bar, age), hold: hold / px };
+        for (const off of [-hold, -hold / 2, 0, hold / 4]) expect(frameAt(bar, now.x + (off * 0.99) / px, now), `${age} min, ${off} px`).toBe(n - 1);
+        // The estimate begins to the right of it, and older scans stay in reach.
+        expect(frameAt(bar, Math.max(now.x + (hold + 1) / px, bar.parts[1]!.x0), now)).toBeGreaterThanOrEqual(n);
+        // The estimate's first frame can still be pulled to, unless the scan is nearly as old as it reaches. With six
+        // hours on a phone it's 8 px wide, less than a finger can aim at: there the catch goes first, and the arrows lead to it.
+        if (age < 7 && !(n === 72 && px === 330)) expect(Array.from({ length: 200 }, (_, i) => frameAt(bar, now.x + (i / 200) * 0.1, now))).toContain(n);
+        // On the way there from the left nothing of the estimate comes first.
+        for (let x = bar.cells[n - 1]!.x0; x < now.x; x += 1 / px) expect(frameAt(bar, x, now)).toBe(n - 1);
+        const older = bar.cells[n - 1]!.x0 - (hold + 1) / px;
+        expect(frameAt(bar, older, now)).toBeLessThan(n - 1);
+        expect(frameAt(bar, 1, now)).toBe(n + 15);
+      }
+    });
+  it("holds nothing while looking back, or when the scans are hours old", () => {
+    const bar = layoutBar([...scans(12), ...nowcast, ...hrrr]);
+    const x = bar.cells[12]!.x0 + 0.001;
+    expect(frameAt(bar, x, null)).toBe(12);
+    const late = { x: at(bar, 120), hold: 0.05 };
+    expect(frameAt(bar, late.x, late)).toBe(frameAt(bar, late.x));
+  });
+});
+
 describe("placeLabels", () => {
   it("keeps the important ones and shortens or leaves out what would touch them", () => {
     const labels = [
