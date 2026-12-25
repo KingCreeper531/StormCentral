@@ -336,8 +336,9 @@ update_own() { # update_own NAME PACKAGE PROGRAM "Its source's host"
         echo "The app is being updated; $1 waits for that (a few minutes, 20 at most)."
         flock -w "${WAIT_SECONDS:-1200}" 8 || exit 1
       fi
+      touch "${RUN:-/run}/stormcentral-app-deploy.lock"
       NEEDRESTART_SUSPEND=1 apt-get install -y -qq --only-upgrade -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$2=$best" </dev/null >/dev/null
-    ) 8>"${RUN:-/run}/stormcentral-app-deploy.lock"; then
+    ) 8>>"${RUN:-/run}/stormcentral-app-deploy.lock"; then
       why="${best%%-*} couldn't be installed"
     fi
     if [ -n "$was_up" ]; then
@@ -474,8 +475,9 @@ if [ -n "$DOMAIN" ]; then
     names=$(grep -oE '\$\{[A-Z_]+' "$SRC/pro-server/docker-compose.yml" | tr -d '${' | grep -vE '^(DOMAIN|PRO_HTTP|PRO_HTTPS)$' | sort -u | paste -sd '|')
     # shellcheck disable=SC2016 # expanded by the inner bash
     if old=$(timeout 5 bash -c '[ -f "$1" ] && [ ! -L "$1" ] && exec <"$1" && [ "$(stat -Lc "%u %F" /dev/stdin)" = "0 regular file" ] && cat' bash "$before" 2>/dev/null); then
-      # Without the remarks behind them (.env.example has some).
-      old=$(sed -E 's/[[:space:]]+#.*//' <<<"$old")
+      # Without the remarks behind them (.env.example has some), and of a setting that stands there twice the last, as Docker
+      # takes it.
+      old=$(sed -E 's/[[:space:]]+#.*//' <<<"$old" | tac | awk -F= '!/^[[:space:]]*(#|$)/ { k = $1; gsub(/[^A-Za-z0-9_]/, "", k); if (!seen[k]++) print }' | tac)
       # A value is one word: with anything more, Docker might not take the file at all.
       [ -e "$SRC/pro-server/.env" ] || tuning=$(grep -E "^($names)=[A-Za-z0-9_.,:-]*[[:space:]]*$" <<<"$old") || tuning=""
       left=$(grep -vE '^[[:space:]]*(#|$)|^(DOMAIN|PRO_HTTP|PRO_HTTPS)=' <<<"$old" | cut -d= -f1 | tr -cd 'A-Za-z0-9_\n' | grep -vxF -- "$(cut -d= -f1 <<<"$tuning")" | paste -sd ' ') || left=""
@@ -744,6 +746,9 @@ OOMPolicy=continue
 # Building needs the memory our own radar map has: app-deploy.sh stops the map for that long. However an update ends, the
 # map goes on, unless somebody switched it off (disable).
 ExecStopPost=-/bin/sh -c 'systemctl is-enabled -q stormcentral-mosaic && systemctl start --no-block stormcentral-mosaic'
+# One that was cut off for its time is told at once (trouble.sh), and noted here: the next one starts in the same moment, so
+# nobody who looks once a minute would ever see that this one failed.
+ExecStopPost=-/bin/sh -c 'if [ "$SERVICE_RESULT" = timeout ]; then touch -d "1 hour ago" /var/lib/stormcentral/trouble/update-fails; fi'
 EOF
   install -m 755 "$SRC/vps/trouble.sh" /usr/local/bin/stormcentral-trouble
   cat >/etc/systemd/system/stormcentral-trouble.service <<'EOF'
@@ -831,12 +836,18 @@ EOF
   # When memory runs out, the build goes first, as when the timer starts it.
   # (It runs in this terminal, as the app's user. On older kernels a program can type into its terminal, so somebody who is
   # already inside the app could type here as root. From Linux 6.2 on that can be forbidden: dev.tty.legacy_tiocsti = 0.)
-  # (90 minutes: 20 may go by waiting for another update.)
+  # Ended after 90 minutes (20 may go by waiting for another update), or when this setup is stopped, with all it started:
+  # what's left of one would hold the lock, and no update would come any more. So it's a process group of its own (timeout
+  # makes it one), which Ctrl-C doesn't reach by itself.
   UPDATED=yes
-  choom -n 800 -- timeout --foreground -k 30 5400 /usr/local/bin/stormcentral-app-deploy --force || {
+  choom -n 800 -- timeout -k 30 "${UPDATE_LIMIT:-5400}" /usr/local/bin/stormcentral-app-deploy --force &
+  run=$!
+  trap 'kill "$run" 2>/dev/null; exit 130' INT TERM HUP
+  wait "$run" || {
     case $? in 124 | 137) echo "The update wasn't through after 90 minutes and was ended." ;; esac
     UPDATED=""
   }
+  trap - INT TERM HUP
   systemctl enable --now stormcentral-app-deploy.timer stormcentral-trouble.timer >/dev/null
   /usr/local/bin/stormcentral-trouble || true
 fi

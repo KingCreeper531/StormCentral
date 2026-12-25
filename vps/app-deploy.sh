@@ -35,14 +35,20 @@ PORT=${APP_PORT:-3000}
 lock=/run/stormcentral-app-deploy.lock
 (umask 077 && : >>"$lock")
 chmod 600 "$lock"
-exec 9>"$lock"
+exec 9>>"$lock"
 runuser() { command runuser "$@" 9>&-; }
 nice() { command nice "$@" 9>&-; }
 if ! flock -n 9; then
-  [ "${1:-}" = --force ] || exit 0
+  if [ "${1:-}" != --force ]; then
+    # None takes longer than 90 minutes. Something hangs then, and this failure tells the owner (trouble.sh).
+    [ -n "$(find "$lock" -mmin +120)" ] || exit 0
+    echo "Another update has been running for over two hours, so this one can't."
+    exit 1
+  fi
   echo "Another update is running already; waiting for it to finish (a few minutes, 20 at most)."
   flock -w "${WAIT_SECONDS:-1200}" 9 || { echo "It's still running, so this one did nothing."; exit 1; }
 fi
+touch "$lock" # since when it's held
 # Ubuntu's updates may be replacing what a build uses: it comes after them, at the timer's next round.
 if [ "${1:-}" != --force ]; then
   case $(systemctl is-active apt-daily-upgrade.service 2>/dev/null || true) in activating | active | reloading) exit 0 ;; esac

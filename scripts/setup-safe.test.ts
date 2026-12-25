@@ -91,6 +91,12 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
       expect([status, stdout]).toEqual([0, expect.stringContaining("Couldn't delete all of")]);
     });
 
+    it("are the last ones, where one stands there twice, as Docker takes them", () => {
+      saved("GOES_WIDTH=1500\nKEEP_FRAMES=6\nGOES_WIDTH=2500 # better\n");
+      expect(run()).toMatchObject({ status: 0, stdout: "", stderr: "" });
+      expect(env()).toBe("DOMAIN=pro.test\nKEEP_FRAMES=6\nGOES_WIDTH=2500\n");
+    });
+
     it("aren't read from a file that isn't root's, through a link, or from a pipe", () => {
       const refused = (how: Parameters<typeof run>[0] = {}) => {
         const { status, stdout } = run(how);
@@ -112,6 +118,40 @@ describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () =
       saved(HONEST);
       expect(run({ meanwhile: `rm -f ${at("old/pro-server/.env")}; echo GOES_WIDTH=1 >${at("old/pro-server/.env")}` }).status).toBe(0);
       expect(env()).toContain("GOES_WIDTH=2000\n");
+    });
+  });
+
+  describe("the app's update, run by the setup", () => {
+    const part = between("  UPDATED=yes\n", "  systemctl enable --now stormcentral-app-deploy.timer").replaceAll("/usr/local/bin/stormcentral-app-deploy", "$DIR/update");
+    /** An update holds its lock, and what it starts goes on when only the script itself is ended. */
+    const update = (does: string) => writeFileSync(path.join(dir, "update"), `#!/bin/bash\nexec 9>>${dir}/lock; flock -n 9 || exit 1\n${does}\n`, { mode: 0o755 });
+    const HANGS = `(touch "$DIR/started"; sleep 987.${process.pid}; echo late)`;
+    const free = () => spawnSync("flock", ["-w", "5", path.join(dir, "lock"), "true"]).status === 0;
+    const leftOver = () => spawnSync("pgrep", ["-f", `^sleep 987.${process.pid}$`], { encoding: "utf8" }).stdout;
+
+    it("is waited for, and says when it failed", () => {
+      const run = () => bash(`${part}\necho "[$UPDATED]"`, { DIR: dir });
+      update("sleep 0.2; echo through");
+      expect(run()).toMatchObject({ status: 0, stdout: "through\n[yes]\n" });
+      update("exit 1");
+      expect(run()).toMatchObject({ status: 0, stdout: "[]\n" });
+    });
+
+    it("is ended with all it started when it takes too long, and the next one can come", () => {
+      update(HANGS);
+      const { status, stdout } = bash(`${part}\necho "[$UPDATED]"`, { DIR: dir, UPDATE_LIMIT: "1" });
+      expect([status, stdout]).toEqual([0, "The update wasn't through after 90 minutes and was ended.\n[]\n"]);
+      expect([free(), leftOver()]).toEqual([true, ""]);
+    });
+
+    it("ends with the setup when that is stopped", async () => {
+      update(HANGS);
+      const setupRun = spawn("bash", ["-c", `set -euo pipefail\n${part}\necho on`], { env: { ...process.env, DIR: dir }, stdio: "ignore" });
+      const code = new Promise((r) => setupRun.on("exit", r));
+      while (!existsSync(path.join(dir, "started"))) await new Promise((r) => setTimeout(r, 20));
+      setupRun.kill("SIGINT");
+      expect(await code).toBe(130);
+      expect([free(), leftOver()]).toEqual([true, ""]);
     });
   });
 

@@ -20,15 +20,12 @@ chmod 755 "$OUT"
   date +%s
   awk '/^MemTotal:/ { all = $2 } /^MemAvailable:/ { left = $2 } END { if (all && left < all / 10) print "memory" }' "$MEMINFO"
   df -P / "$APP" 2>/dev/null | awk 'NR > 1 && $5 + 0 > 90 { full = 1 } END { if (full) print "disk" }'
-  # An update that never gets as far as to note that: at once when it was cut off for its time, and after half an hour of
-  # failing for anything else (GitHub can be away for a while). While one runs, what is known stays.
-  fails=$OUT/update-fails update=stormcentral-app-deploy.service stuck=""
-  case $(systemctl is-failed "$update" 2>/dev/null) in
-    failed)
-      [ -f "$fails" ] || touch "$fails"
-      if [ "$(systemctl show -p Result --value "$update")" = timeout ]; then stuck=yes; fi
-      ;;
-    activating) ;;
+  # An update that never gets as far as to note that: when it has failed for half an hour (GitHub can be away for a while),
+  # or was cut off for its time (its service notes that as if it were an hour old: setup.sh). While one runs, what is known stays.
+  fails=$OUT/update-fails stuck=""
+  case $(systemctl is-failed stormcentral-app-deploy.service 2>/dev/null) in
+    failed) [ -f "$fails" ] || touch "$fails" ;;
+    activating | deactivating) ;;
     *) rm -f "$fails" ;;
   esac
   if [ -n "$(find "$fails" -mmin +30 2>/dev/null)" ]; then stuck=yes; fi

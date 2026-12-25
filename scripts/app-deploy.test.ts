@@ -215,6 +215,13 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     const locked = (arg: string) => spawnSync("flock", [path.join(dir, "lock"), "bash", path.join(dir, "deploy.sh"), arg], { env: { ...env, WAIT_SECONDS: "1" }, encoding: "utf8" });
     expect(locked("--force")).toMatchObject({ status: 1, stdout: expect.stringMatching(/already; waiting[^]*so this one did nothing/) as string });
     expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    // No update takes two hours: then it isn't silent any more.
+    const hours = (n: number) => utimesSync(path.join(dir, "lock"), Date.now() / 1000 - n * 3600, Date.now() / 1000 - n * 3600);
+    hours(1.9);
+    expect(locked("")).toMatchObject({ status: 0, stdout: "" });
+    hours(2.1);
+    for (let i = 0; i < 2; i++) expect(locked("")).toMatchObject({ status: 1, stdout: expect.stringContaining("over two hours") as string });
+    hours(0);
     expect(running()).toBe(sha.v2);
   });
 
@@ -376,7 +383,7 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
     // Through all of the updates above: good and bad ones, rolled back, cleaned up after.
     expect(readdirSync(path.join(app, "releases")).length).toBeGreaterThan(1);
     const byRoot = readFileSync(path.join(dir, "as-root"), "utf8").trim().split("\n");
-    expect(byRoot.filter((l) => l !== `chmod 600 ${dir}/lock`)).toEqual([]);
+    expect(byRoot.filter((l) => l !== `chmod 600 ${dir}/lock` && l !== `touch ${dir}/lock`)).toEqual([]);
     // Nor does the shell itself.
     const lines = readFileSync(path.join(dir, "deploy.sh"), "utf8").split("\n");
     expect(lines.filter((l) => />\s*"?\$/.test(l) && !/^write\(\) \{ runuser /.test(l) && !/>"\$lock"\)?$/.test(l))).toEqual([]);
@@ -385,9 +392,11 @@ describe.skipIf(process.platform !== "linux")("vps/app-deploy.sh keeps every ver
   it("keeps its lock to root: whoever could open it, or was given it, could keep every update away", () => {
     expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
     expect(existsSync(path.join(dir, "got-lock")) ? readFileSync(path.join(dir, "got-lock"), "utf8") : "").toBe("");
-    // One from before that everybody can read.
+    // One from before that everybody can read. And its date says since when it's held.
     chmodSync(path.join(dir, "lock"), 0o644);
+    utimesSync(path.join(dir, "lock"), 1, 1);
     expect(deploy().status).toBe(0);
+    expect(Date.now() - statSync(path.join(dir, "lock")).mtimeMs).toBeLessThan(60_000);
     expect(statSync(path.join(dir, "lock")).mode & 0o777).toBe(0o600);
   });
 
