@@ -7,7 +7,9 @@ import { canadaVersion } from "@/lib/canada-details";
 import type { AlertTextResponse } from "@/lib/feeds/alerts";
 import "@/lib/i18n/all";
 import { translator } from "@/lib/i18n/core";
+import type { PathTown } from "@/lib/storm-path";
 import { DEFAULT_LOCATION } from "@/store/app-store";
+import { useStormPathStore } from "@/store/storm-path-store";
 import { AlertDetail } from "./alert-detail";
 
 const shown = vi.hoisted(() => ({ lang: "en" as "en" | "es" }));
@@ -38,8 +40,49 @@ describe("a warning's full text", () => {
   it("gives no arrival of a storm whose warning may be over", () => {
     // Twenty kilometers west of the place, coming at it.
     const storm: WeatherAlert = { ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.22, DEFAULT_LOCATION.lat]], time: new Date(NOW).toISOString() } };
-    expect(detail({ replaced: false }, storm)).toContain("Projected arrival");
-    expect(detail({ replaced: true }, storm)).not.toContain("Projected arrival");
+    expect(detail({ replaced: false }, storm)).toContain("It can be here any minute.");
+    expect(detail({ replaced: true }, storm)).not.toContain("It can be here any minute.");
+  });
+
+  describe("with towns on the storm's path", () => {
+    const at = (min: number) => NOW + min * 60_000;
+    const storm = (age: number): WeatherAlert => ({ ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.5, DEFAULT_LOCATION.lat]], time: new Date(at(-age)).toISOString() } });
+    const town = (name: string, size: number, minutes: number, here = false): PathTown => ({ name, size, minutes, here, at: at(minutes), lat: 10 + minutes, lon: 10 });
+    const html = (age: number, towns: PathTown[]) => {
+      // What the server's drawing of a page reads of the store.
+      useStormPathStore.getInitialState().towns = { [FREEZE.id]: towns };
+      const out = detail({ replaced: false }, storm(age)).replace(/<!-- -->/g, "").replace(/\u202f/g, " ");
+      useStormPathStore.getInitialState().towns = {};
+      return out;
+    };
+
+    it("names the biggest first, those the storm is over as now, and says that they aren't all", () => {
+      const out = html(5, [town("Hamlet", 2, 0, true), town("Bigtown", 0, 30), ...Array.from({ length: 9 }, (_, i) => town(`Middleton ${i}`, 1, 10 + i))]);
+      expect(out).toContain("It can be there any minute. The times are for the middle of the storm.");
+      expect(out.indexOf("Bigtown")).toBeLessThan(out.indexOf("Middleton 0"));
+      expect(out).toContain("middle about 5:08 PM");
+      expect(out).toContain("and 3 more");
+      expect(out).not.toContain("Hamlet");
+      expect(out).toContain("Everywhere in the warned area can be hit, not only these places.");
+      expect(out).not.toMatch(/in \d+ min/);
+      expect(html(5, [town("Hamlet", 2, 0, true)])).toMatch(/Hamlet<\/span><span[^>]*>now</);
+    });
+    it("doesn't list the place itself again, whose line stands above", () => {
+      const out = html(5, [town("Norman", 1, 20), town("Bigtown", 0, 30)]);
+      expect(out).toContain("It can be here any minute.");
+      expect(out).toContain(">Bigtown<");
+      expect(out).not.toContain(">Norman<");
+    });
+    it("gives no clock time from an old motion line", () => {
+      const out = html(16, [town("Bigtown", 0, 30)]);
+      expect(out).toMatch(/Bigtown<\/span><span[^>]*>any minute</);
+      expect(out).not.toContain("middle");
+    });
+    it("comes after what the warning says and what to do", () => {
+      const out = html(5, [town("Bigtown", 0, 30)]);
+      expect(out.indexOf("Sub-freezing")).toBeLessThan(out.indexOf("It can be here any minute."));
+      expect(out.indexOf("Full text")).toBeLessThan(out.indexOf("It can be there any minute."));
+    });
   });
 
   it("stays, without a word about loading, when asking again fails", async () => {

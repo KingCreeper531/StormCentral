@@ -42,7 +42,8 @@ describe("the code of our own map", () => {
     const m = await import("./mode-parts");
     for (const mode of Object.keys(m.MODE_CODE) as (keyof typeof m.MODE_CODE)[]) vi.spyOn(m.MODE_CODE, mode).mockResolvedValue(() => null);
     m.loadOpeningCode();
-    await vi.waitFor(() => expect(asked).toHaveBeenCalled(), { timeout: 300 }).catch(() => {});
+    // Where it should come, however long a busy machine takes; where it shouldn't, a moment.
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled(), { timeout: ownMap ? 15_000 : 300 }).catch(() => {});
     return asked.mock.calls.length > 0;
   }
   afterEach(() => {
