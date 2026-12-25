@@ -41,3 +41,20 @@ it("says beside a phone's time how old the scans are once the last one is over a
   expect(bar(180)).toMatch(/hace 3 h/);
   page.lang = "en";
 });
+
+it("never cuts what a frame is beside its time on a large screen: a forecast and our estimate aren't measured", () => {
+  const html = (more: object) => {
+    const frames = [{ ...loop.frames[0]! }, { ...loop.frames[1]!, forecast: true, ...more }];
+    const was = loop.frames;
+    Object.assign(loop, { frames });
+    const out = renderToString(createElement(DesktopTimeBar, { speed: 1, onSpeed: () => {}, now: at - 60_000, archived: false, timeZone: "UTC", columnWidth: null }));
+    Object.assign(loop, { frames: was });
+    return out;
+  };
+  for (const [words, more] of [["forecast, HRRR", {}], ["our estimate", { nowcast: true }]] as const) {
+    const around = [...html(more).matchAll(new RegExp(`<span class="([^"]*)">${words}</span>`, "g"))].map((m) => m[1]!);
+    expect(around).toHaveLength(2);
+    for (const c of around) expect(c).not.toMatch(/truncate|nowrap|overflow/);
+    expect(around[0]).toMatch(/^block /);
+  }
+});
