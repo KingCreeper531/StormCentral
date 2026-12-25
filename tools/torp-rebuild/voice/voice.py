@@ -75,27 +75,24 @@ def say(places, run, forest, out):
     m = joblib.load(forest)
     files = sorted(glob.glob(f"{run}/*.parquet"))
     o = pd.concat(map(pd.read_parquet, files), ignore_index=True)
-    # One row for each scan that was read, also those without an object; a volume without any object leaves only its name in the log.
     o["radar"] = o.key.str[11:15]
     o = at_mask(o.assign(src="auto"), "0")
     o["p"] = np.where(o.shear < 0.006, 0, m(o))
     d = at_radar(pd.read_parquet(places))
     log = pd.concat(map(pd.read_csv, sorted(glob.glob(f"{run}/*.csv"))), ignore_index=True)
-    log = log[log.scans > 0]
-    begin = {r: np.sort(pd.to_datetime(q.key.str.extract(r"(\d{8}_\d{6})")[0], format="%Y%m%d_%H%M%S").astype("datetime64[s]").astype("int64").to_numpy()) for r, q in log.groupby(log.key.str[11:15])}
+    # A volume that was read but held no object at all is a scan too, through about 40 seconds after its begin. (A second scan of a volume without any object
+    # leaves no trace; then the scan before it counts.)
+    none = log[(log.scans > 0) & ~log.key.isin(set(o.key))].key
+    begin = pd.to_datetime(none.str.extract(r"(\d{8}_\d{6})")[0], format="%Y%m%d_%H%M%S").astype("datetime64[s]").astype("int64")
+    empty = pd.DataFrame({"radar": none.str[11:15], "t0": begin + 20.0, "t1": begin + 40.0})
     res = pd.DataFrame({"row": d["row"], "chance": np.nan, "looked": False, "away": np.nan, "shear": np.nan, "age": np.nan, "radar": d.radar, "far": d.far})
     res.index = d.index
     for r, q in d[d.far <= FAR].groupby("radar"):
         x = o[o.radar == r].sort_values(["t1", "t0"])
-        s = x.drop_duplicates("t1")[["t0", "t1"]].to_numpy()
+        s = pd.concat([x[["t0", "t1"]], empty.loc[empty.radar == r, ["t0", "t1"]]]).drop_duplicates("t1").sort_values("t1").to_numpy()
         for i, t, la, lo, e, n in zip(q.index, q.t, q.lat, q.lon, q.east, q.north):
             k = np.searchsorted(s[:, 1], t - READY, "right") - 1 if len(s) else -1
             if k < 0 or s[k, 1] < t - OLD:
-                # A volume was read but held no object at all: looked, about 40 seconds for its first scan.
-                b = begin.get(r, np.array([]))
-                j = np.searchsorted(b, t - READY - 40, "right") - 1
-                if j >= 0 and b[j] >= t - OLD:
-                    res.loc[i, ["looked", "age"]] = [True, float(t - b[j] - 40)]
                 continue
             back = t - (s[k, 0] + s[k, 1]) / 2
             la0, lo0 = la - n * back / 111195, lo - e * back / (111195 * np.cos(np.radians(la)))
