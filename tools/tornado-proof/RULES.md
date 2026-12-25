@@ -6,6 +6,7 @@ Written 2026-12-24, before any candidate was judged. Every candidate for a torna
 All days run from 12 to 12 UTC and are named after the day they begin on.
 
 - **Off limits** (`off-limits.json`): everything from 2026-01-01 on, and eighteen spans of two weeks in 2023 to 2025. Not for learning, choosing or looking, whatever the source. Two more days on both sides stay clear.
+  - *One exception (2026-12-25 13:03 UTC):* airports' daily highs and lows and the forecasts of them say nothing about storms. The session on `question-days-ahead`, which builds no storm model, may read these for January to November 2026, all days or none, for one test of its own. No rain, wind, thunder, warnings, reports or radar. The days stay off limits for everything else.
 - **Free** (`free-days.txt`): 1,552 days from 2020-10-14 to 2025-12-11 for learning and choosing. Version 1's 60 proof days are not among them.
 - **Compare days** (`compare-days.txt`): 200 of the free days, the same for every candidate: version 1's 72 choice days and 128 random ones of 2023 to 2025. The number to compare candidates by comes from `judge.py` on these days, each scored by a model that hasn't learned from that day or the 2 days on either side.
 - **Proof blocks** (`blocks.json`): three blocks of 170 secret days each, 104 of 2026 and 66 of the closed weeks before, with every season in each. Only their SHA-256 is published. Not every day of the closed time is in a block.

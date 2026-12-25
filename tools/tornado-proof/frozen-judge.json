@@ -1,7 +1,7 @@
 {
  "note": "The judge as every candidate gets it. If one of these changes, every candidate is judged again on the compare days, and it says so here.",
  "sha256": {
-  "RULES.md": "1e792cac6bd5c543866b1a92f1f33ff05fa25d0e810186c45ec2313309895f6b",
+  "RULES.md": "2c5bed0d2e8622920e243662785dcef12c8ab778f0b930042892465a0d27d280",
   "judge.py": "460b0f8779b3183d81e3b8e1f76bd250da0659996fed8dde7e50407d21f487f0",
   "prepare.py": "fbafc2894cee7593995ae8f8f13c287b61836e784907c8dcdba331cd39585ada",
   "off-limits.json": "9b701418ab53cb61686e47140676e4c2a8d53e79c73f4c1e26b02b4c6627d1c1",
@@ -37,6 +37,7 @@
   "Still version 5, 2026-12-25 05:06 UTC, before the join is counted: TORP.md, if a joined version goes to the contest, its count days are named anew.",
   "Still version 5, 2026-12-25 09:53 UTC, before any block is open: RULES.md says that the blocks are used in the order of their numbers, so that the keeper can't pick one. Nothing that counts marks changed.",
   "Still version 5, 2026-12-25 10:54 UTC, before any block: the rebuild of TORP's recipe isn't faithful, also not after its one repair, so there is no contest with it (RULES.md, TORP.md); if TORP's authors send files, only the keeper opens them. Nothing that counts marks changed, and nothing has to be counted again.",
-  "Still version 5, 2026-12-25 10:55 UTC, before any block: TORP.md names January 31, 2027 as the last day on which block 1's list may stay secret for a count against the real TORP. Nothing that counts marks changed."
+  "Still version 5, 2026-12-25 10:55 UTC, before any block: TORP.md names January 31, 2027 as the last day on which block 1's list may stay secret for a count against the real TORP. Nothing that counts marks changed.",
+  "Still version 5, 2026-12-25 13:03 UTC, before any block: RULES.md lets a session that builds no storm model read airports' daily highs and lows, and the forecasts of them, for January to November 2026. Nothing that counts marks changed."
  ]
 }
