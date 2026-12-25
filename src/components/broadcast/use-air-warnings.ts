@@ -74,7 +74,9 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again once the outline is here
   const beside = useMemo(() => !archived && !inCanada && neighboursInReach(at, reachKm).canada, [archived, inCanada, at, reachKm, in48, sceneIn48]);
   const canadaList = useCanadaWarnings(inCanada || beside);
-  const across = useMemo(() => (beside ? canadaWarnings(canadaList.data?.alerts ?? [], now) : undefined), [beside, canadaList.data, now]);
+  const canadaNew = clock - trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+  // One from an old list may have been cancelled, and the place's own words don't say how old it is.
+  const across = useMemo(() => (beside ? canadaWarnings((canadaNew && canadaList.data?.alerts) || [], now) : undefined), [beside, canadaNew, canadaList.data, now]);
   const theirs = inCanada ? canadaList.data : undefined;
   const us = useMemo(() => broadcastWarnings(withOwnList(national, own), now), [national, own, now]);
   const warnings = useMemo(() => together(us, canadaWarnings(theirs?.alerts ?? [], now)), [us, theirs, now]);
@@ -97,7 +99,7 @@ export function useAirWarnings(scene: LatLon | null = null): AirWarnings {
   const bare = useMemo(() => new Set((own?.alerts ?? []).filter((a) => !a.geometry).map((a) => a.id)), [own]);
   if (inCanada) {
     // Kept from before, late, cut short or left out: it can't say that there are none.
-    const fresh = !!theirs && !theirs.failed.length && !theirs.unsure && clock - trueTime(theirs.kept?.eccc ?? canadaList.dataUpdatedAt) <= FRESH_MS;
+    const fresh = !!theirs && !theirs.failed.length && !theirs.unsure && canadaNew;
     const canada: WarningsState = fresh ? "ready" : canadaList.isLoading ? "loading" : "failed";
     return { now, clock, archived, warnings, state, standsIn, old: past, canada, zone: there.zone, local: { other: fresh ? there.other : null, color: there.color, all: fresh && there.none, covered, unread: false, bare } };
   }
