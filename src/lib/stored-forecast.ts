@@ -1,5 +1,6 @@
 import type { Forecast } from "./api/forecast-shape";
 import { chanceIn, someChance, SOME_CHANCE } from "./day-chance";
+import { dayCourse, type DayRun } from "./day-course";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn } from "./weather/hour-row";
 import { currentHourIndex, todayIndex } from "./weather/view";
@@ -11,6 +12,13 @@ import { currentHourIndex, todayIndex } from "./weather/view";
  * asking for a forecast of its own, which would say something else than the app.
  * Written by the page and the background script (native/runner/background).
  */
+/** What a day is called from one of its hours on, where that isn't its own name any more: the snow after a morning's rain. */
+export interface DayLeft {
+  code: number;
+  what: Falls;
+  runs?: DayRun[];
+}
+
 export interface StoredForecast {
   lat: number;
   lon: number;
@@ -24,9 +32,9 @@ export interface StoredForecast {
   /** From which chance (%) on a figure is due, where that isn't the usual 20 (`someChance`). */
   some?: number;
   /** °C, m/s; `date` is the place's local date, `what` falls unless it's rain; `wet`: an amount or thunder in the forecast, whatever the chance. */
-  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null; what?: Falls; wet?: true }[];
+  days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null; what?: Falls; wet?: true; runs?: DayRun[] }[];
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
-  hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null }[];
+  hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null; left?: DayLeft }[];
   /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
   deep?: number;
 }
@@ -50,18 +58,28 @@ function restOfDay(f: Forecast, i: number): number | null {
   return chanceIn(f, time.flatMap((t, j) => (t > time[i]! && t <= end ? [j] : [])));
 }
 
+/** The same for the day's name: only where it changes with the hours that are over. */
+function leftOfDay(f: Forecast, i: number, now: number): { left?: DayLeft } {
+  const at = Math.max(now, f.hourly.time[i]! * 1000);
+  const k = f.daily.time.findLastIndex((t) => t * 1000 <= at);
+  const [course, whole] = [dayCourse(f, k, at), dayCourse(f, k, Math.max(now, (f.daily.time[k] ?? 0) * 1000))];
+  if (!course || JSON.stringify(course) === JSON.stringify(whole)) return {};
+  return { left: { code: course.code, what: dayFalls({ ...f, daily: { ...f.daily, code: f.daily.code.map((c, j) => (j === k ? course.code : c)) } }, k, at).kind, ...(course.runs.length > 1 && { runs: course.runs }) } };
+}
+
 export function storedForecast(at: { lat: number; lon: number }, f: Forecast, now: number): StoredForecast {
   const { daily: d, hourly: h, utcOffsetSeconds } = f;
   const days: StoredForecast["days"] = [];
   for (let i = todayIndex(f, now); i < d.time.length && days.length < DAYS; i++) {
     // Midday, so a day after a daylight-saving change still lands on its own date.
     const date = new Date((d.time[i]! + utcOffsetSeconds + 43_200) * 1000).toISOString().slice(0, 10);
-    const { kind } = dayFalls(f, i);
-    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }) });
+    const { kind } = dayFalls(f, i, now);
+    const course = dayCourse(f, i, now);
+    days.push({ date, code: d.code[i] ?? null, hiC: d.tMax[i] ?? null, loC: d.tMin[i] ?? null, pop: d.precipProbMax[i] ?? null, gust: d.gustMax[i] ?? null, uv: d.uvMax[i] ?? null, ...(kind !== "rain" && { what: kind }), ...(maybeWet(f, i, now) && { wet: true as const }), ...(course && course.runs.length > 1 && { runs: course.runs }) });
   }
   const hours: StoredForecast["hours"] = [];
   for (let i = currentHourIndex(f, now); i < h.time.length && hours.length < HOURS; i++) {
-    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i) });
+    hours.push({ time: new Date(h.time[i]! * 1000).toISOString(), code: h.code[fallsIn(f, i)] ?? null, tempC: h.temp[i] ?? null, pop: h.precipProb[fallsIn(f, i)] ?? null, rest: restOfDay(f, i), ...leftOfDay(f, i, now) });
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);

@@ -10,15 +10,17 @@ import type { Forecast } from "../api/open-meteo";
 import type { WeatherAlert } from "../api/types";
 import type { ActivityItem, PostDto } from "../community";
 import { NO_CHANCE, someChance } from "../day-chance";
+import { dayCourse } from "../day-course";
 import { compassWord } from "../geo";
 import { NWS_BONUS } from "../nws-match";
 import { mayAlert } from "../report-check";
 import { translate, translatePlural, type Vars } from "../i18n/core";
 import type { IncomingStorm } from "../storm-eta";
 import { precipKind, rainOutlook, roundMinutes, type PrecipKind, type RainIntensity } from "../weather/rain-outlook";
-import { dayFalls, maybeWet } from "../weather/day-rain";
+import { dayFalls, dayWords, maybeWet } from "../weather/day-rain";
 import { fallsIn } from "../weather/hour-row";
 import { isStormWatch, slabLevel } from "../warning-advice";
+import { withArticle } from "../weather/say-time";
 import { describeCode } from "../weather/wmo";
 import { clockAt, deviceOffsetSec, formatTemp, formatWind, hashId } from "./format";
 import { isOver } from "./told";
@@ -202,14 +204,15 @@ export function briefingText(f: Forecast, cfg: WatchConfig, now: number, warned 
   const some = someChance(f);
   const unsaid = warned && pop != null && pop < some;
   const code = d.code[i];
-  if (code != null && !unsaid) parts.push(`${tr(cfg, describeCode(code).label)}.`);
+  const course = dayCourse(f, i, now);
+  if (code != null && !unsaid) parts.push(`${course && course.runs.length > 1 && code > 50 ? dayWords(code, course, (text, vars) => tr(cfg, text, vars), (ms) => withArticle(clock(cfg, ms, off), { lang: lang(cfg), locale: "" })) : tr(cfg, describeCode(code).label)}.`);
   const hi = d.tMax[i];
   const lo = d.tMin[i];
   const t = (c: number) => formatTemp(c, cfg.units.temp).replace(/[FC]$/, "");
   if (hi != null && lo != null) parts.push(tr(cfg, "High {hi}, low {lo}.", { hi: t(hi), lo: t(lo) }));
   else if (hi != null) parts.push(tr(cfg, "High {hi}.", { hi: t(hi) }));
 
-  const what = tr(cfg, dayFalls(f, i).kind);
+  const what = tr(cfg, dayFalls(f, i, now).kind);
   if (pop == null) parts.push(tr(cfg, "No data on the chance of rain."));
   else if (pop >= some) {
     // The likeliest hour still ahead today.

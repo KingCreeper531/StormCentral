@@ -12,6 +12,7 @@
  * Runs in the Android background runner too.
  */
 import type { Forecast } from "./api/open-meteo";
+import { withDayCodes } from "./day-code";
 import { in48 } from "./us-outline";
 
 /** What this takes of a forecast. */
@@ -160,7 +161,7 @@ function skyWhereUnlikely<F extends Chances>(f: F, now: number): F {
     const sky = code.filter((x, i) => x != null && x < WET_CODE && time[i]! > f.daily.time[k]! && time[i]! <= end) as number[];
     return sky.length ? Math.max(...sky) : 3;
   });
-  return { ...f, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } };
+  return withDayCodes({ ...f, hourly: { ...f.hourly, code }, daily: { ...f.daily, code: days } }, now, some);
 }
 
 /** Today's figure for the hours still to come at `now`, where it's the largest hour's: rain that's over isn't a chance any more. */

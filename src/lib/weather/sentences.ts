@@ -836,8 +836,8 @@ export function nextRain(f: Forecast, say: Say): NextRain | null {
 
 function dayKind(f: Forecast, i: number, hourly: readonly Hour[]): Kind {
   const scene = sceneOf(f.daily.code[i]);
-  if (scene === "storm" || scene === "hail") return "storm";
-  if (scene === "freezing") return "freezing";
+  if (isStormCode(f.daily.code[i])) return "storm";
+  if (scene === "freezing") return scene;
   if (hourly.length) return kindOf(f, hourly);
   if (scene === "snow") return (f.daily.tMax[i] ?? 0) > 2 ? "mix" : "snow";
   if (scene === "rain" || scene === "drizzle") return "rain";

@@ -2,6 +2,8 @@ package io.github.kingcreeper531.stormcentral;
 
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** What the morning briefing says. Nothing of Android in here, so it's tested without a phone. */
@@ -19,7 +21,7 @@ final class BriefingText {
         int pop = t.pop;
         String what = !es ? t.what : "snow".equals(t.what) ? "nieve" : "freezing rain".equals(t.what) ? "lluvia helada" : "rain or snow".equals(t.what) ? "lluvia o nieve" : "lluvia";
         boolean unsaid = warned && pop >= 0 && pop < t.some;
-        if (t.code >= 0 && !unsaid) s.append(es ? describeEs(t.code) : describe(t.code)).append(". ");
+        if (t.code >= 0 && !unsaid) s.append(t.runs.length > 1 ? course(t, es, h24) : es ? describeEs(t.code) : describe(t.code)).append(". ");
         double hi = t.hiC;
         double lo = t.loC;
         if (!Double.isNaN(hi) && !Double.isNaN(lo)) {
@@ -45,7 +47,51 @@ final class BriefingText {
         if (!Double.isNaN(uv) && uv >= 6) {
             s.append(Lang.fill(uv >= 8 ? Lang.pick(es, "UV {uv} (very high).", "UV {uv} (muy alto).") : Lang.pick(es, "UV {uv} (high).", "UV {uv} (alto)."), "uv", Math.round(uv))).append(" ");
         }
-        return s.toString().trim();
+        // A Spanish hour ends in a dot of its own.
+        return s.toString().trim().replace(". m..", ". m.");
+    }
+
+    /** "Rain, then snow from 9 AM": dayWords in lib/weather/day-rain.ts, word for word. */
+    private static String course(StoredForecast.Today t, boolean es, boolean h24) {
+        String first = t.runs[0];
+        List<String> kinds = new ArrayList<>();
+        int danger = -1;
+        for (int i = 0; i < t.runs.length; i++) {
+            if (!kinds.contains(t.runs[i])) kinds.add(t.runs[i]);
+            if (danger < 0 && ("ice".equals(t.runs[i]) || "storm".equals(t.runs[i]))) danger = i;
+        }
+        if (t.runs.length > 3 || kinds.size() < t.runs.length) {
+            if (danger > 0) {
+                return Lang.fill(Lang.pick(es, "{first}, {then} from {time}", "{first}, {then} desde {time}"),
+                        "first", title(name(first, es)), "then", name(t.runs[danger], es), "time", fromHour(t.runHours[danger], es, h24));
+            }
+            return Lang.fill(Lang.pick(es, "{first} and {then}", "{first} y {then}"), "first", title(name(kinds.get(0), es)), "then", name(kinds.get(1), es));
+        }
+        String text = title(name(first, es));
+        for (int i = 1; i < t.runs.length; i++) {
+            text = Lang.fill(Lang.pick(es, "{first}, then {then} from {time}", "{first}, luego {then} desde {time}"),
+                    "first", text, "then", name(t.runs[i], es), "time", fromHour(t.runHours[i], es, h24));
+        }
+        return text;
+    }
+
+    private static String name(String kind, boolean es) {
+        switch (kind) {
+            case "snow": return es ? "nieve" : "snow";
+            case "ice": return es ? "lluvia helada" : "freezing rain";
+            case "storm": return es ? "tormentas eléctricas" : "thunderstorms";
+            default: return es ? "lluvia" : "rain";
+        }
+    }
+
+    private static String title(String name) {
+        return name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1);
+    }
+
+    /** Spanish hours have an article: "las 9 a. m.", "la 1 p. m.". */
+    private static String fromHour(int hour, boolean es, boolean h24) {
+        String text = hourText(hour, es, h24);
+        return es ? ((h24 ? hour == 1 : hour % 12 == 1) ? "la " : "las ") + text : text;
     }
 
     /** "3 PM" ("3 p. m.", or "15:00"). */
