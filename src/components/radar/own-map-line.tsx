@@ -3,10 +3,28 @@
 import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { useFormat } from "@/hooks/use-format";
-import { ageOf, MOVED_KM, OLDER_MS } from "@/lib/radar/joined-basics";
+import { ageOf, agesOf, MOVED_KM, OLDER_MS } from "@/lib/radar/joined-basics";
 import type { JoinedReading } from "@/lib/radar/joined-view";
-import { useOwnMap, type OwnMapState } from "@/store/own-map-store";
-import { ownMapCaption } from "./own-map";
+import { useOwnMap, type OwnMap, type OwnMapState } from "@/store/own-map-store";
+
+/**
+ * Whose map it is and how old its scans are, while it's ours; null while it's NOAA's. Short: it has one line in the
+ * legend. `now` is the device's time, `clock` what's known to be wrong with it.
+ */
+export function ownMapCaption({ state, times, moved, clock }: Pick<OwnMap, "state" | "times" | "moved" | "clock">, now: number, t: Translator): string | null {
+  if (state !== "shown" || !times.length) return null;
+  const age = agesOf(times, now + clock);
+  if (!age) return t("Our map (Experiment)");
+  if (moved) {
+    return age.from === age.to
+      ? t("Our map (Experiment), moved to now. Scans {n} min old", { n: age.to })
+      : t("Our map (Experiment), moved to now. Scans {from} to {to} min old", { from: age.from, to: age.to });
+  }
+  return age.from === age.to ? t("Our map (Experiment), {n} min old", { n: age.to }) : t("Our map (Experiment), {from} to {to} min old", { from: age.from, to: age.to });
+}
+
+/** That line, for the legend. */
+export const OwnMapCaption = ({ now }: { now: number }) => ownMapCaption(useOwnMap(), now, useT());
 
 const NOAA_INSTEAD: Partial<Record<OwnMapState, string>> = {
   loading: "Loading our own radar map",

@@ -13,7 +13,6 @@ import {
   isPlain,
   MAX_PITCH,
   placeNamesOfOurOwn,
-  skyFor,
   START_PITCH,
   tilts,
   type MapStyle,
@@ -236,7 +235,14 @@ export function BasemapStyle({ allow3d, restyle }: { allow3d: boolean; restyle?:
     };
   }, [map, tilting]);
   useEffect(() => {
-    if (mapAlive(map) && tilting) map.setSky(skyFor(dark) as SkySpecification);
+    if (!tilting) return;
+    let on = true;
+    // Without it (no connection just now) the map tilts all the same, under a plain background.
+    import("@/lib/map/sky").then(
+      ({ skyFor }) => on && mapAlive(map) && map.setSky(skyFor(dark) as SkySpecification),
+      () => {},
+    );
+    return () => void (on = false);
   }, [map, tilting, dark]);
   const exaggeration = style.exaggeration;
   useEffect(() => {

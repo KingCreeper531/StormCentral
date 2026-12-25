@@ -202,13 +202,6 @@ export const START_PITCH = 50;
 /** The tilt a map made in 3D starts with: that of the map it takes the place of, also a flat one, if that one was in 3D too. */
 export const startPitch = (before: { pitch: number; tiltable: boolean } | null): number => (before?.tiltable ? before.pitch : START_PITCH);
 
-/** Sky and haze at the horizon when the map is tilted. */
-export function skyFor(dark: boolean): Record<string, unknown> {
-  return dark
-    ? { "sky-color": "#05070c", "horizon-color": "#141b29", "fog-color": "#0b0f17", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.75, "atmosphere-blend": 0 }
-    : { "sky-color": "#a9c8ec", "horizon-color": "#e4edf7", "fog-color": "#eef2f7", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.75, "atmosphere-blend": 0 };
-}
-
 // ── Sorting basemap layers into groups ──────────────────────────────────────
 
 export type LayerGroup =
