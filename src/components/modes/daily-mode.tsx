@@ -47,7 +47,7 @@ export function DailyMode() {
   const now = useNow(60_000);
   const layout = useAppStore((s) => s.dailyLayout);
   const width = useStageWidth();
-  const columns = useMediaQuery("(min-width: 1024px)");
+  const columns = useMediaQuery("(min-width: 64rem)");
   const [step, setEditing] = useState<boolean | "done">(false);
   const customizing = step === true;
   useEffect(() => keepView(() => (customizing ? null : {})), [customizing]);

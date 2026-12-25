@@ -59,7 +59,7 @@ function DroneMode() {
   const now = useNow(60_000);
   const fmt = useFormat();
   // lg: panels share rows and stretch to their tallest neighbour.
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 64rem)");
   const airframeHintId = useId();
   const loc = useAppStore((s) => s.location);
   const drone = useAppStore((s) => s.drone);

@@ -25,7 +25,7 @@ import type { RadarData } from "./use-radar-data";
 import { OwnMapLine } from "./own-map-parts";
 
 /** With very large text it would cover the little map there is. */
-const NOTE = "overlay flex items-start gap-2 px-3 py-2 text-xs text-ink-2 max-[15rem]:px-[10px] max-[15rem]:text-[min(0.75rem,16px)] max-[15rem]:leading-[1.25]";
+const NOTE = "overlay flex items-start gap-2 px-3 py-2 text-[min(0.75rem,16px)] leading-[1.33] text-ink-2";
 
 const sickRadarNote = () => import("./sick-radar-note").then((m) => m.SickRadarNote);
 const outlookLegend = () => import("./outlook-legend").then((m) => m.OutlookLegend);
