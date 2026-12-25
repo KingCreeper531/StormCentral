@@ -93,7 +93,7 @@ Idea 6's rows with a first chance of 0.004 or more: day, storm (numbered anew in
 `late-lists/`, 560 open days, second step from the five folds as always:
 - `as-counted.parquet`: every storm list counts 7.5 minutes after its listed minute
 - `real.parquet`: from the upload time of the same scan's storm table (NCR, Level III archive)
-- `real-plus-1-minute.parquet`: a minute later than that
+- `real-plus-1-minute.parquet`, `real-plus-3-minutes.parquet`: so much later than that
 - `upload-times.parquet`: those times: radar, t (listed minute, seconds since 1970), delay in seconds; 695,758 scans, 318 without a file (they got another scan's delay, drawn with a fixed seed)
 
 How: only the moment from which a list is known changes. An older list that comes after a newer one holds that one up. Storms are linked as before, the scans the network looked at are the stored ones. At 7.5 minutes the same code gives all 560 tables exactly.
