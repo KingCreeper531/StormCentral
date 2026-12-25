@@ -15,10 +15,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.regex.Pattern;
@@ -179,15 +179,24 @@ public class WarningRulesTest {
             spots.put(n.event + "@current", "35.22,-97.44");
         }
         Set<String> none = Collections.emptySet();
+        Map<String, double[]> alone = new HashMap<>();
+        Map<String, double[]> both = new HashMap<>();
+        both.put("current", new double[] {35.22, -97.44});
+        both.put("work", new double[] {35.22, -97.442});
         // Another place at the same spot that is told about itself takes nothing from it.
-        WarningRules.takeOver(told, levels, spots, "work", "35.22,-97.44", none, new HashSet<>(Arrays.asList("current", "work")));
+        WarningRules.takeOver(told, levels, spots, "work", 35.22, -97.442, none, both);
         assertEquals(1, WarningRules.newsFor(told, levels, listed, "work", now).size());
-        WarningRules.takeOver(told, levels, spots, "saved", "35.22,-97.44", Collections.singleton("current"), Collections.singleton("saved"));
+        WarningRules.takeOver(told, levels, spots, "saved", 35.22, -97.44, Collections.singleton("current"), alone);
         assertEquals(0, WarningRules.newsFor(told, levels, listed, "saved", now).size());
         assertEquals("35.22,-97.44", WarningRules.spotTold(spots, "t", "saved", "elsewhere"));
+        // Told 45 km away: home wasn't told, though My location is there now. Nor by a note without its spot.
+        JSONObject far = new JSONObject().put("t@current", "35.610,-97.600");
+        WarningRules.takeOver(told, levels, far, "home", 35.22, -97.44, Collections.singleton("current"), alone);
+        WarningRules.takeOver(told, levels, new JSONObject(), "home", 35.22, -97.44, Collections.singleton("current"), alone);
+        assertEquals(1, WarningRules.newsFor(told, levels, listed, "home", now).size());
         // Taken off the list again.
         told.remove("t@current");
-        WarningRules.takeOver(told, levels, spots, "current", "35.22,-97.44", none, Collections.singleton("current"));
+        WarningRules.takeOver(told, levels, spots, "current", 35.22, -97.44, none, alone);
         assertEquals(0, WarningRules.newsFor(told, levels, listed, "current", now).size());
         // It got worse.
         tornado.put("parameters", new JSONObject().put("tornadoDamageThreat", new JSONArray().put("CATASTROPHIC")));

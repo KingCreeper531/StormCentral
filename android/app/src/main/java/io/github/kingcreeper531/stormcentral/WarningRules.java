@@ -330,21 +330,41 @@ final class WarningRules {
         return Math.sqrt(dx * dx + dy * dy) < (known ? 1 : 0.3);
     }
 
+    /** How far a place is from a spot that something was told at ("35.222,-97.440"). An unknown one is nowhere near. */
+    private static double kmFrom(String spot, double lat, double lon) {
+        String[] at = spot.split(",");
+        try {
+            double dy = (lat - Double.parseDouble(at[0])) * 111.195;
+            double dx = (lon - Double.parseDouble(at[1])) * 111.195 * Math.cos(Math.toRadians(lat));
+            return Math.sqrt(dx * dx + dy * dy);
+        } catch (RuntimeException e) {
+            return Double.POSITIVE_INFINITY;
+        }
+    }
+
+    /** As far as My location counts as a saved place; older notes have the spot only to a kilometre. */
+    private static final double THERE_KM = 1.2;
+
     /**
-     * {@code place} has been told what was told of the same spot under another id (takeOver in src/lib/alerting/watch.ts). {@code same}: ids of
-     * places that aren't told about because they're that spot. {@code watched}: those told about themselves there.
+     * {@code place} has been told what was told here under another id (takeOverTold in src/lib/alerting/watch.ts), and only
+     * that: My location brings along what it was told at work. {@code same}: ids of places that aren't told about because
+     * they're that spot. {@code watched}: where those are that are told about themselves.
      */
-    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, String here, Set<String> same, Set<String> watched) throws JSONException {
+    static void takeOver(JSONObject told, JSONObject levels, JSONObject spots, String place, double lat, double lon, Set<String> same, Map<String, double[]> watched) throws JSONException {
         List<String> keys = new ArrayList<>();
         for (Iterator<String> it = told.keys(); it.hasNext(); ) keys.add(it.next());
         for (String key : keys) {
             int at = key.lastIndexOf('@');
             String id = key.substring(at + 1);
             String mine = key.substring(0, at + 1) + place;
-            if (id.equals(place) || told.has(mine) || !(same.contains(id) || (here.equals(spots.optString(key)) && !watched.contains(id)))) continue;
+            String spot = spots.optString(key);
+            if (id.equals(place) || told.has(mine)) continue;
+            double[] now = watched.get(id);
+            boolean here = same.contains(id) ? kmFrom(spot, lat, lon) < THERE_KM : kmFrom(spot, lat, lon) < 0.3 && (now == null || kmFrom(spot, now[0], now[1]) >= THERE_KM);
+            if (!here) continue;
             told.put(mine, told.optLong(key));
             levels.put(mine, levels.optDouble(key, 0));
-            if (spots.has(key)) spots.put(mine, spots.optString(key));
+            spots.put(mine, spot);
         }
     }
 

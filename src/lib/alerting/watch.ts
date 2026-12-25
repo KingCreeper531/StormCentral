@@ -1,6 +1,7 @@
 /**
  * Which places the checks look at. Pure and runner-safe, like the engine.
  */
+import { haversineKm } from "../geo";
 import { isSameSpot } from "../same-spot";
 import type { Spots, Told } from "./told";
 import { CURRENT_PLACE_ID, type SavedPlace, type WatchConfig } from "./types";
@@ -20,8 +21,22 @@ export function watchedPlaces(cfg: Watching): SavedPlace[] {
   return !here || saved.some((p) => isSameSpot(p, here)) ? saved : [here, ...saved];
 }
 
-/** Where a place is, for a notification's id: the same news for the same spot replaces what's showing (after saving the selected place, say) instead of adding to it. */
-export const spotOf = (place: SavedPlace) => `${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+/**
+ * Where a place is, for a notification's id: the same news for the same spot replaces what's showing instead of adding to
+ * it. To about 100 m: two places that are told about apart are farther apart (lib/same-spot), and one notification for
+ * both changed its name with every check, and went away with the first that was out of the warning.
+ */
+export const spotOf = (place: SavedPlace) => `${place.lat.toFixed(3)},${place.lon.toFixed(3)}`;
+
+/** How far a place is from a spot that something was told at. An unknown one is nowhere near. */
+function kmFrom(spot: string | undefined, place: SavedPlace): number {
+  const [lat, lon] = (spot ?? "").split(",").map(Number);
+  return spot && lat != null && lon != null ? haversineKm({ lat, lon }, place) : Infinity;
+}
+/** About there: as far as My location counts as a saved place, and older notes have the spot only to a kilometer. */
+const THERE_KM = 1.2;
+/** A place that is gone from the list, or has moved on, was this one only if it was really here. */
+const HERE_KM = 0.3;
 
 /**
  * A place has been told what was told of the same spot under another id, with a notification that names that spot. `from`
@@ -41,13 +56,17 @@ function takeOver(told: Told, spots: Spots, place: string, from: (id: string, sp
 
 /**
  * Takes over what was told of a spot under another place's id, once that place isn't told about any more: the selected
- * place was saved, or a saved one is only selected now. Else its warning would sound a second time.
+ * place was saved, or a saved one is only selected now. Else its warning would sound a second time. Only what was told
+ * here: My location brings along what it was told at work, and home, where that warning may come later, wasn't told.
  */
 export function takeOverTold(cfg: Watching, told: Told, spots: Spots) {
   const watched = watchedPlaces(cfg);
   const others = cfg.places.filter((p) => !watched.includes(p));
   for (const p of watched) {
-    takeOver(told, spots, p.id, (id, spot) => others.some((o) => o.id === id && isSameSpot(o, p)) || (spot === spotOf(p) && !watched.some((o) => o.id === id && spotOf(o) === spot)));
+    takeOver(told, spots, p.id, (id, spot) => {
+      const km = kmFrom(spot, p);
+      return others.some((o) => o.id === id && isSameSpot(o, p)) ? km < THERE_KM : km < HERE_KM && !watched.some((o) => o.id === id && kmFrom(spot, o) < THERE_KM);
+    });
   }
 }
 

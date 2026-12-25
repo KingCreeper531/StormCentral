@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -242,7 +243,7 @@ public final class AlertsWorker extends Worker {
 
     /** Where a place is, for a notification's id: the same news for the same spot replaces what's showing. */
     private static String spot(Place p) {
-        return String.format(Locale.US, "%.2f,%.2f", p.lat, p.lon);
+        return String.format(Locale.US, "%.3f,%.3f", p.lat, p.lon);
     }
 
     /** The other of a selected and a saved place that are the same spot, or null. */
@@ -497,13 +498,12 @@ public final class AlertsWorker extends Worker {
         JSONObject settings = cfg.optJSONObject("settings");
         List<Place> watched = watched(all, settings == null || settings.optBoolean("watchCurrent", true));
         Set<String> same = new HashSet<>();
-        Set<String> others = new HashSet<>();
+        Map<String, double[]> others = new HashMap<>();
         for (Place q : all) {
-            if (watched.contains(q)) {
-                if (spot(q).equals(spot(p))) others.add(q.id);
-            } else if (WarningRules.isSameSpot(p.lat, p.lon, p.country, q.lat, q.lon, q.country)) same.add(q.id);
+            if (watched.contains(q)) others.put(q.id, new double[] {q.lat, q.lon});
+            else if (WarningRules.isSameSpot(p.lat, p.lon, p.country, q.lat, q.lon, q.country)) same.add(q.id);
         }
-        WarningRules.takeOver(told, levels, spots, p.id, spot(p), same, others);
+        WarningRules.takeOver(told, levels, spots, p.id, p.lat, p.lon, same, others);
     }
 
     /** One per warning, place and danger: a warning that got worse is a new notification. */

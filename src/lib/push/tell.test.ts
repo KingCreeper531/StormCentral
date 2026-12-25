@@ -170,7 +170,7 @@ describe("what a browser shows", () => {
     const [text] = d.from([warning("NEW", 0, 45, AROUND)]);
     await d.push(text);
     const [{ data }] = d.screen() as [Note];
-    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.22,-97.44" });
+    expect(d.kept.spots).toEqual({ "2026.KOUN.TO.W.0051@current": "35.220,-97.440" });
     // The page takes that over, and what it told first counts here.
     const kv = new Map<string, string>();
     await shareTold({ now: () => NOW, kvGet: (k) => kv.get(k) ?? null, kvSet: (k, v) => void kv.set(k, v) }, d.store);

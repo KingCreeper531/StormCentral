@@ -182,6 +182,50 @@ describe("checkWarnings", () => {
     expect(await titles([ny, ontario].map((p) => ({ ...p, country: undefined })))).toEqual(["Tornado Warning: Niagara Falls, New York"]);
   });
 
+  it("tells a saved place of a warning that My location was only told of elsewhere, once it's extended to there", async () => {
+    const home = { id: "home", name: "Home", lat: 35.2226, lon: -97.4395 };
+    const at = (lat: number, lon: number) => ({ id: "current", name: "My location", lat, lon });
+    const work = at(35.61, -97.6);
+    const hurricane = alert("hu", "Hurricane Warning", { vtec: "/O.NEW.KOUN.HU.W.0001.260520T2100Z-260522T2200Z/", expires: "2026-05-22T17:00:00-05:00" });
+    const feed: Record<string, WeatherAlert[]> = { "35.61": [hurricane] };
+    const { io } = fakeIO(feed);
+    const names = async (places: WatchConfig["places"]) => (await checkWarnings({ ...cfg(), places }, io)).sent.map((n) => n.title);
+    expect(await names([work, home])).toEqual(["Hurricane Warning: My location"]);
+    // In the evening they're one spot, and the warning is only at work.
+    const evening = [at(35.2226, -97.4395), home];
+    expect(await names(evening)).toEqual([]);
+    feed["35.22"] = [{ ...hurricane, id: "hu2", vtec: "/O.EXA.KOUN.HU.W.0001.260520T2100Z-260522T2200Z/" }];
+    expect(await names(evening)).toEqual(["Hurricane Warning: Home"]);
+  });
+
+  it("has a notification of its own for each of two places less than a kilometer apart", async () => {
+    // 500 m, and to two decimals the same spot.
+    const home = { id: "home", name: "Home", lat: 35.2201, lon: -97.4351 };
+    const here = { id: "current", name: "My location", lat: 35.2201, lon: -97.4405 };
+    const { io } = fakeIO({});
+    const on = [alert("tor", "Tornado Warning", { vtec: "/O.NEW.KOUN.TO.W.0051.260520T2050Z-260520T2145Z/" })];
+    let [there, atHome] = [on, on];
+    io.fetchAlerts = async (_, lon) => (lon === home.lon ? atHome : there);
+    io.listAt = () => listAt;
+    let listAt = NOW;
+    const screen = new Map<number, string>();
+    io.replace = (id, n) => void (screen.has(id) && (n ? screen.set(id, n.title) : screen.delete(id)));
+    const check = async () => {
+      for (const n of (await checkWarnings({ ...cfg(), places: [here, home] }, io)).sent) screen.set(n.id, n.title);
+      listAt += 60_000;
+      return [...screen.values()].sort();
+    };
+    const both = ["Tornado Warning: Home", "Tornado Warning: My location"];
+    for (let i = 0; i < 3; i++) expect(await check()).toEqual(both);
+    // My location is out of it: Home's stays.
+    there = [];
+    await check();
+    expect(await check()).toEqual(["Tornado Warning: Home"]);
+    atHome = [];
+    await check();
+    expect(await check()).toEqual([]);
+  });
+
   it("still tells of a warning at a second place that has its own spot, after the first was told", async () => {
     const [a, b] = [{ id: "a", name: "A", lat: 35.2201, lon: -97.4401 }, { id: "b", name: "B", lat: 35.2249, lon: -97.4351 }];
     const { io } = fakeIO({ "35.22": [alert("tor", "Tornado Warning")] });
