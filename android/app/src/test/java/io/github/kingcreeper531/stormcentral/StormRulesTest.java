@@ -65,6 +65,8 @@ public class StormRulesTest {
         assertEquals(false, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":15}")));
         assertEquals(true, StormRules.vague(new JSONObject("{\"onlyRain\":true,\"etaMin\":16}")));
         assertEquals(false, StormRules.vague(new JSONObject("{\"etaMin\":40}")));
+        assertEquals(true, StormRules.maybeSoon(new JSONObject("{\"etaMin\":30}")));
+        assertEquals(false, StormRules.maybeSoon(new JSONObject("{\"etaMin\":31}")));
     }
 
     @Test

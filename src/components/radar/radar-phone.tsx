@@ -14,6 +14,7 @@ import { useRivers, withRiver } from "@/lib/flood-part";
 import { eventName } from "@/lib/i18n/nws-events";
 import { FIXED_WARNING_LINE, WARNING_LINE } from "@/lib/first-visit";
 import { useT } from "@/lib/i18n/use-t";
+import { maybeSoon } from "@/lib/only-rain";
 import { saidByLead } from "@/lib/opening-tracks";
 import { cn } from "@/lib/utils";
 import { CheckLine, StormTracking } from "../opening";
@@ -172,7 +173,7 @@ function firstStorm({ opening, tracks, soon, trackNote, trackNoteBrief }: Openin
   const l = soonest("arriving") ?? soonest("passing");
   if (!l) return { title: trackNoteBrief ?? soon ?? t("Storm tracking"), sub: trackNote ?? undefined };
   const n = l.minutes;
-  const title = l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
+  const title = l.vague ? (maybeSoon(n) ? t("Storm within the hour, maybe soon") : t("Storm within the hour")) : l.from === "arriving" ? (n < 1 ? t("Storm here now") : t("Storm in {n} min", { n })) : n < 1 ? t("Storm close by now") : t("Storm close by in {n} min", { n });
   // The number stays with its unit.
   const time = title.replace(/ (?=min$)/, "\u00a0");
   const whose = t("Our estimate. Follow official warnings.");

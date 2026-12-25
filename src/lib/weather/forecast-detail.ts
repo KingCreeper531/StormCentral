@@ -17,9 +17,11 @@ import { forceWords, harms } from "./rain-total";
 import { hourWord } from "./hour-word";
 import { intensityOf, SLOT_MS, WET_MM, type RainIntensity } from "./rain-outlook";
 import { rainToCome } from "./rain-to-come";
-import { atHour, hourSpan, oneStop } from "./say-time";
+import { atHour, oneStop } from "./say-time";
+import { hourSpan } from "./say-hours";
 import { formatters, type PrecipUnit, type UnitPrefs } from "./units";
-import { dayFmtIn, fmtIn, middayOf, todayIndex } from "./view";
+import { dayFmtIn, fmtIn } from "./view";
+import { middayOf, todayIndex } from "./day-view";
 import { describeCode } from "./wmo";
 
 export interface Detail {

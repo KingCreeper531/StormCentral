@@ -1,5 +1,6 @@
-/** What only the editor of the Daily page needs of its layout. Apart from ./daily-layout, which every page starts with. */
-import { dailyPage, type DailyColumn, type DailyItem, type DailyPanelId } from "./daily-layout";
+/** How the panels under Daily's opening are laid out, and moved. */
+import type { DailyPanelId, DailyColumn, DailyItem } from "./daily-layout";
+import { dailyPage } from "./daily-page";
 
 /**
  * The visible panel a move would swap with. On wide screens (`columns`) a
@@ -29,6 +30,24 @@ export function moveDailyItem(layout: DailyItem[], id: DailyPanelId, dir: -1 | 1
   const b = next.findIndex((x) => x.id === target.id);
   [next[a], next[b]] = [next[b]!, next[a]!];
   return next;
+}
+
+/** Wide screens: runs of main/side panels become two-column sections; full-width panels sit between them. */
+export function dailySections(items: DailyItem[]): ({ kind: "full"; item: DailyItem } | { kind: "split"; main: DailyItem[]; side: DailyItem[] })[] {
+  const out: ({ kind: "full"; item: DailyItem } | { kind: "split"; main: DailyItem[]; side: DailyItem[] })[] = [];
+  for (const item of items) {
+    if (item.col === "full") {
+      out.push({ kind: "full", item });
+      continue;
+    }
+    let last = out[out.length - 1];
+    if (!last || last.kind !== "split") {
+      last = { kind: "split", main: [], side: [] };
+      out.push(last);
+    }
+    last[item.col].push(item);
+  }
+  return out;
 }
 
 /** Whether left, right or full width changes anything for this panel where it stands: at the head of the page it's always full width. */

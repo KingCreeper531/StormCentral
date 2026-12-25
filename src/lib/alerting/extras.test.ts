@@ -361,9 +361,10 @@ describe("storms heading your way", () => {
     const body = async (...storms: Parameters<typeof storm>[0][]) => (await checkStorms(cfg({ storms: { enabled: true }, watchCurrent: true }), io({ fetchIncomingStorms: async () => storms.map((x) => storm(x)) }).io))[0]!.body;
     const rain = { id: "r", level: 0 as const, maxHailIn: null, meso: null, onlyRain: true as const };
     expect(await body({ ...rain, etaMin: 15 })).toMatch(/^Arriving around .*\(in about 15 min\)\./);
-    expect(await body({ ...rain, etaMin: 16 })).toMatch(/^Near you within the hour\. Moving/);
+    expect(await body({ ...rain, etaMin: 16 })).toMatch(/^Near you within the hour, maybe soon\. Moving/);
+    expect(await body({ ...rain, etaMin: 31 })).toMatch(/^Near you within the hour\. Moving/);
     expect(await body({ ...rain, onlyRain: undefined, etaMin: 40 })).toMatch(/^Arriving around/);
-    expect(await body({ ...rain, etaMin: 30 }, { id: "c", level: 4, tvs: "TVS", etaMin: 35 })).toMatch(/^Arriving around .* A strong storm comes first, within the hour\.$/);
+    expect(await body({ ...rain, etaMin: 30 }, { id: "c", level: 4, tvs: "TVS", etaMin: 35 })).toMatch(/^Arriving around .* A strong storm comes first, within the hour, maybe soon\.$/);
   });
 
   it("knows a told storm by the name another radar gives it", async () => {

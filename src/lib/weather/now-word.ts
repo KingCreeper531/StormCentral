@@ -8,7 +8,7 @@ import type { Forecast } from "../api/forecast-shape";
 import type { NowWord } from "../aviation/word";
 import { isIce, isSnow, isStorm } from "../day-chance";
 import { intensityOf, precipKind, SLOT_MS, WET_MM } from "./rain-outlook";
-import { measuredNow } from "./view";
+import { measuredNow } from "./day-view";
 
 const isWet = (code: number | null | undefined): code is number => code != null && code >= 51;
 const OLDEST_MS = 3_600_000;

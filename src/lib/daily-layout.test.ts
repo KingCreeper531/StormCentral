@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { dailyPage, dailySections, defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "./daily-layout";
-import { canMoveDailyItem, columnMatters, moveDailyItem } from "./daily-layout-moves";
+import { defaultDailyLayout, normalizeDailyLayout, type DailyItem } from "./daily-layout";
+import { dailyPage } from "./daily-page";
+import { canMoveDailyItem, columnMatters, dailySections, moveDailyItem } from "./daily-sections";
 
 describe("daily layout", () => {
   it("defaults to every panel, visible, in the standard order", () => {

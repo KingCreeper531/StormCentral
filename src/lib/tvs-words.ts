@@ -1,7 +1,7 @@
-// What a storm's card says of radar-detected rotation, and the others around it. Apart from lib/tvs-marks, which the map needs before any card is open.
+/** What a detected rotation means, in words for its card and the key. */
 import { haversineKm } from "./geo";
-import type { TvsDetection } from "./tvs-marks";
-import type { TvsKind } from "./tvs-shape";
+import { type TvsKind } from "./tvs-shape";
+import { type TvsDetection, TVS_NEAR_KM } from "./tvs-marks";
 
 /** What it is, in one sentence. What it doesn't say follows it everywhere: TVS_CAUTION. */
 export const TVS_MEANING: Record<TvsKind, string> = {
@@ -12,9 +12,6 @@ export const TVS_MEANING: Record<TvsKind, string> = {
 export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
 /** All of that where an official warning holds at the storm, or nobody knows: then nothing calms (lib/rotation-rule). */
 export const TVS_WARNED = "Warnings come from the National Weather Service.";
-
-/** Radars look at different moments and heights: detections this close to each other may be one rotation. */
-export const TVS_NEAR_KM = 15;
 /** The other detections around one, nearest first. */
 export function tvsNear<T extends TvsDetection>(of: Pick<TvsDetection, "id" | "lat" | "lon">, all: readonly T[]): (T & { apartKm: number })[] {
   return all

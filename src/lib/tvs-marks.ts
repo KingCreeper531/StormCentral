@@ -4,7 +4,7 @@
  * this only says where each triangle stands and which of them share one, for the radar maps
  * (components/map/layers/tvs-layer) and the picture on air (lib/broadcast/marks). Pure.
  */
-import type { LatLon } from "./geo";
+import { type LatLon } from "./geo";
 import { segmentHitsRect, type Pt, type Rect } from "./map-labels";
 import { triangle, TVS_SHAPE, type TvsKind } from "./tvs-shape";
 
@@ -21,6 +21,7 @@ export interface TvsDetection extends LatLon {
 
 /** What it's called in lists and details (translation keys): what the radar saw, not what it may mean. */
 export const TVS_TITLE: Record<TvsKind, string> = { TVS: "Radar-detected rotation (TVS)", ETVS: "Radar-detected rotation (ETVS)" };
+
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
 /**
@@ -177,3 +178,6 @@ export function tvsParts(s: Pick<TvsSpot, "at" | "off">, scale = 1): Rect[] {
   const box = tvsBox(s, scale);
   return [1, 0.68, 0.36].map((share, i) => ({ x: box.x + (box.w * (1 - share)) / 2, y: box.y + (box.h * i) / 3, w: box.w * share, h: box.h / 3 }));
 }
+
+/** Radars look at different moments and heights: detections this close to each other may be one rotation. */
+export const TVS_NEAR_KM = 15;

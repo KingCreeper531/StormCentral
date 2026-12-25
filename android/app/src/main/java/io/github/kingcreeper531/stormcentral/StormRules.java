@@ -34,6 +34,11 @@ final class StormRules {
         return s.optBoolean("onlyRain") && s.optInt("etaMin", 0) > 15;
     }
 
+    /** Of those: up to 30 minutes off its rain often comes well before (maybeSoon in lib/only-rain.ts). */
+    static boolean maybeSoon(JSONObject s) {
+        return s.optInt("etaMin", 0) <= 30;
+    }
+
     /** When a storm or lightning was announced: [time, how dangerous it looked, where], or only the time from versions before that was kept. */
     static long seenAt(JSONObject seen, String key) {
         JSONArray v = seen.optJSONArray(key);

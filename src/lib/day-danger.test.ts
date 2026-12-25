@@ -71,9 +71,10 @@ describe("600 made-up days with everything in them", () => {
       { code: 95, parts: three, own: true },
       { code: 66, parts: three, own: true },
       { code: 75, parts: [[8, 15, 66, 35], [15, 23, 75, 90]] },
+      { code: 75, parts: [[13, 15, 66, 32], [15, 23, 75, 90]] },
       { code: 75, parts: [[8, 12, 61, 85], [12, 16, 66, 85], [16, 23, 75, 90]] },
-      { code: 95, parts: [[9, 14, 95, 35], [14, 20, 61, 90]] },
-      { code: 95, parts: [[8, 9, 61, 90], [9, 14, 95, 35]] },
+      { code: 95, parts: [[12, 14, 95, 30], [14, 20, 61, 90]] },
+      { code: 95, parts: [[8, 9, 61, 90], [9, 11, 95, 30]] },
     ].map(({ code, parts, own = false }) => {
       const at = any.hourly.time.map((_, i) => parts.find(([a, b]) => i > a! && i <= b!) ?? [0, 0, 3, 3]);
       const f = { ...any, codes: undefined, hourly: { ...any.hourly, code: at.map((p) => p[2]!), precipProb: at.map((p) => p[3]!), precip: at.map((p) => (p[2]! > 50 ? 1.5 : 0)), snowfall: at.map((p) => (p[2] === 75 ? 2 : 0)) }, daily: { ...any.daily, code: [code, ...any.daily.code.slice(1)] } };
@@ -85,11 +86,12 @@ describe("600 made-up days with everything in them", () => {
       const later = Math.min(now + 3 * 3_600_000, f.daily.time[1]! * 1000 - 60_000);
       const words = (when: number, lang: "en" | "es") => briefingText(withDayChances(f, null, when), cfg(lang), when).split(/ (?=High|Máxima)/)[0]!;
       const { kind } = dayFalls(f, 0, now);
+      // All hours of the day, as the app stores them: without the last ones an hour that isn't known looks as if it were over.
       return JSON.stringify({
-        now: Math.round(now), ...(dayCourse(f, 0, now)?.runs.some((r) => r.faint) && { faint: true }), ...(own && { own }), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
+        now: Math.round(now), ...(dayCourse(f, 0, now)?.runs.some((r) => r.faint) && { faint: true }), ...(own && { own }), ...(dayCourse(f, 0, now)?.runs.some((r) => !r.maybe && (r.kind === "ice" || r.kind === "storm") && !at.some((i) => (f.hourly.precipProb[i] ?? 100) >= 50 && (r.kind === "ice" ? isIce : isStorm)(f.hourly.code[i] ?? 0))) && { sum: true }), later: Math.round(later), code: f.daily.code[0], what: kind, en: words(now, "en"), es: words(now, "es"), then: words(later, "en"), entonces: words(later, "es"),
         // From when (seconds after midnight), code, chance, mm, cm.
         hours: at.map((i) => [f.hourly.time[i]! - MIDNIGHT - 3600, f.hourly.code[i] ?? -1, f.hourly.precipProb[i], f.hourly.precip[i], f.hourly.snowfall[i]]),
-        stored: { utcOffsetSeconds: s.utcOffsetSeconds, days: s.days.slice(0, 1), hours: s.hours.filter((h) => Date.parse(h.time) <= later) },
+        stored: { utcOffsetSeconds: s.utcOffsetSeconds, days: s.days.slice(0, 1), hours: s.hours.filter((h) => Date.parse(h.time) / 1000 < f.daily.time[1]!) },
       });
     });
     await expect(`[\n${of.join(",\n")}\n]\n`).toMatchFileSnapshot("../../android/app/src/test/resources/day-names.json");

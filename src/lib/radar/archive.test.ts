@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getSite } from "./site-utils";
 import { ARCHIVE_START, archiveTime, isoMinute } from "./archive";
-import { fromWallTime, toWallTime } from "./wall-time";
+import { fromWallTime, toWallTime } from "./archive-clock";
 import { ARCHIVE_EVENTS } from "./archive-events";
 
 describe("archiveTime", () => {

@@ -1,5 +1,5 @@
 /** What a day brings, in order: "Rain, then snow from 9 AM" (the words are in lib/weather/day-rain). */
-import { isStorm } from "./day-chance";
+import { chanceIn, isStorm } from "./day-chance";
 import { codeOf, isHeavySnow, LIKELY, mainOf, wetHours, type DayFalls, type Days, type WetHour } from "./day-code";
 
 export interface DayRun {
@@ -10,7 +10,7 @@ export interface DayRun {
   heavy?: number;
   /** Heavy snow with so small a chance that it's only "a chance of". */
   faint?: true;
-  /** Ice or thunder that's likely in no hour of the day: "freezing rain possible". */
+  /** Ice or thunder that's likely in no hour of the day, nor in all of them together: "freezing rain possible". */
   maybe?: true;
 }
 export interface DayCourse {
@@ -27,7 +27,7 @@ const SOME_SNOW = 1;
 const isWorst = (code: number) => [67, 75, 86, 96, 99].includes(code);
 
 /** Null when nothing falls in the hours left, or a part of them isn't known. */
-export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
+export function dayCourse(f: Days & Parameters<typeof chanceIn>[0], k: number, now: number): DayCourse | null {
   const wet = wetHours(f, k, now);
   const code = codeOf(wet);
   if (code == null) return null;
@@ -44,8 +44,11 @@ export function dayCourse(f: Days, k: number, now: number): DayCourse | null {
     else list.push([h]);
     return list;
   }, []);
-  /** Rain between the thunder doesn't make the thunder likely. */
-  const maybe = (kind: DayFalls) => (kind === "ice" || kind === "storm") && !wet.some((h) => h.kind === kind && h.chance >= LIKELY && (kind === "ice" || isStorm(h.code)));
+  /** Neither an hour of it nor all of them together, as the page's heading reckons it. Rain between the thunder doesn't count. */
+  const maybe = (kind: DayFalls) => {
+    const own = wet.filter((h) => h.kind === kind && (kind === "ice" || (kind === "storm" && isStorm(h.code))));
+    return own.length > 0 && !own.some((h) => h.chance >= LIKELY) && (chanceIn(f, own.map((h) => f.hourly.time.indexOf(h.at / 1000 + 3600))) ?? 0) < LIKELY;
+  };
   // An hour of rain right before the thunder is the storm's own.
   const real = runs.filter((r, i) => !(r.length === 1 && r[0]!.kind === "rain" && (r[0]!.chance < LIKELY || !maybe("storm")) && runs[i + 1]?.[0]!.kind === "storm" && runs[i + 1]![0]!.at - r[0]!.at === HOUR_MS));
   return {

@@ -6,10 +6,10 @@
  * With a third radar as the judge, about 5 of 100 pairs at 8 km are two storms after all, and twice as many at 11 km, or
  * where the directions differ by more than 45 degrees.
  */
-import { cellHeading } from "./feeds/cell-track";
+import { cellHeading } from "./feeds/cell-path";
 import type { StormCell } from "./feeds/storm-cells";
 import { haversineKm } from "./geo";
-import { placeNow } from "./rotation-rule";
+import { placeNow } from "./rotation-told";
 
 /** This near each other, where both are at the same moment, two radars' entries are one storm. */
 export const SAME_KM = 8;

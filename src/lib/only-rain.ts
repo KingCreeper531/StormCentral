@@ -7,6 +7,9 @@
  * - Where moderate rain came, it came within 10 minutes of the time told at 78 and 77 of 100 up to 15 minutes ahead, at 60
  *   and 61 from 16 to 30, at 44 and 50 beyond. So a minute and a clock time are said up to 15 minutes. From 16 on it's
  *   "within the hour": rain is there by 60 minutes at 89 and 90 of 100.
+ * - The first light rain comes sooner than told, by 9 minutes in the middle for lines of 16 to 30 minutes: 8 in 10 lie
+ *   between 21 minutes sooner and 9 later (1,863 lines), and at 55 of 100 places it rained already. So up to 30 minutes
+ *   it's "within the hour, maybe soon", and no number for how much sooner.
  * Hail, rotation and warned storms weren't counted: their words and times stay as they are.
  */
 import { stormWarned } from "./rotation-rule";
@@ -53,6 +56,9 @@ export function onlyRainAt(place: LatLon, warnings: readonly Warning[], now: num
     return (freeHere && free(at)) || (!!s.onlyRain && !inside(at));
   };
 }
+
+/** Of those whose minutes don't hold: up to here it's "within the hour, maybe soon". */
+export const maybeSoon = (minutes: number): boolean => minutes <= 30;
 
 /** Its minutes don't hold: "within the hour". */
 export const isVague = (s: { onlyRain?: true }, minutes: number): boolean => !!s.onlyRain && minutes > MINUTES_HOLD;

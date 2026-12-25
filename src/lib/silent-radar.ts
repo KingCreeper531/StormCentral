@@ -4,7 +4,8 @@
  * storm overhead, or minutes before it was due. Only a newer scan takes them away, of that radar or of another one that
  * sees the place. The feed keeps a scan for 45 minutes (storm-parse), so this ends then.
  */
-import { CELL_OLD_MS, cellEta } from "./feeds/cell-track";
+import { cellEta } from "./feeds/cell-path";
+import { CELL_OLD_MS } from "./feeds/cell-track";
 import { HAIL_RANGE_KM } from "./feeds/hail-unseen";
 import type { StormCell } from "./feeds/storm-cells";
 import { haversineKm, type LatLon } from "./geo";

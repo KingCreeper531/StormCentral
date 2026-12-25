@@ -164,6 +164,88 @@
           </details>
         </article>
 
+        <article class="find" id="days-ahead" aria-labelledby="days-ahead-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, checked on two years kept closed until the end</span></p>
+            <h3 id="days-ahead-t">The forecast for a day's high clearly beats the calendar until about day 9, the chance of rain until day 8</h3>
+            <p>
+              How far ahead is a forecast worth looking at? We compared five years of NOAA's National Blend with what really came at 104 US airports.
+              Tomorrow's high was off by 2&nbsp;°F on average, the one in a week by about 4, the one in ten days by almost 6. The calendar, that is
+              simply taking what's usual for the date, was off by 7.
+            </p>
+            <p>
+              &ldquo;Clearly&rdquo; is a bar we set ourselves before counting: a miss at least a fifth smaller than the calendar's. For the chance of rain
+              in 12 hours it's a score at least a tenth better. With another bar the days would be others.
+            </p>
+            <p>
+              It isn't the same everywhere. In San Diego, Los Angeles and San Francisco the forecast for the high was clearly better only until day 5 or
+              6. The days there are so alike that the calendar is nearly as good.
+            </p>
+            <p class="find-known">
+              That forecasts get worse with every day is no discovery.
+              <a href="https://www.nssl.noaa.gov/users/brooks/public_html/media/okcmed.html">A study of Oklahoma City's forecasts</a> of 1994 and 1995
+              already compared them with what's usual for the date.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>How far off the day's high was on average, by how many days ahead the forecast was made</figcaption>
+            <p class="bars-of" id="days-ahead-clear">Clearly better than the calendar</p>
+            <ul class="bars" aria-labelledby="days-ahead-clear">
+              <li class="hit"><span>Day 1, tomorrow</span> <b>2.0&nbsp;°F</b><i style="--w: 28.0%"></i></li>
+              <li class="hit"><span>Day 2</span> <b>2.2&nbsp;°F</b><i style="--w: 31.5%"></i></li>
+              <li class="hit"><span>Day 3</span> <b>2.5&nbsp;°F</b><i style="--w: 35.3%"></i></li>
+              <li class="hit"><span>Day 4</span> <b>2.8&nbsp;°F</b><i style="--w: 40.2%"></i></li>
+              <li class="hit"><span>Day 5</span> <b>3.2&nbsp;°F</b><i style="--w: 46.0%"></i></li>
+              <li class="hit"><span>Day 6</span> <b>3.8&nbsp;°F</b><i style="--w: 53.2%"></i></li>
+              <li class="hit"><span>Day 7</span> <b>4.3&nbsp;°F</b><i style="--w: 60.5%"></i></li>
+              <li class="hit"><span>Day 8</span> <b>4.8&nbsp;°F</b><i style="--w: 67.6%"></i></li>
+              <li class="hit"><span>Day 9</span> <b>5.2&nbsp;°F</b><i style="--w: 74.3%"></i></li>
+            </ul>
+            <p class="bars-of" id="days-ahead-little">Only a little better</p>
+            <ul class="bars" aria-labelledby="days-ahead-little">
+              <li><span>Day 10</span> <b>5.7&nbsp;°F</b><i style="--w: 80.6%"></i></li>
+            </ul>
+            <p class="bars-of" id="days-ahead-usual">The calendar</p>
+            <ul class="bars" aria-labelledby="days-ahead-usual">
+              <li><span>What's usual for the date</span> <b>7.1&nbsp;°F</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: days ahead</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We took the Blend's forecast of every evening for highs, lows and the chance of rain in 12 hours, and what the airports measured. What's
+                usual for the date is the average of 1991 to 2020 over the 31 days around it. For rain it's how often it rained at that time of year from
+                2012 to 2020. The rules were written down first. The three answers were picked on 2021, 2023 and 2025. Then 2022 and 2024 were opened once, and gave the
+                same ones: day 9 for the high, 10 for the low, 8 for rain. The numbers here are from those two years.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                How much smaller the forecast's miss was than the calendar's, for the high: 72% on day 1 (95% range 71 to 73), 54% on day 5 (52 to 56), 26% on
+                day 9 (23 to 29) and 19.5% on day 10 (16 to 22). The low on day 10: 24% (20 to 27). For the chance of rain, the score was 13% better on day 8
+                (11 to 15) and 9% on day 9 (8 to 11). In summer, rain was clearly better only until day 6. The high was within 5&nbsp;°F on 94 of 100 days for
+                tomorrow, 71 on day 7 and 59 on day 10. The rain chances meant what they said: after 45 to 54% on day 7 it rained 50 of 100 times.
+              </dd>
+              <dt>Where it was longer or shorter</dt>
+              <dd>
+                We picked six cities on the first three years. San Diego, Los Angeles and San Francisco stayed shorter on the new ones, and Brownsville and
+                Abilene in Texas stayed longer, 11 days or more. New Orleans had looked longer too, but on the new years it was like most places.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                Other forecasts and other apps weren't tested, nor Storm Central's own mix. All places are airports in the lower 48 states. The answer for rain is
+                for 12 hours, not for a whole day. The Blend's low is the night's, the airport's is the calendar day's, which makes the first days look a little
+                worse than they are. Rain gauges catch snow badly. The forecast we took ends on day 11, where it was still a little better than the calendar.
+              </dd>
+              <dt>The code and all numbers</dt>
+              <dd>
+                They are <a href="https://github.com/KingCreeper531/StormCentral/tree/question-days-ahead/research/days-ahead">in our folder on GitHub</a>.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="snow-on-radar" aria-labelledby="snow-on-radar-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark held"><svg aria-hidden="true"><use href="#m-held" /></svg>Held up on new days</span> <span>December 2026, counted twice, at different moments</span></p>

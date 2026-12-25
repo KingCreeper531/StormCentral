@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { DEFAULT_ACCENT, logoFromFile, MAX_SCENES, TOUR_SECONDS, useBroadcastStore, type BroadcastScene } from "@/store/broadcast-store";
 import { useAirStore } from "@/store/air-store";
 import { Button, IconButton } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { Segmented, type SegmentOption } from "../ui/segmented";
 import { StationLogo } from "./air-graphics";
 import { Choice, Control, Field, FIELD, Head, LABEL } from "./control-bits";

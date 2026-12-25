@@ -13,7 +13,7 @@ export const choseTheirPlace = (l: Pick<AppLocation, "source"> | undefined) => l
 export const isExample = (l: Pick<AppLocation, "source">) => l.source === "default";
 
 /** What somebody has switched on and saved, as far as it's about the place on screen (store/alerts-store). */
-interface Watching {
+export interface Watching {
   places: readonly Spot[];
   settings: { enabled: boolean; watchCurrent: boolean };
 }
@@ -32,9 +32,6 @@ export const isTheirsAfterAll = (l: Pick<AppLocation, "source" | "lat" | "lon" |
  */
 export const wasWatched = (l: Pick<AppLocation, "source">, { settings, rules }: Pick<Watching, "settings"> & { rules: readonly { placeId: string; enabled: boolean }[] }) =>
   isExample(l) && settings.enabled && (settings.watchCurrent || rules.some((r) => r.enabled && r.placeId === "current"));
-
-/** They want to be told of the place they selected, and there's none but the example, whose warnings aren't sent to them. */
-export const watchesNowhere = (l: Pick<AppLocation, "source">, { places, settings }: Watching, exampleWatched: boolean) => isExample(l) && !exampleWatched && settings.watchCurrent && !places.length;
 
 /** Whether the settings as they lie in storage say that notifications are on and there's no place but the example: then the question for one will be asked. */
 export function mayNeedPlace(app: string | null, alerts: string | null): boolean {
@@ -72,11 +69,10 @@ export const WARNING_LINE = { "data-warning-line": "" } as const;
 export const FIXED_WARNING_LINE = { "data-warning-line": "fixed" } as const;
 
 /** From the left of the screen, in px. */
-interface Span {
+export interface Span {
   left: number;
   right: number;
 }
-const meets = (a: Span, b: Span) => a.left < b.right && a.right > b.left;
 
 /** Where a warning line is on the screen now, in px from its top; `scrolled`: how far the page has moved it up. */
 export interface WarningLine extends Span {
@@ -84,19 +80,4 @@ export interface WarningLine extends Span {
   bottom: number;
   scrolled: number;
   fixed: boolean;
-}
-
-/** Between the question and what it stands on or under. */
-const GAP = 12;
-
-/**
- * How the question is shown so that it covers no warning line: whole, when all of them are above it before anything is
- * scrolled (then none comes under it later either); else as a low bar, and that not while a line passes behind it.
- * `foot` is the lowest it may reach, `bottom` where it ends: above a sheet that has the line.
- */
-export function roomForQuestion({ whole, bar, foot, lines }: { whole: Span & { height: number }; bar: Span & { height: number }; foot: number; lines: readonly WarningLine[] }): { as: "whole" | "bar"; shown: boolean; bottom: number } {
-  const bottom = Math.min(foot, ...lines.filter((l) => l.fixed && meets(l, whole)).map((l) => l.top - GAP));
-  const rest = lines.filter((l) => !l.fixed);
-  if (rest.every((l) => !meets(l, whole) || l.bottom + l.scrolled <= bottom - whole.height)) return { as: "whole", shown: true, bottom };
-  return { as: "bar", shown: rest.every((l) => !meets(l, bar) || l.bottom <= bottom - bar.height || l.top >= bottom), bottom };
 }

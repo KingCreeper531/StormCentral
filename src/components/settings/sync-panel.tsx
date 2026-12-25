@@ -9,7 +9,7 @@ import { timeAgo } from "@/lib/time";
 import { disableSync, enableSync, forgetRemote, remoteDiffers, syncNow } from "@/lib/sync/client";
 import { syncOnFor, useSyncStatus } from "@/lib/sync/on";
 import { Button, TEXT_LINK } from "../ui/button";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { trueTime } from "@/lib/feeds/true-time";
 import { Section } from "../ui/section";
 

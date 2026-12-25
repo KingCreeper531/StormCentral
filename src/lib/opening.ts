@@ -17,7 +17,7 @@ import { withRiver } from "./flood-part";
 import { compassWord, destination, distanceToGeometryKm, geometryContains, haversineKm, type LatLon } from "./geo";
 import type { Translator } from "./i18n/core";
 import { eventName } from "./i18n/nws-events";
-import { isVague } from "./only-rain";
+import { isVague, maybeSoon } from "./only-rain";
 import { isOfficialWarning, NEAR_KM, noneOut, type NoneOut } from "./none-out";
 import { stormEta } from "./science/storm-motion";
 import type { IncomingStorm, PassingStorm } from "./storm-eta";
@@ -394,7 +394,7 @@ export function arrivingWords(s: IncomingStorm, place: LatLon, say: Speaking): S
     : (s.maxHailIn ?? 0) >= HAIL_IN
       ? t("Rain and hail about {time}", { time })
       : vague
-        ? t("Storm with rain near you within the hour")
+        ? maybeSoon(n) ? t("Storm with rain near you within the hour, maybe soon") : t("Storm with rain near you within the hour")
         : s.onlyRain
           ? t("Storm with rain near you about {time}", { time })
           : t("Strong storm about {time}", { time });
@@ -448,7 +448,7 @@ export interface TrackingRow {
   time: string;
   /** It turns, and leads the page for its rain or hail: it has that name here too. One storm, one name. */
   asRain?: boolean;
-  /** Its minutes don't hold (lib/only-rain): `time` is "Within the hour", and no minutes are said. */
+  /** Its minutes don't hold (lib/only-rain): `time` is "Within the hour" or "Within the hour, maybe soon", and no minutes are said. */
   vague?: true;
 }
 
@@ -477,7 +477,7 @@ export function trackingRows(storms: readonly IncomingStorm[], passing: readonly
       if (hail) detail.push(t("Hail up to {size}.", { size: whole(fmt.precip(s.maxHailIn! * 25.4)) }));
       if (s.hailUnseen) detail.push(t("Too far from the radar to tell hail."));
       const line = row(s, "arriving", s.arrivesAt, title, detail);
-      return { ...line, asRain, ...(isVague(s, line.minutes) && { vague: true as const, time: t("Within the hour") }) };
+      return { ...line, asRain, ...(isVague(s, line.minutes) && { vague: true as const, time: maybeSoon(line.minutes) ? t("Within the hour, maybe soon") : t("Within the hour") }) };
     }),
     ...[...(passing ?? []), ...turning.filter((s): s is PassingStorm => "passesAt" in s)].filter(stillPassing(now)).map((s) => {
       const side = atSide(t(compassWord(s.sideDeg)), t);
@@ -557,11 +557,13 @@ export function noArrivalLine(say: Speaking, { came, warned, timed = true, same,
       const other = here ? overheadLine(here, true, say) : wasOver && lostLine(wasOver, say);
       return brief ? (here === "surely" && other) || own : [own, other].filter(Boolean).join(" ");
     }
-    if (here !== "surely" && !wasOver) return own;
+    if (here !== "surely" && !(wasOver && same)) return brief ? own : [own, wasOver && lostLine(wasOver, say)].filter(Boolean).join(" ");
   }
   if (here) return overheadLine(here, false, say);
-  if (wasOver) return brief ? overheadLine("maybe", false, say) : lostLine(wasOver, say);
-  if (lostDue && !brief) return lostDueLine(lostDue, say);
+  if (wasOver && same) return brief ? overheadLine("maybe", false, say) : lostLine(wasOver, say);
+  // What may come goes before what was: "a storm was over you at 6:50" alone would read as gone by, with the warning still on.
+  const lost = wasOver ? lostLine(wasOver, say) : lostDue ? lostDueLine(lostDue, say) : null;
+  if (lost) return brief ? anyMinute(null, t) : `${anyMinute(null, t)} ${lost}`;
   const due = dueLine(came, answer, say);
   if (due) return brief ? overheadLine("maybe", false, say) : due;
   if (brief) return anyMinute(null, t);

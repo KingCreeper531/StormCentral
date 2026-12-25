@@ -2,7 +2,7 @@
 
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAlertText } from "@/hooks/queries";
+import { useAlertText } from "@/hooks/later-queries";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import type { RadarLoop } from "@/hooks/use-radar-loop";
 import { useTimePrefs } from "@/hooks/use-time-prefs";

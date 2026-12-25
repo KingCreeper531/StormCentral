@@ -6,7 +6,8 @@
  * say stays unknown: amounts of rain, humidity and clouds by the hour, UV, and any hour past the 24.
  */
 import type { Forecast } from "./api/forecast-shape";
-import { sunCrossings, sunPosition } from "./astro/sun";
+import { sunPosition } from "./astro/sun";
+import { sunCrossings } from "./astro/sun-day";
 import { midnights, offsetIn } from "./nws-grid";
 
 const HOUR = 3600;

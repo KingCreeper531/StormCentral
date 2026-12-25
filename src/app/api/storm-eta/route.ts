@@ -6,9 +6,10 @@ import { stormCellsFeed } from "@/lib/feeds/storm-cells";
 import type { LatLon } from "@/lib/geo";
 import { badRequest, errorResponse, jsonResponse } from "@/lib/server/respond";
 import { onlyRainAt, rainKind } from "@/lib/only-rain";
-import { isRotating, stormWarned } from "@/lib/rotation-rule";
 import { lostStorm } from "@/lib/silent-radar";
-import { incomingStorms, overhead, passingStorms, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
+import { stormWarned } from "@/lib/rotation-rule";
+import { isRotating } from "@/lib/rotation-told";
+import { incomingStorms, passingStorms, overhead, turningStorms, type StormEtaResponse } from "@/lib/storm-eta";
 import { trueNow } from "@/lib/feeds/true-time";
 
 /** The storms don't wait longer than this for the warnings. */

@@ -1,8 +1,5 @@
-/**
- * Of air quality and pollen what only the panels and maps about them need, apart from the categories (./air), whose
- * words Daily starts with.
- *  - Pollen: US National Allergy Bureau (NAB) grains/m³ scales.
- */
+/** What the air page says beyond the category itself. */
+import type { PollenType, PollenGroup, PollenLevel } from "./air";
 
 /** Piecewise-linear colour for continuous AQI (heatmap rendering). */
 export function aqiColorRgb(aqi: number): [number, number, number] {
@@ -46,9 +43,6 @@ export function pm25ToAqi(pm: number) {
   return 500;
 }
 
-export type PollenType = "alder" | "birch" | "olive" | "grass" | "mugwort" | "ragweed";
-export type PollenGroup = "tree" | "grass" | "weed";
-
 export const POLLEN_GROUP: Record<PollenType, PollenGroup> = {
   alder: "tree",
   birch: "tree",
@@ -64,8 +58,6 @@ const NAB: Record<PollenGroup, [number, number, number]> = {
   grass: [5, 20, 200],
   weed: [10, 50, 500],
 };
-
-export type PollenLevel = "none" | "low" | "moderate" | "high" | "very high";
 
 export function pollenLevel(type: PollenType, grains: number | null | undefined): PollenLevel | null {
   if (grains == null || !Number.isFinite(grains)) return null;

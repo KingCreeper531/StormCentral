@@ -44,7 +44,8 @@ describe("whether any storm comes", () => {
     const far = { ...rain, ...destination(HOME, 225, 60) };
     expect(is(rain)).not.toHaveProperty("vague");
     expect(is(far)).toMatchObject({ is: "comes", n: 1, vague: true });
-    expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
+    expect(stormsNearWords(is(far), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour, maybe soon.");
+    expect(stormsNearWords(is({ ...rain, ...destination(HOME, 225, 80) }), translator("en"), null, true)!.line).toBe("A storm is coming toward you, near you within the hour.");
     const [w, e] = [far.lon - 0.5, far.lon + 0.5];
     const warning = { event: "Severe Thunderstorm Warning", source: "nws", ends: null, expires: new Date(NOW + 30 * 60_000).toISOString(), geometry: { type: "Polygon", coordinates: [[[w, far.lat - 0.5], [e, far.lat - 0.5], [e, far.lat + 0.5], [w, far.lat + 0.5], [w, far.lat - 0.5]]] } } as unknown as WeatherAlert;
     expect(stormsNear([far], HOME, NOW, soft([warning]))).not.toHaveProperty("vague");

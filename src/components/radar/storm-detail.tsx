@@ -11,21 +11,23 @@ import { useT } from "@/lib/i18n/use-t";
 import { compassWord } from "@/lib/geo";
 import { hailGrows, hailReported } from "@/lib/hail-reported";
 import type { StormCell } from "@/lib/feeds/storm-cells";
-import { CELL_OLD_MS, cellEta, cellHeading, cellSeverity, MESO_RANK } from "@/lib/feeds/cell-track";
+import { cellEta, cellHeading, cellSeverity } from "@/lib/feeds/cell-path";
+import { CELL_OLD_MS, MESO_RANK } from "@/lib/feeds/cell-track";
 import { HAIL_RANGE_KM, hailUnseen } from "@/lib/feeds/hail-unseen";
-import { placeName, reportCounty, REPORT_GROUPS, reportGroup, reportRegion, reportTitle, sourceLabel, type ReportGroup } from "@/lib/feeds/report-words";
+import { placeName, reportTitle, type ReportGroup } from "@/lib/feeds/report-words";
+import { reportCounty, REPORT_GROUPS, reportGroup, reportRegion, sourceLabel } from "@/lib/feeds/report-words-more";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { bearingDeg, haversineKm, type LatLon } from "@/lib/geo";
 import type { WeatherAlert } from "@/lib/api/types";
-import { MINUTES_HOLD } from "@/lib/only-rain";
+import { maybeSoon, MINUTES_HOLD } from "@/lib/only-rain";
 import { placeInSentence, whole } from "@/lib/opening";
 import { radarSite, radarTown } from "@/lib/radar/site-utils";
 import { ANOTHER_NOTE, anotherCanFollow, COURSE_NOTE, courseUnder, courseWords, stormCourse, type AtStorm, type Warned } from "@/lib/storm-course";
 import { listedCells, NEAR_LIST_KM, type ListedCell, type StormOrder } from "@/lib/storm-list";
 import { cellOnlyRain, stormsNear, stormsNearWords } from "@/lib/storms-near";
 import { timeAgo } from "@/lib/time";
-import { TVS_FAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
-import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, TVS_NEAR_KM, tvsNear } from "@/lib/tvs-words";
+import { TVS_FAR_KM, TVS_NEAR_KM, TVS_TITLE, tvsCells } from "@/lib/tvs-marks";
+import { TVS_CAUTION, TVS_WARNED, TVS_MEANING, tvsNear } from "@/lib/tvs-words";
 import { cn } from "@/lib/utils";
 import { atSide } from "@/lib/weather/say-time";
 import { KT_TO_MS } from "@/lib/weather/units";
@@ -301,7 +303,7 @@ export function StormCellDetail({
       {eta != null && (
         <p className="rounded-[var(--radius-control)] border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
           {reach[0]}
-          <span className="font-semibold tabular">{vague ? t("within the hour") : `${minutes(eta)} min`}</span>
+          <span className="font-semibold tabular">{vague ? t(maybeSoon(minutes(eta)) ? "within the hour, maybe soon" : "within the hour") : `${minutes(eta)} min`}</span>
           {reach[1]}
         </p>
       )}
@@ -582,7 +584,7 @@ export function StormCellList({
                 </span>
               </span>
               {eta != null && minutes(eta) > MINUTES_HOLD && level < 2 && onlyRain(c) ? (
-                <span className="max-w-20 shrink-0 text-right text-xs leading-[1.125rem] font-medium text-ink">{t("within the hour")}</span>
+                <span className="max-w-20 shrink-0 text-right text-xs leading-[1.125rem] font-medium text-ink">{t(maybeSoon(minutes(eta)) ? "within the hour, maybe soon" : "within the hour")}</span>
               ) : eta != null && (
                 <span className="shrink-0 text-xs font-medium text-ink tabular">
                   <span aria-hidden>{minutes(eta)} min</span>
