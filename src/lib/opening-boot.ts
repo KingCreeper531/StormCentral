@@ -107,7 +107,7 @@ X(m);
 document.addEventListener("click",function(e){var c=d.dataset.opening&&e.target.closest("[data-mode]"),n=c&&c.dataset.mode;if(!n||M.indexOf(n)<0)return;
 q.set("mode",n);if(${JSON.stringify([...MODES_WITH_ARCHIVE])}.indexOf(n)<0)q.delete("at");history.replaceState(history.state,"","?"+q+location.hash);d.dataset.opening=n;X(n)},true); // nobody else listens yet: the app reads the address when it does
 ${o.ask ? ask : ""}
-}catch(e){}})();`;
+}catch(e){}})();`.replace(/ \/\/ .*$/gm, ""); // The notes above are for whoever reads this file, not for every visitor.
 }
 
 export const OPENING_BOOT_SCRIPT = openingBootScript({ ask: !IS_STATIC_BUNDLE, maptilerKey: process.env.NEXT_PUBLIC_MAPTILER_KEY, basemapKey: process.env.NEXT_PUBLIC_CARTO_KEY, ownMap: { url: OWN_MAP_URL, forAll: FOR_ALL } });
