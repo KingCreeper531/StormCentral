@@ -52,7 +52,7 @@ describe("a loop that plays, for a screen reader", () => {
     page.told = [];
     page.lang = "es";
     play([scan, frame]);
-    expect(page.told[0]).toContain("Parte de la estimación es desconocida. Puede llover allí.");
+    expect(page.told[0]).toContain("Falta una parte de la estimación. Allí puede llover.");
   });
   it("so is what the forecast leaves out, and where it ends", () => {
     play([scan, frame, model], { pastNoaa: true, without: ["alaska"], beside: [{ id: "alaska" }] });
