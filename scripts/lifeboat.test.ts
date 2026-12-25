@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
+import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import checks from "../src/lib/alerting/reader-checks.json";
 import { readAlerts, type RawAlertFeature } from "../src/lib/alerts";
@@ -46,6 +48,20 @@ describe("the lifeboat page", () => {
   it("has nothing in its code that breaks an older phone's browser", () => {
     // Look-behind stops the whole script on iPhones before iOS 16.4.
     expect(made.html).not.toMatch(/\(\?<[=!]|\?\?=|\|\|=|\.replaceAll\(|\.at\(-|structuredClone|AbortSignal\.(timeout|any)|\.toSorted|\.findLast|Object\.hasOwn/);
+  });
+
+  it("brings along what older phones lack", async () => {
+    const page = readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/main.ts"), "utf8");
+    // Before the app's code, some of which runs as soon as it's loaded.
+    expect(/^import .*$/m.exec(page)![0]).toBe('import "./older";');
+    expect(made.html).not.toMatch(/\bglobalThis\b/);
+    const code = transformSync(readFileSync(path.resolve(import.meta.dirname, "../src/lifeboat/older.ts"), "utf8"), { loader: "ts", format: "iife", target: "es2018" }).code;
+    const use = `JSON.stringify([Object.fromEntries([["a", 1], ["b", [2]]]), [..."one 1, two 22".matchAll(/([a-z]+) (\\d+)/g)].map((m) => [m.index, m[1], m[2]]), [..."ab".matchAll(/x*/g)].length, [[1], [2, [3]], 4].flat(), [1, 2].flatMap((n, i) => n > 1 ? [n, [i]] : [])])`;
+    const old = vm.createContext({});
+    vm.runInContext("delete Object.fromEntries; delete String.prototype.matchAll; delete Array.prototype.flat; delete Array.prototype.flatMap;", old);
+    expect(() => vm.runInContext(use, old)).toThrow();
+    vm.runInContext(code, old);
+    expect(vm.runInContext(use, old)).toBe(vm.runInNewContext(use));
   });
 
   it("has Spanish for all it says", () => {
