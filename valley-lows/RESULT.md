@@ -26,3 +26,13 @@ Opened once on December 24, 2026: 91 days, 2,171 places the rule had never seen 
 The study had copied Open-Meteo's usual pick instead: a neighbouring square closer to the place's height when the nearest is more than 100 m off. That is another square at 570 of 4,321 places. So the frozen rule was run again with the nearest square on the same test days and held-out places (`nearest-lows.txt`), nothing tuned; the test days had been opened before. Tomorrow's low, average miss: live 2.66 °F, rule with the study's square 2.57, with the nearest 2.54 (better than live by 0.13, 90% range 0.11 to 0.15); at the 263 held-out places on land whose square differs 3.14, 2.97 and 2.74.
 
 Highs (`nearest-highs.txt`, the Blend alone, less its mean lean) change by 0.01 °F over all, for the better. Where the nearest square is sea (11 to 19 places) the lows came closer, and highs were about as close but 1.6 °F cooler.
+
+## The limit of 100 m, and what counts from here
+
+An independent check on 3,292 stations and 54 days of its own confirmed the colder lows: 0.23 °F closer over all, and 0.08 °F at the 278 stations that read at midnight, which is the fairer number. It also found that a nearest square far above or below the place brings its own rain or snow, symbols, wind and highs along (Lookout Point Dam, Oregon: place 210 m, square 434 m, six hours of drizzle turned into snow).
+
+So where the nearest square lies more than 100 m above or below the place, or may be the sea, Open-Meteo's usual answer is asked for as well, and when that is another square the place keeps the old way in everything. When it is the same square, only the low changes: at the 11 held-out places of that kind the rule was closer by 0.88 °F (90% range 0.76 to 1.01). **The 100 m came from the checker's days and from Open-Meteo's own limit, not from any night that is counted below.**
+
+With that limit the test days above give 2.66 -> 2.60 °F for tomorrow's low and 3.06 -> 3.00 for day 3 (end of `live-check/nearest-lows.txt`). They had been opened before.
+
+Frozen on December 25, 2026, 01:30 UTC. The nights from then on are the fresh test, worked out from NOAA's files for all 4,321 places, to be counted after about 10 and after 30 nights.

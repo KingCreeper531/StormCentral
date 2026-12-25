@@ -16,3 +16,11 @@ other cell, land                             n  23102 places  263 live now 3.56 
   place above it 100+                        n  11744 places  134 live now 3.50 lean -1.82 | picked cell, rule 3.36 lean -1.35 | nearest cell, rule 3.12 lean -0.20 | nearest, moved 3.85 lean -2.63 | nearest rule better than live +0.38 (+0.28..+0.47), than picked rule +0.25 (+0.18..+0.31)
 sea, over 2 m high                           n    850 places   11 live now 2.59 lean -0.14 | picked cell, rule 2.64 lean -0.34 | nearest cell, rule 2.44 lean +0.13 | nearest, moved 2.49 lean -0.11 | nearest rule better than live +0.15 (+0.08..+0.21), than picked rule +0.20 (+0.13..+0.27)
 sea all                                      n   1343 places   19 live now 2.31 lean -0.16 | picked cell, rule 2.35 lean -0.30 | nearest cell, rule 2.24 lean +0.07 | nearest, moved 2.26 lean -0.07 | nearest rule better than live +0.08 (+0.03..+0.12), than picked rule +0.12 (+0.07..+0.17)
+
+POLICY: another square than the usual one -> as live; same square -> rule
+1 all                                      n 152240 places 1752 live 2.66 policy 2.60 better +0.06 (+0.05..+0.08)
+1 same square, over 100 m off              n    955 places   11 live 3.36 policy 2.48 better +0.88 (+0.76..+1.01)
+1   the same, old way for all over 100 m   n  24163 places  275 live 3.15 policy 3.11 better +0.03 (+0.03..+0.04)
+3 all                                      n 152310 places 1752 live 3.06 policy 3.00 better +0.05 (+0.04..+0.06)
+3 same square, over 100 m off              n    958 places   11 live 4.08 policy 3.17 better +0.90 (+0.76..+1.04)
+3   the same, old way for all over 100 m   n  24150 places  275 live 3.58 policy 3.54 better +0.04 (+0.03..+0.04)

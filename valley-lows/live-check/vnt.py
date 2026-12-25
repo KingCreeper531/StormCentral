@@ -25,3 +25,10 @@ for lead in(1,3):
         print(f'{t:44} n {m.sum():6} places {m.any(0).sum():4}',' | '.join(f'{k} {e[k][m].mean():.2f} lean {(v-O)[m].mean():+.2f}' for k,v in V.items()),'| nearest rule better than live %+.2f (%+.2f..%+.2f), than picked rule %+.2f (%+.2f..%+.2f)'%(*boot(s(e['live now']-e['nearest cell, rule']),n),*boot(s(e['picked cell, rule']-e['nearest cell, rule']),n)))
     T=np.ones_like(g);print('lead',lead,'control same cell equal:',np.nanmax(abs(n0-F0)[:, ~other]))
     line('all',T);line('same cell',T&~other);line('other cell, land',T&other&~sea);line('  airports',T&other&~sea&APT);line('  place below its nearest cell 100+',T&other&~sea&(el-nh<-100));line('  place above it 100+',T&other&~sea&(el-nh>100));line('sea, over 2 m high',T&sea&(el>2));line('sea all',T&sea)
+print('\nPOLICY: another square than the usual one -> as live; same square -> rule')
+near_=abs(np.where(sea,0,nh)-el)>100
+for lead in(1,3):
+    dd,F,W,P,O,F0=stack(R,lead);C=AMT[lead]*(1-ramp(P,0,40))*(1-ramp(W,3,9))*DF
+    g=np.isfinite(F0)&np.isfinite(O)&np.isfinite(C)&(abs(F0-O)<=25)&HELD;G=np.where(other,F,F0-C)
+    for t,m in(('all',g),('same square, over 100 m off',g&~other&near_),('  the same, old way for all over 100 m',g&near_)):
+        n=m.sum(1);s=lambda x:np.where(m,x,0).sum(1);print(lead,f'{t:40} n {m.sum():6} places {m.any(0).sum():4} live {abs(F-O)[m].mean():.2f} policy {abs(G-O)[m].mean():.2f} better %+.2f (%+.2f..%+.2f)'%boot(s(abs(F-O)-abs(G-O)),n))
