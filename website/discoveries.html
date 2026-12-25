@@ -767,6 +767,57 @@
           </details>
         </article>
 
+        <article class="find" id="melting-snow" aria-labelledby="melting-snow-t">
+          <div class="find-text">
+            <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, checked on 200 new storms</span></p>
+            <h3 id="melting-snow-t">We tried to take melting snow off our radar map, and it weakened storms too</h3>
+            <p>
+              Snow that is just melting shines on radar, so moderate rain can look like a storm. We taught our test map to turn that shine down. It
+              came closer to the rain gauges, and on storms we already knew it took away no more strong echo than we allow. On 200 new storms it was over
+              three times as much. So we took the change out.
+            </p>
+            <p class="find-note">A real storm that looks too weak is worse than rain that looks too strong. Our test map isn't in the app.</p>
+            <p class="find-known">
+              Long known: the weather service calls the shine
+              <a href="https://forecast.weather.gov/glossary.php?word=bright+band">the bright band</a>.
+            </p>
+          </div>
+          <figure class="fig">
+            <figcaption>Strong storm echo that was lost, in percent</figcaption>
+            <ul class="bars">
+              <li><span>Our limit</span> <b>0.5</b><i style="--w: 28.1%"></i></li>
+              <li><span>226 storms we knew</span> <b>0.5</b><i style="--w: 25.8%"></i></li>
+              <li class="hit"><span>200 new storms</span> <b>1.8</b><i style="--w: 100%"></i></li>
+            </ul>
+          </figure>
+          <details>
+            <summary>How we tested it<span class="sr">: melting snow</span></summary>
+            <dl>
+              <dt>The test</dt>
+              <dd>
+                We compared one radar scan before and after, within 12 km (7 miles) of a storm report. Strong echo means 45 dBZ and more. The limits were
+                written down first. The 226 known storms were near tornado reports, and we used them to improve the change. The 200 new ones were drawn by
+                chance from hail and wind reports of 2026, and we looked at them only once, at the end.
+              </dd>
+              <dt>More numbers</dt>
+              <dd>
+                Of the 200 new storms 6 became more than 3 dB weaker at their strongest, which is half the signal. We allowed 2. Of the 226 known ones it was 3,
+                and 12 with an earlier version. A second change, against wind farms, was on in the same test: it took 0.2 of the 1.8 percent and made none
+                of the storms that much weaker. On days we knew, we took 243 rain gauges where the map without the change showed
+                fairly strong rain in that layer: 6.1 mm an hour, with the change 4.1, and the gauges measured 3.4. Picking them by that map makes it look
+                a bit too high. The change also missed another limit there, just barely: 8.08% of its strong echo was too strong next to NOAA's base map,
+                and we allowed 8.
+              </dd>
+              <dt>What it doesn't tell you</dt>
+              <dd>
+                A report says that a storm was near, not that its strongest echo was real. Some of what was lost may have been melting snow. We didn't check
+                that, and the limits were set without it. Without the change, our test map still
+                shows too much rain in that layer.
+              </dd>
+            </dl>
+          </details>
+        </article>
+
         <article class="find" id="one-big-day" aria-labelledby="one-big-day-t">
           <div class="find-text">
             <p class="find-meta"><span class="mark no"><svg aria-hidden="true"><use href="#m-no" /></svg>Didn't work</span> <span>December 2026, on 60 random days of 2023 to 2026</span></p>
