@@ -1,5 +1,7 @@
 # A network that is asked about the time ahead: the gate
 
+**How it ended (2026-12-25 03:03 UTC): the gate passed, but marks didn't get better (`SECOND.md`). The lesson for everybody: a gate has to ask at the chances where marks really begin (about 42 of 100 here), not over all rows.** The count is settled: idea 6 stays without this network.
+
 An experiment, not a warning. **Draft, written 2026-12-24 22:19 UTC, before any scan was read for learning.** The keeper agreed at 22:20 UTC with changes; they are in the last part and count where they differ.
 
 **Question.** TorNet learned "is there a tornado in this picture?". Does a small network of our own that learned "does one touch down here in 3 to 30 minutes?", and that sees how the storm changes, tell storms apart that path 1 ("net-line") gives the same chance?
