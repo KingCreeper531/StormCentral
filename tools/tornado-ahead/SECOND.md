@@ -27,3 +27,12 @@ The three kinds, 5 marks a day, marks before a warning, found tornadoes, and Pro
 - **In time.** All five networks take 0.02 seconds for a storm on one core (0.3 for twenty). A look counts from 55 seconds after its last ray; the 40 seconds of calculation in `known` have room for that.
 - `second.py` gives `second` again from path 1's own fold models: largest difference 0.0005, from rounding.
 - 140 days: 19,256 rows, 6,493 scans.
+
+## THE PLAN AS IT NOW STANDS (2026-12-25 02:11 UTC, the keeper's answer; before anything was learned or counted). It replaces what differs above
+- **Base: idea 6** (`second6`, path 1's candidate since tonight: trees that also read the radar at the tornado's usual place), no longer net-line. A gain that idea 6 already has would be worth nothing. The keeper looked at the gate's scores against it: at the same chance of idea 6, A still wins 64.7 of 100 pairs (99% 57.1 to 70.3). They also counted the gate again with their own truth and pairs: A 67.2 (58.5 to 72.9), B 66.1, control 54.1.
+- **New version:** a logistic line of two numbers, the log odds of `second6` and A's score, no squeezing, towards the table's `right`; the usual folds, 3 days clear, only from rows that have a score. Rows without one keep `second6`. Pictures for rows with a first chance of 0.02 and a `second6` of 0.05 or more.
+- **The one number:** right marks at 2.7 a day on the 280 days, new minus idea 6, once, `gain.py`: 99.5% range above zero, above zero without the three biggest days, "to come" not falling, with and without them. The step without A falls away: one number alone doesn't change the order.
+- **Rehearsal** on the 140 days against idea 6 (try 8): more right marks (middle value), or the 280 stay shut. Idea 6 was the best of twelve on just these days, so it looks too good there.
+- **Said against happened** only on the 140 days, before the rehearsal; more than a tenth off and I stop.
+- **Shown beside it:** the three kinds, marks before a warning, tornadoes marked 10 and 15 minutes before touchdown, 5 marks a day.
+- The 280 days' scans may be read now, but no score meets an outcome before the rehearsal is through.
