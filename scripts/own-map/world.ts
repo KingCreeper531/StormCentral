@@ -149,7 +149,8 @@ async function doPart(step: WorldStep, folder: string, src: Record<keyof Sources
       const towns = new Set((await write({ kind: "houses", cell, tiles: inside(buildings, HOUSE_ZOOM, cell), addresses: [] }, name("h", cell))).towns);
       // The closest zoom is a third of it all, and only where many houses are it has much that zoom 14 hasn't: elsewhere the app draws zoom 14 larger.
       const kept = ({ id }: { id: number }, z: number) => z < 15 || towns.has(tileId(14, ...(tileOf(id).slice(1).map((v) => v >> 1) as [number, number])));
-      await write({ kind: "streets", cell, tiles: streets.flatMap(([z, t]) => inside(t, z, cell).filter((q) => kept(q, z))) }, name("m", cell));
+      const tiles = streets.flatMap(([z, t]) => inside(t, z, cell).filter((q) => kept(q, z)));
+      await write({ kind: "streets", cell, tiles, last: tiles.flatMap(({ id }) => (tileOf(id)[0] === 14 && !towns.has(id) ? [id] : [])) }, name("m", cell));
     });
   });
   return { count, none };

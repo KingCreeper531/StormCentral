@@ -11,8 +11,8 @@ import type { SourceTile } from "./source";
 export type Job =
   /** Tiles by themselves; `below` has those of the next zoom inside them, where their big towns are needed. */
   | { kind: "tiles"; tiles: SourceTile[]; below?: SourceTile[] }
-  /** One square's streets, or for the world outside the US the tiles farther out in a square of `zoom`. */
-  | { kind: "streets"; cell: Cell; zoom?: number; tiles: SourceTile[] }
+  /** One square's streets (`last`: tiles that stand in for the closer zoom too, with all it draws), or for the world outside the US the tiles farther out in a square of `zoom`. */
+  | { kind: "streets"; cell: Cell; zoom?: number; tiles: SourceTile[]; last?: number[] }
   /** One square's houses and numbers. */
   | { kind: "houses"; cell: Cell; tiles: SourceTile[]; addresses: SourceTile[] };
 
@@ -43,6 +43,7 @@ export function pack(job: Job): Packed {
   const out: Packed = { files: [], tiles: 0, houses: 0, numbers: 0, left: 0 };
   if (job.kind !== "houses") {
     const under = new Map((job.kind === "tiles" ? job.below : undefined)?.map((t) => [t.id, t.data]));
+    const last = new Set(job.kind === "streets" ? job.last : undefined);
     const trimmed = job.tiles.map(({ id, data }) => {
       const [z, x, y] = tileOf(id);
       const below = [0, 1, 2, 3].flatMap((i) => {
@@ -50,7 +51,7 @@ export function pack(job: Job): Packed {
         const tile = under.size ? under.get(tileId(z + 1, x * 2 + dx, y * 2 + dy)) : undefined;
         return tile ? [{ dx, dy, tile: gunzipSync(tile) }] : [];
       });
-      return { id, data: zip(trimTile(gunzipSync(data), z, below)) };
+      return { id, data: zip(trimTile(gunzipSync(data), last.has(id) ? z + 1 : z, below)) };
     });
     out.tiles = trimmed.length;
     if (job.kind === "tiles") out.files = trimmed;
