@@ -16,7 +16,7 @@ import { useAppStore, type RadarSettings } from "@/store/app-store";
 import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { useWarningFrame } from "../map/layers/use-warning-frame";
 import { WideViewButton } from "../map/layers/wide-view-button";
-import { OpeningLead } from "../opening";
+import { PhoneLead } from "../opening/brief-lead";
 import { KeyButton, KeyPanel, LegendCard, ScaleWords } from "../radar/legend-card";
 import { LoopProvider, useLoop } from "../radar/loop-context";
 import { RadarReading } from "../radar/reading-line";
@@ -66,7 +66,8 @@ function LoopKeys() {
 }
 
 /** The least of the map that stays free on a phone, where the page scrolls instead (`barCovered` counts with the same). */
-const MAP_MIN = "min(200px, 32vh)";
+const mapMin = (large: boolean) => (large ? "34vh" : "min(200px, 32vh)");
+const mapMinPx = (large: boolean) => (large ? window.innerHeight * 0.34 : Math.min(200, window.innerHeight * 0.32));
 /** This much of it is given up first, when that keeps the whole time bar in sight: under a tall warning. */
 const MAP_GIVES = 64;
 
@@ -162,10 +163,11 @@ export function SevereMode() {
 
   // ── The map's covered edges ───────────────────────────────────────────────
   const hidden = desktop && !panelOpen;
+  const large = useMediaQuery("(max-width: 15rem)");
   const hasFloat = floating && !!active;
   const sheetOver = !desktop && sheet && detent !== "peek" ? Math.max(0, sheet.half - sheet.peek - barH) : 0;
   // Very large text or zoom: everything is taller than the screen, and the time bar starts out under the sheet.
-  const over = !desktop && !!sheet && pageH > 0 ? slabH + Math.min(200, window.innerHeight * 0.32) + barH + sheet.peek - pageH : 0;
+  const over = !desktop && !!sheet && pageH > 0 ? slabH + mapMinPx(large) + barH + sheet.peek - pageH : 0;
   const mapGives = over > 1 && over <= MAP_GIVES;
   const barCovered = over > MAP_GIVES;
   const padding = useMemo<Padding>(() => {
@@ -309,10 +311,10 @@ export function SevereMode() {
         {!desktop && (
           // Its own ground, or the map shows through while a warning comes in. Not quite opaque: Chromium leaves out what lies under something opaque, and cut the map off at its other end.
           <div ref={slabRef} className="absolute inset-x-0 top-0 z-10 bg-frame opacity-[0.999]">
-            <OpeningLead model={opening} size="bar" mapped={mapped} />
+            <PhoneLead model={opening} mapped={mapped} />
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${MAP_MIN} + ${slabH}px)` } : undefined}>
+        <div className="relative flex min-h-0 flex-1" style={!desktop && !mapGives ? { minHeight: `calc(${mapMin(large)} + ${slabH}px)` } : undefined}>
           {desktop && panelOpen && (
             <RadarColumn
               data={data}

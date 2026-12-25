@@ -1,0 +1,59 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/lib/i18n/all";
+import type { OpeningModel } from "@/hooks/use-opening";
+import type { WeatherAlert } from "@/lib/api/types";
+import { translator, type Lang } from "@/lib/i18n/core";
+import { openingState, type Speaking } from "@/lib/opening";
+import { UNIT_PRESETS } from "@/lib/weather/units";
+import { PhoneLead } from "./brief-lead";
+
+const page = vi.hoisted(() => ({ lang: "en", large: true }));
+vi.mock("@/hooks/use-media-query", () => ({ useMediaQuery: (q: string) => page.large && q === "(max-width: 15rem)", useIsDesktop: () => false }));
+vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
+vi.mock("./warnings-age", () => ({ WarningsAge: () => null }));
+beforeEach(() => Object.assign(page, { lang: "en", large: true }));
+
+const now = Date.parse("2026-12-24T03:00:00Z");
+const place = { name: "Norman, OK", lat: 35.22, lon: -97.44 };
+const at = (min: number) => new Date(now + min * 60_000).toISOString();
+let n = 0;
+const alert = (event: string, tags: string[] = [], rank = 90) =>
+  ({ id: `${event}${++n}`, event, tags, rank, hazards: {}, source: "nws", severity: "Extreme", headline: null, areaDesc: "Cleveland, OK", description: "", instruction: null, sent: at(-10), effective: at(-10), expires: at(30), ends: at(30), motion: null, geometry: null }) as unknown as WeatherAlert;
+const tornado = alert("Tornado Warning", [], 120), flood = alert("Flash Flood Warning"), watch = alert("Flood Watch", [], 20);
+
+const html = (...local: WeatherAlert[]) => {
+  const say: Speaking = { t: translator(page.lang as Lang), units: { ...UNIT_PRESETS.imperial }, now, timeZone: "America/Chicago" };
+  const model = { opening: openingState({ place, local, unknown: false, checkedAt: now }, say), place, say, tracks: [], marks: [], retry: () => {}, retrying: false } as unknown as OpeningModel;
+  return renderToStaticMarkup(createElement(PhoneLead, { model, mapped: true }));
+};
+const words = (h: string) => h.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+
+describe("a warning over Radar's map, on a phone with very large text", () => {
+  it("is what to do, its name and until when, and a button that opens the rest", () => {
+    const h = html(tornado);
+    expect(words(h)).toMatch(/^Take cover now Tornado Warning until 9:30 PM/);
+    expect(h).toMatch(/<button type="button" aria-expanded="false"/);
+    expect(h).not.toMatch(/What to do|truncate|line-clamp/);
+    page.lang = "es";
+    expect(words(html(tornado))).toMatch(/^Refúgiate ahora Aviso de tornado hasta las 9:30/);
+  });
+  it("counts the others, but a second tornado warning and an emergency keep their row", () => {
+    expect(words(html(tornado, flood, watch))).toContain("and 2 more");
+    const second = words(html(tornado, alert("Tornado Warning", [], 119), watch));
+    expect(second.match(/Tornado Warning/g)!.length).toBeGreaterThan(1);
+    expect(second).toContain("and 1 more");
+    expect(words(html(tornado, alert("Flash Flood Warning", ["FLASH FLOOD EMERGENCY"], 100)))).toMatch(/emergency/i);
+  });
+  it("says where to go with a flood, and what makes this one worse", () => {
+    expect(html(tornado, flood)).toContain("Lowest floor that stays dry");
+    expect(words(html(alert("Tornado Warning", ["OBSERVED"], 130)))).toMatch(/seen|observed|on the ground|confirmed/i);
+  });
+  it("is the usual bar at an ordinary text size, and a watch is a row", () => {
+    page.large = false;
+    expect(html(tornado)).toContain("What to do");
+    page.large = true;
+    expect(words(html(watch))).toMatch(/Flood Watch/);
+  });
+});
