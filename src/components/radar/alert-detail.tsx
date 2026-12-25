@@ -205,7 +205,7 @@ export function AlertDetail({
       )}
 
       {hasFacts && (
-        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 border-t border-line pt-3">
+        <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
           {a.hazards.maxHail && <Fact label={t("Max hail")}>{fmt.precip(Number(a.hazards.maxHail) * 25.4)}</Fact>}
           {a.hazards.maxWind && <Fact label={t("Max wind")}>{gust ? fmt.wind(gust) : a.hazards.maxWind}</Fact>}
           {a.hazards.tornado && (

@@ -161,7 +161,7 @@ export const DAILY: Record<string, string> = {
   "{n} days since meaningful rain, so vegetation is drying out.":
     "{n} días sin lluvia significativa, así que la vegetación se está secando.",
   "Smoke and haze": "Humo y bruma",
-  "Worsening: up to {n} µg/m³ around {day} {time}": "Empeorando: hasta {n} µg/m³ cerca del {day} a las {time}",
+  "Worsening: up to {n}\u00a0µg/m³ around {day} {time}": "Empeorando: hasta {n}\u00a0µg/m³ cerca del {day} a las {time}",
   "Active wildfires nearby": "Incendios forestales activos cercanos",
   "{acres} acre, {pct}% contained": "{acres} acre, {pct}% contenido",
   "{acres} acres, {pct}% contained": "{acres} acres, {pct}% contenido",
