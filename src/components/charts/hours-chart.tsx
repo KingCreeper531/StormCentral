@@ -117,7 +117,7 @@ export function HoursChart({ f, now, look = "band", stern, warned, under, classN
   const least = top < SOME_CHANCE && (chanceIn(f, idx.map((i) => fallsIn(f, i))) ?? 0) >= SOME_CHANCE ? SMALL_CHANCE : SOME_CHANCE;
   const wet = top >= least;
   // What the percentages are, once for the row: a screen reader hears it with each.
-  const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && /snow/i.test(skyName(f.hourly.code[i])));
+  const snow = idx.some((i) => (f.hourly.precipProb[fallsIn(f, i)] ?? 0) >= least && /snow/i.test(skyName(f.hourly.code[fallsIn(f, i)])));
   const percent = wet && (
     <p aria-hidden className={cn("text-[0.8125rem] leading-4 text-ink-2", bleed && "px-4 pt-1.5")}>
       <span className="font-semibold text-(--rain-text)">%</span> {snow ? t("is the chance of rain or snow") : t("is the chance of rain")}
