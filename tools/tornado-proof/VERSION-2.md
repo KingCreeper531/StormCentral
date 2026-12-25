@@ -49,6 +49,16 @@ None is left out for its result. If path 2 can't read all, the days are taken in
 
 *If it isn't a lead,* nothing changes, and the rule isn't tried in another form. If the trial with changed storms passes too, the better one is taken by a rule written before the reserve is read; one version, one count.
 
+**A third voice may take the line's place** (decided by the parent session at 10:52 UTC; this rule written 2026-12-25 10:54 UTC, before any chance of a third voice was seen). Two are asked on the 232 used days, each once and by the same rule (`tools/tornado-together/THIRD.md`): the forest of the TORP rebuild, and tornado-ahead's network if it passes its gate first.
+1. **A lead isn't enough for the place: the 95% range has to lie above zero, not only the 90% one.** With ALONE these are three ideas for one place, on days that have been looked at many times. A voice with 90% only is a lead for a version 3.
+2. If both reach it, the one with more tornadoes before touchdown in the middle is taken. Both together isn't tried.
+3. **One change at most, and once:** the parent session says in writing which list it is, with its checksum, before any of the 119 reserve days is read. After that nothing about version 2 changes any more.
+4. The count on the 307 days is then the one written for ALONE above: tornadoes with a right mark before touchdown at 2.7 marks a day, minus idea 6 alone, 99%, with the same conditions. The line isn't counted there.
+5. The voice speaks on the 307 days from the same models, unchanged, made without seeing an outcome. Days it learned from fall out for both sides, and their number is told first.
+6. If neither reaches it, everything stays as written: the line, its number, 5 marks a day.
+
+**Version 1 isn't touched by any of this.** It is frozen, has passed its exam and waits for block 1. A list for version 2 can't go into a block before its count on the 307 days, a run from the raw files, a freeze and an exam. Block 1 opens only after the decision of point 3, so that nothing seen in it can help to choose.
+
 **What it can show.** On the 232 days the 99% range reached about 30 marks to either side, and those days were rich in tornadoes. So a real gain of the size seen there shows in perhaps every second case. A "no" means "not shown".
 
 **What a pass means:** the joined list becomes the candidate for version 2, with a hand-over, a run from the raw files, a freeze, an exam and a block of its own. It isn't a gain for the app, and it isn't added to version 1 or to the contest with TORP.

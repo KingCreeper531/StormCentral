@@ -25,8 +25,8 @@ Right means: a tornado of NOAA's Storm Events within 10 km of the moving mark, f
 - 103 tornadoes had a right mark and no warning at touchdown.
 - EF3 and stronger: 21 of 25 found. EF2: 71 of 124. EF1: 191 of 579. EF0: 84 of 482. Unknown strength: 29 of 261.
 
-## Next: a comparison with TORP
-Before the final test these marks are also held against NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189)). Its trained model isn't public, so we rebuild the published recipe, learn it from 2011 to 2016 and check it on 2017 and 2018 as the paper does; the rules are fixed beforehand in [`TORP.md`](TORP.md), and whatever comes out is said of our rebuild, not of NOAA's own TORP. Nothing has been counted yet.
+## No comparison with TORP
+We wanted to hold these marks against NOAA's Tornado Probability Algorithm as well ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189)). Its trained model isn't public, so we rebuilt the published recipe. **Our rebuild doesn't reach the paper's numbers:** area under the ROC curve 0.82 on 2017 and 2018, the paper has 0.89 there. The one repair our rules allow didn't help ([its result](https://github.com/KingCreeper531/StormCentral/blob/torp-rebuild/tools/torp-rebuild/RESULT.md)). So there is no comparison: a win against a weak copy would say nothing about TORP. It says nothing against the paper either, as steps we don't know may be missing. **These marks haven't been counted against TORP or the rebuild, and we don't claim to be better.** Only TORP's own output could decide that; the rules for it are fixed in [`TORP.md`](TORP.md).
 
 ## What it can't do
 - **It is rarely early.** Of the 382 right marks only 190 have a tornado still to come. In 132 it is on the ground already, in 60 it has just ended. 80 tornadoes of 1,471 were marked 15 minutes or more before touchdown, 108 ten minutes or more.

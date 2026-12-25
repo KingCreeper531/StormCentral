@@ -145,22 +145,26 @@ Found by the keeper on 2026-12-25 at 09:47 UTC, after the rebuild had fallen sho
 | | the paper | the rebuild as it is |
 |---|---|---|
 | tornado reports with 0.006 or more, all / surveyed | 92 / 98 of 100 [T 9, 19] | 84 / 90 |
-| scans with any severe weather with 0.006 or more | 68 of 100 [T 9], so about 65 for hail and wind alone | **26 for hail and wind** |
+| scans with any severe weather with 0.006 or more | 68 of 100 [T 9], so about 65 for hail and wind alone | **31 for hail and wind here, 43 in the rebuild's own larger count** (corrected, see below) |
 | first question of the example tree: largest AzShear over | **0.0129** [T 13] | 0.0073 and 0.0062, in the middle of 40 and 60 trees |
 | objects in the test, for as many volumes | 1.6 to 1.9 times as many | 1 |
 
-A factor of about 1.5 to 2 is missing. The second question of the example tree, the 25th percentile of VR's total gradient, has nearly the same threshold in both (0.0018), so it isn't a mistake of units: only the *peaks* are too small. Smoothing does that.
+A factor of about 1.5 to 2 seemed to be missing. The second question of the example tree, the 25th percentile of VR's total gradient, has nearly the same threshold in both (0.0018), so it isn't a mistake of units: only the *peaks* are too small. Smoothing does that.
 
 **Tried** (`torp_scale.py`: 1,400 volumes of 2013 to 2016, the strongest shear at each report), of 100 reports with 0.006 or more:
 
 | Shear from | surveyed tornadoes | all tornadoes | hail and wind | objects a volume |
 |---|---|---|---|---|
 | **the paper** | **98** | **92** | **about 65** | |
-| median first, window 2,500 m (as it is) | 89 | 82 | 26 | 5.6 |
-| no median first, 2,500 m | 93 | 89 | 48 | 8.6 |
-| median first, 1,500 m | 91 | 84 | 41 | 9.4 |
-| **no median first, 1,500 m** | **94** | **90** | **63** | |
+| median first, window 2,500 m (as it is) | 90 | 83 | 31 | 5.6 |
+| no median first, 2,500 m | 93 | 90 | 52 | 8.6 |
+| median first, 1,500 m | 91 | 85 | 46 | 9.4 |
+| **no median first, 1,500 m** | **95** | **91** | **66** | |
 
 - So the paper's shear seems to come from velocity that wasn't smoothed before, perhaps with a narrower window too. The text allows it: the median is named for the fields "before the algorithm extracts the object-based values" [T 7], and the shear comes from another program. [G] does say that its fields are smoothed first.
 - **It isn't shown that this makes the rebuild better.** The largest shear alone tells tornadoes from hail and wind *less* well that way (area 0.78 to 0.84 instead of 0.85). What it brings is a nearer copy: more tornadoes over the threshold, more objects, and perhaps the second round of learning, which breaks down now.
 - **Something else that costs skill:** at reports the rebuild takes the strongest shear within 10 km *without* the reflectivity mask, so also noise in clear air. With the mask the largest shear alone reaches an area of 0.86 (surveyed 0.91 instead of 0.89).
+
+**Corrected 2026-12-25 10:52 UTC, my mistake.** The column for hail and wind stood too low here (26, 48, 41, 63). I had taken the reports from the rebuild's learning table. That table keeps one row for a place, so a report whose peak was also an automatic object was missing from it, and those are the ones with a large shear: 56 of 100 of the missing reports have 0.006 or more, 26 of 100 of the others. Now every hail or wind report from hours without a tornado counts (922). The rebuild's session found the difference: its own count has 43 before the repair. So the gap was real but smaller than I had said.
+
+**What became of it: nothing gained.** The rebuild took no median and 2,000 m by the paper's counts (93, 89 and 66 of 100, 9.5 objects a volume). On its learning years, each left out in turn, the area is 0.787, before 0.793. The mask at reports gave 0.006. The two rounds of learning still break down (0.50 to 0.54). **So the small shear wasn't the reason,** and what makes the paper's recipe work for its authors and not for us isn't known.

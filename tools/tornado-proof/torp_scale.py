@@ -1,8 +1,8 @@
 """
 How large is the azimuthal shear at reports under other readings of the TORP paper? Learning years only (2013 to 2016), no model, no test year.
 
-  python torp_scale.py <tools/torp-rebuild of branch torp-rebuild> <folder with train.parquet and train.jsonl>     (learn.py table makes the first,
-  branch torp-rebuild-data holds the second)
+  python torp_scale.py <tools/torp-rebuild at commit 503735f85> <folder with train.parquet and train.jsonl> <storm events>     (learn.py table makes
+  the first, branch torp-rebuild-data holds the second). If <folder>/scale.parquet is there, it only counts.
 
 700 volumes with a tornado's report and 700 with hail or wind, by lot. The strongest shear within 10 km (and 25 m a minute) of each report, as the
 paper links them. What came out: TORP-PAPER.md, section 11.
@@ -71,22 +71,29 @@ def job(j):
 
 
 if __name__ == "__main__":
-    d = pd.read_parquet(S + "train.parquet", columns=["key", "src", "rkind", "y", "surveyed", "kind", "ef", "day"])
-    d = d[(d.src == "report") & (d.day >= "2013")]
-    g = np.random.default_rng(5)
-    tk = g.permutation(d.key[(d.rkind == 0)].unique())[:700]
-    nk = g.permutation(d.key[(d.rkind > 0) & (d.y == 0)].unique())[:700]
-    want = set(tk) | set(nk)
-    jobs = [j for j in map(json.loads, open(S + "train.jsonl")) if j["key"] in want]
-    with Pool(4) as p:
-        R = [r for x in p.imap_unordered(job, jobs, 4) for r in x]
-    r = pd.DataFrame(R)
-    r.to_parquet(S + "scale.parquet")
-    print(len(jobs), "volumes, errors", (r.id == -2).sum())
+    if not os.path.exists(S + "scale.parquet"):
+        d = pd.read_parquet(S + "train.parquet", columns=["key", "src", "rkind", "y", "day"])
+        d = d[(d.src == "report") & (d.day >= "2013")]
+        g = np.random.default_rng(5)
+        tk = g.permutation(d.key[(d.rkind == 0)].unique())[:700]
+        nk = g.permutation(d.key[(d.rkind > 0) & (d.y == 0)].unique())[:700]
+        want = set(tk) | set(nk)
+        jobs = [j for j in map(json.loads, open(S + "train.jsonl")) if j["key"] in want]
+        with Pool(4) as p:
+            R = [r for x in p.imap_unordered(job, jobs, 4) for r in x]
+        pd.DataFrame(R).to_parquet(S + "scale.parquet")
+    from choose import quiet_hour
+    from reports import reports
+
+    r = pd.read_parquet(S + "scale.parquet")
+    print(r.key.nunique(), "volumes, errors", (r.id == -2).sum())
     print(r[r.id == -1].groupby("what").objects.mean())
-    d = pd.read_parquet(S + "train.parquet", columns=["key", "src", "rkind", "y", "surveyed", "kind"])
-    d = d[d.src == "report"].drop_duplicates(["key", "kind"])
-    x = r[r.id >= 0].astype({"id": int}).merge(d, left_on=["key", "id"], right_on=["key", "kind"])
+    # Every report counts, not only those with a row in the learning table: that keeps one row for a place, and a hail or wind report whose peak is
+    # an automatic object too isn't in it (so the first count had too few large ones).
+    rep = reports(sys.argv[3], range(2013, 2017))
+    of, quiet = rep.set_index("id"), set(rep.id[quiet_hour(rep)])
+    x = r[r.id >= 0].astype({"id": int})
+    tor = x.id.map(of.kind) == 0
     V = ["base", "no median", "1500 m", "1500 no med", "base, masked", "no median, masked"]
-    for n, k in (("surveyed tornado", (x.rkind == 0) & x.surveyed), ("all tornado", x.rkind == 0), ("hail and wind", (x.rkind > 0) & (x.y == 0))):
+    for n, k in (("surveyed tornado", tor & x.id.map(of.surveyed).fillna(False).astype(bool)), ("all tornado", tor), ("hail and wind, hours without a tornado", x.id.isin(quiet))):
         print(n, k.sum(), "of 100 at 0.006 and more:", {v: round(100 * float((x[v][k] >= 0.006).mean()), 1) for v in V})

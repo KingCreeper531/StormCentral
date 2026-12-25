@@ -1,5 +1,7 @@
 # TORP as a second opponent
 
+**Where it stands (2026-12-25 10:52 UTC): there is no contest with the rebuild.** It fell short of the paper on 2017 and 2018 (area 0.816, needed 0.87), and the one repair allowed below didn't bring its learning years near the limits either (0.787, needed 0.85; `RESULT.md` on branch `torp-rebuild`). By the rule under "Faithful" that is the end of it. No mark of ours was ever counted against it, so no sentence about TORP may be said. **What stays open is the real TORP:** if its authors help, "If TORP's authors help" and the bar of "The question" hold as written, and a block that was opened before can still serve, as under "If the rebuild takes too long".
+
 Part of the rules since version 5 (2026-12-25). Written before the rebuild had learned anything, and before any exam day or block was opened. A second reader looked for faults first (`TORP-SECOND-READER.md` on branch `torp-rules-read`); what became of each is at the end.
 
 TORP is NOAA's Tornado Probability Algorithm ([Sandmæl et al. 2023](https://repository.library.noaa.gov/view/noaa/48189), notes in `TORP-PAPER.md`): 500 trees on the lowest scan of one radar. Its trained model isn't public, so the opponent is **a rebuild of the published recipe**, and every sentence about it says so. "Ours" is the candidate that goes to the exam.
@@ -106,6 +108,7 @@ Exam and block could go ahead with ProbTor alone without losing the block for TO
 ## If TORP's authors help
 They were asked on 2026-12-25 for TORP's real output on the 420 open days or its trained forest, whether it has changed since the paper, and for a look over the rebuild. Nothing waits for an answer.
 - **They see the result before it is announced,** whichever way it goes.
+- **Only the keeper opens their files** (added 2026-12-25 10:54 UTC). The session that rebuilt TORP now lends its forest to the joining session as a third voice, so it no longer stands apart from the candidates. If a candidate holds that forest, every sentence about TORP says so, and the authors are told before they give anything.
 - **Their files stay off GitHub,** also as tables or single rows, and out of the app and of every candidate. Only totals are published.
 - With their output on the open days, the count there is made against the real TORP, and the rebuild is held against it too. For a proof block the forest is needed, or output for whole years: to ask for single days would give the secret list away. Only this could lead to a sentence without the word rebuild.
 

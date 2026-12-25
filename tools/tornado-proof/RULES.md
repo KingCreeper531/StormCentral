@@ -64,6 +64,7 @@ Beside ProbTor stands **a rebuild of the published recipe of NOAA's TORP.** The 
 - **Only a block may say so.** One opening serves both opponents: the same marks of the candidate, counted once.
 - On the 420 open days it is counted once before, as a preview. The exam keeps ProbTor as its only condition.
 - Neither side changes after the first of these counts.
+- **2026-12-25 10:52 UTC: the rebuild isn't faithful, also not after its one repair, so this contest doesn't take place.** Exam and blocks go by the four limits alone. It could still be held against the real TORP (`TORP.md`).
 
 ## Handing a candidate over
 One folder on its branch, and the commit:
