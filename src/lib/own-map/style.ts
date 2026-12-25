@@ -75,7 +75,7 @@ interface Colors {
 
 const COLORS: Record<OwnLook, Colors> = {
   dark: {
-    land: "#030406", green: "#080b0a", town: "#090a0d", water: "#070b12", river: "#1d2c3a", runway: "#14171d",
+    land: "#030406", green: "#080b0a", town: "#090a0d", water: "#070b12", river: "#3f5a6d", runway: "#14171d",
     house: "#14171d", houseEdge: "#262b35", path: "#20242c", rail: "#1d2027",
     service: ["#15181e", "#1c2028"], minor: ["#2b303b", "#2f3541"], main: ["#363c4a", "#3c4352"], primary: ["#232830", "#4a5061"], highway: ["#262a33", "#555b69"],
     county: "#262c36", state: "#565861", country: "#6a6c6f", countryGlow: "#1b2128",
@@ -158,7 +158,8 @@ function ground(c: Colors): Layer[] {
     map("landuse_town", "fill", "landuse", { minzoom: 9, maxzoom: 13, filter: is("kind", ...TOWNS), paint: { "fill-color": c.town, "fill-opacity": zoom(9, 0.6, 11, 1, 12, 1, 13, 0) } }),
     map("landcover", "fill", "landuse", { minzoom: 7, filter: ["any", is("kind", ...BIG_GREENS), all([">=", ["zoom"], 10], is("kind", ...GREENS))], paint: { "fill-color": c.green, "fill-opacity": zoom(7, 0.85, 10, 1) } }),
     // Under the water: a river shows its own line only where it has no banks, and states don't meet in the middle of a lake.
-    map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 11, 0.8, 14, 1.6, 18, 5) } }),
+    map("waterway", "line", "water", { minzoom: 8, filter: all(isLine, is("kind", "river", "canal", "stream")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 9, 1, 15, 2, 16, 3, 18, 5) } }),
+    map("waterway_small", "line", "water", { minzoom: 13, filter: all(isLine, is("kind", "drain", "ditch")), layout: round, paint: { "line-color": c.river, "line-width": zoom(8, 0.5, 9, 1, 15, 2, 16, 3, 18, 5) } }),
     map("boundary_county", "line", "boundaries", { minzoom: 9, filter: ["==", get("kind_detail"), 6], paint: { "line-color": c.county, "line-width": zoom(9, 0.8, 12, 1.2) } }),
     map("boundary_state", "line", "boundaries", { minzoom: 3, filter: ["==", get("kind_detail"), 4], paint: { "line-color": c.state, "line-width": zoom(3, 0.4, 5, 0.7, 7, 1, 10, 1.4) } }),
     map("water", "fill", "water", { filter: ["!", ["any", isPoint, isLine]], paint: { "fill-color": c.water } }),
