@@ -486,5 +486,6 @@ Every scan's real upload time of the radar's own storm table (NCR) for the 560 o
 | 7.5 minutes | 3.57 | 667 | 33.4 (29.4 to 37.1) | 30.3 | 116 | 357 |
 | **their real time** | 3.65 | 672 | 32.9 (28.9 to 36.6) | 30.6 | 120 | 360 |
 | a minute later than that | 3.56 | 659 | 33.1 (29.0 to 36.8) | 30.1 | 114 | 354 |
+| three minutes later than that | 3.38 | 640 | 33.9 (29.6 to 37.8) | 29.4 | 102 | 349 |
 
-On the 420 days that chose nothing: 31.1, 30.7 and 30.8 of 100 right, 26.9, 27.0 and 26.7 found. It changes next to nothing. How much later Iowa State's list is than the radar's file is being measured by tornado-together.
+On the 420 days that chose nothing: 31.1, 30.7, 30.8 and 31.4 of 100 right, 26.9, 27.0, 26.7 and 26.3 found. The real times change next to nothing. Even three minutes more cost only 1 of 100 tornadoes, but 14 of 116 early marks: lateness takes from the lead time first. How much later Iowa State's list is than the radar's file is being measured by tornado-together.
