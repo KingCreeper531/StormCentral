@@ -69,11 +69,12 @@ export const lookAtStorms = (place: LatLon, coming: readonly number[], now: numb
   change(place, ({ times }) => ({ times: [...new Set([...coming, ...times.filter((at) => !known || at - now < SOON_MS)])] }));
 
 /**
- * Until when something may still be falling here although the storm has left the tracking, which only has those to come;
- * 0 when nothing is known of it. Nothing is asked for: Daily remembers the storms it saw arrive, Radar what it read.
+ * Until when something may be falling here although the tracking doesn't have the storm: it has left it, which only has
+ * those to come, or there's no answer from it, and nobody has taken back what it said. 0 when nothing is known of one.
+ * Nothing is asked for: Daily remembers the storms it saw, Radar what it read.
  */
 export const useOverhead = (place: LatLon, now: number) =>
   useStore(({ seen }) => {
     const { until = 0, times = [] } = seen.find((s) => same(s.place, place)) ?? {};
-    return Math.max(0, ...[until, ...times.filter((at) => at - now < SOON_MS).map((at) => at + HOUR_MS)].filter((end) => end > now));
+    return Math.max(0, ...[until, ...times.map((at) => at + HOUR_MS)].filter((end) => end > now));
   });

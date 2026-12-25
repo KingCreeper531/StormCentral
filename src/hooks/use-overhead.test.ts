@@ -86,9 +86,12 @@ it("one that arrived while somebody was on Radar counts too, unless Radar read t
 it("a look without an answer doesn't say that the storm has turned away, nor does a dry reading before its time", async () => {
   const { at, close } = daily();
   await at(0, [{ at: 40 }]);
-  expect(await at(25, [], HERE, "failed")).toBeNull();
+  // Nobody has taken back what the page said of it.
+  expect(await at(25, [], HERE, "failed")).toBe(100);
   await act(async () => setOverhead(HERE, 0));
+  expect(await at(26, [], HERE, "loading")).toBe(100);
   expect(await at(41, [], HERE, "failed")).toBe(100);
+  expect(await at(101, [], HERE, "failed")).toBeNull();
   await close();
   await act(async () => setOverhead(HERE, 0));
   const again = daily();
@@ -197,10 +200,18 @@ describe("on the device", () => {
     expect(await look(await start(), 90)).toBe(140);
   });
 
+  it("a page loaded anew knows of the one on its way before the tracking answers, until it says that it has turned away", async () => {
+    await look(await start(), 0, [42]);
+    const page = await start();
+    expect(await look(page, 5, [], { known: false })).toBe(102);
+    expect(await look(page, 6)).toBeNull();
+    expect(await look(await start(), 7, [], { known: false })).toBeNull();
+  });
+
   it("two tabs at two places don't take each other's storms away", async () => {
     const [norman, denver] = [await start(), await start()];
     await look(norman, 0, [16]);
-    expect(await look(denver, 1, [40], { place: AWAY })).toBeNull();
+    await look(denver, 1, [40], { place: AWAY });
     await look(norman, 2, [16]);
     // Both loaded anew after the storms arrived.
     expect(await look(await start(), 41)).toBe(76);
