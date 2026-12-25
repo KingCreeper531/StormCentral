@@ -46,10 +46,9 @@ def load(url, a, e):
     return (len(b), decode(b)) if b else (0, None)
 
 
-def one(day, leads, pool):
+def fields(day, todo, pool):
+    """Each day ahead: member x field x time x lat x lon."""
     run = f"{day:%Y%m%d}00"
-    todo = [l for l in leads if not os.path.exists(f"d/{day:%Y%m%d}_{l}.npz")]
-    if not todo: return None
     at = lambda m, f: f"{B}/{day:%Y}/{run}/{m}/Days%3A1-10/{f[1]}_{run}_{m}.grib2"
     index = {(m, f): pool.submit(get, at(m, f) + ".idx") for m in MEMBERS for f in FIELDS}
     jobs = []
@@ -73,10 +72,18 @@ def one(day, leads, pool):
     for l, o in out.items():
         o[:, NAMES.index("msl")] = (o[:, NAMES.index("msl")] - 1e5) / 10  # to fit in 16 bits
         o[:, NAMES.index("q2")] *= 1000
+    return out, f"{size/1e6:.0f} MB, missing {np.mean([np.isnan(o).mean() for o in out.values()]):.3f}"
+
+
+def one(day, leads, pool):
+    todo = [l for l in leads if not os.path.exists(f"d/{day:%Y%m%d}_{l}.npz")]
+    if not todo: return None
+    out, said = fields(day, todo, pool)
+    for l, o in out.items():
         p = f"d/{day:%Y%m%d}_{l}"
         np.savez_compressed(p + ".tmp.npz", v=o.astype("f2"))
         os.rename(p + ".tmp.npz", p + ".npz")
-    return f"{size/1e6:.0f} MB, missing {np.mean([np.isnan(o).mean() for o in out.values()]):.3f}"
+    return said
 
 
 def part(k):
