@@ -244,15 +244,12 @@ export const RADAR: Record<string, string> = {
   "Big drops": "Gotas grandes",
   Graupel: "Granizo blando",
 
-  // ─── outlook-legend.tsx ("moderate" and "high" are in lib.ts) ──────────────
+  // ─── outlook-legend.tsx (the levels are in lib.ts) ──────────────
   "Categorical risk": "Riesgo por categoría",
   "Tornado probability": "Probabilidad de tornado",
   "Hail probability": "Probabilidad de granizo",
   "Wind probability": "Probabilidad de viento",
   "SPC Day 1": "SPC día 1",
-  marginal: "marginal",
-  slight: "ligera",
-  enhanced: "mejorada",
   "level {n} of 5": "nivel {n} de 5",
   "below level 1": "por debajo del nivel 1",
   "No risk areas today": "Sin áreas de riesgo hoy",

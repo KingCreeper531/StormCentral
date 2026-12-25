@@ -1,5 +1,6 @@
 "use client";
 
+import { endsAt } from "@/lib/alerting/told";
 import { memo } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { WeatherAlert } from "@/lib/api/types";
@@ -23,7 +24,7 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
   const warnings = [...outlined, ...noOutline, ...(canada?.storms ?? [])];
   const squares = radar.warningsView === "squares";
   const all = radar.warningsScope === "all";
-  const items = all ? [...warnings].sort((x, y) => byDanger(x, y) || Date.parse(x.ends ?? x.expires) - Date.parse(y.ends ?? y.expires)) : ranked.map((r) => r.alert);
+  const items = all ? [...warnings].sort((x, y) => byDanger(x, y) || (endsAt(x) - endsAt(y) || 0)) : ranked.map((r) => r.alert);
   // Nothing to list yet, or nothing known. Every US warning needs only the national list; the nearby ones also this place's own.
   const pending = squares && all ? !items.length && (nationalFailed || !national.data || warningsOld) : !ranked.length && (warningsFailed || warningsLoading);
   const within = { distance: fmt.distanceKm(d.radiusKm), place: d.placeName, n: LSR_HOURS };

@@ -57,6 +57,15 @@ describe("a plugin's Show on maps", () => {
     expect(mine().enabled).toBe(false);
   });
 
+  it("gets the newer version the app has, once the page is there, and keeps what was chosen", async () => {
+    const old = { ...mine(), version: "0.0.1", enabled: true, opacity: 0.5, hidden: ["counties"], layers: mine().layers.map((l) => ({ ...l, name: "Old" })) };
+    kept.set(ADDONS_STORAGE_KEY, JSON.stringify({ version: 1, state: { themes: [], activeTheme: null, plugins: [old] } }));
+    await useAddonsStore.persist.rehydrate();
+    expect(mine().layers[0]!.name).toBe("Old");
+    await updateBundled();
+    expect(mine()).toMatchObject({ version: boundaries.version, enabled: true, opacity: 0.5, hidden: ["counties"], layers: boundaries.layers });
+  });
+
   it("shows something of a plugin whose author hides everything at first", () => {
     const shy = parseAddon({ type: "plugin", name: "Shy", layers: [{ type: "geojson", id: "a", name: "A", url: "https://x.example/a.json", visible: false }] }, { id: "shy", homepage: null }) as PluginAddon;
     store().install(shy);

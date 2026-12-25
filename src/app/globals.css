@@ -503,6 +503,11 @@ html:has(> body dialog:is([data-practice], [data-real-warning])[open]) {
   :is(header, nav)[data-chrome] svg {
     color: inherit !important;
   }
+  /* The browser puts a ground behind words. A large number's is taller than its row, and lay over the line under it. */
+  .display-num {
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
   /* The map keeps its colours, so its words and signs do too, and so do the colour keys and swatches that explain it. */
   .maplibregl-marker,
   [aria-hidden][style*="background"],

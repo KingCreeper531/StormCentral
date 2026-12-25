@@ -263,7 +263,7 @@ export const GUIDE: Record<string, string> = {
   "Draw and issue a warning to the StormCentral spotter network. These are unofficial: they go to signed-in spotters, not the public or the NWS. Needs a spotter account.":
     "Dibuja y emite un aviso para la red de observadores de StormCentral. Son extraoficiales: llegan a los observadores con sesión iniciada, no al público ni al NWS. Requiere una cuenta de observador.",
   "Pick the product: tornado, severe thunderstorm, flash flood, snow squall or significant weather advisory.":
-    "Elige el producto: tornado, tormenta eléctrica severa, inundación repentina, ráfaga de nieve o advertencia de tiempo significativo.",
+    "Elige el producto: tornado, tormenta eléctrica severa, inundaciones repentinas, turbonada de nieve o advertencia de tiempo significativo.",
   "Click the storm's core, step the loop a few frames and click it again to set its motion (or type the motion).":
     "Haz clic en el núcleo de la tormenta, avanza el bucle unos cuadros y vuelve a hacer clic para fijar su movimiento (o escríbelo).",
   "The polygon is drawn along the storm's track. Drag its corners to adjust it; drag a midpoint to add a corner.":

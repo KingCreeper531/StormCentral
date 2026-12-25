@@ -1,5 +1,5 @@
 {
- "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 and the river flood of July 4, 2025 are from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as the id. \"made\" are made up, for what the recordings don't have.",
+ "about": "Which warnings a check of saved places tells about. The page (engine.test.ts), its words for screen readers (opening-tracks.test.ts), Android (WarningRulesTest.java) and its background runner (background.test.ts) run this same list, so their rules can't differ. \"real\" has messages of the National Weather Service from api.weather.gov, December 21-23, 2026, with only the fields the checks read. The API keeps a week, so the tornado emergency of May 18, 2026 and the river flood of July 4, 2025, and the flash floods of August 2017 and September 2024 are from the text archive at mesonet.agron.iastate.edu, put in the API's form by hand, with the product's name as the id. \"made\" are made up, for what the recordings don't have.",
  "how": "Each check: when it runs, the messages the NWS lists for each place then, and the ones that are news. Every check is run twice, a minute apart, and the second one tells nothing. \"says\": what the notification of a message starts with, before its times. \"called\": the name in its title, where that isn't the event's own. \"adds\": what the notifications showing at a place then say about its other warning, right after the times; the others say nothing of the kind. \"noted\" is what an earlier version of the app saved.",
  "real": [
   {
@@ -150,7 +150,198 @@
     "new": "Tornado Warning",
     "emergency": "Tornado Emergency"
    }
+  },  {
+   "name": "Hurricane Ian over Highlands County, Florida, September 2022: a tropical storm warning, then a hurricane warning that goes on past each bulletin's own time, and back",
+   "messages": {
+    "tropical storm": {
+     "id": "202209270908-KTBW-TCVTBW-TR",
+     "references": [],
+     "sent": "2022-09-27T05:08:00-04:00",
+     "effective": "2022-09-27T05:08:00-04:00",
+     "expires": "2022-09-27T13:15:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tropical Storm Warning",
+     "headline": "Tropical Storm Warning issued September 27 at 5:08AM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...TROPICAL STORM WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 60 mph",
+     "parameters": {
+      "VTEC": ["/O.CON.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["TROPICAL STORM WARNING REMAINS IN EFFECT"]
+     }
+    },
+    "hurricane": {
+     "id": "202209272127-KTBW-TCVTBW-HU",
+     "references": [],
+     "sent": "2022-09-27T17:27:00-04:00",
+     "effective": "2022-09-27T17:27:00-04:00",
+     "expires": "2022-09-28T02:30:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Hurricane Warning",
+     "headline": "Hurricane Warning issued September 27 at 5:27PM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...HURRICANE WARNING IN EFFECT...\n\nA Hurricane Warning means hurricane-force winds are expected \nsomewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 35-45 mph with gusts to 70 mph\n        - Window for Tropical Storm force winds: early Wednesday \n          morning until Thursday evening",
+     "parameters": {
+      "VTEC": ["/O.EXA.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["HURRICANE WARNING IN EFFECT"]
+     }
+    },
+    "its update": {
+     "id": "202209272257-KTBW-TCVTBW-HU",
+     "references": [
+      { "identifier": "202209272127-KTBW-TCVTBW-HU", "sent": "2022-09-27T17:27:00-04:00" }
+     ],
+     "sent": "2022-09-27T18:57:00-04:00",
+     "effective": "2022-09-27T18:57:00-04:00",
+     "expires": "2022-09-28T03:00:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Hurricane Warning",
+     "headline": "Hurricane Warning issued September 27 at 6:57PM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 35-45 mph with gusts to 70 mph\n        - Window for Tropical Storm force winds: early Wednesday \n          morning until Thursday evening",
+     "parameters": {
+      "VTEC": ["/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["HURRICANE WARNING REMAINS IN EFFECT"]
+     }
+    },
+    "the last update": {
+     "id": "202209290625-KTBW-TCVTBW-HU",
+     "references": [
+      { "identifier": "202209272127-KTBW-TCVTBW-HU", "sent": "2022-09-27T17:27:00-04:00" },
+      { "identifier": "202209272257-KTBW-TCVTBW-HU", "sent": "2022-09-27T18:57:00-04:00" }
+     ],
+     "sent": "2022-09-29T02:25:00-04:00",
+     "effective": "2022-09-29T02:25:00-04:00",
+     "expires": "2022-09-29T10:30:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Extreme",
+     "event": "Hurricane Warning",
+     "headline": "Hurricane Warning issued September 29 at 2:25AM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...HURRICANE WARNING REMAINS IN EFFECT...\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Equivalent Tropical Storm force wind\n        - Peak Wind Forecast: 35-45 mph with gusts to 70 mph\n        - Window for Tropical Storm force winds: through the next few \n          hours",
+     "parameters": {
+      "VTEC": ["/O.CON.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["HURRICANE WARNING REMAINS IN EFFECT"]
+     }
+    },
+    "hurricane cancelled": {
+     "id": "202209290910-KTBW-TCVTBW-HU",
+     "references": [
+      { "identifier": "202209290625-KTBW-TCVTBW-HU", "sent": "2022-09-29T02:25:00-04:00" }
+     ],
+     "sent": "2022-09-29T05:10:00-04:00",
+     "effective": "2022-09-29T05:10:00-04:00",
+     "expires": "2022-09-29T13:15:00-04:00",
+     "ends": null,
+     "messageType": "Cancel",
+     "severity": "Extreme",
+     "event": "Hurricane Warning",
+     "headline": "Hurricane Warning issued September 29 at 5:10AM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...TROPICAL STORM WARNING IN EFFECT...\n...HURRICANE WARNING IS CANCELLED...\n\nA Tropical Storm Warning means tropical storm-force winds are \nexpected somewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 60 mph",
+     "parameters": {
+      "VTEC": ["/O.CAN.KTBW.HU.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["TROPICAL STORM WARNING IN EFFECT"]
+     }
+    },
+    "back to tropical storm": {
+     "id": "202209290910-KTBW-TCVTBW-TR",
+     "references": [
+      { "identifier": "202209270908-KTBW-TCVTBW-TR", "sent": "2022-09-27T05:08:00-04:00" }
+     ],
+     "sent": "2022-09-29T05:10:00-04:00",
+     "effective": "2022-09-29T05:10:00-04:00",
+     "expires": "2022-09-29T13:15:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tropical Storm Warning",
+     "headline": "Tropical Storm Warning issued September 29 at 5:10AM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...TROPICAL STORM WARNING IN EFFECT...\n...HURRICANE WARNING IS CANCELLED...\n\nA Tropical Storm Warning means tropical storm-force winds are \nexpected somewhere within this area within the next 36 hours\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 25-35 mph with gusts to 60 mph",
+     "parameters": {
+      "VTEC": ["/O.EXA.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["TROPICAL STORM WARNING IN EFFECT"]
+     }
+    },
+    "cancelled": {
+     "id": "202209291530-KTBW-TCVTBW-TR",
+     "references": [
+      { "identifier": "202209270908-KTBW-TCVTBW-TR", "sent": "2022-09-27T05:08:00-04:00" },
+      { "identifier": "202209290910-KTBW-TCVTBW-TR", "sent": "2022-09-29T05:10:00-04:00" }
+     ],
+     "sent": "2022-09-29T11:30:00-04:00",
+     "effective": "2022-09-29T11:30:00-04:00",
+     "expires": "2022-09-29T12:30:00-04:00",
+     "ends": null,
+     "messageType": "Cancel",
+     "severity": "Severe",
+     "event": "Tropical Storm Warning",
+     "headline": "Tropical Storm Warning issued September 29 at 11:30AM EDT by NWS Tampa Bay Ruskin FL",
+     "description": "...TROPICAL STORM WARNING IS CANCELLED...\n\n* LOCATIONS AFFECTED\n    - Sebring\n    - Avon Park\n    - Placid Lakes\n\n* WIND\n    - LATEST LOCAL FORECAST: Below tropical storm force wind\n        - Peak Wind Forecast: 20-30 mph with gusts to 45 mph",
+     "parameters": {
+      "VTEC": ["/O.CAN.KTBW.TR.W.1009.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["TROPICAL STORM WARNING IS CANCELLED"]
+     }
+    }
+   },
+   "checks": [
+    { "at": "2022-09-27T09:10:00Z", "places": {"home": ["tropical storm"]}, "tells": {"home": ["tropical storm"]} },
+    { "at": "2022-09-27T21:28:00Z", "places": {"home": ["hurricane"]}, "tells": {"home": ["hurricane"]} },
+    { "at": "2022-09-27T22:58:00Z", "places": {"home": ["its update"]}, "tells": {} },
+    { "at": "2022-09-28T07:10:00Z", "places": {"home": ["its update"], "cabin": ["its update"]}, "tells": {"cabin": ["its update"]} },
+    { "at": "2022-09-29T06:26:00Z", "places": {"home": ["the last update"], "cabin": ["the last update"]}, "tells": {} },
+    { "at": "2022-09-29T09:11:00Z", "places": {"home": ["hurricane cancelled", "back to tropical storm"], "cabin": ["hurricane cancelled", "back to tropical storm"]}, "tells": {"cabin": ["back to tropical storm"]} },
+    { "at": "2022-09-29T15:31:00Z", "places": {"home": ["cancelled"], "cabin": ["cancelled"]}, "tells": {} }
+   ]
   },
+  {
+   "name": "the St. Johns River after Hurricane Ian, September 2022: a flood warning until further notice, whose next bulletin comes hours late",
+   "messages": {
+    "new": {
+     "id": "202209291445-KMLB-FLWMLB-FL",
+     "references": [],
+     "sent": "2022-09-29T10:45:00-04:00",
+     "effective": "2022-09-29T10:45:00-04:00",
+     "expires": "2022-09-30T02:15:00-04:00",
+     "ends": null,
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued September 29 at 10:45AM EDT by NWS Melbourne FL",
+     "description": "...FLOOD WARNING IN EFFECT FROM THIS MORNING UNTIL FURTHER NOTICE...\n\n* WHAT...Minor flooding is forecast.\n\n* WHERE...St Johns River Near Sanford.\n\n* WHEN...From this morning until further notice.\n\n* IMPACTS...At 6.5 feet, Water enters a few lower lying homes in the \n  Stone Island and Stillbrook subdivisions. The road into Stone \n  Island becomes impassable. Water rises onto low lying property \n  near Sanford. Parks and docks are flooded near Lake Monroe.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KMLB.FL.W.0008.220929T1445Z-000000T0000Z/"],
+      "NWSheadline": ["FLOOD WARNING IN EFFECT FROM THIS MORNING UNTIL FURTHER NOTICE"]
+     }
+    },
+    "update": {
+     "id": "202209292017-KMLB-FLSMLB-FL",
+     "references": [
+      { "identifier": "202209291445-KMLB-FLWMLB-FL", "sent": "2022-09-29T10:45:00-04:00" }
+     ],
+     "sent": "2022-09-29T16:17:00-04:00",
+     "effective": "2022-09-29T16:17:00-04:00",
+     "expires": "2022-09-30T04:30:00-04:00",
+     "ends": null,
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flood Warning",
+     "headline": "Flood Warning issued September 29 at 4:17PM EDT by NWS Melbourne FL",
+     "description": "...FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE...\n\n* WHAT...Minor flooding is occurring and minor flooding is forecast.\n\n* WHERE...St Johns River Near Sanford.\n\n* WHEN...Until further notice.\n\n* IMPACTS...At 6.5 feet, Water enters a few lower lying homes in the \n  Stone Island and Stillbrook subdivisions. The road into Stone \n  Island becomes impassable. Water rises onto low lying property \n  near Sanford. Parks and docks are flooded near Lake Monroe.",
+     "parameters": {
+      "VTEC": ["/O.CON.KMLB.FL.W.0008.000000T0000Z-000000T0000Z/"],
+      "NWSheadline": ["FLOOD WARNING REMAINS IN EFFECT UNTIL FURTHER NOTICE"]
+     }
+    }
+   },
+   "checks": [
+    { "at": "2022-09-29T14:46:00Z", "places": {"home": ["new"]}, "tells": {"home": ["new"]} },
+    { "at": "2022-09-30T06:30:00Z", "places": {"home": ["new"], "cabin": ["new"]}, "tells": {"cabin": ["new"]} },
+    { "at": "2022-09-30T06:40:00Z", "places": {"home": ["update"], "cabin": ["update"]}, "tells": {} }
+   ]
+  },
+
   {
    "name": "a flash flood warning extended by three hours, and then two, by messages that name no earlier one",
    "messages": {
@@ -720,6 +911,213 @@
      "places": { "home": ["major"] },
      "tells": {}
     }
+   ]
+  },
+  {
+   "name": "Mountain Island Lake, September 26, 2024: a flash flood emergency that \"will be issued\" doesn't use up the real one twelve hours later",
+   "messages": {
+    "will be issued": {
+     "id": "202409262154-KGSP-FFWGSP",
+     "references": [],
+     "sent": "2024-09-26T17:54:00-04:00",
+     "effective": "2024-09-26T17:54:00-04:00",
+     "expires": "2024-09-27T20:30:00-04:00",
+     "ends": "2024-09-27T20:30:00-04:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS GSP",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Greenville-Spartanburg SC\n554 PM EDT Thu Sep 26 2024\n\nThe National Weather Service in Greenville-Spartanburg has issued a\n\n* Flash Flood Warning for...\n  A Dam Floodgate Release in...\n  Northeastern Gaston County in the piedmont of North Carolina...\n  Northwestern Mecklenburg County in the piedmont of North Carolina...\n\n* Until 830 PM EDT Friday.\n\n* At 554 PM EDT, **Impacted residents should standby for further\n  evaciation instructions from Charlotte-Mecklenburg Emergency\n  Management.**\n\nRainfall accumulations of 4-8 inches Wednesday night into Thursday\nmorning over the headwaters of the Catawba River and associated\ntributaries has caused high flows and increasing lake pool\nelevations along the Catawba River.  Duke Energy is passing excess\nwater through each reservoir upstream of Mountain Island Lake,\nincluding immediately upstream at Cowans Ford Dam at Lake Norman.\nThese releases are resulting in significant rises at Mountain Island\nLake, where the pool is currently at 98.45 feet and rising rapidly.\nFull pool is 100.0 feet.\n\nMountain Island Lake is expected to reach 103.5 feet overnight\ntonight, which will result in Minor floding along the lake shoreline\nas well as areas downstream of Mountain Island Dam, including within\nthe Riverside Dr community.  Caution is advised anywhere near the\nCatawba River from Cowans Ford Dam to the Lake Wylie inlet.\n\nAdditional torrential, potentially devastating rainfall is expected\nlater tonight through Thursday morning from Hurricane Helene.  There\nis high confidence that another 5-12 inches of rainfall will occur\nfrom Lake Hickory to the Catawba River headwaters, with the highest\ntotals along the Blue Ridge Escarpment.  This rainfall will occur on\nsaturated soils and excessive runoff into elevated streams will\nresult in potentially catastrophic inflows into the Catawba River\nlakes.  These flows will have to be passed downstream through the\nCatawba River reservoir system, including through Mountain Island\nLake.\n\nBased on current rainfall forecasts and conditions, Duke Energy\nexpects Mountain Island Lake to reach or exceed 110.0 feet later\nFriday, which is 10.0 feet over full pond.  This would be a record\npool elevation at Mountain Island Lake, breaking the record of\n109.60 feet which occurred in August 1940.  Mountain Island Lake\nreached 106.91 feet on June 10, 2019. which is the highest crest in\nthe modern era.  Major Flood Stage is 105.5 feet.  These lake levels\nwill cause unprecedented, catastrophic flooding of Mountain Island\nLake and possibly adjacent reaches of the Catawba River.\n\n\n  HAZARD...Life-threatening flash flooding from dam floodgate\n           releases caused by excessive rainfall.\n\n  SOURCE...Duke Energy and Charlotte-Mecklenburg Emergency\n           Management\n\n  IMPACT...Life-threatening, Moderate flash flooding of areas\n           along the Catawba River from immediately downstream of\n           Cowans Ford Dam to Mountain Island Lake to the\n           Riverside Dr community below Mountain Island Lake Dam.\n           At 104.0 feet...Moderate Flood Stage.  Significant\n           inundation of outbuildings is beginning around\n           Mountain Island Lake and downstream of the dam\n           along/near Riverside Dr.  Residents downstream of the\n           dam should be completing preparations to evacuate and\n           heeding guidance from Char-Meck Emergency Management.\n\n* If the rainfall forecast verifies, Major flooding will be likely\n  along and near Mountain Island Lake and a Flash Flood Emergency\n  will be issued.  Residents are encouraged to heed guidance from\n  local officials and emergency management on any potential impacts\n  to property.  Drivers are encouraged to heed any barricades and\n  avoid all flooded areas.  This has the potential to be a historic\n  and extremely dangerous event.  Please stay weather aware and\n  monitor lake levels and Duke Energy projections closely for any\n  changes.\n\n* For more information on lake levels or dam releases, people are\n  encouraged to visit http://lakes.duke-energy.com or call\n  1-800-829-5253.\n\n* Residents along and below Mountain Island Lake are encouraged to\n  stay aware of the latest updates from Charlotte-Mecklenburg\n  Emergency Management by signing up for Char-Meck Alerts at:\n  www.charmeckalerts.com\n\n* Charlotte-Mecklenburg Emergency Management, Gaston County\n  Emergency Management, and Duke Energy are closely monitoring\n  these high flows and pool levels and additional updates will be\n  provided as new information becomes available.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KGSP.FF.W.0066.240926T2154Z-240928T0030Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "emergency": {
+     "id": "202409271009-KGSP-FFWGSP",
+     "references": [
+      { "identifier": "202409262154-KGSP-FFWGSP", "sent": "2024-09-26T17:54:00-04:00" }
+     ],
+     "sent": "2024-09-27T06:09:00-04:00",
+     "effective": "2024-09-27T06:09:00-04:00",
+     "expires": "2024-09-28T14:00:00-04:00",
+     "ends": "2024-09-28T14:00:00-04:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS GSP",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Greenville-Spartanburg SC\n609 AM EDT Fri Sep 27 2024\n\n...FLASH FLOOD EMERGENCY FOR MOUNTAIN ISLAND LAKE AND COMMUNITIES\nDOWNSTREAM OF MOUNTAIN ISLAND LAKE DAM...\n\nThe National Weather Service in Greenville-Spartanburg has extended\nthe\n\n* Flash Flood Warning for...\n  A Dam Floodgate Release in...\n  Northeastern Gaston County in the piedmont of North Carolina...\n  Northwestern Mecklenburg County in the piedmont of North Carolina...\n\n* Until 200 PM EDT Saturday.\n\n* At 609 AM EDT, Rainfall accumulations of 4-8 inches Wednesday\n  night into Thursday morning over the headwaters of the Catawba\n  River and associated tributaries has caused high flows and\n  increasing lake pool elevations along the Catawba River.  Duke\n  Energy is passing excess water through each reservoir upstream of\n  Mountain Island Lake, including immediately upstream at Cowans\n  Ford Dam at Lake Norman.  These releases are resulting in\n  significant rises at Mountain Island Lake, where the pool is\n  currently at 103.3 feet.  Full pool is 100.0 feet.\n\n* Mountain Island Lake pool rises are slowing but this only\n  temporary. Additional torrential and devastating rainfall is\n  developing and will persist through early this afternoon as\n  rainfall from Tropical Storm Helene moves across the Catawba River\n  Valley.  There is high confidence that another 3-6 inches of\n  rainfall will occur from Lake Hickory to the Catawba River\n  headwaters, with the highest totals along the Blue Ridge\n  Escarpment.  This rainfall is occurring on saturated soils and\n  excessive runoff into elevated streams will likely result in\n  catastrophic inflows into the Catawba River lakes.  These flows\n  will have to be passed downstream through the Catawba River\n  reservoir system, including through Mountain Island Lake.\n\n* Based on current rainfall forecasts and conditions, Duke Energy\n  expects Mountain Island Lake to reach or exceed 110.0 feet later\n  today, which is 10.0 feet over full pond.  This would be a record\n  pool elevation at Mountain Island Lake, breaking the record of\n  109.60 feet which occurred in August 1940.  Mountain Island Lake\n  reached 106.91 feet on June 10, 2019. which is the highest crest in\n  the modern era.  Major Flood Stage is 105.5 feet.  These lake levels\n  will cause unprecedented, catastrophic flooding of Mountain Island\n  Lake and possibly adjacent reaches of the Catawba River.\n\n\n  This is a FLASH FLOOD EMERGENCY for Mountain Island Lake and\n  Communities Downstream of Mountain Island Lake Dam. This is a\n  PARTICULARLY DANGEROUS SITUATION. SEEK HIGHER GROUND NOW!\n\n  HAZARD...Life-threatening flash flooding from dam floodgate\n           releases caused by excessive rainfall.\n\n  SOURCE...Duke Energy and Charlotte-Mecklenburg Emergency\n           Management\n\n  IMPACT...This is a PARTICULARLY DANGEROUS SITUATION. SEEK\n           HIGHER GROUND NOW! IMMEDIATE EVACUATION for areas\n           along the river immediately downstream of the dam.\n           Life-threatening, catastrophic, and potential historic\n           flash flooding of areas along the Catawba River from\n           immediately downstream of Cowans Ford Dam to Mountain\n           Island Lake to the Riverside Dr community below\n           Mountain Island Lake Dam.  At 106.5 feet...Major\n           Flooding continues. Devastating, widespread structural\n           flooding along Lake Dr, Riverside Dr, & Riverhaven Dr\n           below the dam is ongoing. First-floor inundation of\n           some unelevated homes is exceeding 4 feet with some\n           homes experiencing 5-7 feet of inundation. Riverside\n           Dr and Riverhaven Dr are submerged by 2-5 feet of\n           floodwaters. Water rescues may be ongoing.\n\n* Caution is advised anywhere near the Catawba River from Cowans\n  Ford Dam to the Lake Wylie inlet.\n\n* Please stay weather aware and monitor lake levels and Duke Energy\n  projections closely for any changes.\n\n* For more information on lake levels or dam releases, people are\n  encouraged to visit http://lakes.duke-energy.com or call\n  1-800-829-5253.\n\n* Residents along and below Mountain Island Lake are encouraged to\n  stay aware of the latest updates from Charlotte-Mecklenburg\n  Emergency Management by signing up for Char-Meck Alerts at:\n  www.charmeckalerts.com\n\n* Charlotte-Mecklenburg Emergency Management, Gaston County\n  Emergency Management, and Duke Energy are closely monitoring\n  these high flows and pool levels and additional updates will be\n  provided as new information becomes available.",
+     "parameters": {
+      "VTEC": ["/O.EXT.KGSP.FF.W.0066.000000T0000Z-240928T1800Z/"],
+      "NWSheadline": ["FLASH FLOOD EMERGENCY FOR MOUNTAIN ISLAND LAKE AND COMMUNITIES DOWNSTREAM OF MOUNTAIN ISLAND LAKE DAM"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    },
+    "still an emergency": {
+     "id": "202409271908-KGSP-FFWGSP",
+     "references": [
+      { "identifier": "202409262154-KGSP-FFWGSP", "sent": "2024-09-26T17:54:00-04:00" },
+      { "identifier": "202409271009-KGSP-FFWGSP", "sent": "2024-09-27T06:09:00-04:00" }
+     ],
+     "sent": "2024-09-27T15:08:00-04:00",
+     "effective": "2024-09-27T15:08:00-04:00",
+     "expires": "2024-09-28T20:00:00-04:00",
+     "ends": "2024-09-28T20:00:00-04:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS GSP",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Greenville-Spartanburg SC\n308 PM EDT Fri Sep 27 2024\n\n...FLASH FLOOD EMERGENCY FOR MOUNTAIN ISLAND LAKE AND COMMUNITIES\nDOWNSTREAM OF MOUNTAIN ISLAND LAKE DAM...\n\nThe National Weather Service in Greenville-Spartanburg has extended\nthe\n\n* Flash Flood Warning for...\n  A Dam Floodgate Release in...\n  Northeastern Gaston County in the piedmont of North Carolina...\n  Northwestern Mecklenburg County in the piedmont of North Carolina...\n\n* Until 800 PM EDT Saturday.\n\n* At 308 PM EDT, Devastating rainfall of 6-25 (twenty-five) inches\n  occurred from Wednesday evening through Friday morning from Lake\n  Hickory to the Catawba River headwaters, with the highest totals\n  exceeding 2 feet along the Blue Ridge Escarpment across the upper\n  Catawba River watershed.  This is resulting in catastrophic and\n  historic inflows into Catawba River reservoirs and this water is\n  being moved through the system to Mountain Island Lake and points\n  downstream.  Mountain Island Lake is currently at 104.2 feet and\n  rising steadily.  Full pool is 100.0 feet.\n\n* Duke Energy expects Mountain Island Lake to reach or exceed 110.0\n  feet by Saturday morning, which is 10.0 feet over full pond.  This\n  would be a record pool elevation at Mountain Island Lake, breaking\n  the record of 109.60 feet which occurred in August 1940.  Mountain\n  Island Lake reached 106.91 feet on June 10, 2019. which is the\n  highest crest in the modern era.  Major Flood Stage is 105.5\n  feet.  These lake levels will cause unprecedented, catastrophic\n  flooding of Mountain Island Lake and adjacent reaches of the\n  Catawba River, especially downstream of Mountain Island Dam.\n\n  This is a FLASH FLOOD EMERGENCY for Mountain Island Lake and\n  Communities Downstream of Mountain Island Lake Dam. This is a\n  PARTICULARLY DANGEROUS SITUATION. SEEK HIGHER GROUND NOW!\n\n  HAZARD...Life-threatening flash flooding from dam floodgate\n           releases caused by excessive rainfall.\n\n  SOURCE...Duke Energy and Charlotte-Mecklenburg Emergency\n           Management\n\n  IMPACT...This is a PARTICULARLY DANGEROUS SITUATION. SEEK\n           HIGHER GROUND NOW! IMMEDIATE EVACUATION for areas\n           along the river immediately downstream of the dam.\n           Life-threatening, catastrophic, and potential historic\n           flash flooding of areas along the Catawba River from\n           immediately downstream of Cowans Ford Dam to Mountain\n           Island Lake to the Riverside Dr community below\n           Mountain Island Lake Dam.  At 106.5 feet...Major\n           Flooding continues. Devastating, widespread structural\n           flooding along Lake Dr, Riverside Dr, & Riverhaven Dr\n           below the dam is ongoing. First-floor inundation of\n           some unelevated homes is exceeding 4 feet with some\n           homes experiencing 5-7 feet of inundation. Riverside\n           Dr and Riverhaven Dr are submerged by 2-5 feet of\n           floodwaters. Water rescues may be ongoing.\n\n* Caution is advised anywhere near the Catawba River from Cowans\n  Ford Dam to the Lake Wylie inlet.\n\n* Please stay weather aware and monitor lake levels and Duke Energy\n  projections closely for any changes.\n\n* For more information on lake levels or dam releases, people are\n  encouraged to visit http://lakes.duke-energy.com or call\n  1-800-829-5253.\n\n* Residents along and below Mountain Island Lake are encouraged to\n  stay aware of the latest updates from Charlotte-Mecklenburg\n  Emergency Management by signing up for Char-Meck Alerts at:\n  www.charmeckalerts.com\n\n* Charlotte-Mecklenburg Emergency Management, Gaston County\n  Emergency Management, and Duke Energy are closely monitoring\n  these high flows and pool levels and additional updates will be\n  provided as new information becomes available.",
+     "parameters": {
+      "VTEC": ["/O.EXT.KGSP.FF.W.0066.000000T0000Z-240929T0000Z/"],
+      "NWSheadline": ["FLASH FLOOD EMERGENCY FOR MOUNTAIN ISLAND LAKE AND COMMUNITIES DOWNSTREAM OF MOUNTAIN ISLAND LAKE DAM"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    }
+   },
+   "called": { "will be issued": "Flash Flood Warning", "emergency": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2024-09-26T21:55:00Z", "places": { "home": ["will be issued"] }, "tells": { "home": ["will be issued"] } },
+    { "at": "2024-09-27T10:10:00Z", "places": { "home": ["emergency"] }, "tells": { "home": ["emergency"] } },
+    { "at": "2024-09-27T19:09:00Z", "places": { "home": ["still an emergency"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "South Shore, September 27, 2024: a flash flood emergency declared in the text, though the tag says no more than considerable",
+   "messages": {
+    "new": {
+     "id": "202409272147-KRLX-FFWRLX",
+     "references": [],
+     "sent": "2024-09-27T17:47:00-04:00",
+     "effective": "2024-09-27T17:47:00-04:00",
+     "expires": "2024-09-27T20:45:00-04:00",
+     "ends": "2024-09-27T20:45:00-04:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS RLX",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Charleston WV\n547 PM EDT Fri Sep 27 2024\n\nThe National Weather Service in Charleston has issued a\n\n* Flash Flood Warning for...\n  Northwestern Greenup County in northeastern Kentucky...\n\n* Until 845 PM EDT.\n\n* At 547 PM EDT, Emergency management reported thunderstorms\n  producing heavy rain across the warned area. Between 3 and 6\n  inches of rain have fallen. Additional rainfall amounts up to 1\n  inch are possible in the warned area. Flash flooding is already\n  occurring.\n\n  HAZARD...Life threatening flash flooding. Thunderstorms\n           producing flash flooding.\n\n  SOURCE...Emergency management reported.\n\n  IMPACT...Life threatening flash flooding of creeks and streams,\n           urban areas, highways, streets and underpasses.\n\n* Some locations that will experience flash flooding include...\n  Letitia, South Shore, Grays Branch and South Portsmouth.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KRLX.FF.W.0050.240927T2147Z-240928T0045Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "emergency": {
+     "id": "202409272205-KRLX-FFWRLX",
+     "references": [
+      { "identifier": "202409272147-KRLX-FFWRLX", "sent": "2024-09-27T17:47:00-04:00" }
+     ],
+     "sent": "2024-09-27T18:05:00-04:00",
+     "effective": "2024-09-27T18:05:00-04:00",
+     "expires": "2024-09-27T20:45:00-04:00",
+     "ends": "2024-09-27T20:45:00-04:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS RLX",
+     "description": "Greenup KY-\n605 PM EDT Fri Sep 27 2024\n\n...FLASH FLOOD WARNING REMAINS IN EFFECT UNTIL 845 PM EDT THIS\nEVENING FOR NORTHWESTERN GREENUP COUNTY...\n\nAt 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA.\n\nEmergency management reported thunderstorms producing heavy rain\nacross the warned area. Between 4 and 8 inches of rain have fallen.\nThis is an EXTREMELY DANGEROUS SITUATION with reports of major flash\nflooding occurring in and around South Shore along Route 7.\n\nAdditional rainfall amounts up to 1 inch are possible in the warned\narea. Flash flooding is already occurring.\n\nHAZARD...Life threatening flash flooding. Thunderstorms producing\n         flash flooding.\n\nSOURCE...Emergency management reported.\n\nIMPACT...Life threatening flash flooding of creeks and streams,\n         urban areas, highways, streets and underpasses.\n\nSome locations that will experience flash flooding include...\n  Letitia, South Shore, Grays Branch and South Portsmouth.\n\nThis includes the following streams and drainages...\n  Brushy Creek, Right Fork Smith Branch, Little Oak Creek, White Oak\n  Creek, Beechy Creek, Dry Fork, Schultz Creek, Lower White Oak\n  Creek, Blackbird Branch and Tygarts Creek.",
+     "parameters": {
+      "VTEC": ["/O.CON.KRLX.FF.W.0050.000000T0000Z-240928T0045Z/"],
+      "NWSheadline": ["FLASH FLOOD WARNING REMAINS IN EFFECT UNTIL 845 PM EDT THIS EVENING FOR NORTHWESTERN GREENUP COUNTY"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "rain has ended": {
+     "id": "202409272329-KRLX-FFWRLX",
+     "references": [
+      { "identifier": "202409272147-KRLX-FFWRLX", "sent": "2024-09-27T17:47:00-04:00" },
+      { "identifier": "202409272205-KRLX-FFWRLX", "sent": "2024-09-27T18:05:00-04:00" }
+     ],
+     "sent": "2024-09-27T19:29:00-04:00",
+     "effective": "2024-09-27T19:29:00-04:00",
+     "expires": "2024-09-27T20:45:00-04:00",
+     "ends": "2024-09-27T20:45:00-04:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS RLX",
+     "description": "Greenup KY-\n729 PM EDT Fri Sep 27 2024\n\n...FLASH FLOOD WARNING REMAINS IN EFFECT UNTIL 845 PM EDT THIS\nEVENING FOR NORTHWESTERN GREENUP COUNTY...\n\nAt 729 PM EDT, Heavy rain has ended. Between 4 and 8 inches of rain\nhave fallen. Flooding impacts will continue as water drains.\n\nHAZARD...Life threatening flash flooding. Thunderstorms producing\n         flash flooding.\n\nSOURCE...Emergency management reported.\n\nIMPACT...Life threatening flash flooding of creeks and streams,\n         urban areas, highways, streets and underpasses.\n\nSome locations that will experience flash flooding include...\n  Letitia, South Shore, Grays Branch and South Portsmouth.\n\nThis includes the following streams and drainages...\n  Brushy Creek, Right Fork Smith Branch, Little Oak Creek, White Oak\n  Creek, Beechy Creek, Dry Fork, Schultz Creek, Lower White Oak\n  Creek, Blackbird Branch and Tygarts Creek.",
+     "parameters": {
+      "VTEC": ["/O.CON.KRLX.FF.W.0050.000000T0000Z-240928T0045Z/"],
+      "NWSheadline": ["FLASH FLOOD WARNING REMAINS IN EFFECT UNTIL 845 PM EDT THIS EVENING FOR NORTHWESTERN GREENUP COUNTY"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    }
+   },
+   "called": { "new": "Flash Flood Warning", "emergency": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2024-09-27T21:48:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2024-09-27T22:06:00Z", "places": { "home": ["emergency"] }, "tells": { "home": ["emergency"] } },
+    { "at": "2024-09-27T23:30:00Z", "places": { "home": ["rain has ended"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "Cypress Creek, August 28, 2017: a flash flood emergency that will be issued if a levee breaks",
+   "messages": {
+    "new": {
+     "id": "201708281513-KHGX-FFWHGX",
+     "references": [],
+     "sent": "2017-08-28T10:13:00-05:00",
+     "effective": "2017-08-28T10:13:00-05:00",
+     "expires": "2017-08-28T18:15:00-05:00",
+     "ends": "2017-08-28T18:15:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS HGX",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Houston/Galveston TX\n1013 AM CDT MON AUG 28 2017\n\nThe National Weather Service in League City has issued a\n\n* Flash Flood Warning for...\n  Northern Harris County in southeastern Texas...\n\n* Until 615 PM CDT Monday.\n\n* At 1009 AM CDT, Heavy rain has produced continuous rises on\n  Cypress Creek and water levels near I-45 could possibly top the\n  levee. Areas in the Inverness Forest subdivision are under a\n  voluntary evacuation until conditions improve. All residents in\n  the following area are urged to seek higher ground. All streets\n  north of Kingsbridge Road including east and west Greenbrook Drive\n  and all of Kenchester Drive. This Flash Flood Warning may need to\n  be extended depending on developing conditions.\n\n* Some locations that will experience flooding include...\n  Inverness Forest subdivision.\n\nFlood waters are moving down Cypress Creek at record levels and may\ncrest at 98.2 feet Tuesday morning for Cypress Creek near Westfield.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KHGX.FF.W.0088.170828T1513Z-170828T2315Z/"]
+     }
+    },
+    "if breach is imminent": {
+     "id": "201708282254-KHGX-FFWHGX",
+     "references": [
+      { "identifier": "201708281513-KHGX-FFWHGX", "sent": "2017-08-28T10:13:00-05:00" }
+     ],
+     "sent": "2017-08-28T17:54:00-05:00",
+     "effective": "2017-08-28T17:54:00-05:00",
+     "expires": "2017-08-29T02:15:00-05:00",
+     "ends": "2017-08-29T02:15:00-05:00",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS HGX",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Houston/Galveston TX\n554 PM CDT MON AUG 28 2017\n\nThe National Weather Service in League City has extended the\n\n* Flash Flood Warning for...\n  Northern Harris County in southeastern Texas...\n\n* Until 215 AM CDT Tuesday.\n\n* At 545 PM CDT, Due to extremely high and rising levels in Cypress\n  Creek, the Inverness Forest Levee may overtop or breach. Areas in\n  the Inverness Forest subdivision are under a MADNATORY evacuation.\n  All residents in the following area are urged to evacuate as soon\n  as possible. All streets north of Kingsbridge Road including east\n  and west Greenbrook Drive and all of Kenchester Drive should\n  evacuate. There is also the possibility of electrical or\n  mechanical failure at the pump station. A flash flood emergency\n  will be issued if breach is imminent.\n\n* Some locations that will experience flooding include...\n  Iverness Forest subdivision.\n\nFlood waters are moving down Cypress Creek at record levels and may\ncrest at 98.9 feet Wednesday for Cypress Creek near Westfield.",
+     "parameters": {
+      "VTEC": ["/O.EXT.KHGX.FF.W.0088.000000T0000Z-170829T0715Z/"]
+     }
+    }
+   },
+   "called": { "new": "Flash Flood Warning" },
+   "checks": [
+    { "at": "2017-08-28T15:14:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2017-08-28T22:55:00Z", "places": { "home": ["if breach is imminent"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "Cypress Creek a day later: the same said in a warning's first message",
+   "messages": {
+    "if breach is imminent": {
+     "id": "201708292052-KHGX-FFWHGX",
+     "references": [],
+     "sent": "2017-08-29T15:52:00-05:00",
+     "effective": "2017-08-29T15:52:00-05:00",
+     "expires": "2017-08-29T23:45:00-05:00",
+     "ends": "2017-08-29T23:45:00-05:00",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning issued by NWS HGX",
+     "description": "BULLETIN - EAS ACTIVATION REQUESTED\nFlash Flood Warning\nNational Weather Service Houston/Galveston TX\n352 PM CDT TUE AUG 29 2017\n\nThe National Weather Service in League City has issued a\n\n* Flash Flood Warning for...\n  Northern Harris County in southeastern Texas...\n\n* Until 1145 PM CDT Tuesday.\n\n* At 350 PM CDT, Due to extremely high and rising levels in Cypress\n  Creek, the Inverness Forest Levee may overtop or breach. Areas in\n  the Inverness Forest subdivision are under a MADNATORY evacuation.\n  All residents in the following area are urged to evacuate as soon\n  as possible. All streets north of Kingsbridge Road including east\n  and west Greenbrook Drive and all of Kenchester Drive should\n  evacuate. There is also the possibility of electrical or\n  mechanical failure at the pump station. A flash flood emergency\n  will be issued if breach is imminent.\n\n* Some locations that will experience flooding include...\n  Iverness Forest subdivision.\n\nFlood waters are moving down Cypress Creek at Westfield with a stage\nof 96.3ft and should remain steady until 3PM Wednesday.\n.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KHGX.FF.W.0104.170829T2052Z-170830T0445Z/"]
+     }
+    }
+   },
+   "called": { "if breach is imminent": "Flash Flood Warning" },
+   "checks": [
+    { "at": "2017-08-29T20:53:00Z", "places": { "home": ["if breach is imminent"] }, "tells": { "home": ["if breach is imminent"] } }
    ]
   }
  ],
@@ -1774,6 +2172,446 @@
       }
      }
     }
+   ]
+  },
+  {
+   "name": "a flash flood emergency by its words only, then by the tag alone",
+   "messages": {
+    "new": {
+     "id": "fn1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.FF.W.0056.260520T2100Z-260520T2345Z/"]
+     }
+    },
+    "by its words": {
+     "id": "fn2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Note that a flash flood emergency remains in place for Mitchell and Avery Counties.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0056.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "by the tag": {
+     "id": "fn3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Catastrophic flooding is under way.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0056.000000T0000Z-260520T2345Z/"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    },
+    "named again": {
+     "id": "fn4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "The flash flood emergency goes on.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0056.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "tagged again": {
+     "id": "fn5",
+     "references": [],
+     "sent": "2026-05-20T21:40:00Z",
+     "effective": "2026-05-20T21:40:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Catastrophic flooding is under way.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0056.000000T0000Z-260520T2345Z/"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    }
+   },
+   "called": { "new": "Flash Flood Warning", "by its words": "Flash Flood Emergency", "by the tag": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["by its words"] }, "tells": { "home": ["by its words"] } },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["by the tag"] }, "tells": { "home": ["by the tag"] } },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["named again"] }, "tells": {} },
+    { "at": "2026-05-20T21:41:00Z", "places": { "home": ["tagged again"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a flash flood emergency declared and tagged from the start is told once, however its updates say it",
+   "messages": {
+    "new": {
+     "id": "fd1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "...FLASH FLOOD EMERGENCY FOR NORMAN...\n\nThis is a FLASH FLOOD EMERGENCY for Norman.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.FF.W.0057.260520T2100Z-260520T2345Z/"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    },
+    "only the tag": {
+     "id": "fd2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0057.000000T0000Z-260520T2345Z/"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    },
+    "only the words": {
+     "id": "fd3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "The flash flood emergency goes on.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0057.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "only announced": {
+     "id": "fd4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "At 430 PM CDT, FLASH FLOOD EMERGENCY FOR NORMAN.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0057.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "both again": {
+     "id": "fd5",
+     "references": [],
+     "sent": "2026-05-20T21:40:00Z",
+     "effective": "2026-05-20T21:40:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "This is a FLASH FLOOD EMERGENCY for Norman.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0057.000000T0000Z-260520T2345Z/"],
+      "flashFloodDamageThreat": ["CATASTROPHIC"]
+     }
+    }
+   },
+   "called": { "new": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["only the tag"] }, "tells": {} },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["only the words"] }, "tells": {} },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["only announced"] }, "tells": {} },
+    { "at": "2026-05-20T21:41:00Z", "places": { "home": ["both again"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a tornado emergency by its words only, then declared, then tagged too",
+   "messages": {
+    "named": {
+     "id": "tn1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning until May 20 at 6:45PM CDT",
+     "description": "A TORNADO EMERGENCY REMAINS IN EFFECT UNTIL 645 PM CDT.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.TO.W.0058.260520T2100Z-260520T2345Z/"]
+     }
+    },
+    "declared": {
+     "id": "tn2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning until May 20 at 6:45PM CDT",
+     "description": "...TORNADO EMERGENCY FOR NORMAN...",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.TO.W.0058.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "named again": {
+     "id": "tn3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning until May 20 at 6:45PM CDT",
+     "description": "A TORNADO EMERGENCY REMAINS IN EFFECT UNTIL 645 PM CDT.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.TO.W.0058.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "tagged": {
+     "id": "tn4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Tornado Warning",
+     "headline": "Tornado Warning until May 20 at 6:45PM CDT",
+     "description": "...TORNADO EMERGENCY FOR NORMAN...",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.TO.W.0058.000000T0000Z-260520T2345Z/"],
+      "tornadoDamageThreat": ["CATASTROPHIC"]
+     }
+    }
+   },
+   "called": { "named": "Tornado Emergency", "declared": "Tornado Emergency" },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["named"] }, "tells": { "home": ["named"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["declared"] }, "tells": { "home": ["declared"] } },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["named again"] }, "tells": {} },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["tagged"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a flash flood emergency that may still come is none",
+   "messages": {
+    "new": {
+     "id": "fm1",
+     "references": [],
+     "sent": "2026-05-20T21:00:00Z",
+     "effective": "2026-05-20T21:00:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "Heavy rain.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.FF.W.0059.260520T2100Z-260520T2345Z/"]
+     }
+    },
+    "may": {
+     "id": "fm2",
+     "references": [],
+     "sent": "2026-05-20T21:10:00Z",
+     "effective": "2026-05-20T21:10:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "A flash flood\nemergency may be needed.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0059.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "will": {
+     "id": "fm3",
+     "references": [],
+     "sent": "2026-05-20T21:20:00Z",
+     "effective": "2026-05-20T21:20:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "A flash flood\nemergency will be needed.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0059.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "might": {
+     "id": "fm4",
+     "references": [],
+     "sent": "2026-05-20T21:30:00Z",
+     "effective": "2026-05-20T21:30:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "A flash flood\nemergency might be needed.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0059.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "could": {
+     "id": "fm5",
+     "references": [],
+     "sent": "2026-05-20T21:40:00Z",
+     "effective": "2026-05-20T21:40:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "A flash flood\nemergency could be needed.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0059.000000T0000Z-260520T2345Z/"]
+     }
+    },
+    "would": {
+     "id": "fm6",
+     "references": [],
+     "sent": "2026-05-20T21:50:00Z",
+     "effective": "2026-05-20T21:50:00Z",
+     "expires": "2026-05-20T23:45:00Z",
+     "ends": "2026-05-20T23:45:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 20 at 6:45PM CDT",
+     "description": "A flash flood\nemergency would be needed.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0059.000000T0000Z-260520T2345Z/"]
+     }
+    }
+   },
+   "called": { "new": "Flash Flood Warning" },
+   "checks": [
+    { "at": "2026-05-20T21:01:00Z", "places": { "home": ["new"] }, "tells": { "home": ["new"] } },
+    { "at": "2026-05-20T21:11:00Z", "places": { "home": ["may"] }, "tells": {} },
+    { "at": "2026-05-20T21:21:00Z", "places": { "home": ["will"] }, "tells": {} },
+    { "at": "2026-05-20T21:31:00Z", "places": { "home": ["might"] }, "tells": {} },
+    { "at": "2026-05-20T21:41:00Z", "places": { "home": ["could"] }, "tells": {} },
+    { "at": "2026-05-20T21:51:00Z", "places": { "home": ["would"] }, "tells": {} }
+   ]
+  },
+  {
+   "name": "a considerable flash flood warning told at 9 PM, and at 11 PM an emergency by its words only, as at San Antonio on July 4, 2025",
+   "messages": {
+    "considerable": {
+     "id": "sa1",
+     "references": [],
+     "sent": "2026-05-21T02:00:00Z",
+     "effective": "2026-05-21T02:00:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Alert",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "Flash flooding is ongoing.",
+     "parameters": {
+      "VTEC": ["/O.NEW.KOUN.FF.W.0060.260521T0200Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "by its words": {
+     "id": "sa2",
+     "references": [],
+     "sent": "2026-05-21T04:00:00Z",
+     "effective": "2026-05-21T04:00:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0060.000000T0000Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    },
+    "again": {
+     "id": "sa3",
+     "references": [],
+     "sent": "2026-05-21T04:20:00Z",
+     "effective": "2026-05-21T04:20:00Z",
+     "expires": "2026-05-21T06:00:00Z",
+     "ends": "2026-05-21T06:00:00Z",
+     "messageType": "Update",
+     "severity": "Severe",
+     "event": "Flash Flood Warning",
+     "headline": "Flash Flood Warning until May 21 at 1:00AM CDT",
+     "description": "A Flash Flood Emergency remains in effect for areas along the \nGuadalupe River.",
+     "parameters": {
+      "VTEC": ["/O.CON.KOUN.FF.W.0060.000000T0000Z-260521T0600Z/"],
+      "flashFloodDamageThreat": ["CONSIDERABLE"]
+     }
+    }
+   },
+   "called": { "considerable": "Flash Flood Warning", "by its words": "Flash Flood Emergency" },
+   "checks": [
+    { "at": "2026-05-21T02:01:00Z", "places": { "home": ["considerable"] }, "tells": { "home": ["considerable"] } },
+    { "at": "2026-05-21T04:01:00Z", "places": { "home": ["by its words"] }, "tells": { "home": ["by its words"] } },
+    { "at": "2026-05-21T04:21:00Z", "places": { "home": ["again"] }, "tells": {} }
    ]
   }
  ]
