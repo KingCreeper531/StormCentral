@@ -43,6 +43,19 @@ describe("a warning's full text", () => {
     expect(detail({ replaced: true }, storm)).not.toContain("It can be here any minute.");
   });
 
+  it("leaves the time to the page's tracking, but never without saying that it can be any minute in the warned area", () => {
+    const storm: WeatherAlert = { ...FREEZE, event: "Tornado Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.22, DEFAULT_LOCATION.lat]], time: new Date(NOW).toISOString() } };
+    const card = (props: { own: boolean; tracked: boolean }, alert = storm) => {
+      const client = new QueryClient();
+      client.setQueryData(["alertText", FREEZE.id], { alert: { ...alert, lean: false, description: "x" }, text: null, replaced: false });
+      return renderToString(createElement(QueryClientProvider, { client }, createElement(AlertDetail, { alert, now: NOW, timeZone: "America/Los_Angeles", ...props })));
+    };
+    expect(card({ own: true, tracked: true })).toContain("It can be here any minute.<");
+    expect(card({ own: true, tracked: true })).not.toContain("The middle of the storm");
+    expect(card({ own: false, tracked: true })).not.toContain("any minute");
+    expect(card({ own: true, tracked: true }, { ...storm, event: "Flash Flood Warning" })).not.toContain("any minute");
+  });
+
   describe("with towns on the storm's path", () => {
     const at = (min: number) => NOW + min * 60_000;
     const storm = (age: number): WeatherAlert => ({ ...FREEZE, event: "Severe Thunderstorm Warning", motion: { headingDeg: 90, speedKt: 40, positions: [[DEFAULT_LOCATION.lon - 0.5, DEFAULT_LOCATION.lat]], time: new Date(at(-age)).toISOString() } });

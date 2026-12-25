@@ -21,11 +21,11 @@ const NOW = Date.parse("2019-05-17T22:40:00Z");
 const KEY = "Triangle: rotation the radar detected (TVS). Not a warning.";
 const OPEN = "Open triangle: the rotation is higher up in the storm (ETVS).";
 
-function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en"): string {
+function page(tvs: StormCell["tvs"], props: Partial<Parameters<typeof StormTracking>[0]> = {}, lang: "en" | "es" = "en", soon: string | null = null): string {
   const say: Speaking = { t: translator(lang), units: { ...UNIT_PRESETS.imperial }, now: NOW, timeZone: "America/Chicago" };
   const cell = { id: "GLD-N1", radar: "GLD", stormId: "N1", time: "2019-05-17T22:32:00Z", tvs, meso: 9, maxHailIn: 2, severeHailProb: 90, hailProb: 100, maxDbz: 66, motion: { fromDeg: 225, speedKt: 30 }, ...destination(PLACE, 225, 12) } as unknown as StormCell;
   const tracks = trackLines(trackingRows(incomingStorms([cell], PLACE, NOW, NONE), undefined, PLACE, say), PLACE, say);
-  const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
+  const model = { opening: { kind: "warning" }, tracks, marks: stormMarks(tracks, PLACE, NOW), trackNote: null, soon, trackStatus: "ready" } as unknown as Parameters<typeof StormTracking>[0]["model"];
   return renderToString(createElement(StormTracking, { model, ...props })).replace(/<!-- -->/g, "");
 }
 
@@ -44,6 +44,15 @@ describe("storm tracking next to a map", () => {
     for (const mapped of [false, "keyed"] as const) expect(page("TVS", { mapped })).not.toContain("riangle");
     useAppStore.getInitialState().radar = { ...DEFAULT_RADAR, showTvs: false };
     expect(page("TVS")).not.toContain("riangle");
+  });
+  it("never lets the radar's time stand alone under a warning: first of all, it can be any minute", () => {
+    const soon = "It can be here any minute.";
+    for (const props of [{ size: "column" }, { size: "compact" }, { size: "minutes" }, { size: "minutes", glance: true }] as const) {
+      const html = page("TVS", props, "en", soon);
+      expect(html.indexOf(soon), JSON.stringify(props)).toBeGreaterThan(-1);
+      expect(html.indexOf(soon), JSON.stringify(props)).toBeLessThan(html.search(/in \d+ min|<time/));
+      expect(page("TVS", props)).not.toContain(soon);
+    }
   });
   it("says what rotation means and what to do, never that there is a tornado, and points to the official warnings", () => {
     for (const tvs of ["TVS", "ETVS"] as const) {

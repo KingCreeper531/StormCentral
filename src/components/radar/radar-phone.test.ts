@@ -68,6 +68,16 @@ it("with large text and a warning keeps the next storm's time in sight, and says
   expect(seen(line(storm("c", "arriving", 0)))).toContain("Storm here now");
 });
 
+it("with large text says under a storm warning that it can be any minute, not the radar's time", () => {
+  holds = [LARGE];
+  const storm = { id: "c", from: "arriving", minutes: 24, at: 24 * 60_000, storm: { id: "c" }, plain: { head: "", rest: "" } };
+  const html = atRest({ ...warned, trackNote: null, soon: "It can be here any minute.", tracks: [storm] } as unknown as OpeningModel);
+  expect(seen(html)).toContain("It can be here any minute.");
+  expect(seen(html)).not.toContain("24");
+  // The open sheet has it, and a screen reader is told.
+  expect(html).toContain("Storm in 24\u00a0min. Our estimate. Follow official warnings.");
+});
+
 it("with large text under a storm that leads without a warning names the next one, not the same again", () => {
   const storm = (id: string, minutes: number) => ({ id, from: "arriving", minutes, at: minutes * 60_000, storm: { id }, plain: { head: "", rest: "" } });
   const led = (...tracks: object[]) => ({ ...quiet, opening: { ...quiet.opening, kind: "storm", storm: { storm: { id: "a" } } }, tracks }) as unknown as OpeningModel;

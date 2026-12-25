@@ -134,7 +134,7 @@ export function StormTracking({
   glance = false,
   className,
 }: {
-  model: Pick<OpeningModel, "opening" | "tracks" | "marks" | "trackNote" | "trackStatus">;
+  model: Pick<OpeningModel, "opening" | "tracks" | "marks" | "trackNote" | "soon" | "trackStatus">;
   size?: "column" | "compact" | "minutes";
   /** Whether a map on this page draws the dashed arrows; without one the list doesn't point to it. */
   mapped?: Mapped;
@@ -193,6 +193,8 @@ export function StormTracking({
       <Skeleton className="h-3.5 w-44" />
     </div>
   );
+  // First of all under a warning, also in Radar's sheet with very large text: no time may stand alone there.
+  const soon = m.soon && <p className={cn("text-[0.9375rem] leading-[1.3125rem] font-semibold text-pretty text-ink", compact ? "mb-1.5" : "mt-[9px] mb-1")}>{m.soon}</p>;
   const moreButton = !brief && (m.tracks.length > max || all) && (
     <button
       type="button"
@@ -209,6 +211,7 @@ export function StormTracking({
   if (compact)
     return (
       <section aria-label={t("Storm tracking, our estimate")} className={cn("px-4 py-[9px]", className)}>
+        {soon}
         {list}
         {moreButton}
         <p className="mt-1.5 flex items-center gap-2 text-[0.84375rem] leading-[1.0625rem] font-semibold text-ink-2">
@@ -224,6 +227,7 @@ export function StormTracking({
         <PlainHeading className="font-semibold text-ink">{t("Storm tracking")}</PlainHeading>
         {(m.tracks.length > 0 || waiting) && <span>{t("Our estimate from radar")}</span>}
       </div>
+      {soon}
       {list}
       {moreButton}
       <p className="mt-auto flex items-center gap-[9px] pt-1.5 text-[0.8125rem] leading-[1.0625rem] text-ink-2">

@@ -131,3 +131,22 @@ describe("a country's warnings, for a rotating storm", () => {
     expect(state({ dataUpdatedAt: NOW - MIN, data: { alerts: [], failed: ["eccc"] } })).toBe("late");
   });
 });
+
+it("says under a storm warning that it can be here any minute, before the radar's times are there, and not under a flood warning", () => {
+  const soon = (event: string) => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const client = new QueryClient();
+    client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [warning({ event })], updated: new Date(NOW).toISOString() });
+    let said: string | null = null;
+    const Page = () => {
+      said = useOpening().soon;
+      return null;
+    };
+    renderToString(createElement(QueryClientProvider, { client }, createElement(Page)));
+    vi.useRealTimers();
+    return said;
+  };
+  expect(soon("Tornado Warning")).toBe("It can be here any minute.");
+  expect(soon("Severe Thunderstorm Warning")).toBe("It can be here any minute.");
+  expect(soon("Flash Flood Warning")).toBeNull();
+});

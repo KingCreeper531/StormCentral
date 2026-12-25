@@ -119,7 +119,7 @@ export function AlertDetail({
   own,
 }: {
   alert: WeatherAlert;
-  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here. */
+  /** The page's storm tracking has a time for this storm (lib/opening-tracks `hasTrackedTime`): no second one here, only that it can be any minute. */
   tracked?: boolean;
   /** One of the place's own alerts, whatever its drawn outline says. */
   own: boolean;
@@ -147,6 +147,8 @@ export function AlertDetail({
   // As the banner does: no guessing further ahead than the warning is about.
   const reach = a.motion && !tracked && !replaced && PATH_EVENTS.has(a.event) ? stormEta(a.motion, loc, 15, now) : null;
   const eta = reach != null && reach <= PATH_MINUTES ? reach : null;
+  // The page's tracking has the time, but that alone would let somebody in the warned area wait for it.
+  const soon = tracked && own && !replaced && PATH_EVENTS.has(a.event);
   // Towns the storm reaches in the next hour, from the map's storm path layer (empty when tracks are off).
   const towns = useStormPathStore((s) => s.towns[a.id]);
   // The place itself has its time above, or in the page's storm tracking.
@@ -269,11 +271,11 @@ export function AlertDetail({
       </div>
 
       {/* After what the warning says and what to do: an estimate never pushes that down. */}
-      {eta != null && (
+      {(eta != null || soon) && (
         <div className="mt-3 border-t border-line pt-3">
           <h4 className="label">{loc.name}</h4>
-          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(clock(now + eta * 60_000), t)}</p>
-          <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>
+          <p className="mt-0.5 text-sm font-medium text-ink">{anyMinute(eta != null ? clock(now + eta * 60_000) : null, t)}</p>
+          {eta != null && <p className="mt-0.5 text-xs text-ink-2">{t("Our estimate from the storm's motion in the warning.")}</p>}
         </div>
       )}
 

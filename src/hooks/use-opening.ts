@@ -15,6 +15,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import type { IncomingStorm, PassingStorm } from "@/lib/storm-eta";
 import { stormPosition } from "@/lib/storm-position";
+import { anyMinute } from "@/lib/path-words";
 import { PATH_EVENTS, pathTimed } from "@/lib/storm-path-rules";
 import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
@@ -59,6 +60,11 @@ export interface OpeningModel {
   tracksAsOf: number;
   /** Shown in place of the list, when a storm warning leads and there's no arrival time. */
   trackNote: string | null;
+  /**
+   * "It can be here any minute.", before the radar's times while a storm warning covers the place: a time alone would
+   * let somebody wait for it, and the radar's track may be another storm's than the warned one. Also while they load.
+   */
+  soon: string | null;
   /** The main storms for the map, same words and times as the list. The same array until something about them changes. */
   marks: readonly StormMark[];
   /** The moment `marks` show: hand this to the map as `now`, not the ticking clock. */
@@ -231,6 +237,8 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
       ? noArrivalLine(say, { tracksAt, failing, over, came, warned: opening.warning && warningArrival(opening.warning.alert, place, now), timed: !opening.warning?.alert.motion || pathTimed(opening.warning.alert.motion, now) })
       : null;
 
+  const soon = aboutStorm && (tracks.length > 0 || status === "loading") ? anyMinute(null, t) : null;
+
   const refetchLocal = local.refetch;
   const refetchCanada = canadaList.refetch;
   const retry = useCallback(() => {
@@ -248,6 +256,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
     trackStatus: status,
     tracksAsOf: asOf,
     trackNote,
+    soon,
     marks: drawn.marks,
     marksAt: drawn.at,
     lead: opening.warning?.alert ?? null,
