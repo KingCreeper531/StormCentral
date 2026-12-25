@@ -6,7 +6,7 @@ A page of its own, nothing in the app changes. It stands on the trial of the 3D 
 - `prisms.ts` (in `prisms.worker.ts`): a tile's buildings as walls and roofs, from the same tile the map draws
 - `layers.ts`: shadows and tint (under the buildings), lit windows (on the walls)
 - `radar-cut.ts`, `drops.ts`: rain and snow from a square of NOAA's radar grid, on a canvas of its own
-- `allowed.ts`: who gets how much: less motion, data saver, low battery, small or slow devices. Tested, not yet used by the page
+- `allowed.ts`: who gets how much: less motion, data saver, low battery, small or slow devices; it listens for changes
 - `cut-radar.ts`, `check-kind.ts`, `contrast.ts`, `frames.js`, `shot.js`, `build.sh`: data, checks, measurements, pictures
 
 ## Where things sit
@@ -21,16 +21,29 @@ In the page: the ground, shadows and tint, the buildings, the windows, the names
 
 | | our and MapLibre's code | until it's drawn |
 |---|---|---|
-| flat map, no buildings | 22 ms | 96 (81 to 117) ms |
-| 3D buildings as in the trial | 23 ms | 145 (113 to 186) ms |
-| shadows, only when the map rests | 22 ms | 135 (109 to 242) ms |
-| windows, only when the map rests | 25 ms | 162 (124 to 239) ms |
-| shadows also while it moves | 25 ms | 185 (156 to 226) ms |
-| windows also while it moves | 23 ms | 202 (176 to 274) ms |
+| flat map, no buildings | 14 ms | 63 (56 to 166) ms |
+| 3D buildings as in the trial | 16 ms | 104 (86 to 136) ms |
+| shadows, only when the map rests | 16 ms | 93 (75 to 156) ms |
+| windows, only when the map rests | 16 ms | 106 (84 to 119) ms |
+| shadows also while it moves | 18 ms | 134 (113 to 163) ms |
+| windows also while it moves | 18 ms | 151 (120 to 180) ms |
 
-Drops: 1.8 ms a picture (up to 2.6), 30 a second, with about 100 on the screen. They don't make the map draw again. So shadows and windows are left out while the map moves (`still=0` in the address shows them anyway).
+Drops: 1.5 ms a picture (up to 2.1), 30 a second, with about 100 on the screen. They don't make the map draw again. So shadows and windows go when the map moves and come back within 0.4 seconds when it rests (`still=0` in the address shows them anyway).
 
-**Rain or snow.** NOAA's kind against 798 airport reports at three moments (14, 17 and 24 December, 16 UTC). Where the radar showed something, "snow" was right 118 of 119 times and "rain" 275 of 277. NOAA's "cool rain" was snow 39 times and rain 37: there the air's temperature decides, and between 0.5 and 2.5 °C nothing falls on the map and the line says "Rain or snow". These limits come from the same reports they were tried on. The radar showed nothing at 254 of 413 airports with snow and 72 of 385 with rain, so the map often stays dry in light snow.
+**Rain or snow** (`check-kind.ts`). Ten moments from January to March and November to December 2026, other days than the limits come from: 790 airports that reported snow, 740 with rain, 11,914 with nothing. "Seen" is with the right kind.
+
+| | snow seen | rain seen | snow shown as rain, rain as snow | shown where the airport reports nothing |
+|---|---|---|---|---|
+| NOAA's files of kind and rate | 358 (45 %) | 421 (57 %) | 2, 25 | 197 (1.7 %) |
+| the radar picture and the temperature, 20 dBZ for both | 93 (12 %) | 206 (28 %) | 0, 6 | 53 (0.4 %) |
+| the same, snow from 5 dBZ on (`fallingFrom`) | 430 (54 %) | 206 (28 %) | 0, 15 | 189 (1.6 %) |
+| the same, rain from 10 dBZ on as well | 430 (54 %) | 409 (55 %) | 1, 15 | 491 (4.1 %) |
+
+The third is the choice: no more false drops than with NOAA's files, and rain begins where the app's "Rain now" does. It leaves out half of the light rain. The temperature is the airport's own here; the app's, from a forecast or a station further off, will be wrong more often, and that isn't measured.
+
+The two limits on these days, where NOAA's map says "cool rain": up to 0.5 °C 31 snow and 6 rain, from 2.5 °C on 81 rain and no snow, between them 34 and 46. The upper one holds, the lower one is right about five times in six there.
+
+The page still shows squares of NOAA's own two files (`cut-radar.ts`), because its moments are past ones.
 
 **Contrast** (`contrast.ts`, calculated, every 10 minutes of a winter and a summer day). Radar's colors shift by at most 1.9 on the dark map and 6.9 on the light one; neighbors in the legend stay 8.4 and 8.6 apart (without the light 8.4 and 8.8). A red warning line would fall to 2.0 : 1 on the light map in twilight (without the light 2.8). So while a warning is on the map the ground stays as it always is, and no window is lit.
 
@@ -40,6 +53,4 @@ Drops: 1.8 ms a picture (up to 2.6), 30 a second, with about 100 on the screen. 
 - Shadows fall on the ground only, not on other buildings. Hills aren't considered. A tower outside the loaded tiles throws none.
 - On an aerial photo the photo's own shadows are there too, from another hour.
 - Clouds: the page takes a number; under rain and snow from the radar it counts as closed.
-- In the app, a server or the browser has to cut the square out of NOAA's two national files (every 2 minutes); the page has it from a file.
-- Shadows and windows appear at once when the map comes to rest. A short fade would be nicer.
-- For the app: a button to pause the drops (they move by themselves), the setting for less motion read live, one short line over the map, and the same said in a sentence for screen readers. If 3D can't be had, the flat map stays.
+- For the app: one short line over the map, and the same said in a sentence for screen readers. If 3D can't be had, the flat map stays.

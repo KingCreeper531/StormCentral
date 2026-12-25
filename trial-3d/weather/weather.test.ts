@@ -3,7 +3,7 @@ import { writeTile } from "../../src/lib/own-map/mvt";
 import { sunCrossings } from "../../src/lib/astro/sun";
 import { allowed, PICTURES, tooSlow, type Device } from "./allowed";
 import { prisms, rings } from "./prisms";
-import { fallingAt, kindOf, NO_RADAR, OLDEST_MS, RAIN, sayFalling, shareOf, SNOW, type RadarCut, UNSURE } from "./radar-cut";
+import { fallingAt, fallingFrom, kindOf, NO_RADAR, OLDEST_MS, RAIN, sayFalling, shareOf, SNOW, type RadarCut, UNSURE } from "./radar-cut";
 import { sunlight } from "./sunlight";
 
 const light = (at: string, lat: number, lon: number, dark = false, clouds = 0) => sunlight(new Date(at), lat, lon, { dark, clouds });
@@ -92,6 +92,11 @@ describe("the radar's square", () => {
     expect(shareOf(NO_RADAR, RAIN)).toBe(0);
   });
   it("knows NOAA's numbers", () => expect([-3, 0, 1, 3, 7, 10, 91].map(kindOf)).toEqual([0, 0, 1, 2, 3, UNSURE, 1]));
+  it("tells from the radar picture and the temperature alone", () => {
+    expect([fallingFrom(8, -3), fallingFrom(8, 6), fallingFrom(25, 6), fallingFrom(25, 1.5), fallingFrom(25, null), fallingFrom(NaN, -3)].map((f) => f?.kind)).toEqual([SNOW, undefined, RAIN, UNSURE, UNSURE, undefined]);
+    expect(fallingFrom(50, 6)!.share).toBe(1);
+    expect(fallingFrom(20, 6)!.share).toBeCloseTo(0.2);
+  });
   it("asks the thermometer where NOAA can't tell rain from snow", () => {
     const with_ = (celsius?: number) => fallingAt({ ...cut, kind: cut.kind.map(() => UNSURE), celsius }, 41.995, -87.995, cut.time)?.kind;
     expect([with_(), with_(0), with_(1.5), with_(4)]).toEqual([UNSURE, SNOW, UNSURE, RAIN]);

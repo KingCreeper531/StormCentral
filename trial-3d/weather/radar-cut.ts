@@ -78,3 +78,18 @@ export function sayFalling(cut: RadarCut, lat: number, lon: number, now: number)
   const f = fallingAt(cut, lat, lon, now);
   return `${f ? { [RAIN]: "Rain", [SNOW]: "Snow", [HAIL]: "Hail", [UNSURE]: "Rain or snow" }[f.kind] : "No rain or snow on radar here"} · NOAA radar, ${age}`;
 }
+
+/** Rain from this many dBZ on, as "Rain now" counts (WET_DBZ in lib/radar/reading.ts); snow is much fainter on radar. */
+export const RAIN_DBZ = 20;
+export const SNOW_DBZ = 5;
+
+/**
+ * What falls by what the app has anyway: the radar picture on the screen (dBZ, NaN for no echo) and the place's
+ * temperature. Up to 0.5 °C it's snow, from 2.5 °C on rain, and between them or without a temperature nobody says. README.md has how
+ * often that's right.
+ */
+export function fallingFrom(dbz: number, celsius: number | null): Falling | null {
+  const kind = settle(UNSURE, celsius ?? undefined) as typeof RAIN | typeof SNOW | typeof UNSURE;
+  const least = kind === SNOW ? SNOW_DBZ : RAIN_DBZ;
+  return dbz >= least ? { kind, share: Math.min(1, 0.2 + (0.8 * (dbz - least)) / 30) } : null;
+}
