@@ -40,6 +40,7 @@ export const SENTENCES: Record<string, string> = {
   "{what} until {time}": "{what} hasta {time}",
   "thunderstorms possible from {time}": "posibles tormentas eléctricas desde {time}",
   "freezing rain possible from {time}": "posible lluvia helada desde {time}",
+  "Below freezing from {from}, down to {temp} by {time}.": "Por debajo del punto de congelación desde {from}, hasta {temp} para {time}.",
   "Below freezing from {time}.": "Por debajo del punto de congelación desde {time}.",
   "{what} now, and on through the night": "{what} ahora, y durante toda la noche",
   "{what} until at least {time}": "{what} al menos hasta {time}",
