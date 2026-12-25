@@ -40,3 +40,5 @@ The three kinds, 5 marks a day, marks before a warning, found tornadoes, and Pro
 **Goal corrected, 2026-12-25 02:13 UTC, tried with invented scores only:** learned towards "a mark is right at the tornado's usual place" (`base.py`, the common judge), not the table's `right`, which is judged at the list's own place. Idea 6 was learned towards the former. With the latter, rows with a score would have said 3,402 right rows where idea 6 says 4,570, and rows without a score would have been put before them. With the right goal and a score that knows nothing, idea 6 keeps its weight of 1.0 and the chances fit (said 4,518, happened 4,616).
 
 **Scans:** 140 days 9,037; the 280 days in two halves by every second day, 4,707 and 7,452 (`handover2/` is the second half: moments without truth, and jobs).
+
+**Full rows (2026-12-25 02:13 UTC, from the keeper, found by tornado-together):** `newer-days.parquet` lacks the storms that only idea 6 scores, and a `second6` of 0 means "not scored". The rehearsal and the count wait for path 1's full rows of idea 6; rows of 0.05 and more that are new there get their pictures too.
