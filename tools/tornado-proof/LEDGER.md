@@ -172,6 +172,8 @@ Asked by the parent session. The 280 newer days, 1,080 tornadoes; explains only.
 
 The join's count comes before all of this.
 
+**Exam and block wait** (decided by the parent session, 2026-12-25 03:00 UTC): NOAA's TORP becomes a second opponent, as a rebuild of its published recipe, and has to be in the rules before closed days are opened. The three counts and the freeze go on. What the proof says to it: `TORP.md`. If the rebuild takes much longer than two days, the parent session decides again.
+
 **The last three counts before the freeze** (decided by the parent session, 2026-12-25 02:16 UTC): the join of the two paths, idea 6 with the real delays of the storm lists, and the ahead network on top of idea 6. Whatever they say, what goes to the exam is idea 6, or idea 6 with what passed. New ideas wait for the version after that.
 
 **Idea 6 at level 0.25 on the open days** (judge version 4, scored in folds):
