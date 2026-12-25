@@ -38,6 +38,23 @@ describe("a file that didn't come", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("is asked for when somebody comes back to the page, though the device still says it has no connection", async () => {
+    device.onLine = false;
+    const doc = Object.assign(new EventTarget(), { hidden: true });
+    vi.stubGlobal("document", doc);
+    const got = load();
+    await vi.advanceTimersByTimeAsync(5000);
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(tries).toBe(1);
+    there = true;
+    doc.hidden = false;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await expect(got).resolves.toBe("code");
+    expect(tries).toBe(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("comes within a minute when the device is wrong about having no connection", async () => {
     device.onLine = false;
     const got = load();
