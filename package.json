@@ -29,6 +29,7 @@
     "desktop:build": "node scripts/build-native.mjs desktop",
     "desktop:start": "npm run desktop:build && electron desktop",
     "desktop:dist": "npm run desktop:build && electron-builder --config electron-builder.config.mjs --publish never",
+    "desktop:dist:linux": "npm run desktop:build && electron-builder --config electron-builder.config.mjs --linux --publish never",
     "desktop:dist:mac": "npm run desktop:build && electron-builder --config electron-builder.config.mjs --mac --publish never",
     "android:build": "node scripts/build-native.mjs android"
   },

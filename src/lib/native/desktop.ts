@@ -1,5 +1,5 @@
 /**
- * The Windows and Mac apps' bridge (`window.stormcentralDesktop`, exposed by
+ * The Windows, Mac and Linux apps' bridge (`window.stormcentralDesktop`, exposed by
  * desktop/preload.cjs). Absent on the web and in the Android app, so every
  * caller goes through desktopBridge() and handles null.
  */
@@ -9,10 +9,12 @@ export type DesktopPlatform = "win32" | "darwin" | "linux";
 export interface DesktopSettings {
   /** Closing the window hides it to the tray; the page keeps running. */
   closeToTray: boolean;
-  /** Start hidden in the tray when the user signs in (installed Windows and Mac builds). */
+  /** Start hidden in the tray when the user signs in (installed builds). */
   launchAtLogin: boolean;
   /** False in the Microsoft Store version, which can't add itself to startup. Missing in older apps (supported). */
   launchAtLoginSupported?: boolean;
+  /** False on a Linux desktop that shows no tray icons (GNOME without an extension): a hidden window would have no way back. Missing in older apps (supported). */
+  closeToTraySupported?: boolean;
 }
 
 export interface TrayStatus {
@@ -36,13 +38,13 @@ export interface TrayStatus {
 export interface DesktopUpdateStatus {
   /**
    * current: up to date. downloading: a newer version is on its way. ready:
-   * restart to install. available (Mac app): a newer version is out to
+   * restart to install. available (Mac app, and Linux's .deb): a newer version is out to
    * download from `downloadUrl`. store: the Microsoft Store updates it.
    */
   state: "current" | "downloading" | "ready" | "available" | "error" | "unsupported" | "store";
   current: string;
   latest: string | null;
-  /** With "available": the new version's .dmg, or its release page (https). */
+  /** With "available": the new version's .dmg or .deb, or its release page (https). */
   downloadUrl?: string;
 }
 
