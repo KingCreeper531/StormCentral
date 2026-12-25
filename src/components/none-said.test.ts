@@ -6,6 +6,7 @@ import { qk } from "@/hooks/queries";
 import { useMapAlerts } from "@/hooks/use-map-alerts";
 import { useOpening } from "@/hooks/use-opening";
 import { PageMode } from "@/hooks/poll-as";
+import { OFFICIAL_HOURS } from "@/hooks/use-official-near";
 import type { Forecast } from "@/lib/api/open-meteo";
 import type { WeatherAlert } from "@/lib/api/types";
 
@@ -16,6 +17,8 @@ import type { ModeId } from "@/modes/registry";
 import { useAir } from "./broadcast/use-air";
 import { useAirWarnings } from "./broadcast/use-air-warnings";
 import { ModerationQueue } from "./community/moderation-queue";
+import { nearbyFeed } from "./community/nearby-feed";
+import { NearbyReports } from "./community/nearby-reports";
 import { Feed } from "./community/feed";
 import { FireSmokePanel } from "./daily/fire-smoke-panel";
 import { RainfallPanel } from "./daily/rainfall-panel";
@@ -145,6 +148,15 @@ describe("warnings", () => {
     expect(read(useAirWarnings, lists, -11.02)).toMatchObject({ state: "ready", standsIn: false, old: false });
   });
 
+  it("on air, a place that nobody has answered for isn't covered yet, unless it's in the 48 states", () => {
+    const was = store.location;
+    const only: Seed = [[qk.nationalAlerts, noAlerts]];
+    expect(read(useAirWarnings, only, 0).local.covered).toBe(true);
+    Object.assign(store, { location: { ...was, lat: 43.65, lon: -79.38 } });
+    expect(read(useAirWarnings, only, 0).local.covered).toBe("loading");
+    Object.assign(store, { location: was });
+  });
+
   it("on air, an old list with a warning far away says nothing calming of the place, and is still the weather service's, not an archive's", () => {
     onlineManager.setOnline(true);
     const far = { id: "w", event: "Tornado Warning", severity: "Extreme", sent: "2026-12-24T18:00:00Z", effective: "2026-12-24T18:00:00Z", expires: "2026-12-24T19:00:00Z", ends: "2026-12-24T19:00:00Z", areaDesc: "Miami-Dade, FL", description: "x", hazards: {}, tags: [], color: "#f00", rank: 120, motion: null, geometry: { type: "Polygon", coordinates: [[[-81, 25], [-80, 25], [-80, 26], [-81, 25]]] } };
@@ -267,6 +279,39 @@ describe("without a connection the lists on Radar say so: a question only waits 
       expect(draw("severe", storms, [], null)).toContain("Guam's typhoon advisories couldn't be loaded");
     } finally {
       Object.assign(store, { location: home });
+    }
+  });
+});
+
+/**
+ * Two sentences of Daily's that say "none" of the whole surroundings without waiting to hear who warns for the place
+ * (lib/abroad `usListTells`): in the 48 states that's known. Each still waits for its own list.
+ */
+describe("in the 48 states no word is needed from the weather service, but one from the list itself", () => {
+  const fires = [qk.wildfires(place), { fires: [], radiusKm: 250 }] as const;
+  const official = [["stormReports", "near", place.lat.toFixed(1), place.lon.toFixed(1), Math.round(radiusKm)], { reports: [], hours: OFFICIAL_HOURS }] as const;
+  const posts = [qk.posts(nearbyFeed(place, radiusKm)), { pages: [{ posts: [] }], pageParams: [""] }] as const;
+  const firePage = () => createElement(FireSmokePanel, { f, air: undefined, now: NOW });
+  const reportsPage = () => createElement(NearbyReports, { now: NOW });
+  const LISTS: [name: string, page: () => React.ReactNode, asked: readonly unknown[], others: Seed, all: Seed, says: RegExp][] = [
+    ["the wildfires", firePage, fires[0], [], [[...fires]], /No active (US )?wildfires/],
+    ["the official reports", reportsPage, official[0], [[...posts]], [[...official], [...posts]], /No (US |spotter )?reports within/],
+    ["the spotters' reports", reportsPage, posts[0], [[...official]], [[...official], [...posts]], /No (US |spotter )?reports within/],
+  ];
+  it.each(LISTS)("%s", async (_, page, asked, others, all, says) => {
+    // Nobody has said who warns there. The answer is here, and empty:
+    expect(draw("daily", page, all, 1)).toMatch(says);
+    for (const warnings of [[], lists]) {
+      // It isn't here yet, whatever else is.
+      expect(draw("daily", page, [...warnings, ...others], 1)).not.toMatch(says);
+      // It couldn't be had, and the page doesn't ask again just now.
+      const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
+      for (const [key, data] of [...warnings, ...others]) client.setQueryData(key, data, { updatedAt: NOW - MIN });
+      onlineManager.setOnline(true);
+      await client.prefetchQuery({ queryKey: asked, queryFn: () => Promise.reject(new Error("502")), retry: false });
+      onlineManager.setOnline(false);
+      expect(client.getQueryState(asked)!.status).toBe("error");
+      expect(words(renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(PageMode, { value: "daily" }, createElement(page)))))).not.toMatch(says);
     }
   });
 });

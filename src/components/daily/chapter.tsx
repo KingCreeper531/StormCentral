@@ -43,7 +43,7 @@ export function Chapter({
           {Icon ? <Icon className="size-[1.375rem] text-ink-2" aria-hidden /> : <span />}
           <span className="min-w-0">
             <PlainHeading className="text-[0.96875rem] leading-5 font-semibold text-ink">{title}</PlainHeading>
-            {line && <span className="line-clamp-2 text-sm leading-[1.125rem] text-ink-2 group-open/chapter:hidden">{line}</span>}
+            {line && <span className="line-clamp-2 text-sm leading-[1.125rem] break-words hyphens-auto text-ink-2 group-open/chapter:hidden">{line}</span>}
           </span>
           <ChevronDown className="size-[1.125rem] text-ink-2 transition-transform group-open/chapter:rotate-180" aria-hidden />
         </summary>

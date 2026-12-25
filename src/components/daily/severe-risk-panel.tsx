@@ -195,7 +195,7 @@ export function SevereRiskPanel({ className }: { className?: string }) {
         </button>
       }
     >
-      <p className="text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] text-ink">
+      <p className="text-[1.4375rem] leading-[1.8125rem] font-[650] tracking-[-0.018em] break-words text-ink max-[12rem]:text-[min(1.4375rem,11vw)]">
         {headline}
         {levelNum > 0 && (
           <span className="text-[0.9375rem] font-normal tracking-normal text-ink-2">

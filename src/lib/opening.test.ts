@@ -565,10 +565,26 @@ describe("openingState", () => {
     expect(open({ place, covered: false, canada: "none", canadaAt: NOW, unknown: true }).kind).toBe("unknown");
   });
 
+  it("says how old Environment Canada's list is once it's old, though the NWS has just answered, beside a warning that leads and one that doesn't", () => {
+    const place = { name: "Toronto", lat: 43.65, lon: -79.38 };
+    const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
+    const at = (event: string, min: number) => open({ place, covered: false, canada: min > 10 ? "unknown" : "none", canadaAt: NOW - min * MIN, national: [alert(event, { source: "eccc", category: "warning", geometry: box })] });
+    expect(at("Tornado Warning", 9).stale).toBeNull();
+    expect(at("Tornado Warning", 12).stale).toMatch(/^Last checked .*, 12 min ago\. There may be a newer warning we can't see\.$/);
+    expect(at("Tornado Warning", 12).kind).toBe("red");
+    expect(at("Rainfall Warning", 9).notice).toBeNull();
+    const rain = at("Rainfall Warning", 12);
+    expect(rain.rows[0]!.name).toBe("Rainfall Warning");
+    expect(rain.notice).toMatchObject({ title: "Check Environment Canada", detail: expect.stringMatching(/12 min ago\. There may be a newer warning we can't see\.$/) as string });
+    // A US warning's age is its own list's.
+    expect(open({ local: [alert("Tornado Warning")], canadaAt: NOW - 60 * MIN }).stale).toBeNull();
+  });
+
   it("never reads as an all-clear where the NWS doesn't answer", () => {
     const toronto = { name: "Toronto", lat: 43.65, lon: -79.38 };
     const o = open({ place: toronto, covered: false });
     expect(o).toMatchObject({ kind: "uncovered", calm: false, noWarnings: null });
+    expect(open({ covered: false, mexico: true }).notice).toMatchObject({ title: "Check Mexico's weather service", link: { label: "Servicio Meteorológico Nacional", href: "https://smn.conagua.gob.mx/es/" } });
     expect(o.notice).toEqual({ about: "uncovered", title: "Check your national weather service", detail: "The National Weather Service doesn't cover Toronto, so we can't tell you there are no warnings." });
     const box = { type: "Polygon" as const, coordinates: [[[-80, 43], [-80, 44], [-79, 44], [-79, 43], [-80, 43]]] };
     const ca = alert("Tornado Warning", { source: "eccc", category: "warning", sender: "Environment and Climate Change Canada", geometry: box });

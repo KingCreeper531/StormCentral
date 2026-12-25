@@ -510,8 +510,10 @@ export interface OpeningInput {
    * nothing in it is at the place or beside it; `loading`; `unknown`: it can't be had, so nobody may say "none".
    */
   canada?: "none" | "loading" | "unknown";
-  /** When that list was loaded, epoch ms. */
+  /** When that list was loaded, epoch ms: the last one that came from Environment Canada, not one we kept since. */
   canadaAt?: number;
+  /** The NWS doesn't cover the place, and it is in Mexico. */
+  mexico?: boolean;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
   /** With `partial`: when the alerts of other kinds in it were last checked, epoch ms. */
@@ -566,7 +568,7 @@ export interface Opening {
   /** The storm on its way that leads the `storm` state. Filled in under the others too (a warned storm coming while another warning leads). */
   storm: StormWords | null;
   /** Why there's no "No warnings": they can't be checked, haven't been yet, or nobody we ask covers the place. Under a storm that leads too. */
-  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string } | null;
+  notice: { about: "unknown" | "checking" | "uncovered" | "partial"; title: string; detail: string; /** Where to look instead. */ link?: { label: string; href: string } } | null;
   /** Only from a recent answer that was empty: on a quiet day, and at the foot of a storm without a warning. */
   noWarnings: { title: string; detail: string } | null;
   /** A warning leads, and the place's list couldn't be refreshed or is old and being asked for again: "Last checked 7:21 PM, 14 min ago. There may be a newer warning we can't see." */
@@ -696,6 +698,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
   const checked = lastChecked(checkedAt, say);
   // Kept from the place's last own list, while only the national one can be had.
   const othersChecked = input.partial && input.othersAt && now - input.othersAt > FRESH_MS ? lastChecked(input.othersAt, say) : null;
+  // Environment Canada's list is loaded by itself: that the NWS has just answered says nothing of how old it is.
+  const canadaChecked = alerts.some((a) => a.source === "eccc") && input.canadaAt && isOldList(input.canadaAt, now) ? lastChecked(input.canadaAt, say) : null;
   /** Some are shown all the same: from there, or from our map. */
   const some = alerts.some((a) => !inNationalList(a));
   const newer = t("There may be a newer warning we can't see.");
@@ -711,11 +715,15 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           : check === "uncovered"
             ? {
                 about: "uncovered",
-                title: t("Check your national weather service"),
+                title: input.mexico ? t("Check Mexico's weather service") : t("Check your national weather service"),
                 detail: name
                   ? t("The National Weather Service doesn't cover {place}, so we can't tell you there are no warnings.", { place: name })
                   : t("The National Weather Service doesn't cover this place, so we can't tell you there are no warnings."),
+                ...(input.mexico && { link: { label: "Servicio Meteorológico Nacional", href: "https://smn.conagua.gob.mx/es/" } }),
               }
+            : // Some of its warnings are listed, from an older list. A leading one says so itself.
+              !level && canadaChecked
+              ? { about: "uncovered", title: t("Check Environment Canada"), detail: `${canadaChecked} ${newer}` }
             : // Beside a warning that leads too: a watch may be missing.
               input.partial && (fresh || level)
               ? {
@@ -740,7 +748,7 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
           ? { title: name ? t("No warnings for {place} right now", { place: name }) : t("No warnings for your area right now"), detail: t("This is about today, not the time on the map. {checked}", { checked: checkedLine(checkedAt, say) }) }
           : { title: name ? t("No warnings for {place}", { place: name }) : t("No warnings for your area"), detail: checkedLine(checkedAt, say) }
         : null,
-    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
+    stale: !level ? null : input.unknown || (!fresh && answered && checked) ? `${checked ?? t("Other warnings can't be checked right now.")} ${newer}` : canadaChecked && alerts[0]!.source === "eccc" ? `${canadaChecked} ${newer}` : othersChecked && !inNationalList(alerts[0]!) ? `${othersChecked} ${newer}` : null,
     alerts,
     example,
     unsure: example != null && (!fresh || !!input.partial || !covered),
