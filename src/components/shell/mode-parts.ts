@@ -80,7 +80,7 @@ const useQuiet = create(() => ({ quiet: false }));
 /** For <Link prefetch>: the page behind a link that's always there waits for the same quiet moment, or its code would share a slow line with the first screen's. */
 export const useLinkAhead = () => (useQuiet((s) => s.quiet) ? null : false);
 
-/** Calls `begin` once the open mode's code is in, or can't be had; what's returned calls it off. On a slow line the others' code would share the line with it. */
+/** Calls `begin` once the open mode's code is in, or can't be had; what's returned calls it off. The radar's map has to be there: as long as its file can't be had, the page goes on asking for it. On a slow line the others' code would share the line with it. */
 export function onceOpen(open: ModeId, begin: () => void): () => void {
   let on = true;
   // The radar's map is a part of its own, and the page asks for it in its own time (radar/map-stage).
