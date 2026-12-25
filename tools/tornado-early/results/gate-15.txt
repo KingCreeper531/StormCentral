@@ -1,0 +1,19 @@
+252 days, 4547 rows with a tornado ahead, 123819 without; three biggest days 2023-03-31 2025-04-02 2024-04-27
+the chance itself, in the same pairs (50: the steps are narrow enough):
+  all pairs                                 50.7  99% [48.7 to 52.3]  90% [49.4 to 51.8]  1154 tornadoes on 139 days
+  pairs of the same day                     51.0  99% [48.2 to 52.8]  90% [49.5 to 52.2]  1154 tornadoes on 139 days
+  chance of 0.11 or more                    50.2  99% [47.5 to 52.8]  90% [48.4 to 52.0]  407 tornadoes on 100 days
+with a number: 97 of 100 with a tornado ahead, 96 of 100 others
+THE NUMBER: all pairs                       52.4  99% [49.4 to 55.8]  90% [50.5 to 54.5]  1121 tornadoes on 138 days
+without the three biggest days              52.6  99% [49.3 to 55.9]  90% [50.4 to 54.5]  947 tornadoes on 135 days
+pairs of the same day                       52.8  99% [49.9 to 56.0]  90% [50.9 to 54.8]  1121 tornadoes on 138 days
+NOT PASSED {'55 or more': np.False_, '99% range above 50': np.False_, '53 or more without the biggest days': np.False_, '52 or more on the same day': np.True_, 'a number for 70 of 100': np.True_}
+near the marks: chance of 0.11 or more      53.9  99% [50.2 to 58.4]  90% [51.5 to 56.6]  397 tornadoes on 99 days
+    52 or more there
+
+Shown, deciding nothing:
+10 minutes or more ahead                    53.0  99% [49.8 to 56.2]  90% [50.9 to 55.0]  608 tornadoes on 132 days
+radar under 60 km                           51.6  99% [46.6 to 57.2]  90% [48.4 to 55.1]  372 tornadoes on 105 days
+60 to 120 km                                51.6  99% [47.5 to 55.4]  90% [49.1 to 54.1]  557 tornadoes on 116 days
+farther                                     56.5  99% [50.0 to 63.5]  90% [52.4 to 60.7]  192 tornadoes on 71 days
+change over 10 minutes                      51.8  99% [50.3 to 53.3]  90% [50.8 to 52.7]  1113 tornadoes on 138 days

@@ -335,3 +335,25 @@ Written 2026-12-25 07:14 UTC.
 - **Pairs have nearly the same chance:** steps of 0.1 in the logit, no longer 0.3. The chance itself, run through the same pairs, wins 50.7 of 100 [99%: 48.7 to 52.3], 51.0 on the same day, so 50 is nearly the zero. (With steps of 0.3 it was 50.4 here, because every tornado counts once.) The five conditions stay as they were, and the chance's own result is shown beside them.
 - **Near the marks:** the same pairs are also counted for chances of 0.11 or more. That is half the level at 4 marks a day (about 0.225 on these days); 407 tornadoes on 100 days, against 1,154 in all. If the column wins under 52 of 100 there, a pass is hardly worth the 205 days, and the keeper is told before any of them is used.
 - **Settled:** all 252 days stay in. The 37 that are also among path 1's counting days were used up before.
+
+### Round 15's gate: not passed, the idea ends here
+
+Counted once, 2026-12-25 07:50 UTC, with `gate.py` of 40e16c4e, all 252 days. In full: `results/gate-15.txt`.
+
+| Condition | Asked for | Came out | |
+|---|---|---|---|
+| Larger column at the tornado's place, of 100 pairs | 55 | 52.4 | no |
+| 99% range | above 50 | 49.4 to 55.8 | no |
+| Without the three biggest days | 53 | 52.6 | no |
+| Pairs of the same day | 52 | 52.8 [49.9 to 56.0] | yes |
+| Places with a value | 70 of 100 | 97 | yes |
+
+The chance itself wins 50.7 in the same pairs. 1,121 tornadoes on 138 days.
+
+- **By the rule:** nothing is learned with it, no other form of the column is tried, and the 205 days stay unused. It counts as try 4 of 10.
+- **There may be a little in it:** the 90% range is above 50 (50.5 to 54.5), and near the marks (chance of 0.11 or more) it is 53.9 [99%: 50.2 to 58.4]. But by the gate's own trial with made-up numbers 52.4 is what about 0.1 standard deviations look like, too small to show in a count of marks.
+- **Far from a radar** (over 120 km), where it was hoped for most, it is 56.5 [99%: 50.0 to 63.5], with 192 tornadoes; under 60 km and at 60 to 120 km 51.6 each. That is one of three distances shown beside the gate, and the ranges overlap, so it proves nothing and isn't followed up here. Fresh days would have to show it, by a rule of its own.
+- **Less than tornado-volume saw** (61 of 100, on 350 storms of other days). It read each radar's own scan and the storm's place from the lists. Whether the merged grid's coarseness, the place, the pairs or luck there makes the difference wasn't tested.
+- **Not tested:** the column's height, several numbers together, ZDR near the ground, a network on the ZDR picture.
+- **Empty values:** nearly all from the first 90 minutes after 12 UTC, before the day's first melting level is there. On 2025-06-27 172 of 221 are empty at other hours; the reason wasn't looked for.
+- The values for the 252 days are in `updraft/` on `tornado-tables`. Three machines made them; one day made on two of them is the same in every value.
