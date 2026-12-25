@@ -88,7 +88,7 @@ def scan(f):
 
     for m, i, j in areas(sg):
         near, wide = box(i, j, NEAR), box(i, j, WIDE)
-        e = [float(s[near].max() / m) for s in sw]
+        e = [float(s[near].max() / sg[near].max()) for s in sw]  # the same square in both: a stronger neighbor may lie in its corner
         n = max(int(ok[wide].sum()), 1)
         out["rot"].append([half(best, i, j), float(km[j]), float(m), e, [float(o[wide].sum() / n) for o in off], int(st[wide].sum()), [int(q[wide].sum()) for q in sts]])
     for x, (s, v) in enumerate(zip(sw, ways)):
