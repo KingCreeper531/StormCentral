@@ -4,6 +4,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.Calendar;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -22,6 +24,11 @@ final class CanadaText {
     private static final long DAY = 24 * 3_600_000L;
     /** No line ends before a colon or within a time. */
     private static final String NB = "\u00a0";
+
+    /** Android (14 for one) keeps this much of a notification's text and drops the rest without a word. */
+    static final int ROOM = 1024;
+    /** Environment Canada's own French page, for a place (its city forecasts link to it like this). */
+    static final String PAGE = "https://meteo.gc.ca/fr/location/index.html?coords=";
 
     private CanadaText() {}
 
@@ -68,7 +75,28 @@ final class CanadaText {
         String area = WarningRules.str(props, "areaDesc");
         if (!area.isEmpty()) body.append(area).append(". ");
         // All of the text: its warnings may be passed on, not altered. What a shorter one leaves out can be the advice.
-        return body.append(french(props) ? "Environnement Canada" + NB + ": " : "Environment Canada: ").append(said(props, "text").trim()).toString();
+        body.append(french(props) ? "Environnement Canada" + NB + ": " : "Environment Canada: ").append(said(props, "text").trim());
+        return fitted(body.toString(), french(props) ? "Touchez pour lire l\u2019alerte complète sur meteo.gc.ca." : es ? "Toca para leer el aviso completo." : "Tap for the whole warning.");
+    }
+
+    /** What there's no room for is cut off here, between two words, and {@code more} says so: the advice must never look complete when it isn't. */
+    static String fitted(String text, String more) {
+        if (text.length() <= ROOM) return text;
+        String end = "…\n\n" + more;
+        int cut = ROOM - end.length();
+        while (cut > 0 && !Character.isWhitespace(text.charAt(cut))) cut--;
+        return text.substring(0, cut).trim() + end;
+    }
+
+    /** Where the whole warning is: in the app at that place, which has it in English; a French one at Environment Canada. */
+    static String page(JSONObject props, String server, double lat, double lon, String name) {
+        if (french(props)) return PAGE + String.format(Locale.US, "%.2f,%.2f", lat, lon);
+        if (server == null) return null;
+        try {
+            return server + String.format(Locale.US, "/?mode=daily&lat=%.4f&lon=%.4f&name=", lat, lon) + URLEncoder.encode(name, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** When it begins, or {@link IsoTime#NONE} once it has. */

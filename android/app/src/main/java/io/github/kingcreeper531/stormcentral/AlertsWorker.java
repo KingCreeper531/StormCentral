@@ -441,7 +441,7 @@ public final class AlertsWorker extends Worker {
             NightAlarm.tell(ctx, cfg, p.id, news, alerts, all, told, now);
             for (WarningRules.News n : news) {
                 String spot = WarningRules.spotTold(spots, n.event, p.id, spot(p));
-                if (!Notifier.show(ctx, warningId(n.event, spot, n.level), Notifier.WARNINGS, warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now))) continue;
+                if (!Notifier.warning(ctx, warningId(n.event, spot, n.level), warningTitle(cfg, n.props, p), warningBody(ctx, cfg, n.props, all == null ? alerts : all, now), warningPage(cfg, n.props, p), false)) continue;
                 sent++;
                 WarningRules.remember(told, levels, n);
                 spots.put(n.event + "@" + p.id, spot);
@@ -494,7 +494,7 @@ public final class AlertsWorker extends Worker {
                     } else if (n.props != null && (changed == IsoTime.NONE || shown.since < changed)) {
                         String body = warningBody(ctx, cfg, n.props, all, now);
                         String title = warningTitle(cfg, n.props, p);
-                        if (!title.equals(shown.title) || !WarningRules.says(shown.body, body)) Notifier.showSilently(ctx, id, Notifier.WARNINGS, title, body);
+                        if (!title.equals(shown.title) || !body.equals(shown.body)) Notifier.warning(ctx, id, title, body, warningPage(cfg, n.props, p), true);
                     }
                 }
             }
@@ -513,6 +513,11 @@ public final class AlertsWorker extends Worker {
 
     private static String warningTitle(JSONObject cfg, JSONObject props, Place p) {
         return CanadaText.is(props) ? CanadaText.title(props, p.name) : Lang.event(Lang.spanish(cfg), WarningText.event(props)) + ": " + p.name;
+    }
+
+    /** What a tap opens, or null for the app as it was left. */
+    private static String warningPage(JSONObject cfg, JSONObject props, Place p) {
+        return CanadaText.is(props) ? CanadaText.page(props, serverBase(cfg), p.lat, p.lon, p.name) : null;
     }
 
     private static String warningBody(Context ctx, JSONObject cfg, JSONObject props, List<JSONObject> all, long now) {

@@ -362,11 +362,6 @@ final class WarningRules {
         missing.put(n.event + "@" + n.place, -now);
     }
 
-    /** Whether a notification that shows {@code shown} says {@code body}. Android keeps only the beginning of a long text. */
-    static boolean says(String shown, String body) {
-        return body.equals(shown) || (shown.length() >= 1000 && body.startsWith(shown));
-    }
-
     /** Drops the spots, and the times in {@link #goneForGood}, of what {@link #forget} dropped. */
     static void forgetOthers(JSONObject spots, JSONObject told) {
         List<String> gone = new ArrayList<>();

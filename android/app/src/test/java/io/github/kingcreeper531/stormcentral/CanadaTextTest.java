@@ -91,13 +91,38 @@ public class CanadaTextTest {
     }
 
     @Test
-    public void knowsATextThatAndroidCutShort() {
-        StringBuilder text = new StringBuilder();
-        for (int i = 0; i < 1500; i++) text.append((char) ('a' + i % 26));
-        String body = text.toString();
-        assertTrue(WarningRules.says(body, body));
-        assertTrue(WarningRules.says(body.substring(0, 1024), body));
-        assertFalse(WarningRules.says(body.substring(0, 40), body));
-        assertFalse(WarningRules.says("b" + body.substring(1, 1024), body));
+    public void saysWhereTheRestIsOfATextThatIsTooLong() throws Exception {
+        JSONObject c = cases().getJSONObject(0);
+        long at = IsoTime.parse(c.getString("at"));
+        StringBuilder text = new StringBuilder("Snow squalls are expected.\n\n");
+        while (text.length() < 1500) text.append("Road closures are possible. ");
+        text.append("Stay home.");
+        for (String lang : new String[] {"en", "fr"}) {
+            JSONObject said = new JSONObject().put("lang", lang).put("name", "Snow squall warning").put("text", text.toString());
+            JSONObject alert = new JSONObject(c.getJSONObject("alert").toString()).put("said", said);
+            for (boolean es : new boolean[] {false, true}) {
+                String body = CanadaText.body(alert, at, es, true);
+                String more = lang.equals("fr") ? "Touchez pour lire l\u2019alerte complète sur meteo.gc.ca." : es ? "Toca para leer el aviso completo." : "Tap for the whole warning.";
+                assertTrue(body, body.length() <= CanadaText.ROOM && body.length() > 980);
+                assertTrue(body, body.endsWith("…\n\n" + more));
+                // Up to there it's Canada's own, whole words.
+                String kept = body.substring(body.indexOf("Snow squalls"), body.length() - more.length() - 3);
+                assertTrue(kept, text.toString().startsWith(kept) && Character.isWhitespace(text.charAt(kept.length())));
+            }
+        }
+        // One that fits isn't touched.
+        StringBuilder full = new StringBuilder();
+        for (int i = 0; i < CanadaText.ROOM; i++) full.append('a');
+        assertEquals(full.toString(), CanadaText.fitted(full.toString(), "x"));
+    }
+
+    @Test
+    public void opensThePlaceOrCanadasFrenchPage() throws Exception {
+        JSONArray cases = cases();
+        JSONObject english = cases.getJSONObject(0).getJSONObject("alert");
+        JSONObject french = cases.getJSONObject(1).getJSONObject("alert");
+        assertEquals("https://app.stormcentralwx.com/?mode=daily&lat=46.1000&lon=-64.8000&name=Baie-Saint-Paul+%26+Caf%C3%A9", CanadaText.page(english, "https://app.stormcentralwx.com", 46.1, -64.8, "Baie-Saint-Paul & Café"));
+        assertEquals("https://meteo.gc.ca/fr/location/index.html?coords=46.10,-64.80", CanadaText.page(french, null, 46.1, -64.8, "Moncton"));
+        assertEquals(null, CanadaText.page(english, null, 46.1, -64.8, "Moncton"));
     }
 }
