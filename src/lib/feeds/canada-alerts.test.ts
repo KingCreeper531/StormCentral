@@ -11,6 +11,7 @@ import "../i18n/all";
 import { alertsAt, canadaAlertsFeed, inZone } from "./canada-alerts";
 import { readCanadaList, type CanadaList, type EcccFeature } from "./canada-list";
 import { parseEccc } from "./hazards";
+import { slabLevel } from "../warning-advice";
 
 // Entries of December 24, 2026 as Canada sent them, at 04:52 and at 07:27 UTC.
 const F = JSON.parse(readFileSync(join(__dirname, "__fixtures__/canada-alerts.json"), "utf8")) as { times: [string, string]; alerts: Record<string, { at: [number, number]; before: EcccFeature | null; after: EcccFeature }> };
@@ -109,6 +110,19 @@ describe("an entry of Canada's with a field missing, empty or of another kind", 
     const f = { ...after, id: undefined, properties: { ...after.properties, publication_datetime: undefined } };
     const later = readCanadaList({ features: [f], timeStamp: "2026-12-24T07:30:00Z" }, { count: 0, at: 0 }, now);
     expect(said(read(f))[0]!.id).toBe(said(later)[0]!.id);
+  });
+  it("keeps its number on the map too, at each new list, or it would be read aloud again every minute", () => {
+    const f = { ...after, properties: { ...after.properties, publication_datetime: undefined } };
+    const ids = ["2026-12-24T07:30:00Z", "2026-12-24T07:31:00Z"].map((timeStamp) => parseEccc({ features: readCanadaList({ features: [f], timeStamp }, { count: 0, at: 0 }, now).features }, now)[0]!.id);
+    expect(ids[0]).toBe(ids[1]);
+  });
+  it("leads the page without its type as with it: the name says what it is", () => {
+    const level = (alert_type: string | undefined) => slabLevel(parseEccc({ features: read({ ...after, properties: { ...after.properties, alert_name_en: "tornado warning", risk_colour_en: "red", alert_type } }).features.slice(0, 1) }, now)[0]!);
+    expect([level("warning"), level(undefined)]).toEqual(["red", "red"]);
+  });
+  it("goes on when its end is there and can't be read, whenever the entry runs out", () => {
+    const [a] = said(read({ ...after, properties: { ...after.properties, event_end_datetime: "soon" } }));
+    expect([a!.ends, a!.expires]).toEqual([null, ""]);
   });
   it("never gets an American name, though it's a kind nobody knows", () => {
     const f = { ...after, properties: { ...after.properties, alert_name_en: "tornado warning (test region)" } };

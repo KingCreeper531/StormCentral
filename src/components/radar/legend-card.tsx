@@ -52,9 +52,16 @@ function useLegendColors(): LegendColors {
   return safe ? "safe" : scaleOf(loop.frames[loop.index]?.tileUrl ?? "") === "classic" ? "classic" : "noaa";
 }
 
+/** Germany's, Finland's, the Netherlands' and Japan's pictures: a wrong scale would be worse than none. */
+const OWN_COLORS = "This radar has the other country's own colors. Our scale doesn't fit them.";
+
 /** The scale in words, for the picture on screen. */
 export function ScaleWords({ family, className }: { family: ProductFamily; className?: string }) {
-  return <Scale family={family} colors={useLegendColors()} className={className} />;
+  const t = useT();
+  const { loop } = useLoop();
+  const colors = useLegendColors();
+  if (loop.ownColors) return <p className={cn("text-[0.8125rem] leading-[1.125rem] text-ink", className)}>{t(OWN_COLORS)}</p>;
+  return <Scale family={family} colors={colors} className={className} />;
 }
 
 /** The product's colours in equal steps, with what they mean under them. */
@@ -269,10 +276,10 @@ export function KeyPanel({ data, map, onClose, phone = false, calm = false, extr
         <div>
           <p className="flex items-baseline justify-between gap-3 font-semibold text-ink">
             {sentenceCase(t(def.label))}
-            {product.family !== "hc" && <span className="font-normal text-ink-2">{def.unit}</span>}
+            {product.family !== "hc" && !loop.ownColors && <span className="font-normal text-ink-2">{def.unit}</span>}
           </p>
-          {product.family === "hc" ? (
-            <ScaleWords family="hc" className="mt-2" />
+          {product.family === "hc" || loop.ownColors ? (
+            <ScaleWords family={product.family} className="mt-2" />
           ) : (
             <>
               <div aria-hidden className="mt-2 h-2.5 rounded-[2px]" style={{ background: legendGradient(stops) }} />

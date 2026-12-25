@@ -49,6 +49,12 @@ describe("trackLines", () => {
     expect(lines([hail({ level: 4, tvs: "TVS" })])[0]).toMatchObject({ kind: "rotation", tag: "Rotating storm" });
   });
 
+  it("doesn't speak of a tornado warning as still to come under the one that's in effect for the place", () => {
+    const at = (covered: boolean) => trackLines(trackingRows([hail({ level: 4, tvs: "TVS" })], [pass()], NORMAN, say), NORMAN, say, () => false, covered);
+    for (const l of at(false)) expect(l.plain.act).toBe("If a tornado warning covers you, take cover at once.");
+    for (const l of at(true)) expect(l.plain).toMatchObject({ act: null, risk: "The radar sees it spinning." });
+  });
+
   it("is translated", () => {
     const [a, b] = lines([hail()], [pass()], es);
     for (const l of [a!, b!]) for (const s of [l.title, l.tag, ...l.label]) expect(s).not.toMatch(/rain|hail|Rotation|\bmi\b|south|west/);

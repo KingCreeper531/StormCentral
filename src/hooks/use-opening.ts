@@ -14,7 +14,7 @@ import { mainTracks, sameMarks, stormMarks, trackLines, type TrackLine } from "@
 import { stormWarned, withCanada } from "@/lib/rotation-rule";
 import { incomingStorms, passingStorms, stormPosition, turningStorms, type IncomingStorm, type PassingStorm } from "@/lib/storm-eta";
 import { PATH_EVENTS } from "@/lib/storm-path";
-import { slabLevel } from "@/lib/warning-advice";
+import { slabLevel, toCover } from "@/lib/warning-advice";
 import { knownAt } from "@/lib/warnings-age";
 import { useAppStore } from "@/store/app-store";
 import { usePageMode } from "./poll-as";
@@ -185,14 +185,15 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const checkedAt = trueTime(knownAt(local));
   const old = useListOld(local, now);
   // While our server can't load it, its answers keep coming with what we had.
+  const canadaUnsure = inCanada && !!canadaList.data?.unsure;
   const canadaAt = trueTime(canadaList.data?.kept?.eccc ?? canadaList.dataUpdatedAt);
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, canadaAt, mexico, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, canadaAt, canadaUnsure, mexico, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, canadaAt, mexico, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, canadaAt, canadaUnsure, mexico, elsewhere, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));
@@ -200,7 +201,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const calmly = isAnswered(opening) && !aboutStorm && opening.storm?.from !== "warning";
   const lines = useMemo(() => {
     const { clear } = stormWarned(elsewhere, now, true);
-    return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)));
+    return trackLines(trackingRows(storms ?? [], passing, place, say, turning, opening), place, say, (s) => calmly && !!s.unwarned && clear(stormPosition(s, place, now)), opening.alerts.some(toCover));
   }, [storms, passing, turning, opening, place, say, calmly, elsewhere, now]);
   const tracks = example ? NO_STORMS : lines;
   const { unled } = opening;

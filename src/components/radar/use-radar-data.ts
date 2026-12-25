@@ -25,6 +25,7 @@ import type { WeatherAlert } from "@/lib/api/types";
 import { canadaWarnings } from "@/lib/broadcast/warnings";
 import { liveFor, liveIndex, type LiveChaserStream } from "@/lib/chaser-streams";
 import { MAX_VIEW_POSTS } from "@/lib/community";
+import { dataSaver } from "@/lib/connection";
 import type { BBox, LatLon } from "@/lib/geo";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { useT } from "@/lib/i18n/use-t";
@@ -171,6 +172,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
   const found = useSickNow((s) => s.radar);
   const sick = found && found.icao === product.site?.icao ? found : null;
   const in3d = useMapStyleStore((s) => s.style.terrain3d);
+  const [saver] = useState(dataSaver);
   const loopOptions: RadarLoopOptions = {
     site: product.site?.icao ?? null,
     product: product.productCode,
@@ -186,6 +188,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     archiveEnd: archiveAt,
     // Paused on air: viewers keep the scan the presenter talks about.
     stays: onAir,
+    saves: saver && !archived && !onAir,
   };
 
   // ── Warnings ──────────────────────────────────────────────────────────────
@@ -309,7 +312,7 @@ export function useRadarData({ map, chasersOpen, onAir = false, later = true }: 
     setBbox,
     product,
     loopOptions,
-    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && !!local.data?.unread), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
+    alerts: { national, warnings, noOutline, lacking: lacking || (!archived && (!!local.data?.unread || (reach.canada && !!canadaList.data?.unsure))), nationalFailed, warningsFailed, warningsLoading, warningsOld, hazardsFailed, partial: !archived && !!local.data?.partial, error: national.error ?? local.error, ranked, allAsked: asked, canada, drawn: warningsDrawn(radar, onAir), map: radar.showWarnings ? mapAlerts : spotter, all: allAlerts, reportsFor },
     outlook,
     autoOutlook,
     lsr,

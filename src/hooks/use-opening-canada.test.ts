@@ -76,3 +76,21 @@ it("Try again asks for Canada's list too, and shows that it does", async () => {
   expect(asked).toContain("/api/hazards?sources=eccc");
   expect(seen.model!.retrying).toBe(true);
 });
+
+it("says beside an alert of Canada's that another may be missing, when its list has one nobody can read or is cut short", async () => {
+  const statement = { ...tornado, id: "s", category: "statement", event: "Special Weather Statement", severity: "Minor", rank: 5 } as WeatherAlert;
+  const list = async (alerts: WeatherAlert[], unsure: boolean, min = 0) => {
+    client.setQueryData(qk.localAlerts(TORONTO), { alerts: [], updated: "", covered: false });
+    client.setQueryData(["hazards", "eccc"], { alerts, updated: "", failed: [], ...(unsure && { unsure: true }) }, { updatedAt: NOW - min * MIN });
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(Page))));
+    return seen.model!.opening;
+  };
+  const note = { title: "Check Environment Canada", detail: "There may be another alert that we can't show.", link: { href: "https://weather.gc.ca/" } };
+  expect(await list([statement], false)).toMatchObject({ notice: null, rows: [{ name: "Special Weather Statement" }] });
+  expect(await list([statement], true)).toMatchObject({ calm: false, noWarnings: null, notice: note, rows: [{ name: "Special Weather Statement" }] });
+  // Beside a warning that leads as well; and without any it's the note there was.
+  expect(await list([tornado], true)).toMatchObject({ kind: "red", stale: null, notice: note });
+  // Once that says how old the list is, one sentence is enough.
+  expect(await list([tornado], true, 12)).toMatchObject({ kind: "red", stale: expect.stringMatching(/12 min ago/) as string, notice: null });
+  expect(await list([], true)).toMatchObject({ noWarnings: null, notice: { title: "Check Environment Canada", detail: expect.stringMatching(/^We can't tell you/) as string } });
+});

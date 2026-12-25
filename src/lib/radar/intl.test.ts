@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { gridTimes, INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, matchFrames, parseJmaTimes } from "./intl";
+import { gridTimes, INTL_RADARS, intlFrame, intlRadarsInView, jmaStamp, intlMinutes, matchFrames, parseJmaTimes } from "./intl";
+
+it("asks for the same list of times while a loop's span changes by a few minutes with each scan", () => {
+  const loop = (span: number) => [0, span * 60_000, Number.NaN];
+  expect([56, 60, 66, 70].map((m) => intlMinutes(loop(m)))).toEqual([90, 90, 90, 90]);
+  expect(intlMinutes(loop(120))).toBe(150);
+  expect(intlMinutes(loop(240))).toBe(250);
+  expect(intlMinutes([0])).toBe(60);
+});
 
 describe("international radar", () => {
   it("builds WMS tile templates with the time", () => {

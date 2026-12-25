@@ -326,6 +326,7 @@ export const OPENING: Record<string, string> = {
   "Tornado, thunderstorm and flash flood warnings only": "Solo avisos de tornado, tormenta e inundación repentina",
   "Some county-wide alerts may be missing": "Pueden faltar algunas alertas para todo el condado",
   "A weather alert is out that this app can't read": "Hay una alerta meteorológica que esta aplicación no puede leer",
+  "There may be another alert that we can't show.": "Puede haber otra alerta que no podemos mostrar.",
   "See weather.gov.": "Consulta weather.gov.",
   "Watches may be missing too.": "También pueden faltar vigilancias.",
   "Watches and county-wide alerts couldn't be loaded.": "No se pudieron cargar las vigilancias ni las alertas para todo el condado.",

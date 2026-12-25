@@ -75,7 +75,8 @@ export const WarningsTab = memo(function WarningsTab({ data: d, selectedId, onFo
           {t("Some watches, advisories or other countries' warnings couldn't be loaded, so the map may be missing them. Trying again automatically.")}
         </p>
       )}
-      {missing && !warningsFailed && (squares ? items.length : ranked.length) > 0 && (
+      {/* The line before says the same. */}
+      {missing && !hazardsFailed && !warningsFailed && (squares ? items.length : ranked.length) > 0 && (
         <p role="status" className="px-4 pt-3 text-xs text-ink-3 md:px-6">
           {missing}
         </p>
