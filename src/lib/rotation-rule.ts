@@ -51,7 +51,7 @@ export const isRotating = ({ tvs, meso }: Rotating) => cellSeverity({ tvs, meso,
 const isStrong = (c: Rotating & Pick<StormCell, "maxDbz" | "topKft">) => (!!c.tvs && (c.maxDbz ?? 0) >= LEADS_TVS_DBZ) || ((c.maxDbz ?? 0) >= LEADS_DBZ && (c.topKft ?? 0) >= LEADS_TOP_KFT);
 
 /** Where the cell is now: moved on from where the radar saw it. */
-const placeNow = (c: StormCell, now: number): LatLon => (c.motion ? destination(c, cellHeading(c.motion), (c.motion.speedKt * 1.852 * Math.max(0, now - Date.parse(c.time) || 0)) / 3_600_000) : c);
+export const placeNow = (c: StormCell, now: number): LatLon => (c.motion ? destination(c, cellHeading(c.motion), (c.motion.speedKt * 1.852 * Math.max(0, now - Date.parse(c.time) || 0)) / 3_600_000) : c);
 /** See `StormWarned.clear`, for the cell where it is now. */
 export const isClear = (c: StormCell, now: number, warned: StormWarned) => warned.clear(placeNow(c, now));
 

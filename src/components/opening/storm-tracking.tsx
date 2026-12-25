@@ -51,7 +51,7 @@ function Head({ line: l, className }: { line: TrackLine; className?: string }) {
   const t = useT();
   const show = useAppStore((s) => s.showRotation);
   return (
-    <button type="button" onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
+    <button type="button" data-back={`cell-${l.storm.id}`} onClick={() => show(l.storm.id, !!l.storm.tvs)} className={cn("text-left break-words", COVER, className)}>
       {l.plain.head}
       <span className="sr-only">. {t("Show this storm")}</span>
     </button>
@@ -72,7 +72,7 @@ function Row({ line: l }: { line: TrackLine }) {
           <Head line={l} className="min-w-0" />
         </span>
         <span className="mt-0.5 block text-[0.8125rem] leading-[1.0625rem] text-ink-2">
-          {l.plain.risk} {l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
+          {!l.asRain && l.plain.risk} {l.plain.act} {l.detail} {s.speedKt >= 3 && <span className="inline-block">{t("Moving {dir} at {speed}.", { dir: t(compassPoint(s.headingDeg)), speed: fmt.wind(s.speedKt / 1.943844) })}</span>}
         </span>
       </span>
     </li>
@@ -86,7 +86,7 @@ function Cell({ line: l }: { line: TrackLine }) {
       <Eta line={l} compact />
       <Head line={l} className="block text-sm leading-[1.125rem] font-semibold" />
       {/* The time stands above. Of a storm that turns, also how far off it passes, and what that means. */}
-      <span className="block text-[0.8125rem] leading-[1.0625rem] break-words text-ink-2">{"closestKm" in l.storm ? l.plain.rest : l.plain.risk}</span>
+      <span className="block text-[0.8125rem] leading-[1.0625rem] break-words text-ink-2">{"closestKm" in l.storm ? l.plain.rest : !l.asRain && l.plain.risk}</span>
       <span className="sr-only">{l.detail}</span>
     </li>
   );

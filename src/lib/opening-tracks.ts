@@ -23,7 +23,7 @@ export interface TrackLine extends TrackingRow {
   /** For the smallest labels on the map: "Rain, hail", "Rotating storm". */
   tag: string;
   /** What it means for the place, first in plain words, then what else there is to know. */
-  plain: { head: string; rest: string; /** What its rotation means, also part of `rest`. */ risk: string | null; /** What to do about that, where there's room. */ act: string | null };
+  plain: { head: string; rest: string; /** What its rotation means, also part of `rest`: not for the storm that leads for its rain, whose heading says it (`asRain`). */ risk: string | null; /** What to do about that, where there's room. */ act: string | null };
   /** The label on the map, under the time: "Heaviest rain and hail," / "7 mi west now". */
   label: readonly string[];
 }
@@ -53,7 +53,7 @@ function plainWords(row: TrackingRow, kind: StormMarkKind, vars: { distance: str
     const sure = surelyMisses(row.storm.closestKm, row.minutes);
     return say(sure ? t("Rotating storm passes by") : t("Rotating storm may pass close by"), sure ? t("{distance} {side}.", vars) : t("About {distance} {side}.", vars), risk);
   }
-  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, risk);
+  return say(kind === "rotation" ? t("Rotating storm heading here") : kind === "hail" ? t("Heavy rain and hail here") : t("Heavy rain here"), about, row.asRain ? null : risk);
 }
 
 /** Lists and maps show this many storms before "2 more". */

@@ -28,6 +28,8 @@ export const TVS_MEANING: Record<TvsKind, string> = {
   ETVS: "The radar found a tight, fast rotation higher up in this storm, called an elevated tornado vortex signature (ETVS).",
 };
 export const TVS_CAUTION = "Most of these happen without a tornado. Warnings come from the National Weather Service.";
+/** All of that where an official warning holds at the storm, or nobody knows: then nothing calms (lib/rotation-rule). */
+export const TVS_WARNED = "Warnings come from the National Weather Service.";
 
 /** Triangles closer than this would hide each other: they share one, with their number. */
 export const TVS_GROUP_PX = 18;
