@@ -442,7 +442,15 @@ ufw --force enable >/dev/null
 
 # ── The code ────────────────────────────────────────────────────────────────
 id "$SVC_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir "$BASE" --shell /usr/sbin/nologin "$SVC_USER"
-chmod 755 "$BASE"
+# The web app's user may put things there (npm's cache, a database file), but not move or replace what is root's: root runs
+# scripts from $SRC. (The 1 in front: as in /tmp, only the owner of a thing can do that.)
+chown root:"$SVC_USER" "$BASE"
+chmod 1775 "$BASE"
+if [ -L "$SRC" ] || { [ -e "$SRC" ] && [ "$(stat -c %u "$SRC")" != 0 ]; }; then
+  warn "$SRC isn't root's. It's put aside as $SRC.aside and loaded anew."
+  rm -rf "$SRC.aside"
+  mv -T "$SRC" "$SRC.aside"
+fi
 say "Getting Storm Central ($BRANCH)"
 if [ -d "$SRC/.git" ]; then
   git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
@@ -663,8 +671,8 @@ EOF
   # days, so before this is opened to everybody the number has to be far above what a few strangers can fill.
   grep -q '^PUSH_MAX_PHONES=' "$APP_ENV" || echo "PUSH_MAX_PHONES=50" >>"$APP_ENV"
 
-  mkdir -p "$BASE/app"
-  chown "$SVC_USER:" "$BASE/app"
+  # The user's own from the start: root never writes there (app-deploy.sh says why).
+  runuser -u "$SVC_USER" -- mkdir -p "$BASE/app"
   install -m 755 "$SRC/vps/app-deploy.sh" /usr/local/bin/stormcentral-app-deploy
   cat >/etc/systemd/system/stormcentral-app.service <<EOF
 [Unit]
@@ -1033,7 +1041,7 @@ EOF
 fi
 if [ -n "$APP_DOMAIN" ]; then
   cat <<EOF
-Web app:  running $(cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
+Web app:  running $(runuser -u "$SVC_USER" -- cat "$BASE/app/deployed" 2>/dev/null | cut -c1-7) behind Caddy; it updates itself from main every 5 minutes.
   Logs:     journalctl -u stormcentral-app -f        Updates: journalctl -u stormcentral-app-deploy -f
   For failover, run this setup on another server as the watcher, with this server's IP.
 EOF

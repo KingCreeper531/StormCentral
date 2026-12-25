@@ -200,6 +200,25 @@ jobs:
           # ...and nothing else.
           if ahead | grep -i '^cloudflare-cdn'; then echo "::error::Cloudflare could keep a stray piece as a main screen"; exit 1; fi
           if page -o /dev/null -D - -H 'next-router-prefetch: 1' https://app.test/news | grep -iE '^cloudflare-cdn|s-maxage'; then echo "::error::Cloudflare could keep a whole page as a main screen's data"; exit 1; fi
+      - name: What the web app's user puts into its folder doesn't make root write anywhere else
+        # As if somebody had got into the app: links in the places where an update writes.
+        run: |
+          app=/opt/stormcentral/app
+          as() { sudo -u stormcentral "$@"; }
+          sudo mkdir -p /srv/root/folder && echo untouched | sudo tee /srv/root/program /srv/root/file > /dev/null
+          before=$(sudo find /srv/root -printf '%p %u %s\n' | sort)
+          as mv $app/deployed $app/deployed.away; as mv $app/places $app/places.away
+          as ln -sfn /srv/root/program $app/mosaic.mjs.new
+          as ln -s /srv/root/file $app/deployed
+          as ln -s /srv/root/folder $app/places
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          test "$before" = "$(sudo find /srv/root -printf '%p %u %s\n' | sort)"
+          grep -qx untouched /srv/root/program && grep -qx untouched /srv/root/file
+          as rm $app/mosaic.mjs.new $app/places && as mv $app/places.away $app/places
+          sudo STORMCENTRAL_BRANCH="$BRANCH" /usr/local/bin/stormcentral-app-deploy --force
+          curl -skf --resolve app.test:443:127.0.0.1 https://app.test/api/health | grep -q '"ok":true'
+          # Nor can it put something else in the place of the code that the setup runs as root.
+          if as mv /opt/stormcentral/StormCentral /opt/stormcentral/mine; then echo "::error::The app's user can replace root's code"; exit 1; fi
       - name: Our own radar map stays off after the command that the setup prints for that
         run: |
           # Off for good, not until the next look for updates. (With the lock taken, that look ends at once, as when there's nothing new.)

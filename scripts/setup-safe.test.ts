@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +18,28 @@ beforeEach(() => void (dir = mkdtempSync(path.join(tmpdir(), "setup-safe-"))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.skipIf(process.platform !== "linux")("running vps/setup.sh again", () => {
+  it("runs nothing of root's from a place that the web app's user could have changed", () => {
+    // Its folder is as /tmp: that user may put things there, and not move or replace root's.
+    expect(setup).toMatch(/^chown root:"\$SVC_USER" "\$BASE"\nchmod 1775 "\$BASE"$/m);
+    // What lies in the place of our code and isn't root's is put aside, a link too, and what that points to stays as it is.
+    const part = between('if [ -L "$SRC" ]', 'say "Getting');
+    const src = path.join(dir, "StormCentral");
+    mkdirSync(path.join(dir, "elsewhere"));
+    writeFileSync(path.join(dir, "elsewhere/file"), "");
+    symlinkSync(path.join(dir, "elsewhere"), src);
+    const run = () => bash(`warn() { echo "!! $*"; }\nstat() { echo "$OWNER"; }\n${part}`, { SRC: src, OWNER: "0" });
+    expect(run()).toMatchObject({ status: 0, stdout: expect.stringContaining("isn't root's") as string });
+    expect([existsSync(src), readdirSync(path.join(dir, "elsewhere"))]).toEqual([false, ["file"]]);
+    // Root's own stays, and so does nothing at all.
+    expect(run()).toMatchObject({ status: 0, stdout: "" });
+    mkdirSync(src);
+    expect(run()).toMatchObject({ status: 0, stdout: "" });
+    expect(existsSync(src)).toBe(true);
+    // The app's folder is that user's: root makes nothing there and gives nothing there away.
+    expect(setup).not.toMatch(/chown[^\n]*"\$BASE\/app/);
+    expect(setup).toContain('runuser -u "$SVC_USER" -- mkdir -p "$BASE/app"');
+  });
+
   it("takes both of Cloudflare's lists or those of the last time, never half: visitors would be turned away", () => {
     const part = between("  # Both lists or none", "fi\nif [ -n \"$APP_DOMAIN\" ] && [ -z \"$DOMAIN\" ]").replaceAll("/etc/caddy/Caddyfile", `${dir}/Caddyfile`);
     const run = (v4: string, v6: string) => bash(`warn() { echo "!! $*" >&2; }\ncurl() { case "$*" in *v4) ${v4} ;; *) ${v6} ;; esac; }\n${part}\necho "on with:" $CF_RANGES`, { CONF: dir });
