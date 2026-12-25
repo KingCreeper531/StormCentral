@@ -60,3 +60,10 @@ it("says that notifications need a place while there's only the example, never t
   expect(own).not.toContain("Notifications need a place.");
   expect(own).toContain("start at Norman, OK");
 });
+
+it("has the practice right after the notifications, where somebody looks who thinks about warnings", () => {
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(AlertsSettings)));
+  const at = ["Notify me", "Practice a tornado warning", "More notifications", "Saved places", "Custom alerts"].map((x) => html.indexOf(x));
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  expect(at[0]).toBeGreaterThan(0);
+});
