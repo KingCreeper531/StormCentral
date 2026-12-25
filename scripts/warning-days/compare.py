@@ -45,6 +45,8 @@ for t, got, unread in apps[0]["list"]:
             F["emergency differs"].append(f"{k} {clock(t)} app {tags}")
         if ("PDS" in tags) != (s["pds"] and not s["emergency"]):
             F["dangerous situation differs"].append(f"{k} {clock(t)} app {tags} bulletin pds {s['pds']} emergency {s['emergency']}")
+        if ("OBSERVED" in tags) != s["observed"]:
+            F["observed differs"].append(f"{k} {clock(t)} app {tags}")
         if s["confirmed"] and not s["observed"] and not {"OBSERVED", "TORNADO EMERGENCY", "PDS"} & set(tags):
             F["(told) confirmed only in words"].append(k)
     # 5: an emergency below something milder.
@@ -73,7 +75,7 @@ for pid, p in P.items():
     mine = [(k, s, shape[id(s)].contains(pt), shape[id(s)].exterior.distance(pt) * KM * 0.8 > 0.1) for k, s in near]
     st = state[pid]
     j, cur = 0, None
-    first, worst = {}, {}
+    first, worst, told, due = {}, {}, {}, []
     for t in range(a, b + 1, 60):
         while j < len(st) and st[j][0] <= t:
             cur = st[j][1]
@@ -82,6 +84,9 @@ for pid, p in P.items():
         unsure = {k for k, s, inside, sure in mine if s["from"] <= t < s["to"] and not sure}
         for k, s in here.items():
             first.setdefault(k, t)
+            if s["grade"] > told.get(k, -1):
+                told[k] = s["grade"]
+                due.append((clock(t), k, s["grade"]))
             if s["emergency"]:
                 worst.setdefault(k, t)
         app = [k for k in cur[4] if k in ev and t < 1e12] if cur else []
@@ -95,6 +100,9 @@ for pid, p in P.items():
             if hot and app[0] not in hot:
                 F["place: emergency doesn't lead"].append(f"{pid} {clock(t)} leads {app[0]}, emergency {sorted(hot)}")
             lead = here.get(app[0])
+            seen = {k for k, s in here.items() if ".TO." in k and (s["observed"] or s["pds"] or s["emergency"])}
+            if seen and app[0] not in seen | unsure:
+                F["place: a tornado that was seen doesn't lead"].append(f"{pid} {clock(t)} leads {app[0]}, seen {sorted(seen)}")
             tor = [k for k in here if ".TO." in k]
             if tor and ".TO." not in app[0] and not (lead and lead["emergency"]):
                 F["place: something milder than a tornado warning leads"].append(f"{pid} {clock(t)} {app[0]}")
@@ -103,7 +111,7 @@ for pid, p in P.items():
             if sp and sp[1][0] + "T" == z and cur[2]:
                 untils += 1
                 m = __import__("re").search(r"until (?:(\w{3}) )?(.+)$", cur[2])
-                said = m[2].replace(" EDT", "").replace(" CDT", "").replace(":00 ", ":00 ")
+                said = m[2].replace(" EDT", "").replace(" CDT", "").replace(" EST", "").replace(" CST", "").replace(":00 ", ":00 ")
                 norm = {"NOON": "12:00 PM", "MIDNIGHT": "12:00 AM"}.get(sp[2], sp[2])
                 if said.lower().replace("noon", "12:00 pm").replace("midnight", "12:00 am").replace(" tonight", "") != norm.lower() and sp[0] == lead["end"]:
                     F["place: the end reads differently"].append(f"{pid} {clock(t)} app '{cur[2]}' bulletin '{sp[2]} {sp[1]}'")
@@ -113,13 +121,12 @@ for pid, p in P.items():
     for i, n in ids.items():
         if n > 1:
             F["told twice"].append(f"{pid} {[(clock(t), title) for t, j, title, _ in got if j == i]}")
-    if len(got) < len(first):
-        F["fewer notifications than warnings"].append(f"{pid} {len(got)} of {len(first)}: {sorted((clock(t), k) for k, t in first.items())} got {[(clock(t), title) for t, _, title, _ in got]}")
+    if len(got) != len(due):
+        near_line = any(not sure for *_, sure in mine)
+        F[("(told, near a line) " if near_line else "") + ("fewer" if len(got) < len(due) else "more") + " notifications than news"].append(f"{pid} due {due} got {[(clock(t), title, body[:40]) for t, _, title, body in got]}")
     for k, t in worst.items():
         if not any(abs(x[0] - t) <= 60 and "Emergency" in x[2] for x in got):
             F["emergency not told"].append(f"{pid} {k} {clock(t)} got {[(clock(x[0]), x[2]) for x in got]}")
-    if len(got) > len(first) + sum(1 for k in worst if worst[k] != first[k]):
-        F["more notifications than news"].append(f"{pid}: {len(got)} for {len(first)} warnings: {[(clock(x[0]), x[2], x[3][:60]) for x in got]}")
 print("places", len(P), "| minutes under a warning", checked, "| ends compared", untils, "| notifications", sum(map(len, notes.values())))
 
 # The phones' watcher: one new for each event, and worse at each emergency.
@@ -129,6 +136,8 @@ began = {k for k, e in ev.items() if e["spans"] and a <= e["spans"][0]["from"] <
 print("watcher: new", len(new), "of", len(began), "| missing", sorted(began - new)[:8], "| news", collections.Counter(x[2] for x in news))
 hot = {k: next(s["from"] for s in e["spans"] if s["emergency"]) for k, e in ev.items() if any(s["emergency"] for s in e["spans"])}
 for k, t in sorted(hot.items()):
+    if not a <= t <= b:
+        continue
     x = [n for n in news if n[1].endswith(k) and n[3] == 3]
     if not x:
         F["watcher: emergency not told"].append(f"{k} {clock(t)}")

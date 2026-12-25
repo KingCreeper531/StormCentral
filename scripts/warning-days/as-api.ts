@@ -17,11 +17,13 @@ export interface Sent {
 }
 
 const NAMES: Record<string, string> = { TO: "Tornado Warning", SV: "Severe Thunderstorm Warning", FF: "Flash Flood Warning", EW: "Extreme Wind Warning", MA: "Special Marine Warning", SQ: "Snow Squall Warning", DS: "Dust Storm Warning" };
+/** Warnings (W), watches (A) and advisories (Y) that go by zones. */
+export const ZONE_NAMES: Record<string, string> = Object.fromEntries(Object.entries({ WS: "Winter Storm", WW: "Winter Weather", BZ: "Blizzard", LE: "Lake Effect Snow", IS: "Ice Storm", WC: "Wind Chill", HW: "High Wind", WI: "Wind", HZ: "Hard Freeze", FZ: "Freeze" }).flatMap(([k, v]) => [[`${k}.W`, `${v} Warning`], [`${k}.A`, `${v} Watch`], [`${k}.Y`, `${v} Advisory`]]));
 const OFFSET: Record<string, string> = { EST: "-05:00", EDT: "-04:00", CST: "-06:00", CDT: "-05:00", MST: "-07:00", MDT: "-06:00", PST: "-08:00", PDT: "-07:00", AST: "-04:00", AKST: "-09:00", AKDT: "-08:00", HST: "-10:00" };
 const local = (ms: number, off: string) => `${new Date(ms + (off[0] === "-" ? -1 : 1) * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4))) * 60_000).toISOString().slice(0, 19)}${off}`;
 const vtecTime = (s: string) => (s.startsWith("000000") ? NaN : Date.UTC(2000 + +s.slice(0, 2), +s.slice(2, 4) - 1, +s.slice(4, 6), +s.slice(7, 9), +s.slice(9, 11)));
 
-export function messagesOf(folder: string, day: string): Sent[] {
+export function messagesOf(folder: string, day: string, names: Record<string, string> = Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [`${k}.W`, v]))): Sent[] {
   const bulletins: { office: string; at: number; lines: string[]; n: number }[] = [], had = new Set<string>();
   const first = Date.parse(`${day}T00:00Z`) - 2 * 86_400_000;
   for (const f of readdirSync(folder).filter((x) => x.startsWith(day)).sort()) {
@@ -45,7 +47,7 @@ export function messagesOf(folder: string, day: string): Sent[] {
     const seg: string[][] = [[]];
     for (const l of b.lines) if (l.startsWith("$$")) seg.push([]); else seg.at(-1)!.push(l);
     seg.forEach((lines, s) => {
-      const codes = lines.flatMap((l) => (/^\/O\.[A-Z]{3}\.[A-Z]{4}\.[A-Z]{2}\.W\.\d{4}\./.test(l) ? [l.trim()] : []));
+      const codes = lines.flatMap((l) => (/^\/O\.[A-Z]{3}\.[A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4}\./.test(l) ? [l.trim()] : []));
       if (!codes.length) return;
       const top = lines.findIndex((l) => l.startsWith("/")), ugc: string[] = [];
       let head = top - 1;
@@ -71,12 +73,13 @@ export function messagesOf(folder: string, day: string): Sent[] {
       for (let k = 0; k + 1 < spots.length; k += 2) where.push(`${(spots[k]! / 100).toFixed(2)},-${(spots[k + 1]! / 100).toFixed(2)}`);
       const headline = /^\.\.\.([\s\S]+?)\.\.\.\s*$/m.exec(text)?.[1]?.replace(/\s+/g, " ");
       codes.forEach((code, c) => {
-        const [, action, office, kind, , number, begins, ends] = /^\/O\.([A-Z]{3})\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\.(\S{12})-(\S{12})\//.exec(code) ?? [];
-        if (!kind || !NAMES[kind]) return;
-        const event = `${office}.${kind}.W.${number}`, id = `urn:oid:2.49.0.1.840.0.${b.n.toString(16).padStart(8, "0")}.${String(s + 1).padStart(3, "0")}.${c + 1}`, sent = local(b.at, zone), over = /CAN|EXP|UPG/.test(action!);
+        const [, action, office, kind, grade, number, begins, ends] = /^\/O\.([A-Z]{3})\.([A-Z]{4})\.([A-Z]{2})\.([A-Z])\.(\d{4})\.(\S{12})-(\S{12})\//.exec(code) ?? [];
+        const name = names[`${kind}.${grade}`];
+        if (!kind || !name || number === "0000") return;
+        const event = `${office}.${kind}.${grade}.${number}`, id = `urn:oid:2.49.0.1.840.0.${b.n.toString(16).padStart(8, "0")}.${String(s + 1).padStart(3, "0")}.${c + 1}`, sent = local(b.at, zone), over = /CAN|EXP|UPG/.test(action!);
         const refs = before.get(event) ?? [], had = out.findLast((x) => x.event === event && !Number.isNaN(x.end));
         const end = Number.isNaN(vtecTime(ends!)) ? (had?.end ?? NaN) : vtecTime(ends!);
-        const params: Record<string, string[]> = { VTEC: [code], ...(headline && { NWSheadline: [headline] }) };
+        const params: Record<string, string[]> = { VTEC: [code], ...((names === ZONE_NAMES ? all.split(/\.\.\./).map((x) => x.replace(/\s+/g, " ").trim()).find((x) => x.toUpperCase().includes(name.toUpperCase())) : headline) && { NWSheadline: [names === ZONE_NAMES ? all.split(/\.\.\./).map((x) => x.replace(/\s+/g, " ").trim()).find((x) => x.toUpperCase().includes(name.toUpperCase()))! : headline!] }) };
         if (mot) { const day = new Date(b.at + 6 * 3_600_000).toISOString().slice(0, 10); let t = Date.parse(`${day}T${mot[1]}:${mot[2]}Z`); while (t > b.at + 6 * 3_600_000) t -= 86_400_000; params.eventMotionDescription = [`${new Date(t).toISOString().slice(0, 19)}-00:00...storm...${mot[3]}...${mot[4]}...${where.join(" ")}`]; }
         const old = /^(?:WIND\.\.\.HAIL|HAIL\.\.\.WIND) (.+)$/m.exec(all)?.[1];
         const hail = tag(/^(?:MAX )?HAIL(?: SIZE)?\.\.\.(.+)$/m) ?? /([<>]?\s*[\d.]+)\s*IN/.exec(old ?? "")?.[1], wind = tag(/^(?:MAX )?WIND(?: GUST)?\.\.\.(?!HAIL)(.+)$/m) ?? /([<>]?\s*\d+)\s*MPH/.exec(old ?? "")?.[1];
@@ -85,9 +88,9 @@ export function messagesOf(folder: string, day: string): Sent[] {
         out.push({ at: b.at, event, action: action!, end, raw: {
           id: `https://api.weather.gov/alerts/${id}`, type: "Feature", geometry: ring.length > 3 ? { type: "Polygon", coordinates: [ring] } : null,
           properties: {
-            id, status: "Actual", messageType: over ? "Cancel" : action === "NEW" ? "Alert" : "Update", event: NAMES[kind], sent, effective: sent, onset: Number.isNaN(vtecTime(begins!)) ? sent : local(vtecTime(begins!), zone), expires: local(end, zone), ends: local(end, zone),
-            severity: kind === "TO" || kind === "EW" ? "Extreme" : "Severe", urgency: over ? "Past" : "Immediate", certainty: "Observed", senderName: `NWS ${office!.slice(1)}`, areaDesc: "", geocode: { UGC: ugc }, affectedZones: ugc.map((u) => `https://api.weather.gov/zones/${u[2] === "C" ? "county" : "forecast"}/${u}`),
-            headline: `${NAMES[kind]} issued by NWS ${office!.slice(1)}`, description: text.trim(), instruction: todo?.trim() ?? null, references: refs.length ? refs.map((r) => ({ ...r })) : [], parameters: params,
+            id, status: "Actual", messageType: over ? "Cancel" : action === "NEW" ? "Alert" : "Update", event: name, sent, effective: sent, onset: Number.isNaN(vtecTime(begins!)) ? sent : local(vtecTime(begins!), zone), expires: local(end, zone), ends: local(end, zone),
+            severity: names === ZONE_NAMES ? (grade === "W" ? "Severe" : "Moderate") : kind === "TO" || kind === "EW" ? "Extreme" : "Severe", urgency: over ? "Past" : "Immediate", certainty: "Observed", senderName: `NWS ${office!.slice(1)}`, areaDesc: "", geocode: { UGC: ugc }, affectedZones: ugc.map((u) => `https://api.weather.gov/zones/${u[2] === "C" ? "county" : "forecast"}/${u}`),
+            headline: `${name} issued by NWS ${office!.slice(1)}`, description: text.trim(), instruction: todo?.trim() ?? null, references: refs.length ? refs.map((r) => ({ ...r })) : [], parameters: params,
           },
         } });
         before.set(event, [...refs, { identifier: id, sent }]);

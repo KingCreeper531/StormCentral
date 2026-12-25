@@ -103,8 +103,15 @@ def parts(b):
 
 def level(seg, kind):
     s = re.sub(r"\s+", " ", seg.upper())
-    named = "TORNADO EMERGENCY" in s if kind == "TO" else "FLASH FLOOD EMERGENCY" in s
-    return dict(emergency=named, pds="PARTICULARLY DANGEROUS SITUATION" in s, observed=bool(re.search(r"TORNADO\.\.\.OBSERVED", s)), confirmed=bool(re.search(r"CONFIRMED (?:LARGE )?(?:AND EXTREMELY DANGEROUS )?TORNADO|TORNADO (?:WAS|HAS BEEN) (?:REPORTED|SPOTTED|CONFIRMED)", s)) if kind == "TO" else False)
+    tag = lambda name: (re.search(rf"^{name}\.\.\.\s*(.+?)\s*$", seg.upper(), re.M) or [None, ""])[1]
+    threat = {tag("TORNADO DAMAGE THREAT"), tag("THUNDERSTORM DAMAGE THREAT"), tag("FLASH FLOOD DAMAGE THREAT")}
+    named = ("TORNADO EMERGENCY" in s if kind == "TO" else "FLASH FLOOD EMERGENCY" in s) or "CATASTROPHIC" in threat
+    pds = "PARTICULARLY DANGEROUS SITUATION" in s or (kind == "TO" and "CONSIDERABLE" in threat)
+    seen = tag("TORNADO") == "OBSERVED"
+    grade = 3 if named else 2 if pds or "DESTRUCTIVE" in threat or ("CONSIDERABLE" in threat and kind != "SV") else 1 if seen or "CONSIDERABLE" in threat else 0
+    grade += 0.5 if kind == "SV" and tag("TORNADO") == "POSSIBLE" else 0
+    confirmed = kind == "TO" and re.search(r"CONFIRMED (?:LARGE )?(?:AND EXTREMELY DANGEROUS )?TORNADO|TORNADO (?:WAS|HAS BEEN) (?:REPORTED|SPOTTED|CONFIRMED)", s) is not None
+    return dict(emergency=named, pds=pds, observed=seen, confirmed=confirmed, grade=grade)
 
 
 def events(bs):
@@ -146,7 +153,7 @@ def events(bs):
             if last and last["from"] == s["at"]:
                 spans.pop()
             end = s["end"] or (last and last["end"])
-            last = {"from": s["at"], "to": end, "end": end, **{q: s[q] for q in ("ring", "spoken", "emergency", "pds", "observed", "confirmed")}}
+            last = {"from": s["at"], "to": end, "end": end, **{q: s[q] for q in ("ring", "spoken", "emergency", "pds", "observed", "confirmed", "grade")}}
             spans.append(last)
         e["spans"] = [s for s in spans if s["to"] and s["to"] > s["from"]]
     return sorted(ev.values(), key=lambda e: e["key"])
