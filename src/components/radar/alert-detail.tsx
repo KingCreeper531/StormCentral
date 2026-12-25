@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { flowing } from "@/lib/alert-flowing";
 import { firstWords, withoutCodes } from "@/lib/alert-text";
+import { whatOf } from "@/lib/alert-what";
 import { endsAt } from "@/lib/alerting/told";
 import { whenLine, whenText } from "@/lib/alert-when";
 import { inEnglish } from "@/lib/warning-advice";
@@ -171,12 +172,6 @@ export function AlertDetail({
   // The archive's bulletins come with their lines for machines; the link under the text leads to the original.
   const { french, english } = useCanadasFrench(a);
   const text = french?.text ?? a.description;
-  const words = useMemo(() => {
-    if (a.source === "spotter") return text;
-    const some = (expanded ? withoutCodes : firstWords)(text);
-    // Canada breaks no line in the middle of a sentence: each of its lines is meant.
-    return a.source === "eccc" ? some : flowing(some);
-  }, [a.source, text, expanded]);
   /** So that a screen reader says it as French. */
   const lang = french ? "fr" : undefined;
   const textId = useId();
@@ -198,6 +193,16 @@ export function AlertDetail({
   const rivers = useRivers([a]);
   const event = withRiver(eventName(t.lang, a.event), a, t);
   const flood = floodMeaning(a, now, t);
+  // What is happening stands right under the times, in the agency's words, unless the river's own line says it.
+  const happening = useMemo(() => whatOf(text, a.event, a.source), [text, a.event, a.source]);
+  const what = !flood && !over && !replaced ? happening : null;
+  const words = useMemo(() => {
+    if (a.source === "spotter") return text;
+    // The few lines shown at first go on where that ends.
+    const some = expanded ? withoutCodes(text) : what?.rest ? withoutCodes(what.rest) : firstWords(text);
+    // Canada breaks no line in the middle of a sentence: each of its lines is meant.
+    return a.source === "eccc" ? some : flowing(some);
+  }, [a.source, text, expanded, what]);
   // Its text begins with every gauge of the river: one's own comes first here.
   const gauge = a.description && !over && !replaced ? rivers?.gaugeOf(a, now, t) : null;
   const feet = (n: string) => `${n}\u00a0ft`;
@@ -207,6 +212,8 @@ export function AlertDetail({
   const hasFacts = !!(a.hazards.maxHail || a.hazards.maxWind || a.hazards.tornado || a.motion);
   // "Observed" repeats the Tornado fact below.
   const tags = a.hazards.tornado ? a.tags.filter((tag) => tag !== "OBSERVED") : a.tags;
+  const between = tags.length > 0 || hasFacts || !!reports;
+  const language = english ? <CanadasLanguage why={english} at={loc} /> : !french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>;
   const issued = (
     <>
       {!whole && <p className="text-xs text-ink-3">{a.sender}</p>}
@@ -241,6 +248,15 @@ export function AlertDetail({
       {replaced && <p className="mt-2 text-sm font-semibold text-ink">{t("The National Weather Service has since updated or ended this one.")}</p>}
 
       {flood && !over && !replaced && <p className="mt-2 text-sm leading-[1.375rem] font-medium text-ink">{flood}</p>}
+
+      {what && (
+        <div className="mt-2">
+          {language}
+          <p lang={lang} className="text-sm leading-[1.375rem] font-medium break-words whitespace-pre-line text-ink">
+            {what.what}
+          </p>
+        </div>
+      )}
 
       {gauge && (
         <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 max-[17rem]:grid-cols-1 gap-y-3 border-t border-line pt-3">
@@ -280,7 +296,8 @@ export function AlertDetail({
             {t("Unofficial spotter-network warning. Not from the National Weather Service: always follow official warnings.")}
           </p>
         )}
-        {!french && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
+        {/* Once, before the first words that are; again where some of ours stand between. */}
+        {!french && !(what && !between) && inEnglish(a, t) && <p className="mb-1 text-xs text-ink-2">{t("In English:")}</p>}
         {a.headline && a.source !== "spotter" && !(whole && ONLY_UNTIL.test(a.headline)) && <p className="text-sm font-medium text-ink">{a.headline}</p>}
         {french && (
           <p lang="fr" className="text-sm font-medium text-ink">
@@ -295,7 +312,7 @@ export function AlertDetail({
         {loading && <p className="mt-2 text-[0.8125rem] text-ink-3">{t("Loading the full text…")}</p>}
         {failed && <p className="mt-2 text-[0.8125rem] text-caution">{t("Couldn't load the full text right now.")}</p>}
         {a.noText === "gone" && <p className="mt-2 text-[0.8125rem] text-caution">{t("There's a new version of Storm Central. Reload the page to go on.")}</p>}
-        {english && <CanadasLanguage why={english} at={loc} />}
+        {english && !what && <CanadasLanguage why={english} at={loc} />}
         <div id={textId}>
           <p
             lang={lang}
