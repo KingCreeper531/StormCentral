@@ -43,6 +43,8 @@ export interface RadarLoopOptions {
   archiveEnd?: number | null;
   /** Others are watching (on air): a loop that's paused doesn't go on to a newer scan by itself. */
   stays?: boolean;
+  /** Data is saved: the loop stands on the newest scan, and the older ones load once somebody presses Play. */
+  saves?: boolean;
 }
 
 export interface RadarLoop {
@@ -71,6 +73,14 @@ export interface RadarLoop {
   /** The radars on the map that the estimate leaves out: NOAA's other areas and other countries. */
   without: readonly string[];
   playing: boolean;
+  /** The older scans aren't loaded: data is saved, and nobody has pressed Play. */
+  newestOnly: boolean;
+  /** With `newestOnly`: the frame somebody has stepped to, while its pictures load; else -1. The one before stays on the map, and in the bar with its own time. */
+  going: number;
+  /** That frame's pictures failed. They're asked for again with the next scan. */
+  goingFailed: boolean;
+  /** Another layer at the loop's times loads something for the frame it is going to: the loop goes there once all of it is in. */
+  onWait: (layer: string, waits: boolean) => void;
   ready: boolean[];
   buffered: number;
   crossfadeMs: number;
@@ -129,7 +139,7 @@ interface Place extends LoopPlace {
  * The clock only advances onto frames whose tiles are buffered, so the
  * viewer never sees a half-loaded frame.
  */
-export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false }: RadarLoopOptions): RadarLoop {
+export function useRadarLoop({ site, product, frameCount, speed, crossfade, autoplay = true, over, futureHours = 0, historyMinutes = 0, nowcast, archiveEnd = null, stays = false, saves = false }: RadarLoopOptions): RadarLoop {
   const archived = archiveEnd != null;
   const online = useOnline();
   const isMosaic = site === null;
@@ -245,8 +255,17 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   );
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
-  const [playing, setPlaying] = useState(autoplay);
+  const [playing, setPlaying] = useState(autoplay && !saves);
+  // Once asked for they stay: paused again, the loop is there to step through.
+  const [asked, setAsked] = useState(false);
+  if (playing && !asked) setAsked(true);
+  const newestOnly = saves && !asked;
   const [ready, setReady] = useState<boolean[]>([]);
+  const [failed, setFailed] = useState<boolean[]>([]);
+  /** The id of the frame somebody has stepped to. */
+  const [goingTo, setGoingTo] = useState<string | null>(null);
+  const waits = useRef(new Set<string>());
+  const [waited, setWaited] = useState(0);
   const [pictures, setPictures] = useState<boolean | null>(null);
 
   // Which frame shows, and in which list. A new list is settled while rendering (as React recommends for
@@ -273,6 +292,12 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     placeRef.current = at;
   }, [at]);
 
+  const going = newestOnly && goingTo !== null ? frames.findIndex((f) => f.id === goingTo) : -1;
+  const goingRef = useRef(going);
+  useEffect(() => {
+    goingRef.current = going;
+  }, [going]);
+
   const setIndex = useCallback((i: number) => {
     placeRef.current = { ...placeRef.current, index: i, next: false };
     setPlace((p) => ({ ...p, index: i, next: false }));
@@ -283,12 +308,36 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     setTouchedAt(Date.now());
     setIndex(placeRef.current.index);
     setPlaying(play);
+    setGoingTo(null);
   }, [setIndex]);
+
+  /** An older scan that isn't loaded would be an empty map with a time on it, which looks like dry weather: the loop goes there once it's in. */
+  const goTo = useCallback(
+    (i: number) => {
+      touch(false);
+      if (newestOnly && i !== placeRef.current.index) setGoingTo(placeRef.current.frames[i]?.id ?? null);
+      else setIndex(i);
+    },
+    [setIndex, touch, newestOnly],
+  );
+  const onWait = useCallback((layer: string, on: boolean) => {
+    if (on === waits.current.has(layer)) return;
+    if (on) waits.current.add(layer);
+    else waits.current.delete(layer);
+    setWaited((n) => n + 1);
+  }, []);
+  // The layers' own effects run before this one: they have said by then what they still load for that frame.
+  useEffect(() => {
+    if (going < 0 || waits.current.size || ready.length !== frames.length || !ready[going]) return;
+    setIndex(going);
+    setGoingTo(null);
+  }, [going, ready, frames, waited, setIndex]);
 
   const onStatus = useCallback(
     (s: BufferStatus) => {
       statusRef.current = s;
       setReady(s.ready);
+      setFailed(s.failed);
       setPictures(s.pictures);
       const loop = keysOf(placeRef.current.frames);
       if (placeRef.current.next && newestIsIn(loop, s.ready)) setIndex(loop.live - 1);
@@ -352,10 +401,9 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
 
   const step = useCallback(
     (delta: number) => {
-      touch(false);
-      setIndex(stepIndex(placeRef.current.index, delta, placeRef.current.frames.length));
+      goTo(stepIndex(goingRef.current >= 0 ? goingRef.current : placeRef.current.index, delta, placeRef.current.frames.length));
     },
-    [setIndex, touch],
+    [goTo],
   );
 
   const drawn = useMemo(() => ({ frames, index: Math.min(index, Math.max(0, frames.length - 1)) }), [frames, index]);
@@ -380,6 +428,10 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     gap: named && live.length && !ahead.length ? (past && (gap === "dry" || gap === "few" || extrapolated.length) ? "failed" : gap) : null,
     without,
     playing: playing && !unavailable,
+    newestOnly,
+    going: named ? going : -1,
+    goingFailed: going >= 0 && !!failed[going],
+    onWait,
     ready: named ? ready : NOT_READY,
     buffered: named ? ready.filter(Boolean).length : 0,
     crossfadeMs: crossfadeFor(speed, crossfade),
@@ -391,10 +443,7 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
     product: scans.data?.product ?? iemProduct,
     liveCount: named ? liveCount : 0,
     estimateComing,
-    setIndex: (i) => {
-      touch(false);
-      setIndex(i);
-    },
+    setIndex: goTo,
     toggle: () => touch((p) => !p),
     play: () => touch(true),
     pause: () => touch(false),
