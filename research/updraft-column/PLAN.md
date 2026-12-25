@@ -66,3 +66,10 @@ Too far from the radars, no height near the melting level, or no file in time: t
 - **A badly measured column can turn a clear effect into a small one.** So a "no" here is a no for this way of measuring.
 - What can be seen with real storms depends on how many there are; that is written here after the first half has been looked at, before the second is opened.
 - "Nothing" had first given 1.9, because the invented column still knew a little about the growth before. That was the world's mistake, not the count's; both worlds are kept.
+
+## After the first half, before the second is opened (2026-12-25, 07:59 UTC)
+- 252 days loaded, 206 of them with such storms: 24,357 storms at quarter hours. The column can be seen at 96.5 of 100. In the first half 104 days, 11,733 rows. All in `first-half.txt`.
+- Learned on one part of the first half and judged on the other: 0.2 (A), -0.2 (B), 1.2 (C) and 1.5 (D) more of 100, ranges between 3 and 5 to each side.
+- **So the second half can see an effect of about 5 and more,** hardly a smaller one.
+- In plain shares a large column does go with growth: at the same liquid water now, 5 of 100 storms without a column gain liquid water in 15 minutes, 14 of 100 with a large one. Much of that is in what the rival knows already, for instance the storm's size.
+- **Nothing is changed:** no input, no limit, no setting. The program is the one pushed before (0e994c6).
