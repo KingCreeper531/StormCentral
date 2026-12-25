@@ -13,7 +13,8 @@ import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
 
-const page = vi.hoisted(() => ({ path: "/news" }));
+const page = vi.hoisted(() => ({ path: "/news", late: false }));
+vi.mock("@/hooks/use-lasting", () => ({ useLasting: (on: boolean) => on && page.late }));
 vi.mock("next/navigation", () => ({ usePathname: () => page.path, useRouter: () => ({ push: () => {} }) }));
 
 // The clock stands at noon: near midnight the bar names the day too ("until Thu 12:10 AM").
@@ -53,6 +54,23 @@ describe("the red warning's bar", () => {
     for (const path of ["/alerts", "/history", "/community"]) expect(on(path), path).toContain("We can&#x27;t check warnings right now");
     for (const path of ["/settings", "/news", "/news/read"]) expect(on(path), path).not.toContain("check warnings");
     page.path = "/news";
+  });
+
+  it("says that warnings are being checked, once that takes a moment, on the alerts', the history's and the spotters' pages only", () => {
+    const client = new QueryClient();
+    const got = Date.now() - 180 * 60_000;
+    client.setQueryData(qk.localAlerts(DEFAULT_LOCATION), { alerts: [], updated: at(-180) }, { updatedAt: got });
+    const on = (path: string, late = true) => {
+      Object.assign(page, { path, late });
+      const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(RedBar)));
+      Object.assign(page, { path: "/news", late: false });
+      return html;
+    };
+    for (const path of ["/alerts", "/history", "/community", "/community/scorecard"]) {
+      expect(on(path), path).toMatch(/Checking warnings\. Last checked /);
+      expect(on(path, false), path).not.toContain("Checking warnings");
+    }
+    for (const path of ["/settings", "/news", "/news/read", "/login", "/pro", "/privacy"]) expect(on(path), path).not.toContain("Checking warnings");
   });
 
   it("says how old \"nothing\" has become once the services refuse, as Daily, Radar and Air do, and in the end that it can't be checked", () => {

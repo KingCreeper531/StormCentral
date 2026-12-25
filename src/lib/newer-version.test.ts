@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { qk } from "@/hooks/queries";
 import { DEFAULT_LOCATION, useAppStore } from "@/store/app-store";
+import { deviceStorage } from "@/store/shared-storage";
 import type { WeatherAlert } from "./api/types";
 import { holdPage, keepView } from "./keep-view";
 import { loadedAgain } from "./loaded-again";
@@ -74,6 +75,24 @@ async function away(minutes: number, onReturn = () => {}): Promise<number> {
 }
 
 describe("a page that was left open", () => {
+  it("stays while the place on it couldn't be saved: it would come back about the last one, without a word", async () => {
+    let full = true;
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      removeItem: () => {},
+      setItem: () => {
+        if (full) throw new DOMException("full", "QuotaExceededError");
+      },
+    });
+    const storage = deviceStorage<object>()!;
+    void storage.setItem("stormcentral", { state: { location: "Norman" } });
+    expect(await away(6)).toBe(0);
+    // The next change found room, and the place went with it.
+    full = false;
+    void storage.setItem("stormcentral", { state: { location: "Norman" } });
+    expect(await away(6)).toBe(1);
+  });
+
   it("loads itself again in the newest version when somebody comes back, past Cloudflare's copy of its address", async () => {
     expect(await away(6)).toBe(1);
     expect(loads[0]).toBe(`?mode=daily&lat=35.2226&lon=-97.4395&version=${NEW}`);

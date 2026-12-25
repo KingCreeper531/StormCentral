@@ -13,7 +13,7 @@ const home: CheckedPlace = { name: "Norman, Oklahoma", lat: 35.22, lon: -97.44, 
 const mom: CheckedPlace = { name: "Moore, Oklahoma", lat: 35.34, lon: -97.49, selected: false };
 const T = 1_800_000_000_000;
 const at = (own: number, even = own - T) => ({ own, even });
-const answer = (alerts: WeatherAlert[], when = at(T), more: object = {}): Answer => ({ data: { alerts, updated: "", ...more }, at: when });
+const answer = (alerts: WeatherAlert[], when = at(T), more: object = {}): Answer => ({ data: { alerts, updated: "", listChanged: "2026-05-01T20:00:00Z", ...more }, at: when });
 const check = (list: [CheckedPlace, Answer | undefined][], now = at(T), maxAge = START_MS, askingSince: ReturnType<typeof at> | null = null) =>
   checkReal(list.map(([place, a]) => ({ place, answer: a })), { now, maxAge, askingSince });
 
@@ -30,7 +30,7 @@ describe("which real warning is shown", () => {
     expect(whole(heard(undefined, { alerts: [wind], updated: "", partial: true }, at(T)))).toEqual([]);
     // Also right after a whole one, whose age still counts for the rest.
     expect(whole(heard(answer([tornado]), { alerts: [wind], updated: "", partial: true }, at(T + 30_000)))).toEqual([]);
-    for (const a of [undefined, answer([], at(T - GO_ON_MS)), answer([], at(T), { covered: false })]) expect(whole(a)).toEqual([]);
+    for (const a of [undefined, answer([], at(T - GO_ON_MS)), answer([], at(T), { covered: false }), answer([], at(T), { listChanged: undefined })]) expect(whole(a)).toEqual([]);
     expect(moreSerious(wind, tornado)).toBeLessThan(0);
     expect(moreSerious(tornado, tornado)).toBe(0);
   });

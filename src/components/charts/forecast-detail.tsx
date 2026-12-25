@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useFormat } from "@/hooks/use-format";
 import { useT } from "@/lib/i18n/use-t";
 import { dayDetail, hourDetail } from "@/lib/weather/forecast-detail";
+import { Doubt } from "../daily/doubt";
 import type { DetailProps } from "./detail-slot";
 
 /** The tap the page has scrolled for. */
@@ -16,7 +17,8 @@ const SOON_MS = 1000;
 export default function ForecastDetail({ f, now, of, i, live, tap, stern, warned }: DetailProps) {
   const t = useT();
   const { units } = useFormat();
-  const { title, lines } = (of === "hour" ? hourDetail : dayDetail)(f, i, { t, units, now, stern, warned });
+  const until = useContext(Doubt) ?? 0;
+  const { title, lines } = (of === "hour" ? hourDetail : dayDetail)(f, i, { t, units, now, stern, warned, until });
   const top = useRef<HTMLParagraphElement>(null);
   // Below the edge of the screen or behind the tabs it would seem that nothing had happened: only as far as needed, and
   // once for each tap. A new forecast, a new hour or a warning that comes in doesn't move somebody who reads elsewhere,

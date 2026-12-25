@@ -30,6 +30,8 @@ export interface DetailSay {
   warned?: boolean;
   /** A warning leads the page: what the sky is now goes unsaid too. */
   stern?: boolean;
+  /** Until then (ms) a warning holds or a storm is near: a dry sky goes unsaid for what begins before it. */
+  until?: number;
 }
 
 const HOUR = 3_600_000;
@@ -111,9 +113,14 @@ const windLine = (mean: string | null, dir: number | null | undefined, gust: str
 
 const said = (lines: readonly (string | null)[]) => lines.filter((x) => x != null).map(oneStop);
 
+const DRY = new Set(["clear", "partly", "cloudy", "fog"]);
+/** ": Clear" after a name, unless what the page shows says otherwise. */
+const skyOf = (name: string, code: number | null | undefined, at: number, current: boolean, { t, stern, until = 0 }: DetailSay) =>
+  (stern && current) || (at < until && DRY.has(describeCode(code).scene)) ? name : `${name}: ${t(skyName(code))}`;
+
 /** The hour that begins at `i`: "4 PM" is from 4 to 5. */
 export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
-  const { t, units, now, warned, stern } = say;
+  const { t, units, now, warned } = say;
   const fmt = formatters(units);
   const h = f.hourly;
   const at = h.time[i]! * 1000;
@@ -154,12 +161,12 @@ export function hourDetail(f: Forecast, i: number, say: DetailSay): Detail {
   if (temp) lines.push(feels && feels !== temp ? t("{temp}, feels like {feels}.", { temp, feels }) : `${temp}.`);
   const wind = windLine(finite(h.wind10[i]) ? fmt.wind(h.wind10[i]) : null, h.dir10[i], finite(h.gust10[r]) ? fmt.wind(h.gust10[r]) : null, t);
   if (wind) lines.push(wind);
-  return { title: stern && at <= now ? name : `${name}: ${t(skyName(code))}`, lines: said(lines) };
+  return { title: skyOf(name, code, at, at <= now, say), lines: said(lines) };
 }
 
 /** Day `i`; today's rain is what is still to come. */
 export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
-  const { t, units, now, warned, stern } = say;
+  const { t, units, now, warned } = say;
   const fmt = formatters(units);
   const d = f.daily;
   const ahead = i - todayIndex(f, now);
@@ -188,5 +195,5 @@ export function dayDetail(f: Forecast, i: number, say: DetailSay): Detail {
   const gust = finite(d.gustMax[i]) ? fmt.wind(d.gustMax[i]) : null;
   if (wind) lines.push(t(gust ? "Wind up to {speed}, gusts to {gust}." : "Wind up to {speed}.", { speed: wind, gust: gust ?? "" }));
   const name = dayFmtIn(f.timezone, { weekday: "long", month: "long", day: "numeric" }, t.locale).format(middayOf(d.time[i]!));
-  return { title: stern && ahead === 0 ? t("Today") : `${ahead === 0 ? t("Today") : name}: ${t(skyName(d.code[i]))}`, lines: said(lines) };
+  return { title: skyOf(ahead === 0 ? t("Today") : name, d.code[i], d.time[i]! * 1000, ahead === 0, say), lines: said(lines) };
 }

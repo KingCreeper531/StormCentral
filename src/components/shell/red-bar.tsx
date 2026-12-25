@@ -4,6 +4,7 @@ import { ChevronRight, Siren, TriangleAlert } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 import { useHeight } from "@/hooks/use-height";
+import { useLasting } from "@/hooks/use-lasting";
 import { useOpening } from "@/hooks/use-opening";
 import { useT } from "@/lib/i18n/use-t";
 import { WARNING_LINE } from "@/lib/first-visit";
@@ -16,6 +17,12 @@ import { useModeNav } from "./use-mode-nav";
 const BAR =
   "fixed max-[17rem]:absolute top-[var(--topbar-h)] right-0 left-[var(--rail-w)] z-[35] transition-transform duration-200 starting:-translate-y-full print:hidden forced-colors:border-b-2 forced-colors:border-[CanvasText]";
 const SIDES = "pr-[max(12px,env(safe-area-inset-right))] pl-[max(16px,var(--safe-l))] sm:pl-6";
+
+/** An answer is usually here by then, and the bar would only flash. */
+const CHECKING_MS = 800;
+
+/** Pages that tell of warnings: these say that they're being checked, too. */
+const TELLS = /^\/(alerts|history|community)(\/|$)/;
 
 /** Pages about the app and other people's stories: they don't answer for the weather here, and stay silent when warnings can't be checked. */
 const SILENT = /^\/(settings|news|login|register|forgot-password|reset-password)(\/|$)/;
@@ -34,9 +41,11 @@ export function RedBar({ told = false }: { told?: boolean }) {
   const [box, height] = useHeight<HTMLDivElement>();
   const w = model.opening.warning;
   const red = w?.level === "red" ? w : null;
-  const silent = SILENT.test(usePathname());
+  const path = usePathname();
+  const silent = SILENT.test(path);
+  const checking = useLasting(TELLS.test(path) && model.opening.kind === "checking", CHECKING_MS);
   const age = useWarningsAge(model);
-  const unchecked = silent ? null : model.opening.kind === "unknown" ? `${model.opening.notice!.title}.` : age && `${age}.`;
+  const unchecked = silent ? null : model.opening.kind === "unknown" ? `${model.opening.notice!.title}.` : checking ? `${model.opening.notice!.title}. ${model.opening.notice!.detail}` : age && `${age}.`;
   const shown = red ?? unchecked;
   const px = shown ? height : 0;
   // Not measured yet, or not known: whatever room there is stays.

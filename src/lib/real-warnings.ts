@@ -98,9 +98,9 @@ const isKnown = (answer: Answer | undefined, now: Moment, maxAge: number) => !!a
 /** As exactly as places are asked for, about 100 yards: a phone that lies still doesn't change places with every fix. */
 export const placeKey = (p: LatLon) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
 
-/** Places whose newest list is recent and whole: a warning that isn't in it is over. A part of a list may just not have it, and not knowing doesn't end one. */
+/** Places whose newest list is recent and whole: a warning that isn't in it is over. A part of a list may just not have it, and not knowing doesn't end one. Nor does a list that doesn't say when it was made: it can be older than the warning. */
 export const wholePlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[], { now, maxAge }: { now: Moment; maxAge: number }): string[] =>
-  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && !isPart(answer!.data) && answer!.data.covered !== false).map(({ place }) => placeKey(place));
+  asked.filter(({ answer }) => isKnown(answer, now, maxAge) && !isPart(answer!.data) && answer!.data.covered !== false && !!answer!.data.listChanged).map(({ place }) => placeKey(place));
 
 /** Saved places the weather service doesn't cover: nobody may be told that they're checked. */
 export const uncheckedPlaces = (asked: readonly { place: CheckedPlace; answer: Answer | undefined }[]): string[] =>

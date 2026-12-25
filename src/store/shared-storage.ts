@@ -4,6 +4,11 @@ import { createJSONStorage, type PersistOptions, type PersistStorage } from "zus
 import { saveHere } from "@/lib/make-room";
 import { mergeChanges, sameJson } from "@/lib/merge";
 
+/** The stores whose last change found no room. */
+const unsaved = new Set<string>();
+/** Whether something changed on this page that only the page itself still knows. */
+export const hasUnsaved = (): boolean => unsaved.size > 0;
+
 /**
  * This device's storage for a store. None when site data is blocked: the store then runs on its defaults.
  *
@@ -20,7 +25,9 @@ export function deviceStorage<P>(tells?: boolean): PersistStorage<P> | undefined
       setItem: (name, value) => {
         try {
           saveHere(name, JSON.stringify(value));
+          unsaved.delete(name);
         } catch (err) {
+          unsaved.add(name);
           if (tells) throw err;
           return false;
         }
