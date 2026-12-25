@@ -481,7 +481,7 @@ function chanceOfAll(f: Forecast, now: number, list: readonly Hour[], chance: nu
   // Of each that counts its first hour, also a less likely one; ice always.
   const named = risky.map((h) => dangerOf(f, h));
   const dangers = dangersIn(f, now, list.filter((h) => named.includes(dangerOf(f, h)) || kindOf(f, [h]) === "freezing"), apart || soon ? null : kind);
-  return soon ? upper(`${dangers.map((h) => fromThen(f, now, h, t)).join(", ")}.`) : withDangers(say(t(NOUN[kind])), f, now, dangers, t);
+  return soon && dangers.length ? upper(`${dangers.map((h) => fromThen(f, now, h, t)).join(", ")}.`) : withDangers(say(t(NOUN[kind])), f, now, dangers, t);
 }
 
 /** So many letters of a heading with ice, thunder or heavy snow in it are five lines on a phone 320 pixels wide. */

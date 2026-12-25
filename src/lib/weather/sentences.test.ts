@@ -334,6 +334,9 @@ describe("quietHeading", () => {
       expect(said([[11, 12, 66, 36], [15, 16, 95, 25]])).toMatch(/^Freezing rain possible from 11 AM, \d\d% chance of thunderstorms today\./);
       expect(said([[8, 12, 95, 49]], true)).toMatch(/^8\d% chance of thunderstorms from 8 AM\./);
       expect(said([[8, 9, 95, 49]], true)).toMatch(/^Thunderstorms possible from 8 AM\./);
+      // Ice under 10% in every hour, which has no words of its own: the chance of them all, never an empty heading.
+      expect(said([[8, 16, 66, 9]], true)).toMatch(/^\d\d% chance of freezing rain today\./);
+      expect(said([[8, 16, 66, 9]])).toMatch(/^\d\d% chance of freezing rain today\./);
       expect(said([[8, 12, 95, 49]])).toMatch(/^8\d% chance of thunderstorms today\./);
       // Much of the chance is before the likely hour: no time for the rain, and still one for the ice.
       expect(said([[8, 9, 66, 35], [11, 14, 61, 45], [18, 19, 61, 60]])).toMatch(/^Freezing rain possible from 8 AM, 9\d% chance of rain today\. /);
