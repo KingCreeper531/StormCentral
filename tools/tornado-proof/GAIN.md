@@ -77,5 +77,7 @@ Decided 2026-12-25. A candidate's strong level is set before the freeze, on the 
 ## Inputs that people steer
 Some data exists or looks different *because* a forecaster expected a tornado: the satellite's one-minute sectors that are pointed at dangerous storms, extra weather balloons, and how the radar scans (pattern, extra low scans). They are there in time, so they aren't a leak in time, but they carry a person's forecast, like a warning does. Such a thing is not an input by itself ("a one-minute sector is there", "an extra balloon went up", the scan pattern). If measurements from it are used, also count once without them, and say so.
 
+**Learning from warnings** (since 2026-12-25). A warning may be what a model learns *towards,* like a report; it is never what the model reads. But then the trap above is at its deepest: whatever the forecaster did to the radar goes with the warning. So such a model gets no times between scans, no pattern, no number of rays, no pulse rate and no angles, its looks lie at fixed steps back, and a control that sees only those numbers shows how much they would have told.
+
 ## If marks are ever drawn on a live map
 The judge moves every mark on with its storm, minute by minute. Its numbers only hold for a map that does the same, or that says the time of the mark beside it. The app's live storm list is about 8 minutes old in the middle (measured by the session that builds the app, not here): a mark that stands still is soon behind its storm.
