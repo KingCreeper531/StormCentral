@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { seenWell, type MosaicAreaId } from "@/lib/radar/areas";
 import type { RadarFrame } from "@/lib/radar/frames";
 import { intlRadarsInView, isIntlRadarId, type IntlRadarId } from "@/lib/radar/intl";
-import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, pictureCovers, viewGrid, type Eye, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
+import { gridCorners, mapTileZoom, motionPair, NOWCAST_LEADS, OLD_MIN, pictureCovers, viewGrid, type Eye, type NowcastGap, type NowcastLayer, type NowcastSource } from "@/lib/radar/nowcast-view";
 import { nowcastSupported, runNowcast } from "@/lib/radar/nowcast-client";
 
 /** The subset of maplibregl.Map future radar needs. */
@@ -224,15 +224,18 @@ export function useNowcast(all: readonly RadarFrame[], map: NowcastMap | null, e
   // Made from a scan that shows the ground before anybody knew, or kept from before one: the radar was sick in between.
   const spoiled = !!result && !!leaveOut?.size && (Math.max(...leaveOut) >= result.of.at(-1)! || result.of.some((t) => leaveOut.has(t)));
 
+  // Made from a scan of before the device slept: what followed that one, rain or none, says nothing of the hour after this one.
+  const past = !!result && !!newest && newest.time - result.of.at(-1)! > OLD_MIN * 60_000;
+
   return useMemo(() => {
     if (wanted && !on) return UNSUPPORTED;
     if (!on || !live.length) return NOTHING;
     // Radars on the map, and nothing of theirs that could be carried on: not a dry map.
     if (!layers.length) return beside.some((b) => !b.frames) ? COMING : { ...UNSUPPORTED, without };
-    if (!result || elsewhere || spoiled) return COMING;
+    if (!result || elsewhere || spoiled || past) return COMING;
     // The worker has only heard of the radars it was given. While another is missing, or has just come, nobody knows that it's dry.
     const unsure = result.gap === "dry" || result.gap === "few";
     if (unsure && (beside.some((b) => !b.frames) || layers.some((l) => !result.by.includes(l.id)))) return COMING;
     return { frames: result.frames, gap: unsure && without.length ? "failed" : result.gap, without: [...without, ...result.without], coming: false };
-  }, [wanted, on, live, beside, layers, without, result, elsewhere, spoiled]);
+  }, [wanted, on, live, beside, layers, without, result, elsewhere, spoiled, past]);
 }

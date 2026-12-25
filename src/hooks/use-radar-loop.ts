@@ -239,10 +239,14 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
   const ahead = useMemo(() => (past ? [] : extrapolated.filter((f) => f.time > lastLive)), [past, extrapolated, lastLive]);
   // The model forecast picks up where future radar ends, or will end.
   const lastAhead = ahead.at(-1)?.time ?? (estimateComing ? lastLive + NOWCAST_LEADS.at(-1)! * 60_000 : lastLive);
-  const future = useMemo(
-    () => (isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive ? hrrrFrames(lastAhead, lastLive, futureHours) : []),
-    [isMosaic, lower48, areas.seen, scansOnly, archived, futureHours, lastLive, lastAhead],
-  );
+  // While the scans are old, the model's hours go by the clock: the newest run there is, from now on. By the quarter of an hour, or there'd be new frames every minute.
+  const nowish = past ? Math.floor(now / 900_000) * 900_000 : 0;
+  const modelled = isMosaic && lower48 && areas.seen && !scansOnly && !archived && futureHours > 0 && lastLive > 0;
+  // Without a connection a newer run's pictures can't come, and an hour without one looks dry: the run that is loaded
+  // stays, without the hours that are over.
+  const [loadedRun, setLoadedRun] = useState<readonly RadarFrame[]>(NO_FRAMES);
+  const keeps = !online && loadedRun.length > 0;
+  const future = useMemo(() => (!modelled ? [] : keeps ? loadedRun.filter((f) => f.time > (nowish || lastLive)) : hrrrFrames(nowish || lastAhead, nowish || lastLive, futureHours)), [modelled, keeps, loadedRun, futureHours, lastLive, lastAhead, nowish]);
   const list = useMemo(() => (ahead.length || future.length ? [...live, ...ahead, ...future] : live), [live, ahead, future]);
 
   const [playing, setPlaying] = useState(autoplay);
@@ -291,6 +295,8 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       setReady(s.ready);
       setPictures(s.pictures);
       const loop = keysOf(placeRef.current.frames);
+      const model = placeRef.current.frames.filter((f, i) => f.forecast && !f.nowcast && s.ready[i]);
+      if (model.length && wasOnline.current) setLoadedRun((was) => (was.length === model.length && was.every((f, i) => f.id === model[i]!.id) ? was : model));
       if (placeRef.current.next && newestIsIn(loop, s.ready)) setIndex(loop.live - 1);
     },
     [setIndex],
