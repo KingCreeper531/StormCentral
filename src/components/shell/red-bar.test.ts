@@ -83,6 +83,11 @@ describe("the red warning's bar", () => {
       expect(on(path), path).toMatch(/Checking warnings\. Last checked /);
       expect(on(path, false), path).not.toContain("Checking warnings");
     }
+    // The history of another town: whose warnings.
+    page.about = "Moore, Oklahoma";
+    expect(on("/history").replace(/<[^>]*>/g, "")).toContain(`${DEFAULT_LOCATION.name}: Checking warnings. Last checked `);
+    page.about = null;
+    expect(on("/history")).not.toContain(DEFAULT_LOCATION.name);
     for (const path of ["/settings", "/news", "/news/read", "/login", "/pro", "/privacy"]) expect(on(path), path).not.toContain("Checking warnings");
   });
 
