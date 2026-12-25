@@ -166,7 +166,7 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const place = useMemo<Place>(() => ({ name: loc.name, lat: loc.lat, lon: loc.lon }), [loc.name, loc.lat, loc.lon]);
   // In Canada its weather service's list answers, on every page. Elsewhere it's only what Radar's map has of it.
   const uncovered = local.data?.covered === false;
-  const { partial, unread } = local.data ?? {};
+  const { partial, elsewhere: nearby, unread } = local.data ?? {};
   const othersAt = othersTold && trueTime(othersTold);
   const inCanada = uncovered && warnedByCanada(loc, timeZone);
   const mexico = uncovered && isMexicanZone(timeZone);
@@ -213,10 +213,10 @@ export function useOpening({ estimate = true }: { estimate?: boolean } = {}): Op
   const opening = useMemo(
     () =>
       openingState(
-        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, lookingBack, example },
+        { place, local: here, national: elsewhere, country, unknown, answered, checkedAt, old, covered: !uncovered, partial, nearby, unread, othersAt, canada, theirAt, canadaUnsure, mexico, storms, passing, turning, lookingBack, example },
         say,
       ),
-    [place, here, answered, uncovered, partial, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
+    [place, here, answered, uncovered, partial, nearby, unread, othersAt, checkedAt, old, canada, theirAt, canadaUnsure, mexico, elsewhere, country, unknown, storms, passing, turning, lookingBack, example, say],
   );
 
   const aboutStorm = opening.warning != null && opening.alerts.some((a) => slabLevel(a) && PATH_EVENTS.has(a.event));

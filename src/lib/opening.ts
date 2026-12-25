@@ -559,6 +559,8 @@ export interface OpeningInput {
   mexico?: boolean;
   /** The local alerts are only the storm-based warnings (AlertsResponse.partial). */
   partial?: boolean;
+  /** The local alerts were kept for another spot (AlertsResponse.elsewhere). */
+  nearby?: boolean;
   /** With `partial`: when the alerts of other kinds in it were last checked, epoch ms. */
   othersAt?: number;
   /** /api/storm-eta. */
@@ -845,6 +847,8 @@ export function openingState(input: OpeningInput, say: Speaking): Opening {
             : // Beside a warning that leads too: a watch may be missing.
               input.unread && (fresh || level)
               ? { about: "partial", title: t("A weather alert is out that this app can't read"), detail: t("See weather.gov."), link: { label: t("See weather.gov."), href: weatherGov(place) } }
+              : input.nearby
+              ? { about: "partial", title: t("This was asked for a place nearby"), detail: t("There may be other warnings here.") }
               : input.partial && (fresh || level)
               ? {
                   about: "partial",

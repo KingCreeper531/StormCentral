@@ -38,7 +38,7 @@ export function keepWarnings(key: readonly unknown[], at: number, data: AlertsRe
  * next answer puts it right.
  *
  * Somebody on the road is some way on by then: there the warnings count whose outline holds the new spot (`place`), not
- * those for a whole county, which can't be told without a connection. `partial` says that others may be missing.
+ * those for a whole county, which can't be told without a connection. `elsewhere` says that nobody was asked about it.
  *
  * One "until further notice" goes six hours after its message has run out, or after it was last listed: nobody was there to say that it's over.
  */
@@ -52,7 +52,7 @@ export function readKeptWarnings(key: readonly unknown[], place: { lat: number; 
     if (kept.key !== `${key}`) {
       const [, , lat, lon] = kept.key.split(",").map(Number);
       kept.data.alerts = kept.data.alerts.filter((a) => alsoFor(a, { lat: lat!, lon: lon! }, place));
-      kept.data.partial = true;
+      kept.data.partial = kept.data.elsewhere = true;
     }
     if (!kept.data.alerts.some(lasts)) return null;
     if (!clockIsSure()) setClock(kept.clock, true);
