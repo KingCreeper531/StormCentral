@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { useFeed } from "@/hooks/queries";
+import { useFeed } from "@/hooks/later-queries";
 import { useFormat } from "@/hooks/use-format";
 import { useNow } from "@/hooks/use-now";
 import { useT } from "@/lib/i18n/use-t";

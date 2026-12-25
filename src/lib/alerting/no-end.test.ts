@@ -9,7 +9,8 @@ import { readPush } from "../push/message";
 import { inForce, noteNews, packNews, readMessage, type NwsMessage } from "../server/push/news";
 import { UNIT_PRESETS } from "../weather/units";
 import { warningNotification, widgetSnapshot, keepLastGood } from "./engine";
-import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, sinceTold, type Runs, type Told } from "./told";
+import { endOf, endsAt, newsFor, noteRuns, openEnded, remember, type Runs, type Told } from "./told";
+import { sinceTold } from "./told-more";
 import stories from "./warning-checks.json";
 
 /** The device's time zone, wherever the tests run. */

@@ -1,4 +1,5 @@
-import { ELSEWHERE_US, inCanada, inIslands } from "./abroad";
+import { inCanada, inIslands } from "./abroad";
+import { ELSEWHERE_US } from "./abroad-words";
 import type { LatLon } from "./geo";
 import { inUsWater } from "./us-lakes";
 import { in48 } from "./us-outline";

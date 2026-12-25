@@ -6,7 +6,7 @@ import { destination } from "@/lib/geo";
 import { translator } from "@/lib/i18n/core";
 import "@/lib/i18n/all";
 import { atStorm } from "@/lib/storm-course";
-import { TVS_MEANING } from "@/lib/tvs-marks";
+import { TVS_MEANING } from "@/lib/tvs-words";
 import type { StormReport } from "@/lib/feeds/storm-reports";
 import { StormCellDetail, StormCellList, StormReportsList } from "./storm-detail";
 

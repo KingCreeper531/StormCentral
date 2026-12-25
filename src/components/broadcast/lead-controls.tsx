@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useAirStore } from "@/store/air-store";
 import { useAppStore } from "@/store/app-store";
 import { useBroadcastStore } from "@/store/broadcast-store";
-import { Toggle } from "../ui/misc";
+import { Toggle } from "../ui/toggle";
 import { useAirShared } from "./air-shared";
 import { Control, FIELD, Head } from "./control-bits";
 import { useDeskUi } from "./desk-ui";
