@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useCanRecolor } from "@/hooks/use-safe-colors";
 import { useT } from "@/lib/i18n/use-t";
 import { useAppStore } from "@/store/app-store";
+import { MAP_OVERLAY } from "../map/layers/mark-dom";
 import { IconButton } from "../ui/button";
 import type { RadarData } from "./use-radar-data";
 
@@ -36,7 +37,7 @@ export function ColorLine({ data: d }: { data: RadarData }) {
   // Whoever has the safe colors on isn't asked; the words after the press stay.
   if (state === "closed" || !can || warned || (state === "ask" && d.radar.safeColors)) return null;
   return (
-    <div ref={box} className="on-frame map-card pointer-events-auto flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2 max-[15rem]:hidden">
+    <div ref={box} {...MAP_OVERLAY} className="on-frame map-card pointer-events-auto flex w-fit max-w-full items-center text-[0.8125rem] leading-[1.125rem] text-ink-2 max-[15rem]:hidden">
       <div role="status" className="min-w-0">
         {state === "on" && <p className="px-2 py-1">{t("Color-blind safe colors are on. You can change that under Layers.")}</p>}
       </div>
