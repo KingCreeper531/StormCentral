@@ -390,7 +390,9 @@ export function useRadarLoop({ site, product, frameCount, speed, crossfade, auto
       const end = framesTo(frames, playsToRef.current);
       const next = playsToRef.current && end > 0 ? nextIndexTo(end, cur, ready, failed, live) : nextPlayableIndex(cur, ready, failed, live, playableUntil(frames, statusRef.current, comingRef.current));
       if (next !== cur) setIndex(next);
-      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, end, speed));
+      // Under a warning the eye has to rest on now, where the storm's arrow is, not only on the hour's end.
+      const rests = playsToRef.current && next === live - 1 ? live : end;
+      timer = setTimeout(tick, next === cur ? LOOK_AGAIN_MS : frameDelayMs(next, rests, speed));
     };
     timer = setTimeout(tick, frameDelayMs(placeRef.current.index, placeRef.current.frames.length, speed));
     return () => clearTimeout(timer);

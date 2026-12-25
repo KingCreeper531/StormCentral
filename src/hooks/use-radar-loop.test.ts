@@ -158,6 +158,18 @@ it("plays through our own next hour, and the model's only when it's picked, wher
   await hour();
   await status(() => true);
   expect(await kinds()).toEqual(["ours", "scan"]);
+  // It rests on now as long as at the hour's end, and three times as long as on any other.
+  const stands = async (index: number) => {
+    while (loop.drawn.index === index) await pass(10);
+    while (loop.drawn.index !== index) await pass(10);
+    let ms = 0;
+    for (; loop.drawn.index === index; ms += 10) await pass(10);
+    return ms;
+  };
+  const [now, end, other, ahead] = [await stands(5), await stands(11), await stands(3), await stands(8)];
+  expect(now).toBeGreaterThan(1_400);
+  expect(Math.abs(now - end)).toBeLessThan(50);
+  expect(Math.max(other, ahead)).toBeLessThan(500);
   const model = loop.drawn.frames.findIndex((f) => f.forecast && !f.nowcast);
   await act(async () => (loop.pause(), loop.setIndex(model + 1)));
   expect(await kinds()).toEqual(["model"]);
