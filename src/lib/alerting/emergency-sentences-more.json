@@ -1,0 +1,475 @@
+{
+ "about": "Second and third set, for the reader: not every one passes, and which don't is in the messages. Run them in place of emergency-sentences.json.",
+ "sentences": [
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has ended for Ingram but continues for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has been cancelled for Ingram only. It remains in effect for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt: school is cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Hunt remains in effect, but the flash flood emergency for Ingram has been cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr County has not yet expired."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr County is not yet over."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr County will not be cancelled before noon."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency will be cancelled at noon."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Hunt will expire at noon."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Heavy rain has ended. This is still a flash flood emergency."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has expired for Ingram, however it continues for Hunt and Comfort."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency is no longer in effect for Ingram. The flash flood emergency for Hunt goes on."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has been cancelled for Ingram and remains in effect for Hunt."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr County has now been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for the city of Kerrville and Ingram has been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has been cancelled and replaced by a flood advisory."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has now expired for all areas."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has ended, but flooding continues."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has been cancelled. The flash flood warning remains in effect."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Hunt has ended, but a flash flood warning continues until noon."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency has expired. A flood advisory remains in effect for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has ended for Ingram but continues for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has been cancelled for Ingram only. It remains in effect for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt: school is cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Hunt remains in effect, but the tornado emergency for Ingram has been cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr County has not yet expired."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr County is not yet over."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr County will not be cancelled before noon."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency will be cancelled at noon."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Hunt will expire at noon."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Heavy rain has ended. This is still a tornado emergency."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has expired for Ingram, however it continues for Hunt and Comfort."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency is no longer in effect for Ingram. The tornado emergency for Hunt goes on."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has been cancelled for Ingram and remains in effect for Hunt."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr County has now been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for the city of Kerrville and Ingram has been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has been cancelled and replaced by a flood advisory."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has now expired for all areas."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has ended, but flooding continues."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has been cancelled. The flash flood warning remains in effect."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Hunt has ended, but a flash flood warning continues until noon."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency has expired. A flood advisory remains in effect for Hunt."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt school is cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt and Ingram evening services have been cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt schools are cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt the flood watches have expired"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr and Kendall Counties rainfall has ended"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr and Kendall Counties showers have ended"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County the river is over its banks"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County the Guadalupe is over the bridge"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County the dam is over capacity"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County water is over roads"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County flooding is over Highway 39"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County the evacuation order was cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Kerr County the advisory was allowed to expire"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for Hunt, Ingram and Kerrville. Flights are cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "Flash flood emergency for the towns of Hunt, Ingram and Center Point where bus service is no longer in effect"
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergencies for Hunt and Ingram continue. The flash flood emergency for Comfort has ended."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergencies for Hunt and Ingram remain in effect."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Hunt has been extended and the flood watch has been cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Ingram has ended, the one for Hunt continues."
+  },
+  {
+   "kind": "running",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Ingram has ended but the flash flood emergencies for Hunt and Comfort continue."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergencies have ended."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergencies for Hunt and Ingram have been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergencies for Kerr and Kendall Counties have expired."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr and Kendall Counties has been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for the towns of Hunt, Ingram and Center Point has ended."
+  },
+  {
+   "kind": "ended",
+   "event": "Flash Flood Warning",
+   "says": "The flash flood emergency for Kerr County is now over."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt school is cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt and Ingram evening services have been cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt schools are cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt the flood watches have expired"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr and Kendall Counties rainfall has ended"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr and Kendall Counties showers have ended"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County the river is over its banks"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County the Guadalupe is over the bridge"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County the dam is over capacity"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County water is over roads"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County flooding is over Highway 39"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County the evacuation order was cancelled"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Kerr County the advisory was allowed to expire"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for Hunt, Ingram and Kerrville. Flights are cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "Tornado emergency for the towns of Hunt, Ingram and Center Point where bus service is no longer in effect"
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergencies for Hunt and Ingram continue. The tornado emergency for Comfort has ended."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergencies for Hunt and Ingram remain in effect."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Hunt has been extended and the flood watch has been cancelled."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Ingram has ended, the one for Hunt continues."
+  },
+  {
+   "kind": "running",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Ingram has ended but the tornado emergencies for Hunt and Comfort continue."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergencies have ended."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergencies for Hunt and Ingram have been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergencies for Kerr and Kendall Counties have expired."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr and Kendall Counties has been cancelled."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for the towns of Hunt, Ingram and Center Point has ended."
+  },
+  {
+   "kind": "ended",
+   "event": "Tornado Warning",
+   "says": "The tornado emergency for Kerr County is now over."
+  }
+ ]
+}
