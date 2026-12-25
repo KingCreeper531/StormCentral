@@ -24,6 +24,8 @@ export interface StoredForecast {
   days: { date: string; code: number | null; hiC: number | null; loC: number | null; pop: number | null; gust: number | null; uv: number | null }[];
   /** `rest`: the chance of rain or snow from the hour on to the end of its day, for a briefing sent hours after this was stored. */
   hours: { time: string; code: number | null; tempC: number | null; pop: number | null; rest: number | null }[];
+  /** For the background script's next forecast of this place, which can't look it up itself (lib/valley). */
+  deep?: number;
 }
 
 /** For the selected location, which the widgets show. */
@@ -59,5 +61,5 @@ export function storedForecast(at: { lat: number; lon: number }, f: Forecast, no
   }
   // A page left open can hold an old forecast: its age is that of its conditions, not of this moment.
   const made = Math.min(now, f.current.time * 1000);
-  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours };
+  return { lat: at.lat, lon: at.lon, made: new Date(made).toISOString(), utcOffsetSeconds, ...(f.source === "nws" && { nws: true as const }), ...(f.mixed && { mixed: true as const }), days, hours, ...(f.deep != null && { deep: f.deep }) };
 }

@@ -13,6 +13,8 @@ import { inTime } from "./in-time";
 
 /** Few people have a key of their own: this code only loads for them. */
 const googleCode = inTime(() => import("./google-weather"));
+/** Comes with the first forecast, not with the page. */
+const valleyCode = inTime(() => import("./valley"));
 
 /** An Open-Meteo request that hasn't answered by now is asked again: one that hangs would otherwise hold the page up for 15 s. */
 export const AGAIN_MS = 2_000;
@@ -121,6 +123,8 @@ let run: { at: number; began: Promise<number | null> } | null = null;
 
 /** The note about it is a safeguard: after this long the Blend counts as a new one. */
 const RUN_WAIT_MS = 500;
+/** The land's height around the place is one small file, asked for with the forecast and kept: a slow one waits for the next refresh. */
+const HEIGHT_WAIT_MS = 500;
 /** `p`, or null when it takes longer. */
 async function soon<T>(p: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -148,6 +152,12 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   if (in48(lat, lon) === false) return fetchSteady(lat, lon, signal, t);
   const place = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const began = soon(blendRun(), RUN_WAIT_MS);
+  const depth = valleyCode()
+    .then(async (v) => {
+      const around = v && (await v.heightAround(lat, lon));
+      return (elevation: number) => v?.valleyDepth(elevation, around) ?? 0;
+    })
+    .catch(() => null);
   const asked = firstAnswer<Blend>(
     [
       { after: 0, run: (s) => fetchBlend(lat, lon, s) },
@@ -168,7 +178,7 @@ async function fetchMixed(lat: number, lon: number, signal: AbortSignal | undefi
   const fresh = await soon(asked, BLEND_WAIT_MS);
   const kept = blends.get(place);
   const blend = fresh ?? (kept && Date.now() - kept.at < BLEND_KEEP_MS ? kept.blend : null);
-  return blend ? mixUs(base, blend) : base;
+  return blend ? mixUs(base, blend, undefined, (await soon(depth, HEIGHT_WAIT_MS))?.(base.elevation) ?? 0) : base;
 }
 
 /** Our own forecast, or `other` when it fails or takes too long: whichever is there first then. */

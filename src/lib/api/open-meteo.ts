@@ -9,13 +9,13 @@
 import { trueNow } from "../feeds/true-time";
 import type { BBox, LatLon } from "../geo";
 import { latFromMercatorY, mercatorY } from "../geo";
-import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
+import { BLEND_RUN_URL, blendUrl, FORECAST_URL, forecastUrl, maybeSea, parseBlend, parseBlendRun, parseForecast, remap, type Forecast, type RawBlock, type RawForecast, type Series } from "./forecast-shape";
 import { getJson, HttpError, isTimeout, qs } from "./http";
 import { withDayChances } from "../day-chance";
 import { in48, knownIn48 } from "../us-outline";
 import { type BdcPlace, placeLabel } from "../place-name";
 
-export { blendUrl, forecastUrl, parseForecast, type Forecast } from "./forecast-shape";
+export { blendUrl, forecastUrl, parseBlend, parseForecast, type Forecast } from "./forecast-shape";
 
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 /** Our own place search and names. Only who searches or shares a position needs them. */
@@ -40,8 +40,10 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   return withDayChances({ ...parseForecast(raw), us: await knownIn48(lat, lon) }, model);
 }
 
-export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<Pick<Forecast, "hourly" | "daily">> {
-  return parseForecast(await getJson<RawForecast>(blendUrl(lat, lon), { signal, timeoutMs: 15_000, cache }));
+export async function fetchBlend(lat: number, lon: number, signal?: AbortSignal, cache?: RequestCache): Promise<ReturnType<typeof parseBlend>> {
+  const ask = (land?: boolean) => getJson<RawForecast>(blendUrl(lat, lon, land), { signal, timeoutMs: 15_000, cache });
+  const raw = await ask();
+  return parseBlend(raw, undefined, maybeSea(raw) ? await ask(true) : undefined);
 }
 
 /** When the National Blend's newest run at Open-Meteo began (epoch ms). */
