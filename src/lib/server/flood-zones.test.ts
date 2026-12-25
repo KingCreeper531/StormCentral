@@ -1,6 +1,7 @@
 import { crc32, deflateSync, gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MASK_SIZE, unpackZones } from "../flood-zones/mask";
+import { MASK_SIZE } from "../flood-zones/mask";
+import { unpackZones } from "../flood-zones/mask-pack";
 import { ZONE } from "../flood-zones/shown";
 import { floodZones, savedFloodZones } from "./flood-zones";
 

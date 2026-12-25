@@ -13,7 +13,7 @@ import { barePage } from "./test-page";
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-23T18:08:00Z");
 const world = vi.hoisted(() => ({ now: 0, renewal: "ok" as "ok" | "failed", times: [] as string[], estimate: { frames: [] as object[], coming: false, gap: null as string | null, without: [] as string[] } }));
-vi.mock("./queries", () => {
+vi.mock("./radar-queries", () => {
   const scans = { isLoading: false, isError: false, isSuccess: false, errorUpdateCount: 0, error: null };
   // The same object until something about it changes, as React Query has it.
   const times: Record<string, object> = {};

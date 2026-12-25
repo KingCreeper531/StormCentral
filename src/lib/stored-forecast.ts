@@ -3,7 +3,8 @@ import { chanceIn, isStorm, someChance, SOME_CHANCE, withDayChances } from "./da
 import { dayCourse, type DayCourse, type DayRun } from "./day-course";
 import { dayFalls, maybeWet, type Falls } from "./weather/day-rain";
 import { fallsIn } from "./weather/hour-row";
-import { currentHourIndex, todayIndex } from "./weather/view";
+import { currentHourIndex } from "./weather/view";
+import { todayIndex } from "./weather/day-view";
 
 /**
  * The forecast Android's own code uses while the app is closed, exactly as the

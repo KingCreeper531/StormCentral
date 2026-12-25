@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useFormat } from "@/hooks/use-format";
 import type { LiveChaserStream } from "@/lib/chaser-streams";
 import { CHASER_STALE_MS, type ChaserDto, type LiveStream } from "@/lib/chasers";
-import { badgeFor } from "@/lib/community";
+import { badgeFor } from "@/lib/spotter-rank";
 import { compassPoint } from "@/lib/geo";
 import { useT } from "@/lib/i18n/use-t";
 import { timeAgo } from "@/lib/time";

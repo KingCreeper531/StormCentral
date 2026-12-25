@@ -32,7 +32,7 @@ import { framesTo, type PlaysTo } from "@/lib/radar/playback";
 import { cn } from "@/lib/utils";
 import { clockIn } from "@/lib/weather/view";
 import { Button, IconButton } from "../ui/button";
-import { Row } from "../ui/misc";
+import { Row } from "../ui/figures";
 import { Segmented } from "../ui/segmented";
 
 export interface ExportLoopProps {

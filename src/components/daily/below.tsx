@@ -1,6 +1,6 @@
 "use client";
 
-import { dailyPage } from "@/lib/daily-layout";
+import { dailyPage } from "@/lib/daily-page";
 import type { StageWidth } from "./stage";
 import { Arranged, Chapters, PageFoot, type PanelContext } from "./panels";
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ES } from "./i18n/es";
-import { TVS_BADGE_R, TVS_BADGES, TVS_CAUTION, TVS_GROUP_PX, TVS_KEY, TVS_MEANING, TVS_SHAPE, TVS_TITLE, tvsBox, tvsCells, tvsNear, tvsParts, tvsSpots, type TvsAsk, type TvsSpot } from "./tvs-marks";
+import { TVS_BADGE_R, TVS_BADGES, TVS_GROUP_PX, TVS_KEY, TVS_SHAPE, TVS_TITLE, tvsBox, tvsCells, tvsParts, tvsSpots, type TvsAsk, type TvsSpot } from "./tvs-marks";
+import { TVS_CAUTION, TVS_MEANING, tvsNear } from "./tvs-words";
 
 const at = (id: string, x: number, y: number, more: Partial<TvsAsk> = {}): TvsAsk => ({ id, tvs: "TVS", at: { x, y }, ...more });
 const where = (s: { at: { x: number; y: number }; off: { x: number; y: number } }) => ({ x: s.at.x + s.off.x, y: s.at.y + s.off.y });

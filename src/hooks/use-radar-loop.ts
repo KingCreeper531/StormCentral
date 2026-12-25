@@ -7,7 +7,7 @@ import type { BufferStatus } from "@/lib/radar/layer-manager";
 import { crossfadeFor, frameDelayMs, framesTo, LEFT_MS, LOOK_AGAIN_MS, newestIsIn, nextIndexTo, nextPlayableIndex, placeAfterUpdate, placeOffPicture, playableUntil, stepIndex, type LoopFrames, type LoopPlace, type PlaysTo, type Speed } from "@/lib/radar/playback";
 import { useNowcast, viewOf, type NowcastBeside, type NowcastMap } from "./use-nowcast";
 import { useBeside, useMosaicAreas, type BesideFrames, type MosaicMap } from "./use-mosaic-areas";
-import { useIntlTimes, useNoaaTimes, useRadarScans } from "./queries";
+import { useIntlTimes, useNoaaTimes, useRadarScans } from "./radar-queries";
 import { leaving, PageMode } from "./poll-as";
 import { useNow } from "./use-now";
 import { useOnline } from "./use-online";

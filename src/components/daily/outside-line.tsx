@@ -11,9 +11,11 @@ import type { Translator } from "@/lib/i18n/core";
 import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { icyUntil } from "@/lib/weather/icy-roads";
-import { atHour, hourSpan, oneStop } from "@/lib/weather/say-time";
+import { atHour, oneStop } from "@/lib/weather/say-time";
+import { hourSpan } from "@/lib/weather/say-hours";
 import { formatters, type UnitPrefs, WIND_LABEL } from "@/lib/weather/units";
-import { dayFmtIn, middayOf, todayIndex } from "@/lib/weather/view";
+import { dayFmtIn } from "@/lib/weather/view";
+import { middayOf, todayIndex } from "@/lib/weather/day-view";
 import { WIND_ALERT, windToday } from "@/lib/wind-today";
 import type { OutsideProps } from "./outside-when-needed";
 

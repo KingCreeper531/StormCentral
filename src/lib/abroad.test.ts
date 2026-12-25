@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { allAsked, knownAbroad, nearAlerts, neighboursInReach, nobodyWarns, usListTells } from "./abroad";
+import { allAsked, nearAlerts, neighboursInReach } from "./abroad";
+import { knownAbroad, nobodyWarns, usListTells } from "./abroad-words";
 import { outsideUs } from "./outside-us";
 import type { WeatherAlert } from "./api/types";
 import { loadOutline } from "./us-outline";
@@ -148,7 +149,7 @@ describe("before the outline of the states is here", () => {
   });
   it("never decides on a guess whether the weather service warns there", async () => {
     vi.resetModules();
-    const fresh = await import("./abroad");
+    const fresh = await import("./abroad-words");
     expect(await Promise.all([P.windsor, P.detroit, P.juarez, P.elPaso, P.buffalo].map(fresh.knownAbroad))).toEqual([true, false, true, false, false]);
   });
 });

@@ -8,7 +8,7 @@ import { MapNotes } from "./map-notes";
 const page = vi.hoisted(() => ({ lang: "en", index: 0, frames: [] as object[], loop: {} as object, told: [] as string[] }));
 const frame = { time: 1_760_000_000_000, nowcast: true, forecast: true, unknown: 0.2 };
 vi.mock("@/lib/i18n/use-t", () => ({ useT: () => translator(page.lang as Lang) }));
-vi.mock("@/hooks/queries", () => ({ useIntlTimes: () => [] }));
+vi.mock("@/hooks/radar-queries", () => ({ useIntlTimes: () => [] }));
 vi.mock("@/hooks/use-safe-colors", () => ({ useCanRecolor: () => true }));
 vi.mock("./loop-context", () => ({ useLoop: () => ({ satImage: null, loop: { frames: page.frames, index: page.index, liveCount: 0, area: "conus", drawn: { frames: [] }, beside: [], without: [], missing: [], ...page.loop } }) }));
 // What the region for a screen reader is given at each picture.
