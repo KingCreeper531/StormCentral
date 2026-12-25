@@ -77,3 +77,7 @@ Six columns more than in the other files: `net_place`, `net_place_max30` the net
 **For the keeper only; the reserve for the joined version, not for learning, choosing or counting.** The 140 open days of 2023 to 2025 within two days of an exam day (`reserve-140.txt`), scored by the fold models of the 420 newer days, which learned nothing from them. Columns as above, places at the list's own place, no outcomes.
 
 Rows with a first chance of 0.004 or more in either version (`second` or `second6`, 0 where that version has none).
+
+## The models of idea 6 (`models/both-places-…`)
+
+`both-places-first-final.txt` and `both-places-second-fold0.txt` to `4`: LightGBM text files that give `first6` and `second6` of `newer-days.parquet` (checked: the same to 0.00000003). The second step's inputs in order are `stack.USE["2net-turn"]` in `tools/tornado-look/v2/stack.py` with `NETS2` set. Everything to run it: `tools/tornado-ai/both-places/` on branch `tornado-ai-2`.
