@@ -181,3 +181,9 @@ The join's count comes before all of this.
 The last row shows nothing either way.
 
 `ONE-PAGE.md` says all this for a forecaster, `record.py` writes every mark and every tornado with what became of it. tornado-volume makes no count on the 280 days (decided by the parent session); its idea is finished.
+
+### How late the storm lists really are (2026-12-25 02:01 UTC)
+The judge and path 1 count a storm list 7.5 minutes after its listed minute. Tonight's live lists came later in 26 of 100 cases (tornado-together). That is partly the quiet weather, in which radars scan more slowly. `list_delay.py` takes the upload time of the radars' own file with the storm table (Level III, NCR) from the archive. For 18,656 scans with strongly rotating storms on 45 open days with tornadoes, drawn by lot: half within 6.3 minutes, 90 of 100 within 7.7, 99 of 100 within 9.5; **13.8 of 100 later than 7.5, 0.5 later than 10.** What Iowa State needs on top isn't in there.
+- So 7.5 minutes is a little too kind, to path 1, to ProbTor at listed storms and to TVS alike.
+- Path 1 counts the 560 open days again with the real time of each scan before anything is frozen. If more than one or two marks in a hundred change, the freeze stops and the parent session decides.
+
