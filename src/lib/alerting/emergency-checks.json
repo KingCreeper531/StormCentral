@@ -1,5 +1,5 @@
 {
- "about": "What a warning is called by its words alone, without a damage tag: a \"tornado\" or \"flood\" emergency, or none (\"\"). The page and the push (alerts.test.ts) and Android with its night alarm (WarningRulesTest.java, NightRulesTest.java) all answer to it. From the National Weather Service's texts in Iowa State University's archive (mesonet.agron.iastate.edu): of the 19,830 parts of tornado and flash flood warnings with the word \"emergency\" since 2007, 2,169 were read to be one that was on. The rule misses 5 of them, from 2009, which had it only in the product's title, and names 3 that weren't. Missing one is far worse than naming one too many. Only what can be one counts: the 1,182 since 1999 in that archive's list of emergencies are all tornado or flash flood warnings.",
+ "about": "What a warning is called by its words alone, without a damage tag: a \"tornado\" or \"flood\" emergency, or none (\"\"). The page and the push (alerts.test.ts) and Android with its night alarm (WarningRulesTest.java, NightRulesTest.java) all answer to it. From the National Weather Service's texts in Iowa State University's archive (mesonet.agron.iastate.edu): of the 19,830 parts of tornado and flash flood warnings with the word \"emergency\" since 2007, 2,169 were read to be one that was on. The first rule missed 5 of them, from 2009, which had it only in the product's title, and named 3 that weren't; those parts weren't counted again since. Missing one is far worse than naming one too many. Only what can be one counts: the 1,182 since 1999 in that archive's list of emergencies are all tornado or flash flood warnings, and of the 2,141 parts of their bulletins that the first rule found to be one that was on, today's finds every one.",
  "texts": [
   {"event": "Flash Flood Warning", "is": "flood", "description": "At 605 PM EDT, FLASH FLOOD EMERGENCY FOR SOUTH SHORE AREA.\n\nEmergency management reported thunderstorms producing heavy rain", "from": "Charleston, 2024"},
   {"event": "Flash Flood Warning", "is": "flood", "description": "Notably, a flash flood emergency remains in effect for Jackson \nCounty, where emergency management has reported catastrophic impacts \nfrom especially heavy rainfall.", "from": "Greenville-Spartanburg, 2024, for Jackson and Macon counties"},
@@ -76,6 +76,24 @@
   {"event": "Flash Flood Warning", "is": "", "description": "The Flash Flood Emergency is also cancelled. While the heavy rain has ended, widespread flooding will remain", "from": "Huntsville, 2019"},
   {"event": "Tornado Warning", "is": "", "description": "The tornado emergency situation has ended for now. A Tornado Warning remains in effect for eastern Hopkins", "from": "Paducah, 2024"},
   {"event": "Flash Flood Warning", "is": "", "description": "As a result, the previous Flash Flood Emergency has been allowed to expire.", "from": "Greenville-Spartanburg, 2018"},
-  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR HUNT THE PARADE HAS BEEN CANCELLED", "from": "made up"}
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR HUNT THE PARADE HAS BEEN CANCELLED", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency has ended for Ingram but continues for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency has been cancelled for Ingram only. It remains in effect for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "Flash flood emergency for Hunt: school is cancelled.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency has been cancelled for Ingram. It continues for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency has been cancelled except for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "", "description": "The flash flood emergency has ended for Ingram, but a flash flood warning remains in effect.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "The tornado emergency has ended for Ingram but continues for Hunt.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "The tornado emergency has been cancelled for Ingram only. It remains in effect for Hunt.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "Tornado emergency for Hunt: school is cancelled.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "The tornado emergency has been cancelled for Ingram. It continues for Hunt.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "The tornado emergency has been cancelled except for Hunt.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "", "description": "The tornado emergency has ended for Ingram, but a tornado warning remains in effect.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency has been cancelled for Ingram, but continues for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency for Ingram has been cancelled but remains in effect for Hunt.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "The flash flood emergency for Ingram has ended, but has been extended for Hunt.", "from": "made up"},
+  {"event": "Tornado Warning", "is": "tornado", "description": "The tornado emergency has ended for Norman and is extended for Moore.", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "Flash flood emergency for Hunt, Ingram; evacuation has ended for Comfort", "from": "made up"},
+  {"event": "Flash Flood Warning", "is": "flood", "description": "FLASH FLOOD EMERGENCY FOR HUNT - SCHOOL HAS ENDED", "from": "made up"}
  ]
 }
