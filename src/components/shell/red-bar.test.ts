@@ -9,7 +9,6 @@ import { preloadPart } from "@/hooks/use-part";
 import { useOpening } from "@/hooks/use-opening";
 import { OpeningLead } from "../opening";
 import { AlertBanner } from "./alert-banner";
-import { PlaceHeader } from "./place-header";
 import { RedBar } from "./red-bar";
 import { loadRedBar, RedWarning } from "./red-warning";
 import { UnderWarnings } from "./under-warnings";
