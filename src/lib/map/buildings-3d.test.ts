@@ -1,0 +1,43 @@
+import { createExpression, featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { describe, expect, it } from "vitest";
+import { ownStyle } from "../own-map/style";
+import { buildingFoot, buildings3dFilter, buildings3dLayer, buildingTop, GUESSED_HEIGHT } from "./buildings-3d";
+import type { BaseLayer } from "./style";
+
+const value = (e: unknown, properties: Record<string, unknown>) => {
+  const made = createExpression(e as never, "layers[0].paint.fill-extrusion-height");
+  if (made.result !== "success") throw new Error(JSON.stringify(made.value));
+  return made.value.evaluate({ zoom: 16 }, { type: "Polygon", properties } as never);
+};
+const drawn = (level: "full" | "less" | "least", properties: Record<string, unknown>) => featureFilter(buildings3dFilter(level) as never, "layers[0].filter").filter({ zoom: 16 } as never, { type: 3, properties } as never);
+
+describe("buildings in 3D", () => {
+  it("are as high as the tile says, ours or CARTO's, and one floor where it doesn't", () => {
+    expect(value(buildingTop, { h: 42 })).toBe(42);
+    expect(value(buildingTop, { render_height: 12 })).toBe(12);
+    expect(value(buildingTop, {})).toBe(GUESSED_HEIGHT);
+    expect(value(buildingFoot, { h: 42, m: 30 })).toBe(30);
+    expect(value(buildingFoot, {})).toBe(0);
+  });
+  it("never begin above their own top", () => {
+    expect(value(buildingFoot, { m: 30 })).toBe(GUESSED_HEIGHT);
+  });
+  it("draw a building's parts instead of its outline", () => {
+    expect(drawn("full", { h: 90, p: 1 })).toBe(false);
+    expect(drawn("full", { h: 90, kind: "building_part" })).toBe(true);
+    expect(drawn("full", {})).toBe(true);
+  });
+  it("are only the ones that stand out when a phone can't keep up", () => {
+    expect(drawn("less", { h: 9 })).toBe(false);
+    expect(drawn("less", {})).toBe(false);
+    expect(drawn("less", { h: 10 })).toBe(true);
+  });
+  it("make a valid layer on the source our own basemap has its houses in", () => {
+    const style = ownStyle({ look: "dark", lang: "en", origin: "https://example.com" });
+    const base = style.layers as unknown as BaseLayer[];
+    const layer = buildings3dLayer(base, { dark: true, satellite: false, level: "full" })!;
+    expect(layer.source).toBe("houses");
+    expect(validateStyleMin({ ...style, layers: [layer] } as never).map((e) => e.message)).toEqual([]);
+    expect(buildings3dLayer(base.filter((l) => l["source-layer"] !== "buildings"), { dark: true, satellite: false, level: "full" })).toBeNull();
+  });
+});

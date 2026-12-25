@@ -1,0 +1,71 @@
+/**
+ * Every building as high as it is, on the tilted map ("3D buildings" in Map style, off by default). The heights are in
+ * the tiles of the houses: ours carry `h` (its top) and `m` (where it begins) in meters (../own-map/trim), CARTO's
+ * `render_height` and `render_min_height`. Most houses have none anywhere, and get GUESSED_HEIGHT.
+ * Pure; components/map/layers/buildings-3d-layer.tsx puts it on the map.
+ */
+import type { FrameLevel } from "./frame-budget";
+import type { BaseLayer } from "./style";
+
+export const BUILDINGS_3D_ID = "buildings-3d";
+/** They grow out of the ground from here on, and stand at full height a little closer in. */
+export const BUILDINGS_FROM = 14;
+const GROWN = 14.7;
+/** A house of one floor and its roof. */
+export const GUESSED_HEIGHT = 5;
+/** Farther out, a slow phone only gets the ones that stand out. */
+const TALL = 10;
+/** The radar under them has to be seen: they're a view of a place, never what hides a storm. */
+const OPACITY = 0.6;
+
+type Json = unknown;
+const num = (...names: string[]): Json[] => names.map((n) => ["get", n]);
+/** Its top, meters over the ground. Anything else that wants to know how high a building is (light in its windows, shadows) asks these two. */
+export const buildingTop: Json = ["to-number", ["coalesce", ...num("h", "render_height"), GUESSED_HEIGHT], GUESSED_HEIGHT];
+/** Where it begins: a tower on a base, a bridge between two houses. */
+export const buildingFoot: Json = ["min", ["to-number", ["coalesce", ...num("m", "render_min_height"), 0], 0], buildingTop];
+
+/** From the ground to the roofs of towers. Grays, because every color on the map means weather. */
+const COLORS = { dark: ["#2a313d", "#4a5466"], light: ["#d3d7dd", "#a9b0bc"], photo: ["#c9ccd1", "#eceef1"] } as const;
+
+export interface Buildings3dLook {
+  dark: boolean;
+  /** On the satellite map: a photo is neither dark nor light. */
+  satellite: boolean;
+  level: FrameLevel;
+}
+
+export function buildings3dPaint({ dark, satellite }: Pick<Buildings3dLook, "dark" | "satellite">): Record<string, Json> {
+  const [low, high] = COLORS[satellite ? "photo" : dark ? "dark" : "light"];
+  const grow = (height: Json): Json => ["interpolate", ["linear"], ["zoom"], BUILDINGS_FROM, 0, GROWN, height];
+  return {
+    "fill-extrusion-color": ["interpolate", ["linear"], buildingTop, GUESSED_HEIGHT, low, 120, high],
+    "fill-extrusion-height": grow(buildingTop),
+    "fill-extrusion-base": grow(buildingFoot),
+    "fill-extrusion-opacity": OPACITY,
+    "fill-extrusion-vertical-gradient": true,
+  };
+}
+
+/** Which ones: not the outline of a building whose parts are drawn, and on a slow phone fewer. */
+export function buildings3dFilter(level: FrameLevel): Json {
+  const whole: Json = ["all", ["!=", ["geometry-type"], "Point"], ["!=", ["get", "p"], 1], ["!=", ["get", "hide_3d"], true]];
+  return level === "full" ? whole : ["all", whole, [">=", buildingTop, TALL]];
+}
+/** On the slowest they wait for the closer look, where few fit on the screen. */
+export const buildings3dFrom = (level: FrameLevel) => (level === "least" ? 15.5 : BUILDINGS_FROM);
+
+/** The layer, on whichever source the basemap draws its own flat buildings from. Null: it has none. */
+export function buildings3dLayer(base: readonly BaseLayer[], look: Buildings3dLook): Record<string, Json> | null {
+  const flat = base.find((l) => l.type === "fill" && (l["source-layer"] === "buildings" || l["source-layer"] === "building"));
+  if (!flat?.source) return null;
+  return {
+    id: BUILDINGS_3D_ID,
+    type: "fill-extrusion",
+    source: flat.source,
+    "source-layer": flat["source-layer"],
+    minzoom: buildings3dFrom(look.level),
+    filter: buildings3dFilter(look.level),
+    paint: buildings3dPaint(look),
+  };
+}
